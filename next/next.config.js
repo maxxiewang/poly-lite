@@ -4,7 +4,7 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'polymarket-upload.s3.us-east-2.amazonaws.com',
+        hostname: 'app.polylite.xyz',
       },
     ],
     // 禁用图片优化，避免 403 错误
