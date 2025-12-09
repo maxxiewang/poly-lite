@@ -1,0 +1,209 @@
+import getDatabase from '../db'
+import { identifyMarket } from '@/config/markets'
+
+export interface EventPosition {
+  id?: number
+  event_id: string
+  trader_id: string
+  trader_name?: string
+  trader_tags?: string
+  question?: string
+  current_shares: number
+  current_value: number
+  invested_usd: number
+  unrealized_gain_usd: number
+  realized_gain_usd: number
+  overall_gain_usd: number
+  created_at?: string
+  updated_at?: string
+  // Smart Score 字段（仅 Soccer 事件有值）
+  smart_score?: number
+  smart_level?: string
+  smart_label?: string
+  // 套利标识
+  arbitrage_level?: string
+  arbitrage_score?: number
+}
+
+export class PositionRepository {
+  /**
+   * 获取事件的持仓列表
+   */
+  getEventPositions(eventId: string, orderBy: string = 'invested_usd', limit: number = 100): EventPosition[] {
+    const db = getDatabase()
+
+    // 验证 orderBy 字段（防止 SQL 注入）
+    const validOrderFields = ['invested_usd', 'current_value', 'overall_gain_usd', 'unrealized_gain_usd', 'current_shares']
+    const orderField = validOrderFields.includes(orderBy) ? orderBy : 'invested_usd'
+
+    // 获取 event 的 tags，识别市场（优先从 events 表读取）
+    let eventTags: string | undefined
+
+    // 先尝试从 events 表获取
+    const eventsStmt = db.prepare('SELECT tags FROM events WHERE event_id = ?')
+    const eventsInfo = eventsStmt.get(eventId) as { tags?: string } | undefined
+    eventTags = eventsInfo?.tags
+
+    // 如果 events 表没有，再从 event_info 表获取
+    if (!eventTags) {
+      const eventInfoStmt = db.prepare('SELECT tags FROM event_info WHERE event_id = ?')
+      const eventInfo = eventInfoStmt.get(eventId) as { tags?: string } | undefined
+      eventTags = eventInfo?.tags
+    }
+
+    const market = eventTags ? identifyMarket(eventTags) : null
+    const validMarket = market && market !== 'Other' ? market : null
+
+    // 如果识别到市场，关联查询该市场的 Smart Score
+    const query = validMarket ? `
+      SELECT 
+        ep.id, ep.event_id, ep.trader_id, ep.trader_name, ep.trader_tags, ep.question,
+        ep.current_shares, ep.current_value, ep.invested_usd, 
+        ep.unrealized_gain_usd, ep.realized_gain_usd, ep.overall_gain_usd,
+        ep.created_at, ep.updated_at,
+        usp.smart_score, usp.smart_level, usp.smart_label,
+        up.arbitrage_level, up.arbitrage_score
+      FROM event_positions ep
+      LEFT JOIN user_sports_profiles usp 
+        ON ep.trader_id = usp.trader_id AND usp.market = ?
+      LEFT JOIN user_profiles up
+        ON ep.trader_id = up.trader_id
+      WHERE ep.event_id = ?
+      ORDER BY ep.${orderField} DESC
+      LIMIT ?
+    ` : `
+      SELECT 
+        ep.id, ep.event_id, ep.trader_id, ep.trader_name, ep.trader_tags, ep.question,
+        ep.current_shares, ep.current_value, ep.invested_usd, 
+        ep.unrealized_gain_usd, ep.realized_gain_usd, ep.overall_gain_usd,
+        ep.created_at, ep.updated_at,
+        NULL as smart_score, NULL as smart_level, NULL as smart_label,
+        up.arbitrage_level, up.arbitrage_score
+      FROM event_positions ep
+      LEFT JOIN user_profiles up
+        ON ep.trader_id = up.trader_id
+      WHERE ep.event_id = ?
+      ORDER BY ep.${orderField} DESC
+      LIMIT ?
+    `
+
+    const stmt = db.prepare(query)
+    const rows = validMarket
+      ? stmt.all(validMarket, eventId, limit) as EventPosition[]
+      : stmt.all(eventId, limit) as EventPosition[]
+
+    return rows
+  }
+
+  /**
+   * 批量创建或更新持仓
+   */
+  batchCreateOrUpdatePositions(positions: Partial<EventPosition>[]): number {
+    const db = getDatabase()
+    const now = new Date().toISOString().replace('T', ' ').substring(0, 19)
+
+    const stmt = db.prepare(`
+      INSERT OR REPLACE INTO event_positions
+      (event_id, trader_id, trader_name, trader_tags, question,
+       current_shares, current_value, invested_usd, 
+       unrealized_gain_usd, realized_gain_usd, overall_gain_usd, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+
+    let savedCount = 0
+
+    // 使用事务批量插入
+    const insertMany = db.transaction((positions: Partial<EventPosition>[]) => {
+      for (const pos of positions) {
+        try {
+          stmt.run(
+            pos.event_id,
+            pos.trader_id,
+            pos.trader_name || '',
+            pos.trader_tags || '',
+            pos.question || '',
+            pos.current_shares || 0,
+            pos.current_value || 0,
+            pos.invested_usd || 0,
+            pos.unrealized_gain_usd || 0,
+            pos.realized_gain_usd || 0,
+            pos.overall_gain_usd || 0,
+            now
+          )
+          savedCount++
+        } catch (error) {
+          console.error('保存持仓失败:', error)
+        }
+      }
+    })
+
+    insertMany(positions)
+
+    return savedCount
+  }
+
+  /**
+   * 删除事件的所有持仓（用于重新同步）
+   */
+  deleteEventPositions(eventId: string): void {
+    const db = getDatabase()
+    const stmt = db.prepare('DELETE FROM event_positions WHERE event_id = ?')
+    stmt.run(eventId)
+  }
+
+  /**
+   * 获取事件的持仓统计
+   */
+  getEventPositionsStats(eventId: string) {
+    const db = getDatabase()
+
+    // 基础统计
+    const statsStmt = db.prepare(`
+      SELECT 
+        COUNT(*) as total_positions,
+        SUM(invested_usd) as total_invested,
+        SUM(current_value) as total_current_value,
+        SUM(overall_gain_usd) as total_pnl,
+        AVG(CASE WHEN invested_usd > 0 THEN (overall_gain_usd / invested_usd * 100) ELSE 0 END) as avg_roi
+      FROM event_positions
+      WHERE event_id = ?
+    `)
+
+    const stats = statsStmt.get(eventId) as any
+
+    // 单独查询唯一交易员数量
+    const tradersStmt = db.prepare(`
+      SELECT COUNT(DISTINCT trader_id) as unique_traders
+      FROM event_positions
+      WHERE event_id = ?
+    `)
+
+    const traders = tradersStmt.get(eventId) as any
+
+    return {
+      ...stats,
+      unique_traders: traders.unique_traders
+    }
+  }
+
+  /**
+   * 获取 TOP 持仓者列表（用于采集用户画像）
+   */
+  getTopTraders(eventId: string, limit: number = 20): string[] {
+    const db = getDatabase()
+
+    const stmt = db.prepare(`
+      SELECT DISTINCT trader_id
+      FROM event_positions
+      WHERE event_id = ?
+      ORDER BY invested_usd DESC
+      LIMIT ?
+    `)
+
+    const rows = stmt.all(eventId, limit) as { trader_id: string }[]
+    return rows.map(row => row.trader_id)
+  }
+}
+
+// 导出单例
+export const positionRepository = new PositionRepository()

@@ -1,0 +1,452 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { RefreshCw, ExternalLink } from 'lucide-react'
+import { toast } from 'sonner'
+import { eventService } from '@/services/event-service'
+import { formatVolume, formatNumber, formatEndDate } from '@/utils/formatters'
+import { getDirection, getDirectionType, getDirectionBadgeClass } from '@/utils/direction-parser'
+
+interface EventDetailProps {
+  eventId: string
+}
+
+export function EventDetail({ eventId }: EventDetailProps) {
+  const router = useRouter()
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [isCollecting, setIsCollecting] = useState(false)
+  const [autoSynced, setAutoSynced] = useState(false) // 标记是否已自动同步
+  const [hideArbitrage, setHideArbitrage] = useState(false) // 隐藏套利账号
+
+  // 获取赛事详情
+  const { data: eventData, isLoading: eventLoading } = useQuery({
+    queryKey: ['event', eventId],
+    queryFn: () => eventService.getEventById(eventId),
+    staleTime: Infinity, // 纯缓存
+  })
+
+  // 获取持仓信息
+  const {
+    data: positionsData,
+    isLoading: positionsLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ['event-positions', eventId],
+    queryFn: () => eventService.getEventPositions(eventId, 20),
+    staleTime: Infinity, // 纯缓存
+  })
+
+  const getLevelBadgeClass = (level?: string | null) => {
+    switch (level) {
+      case 'ELITE':
+        return 'bg-red-100 text-red-800 border-red-200'
+      case 'SHARP':
+        return 'bg-blue-100 text-blue-800 border-blue-200'
+      case 'SKILLED':
+        return 'bg-green-100 text-green-800 border-green-200'
+      case 'AVERAGE':
+        return 'bg-yellow-100 text-yellow-800 border-yellow-200'
+      case 'WEAK':
+        return 'bg-orange-100 text-orange-800 border-orange-200'
+      case 'INVALID':
+      default:
+        return 'bg-gray-100 text-gray-800 border-gray-200'
+    }
+  }
+
+  const getScoreColor = (score?: number | null) => {
+    if (score === null || score === undefined) return 'text-gray-400'
+    if (score >= 70) return 'text-red-600' // ELITE
+    if (score >= 55) return 'text-blue-600' // SHARP
+    if (score >= 40) return 'text-green-600' // SKILLED
+    if (score >= 25) return 'text-yellow-600' // AVERAGE
+    if (score >= 10) return 'text-orange-500' // WEAK
+    return 'text-gray-400' // INVALID
+  }
+
+  // 同步持仓
+  const handleSyncPositions = useCallback(async () => {
+    setIsSyncing(true)
+    try {
+      await eventService.syncEventPositions(eventId)
+      await refetch()
+      console.log('✅ 持仓同步完成')
+    } catch (error) {
+      console.error('同步失败:', error)
+    } finally {
+      setIsSyncing(false)
+    }
+  }, [eventId, refetch])
+
+  // 自动同步：如果没有持仓数据，自动请求
+  useEffect(() => {
+    const positions = positionsData?.positions || []
+
+    // 条件：数据已加载 && 没有持仓 && 未自动同步过
+    if (!positionsLoading && positions.length === 0 && !autoSynced && !isSyncing) {
+      console.log('📡 检测到无持仓数据，自动同步...')
+      setAutoSynced(true) // 标记已自动同步，避免重复
+      handleSyncPositions()
+    }
+  }, [positionsData, positionsLoading, autoSynced, isSyncing, handleSyncPositions])
+
+  // 采集TOP持仓者
+  const handleCollectTopHolders = async () => {
+    setIsCollecting(true)
+    try {
+      const result: any = await eventService.collectTopHolders(eventId, 20)
+      const { success_count = 0, fail_count = 0 } = result || {}
+      toast.success(`采集完成：成功 ${success_count}，失败 ${fail_count}`)
+      refetch() // 刷新列表
+    } catch (error) {
+      console.error('采集失败:', error)
+      toast.error('采集失败，请重试')
+    } finally {
+      setIsCollecting(false)
+    }
+  }
+
+  if (eventLoading) {
+    return (
+      <div className="text-center py-12">
+        <RefreshCw className="w-8 h-8 animate-spin mx-auto text-primary-600" />
+        <p className="mt-4 text-gray-600">加载中...</p>
+      </div>
+    )
+  }
+
+  const event = eventData // ✅ 使用 eventData
+  const allPositions = positionsData?.positions || []
+  const stats = positionsData?.stats
+
+  // 给每个 position 添加原始排名 index（基于 invested_usd）
+  const positionsWithIndex = allPositions.map((pos, index) => ({
+    ...pos,
+    originalIndex: index + 1, // 原始排名从 1 开始
+  }))
+
+  // 过滤套利账号（EXTREME 和 HIGH）
+  const positions = hideArbitrage
+    ? positionsWithIndex.filter((pos) => pos.arbitrage_level !== 'EXTREME' && pos.arbitrage_level !== 'HIGH')
+    : positionsWithIndex
+
+  // 统计套利账号数量
+  const arbitrageCount = allPositions.filter(
+    (pos) => pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH'
+  ).length
+
+  return (
+    <div className="space-y-4">
+      {/* 头部 */}
+      <div className="bg-white rounded-lg shadow-sm p-4">
+        <div className="flex items-center gap-3">
+          {/* 左侧：图标 */}
+          {event?.icon && (
+            <a
+              href={`https://polymarketanalytics.com/markets/${eventId}#positions`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden hover:opacity-80 transition-opacity border border-gray-200"
+              title="在 Polymarket Analytics 查看"
+            >
+              <img
+                src={event.icon}
+                alt="Market Icon"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
+            </a>
+          )}
+
+          {/* 中间：标题和元数据 */}
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-bold text-gray-900 mb-1.5">{event?.title || '加载中...'}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+              {event?.tags && event.tags.split(';')[0] && (
+                <span className="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700 rounded">
+                  {event.tags.split(';')[0].trim()}
+                </span>
+              )}
+              {event?.enddate && (
+                <span className="flex items-center gap-1">
+                  <span className="text-gray-500">开始时间:</span>
+                  <span className="font-medium">{formatEndDate(event.enddate)}</span>
+                </span>
+              )}
+              {event?.volume && (
+                <span className="flex items-center gap-1">
+                  <span className="text-gray-500">交易量:</span>
+                  <span className="font-medium" dangerouslySetInnerHTML={{ __html: formatVolume(event.volume) }} />
+                </span>
+              )}
+              {stats && stats.total_positions > 0 && (
+                <span className="flex items-center gap-1">
+                  <span className="text-gray-500">总持仓:</span>
+                  <span className="font-medium">{stats.total_positions}</span>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* 右侧：操作按钮 */}
+          <div className="flex flex-col gap-1.5">
+            <button
+              onClick={handleSyncPositions}
+              disabled={isSyncing}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs whitespace-nowrap"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              刷新数据
+            </button>
+            <button
+              onClick={handleCollectTopHolders}
+              disabled={isCollecting}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs whitespace-nowrap"
+            >
+              {isCollecting ? '采集中...' : '采集TOP20'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 持仓列表 */}
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-gray-200">
+          <div className="flex items-center gap-3">
+            <h2 className="text-base font-semibold text-gray-900">
+              TOP 持仓者{' '}
+              <span className="text-xs font-normal text-gray-500">
+                ({positions.length}/{allPositions.length})
+              </span>
+            </h2>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideArbitrage}
+                onChange={(e) => setHideArbitrage(e.target.checked)}
+                className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-700">
+                隐藏套利账号
+                {arbitrageCount > 0 && <span className="ml-1 text-red-600 font-semibold">({arbitrageCount})</span>}
+              </span>
+            </label>
+          </div>
+        </div>
+
+        {positionsLoading ? (
+          <div className="text-center py-12">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto text-primary-600" />
+            <p className="mt-4 text-gray-600">加载持仓数据...</p>
+          </div>
+        ) : positions.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-600">暂无持仓数据</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-16">
+                    排名
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+                    交易者
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
+                    持仓方向
+                  </th>
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+                    Smart Score
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                    投入
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                    当前价值
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                    总盈亏
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
+                    总ROI
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {positions.slice(0, 20).map((position) => {
+                  const roi = position.invested_usd > 0 ? (position.overall_gain_usd / position.invested_usd) * 100 : 0
+
+                  return (
+                    <tr key={`${position.trader_id}-${position.originalIndex}`} className="hover:bg-gray-50">
+                      <td className="px-4 py-2 text-center">
+                        <span className="text-sm font-semibold text-gray-900">{position.originalIndex}</span>
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className="text-sm font-medium text-gray-900 truncate max-w-[160px] cursor-pointer hover:text-primary-600"
+                              title={position.trader_name || position.trader_id}
+                              onClick={() => router.push(`/profiles/${position.trader_id}`)}
+                            >
+                              {position.trader_name ||
+                                `${position.trader_id.slice(0, 6)}...${position.trader_id.slice(-4)}`}
+                            </div>
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <a
+                                href={`https://polymarket.com/profile/${position.trader_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
+                                title="在 Polymarket 查看"
+                              >
+                                <img
+                                  src="/icons/polymarket.jpeg"
+                                  alt="Polymarket"
+                                  className="w-full h-full object-cover"
+                                />
+                              </a>
+                              <a
+                                href={`https://polymarketanalytics.com/traders/${position.trader_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
+                                title="在 Polymarket Analytics 查看"
+                              >
+                                <img
+                                  src="/icons/polymarket-anaytics.png"
+                                  alt="Analytics"
+                                  className="w-full h-full object-cover"
+                                />
+                              </a>
+                            </div>
+                            {position.arbitrage_level &&
+                              (position.arbitrage_level === 'EXTREME' || position.arbitrage_level === 'HIGH') && (
+                                <span
+                                  className={`px-2 py-0.5 text-xs font-semibold rounded flex-shrink-0 ${
+                                    position.arbitrage_level === 'EXTREME'
+                                      ? 'bg-red-600 text-white'
+                                      : 'bg-orange-100 text-orange-800'
+                                  }`}
+                                  title={`套利评分: ${position.arbitrage_score?.toFixed(0) || 0}`}
+                                >
+                                  {position.arbitrage_level === 'EXTREME' ? '⚠️ 套利' : '套利'}
+                                </span>
+                              )}
+                          </div>
+                          {position.trader_tags && (
+                            <div className="flex flex-wrap gap-1">
+                              {position.trader_tags.split(';').map((tag, idx) => (
+                                <span
+                                  key={idx}
+                                  className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700"
+                                >
+                                  {tag.trim()}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2">
+                        <div className="flex flex-col gap-0.5">
+                          {(() => {
+                            const direction = getDirection(position.question, event?.title || '')
+                            const type = getDirectionType(position.question, event?.title || '')
+                            return (
+                              <span
+                                className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                                  type === 'success'
+                                    ? 'bg-green-50 text-green-700 border-green-300'
+                                    : type === 'danger'
+                                    ? 'bg-red-50 text-red-700 border-red-300'
+                                    : type === 'warning'
+                                    ? 'bg-yellow-50 text-yellow-700 border-yellow-300'
+                                    : 'bg-blue-50 text-blue-700 border-blue-300'
+                                }`}
+                              >
+                                {direction}
+                              </span>
+                            )
+                          })()}
+                          <span className="text-xs text-gray-500 truncate max-w-[150px]" title={position.question}>
+                            {position.question}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2 text-center">
+                        {position.smart_score !== null && position.smart_score !== undefined ? (
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className={`text-lg font-bold ${getScoreColor(position.smart_score)}`}>
+                              {position.smart_score.toFixed(1)}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 text-xs font-semibold rounded-full border ${getLevelBadgeClass(
+                                position.smart_level
+                              )}`}
+                            >
+                              {position.smart_label || '-'}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-gray-400">-</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2 text-right text-sm">
+                        <div className="text-gray-900 font-medium">${formatNumber(position.invested_usd)}</div>
+                        {(position as any).confidence_ratio !== undefined && (
+                          <div
+                            className={`text-xs ${
+                              (position as any).confidence_ratio === null
+                                ? 'text-gray-400'
+                                : (position as any).confidence_ratio >= 2
+                                ? 'text-red-600 font-medium'
+                                : (position as any).confidence_ratio >= 0.7
+                                ? 'text-gray-600'
+                                : 'text-gray-400'
+                            }`}
+                          >
+                            {(position as any).confidence_ratio
+                              ? `${(position as any).confidence_ratio.toFixed(1)}x`
+                              : '--'}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-2 text-right text-sm text-gray-900">
+                        ${formatNumber(position.current_value)}
+                      </td>
+                      <td className="px-4 py-2 text-right text-sm">
+                        <span
+                          className={
+                            position.overall_gain_usd >= 0
+                              ? 'text-green-600 font-semibold'
+                              : 'text-red-600 font-semibold'
+                          }
+                        >
+                          {position.overall_gain_usd >= 0 ? '+' : ''}$
+                          {formatNumber(Math.abs(position.overall_gain_usd))}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 text-right text-sm">
+                        <span className={roi >= 0 ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
+                          {roi >= 0 ? '+' : ''}
+                          {roi.toFixed(1)}%
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

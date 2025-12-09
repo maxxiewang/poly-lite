@@ -1,0 +1,51 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { Home, Users, Radar, BookOpen, Clock } from 'lucide-react'
+
+export function Navigation() {
+  const pathname = usePathname()
+
+  const links = [
+    { href: '/', label: '比赛列表', icon: Home },
+    { href: '/profiles', label: '用户画像', icon: Users },
+    { href: '/signals', label: '持仓雷达', icon: Radar },
+    { href: '/alpha-scoring', label: '算法说明', icon: BookOpen },
+    { href: '/tasks', label: '采集任务', icon: Clock },
+  ]
+
+  return (
+    <nav className="bg-white border-b border-gray-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <div className="flex items-center gap-8">
+            <Link href="/" className="text-xl font-bold text-primary-600">
+              Polylite
+            </Link>
+
+            <div className="flex gap-4">
+              {links.map((link) => {
+                const Icon = link.icon
+                const isActive = pathname === link.href
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      isActive ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    {link.label}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+  )
+}

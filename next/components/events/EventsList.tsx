@@ -1,0 +1,249 @@
+'use client'
+
+import { useState, useMemo, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useSearchParams, useRouter, usePathname } from 'next/navigation'
+import { RefreshCw, Calendar } from 'lucide-react'
+import { toast } from 'sonner'
+import { eventService } from '@/services/event-service'
+import { EventCard } from './EventCard'
+import { EventFilters } from './EventFilters'
+import type { Event } from '@/types/event'
+import { MARKETS } from '@/config/markets'
+
+// 获取默认日期范围
+function getDefaultDateRange(): [string, string] {
+  const now = new Date()
+  const beijingOffset = 8 * 60 * 60 * 1000
+  const beijingNow = new Date(now.getTime() + beijingOffset)
+  const today = beijingNow.toISOString().split('T')[0]
+  const future = new Date(beijingNow.getTime() + 7 * 24 * 60 * 60 * 1000)
+  const futureDate = future.toISOString().split('T')[0]
+  return [today, futureDate]
+}
+
+export function EventsList() {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  // 从 URL 读取筛选状态
+  const selectedSport = searchParams.get('sport') || ''
+  const minVolume = parseInt(searchParams.get('minVol') || '10000')
+  const hideStartedEvents = searchParams.get('hide') !== 'false'
+  const fromParam = searchParams.get('from')
+  const toParam = searchParams.get('to')
+  const dateRange = useMemo<[string, string]>(() => {
+    const defaultRange = getDefaultDateRange()
+    return [fromParam || defaultRange[0], toParam || defaultRange[1]]
+  }, [fromParam, toParam])
+
+  // 更新 URL 参数
+  const updateParams = useCallback(
+    (updates: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString())
+      Object.entries(updates).forEach(([key, value]) => {
+        if (value === null || value === '') {
+          params.delete(key)
+        } else {
+          params.set(key, value)
+        }
+      })
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false })
+    },
+    [searchParams, router, pathname]
+  )
+
+  // 筛选状态更新函数
+  const setSelectedSport = (sport: string) => updateParams({ sport: sport || null })
+  const setMinVolume = (vol: number) => updateParams({ minVol: vol === 10000 ? null : String(vol) })
+  const setHideStartedEvents = (hide: boolean) => updateParams({ hide: hide ? null : 'false' })
+  const setDateRange = (range: [string, string]) => {
+    const def = getDefaultDateRange()
+    updateParams({
+      from: range[0] === def[0] ? null : range[0],
+      to: range[1] === def[1] ? null : range[1],
+    })
+  }
+
+  // 获取赛事数据（从数据库查全部，前端做筛选）
+  const { data, isLoading, refetch, isFetching } = useQuery({
+    queryKey: ['events'],
+    queryFn: () => eventService.getEvents(),
+    staleTime: Infinity, // 纯缓存，只有手动刷新才会重新请求
+  })
+
+  // 同步赛事（调用网络API更新数据库）
+  const handleSync = async () => {
+    try {
+      await eventService.syncEvents('endingSoon', minVolume)
+      await refetch()
+      toast.success('数据同步成功！')
+    } catch (error) {
+      console.error('同步失败:', error)
+      toast.error('同步失败，请重试')
+    }
+  }
+
+  // 过滤赛事
+  const filteredEvents = useMemo(() => {
+    if (!data?.events) return []
+
+    console.log('🔍 原始数据:', data.events.length, '条')
+    let filtered = data.events
+
+    // 过滤已开始的比赛
+    if (hideStartedEvents) {
+      const now = Date.now()
+      console.log('⏰ 当前时间:', new Date(now).toISOString())
+
+      filtered = filtered.filter((e) => {
+        if (!e.enddate) return false
+
+        // enddate 格式: "2025-11-17 16:00:00" (UTC)
+        const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
+        const eventTime = utcDate.getTime()
+
+        const isNotStarted = eventTime > now
+
+        if (!isNotStarted) {
+          console.log('❌ 已过滤（已开始）:', e.title, '结束时间:', e.enddate)
+        }
+
+        return isNotStarted
+      })
+
+      console.log('✅ 过滤已开始后剩余:', filtered.length, '条')
+    }
+
+    // 按日期筛选
+    if (dateRange) {
+      const [startDate, endDate] = dateRange
+      console.log('📅 日期范围筛选:', startDate, '到', endDate)
+
+      filtered = filtered.filter((e) => {
+        if (!e.enddate) return false
+
+        // enddate 是 UTC 时间，转换为北京时间的日期
+        const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
+
+        // 转换为北京时间（UTC+8）
+        const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
+
+        // 获取北京时间的日期部分（YYYY-MM-DD）
+        const year = beijingTime.getUTCFullYear()
+        const month = String(beijingTime.getUTCMonth() + 1).padStart(2, '0')
+        const day = String(beijingTime.getUTCDate()).padStart(2, '0')
+        const eventDate = `${year}-${month}-${day}`
+
+        const inRange = eventDate >= startDate && eventDate <= endDate
+
+        if (!inRange) {
+          console.log('❌ 日期超出范围:', e.title, eventDate, '(范围:', startDate, '-', endDate, ')')
+        }
+
+        return inRange
+      })
+
+      console.log('✅ 日期筛选后剩余:', filtered.length, '条')
+    }
+
+    // 按市场筛选（用 MARKETS 配置的 tags 匹配）
+    if (selectedSport) {
+      const marketConfig = MARKETS.find((m) => m.id === selectedSport)
+      if (marketConfig) {
+        filtered = filtered.filter((e) => e.tags && marketConfig.tags.some((tag) => e.tags.includes(tag)))
+      }
+    }
+
+    // 按交易量筛选
+    const beforeVolumeFilter = filtered.length
+    filtered = filtered.filter((e) => e.volume >= minVolume)
+    console.log(`💰 交易量筛选 (>= ${minVolume}):`, beforeVolumeFilter, '→', filtered.length, '条')
+
+    // 按时间排序
+    const sorted = filtered.sort((a, b) => {
+      if (!a.enddate) return 1
+      if (!b.enddate) return -1
+      const dateA = new Date(a.enddate + 'Z')
+      const dateB = new Date(b.enddate + 'Z')
+      return dateA.getTime() - dateB.getTime()
+    })
+
+    console.log('✅ 最终显示:', sorted.length, '条')
+    if (sorted.length > 0) {
+      console.log('📝 第一条:', sorted[0].title, sorted[0].enddate)
+    }
+
+    return sorted
+  }, [data?.events, hideStartedEvents, dateRange, selectedSport, minVolume])
+
+  return (
+    <div className="space-y-4">
+      {/* 头部 */}
+      <div className="bg-white rounded-lg shadow-sm p-4">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-3">
+            <h1 className="text-lg font-bold text-gray-900">
+              Events <span className="text-sm font-normal text-gray-500">({filteredEvents.length})</span>
+            </h1>
+            <label className="flex items-center gap-1 cursor-pointer text-xs text-gray-500 mt-1">
+              <input
+                type="checkbox"
+                checked={hideStartedEvents}
+                onChange={(e) => setHideStartedEvents(e.target.checked)}
+                className="w-3 h-3 text-primary-600 border-gray-300 rounded"
+              />
+              Hide Started
+            </label>
+          </div>
+          <button
+            onClick={handleSync}
+            disabled={isFetching}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+            Sync
+          </button>
+        </div>
+
+        {/* 筛选器 */}
+        <EventFilters
+          selectedSport={selectedSport}
+          onSportChange={setSelectedSport}
+          minVolume={minVolume}
+          onMinVolumeChange={setMinVolume}
+          hideStartedEvents={hideStartedEvents}
+          onHideStartedEventsChange={setHideStartedEvents}
+          dateRange={dateRange}
+          onDateRangeChange={setDateRange}
+        />
+      </div>
+
+      {/* 赛事列表 */}
+      {isLoading ? (
+        <div className="text-center py-12">
+          <RefreshCw className="w-8 h-8 animate-spin mx-auto text-primary-600" />
+          <p className="mt-4 text-gray-600">加载中...</p>
+        </div>
+      ) : filteredEvents.length === 0 ? (
+        <div className="text-center py-12 bg-white rounded-lg shadow-sm">
+          <Calendar className="w-12 h-12 mx-auto text-gray-400" />
+          <p className="mt-4 text-gray-600">暂无数据</p>
+          <button
+            onClick={handleSync}
+            className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+          >
+            立即同步
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {filteredEvents.map((event) => (
+            <EventCard key={event.event_id} event={event} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

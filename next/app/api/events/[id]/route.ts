@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { eventRepository } from '@/database/repositories/event-repository'
+
+/**
+ * GET /api/events/[id]
+ * 获取比赛详情
+ */
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const eventId = params.id
+    const event = eventRepository.getEventById(eventId)
+    
+    if (!event) {
+      return NextResponse.json(
+        { error: '比赛未找到' },
+        { status: 404 }
+      )
+    }
+    
+    return NextResponse.json({
+      event_id: event.event_id,
+      title: event.title,
+      enddate: event.enddate,
+      icon: event.icon,
+      tags: event.tags,
+      volume: event.volume,
+      sport_type: event.sport_type,
+      last_sync_at: event.last_sync_at,
+      sync_count: event.sync_count
+    })
+  } catch (error) {
+    console.error('获取比赛详情失败:', error)
+    return NextResponse.json(
+      { error: '获取比赛详情失败', details: String(error) },
+      { status: 500 }
+    )
+  }
+}
