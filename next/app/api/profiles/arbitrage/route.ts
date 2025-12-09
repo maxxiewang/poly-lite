@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { userSportsProfileRepository } from '@/database/repositories/user-sports-profile-repository'
+import { userProfileRepository } from '@/database/repositories/user-profile-repository'
 
 /**
  * GET /api/profiles/arbitrage
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '100')
 
     // 获取所有画像
-    const allProfiles = userSportsProfileRepository.getAllSportsProfiles({
+    const allProfiles = userProfileRepository.getAllProfiles({
       limit: 1000 // 先获取所有
     })
 
@@ -33,8 +33,8 @@ export async function GET(request: NextRequest) {
     const minPriority = levelPriority[minLevel] || 1
 
     const arbitrageProfiles = allProfiles
-      .filter(p => (levelPriority[p.arbitrage_level] || 0) >= minPriority)
-      .sort((a, b) => b.arbitrage_score - a.arbitrage_score)
+      .filter(p => (levelPriority[p.arbitrage_level || 'NORMAL'] || 0) >= minPriority)
+      .sort((a, b) => (b.arbitrage_score || 0) - (a.arbitrage_score || 0))
       .slice(0, limit)
 
     return NextResponse.json({
@@ -47,9 +47,8 @@ export async function GET(request: NextRequest) {
         arbitrage_score: p.arbitrage_score,
         arbitrage_reason: p.arbitrage_reason,
         active_positions: p.active_positions,
-        total_sports_positions: p.total_sports_positions,
-        recent_30_invested: p.recent_30_invested,
-        recent_30_gain: p.recent_30_gain,
+        total_positions: p.total_positions,
+        overall_gain: p.overall_gain,
         last_updated_at: p.last_updated_at
       }))
     })
