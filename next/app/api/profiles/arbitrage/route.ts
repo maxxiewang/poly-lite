@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { userProfileRepository } from '@/database/repositories/user-profile-repository'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/profiles/arbitrage
  * 获取套利账号列表

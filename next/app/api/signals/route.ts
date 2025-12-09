@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import getDatabase from '@/database/db'
 import { identifyMarket } from '@/config/markets'
 
+export const dynamic = 'force-dynamic'
+
 // 计算中位数
 function median(arr: number[]): number {
   if (arr.length === 0) return 0

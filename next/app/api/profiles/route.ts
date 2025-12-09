@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { userSportsProfileRepository } from '@/database/repositories/user-sports-profile-repository'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/profiles
  * 查询用户 Sports 画像列表
