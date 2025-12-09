@@ -24,10 +24,10 @@ npm run build
 # 重启服务
 echo "♻️ 重载 PM2..."
 if pm2 list | grep -q "$APP_NAME"; then
-    pm2 reload $APP_NAME --update-env
-else
-    # 在 next 目录下启动
-    pm2 start npm --name "$APP_NAME" -- start
+    pm2 delete $APP_NAME
 fi
+# 使用 ecosystem.config.js 启动，确保 cwd 正确
+pm2 start ecosystem.config.js
+pm2 save
 
 echo "✅ 部署完成！"
