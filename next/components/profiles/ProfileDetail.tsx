@@ -34,9 +34,9 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
     },
   })
 
-  const profiles = data?.profiles || [] // 所有市场的画像
+  const profiles = useMemo(() => data?.profiles || [], [data?.profiles])
   const topProfile = data?.top_profile // 最高分市场的画像
-  const allPositions = data?.positions || []
+  const allPositions = useMemo(() => data?.positions || [], [data?.positions])
 
   // PnL 图表市场选择
   const [pnlMarket, setPnlMarket] = useState<string>('all')
@@ -158,6 +158,7 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                   className="inline-block w-5 h-5 rounded overflow-hidden hover:opacity-80 transition-opacity"
                   title="在 Polymarket 查看"
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/icons/polymarket.jpeg" alt="Polymarket" className="w-full h-full object-cover" />
                 </a>
                 <a
@@ -167,6 +168,7 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                   className="inline-block w-5 h-5 rounded overflow-hidden hover:opacity-80 transition-opacity"
                   title="在 Polymarket Analytics 查看"
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/icons/polymarket-anaytics.png" alt="Analytics" className="w-full h-full object-cover" />
                 </a>
               </div>

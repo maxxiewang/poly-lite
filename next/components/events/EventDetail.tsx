@@ -151,6 +151,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
               className="flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden hover:opacity-80 transition-opacity border border-gray-200"
               title="在 Polymarket Analytics 查看"
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={event.icon}
                 alt="Market Icon"
@@ -306,6 +307,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                 className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
                                 title="在 Polymarket 查看"
                               >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src="/icons/polymarket.jpeg"
                                   alt="Polymarket"
@@ -319,6 +321,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                 className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
                                 title="在 Polymarket Analytics 查看"
                               >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src="/icons/polymarket-anaytics.png"
                                   alt="Analytics"

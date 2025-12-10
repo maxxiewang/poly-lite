@@ -72,7 +72,7 @@ export default function MobileEventDetailPage() {
   const handleCollect = async () => {
     setIsCollecting(true)
     try {
-      const res = await fetch(`/api/events/${eventId}/collect-holders`, { method: 'POST' })
+      const res = await fetch(`/api/events/${eventId}/collect-top-holders`, { method: 'POST' })
       const result = await res.json()
       toast.success(`采集完成: 成功 ${result.success_count || 0}`)
       refetch()
@@ -153,21 +153,22 @@ export default function MobileEventDetailPage() {
           <>
             {/* 比赛信息卡片 */}
             <div className="bg-white rounded-xl p-4 shadow-sm">
-              <div className="flex items-start gap-3">
+              <div className="flex items-center gap-3">
                 {event.icon && (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img src={event.icon} alt="" className="w-14 h-14 rounded-lg object-cover flex-shrink-0" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-sm font-medium text-gray-900">{event.title}</h2>
                     {marketConfig && (
                       <span className={`px-1.5 py-0.5 text-xs font-medium rounded ${marketConfig.color}`}>
                         {marketConfig.id}
                       </span>
                     )}
                   </div>
-                  <h2 className="text-sm font-medium text-gray-900 line-clamp-2">{event.title}</h2>
                   <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
-                    <span className="text-orange-600 font-medium">{formatTime(event.enddate)}</span>
+                    <span>{formatTime(event.enddate)}</span>
                     <span>${formatNumber(event.volume)}</span>
                     {stats?.total_positions > 0 && <span>持仓 {stats.total_positions}</span>}
                   </div>
@@ -227,24 +228,35 @@ export default function MobileEventDetailPage() {
                       >
                         {/* 排名 */}
                         <span className="text-xs text-gray-400 w-5 text-center">{idx + 1}</span>
-                        {/* 用户信息 */}
+                        {/* 分数 */}
+                        <span
+                          className={`px-2 py-1 text-xs font-bold rounded self-center w-8 text-center ${
+                            pos.smart_score == null ||
+                            pos.arbitrage_level === 'EXTREME' ||
+                            pos.arbitrage_level === 'HIGH'
+                              ? 'bg-gray-100 text-gray-400'
+                              : getLevelColor(pos.smart_level)
+                          }`}
+                        >
+                          {pos.smart_score != null &&
+                          pos.arbitrage_level !== 'EXTREME' &&
+                          pos.arbitrage_level !== 'HIGH'
+                            ? pos.smart_score.toFixed(0)
+                            : '--'}
+                        </span>
+                        {/* 名字和方向 */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            {pos.smart_score != null && (
-                              <span
-                                className={`px-1.5 py-0.5 text-xs font-bold rounded ${getLevelColor(pos.smart_level)}`}
-                              >
-                                {pos.smart_score.toFixed(0)}
-                              </span>
-                            )}
+                          <div className="flex items-center gap-1">
                             <span className="text-sm font-medium text-gray-900 truncate">
                               {pos.trader_name || pos.trader_id.slice(0, 8)}
                             </span>
                             {(pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH') && (
-                              <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded">套利</span>
+                              <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded flex-shrink-0">
+                                套利
+                              </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500 truncate mt-0.5">
+                          <p className="text-xs text-gray-500">
                             {getDirection(pos.question, event?.title || '') || pos.question}
                           </p>
                         </div>
@@ -252,13 +264,13 @@ export default function MobileEventDetailPage() {
                         <div className="text-right flex-shrink-0">
                           <div className="flex items-center justify-end gap-1">
                             <span className="text-sm font-medium">${formatNumber(pos.invested_usd)}</span>
-                            <span className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
-                              {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : ''}
+                            <span className={`text-xs ${roi >= 0 ? 'text-emerald-600' : 'text-gray-600'}`}>
+                              {roi >= 0 ? '+' : ''}
+                              {roi.toFixed(0)}%
                             </span>
                           </div>
-                          <p className={`text-xs ${pos.overall_gain_usd >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {pos.overall_gain_usd >= 0 ? '+' : ''}
-                            {roi.toFixed(0)}%
+                          <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
+                            {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                           </p>
                         </div>
                       </Link>

@@ -194,20 +194,23 @@ export function MobileEventsList() {
                 <Link
                   key={event.event_id}
                   href={`/m/event/${event.event_id}`}
-                  className="block bg-white rounded-xl p-3 active:bg-gray-50 shadow-sm"
+                  className="flex items-center gap-3 bg-white rounded-xl p-3 active:bg-gray-50 shadow-sm"
                 >
-                  <div className="flex items-start gap-2">
-                    {marketConfig && (
-                      <span className={`px-1.5 py-0.5 text-xs font-medium rounded flex-shrink-0 ${marketConfig.color}`}>
-                        {marketConfig.id}
-                      </span>
-                    )}
-                    <p className="text-sm font-medium text-gray-900 line-clamp-2 flex-1">{event.title}</p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      {marketConfig && (
+                        <span
+                          className={`px-1.5 py-0.5 text-xs font-medium rounded flex-shrink-0 ${marketConfig.color}`}
+                        >
+                          {marketConfig.id}
+                        </span>
+                      )}
+                      <p className="text-sm font-medium text-gray-900 truncate">{event.title}</p>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3 mt-2 text-xs">
-                    <span className="text-gray-500">{formatEventDate(event.enddate)}</span>
-                    <span className="text-orange-600 font-medium">{formatEventTime(event.enddate)}</span>
-                    <span className="text-gray-400">${Math.round(event.volume / 1000)}k</span>
+                  <div className="text-right flex-shrink-0">
+                    <div className="text-xs text-gray-500">{formatEventDate(event.enddate)}</div>
+                    <div className="text-xs font-medium text-primary-600">${Math.round(event.volume / 1000)}k</div>
                   </div>
                 </Link>
               )

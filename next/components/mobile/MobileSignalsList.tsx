@@ -208,7 +208,10 @@ export function MobileSignalsList() {
             return (
               <div key={signal.event_id} className="bg-white rounded-lg overflow-hidden">
                 {/* 比赛标题 */}
-                <div className="px-3 py-2 bg-gray-50 border-b">
+                <Link
+                  href={`/m/event/${signal.event_id}`}
+                  className="block px-3 py-2 bg-gray-50 border-b active:bg-gray-100"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {eventMarket && (
@@ -223,7 +226,7 @@ export function MobileSignalsList() {
                       {formatTime(signal.event_time)}
                     </div>
                   </div>
-                </div>
+                </Link>
                 {/* 持仓 */}
                 <div className="divide-y divide-gray-100">
                   {filteredPositions.slice(0, 5).map((pos, idx) => (
@@ -235,10 +238,10 @@ export function MobileSignalsList() {
                       <span className={`px-1.5 py-0.5 text-xs font-bold rounded ${getLevelColor(pos.smart_level)}`}>
                         {pos.smart_score.toFixed(0)}
                       </span>
-                      <span className="text-sm text-gray-900 truncate flex-1">
+                      <span className="text-sm text-gray-900 truncate">
                         {pos.trader_name || pos.trader_id.slice(0, 8)}
                       </span>
-                      <span className="text-xs text-gray-600 truncate max-w-[80px]">{getDirection(pos.question)}</span>
+                      <span className="text-xs text-gray-600 flex-1 text-right">{getDirection(pos.question)}</span>
                       <span className="text-sm font-medium text-gray-900">${formatNumber(pos.invested_usd)}</span>
                       <span className={`text-xs w-8 text-right ${getConfidenceColor(pos.confidence_ratio)}`}>
                         {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}

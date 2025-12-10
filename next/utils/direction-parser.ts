@@ -8,14 +8,40 @@ export function getDirection(question: string, eventTitle: string): string {
 
   const lowerQ = question.toLowerCase()
 
-  // 优先判断 YES/NO 类型
+  // 智能识别球队对战（根据比赛标题的 vs 或 vs.）
+  if (eventTitle.toLowerCase().includes(' vs')) {
+    // 处理 "Team A vs. Team B - Team X" 或 "Team A vs. Team B - No" 格式
+    if (question.includes(' - ')) {
+      const parts = question.split(' - ')
+      const selectedPart = parts[parts.length - 1].trim()
+      // 提取球队名
+      const teams = eventTitle.split(/\s+vs\.?\s+/i)
+      if (teams.length === 2) {
+        const team1 = teams[0].trim()
+        const team2 = teams[1].trim()
+        // 如果选中的是球队名，直接返回球队名
+        if (selectedPart.toLowerCase() === team1.toLowerCase()) return team1
+        if (selectedPart.toLowerCase() === team2.toLowerCase()) return team2
+        // 如果是 Yes/No，返回 "球队名 - Yes/No" 格式
+        if (selectedPart.toLowerCase() === 'yes' || selectedPart.toLowerCase() === 'no') {
+          // 找到 question 中的球队名
+          if (parts[0].includes(team1)) return `${team1} - ${selectedPart}`
+          if (parts[0].includes(team2)) return `${team2} - ${selectedPart}`
+          return selectedPart.toUpperCase()
+        }
+      }
+      return selectedPart
+    }
+  }
+
+  // 非球队对战的 YES/NO 类型
   if (lowerQ.includes('- yes') || lowerQ.endsWith('yes')) {
     return 'YES'
   } else if (lowerQ.includes('- no') || lowerQ.endsWith('no')) {
     return 'NO'
   }
 
-  // 智能识别球队对战（根据比赛标题的 vs 或 vs.）
+  // 球队对战的其他情况
   if (eventTitle.toLowerCase().includes(' vs')) {
     // 提取球队名称（支持 "vs" 和 "vs."）
     const teams = eventTitle.split(/\s+vs\.?\s+/i)
@@ -68,7 +94,7 @@ export function getDirection(question: string, eventTitle: string): string {
  */
 export function getDirectionType(question: string, eventTitle: string): 'success' | 'warning' | 'danger' | 'info' {
   const direction = getDirection(question, eventTitle)
-  
+
   if (direction === 'YES') return 'success'
   if (direction === 'NO') return 'danger'
   if (direction === 'N/A') return 'info'
@@ -94,7 +120,7 @@ export function getDirectionType(question: string, eventTitle: string): 'success
  */
 export function getDirectionBadgeClass(type: 'success' | 'warning' | 'danger' | 'info'): string {
   const baseClass = 'inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold'
-  
+
   switch (type) {
     case 'success':
       return `${baseClass} bg-green-600 text-white`  // YES / Team1
