@@ -21,12 +21,12 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
         <div className="flex items-center gap-3">
           {/* 图标 */}
           {event.icon && (
-            <a
-              href={`https://polymarket.com/event/${event.event_id}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="flex-shrink-0 w-10 h-10 relative hover:opacity-80 transition-opacity"
+            <div
+              onClick={(e) => {
+                e.preventDefault()
+                window.open(`https://polymarket.com/event/${event.event_id}`, '_blank')
+              }}
+              className="flex-shrink-0 w-10 h-10 relative hover:opacity-80 transition-opacity cursor-pointer"
               title="在 Polymarket 查看"
             >
               <Image
@@ -34,12 +34,12 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
                 alt={event.title}
                 width={40}
                 height={40}
-                className="object-contain"
+                className="object-contain w-auto h-auto"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none'
                 }}
               />
-            </a>
+            </div>
           )}
 
           {/* 左列：标题和标签 */}
@@ -47,26 +47,38 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
             <div className="flex items-start gap-2 mb-2">
               <h3 className="text-base font-semibold text-gray-900 line-clamp-2 flex-1">{event.title}</h3>
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <a
-                  href={`https://polymarket.com/event/${event.event_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
+                <div
+                  onClick={(e) => {
+                    e.preventDefault()
+                    window.open(`https://polymarket.com/event/${event.event_id}`, '_blank')
+                  }}
+                  className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity cursor-pointer"
                   title="在 Polymarket 查看"
                 >
-                  <img src="/icons/polymarket.jpeg" alt="Polymarket" className="w-full h-full object-cover" />
-                </a>
-                <a
-                  href={`https://polymarketanalytics.com/markets/${event.event_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
+                  <Image
+                    src="/icons/polymarket.jpeg"
+                    alt="Polymarket"
+                    width={16}
+                    height={16}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div
+                  onClick={(e) => {
+                    e.preventDefault()
+                    window.open(`https://polymarketanalytics.com/markets/${event.event_id}`, '_blank')
+                  }}
+                  className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity cursor-pointer"
                   title="在 Polymarket Analytics 查看"
                 >
-                  <img src="/icons/polymarket-anaytics.png" alt="Analytics" className="w-full h-full object-cover" />
-                </a>
+                  <Image
+                    src="/icons/polymarket-anaytics.png"
+                    alt="Analytics"
+                    width={16}
+                    height={16}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
             </div>
             <div className="flex items-center gap-1.5">

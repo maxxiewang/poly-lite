@@ -1,0 +1,218 @@
+'use client'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { RefreshCw, Clock } from 'lucide-react'
+import Link from 'next/link'
+import { formatNumber } from '@/utils/formatters'
+import { identifyMarket, MARKETS } from '@/config/markets'
+
+interface Position {
+  trader_id: string
+  trader_name?: string
+  smart_score: number
+  smart_level: string
+  market: string
+  question: string
+  invested_usd: number
+  confidence_ratio: number | null
+}
+interface Signal {
+  event_id: string
+  event_title: string
+  event_time: string
+  tags: string
+  positions: Position[]
+}
+
+export function MobileSignalsList() {
+  const [minScore, setMinScore] = useState(60)
+  const [market, setMarket] = useState('')
+  const [hideEnded, setHideEnded] = useState(true)
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['signals', minScore, market],
+    queryFn: async () => {
+      const params = new URLSearchParams({ minScore: String(minScore) })
+      if (market) params.append('market', market)
+      const res = await fetch(`/api/signals?${params}`)
+      if (!res.ok) throw new Error('获取失败')
+      return res.json()
+    },
+    staleTime: Infinity,
+  })
+  const signals: Signal[] = data?.signals || []
+  // 判断是否已结束
+  const isEnded = (timeStr: string) => {
+    if (!timeStr) return false
+    try {
+      const startTime = new Date(timeStr)
+      const endTime = new Date(startTime.getTime() + 3 * 60 * 60 * 1000)
+      return new Date() > endTime
+    } catch {
+      return false
+    }
+  }
+  // 格式化时间
+  const formatTime = (timeStr: string) => {
+    if (!timeStr) return ''
+    try {
+      const startTime = new Date(timeStr)
+      const now = new Date()
+      const diffMs = startTime.getTime() - now.getTime()
+      const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
+      const endTime = new Date(startTime.getTime() + 3 * 60 * 60 * 1000)
+      if (now > endTime) return '已结束'
+      if (diffMs < 0) return '进行中'
+      if (diffHours < 1) return `${Math.floor(diffMs / 60000)}分钟后`
+      if (diffHours < 24) return `${diffHours}小时后`
+      return startTime.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+    } catch {
+      return timeStr
+    }
+  }
+  // 过滤
+  let filteredSignals = signals
+  if (hideEnded) filteredSignals = filteredSignals.filter((s) => !isEnded(s.event_time))
+  // 等级颜色
+  const getLevelColor = (level: string) => {
+    switch (level) {
+      case 'ELITE':
+        return 'bg-red-100 text-red-700'
+      case 'SHARP':
+        return 'bg-blue-100 text-blue-700'
+      case 'SKILLED':
+        return 'bg-green-100 text-green-700'
+      default:
+        return 'bg-gray-100 text-gray-700'
+    }
+  }
+  // 获取方向
+  const getDirection = (question: string) => {
+    const match = question?.match(/Will (.+?) win/i)
+    return match ? match[1] : question
+  }
+  // 获取比赛市场
+  const getEventMarket = (tags: string) => {
+    const m = identifyMarket(tags)
+    return m === 'Other' ? null : m
+  }
+  return (
+    <div className="p-3 space-y-3">
+      {/* 头部 */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-bold">持仓雷达</h1>
+        <button
+          onClick={() => refetch()}
+          disabled={isLoading}
+          className="flex items-center gap-1 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          刷新
+        </button>
+      </div>
+      {/* 筛选 */}
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-3 px-3">
+        {[50, 60, 70].map((score) => (
+          <button
+            key={score}
+            onClick={() => setMinScore(score)}
+            className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
+              minScore === score ? 'bg-primary-600 text-white' : 'bg-white text-gray-600'
+            }`}
+          >
+            {score}+
+          </button>
+        ))}
+        <button
+          onClick={() => setHideEnded(!hideEnded)}
+          className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
+            hideEnded ? 'bg-green-600 text-white' : 'bg-white text-gray-600'
+          }`}
+        >
+          隐藏已结束
+        </button>
+      </div>
+      {/* 市场筛选 */}
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-3 px-3">
+        <button
+          onClick={() => setMarket('')}
+          className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
+            market === '' ? 'bg-primary-600 text-white' : 'bg-white text-gray-600'
+          }`}
+        >
+          全部
+        </button>
+        {MARKETS.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => setMarket(m.id)}
+            className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
+              market === m.id ? 'bg-primary-600 text-white' : 'bg-white text-gray-600'
+            }`}
+          >
+            {m.emoji} {m.name}
+          </button>
+        ))}
+      </div>
+      {/* 列表 */}
+      {isLoading ? (
+        <div className="text-center py-8">
+          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-primary-600" />
+        </div>
+      ) : filteredSignals.length === 0 ? (
+        <div className="text-center py-8 text-gray-500">暂无信号</div>
+      ) : (
+        <div className="space-y-3">
+          {filteredSignals.map((signal) => {
+            const eventMarket = getEventMarket(signal.tags)
+            // 只显示本领域专家
+            const filteredPositions = eventMarket
+              ? signal.positions.filter((p) => p.market === eventMarket)
+              : signal.positions
+            if (filteredPositions.length === 0) return null
+            return (
+              <div key={signal.event_id} className="bg-white rounded-lg overflow-hidden">
+                {/* 比赛标题 */}
+                <div className="px-3 py-2 bg-gray-50 border-b">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {eventMarket && (
+                        <span className="px-2 py-0.5 bg-primary-600 text-white text-xs font-bold rounded">
+                          {eventMarket}
+                        </span>
+                      )}
+                      <span className="text-sm font-medium text-gray-900 truncate">{signal.event_title}</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-orange-600 flex-shrink-0">
+                      <Clock className="w-3 h-3" />
+                      {formatTime(signal.event_time)}
+                    </div>
+                  </div>
+                </div>
+                {/* 持仓 */}
+                <div className="divide-y divide-gray-100">
+                  {filteredPositions.slice(0, 5).map((pos, idx) => (
+                    <Link
+                      key={idx}
+                      href={`/m/profiles/${pos.trader_id}`}
+                      className="flex items-center gap-2 px-3 py-2 active:bg-gray-50"
+                    >
+                      <span className={`px-1.5 py-0.5 text-xs font-bold rounded ${getLevelColor(pos.smart_level)}`}>
+                        {pos.smart_score.toFixed(0)}
+                      </span>
+                      <span className="text-sm text-gray-900 truncate flex-1">
+                        {pos.trader_name || pos.trader_id.slice(0, 8)}
+                      </span>
+                      <span className="text-xs text-gray-600 truncate max-w-[100px]">{getDirection(pos.question)}</span>
+                      <span className="text-sm font-medium text-gray-900">${formatNumber(pos.invested_usd)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <p className="text-center text-xs text-gray-400 pt-2">{filteredSignals.length} 场比赛</p>
+    </div>
+  )
+}

@@ -88,64 +88,30 @@ export function EventsList() {
   // 过滤赛事
   const filteredEvents = useMemo(() => {
     if (!data?.events) return []
-
-    console.log('🔍 原始数据:', data.events.length, '条')
     let filtered = data.events
-
     // 过滤已开始的比赛
     if (hideStartedEvents) {
       const now = Date.now()
-      console.log('⏰ 当前时间:', new Date(now).toISOString())
-
       filtered = filtered.filter((e) => {
         if (!e.enddate) return false
-
-        // enddate 格式: "2025-11-17 16:00:00" (UTC)
         const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-        const eventTime = utcDate.getTime()
-
-        const isNotStarted = eventTime > now
-
-        if (!isNotStarted) {
-          console.log('❌ 已过滤（已开始）:', e.title, '结束时间:', e.enddate)
-        }
-
-        return isNotStarted
+        return utcDate.getTime() > now
       })
-
-      console.log('✅ 过滤已开始后剩余:', filtered.length, '条')
     }
 
     // 按日期筛选
     if (dateRange) {
       const [startDate, endDate] = dateRange
-      console.log('📅 日期范围筛选:', startDate, '到', endDate)
-
       filtered = filtered.filter((e) => {
         if (!e.enddate) return false
-
-        // enddate 是 UTC 时间，转换为北京时间的日期
         const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-
-        // 转换为北京时间（UTC+8）
         const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
-
-        // 获取北京时间的日期部分（YYYY-MM-DD）
         const year = beijingTime.getUTCFullYear()
         const month = String(beijingTime.getUTCMonth() + 1).padStart(2, '0')
         const day = String(beijingTime.getUTCDate()).padStart(2, '0')
         const eventDate = `${year}-${month}-${day}`
-
-        const inRange = eventDate >= startDate && eventDate <= endDate
-
-        if (!inRange) {
-          console.log('❌ 日期超出范围:', e.title, eventDate, '(范围:', startDate, '-', endDate, ')')
-        }
-
-        return inRange
+        return eventDate >= startDate && eventDate <= endDate
       })
-
-      console.log('✅ 日期筛选后剩余:', filtered.length, '条')
     }
 
     // 按市场筛选（用 MARKETS 配置的 tags 匹配）
@@ -157,25 +123,13 @@ export function EventsList() {
     }
 
     // 按交易量筛选
-    const beforeVolumeFilter = filtered.length
     filtered = filtered.filter((e) => e.volume >= minVolume)
-    console.log(`💰 交易量筛选 (>= ${minVolume}):`, beforeVolumeFilter, '→', filtered.length, '条')
-
     // 按时间排序
-    const sorted = filtered.sort((a, b) => {
+    return filtered.sort((a, b) => {
       if (!a.enddate) return 1
       if (!b.enddate) return -1
-      const dateA = new Date(a.enddate + 'Z')
-      const dateB = new Date(b.enddate + 'Z')
-      return dateA.getTime() - dateB.getTime()
+      return new Date(a.enddate + 'Z').getTime() - new Date(b.enddate + 'Z').getTime()
     })
-
-    console.log('✅ 最终显示:', sorted.length, '条')
-    if (sorted.length > 0) {
-      console.log('📝 第一条:', sorted[0].title, sorted[0].enddate)
-    }
-
-    return sorted
   }, [data?.events, hideStartedEvents, dateRange, selectedSport, minVolume])
 
   return (
