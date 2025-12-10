@@ -10,16 +10,6 @@ export async function GET() {
     // 从数据库查询全部体育比赛，前端做筛选
     const events = eventRepository.getAllSportsEvents()
 
-    console.log(`📊 从数据库查询到 ${events.length} 条记录`)
-    if (events.length > 0) {
-      console.log(`📝 第一条数据:`, {
-        event_id: events[0].event_id,
-        title: events[0].title,
-        volume: events[0].volume,
-        enddate: events[0].enddate
-      })
-    }
-
     // 计算 hours_since_sync
     const eventsWithHours = events.map(event => {
       let hoursSinceSync = null
