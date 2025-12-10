@@ -18,15 +18,31 @@ function getDefaultDateRange(): [string, string] {
 
 function formatEventTime(enddate: string): string {
   if (!enddate) return ''
-  const utcDate = new Date(enddate.replace(' ', 'T') + 'Z')
-  const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
-  const now = new Date()
-  const diffMs = utcDate.getTime() - now.getTime()
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
-  if (diffHours < 0) return '进行中'
-  if (diffHours < 1) return `${Math.floor(diffMs / 60000)}分钟后`
-  if (diffHours < 24) return `${diffHours}小时后`
-  return beijingTime.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+  try {
+    const utcDate = new Date(enddate.replace(' ', 'T') + 'Z')
+    if (isNaN(utcDate.getTime())) return ''
+    const now = new Date()
+    const diffMs = utcDate.getTime() - now.getTime()
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
+    if (diffHours < 0) return '进行中'
+    if (diffHours < 1) return `${Math.floor(diffMs / 60000)}分钟后`
+    if (diffHours < 24) return `${diffHours}小时后`
+    return `${Math.floor(diffHours / 24)}天后`
+  } catch {
+    return ''
+  }
+}
+
+function formatEventDate(enddate: string): string {
+  if (!enddate) return ''
+  try {
+    const utcDate = new Date(enddate.replace(' ', 'T') + 'Z')
+    if (isNaN(utcDate.getTime())) return ''
+    const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
+    return beijingTime.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  } catch {
+    return ''
+  }
 }
 
 export function MobileEventsList() {
@@ -57,18 +73,28 @@ export function MobileEventsList() {
     if (hideStarted) {
       filtered = filtered.filter((e: any) => {
         if (!e.enddate) return false
-        const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-        return utcDate.getTime() > now
+        try {
+          const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
+          if (isNaN(utcDate.getTime())) return false
+          return utcDate.getTime() > now
+        } catch {
+          return false
+        }
       })
     }
     // 日期范围：今天到7天后
     const [startDate, endDate] = getDefaultDateRange()
     filtered = filtered.filter((e: any) => {
       if (!e.enddate) return false
-      const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-      const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
-      const eventDate = beijingTime.toISOString().split('T')[0]
-      return eventDate >= startDate && eventDate <= endDate
+      try {
+        const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
+        if (isNaN(utcDate.getTime())) return false
+        const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
+        const eventDate = beijingTime.toISOString().split('T')[0]
+        return eventDate >= startDate && eventDate <= endDate
+      } catch {
+        return false
+      }
     })
     // 市场筛选
     if (selectedSport) {
@@ -173,12 +199,13 @@ export function MobileEventsList() {
                   <div className="flex items-start gap-2">
                     {marketConfig && (
                       <span className={`px-1.5 py-0.5 text-xs font-medium rounded flex-shrink-0 ${marketConfig.color}`}>
-                        {marketConfig.emoji} {marketConfig.id}
+                        {marketConfig.id}
                       </span>
                     )}
                     <p className="text-sm font-medium text-gray-900 line-clamp-2 flex-1">{event.title}</p>
                   </div>
                   <div className="flex items-center gap-3 mt-2 text-xs">
+                    <span className="text-gray-500">{formatEventDate(event.enddate)}</span>
                     <span className="text-orange-600 font-medium">{formatEventTime(event.enddate)}</span>
                     <span className="text-gray-400">${Math.round(event.volume / 1000)}k</span>
                   </div>

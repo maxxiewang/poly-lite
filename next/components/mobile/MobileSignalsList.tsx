@@ -28,6 +28,8 @@ export function MobileSignalsList() {
   const [minScore, setMinScore] = useState(60)
   const [market, setMarket] = useState('')
   const [hideEnded, setHideEnded] = useState(true)
+  const [onlyExpert, setOnlyExpert] = useState(true)
+  const [onlyToday, setOnlyToday] = useState(true)
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['signals', minScore, market],
     queryFn: async () => {
@@ -69,9 +71,21 @@ export function MobileSignalsList() {
       return timeStr
     }
   }
+  // 判断是否今天
+  const isToday = (timeStr: string) => {
+    if (!timeStr) return false
+    try {
+      const eventTime = new Date(timeStr)
+      const now = new Date()
+      return eventTime.toDateString() === now.toDateString()
+    } catch {
+      return false
+    }
+  }
   // 过滤
   let filteredSignals = signals
   if (hideEnded) filteredSignals = filteredSignals.filter((s) => !isEnded(s.event_time))
+  if (onlyToday) filteredSignals = filteredSignals.filter((s) => isToday(s.event_time))
   // 等级颜色
   const getLevelColor = (level: string) => {
     switch (level) {
@@ -95,6 +109,13 @@ export function MobileSignalsList() {
     const m = identifyMarket(tags)
     return m === 'Other' ? null : m
   }
+  // 置信度颜色
+  const getConfidenceColor = (ratio: number | null) => {
+    if (ratio === null) return 'text-gray-400'
+    if (ratio >= 2) return 'text-red-600 font-medium'
+    if (ratio >= 0.7) return 'text-gray-700'
+    return 'text-gray-400'
+  }
   return (
     <div className="p-3 space-y-3">
       {/* 头部 */}
@@ -115,20 +136,36 @@ export function MobileSignalsList() {
           <button
             key={score}
             onClick={() => setMinScore(score)}
-            className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
-              minScore === score ? 'bg-primary-600 text-white' : 'bg-white text-gray-600'
+            className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
+              minScore === score ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700'
             }`}
           >
             {score}+
           </button>
         ))}
         <button
+          onClick={() => setOnlyExpert(!onlyExpert)}
+          className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
+            onlyExpert ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'
+          }`}
+        >
+          仅本领域
+        </button>
+        <button
           onClick={() => setHideEnded(!hideEnded)}
-          className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
-            hideEnded ? 'bg-green-600 text-white' : 'bg-white text-gray-600'
+          className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
+            hideEnded ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700'
           }`}
         >
           隐藏已结束
+        </button>
+        <button
+          onClick={() => setOnlyToday(!onlyToday)}
+          className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
+            onlyToday ? 'bg-orange-600 text-white' : 'bg-gray-100 text-gray-700'
+          }`}
+        >
+          仅看今天
         </button>
       </div>
       {/* 市场筛选 */}
@@ -164,10 +201,9 @@ export function MobileSignalsList() {
         <div className="space-y-3">
           {filteredSignals.map((signal) => {
             const eventMarket = getEventMarket(signal.tags)
-            // 只显示本领域专家
-            const filteredPositions = eventMarket
-              ? signal.positions.filter((p) => p.market === eventMarket)
-              : signal.positions
+            // 根据“仅本领域”筛选
+            const filteredPositions =
+              onlyExpert && eventMarket ? signal.positions.filter((p) => p.market === eventMarket) : signal.positions
             if (filteredPositions.length === 0) return null
             return (
               <div key={signal.event_id} className="bg-white rounded-lg overflow-hidden">
@@ -202,8 +238,11 @@ export function MobileSignalsList() {
                       <span className="text-sm text-gray-900 truncate flex-1">
                         {pos.trader_name || pos.trader_id.slice(0, 8)}
                       </span>
-                      <span className="text-xs text-gray-600 truncate max-w-[100px]">{getDirection(pos.question)}</span>
+                      <span className="text-xs text-gray-600 truncate max-w-[80px]">{getDirection(pos.question)}</span>
                       <span className="text-sm font-medium text-gray-900">${formatNumber(pos.invested_usd)}</span>
+                      <span className={`text-xs w-8 text-right ${getConfidenceColor(pos.confidence_ratio)}`}>
+                        {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
+                      </span>
                     </Link>
                   ))}
                 </div>

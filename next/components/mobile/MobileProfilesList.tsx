@@ -1,8 +1,9 @@
 'use client'
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { RefreshCw, ChevronRight } from 'lucide-react'
+import { useQuery, useMutation } from '@tanstack/react-query'
+import { RefreshCw, ChevronRight, Users } from 'lucide-react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import { MARKETS } from '@/config/markets'
 
 interface Profile {
@@ -34,6 +35,22 @@ export function MobileProfilesList() {
     },
   })
   const profiles: Profile[] = data?.profiles || []
+  // 批量采集
+  const refreshMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch('/api/profiles/refresh', { method: 'POST' })
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || '采集失败')
+      }
+      return res.json()
+    },
+    onSuccess: (data) => {
+      toast.success(`采集完成: 成功 ${data.success}, 跳过 ${data.skipped}`)
+      refetch()
+    },
+    onError: (err: Error) => toast.error(err.message),
+  })
   // 等级颜色
   const getLevelColor = (level: string) => {
     switch (level) {
@@ -52,14 +69,23 @@ export function MobileProfilesList() {
       {/* 头部 */}
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-bold">用户画像</h1>
-        <button
-          onClick={() => refetch()}
-          disabled={isLoading}
-          className="flex items-center gap-1 px-3 py-1.5 text-sm bg-gray-500 text-white rounded-lg"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          刷新
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => refetch()}
+            disabled={isLoading}
+            className="p-2 text-gray-500 active:bg-gray-100 rounded-full"
+          >
+            <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            onClick={() => refreshMutation.mutate()}
+            disabled={refreshMutation.isPending}
+            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg active:bg-primary-700"
+          >
+            {refreshMutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
+            批量采集
+          </button>
+        </div>
       </div>
       {/* 筛选 */}
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-3 px-3">
