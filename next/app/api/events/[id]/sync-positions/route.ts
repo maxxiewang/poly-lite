@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { polymarketAnalytics } from '@/services/polymarket-analytics'
 import { positionRepository } from '@/database/repositories/position-repository'
 import { eventRepository } from '@/database/repositories/event-repository'
+import { checkpoint } from '@/database/db'
 
 /**
  * POST /api/events/[id]/sync-positions
@@ -51,6 +52,9 @@ export async function POST(
 
     // 5. 更新事件的同步时间
     eventRepository.updateSyncTime(eventId)
+
+    // 6. 强制 checkpoint
+    checkpoint()
 
     return NextResponse.json({
       message: `成功同步 ${savedCount} 条持仓数据`,

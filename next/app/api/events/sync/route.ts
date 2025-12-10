@@ -3,6 +3,7 @@ import { polymarketAnalytics } from '@/services/polymarket-analytics'
 import { polymarketGamma } from '@/services/polymarket-gamma'
 import { eventRepository } from '@/database/repositories/event-repository'
 import { eventInfoRepository } from '@/database/repositories/event-info-repository'
+import { checkpoint } from '@/database/db'
 
 /**
  * POST /api/events/sync
@@ -93,6 +94,10 @@ export async function POST(request: NextRequest) {
       }
       console.log(`  └─ 总共修正了 ${fixedCount} 场比赛时间`)
     }
+
+    // 强制 checkpoint，确保数据立即可读
+    checkpoint()
+    console.log('✅ WAL checkpoint 完成')
 
     return NextResponse.json({
       message: `成功同步 ${savedCount} 场比赛`,

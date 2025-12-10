@@ -13,9 +13,21 @@ export function getDatabase(): Database.Database {
   if (!db) {
     console.log('📁 数据库路径:', DB_PATH)
     db = new Database(DB_PATH, { readonly: false })
-    db.pragma('journal_mode = WAL') // 性能优化
+    db.pragma('journal_mode = WAL')
+    db.pragma('synchronous = NORMAL') // 平衡性能和安全
+    db.pragma('cache_size = -64000') // 64MB 缓存
+    db.pragma('busy_timeout = 5000') // 5秒超时
   }
   return db
+}
+
+/**
+ * 强制 WAL checkpoint，确保数据写入主数据库文件
+ * 在写操作后调用
+ */
+export function checkpoint(): void {
+  const conn = getDatabase()
+  conn.pragma('wal_checkpoint(TRUNCATE)')
 }
 
 /**

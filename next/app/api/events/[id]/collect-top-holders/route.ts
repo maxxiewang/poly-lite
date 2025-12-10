@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { positionRepository } from '@/database/repositories/position-repository'
 import { collectAndCalculateSmartScore, isProfileCacheValid, getCachedProfileInfo } from '@/services/user-collector'
+import { checkpoint } from '@/database/db'
 
 /**
  * POST /api/events/[id]/collect-top-holders
@@ -68,6 +69,10 @@ export async function POST(
     }
 
     console.log(`\n📊 采集完成: 成功 ${successCount}，失败 ${failCount}`)
+
+    // 强制 checkpoint
+    checkpoint()
+
     return NextResponse.json({
       message: `采集完成: 成功 ${successCount}/${topTraders.length}`,
       success_count: successCount,
