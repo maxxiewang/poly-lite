@@ -28,11 +28,13 @@ npm run build
 
 # 重启服务
 echo "♻️ 重载 PM2..."
-if pm2 list | grep -q "$APP_NAME"; then
-    pm2 delete $APP_NAME
-fi
-# 使用 ecosystem.config.js 启动，确保 cwd 正确
+# 停止所有相关进程
+pm2 delete next-app 2>/dev/null || true
+pm2 delete scheduler 2>/dev/null || true
+# 使用 ecosystem.config.js 启动（包含 next-app 和 scheduler）
 pm2 start ecosystem.config.js
 pm2 save
 
 echo "✅ 部署完成！"
+echo "📋 当前进程:"
+pm2 list
