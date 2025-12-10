@@ -1,13 +1,11 @@
 'use client'
-import { Toaster } from 'sonner'
 import { MobileNav } from '@/components/mobile/MobileNav'
 
 export default function MobileLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gray-100 pb-16">
-      {children}
+    <div className="min-h-screen bg-gray-50 flex flex-col pb-14">
+      <main className="flex-1 flex flex-col">{children}</main>
       <MobileNav />
-      <Toaster position="top-center" richColors />
     </div>
   )
 }
