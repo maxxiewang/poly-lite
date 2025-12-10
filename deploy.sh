@@ -10,6 +10,11 @@ APP_NAME="next-app"
 
 echo "🚀 开始部署..."
 
+# 拉取最新代码
+cd /var/www/next-app/poly-lite
+echo "📥 拉取最新代码..."
+git pull
+
 # 进入 Next.js 代码目录
 cd $APP_DIR
 
