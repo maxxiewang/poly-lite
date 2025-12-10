@@ -29,7 +29,7 @@ export default function MobileEventDetailPage() {
   const eventId = params.id as string
   const [isSyncing, setIsSyncing] = useState(false)
   const [isCollecting, setIsCollecting] = useState(false)
-  const [hideArbitrage, setHideArbitrage] = useState(false)
+  const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
   // 获取比赛详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
