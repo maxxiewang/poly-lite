@@ -11,12 +11,12 @@ export async function POST(request: NextRequest) {
     if (!traderId) {
       return NextResponse.json({ error: '缺少 traderId 参数' }, { status: 400 })
     }
-    console.log(`📊 采集用户画像: ${traderId}`)
     const result = await collectAndCalculateSmartScore(traderId)
     if (result.status === 'failed') {
+      console.log(`📊 ${traderId.slice(0, 10)}... ❌ ${result.message}`)
       return NextResponse.json({ error: result.message }, { status: 404 })
     }
-    console.log(`  └─ ✅ 最佳市场 ${result.top_market}: Smart Score ${result.smart_score}`)
+    console.log(`📊 ${traderId.slice(0, 10)}... ✅ ${result.top_market}(${result.smart_score})`)
     return NextResponse.json({
       message: result.status === 'skipped' ? result.message : '采集成功',
       ...result

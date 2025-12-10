@@ -55,9 +55,7 @@ class PolymarketAnalyticsService {
     const now = Date.now()
     const elapsed = now - this.lastRequestTime
     if (elapsed < this.minInterval) {
-      const waitTime = this.minInterval - elapsed
-      console.log(`⏳ 等待 ${waitTime}ms（礼貌访问）`)
-      await new Promise(resolve => setTimeout(resolve, waitTime))
+      await new Promise(resolve => setTimeout(resolve, this.minInterval - elapsed))
     }
     this.lastRequestTime = Date.now()
   }
@@ -76,7 +74,6 @@ class PolymarketAnalyticsService {
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
-        console.log(`🌐 请求外部 API (尝试 ${attempt}/${maxRetries}): ${url}`)
 
         const controller = new AbortController()
         const timeoutId = setTimeout(() => controller.abort(), 30000) // 30秒超时
@@ -96,24 +93,16 @@ class PolymarketAnalyticsService {
         }
 
         const events = await response.json()
-        console.log(`✅ 获取到 ${events.length} 个事件`)
-
         return events
       } catch (error: any) {
         lastError = error
-        console.error(`❌ 获取事件失败 (尝试 ${attempt}/${maxRetries}):`, error.message)
-
-        // 如果不是最后一次尝试，等待后重试
         if (attempt < maxRetries) {
-          const waitTime = attempt * 2000 // 递增等待时间: 2s, 4s
-          console.log(`⏳ 等待 ${waitTime}ms 后重试...`)
-          await new Promise(resolve => setTimeout(resolve, waitTime))
+          await new Promise(resolve => setTimeout(resolve, attempt * 2000))
         }
       }
     }
 
-    // 所有重试都失败
-    console.error(`❌ 所有重试都失败，返回空数组`)
+    console.error(`❌ getHomeEvents 失败: ${lastError?.message}`)
     return []
   }
 
@@ -137,8 +126,6 @@ class PolymarketAnalyticsService {
 
       return isSportsOrGames && hasEnoughVolume
     })
-
-    console.log(`📊 筛选结果: ${filtered.length}/${events.length} 个体育比赛（volume > ${minVolume}）`)
 
     return filtered
   }
@@ -187,10 +174,9 @@ class PolymarketAnalyticsService {
         }
       }
 
-      console.log(`✅ 获取到 ${positions.length} 个持仓`)
       return positions
     } catch (error) {
-      console.error('❌ 获取持仓失败:', error)
+      console.error(`❌ getEventPositions 失败: ${(error as Error).message}`)
       return []
     }
   }
@@ -221,17 +207,12 @@ class PolymarketAnalyticsService {
 
       const result = await response.json()
 
-      // API 返回格式: {"data": [...], "success": true}
       if (result && result.data && Array.isArray(result.data) && result.data.length > 0) {
-        const traderData = result.data[0]
-        console.log(`✅ 获取到交易员 ${trader.substring(0, 10)}... 的数据`)
-        return traderData
+        return result.data[0]
       }
-
-      console.warn(`⚠️ 交易员 ${trader.substring(0, 10)}... 无数据`)
       return null
     } catch (error) {
-      console.error('❌ 获取交易员数据失败:', error)
+      console.error(`❌ getTraderDashboard 失败: ${(error as Error).message}`)
       return null
     }
   }
@@ -261,12 +242,9 @@ class PolymarketAnalyticsService {
       }
 
       const data = await response.json()
-      const positions = data.data || []
-      console.log(`✅ 获取到交易员 ${positions.length} 个持仓`)
-
-      return positions
+      return data.data || []
     } catch (error) {
-      console.error('❌ 获取交易员持仓失败:', error)
+      console.error(`❌ getTraderPositions 失败: ${(error as Error).message}`)
       return []
     }
   }

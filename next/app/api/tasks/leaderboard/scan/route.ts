@@ -38,24 +38,21 @@ export async function POST(request: Request) {
     rank: number
     overall_gain: number
   }[]
-  console.log(`[Scan] 开始扫描 ${category} TOP${limit}，共 ${traders.length} 个用户`)
+  console.log(`[Scan] ${category} TOP${limit}: ${traders.length} 个用户`)
   const results: ScanResult[] = []
   let successCount = 0
   let skipCount = 0
   let errorCount = 0
-
-  for (const trader of traders) {
+  for (let i = 0; i < traders.length; i++) {
+    const trader = traders[i]
+    const progress = `[${i + 1}/${traders.length}]`
     try {
-      // 检查缓存（48小时内有效）
       const cache = isProfileCacheValid(trader.trader_id)
       if (cache.valid) {
-        const hoursAgo = 48 - cache.remainingHours
-        results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'skipped', message: `缓存命中 (${hoursAgo}h前更新)` })
+        results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'skipped', message: `缓存命中` })
         skipCount++
         continue
       }
-      console.log(`[Scan] ${trader.rank}. ${trader.trader_name || trader.trader_id.slice(0, 8)}`)
-      // 采集并计算 Smart Score
       const result = await collectAndCalculateSmartScore(trader.trader_id, {
         traderName: trader.trader_name,
         rank: trader.rank,
@@ -71,22 +68,24 @@ export async function POST(request: Request) {
           smart_level: result.smart_level
         })
         successCount++
+        console.log(`${progress} ✅ ${trader.trader_name || trader.trader_id.slice(0, 8)} ${result.top_market}(${result.smart_score})`)
       } else if (result.status === 'skipped') {
         results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'skipped', message: result.message || '' })
         skipCount++
       } else {
         results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'error', message: result.message || '' })
         errorCount++
+        console.log(`${progress} ⚠️ ${trader.trader_name || trader.trader_id.slice(0, 8)} ${result.message}`)
       }
     } catch (error) {
-      console.error(`[Scan] 采集 ${trader.trader_id} 失败:`, error)
+      console.log(`${progress} ❌ ${trader.trader_id.slice(0, 8)} ${(error as Error).message}`)
       results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'error', message: String(error) })
       errorCount++
     }
     // 避免请求过快
     await new Promise(resolve => setTimeout(resolve, 200))
   }
-  console.log(`[Scan] 完成: 成功 ${successCount}, 跳过 ${skipCount}, 失败 ${errorCount}`)
+  console.log(`[Scan] 完成: 成功=${successCount} 跳过=${skipCount} 失败=${errorCount}`)
   return NextResponse.json({
     category,
     total: traders.length,

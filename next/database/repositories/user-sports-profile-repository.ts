@@ -164,18 +164,12 @@ export class UserSportsProfileRepository {
     // 1. 按市场分组
     const marketGroups = this.groupPositionsByMarket(allSportsPositions)
 
-    console.log(`  ├─ 检测到 ${marketGroups.size} 个市场: ${Array.from(marketGroups.keys()).join(', ')}`)
-
     // 2. 对每个市场分别计算
     for (const [market, positions] of Array.from(marketGroups.entries())) {
-      // 分离已结算和未结算的持仓
       const settledPositions = positions.filter((p: SportsPosition) => (p.current_value || 0) <= 2)
-      const activeCount = positions.length - settledPositions.length
-      console.log(`  ├─ 分析 ${market} 市场 (已结算 ${settledPositions.length}, 未结算 ${activeCount})`)
       // V14：取已结算的最近 50 条用于算分
       const recent50 = settledPositions.slice(0, 50)
       if (recent50.length < 3) {
-        console.log(`    └─ ⚠️ 已结算样本不足 (${recent50.length} < 3)，跳过`)
         const totalInvested = settledPositions.reduce((sum: number, p: SportsPosition) => sum + p.invested_usd, 0)
         const totalGain = settledPositions.reduce((sum: number, p: SportsPosition) => sum + p.overall_gain_usd, 0)
         const totalWins = settledPositions.filter((p: SportsPosition) => p.overall_gain_usd > 0).length
@@ -243,9 +237,11 @@ export class UserSportsProfileRepository {
         market_gain: analysis.market_gain,
         market_win_rate: analysis.market_win_rate
       })
-      console.log(`    └─ ${market}: Smart Score ${analysis.score} (${persona.level})`)
       results.push(profile)
     }
+    // 单行摘要日志
+    const topScore = results.length > 0 ? Math.max(...results.map(r => r.smart_score)) : 0
+    console.log(`  ├─ 市场: ${results.map(r => `${r.market}(${r.smart_score})`).join(' ')} top=${topScore}`)
 
     return results
   }

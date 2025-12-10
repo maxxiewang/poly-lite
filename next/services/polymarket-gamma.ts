@@ -44,11 +44,9 @@ class PolymarketGammaService {
       time => now - time < this.timeWindow
     )
 
-    // 只有接近限制时才等待（留 5 个缓冲）
     if (this.requestQueue.length >= this.maxRequests - 5) {
       const oldestRequest = this.requestQueue[0]
-      const waitTime = this.timeWindow - (now - oldestRequest) + 100 // 多等 100ms
-      console.log(`⏳ 接近速率限制 (${this.requestQueue.length}/${this.maxRequests})，等待 ${waitTime}ms`)
+      const waitTime = this.timeWindow - (now - oldestRequest) + 100
       await new Promise(resolve => setTimeout(resolve, waitTime))
 
       // 递归检查（等待后可能还需要继续等）
@@ -69,23 +67,14 @@ class PolymarketGammaService {
 
     try {
       const response = await fetch(url, {
-        headers: {
-          'Accept': 'application/json',
-        },
+        headers: { 'Accept': 'application/json' },
       })
-
       if (!response.ok) {
-        if (response.status === 404) {
-          console.warn(`⚠️ Event ${eventId} 不存在`)
-          return null
-        }
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+        if (response.status === 404) return null
+        throw new Error(`HTTP ${response.status}`)
       }
-
-      const data = await response.json()
-      return data as GammaEvent
+      return await response.json() as GammaEvent
     } catch (error: any) {
-      console.error(`❌ 获取 Event ${eventId} 失败:`, error.message)
       return null
     }
   }
@@ -107,28 +96,14 @@ class PolymarketGammaService {
       return results
     }
 
-    console.log(`📦 批量获取 ${eventIds.length} 个事件（并发: ${concurrency}）`)
-
-    // 分批处理
     for (let i = 0; i < eventIds.length; i += concurrency) {
       const batch = eventIds.slice(i, i + concurrency)
-
-      // 并发请求
       const promises = batch.map(id => this.getEventById(id))
       const batchResults = await Promise.all(promises)
-
-      // 收集结果
       batchResults.forEach((event, index) => {
-        if (event) {
-          results.set(batch[index], event)
-        }
+        if (event) results.set(batch[index], event)
       })
-
-      const progress = Math.min(i + concurrency, eventIds.length)
-      console.log(`  ├─ 已完成 ${progress}/${eventIds.length}`)
     }
-
-    console.log(`✅ 批量获取完成，成功 ${results.size}/${eventIds.length}`)
     return results
   }
 
