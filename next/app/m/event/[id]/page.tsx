@@ -119,13 +119,17 @@ export default function MobileEventDetailPage() {
     if (ratio >= 0.7) return 'text-gray-700'
     return 'text-gray-400'
   }
-  // 格式化时间
+  // 格式化时间（接口已返回北京时间）
   const formatTime = (enddate: string) => {
     if (!enddate) return ''
     try {
-      const utcDate = new Date(enddate.replace(' ', 'T') + 'Z')
-      if (isNaN(utcDate.getTime())) return ''
-      return utcDate.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      const t = new Date(enddate.replace(' ', 'T'))
+      if (isNaN(t.getTime())) return ''
+      const m = String(t.getMonth() + 1)
+      const d = String(t.getDate())
+      const h = String(t.getHours()).padStart(2, '0')
+      const min = String(t.getMinutes()).padStart(2, '0')
+      return `${m}月${d}日 ${h}:${min}`
     } catch {
       return ''
     }

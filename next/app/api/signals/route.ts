@@ -26,8 +26,10 @@ export async function GET(request: NextRequest) {
     const db = getDatabase()
 
     // 构建查询：获取高分用户的活跃持仓
-    // 活跃持仓：current_value > 0 且 event_time >= 今天
-    const today = new Date().toISOString().split('T')[0]
+    // 活跃持仓：current_value > 0 且 event_time >= 今天（北京时间）
+    const now = new Date()
+    const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+    const today = `${beijing.getFullYear()}-${String(beijing.getMonth() + 1).padStart(2, '0')}-${String(beijing.getDate()).padStart(2, '0')}`
 
     let query = `
       SELECT 

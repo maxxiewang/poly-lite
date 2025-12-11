@@ -22,19 +22,18 @@ export function utcToBeijing(utcStr: string | null): string {
 }
 
 /**
- * 格式化日期时间显示 (UTC 转东八区，用于前端显示)
+ * 格式化日期时间显示（接口已返回北京时间，直接解析格式化）
  * 输出: "MM-DD HH:mm"
  */
 export function formatEndDate(enddate: string | null): string {
   if (!enddate) return '未知'
   try {
-    const utcDate = new Date(enddate.replace(' ', 'T') + (enddate.includes('Z') ? '' : 'Z'))
-    if (isNaN(utcDate.getTime())) return enddate
-    const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-    const month = String(localDate.getMonth() + 1).padStart(2, '0')
-    const day = String(localDate.getDate()).padStart(2, '0')
-    const hour = String(localDate.getHours()).padStart(2, '0')
-    const minute = String(localDate.getMinutes()).padStart(2, '0')
+    const t = new Date(enddate.replace(' ', 'T'))
+    if (isNaN(t.getTime())) return enddate
+    const month = String(t.getMonth() + 1).padStart(2, '0')
+    const day = String(t.getDate()).padStart(2, '0')
+    const hour = String(t.getHours()).padStart(2, '0')
+    const minute = String(t.getMinutes()).padStart(2, '0')
     return `${month}-${day} ${hour}:${minute}`
   } catch {
     return enddate || ''
