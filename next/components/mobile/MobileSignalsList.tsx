@@ -87,17 +87,14 @@ export function MobileSignalsList() {
       return timeStr
     }
   }
-  // 判断是否今天（北京时间）
-  const isToday = (timeStr: string) => {
+  // 判断比赛是否是明天及以后（与PC版一致）
+  const isFutureEvent = (timeStr: string) => {
     if (!timeStr) return false
     try {
       const eventTime = parseTime(timeStr)
       const now = getNow()
-      return (
-        eventTime.getFullYear() === now.getFullYear() &&
-        eventTime.getMonth() === now.getMonth() &&
-        eventTime.getDate() === now.getDate()
-      )
+      const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0)
+      return eventTime >= todayEnd
     } catch {
       return false
     }
@@ -105,7 +102,7 @@ export function MobileSignalsList() {
   // 过滤
   let filteredSignals = signals
   if (hideEnded) filteredSignals = filteredSignals.filter((s) => !isEnded(s.event_time))
-  if (onlyToday) filteredSignals = filteredSignals.filter((s) => isToday(s.event_time))
+  if (onlyToday) filteredSignals = filteredSignals.filter((s) => !isFutureEvent(s.event_time))
   // 等级颜色
   const getLevelColor = (level: string) => {
     switch (level) {
@@ -249,7 +246,7 @@ export function MobileSignalsList() {
                 </Link>
                 {/* 持仓 */}
                 <div className="divide-y divide-gray-100">
-                  {filteredPositions.slice(0, 5).map((pos, idx) => (
+                  {filteredPositions.map((pos, idx) => (
                     <Link
                       key={idx}
                       href={`/m/profiles/${pos.trader_id}`}
