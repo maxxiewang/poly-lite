@@ -65,20 +65,25 @@ export async function POST(request: NextRequest) {
     console.log(`💾 保存到数据库...`)
     const savedCount = eventRepository.batchCreateEvents(filteredEvents)
 
-    // 4. 调用 Gamma API 获取 Esports 比赛（今天+明天）
-    console.log('[Sync] 🎮 从 Gamma API 获取 Esports 比赛...')
+    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（今天+明天）
+    console.log('[Sync] 🎮 从 Gamma API 获取比赛...')
     const today = new Date()
     const dayAfterTomorrow = new Date(today)
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
     const endDateMin = today.toISOString().split('T')[0] + 'T00:00:00Z'
     const endDateMax = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
     console.log(`  [Gamma] 时间范围: ${endDateMin} ~ ${endDateMax}`)
-    const gammaEsportsEvents = await polymarketGamma.getEsportsEvents(endDateMin, endDateMax, minVolume)
+    // 并行拉取 Esports(64) 和 Tennis(864)
+    const [esportsEvents, tennisEvents] = await Promise.all([
+      polymarketGamma.getEventsByTag(64, endDateMin, endDateMax, minVolume),
+      polymarketGamma.getEventsByTag(864, endDateMin, endDateMax, minVolume),
+    ])
+    const gammaEvents = [...esportsEvents, ...tennisEvents]
     let gammaSavedCount = 0
-    if (gammaEsportsEvents.length > 0) {
-      const convertedEvents = gammaEsportsEvents.map(convertGammaToEvent)
+    if (gammaEvents.length > 0) {
+      const convertedEvents = gammaEvents.map(convertGammaToEvent)
       gammaSavedCount = eventRepository.batchCreateEvents(convertedEvents)
-      console.log(`  [Gamma] 保存 ${gammaSavedCount} 场 Esports 比赛`)
+      console.log(`  [Gamma] 保存 ${gammaSavedCount} 场比赛 (Esports=${esportsEvents.length}, Tennis=${tennisEvents.length})`)
     }
 
     // 强制 checkpoint，确保数据立即可读
@@ -93,7 +98,9 @@ export async function POST(request: NextRequest) {
         saved: savedCount,
       },
       gamma: {
-        fetched: gammaEsportsEvents.length,
+        fetched: gammaEvents.length,
+        esports: esportsEvents.length,
+        tennis: tennisEvents.length,
         saved: gammaSavedCount,
       },
       total_saved: savedCount + gammaSavedCount,

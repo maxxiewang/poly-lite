@@ -108,13 +108,15 @@ class PolymarketGammaService {
   }
 
   /**
-   * 获取 Esports 比赛列表（分页拉取）
+   * 按 tag_id 获取比赛列表（分页拉取）
+   * @param tagId 标签ID (64=Esports, 864=Tennis)
    * @param endDateMin 结束日期最小值 (UTC ISO 格式)
    * @param endDateMax 结束日期最大值 (UTC ISO 格式)
    * @param volumeMin 最小交易量，默认 10000
    * @returns GammaEvent[]
    */
-  async getEsportsEvents(
+  async getEventsByTag(
+    tagId: number,
     endDateMin: string,
     endDateMax: string,
     volumeMin: number = 10000
@@ -125,7 +127,7 @@ class PolymarketGammaService {
     while (true) {
       await this.waitForRateLimit()
       const params = new URLSearchParams({
-        tag_id: '64',  // Esports
+        tag_id: String(tagId),
         limit: String(limit),
         offset: String(offset),
         active: 'true',
@@ -153,7 +155,7 @@ class PolymarketGammaService {
         break
       }
     }
-    console.log(`[Gamma] 拉取 Esports 比赛: ${allEvents.length} 场`)
+    console.log(`[Gamma] tag=${tagId} 拉取: ${allEvents.length} 场`)
     return allEvents
   }
 
