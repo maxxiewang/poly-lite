@@ -84,7 +84,17 @@ export class SchedulerRepository {
   addLog(type: SchedulerType, status: 'running' | 'success' | 'error', message: string, details?: any) {
     const db = getDatabase()
     const stmt = db.prepare(`INSERT INTO scheduler_logs (type, timestamp, status, message, details) VALUES (?, ?, ?, ?, ?)`)
-    stmt.run(type, new Date().toISOString(), status, message, details ? JSON.stringify(details) : null)
+    // 使用北京时间
+    const now = new Date()
+    const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+    const y = beijing.getFullYear()
+    const m = String(beijing.getMonth() + 1).padStart(2, '0')
+    const d = String(beijing.getDate()).padStart(2, '0')
+    const h = String(beijing.getHours()).padStart(2, '0')
+    const min = String(beijing.getMinutes()).padStart(2, '0')
+    const s = String(beijing.getSeconds()).padStart(2, '0')
+    const timestamp = `${y}-${m}-${d} ${h}:${min}:${s}`
+    stmt.run(type, timestamp, status, message, details ? JSON.stringify(details) : null)
   }
 
   getLogs(type: SchedulerType, limit: number = 50): SchedulerLog[] {

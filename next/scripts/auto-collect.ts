@@ -47,17 +47,19 @@ async function syncEvents() {
 async function getUpcomingEvents(minutesAhead: number) {
   const res = await fetch(`${API_BASE}/events`)
   const data = await res.json()
-
-  const now = new Date()
-  const future = new Date(now.getTime() + minutesAhead * 60 * 1000)
-
+  // 获取当前北京时间（东八区）
+  const nowUtc = new Date()
+  const beijingNow = new Date(nowUtc.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+  const beijingFuture = new Date(beijingNow.getTime() + minutesAhead * 60 * 1000)
   const upcoming = data.events.filter((event: any) => {
     if (!event.enddate) return false
-    const eventTime = new Date(event.enddate.replace(' ', 'T') + 'Z')
-    return eventTime > now && eventTime <= future
+    // enddate 是 UTC 时间，转成北京时间
+    const utcDate = new Date(event.enddate.replace(' ', 'T') + 'Z')
+    if (isNaN(utcDate.getTime())) return false
+    const beijingEvent = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+    return beijingEvent > beijingNow && beijingEvent <= beijingFuture
   })
-
-  console.log(`[Upcoming] ${upcoming.length} events in ${minutesAhead}min`)
+  console.log(`[Upcoming] ${upcoming.length} events in ${minutesAhead}min (Beijing time)`)
   return upcoming
 }
 

@@ -36,10 +36,16 @@ function formatEventTime(enddate: string): string {
 function formatEventDate(enddate: string): string {
   if (!enddate) return ''
   try {
+    // 统一处理：先替换空格为T，再加Z表示UTC
     const utcDate = new Date(enddate.replace(' ', 'T') + 'Z')
     if (isNaN(utcDate.getTime())) return ''
-    const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
-    return beijingTime.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    // 使用 toLocaleString 的 timeZone 参数转换为北京时间（与PC版一致）
+    const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+    const month = String(localDate.getMonth() + 1).padStart(2, '0')
+    const day = String(localDate.getDate()).padStart(2, '0')
+    const hour = String(localDate.getHours()).padStart(2, '0')
+    const minute = String(localDate.getMinutes()).padStart(2, '0')
+    return `${month}-${day} ${hour}:${minute}`
   } catch {
     return ''
   }

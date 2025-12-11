@@ -10,6 +10,19 @@ const tasks: Record<SchedulerType, cron.ScheduledTask | null> = {
 }
 let initialized = false
 
+// 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
+function toBeijingTimeString(): string {
+  const now = new Date()
+  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+  const y = beijing.getFullYear()
+  const m = String(beijing.getMonth() + 1).padStart(2, '0')
+  const d = String(beijing.getDate()).padStart(2, '0')
+  const h = String(beijing.getHours()).padStart(2, '0')
+  const min = String(beijing.getMinutes()).padStart(2, '0')
+  const s = String(beijing.getSeconds()).padStart(2, '0')
+  return `${y}-${m}-${d} ${h}:${min}:${s}`
+}
+
 function ensureInitialized() {
   if (initialized) return
   initialized = true
@@ -39,7 +52,7 @@ function doStart(type: SchedulerType, writeLog: boolean) {
     // 每 30 分钟执行
     tasks[type] = cron.schedule('*/30 * * * *', async () => {
       log(type, 'running', '开始执行')
-      schedulerRepository.updateStatus(type, true, new Date().toISOString())
+      schedulerRepository.updateStatus(type, true, toBeijingTimeString())
       try {
         const r = await runAutoCollect()
         const failed = r.events.filter(e => !e.success)
@@ -62,7 +75,7 @@ function doStart(type: SchedulerType, writeLog: boolean) {
     // 每天 7:00 和 17:00 执行
     tasks[type] = cron.schedule('0 7,17 * * *', async () => {
       log(type, 'running', '开始刷新用户画像')
-      schedulerRepository.updateStatus(type, true, new Date().toISOString())
+      schedulerRepository.updateStatus(type, true, toBeijingTimeString())
       try {
         const res = await fetch('http://localhost:3000/api/profiles/refresh', { method: 'POST' })
         const data = await res.json()
