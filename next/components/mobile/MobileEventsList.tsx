@@ -7,22 +7,42 @@ import Link from 'next/link'
 import { eventService } from '@/services/event-service'
 import { MARKETS, identifyMarket, getMarketConfig } from '@/config/markets'
 
-function getDefaultDateRange(): [string, string] {
+// 接口返回的是北京时间字符串，直接解析
+const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
+// 获取当前北京时间（构造一个与 parseTime 结果可比较的 Date）
+const getNow = () => {
   const now = new Date()
-  const beijingOffset = 8 * 60 * 60 * 1000
-  const beijingNow = new Date(now.getTime() + beijingOffset)
-  const today = beijingNow.toISOString().split('T')[0]
-  const future = new Date(beijingNow.getTime() + 7 * 24 * 60 * 60 * 1000)
-  return [today, future.toISOString().split('T')[0]]
+  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+  return new Date(
+    beijing.getFullYear(),
+    beijing.getMonth(),
+    beijing.getDate(),
+    beijing.getHours(),
+    beijing.getMinutes(),
+    beijing.getSeconds()
+  )
+}
+
+function getDefaultDateRange(): [string, string] {
+  const now = getNow()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(
+    2,
+    '0'
+  )}`
+  const future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+  const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(
+    future.getDate()
+  ).padStart(2, '0')}`
+  return [today, futureDate]
 }
 
 function formatEventTime(enddate: string): string {
   if (!enddate) return ''
   try {
-    const utcDate = new Date(enddate.replace(' ', 'T') + 'Z')
-    if (isNaN(utcDate.getTime())) return ''
-    const now = new Date()
-    const diffMs = utcDate.getTime() - now.getTime()
+    const eventTime = parseTime(enddate)
+    if (isNaN(eventTime.getTime())) return ''
+    const now = getNow()
+    const diffMs = eventTime.getTime() - now.getTime()
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
     if (diffHours < 0) return '进行中'
     if (diffHours < 1) return `${Math.floor(diffMs / 60000)}分钟后`
@@ -36,16 +56,13 @@ function formatEventTime(enddate: string): string {
 function formatEventDate(enddate: string): string {
   if (!enddate) return ''
   try {
-    // 统一处理：先替换空格为T，再加Z表示UTC
-    const utcDate = new Date(enddate.replace(' ', 'T') + 'Z')
-    if (isNaN(utcDate.getTime())) return ''
-    // 使用 toLocaleString 的 timeZone 参数转换为北京时间（与PC版一致）
-    const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-    const month = String(localDate.getMonth() + 1).padStart(2, '0')
-    const day = String(localDate.getDate()).padStart(2, '0')
-    const hour = String(localDate.getHours()).padStart(2, '0')
-    const minute = String(localDate.getMinutes()).padStart(2, '0')
-    return `${month}-${day} ${hour}:${minute}`
+    const t = parseTime(enddate)
+    if (isNaN(t.getTime())) return ''
+    const m = String(t.getMonth() + 1).padStart(2, '0')
+    const d = String(t.getDate()).padStart(2, '0')
+    const h = String(t.getHours()).padStart(2, '0')
+    const min = String(t.getMinutes()).padStart(2, '0')
+    return `${m}-${d} ${h}:${min}`
   } catch {
     return ''
   }
@@ -75,32 +92,22 @@ export function MobileEventsList() {
   const filteredEvents = useMemo(() => {
     if (!data?.events) return []
     let filtered = data.events
-    const now = Date.now()
+    const now = getNow()
     if (hideStarted) {
       filtered = filtered.filter((e: any) => {
         if (!e.enddate) return false
-        try {
-          const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-          if (isNaN(utcDate.getTime())) return false
-          return utcDate.getTime() > now
-        } catch {
-          return false
-        }
+        return parseTime(e.enddate) > now
       })
     }
     // 日期范围：今天到7天后
     const [startDate, endDate] = getDefaultDateRange()
     filtered = filtered.filter((e: any) => {
       if (!e.enddate) return false
-      try {
-        const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-        if (isNaN(utcDate.getTime())) return false
-        const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
-        const eventDate = beijingTime.toISOString().split('T')[0]
-        return eventDate >= startDate && eventDate <= endDate
-      } catch {
-        return false
-      }
+      const eventTime = parseTime(e.enddate)
+      const eventDate = `${eventTime.getFullYear()}-${String(eventTime.getMonth() + 1).padStart(2, '0')}-${String(
+        eventTime.getDate()
+      ).padStart(2, '0')}`
+      return eventDate >= startDate && eventDate <= endDate
     })
     // 市场筛选
     if (selectedSport) {
@@ -115,7 +122,7 @@ export function MobileEventsList() {
     return filtered.sort((a: any, b: any) => {
       if (!a.enddate) return 1
       if (!b.enddate) return -1
-      return new Date(a.enddate + 'Z').getTime() - new Date(b.enddate + 'Z').getTime()
+      return parseTime(a.enddate).getTime() - parseTime(b.enddate).getTime()
     })
   }, [data?.events, hideStarted, selectedSport])
   return (

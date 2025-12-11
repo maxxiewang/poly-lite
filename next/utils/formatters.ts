@@ -1,23 +1,43 @@
 /**
- * 格式化日期时间 (UTC 转东八区)
+ * UTC 时间转北京时间字符串（服务端接口层使用）
+ * 输入: "2025-12-11 00:00:00" 或 "2025-12-11T00:00:00" (UTC)
+ * 输出: "2025-12-11 08:00:00" (北京时间)
+ */
+export function utcToBeijing(utcStr: string | null): string {
+  if (!utcStr) return ''
+  try {
+    const utcDate = new Date(utcStr.replace(' ', 'T') + 'Z')
+    if (isNaN(utcDate.getTime())) return utcStr
+    const beijing = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+    const y = beijing.getFullYear()
+    const m = String(beijing.getMonth() + 1).padStart(2, '0')
+    const d = String(beijing.getDate()).padStart(2, '0')
+    const h = String(beijing.getHours()).padStart(2, '0')
+    const min = String(beijing.getMinutes()).padStart(2, '0')
+    const s = String(beijing.getSeconds()).padStart(2, '0')
+    return `${y}-${m}-${d} ${h}:${min}:${s}`
+  } catch {
+    return utcStr
+  }
+}
+
+/**
+ * 格式化日期时间显示 (UTC 转东八区，用于前端显示)
+ * 输出: "MM-DD HH:mm"
  */
 export function formatEndDate(enddate: string | null): string {
   if (!enddate) return '未知'
-
   try {
-    // 解析 UTC 时间并转换为东八区
-    const utcDate = new Date(enddate + 'Z')
+    const utcDate = new Date(enddate.replace(' ', 'T') + (enddate.includes('Z') ? '' : 'Z'))
+    if (isNaN(utcDate.getTime())) return enddate
     const localDate = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-
-    // 格式化为 MM-DD HH:mm
     const month = String(localDate.getMonth() + 1).padStart(2, '0')
     const day = String(localDate.getDate()).padStart(2, '0')
     const hour = String(localDate.getHours()).padStart(2, '0')
     const minute = String(localDate.getMinutes()).padStart(2, '0')
-
     return `${month}-${day} ${hour}:${minute}`
   } catch {
-    return enddate
+    return enddate || ''
   }
 }
 

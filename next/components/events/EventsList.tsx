@@ -85,50 +85,59 @@ export function EventsList() {
     }
   }
 
+  // 接口返回的是北京时间字符串，直接解析
+  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
+  // 获取当前北京时间（构造一个与 parseTime 结果可比较的 Date）
+  const getNow = () => {
+    const now = new Date()
+    const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+    return new Date(
+      beijing.getFullYear(),
+      beijing.getMonth(),
+      beijing.getDate(),
+      beijing.getHours(),
+      beijing.getMinutes(),
+      beijing.getSeconds()
+    )
+  }
   // 过滤赛事
   const filteredEvents = useMemo(() => {
     if (!data?.events) return []
     let filtered = data.events
     // 过滤已开始的比赛
     if (hideStartedEvents) {
-      const now = Date.now()
+      const now = getNow()
       filtered = filtered.filter((e) => {
         if (!e.enddate) return false
-        const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-        return utcDate.getTime() > now
+        return parseTime(e.enddate) > now
       })
     }
-
     // 按日期筛选
     if (dateRange) {
       const [startDate, endDate] = dateRange
       filtered = filtered.filter((e) => {
         if (!e.enddate) return false
-        const utcDate = new Date(e.enddate.replace(' ', 'T') + 'Z')
-        const beijingTime = new Date(utcDate.getTime() + 8 * 60 * 60 * 1000)
-        const year = beijingTime.getUTCFullYear()
-        const month = String(beijingTime.getUTCMonth() + 1).padStart(2, '0')
-        const day = String(beijingTime.getUTCDate()).padStart(2, '0')
-        const eventDate = `${year}-${month}-${day}`
+        const eventTime = parseTime(e.enddate)
+        const eventDate = `${eventTime.getFullYear()}-${String(eventTime.getMonth() + 1).padStart(2, '0')}-${String(
+          eventTime.getDate()
+        ).padStart(2, '0')}`
         return eventDate >= startDate && eventDate <= endDate
       })
     }
-
-    // 按市场筛选（用 MARKETS 配置的 tags 匹配）
+    // 按市场筛选
     if (selectedSport) {
       const marketConfig = MARKETS.find((m) => m.id === selectedSport)
       if (marketConfig) {
         filtered = filtered.filter((e) => e.tags && marketConfig.tags.some((tag) => e.tags.includes(tag)))
       }
     }
-
     // 按交易量筛选
     filtered = filtered.filter((e) => e.volume >= minVolume)
     // 按时间排序
     return filtered.sort((a, b) => {
       if (!a.enddate) return 1
       if (!b.enddate) return -1
-      return new Date(a.enddate + 'Z').getTime() - new Date(b.enddate + 'Z').getTime()
+      return parseTime(a.enddate).getTime() - parseTime(b.enddate).getTime()
     })
   }, [data?.events, hideStartedEvents, dateRange, selectedSport, minVolume])
 

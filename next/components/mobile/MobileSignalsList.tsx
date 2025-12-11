@@ -24,6 +24,22 @@ interface Signal {
   positions: Position[]
 }
 
+// 接口返回的是北京时间字符串，直接解析
+const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
+// 获取当前北京时间（构造一个与 parseTime 结果可比较的 Date）
+const getNow = () => {
+  const now = new Date()
+  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+  return new Date(
+    beijing.getFullYear(),
+    beijing.getMonth(),
+    beijing.getDate(),
+    beijing.getHours(),
+    beijing.getMinutes(),
+    beijing.getSeconds()
+  )
+}
+
 export function MobileSignalsList() {
   const [minScore, setMinScore] = useState(60)
   const [market, setMarket] = useState('')
@@ -42,13 +58,13 @@ export function MobileSignalsList() {
     staleTime: Infinity,
   })
   const signals: Signal[] = data?.signals || []
-  // 判断是否已结束
+  // 判断是否已结束（开始时间 + 3小时 < 当前北京时间）
   const isEnded = (timeStr: string) => {
     if (!timeStr) return false
     try {
-      const startTime = new Date(timeStr)
+      const startTime = parseTime(timeStr)
       const endTime = new Date(startTime.getTime() + 3 * 60 * 60 * 1000)
-      return new Date() > endTime
+      return getNow() > endTime
     } catch {
       return false
     }
@@ -57,8 +73,8 @@ export function MobileSignalsList() {
   const formatTime = (timeStr: string) => {
     if (!timeStr) return ''
     try {
-      const startTime = new Date(timeStr)
-      const now = new Date()
+      const startTime = parseTime(timeStr)
+      const now = getNow()
       const diffMs = startTime.getTime() - now.getTime()
       const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
       const endTime = new Date(startTime.getTime() + 3 * 60 * 60 * 1000)
@@ -71,13 +87,17 @@ export function MobileSignalsList() {
       return timeStr
     }
   }
-  // 判断是否今天
+  // 判断是否今天（北京时间）
   const isToday = (timeStr: string) => {
     if (!timeStr) return false
     try {
-      const eventTime = new Date(timeStr)
-      const now = new Date()
-      return eventTime.toDateString() === now.toDateString()
+      const eventTime = parseTime(timeStr)
+      const now = getNow()
+      return (
+        eventTime.getFullYear() === now.getFullYear() &&
+        eventTime.getMonth() === now.getMonth() &&
+        eventTime.getDate() === now.getDate()
+      )
     } catch {
       return false
     }

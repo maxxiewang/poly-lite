@@ -47,17 +47,18 @@ async function syncEvents() {
 async function getUpcomingEvents(minutesAhead: number) {
   const res = await fetch(`${API_BASE}/events`)
   const data = await res.json()
-  // 获取当前北京时间（东八区）
-  const nowUtc = new Date()
-  const beijingNow = new Date(nowUtc.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+  // 接口返回的 enddate 已经是北京时间，直接解析
+  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
+  // 获取当前北京时间
+  const now = new Date()
+  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+  const beijingNow = new Date(beijing.getFullYear(), beijing.getMonth(), beijing.getDate(), beijing.getHours(), beijing.getMinutes(), beijing.getSeconds())
   const beijingFuture = new Date(beijingNow.getTime() + minutesAhead * 60 * 1000)
   const upcoming = data.events.filter((event: any) => {
     if (!event.enddate) return false
-    // enddate 是 UTC 时间，转成北京时间
-    const utcDate = new Date(event.enddate.replace(' ', 'T') + 'Z')
-    if (isNaN(utcDate.getTime())) return false
-    const beijingEvent = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-    return beijingEvent > beijingNow && beijingEvent <= beijingFuture
+    const eventTime = parseTime(event.enddate)
+    if (isNaN(eventTime.getTime())) return false
+    return eventTime > beijingNow && eventTime <= beijingFuture
   })
   console.log(`[Upcoming] ${upcoming.length} events in ${minutesAhead}min (Beijing time)`)
   return upcoming

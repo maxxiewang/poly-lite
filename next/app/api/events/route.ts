@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server'
 import { eventRepository } from '@/database/repositories/event-repository'
+import { utcToBeijing } from '@/utils/formatters'
 
 /**
  * GET /api/events
  * 获取全部体育比赛（前端做筛选）
+ * 时间字段已转换为北京时间
  */
 export async function GET() {
   try {
-    // 从数据库查询全部体育比赛，前端做筛选
     const events = eventRepository.getAllSportsEvents()
-
-    // 计算 hours_since_sync
+    // 转换时间字段为北京时间
     const eventsWithHours = events.map(event => {
       let hoursSinceSync = null
       if (event.last_sync_at) {
@@ -18,16 +18,15 @@ export async function GET() {
         const now = Date.now()
         hoursSinceSync = Math.floor((now - syncTime) / (1000 * 60 * 60))
       }
-
       return {
         event_id: event.event_id,
         title: event.title,
-        enddate: event.enddate,
+        enddate: utcToBeijing(event.enddate),  // UTC → 北京时间
         icon: event.icon,
         tags: event.tags,
         volume: event.volume,
         sport_type: event.sport_type,
-        last_sync_at: event.last_sync_at,
+        last_sync_at: utcToBeijing(event.last_sync_at),  // UTC → 北京时间
         sync_count: event.sync_count,
         hours_since_sync: hoursSinceSync
       }

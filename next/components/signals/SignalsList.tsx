@@ -50,21 +50,34 @@ export function SignalsList() {
 
   const signals: Signal[] = data?.signals || []
 
+  // 接口返回的是北京时间字符串，直接解析即可
+  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
+  // 获取当前北京时间（与接口时间格式一致）
+  const getNow = () => {
+    const now = new Date()
+    const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
+    // 返回一个"假装是本地时间"的 Date，这样和 parseTime 的结果可以直接比较
+    return new Date(
+      beijing.getFullYear(),
+      beijing.getMonth(),
+      beijing.getDate(),
+      beijing.getHours(),
+      beijing.getMinutes(),
+      beijing.getSeconds()
+    )
+  }
   // 格式化比赛时间（即将开始/进行中/已结束）
   const formatEventTime = (timeStr: string) => {
     if (!timeStr) return { text: '未知', status: 'unknown' }
     try {
-      const startTime = new Date(timeStr)
-      const now = new Date()
+      const startTime = parseTime(timeStr)
+      const now = getNow()
       const diffMs = startTime.getTime() - now.getTime()
       const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
       const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
-      // 已结束：开始时间 + 3小时 < 当前时间
       const endTime = new Date(startTime.getTime() + 3 * 60 * 60 * 1000)
       if (now > endTime) return { text: '已结束', status: 'ended' }
-      // 进行中：已开始但未结束
       if (diffMs < 0) return { text: '进行中', status: 'live' }
-      // 即将开始
       if (diffHours < 1) return { text: `${diffMins}分钟后`, status: 'soon' }
       if (diffHours < 24) return { text: `${diffHours}小时后`, status: 'upcoming' }
       return { text: startTime.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }), status: 'upcoming' }
@@ -91,20 +104,19 @@ export function SignalsList() {
   const isEventEnded = (timeStr: string) => {
     if (!timeStr) return false
     try {
-      const startTime = new Date(timeStr)
+      const startTime = parseTime(timeStr)
       const endTime = new Date(startTime.getTime() + 3 * 60 * 60 * 1000)
-      return new Date() > endTime
+      return getNow() > endTime
     } catch {
       return false
     }
   }
-
   // 判断比赛是否是明天及以后
   const isFutureEvent = (timeStr: string) => {
     if (!timeStr) return false
     try {
-      const eventTime = new Date(timeStr)
-      const now = new Date()
+      const eventTime = parseTime(timeStr)
+      const now = getNow()
       const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0)
       return eventTime >= todayEnd
     } catch {
@@ -264,12 +276,14 @@ export function SignalsList() {
                     </Link>
                     <span className="text-xs text-gray-400 flex-shrink-0">
                       {signal.event_time
-                        ? new Date(signal.event_time).toLocaleString('zh-CN', {
-                            month: '2-digit',
-                            day: '2-digit',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
+                        ? (() => {
+                            const t = parseTime(signal.event_time)
+                            const m = String(t.getMonth() + 1).padStart(2, '0')
+                            const d = String(t.getDate()).padStart(2, '0')
+                            const h = String(t.getHours()).padStart(2, '0')
+                            const min = String(t.getMinutes()).padStart(2, '0')
+                            return `${m}-${d} ${h}:${min}`
+                          })()
                         : ''}
                     </span>
                   </div>

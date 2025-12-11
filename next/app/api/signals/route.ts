@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import getDatabase from '@/database/db'
 import { identifyMarket } from '@/config/markets'
+import { utcToBeijing } from '@/utils/formatters'
 
 export const dynamic = 'force-dynamic'
 
@@ -38,19 +39,19 @@ export async function GET(request: NextRequest) {
         up.current_value,
         up.invested_usd,
         up.unrealized_gain_usd,
-        up.event_time,
+        COALESCE(e.enddate, up.event_time) as event_time,
         usp.trader_name,
         usp.smart_score,
         usp.smart_level,
         usp.smart_label,
         usp.market
       FROM user_positions up
-      INNER JOIN user_sports_profiles usp 
-        ON up.trader_id = usp.trader_id
+      INNER JOIN user_sports_profiles usp ON up.trader_id = usp.trader_id
+      LEFT JOIN events e ON up.event_id = e.event_id
       WHERE usp.smart_score >= ?
         AND up.current_value > 10
         AND up.invested_usd >= 100
-        AND date(up.event_time) >= ?
+        AND date(COALESCE(e.enddate, up.event_time)) >= ?
         AND (up.tags LIKE '%Sports%' OR up.tags LIKE '%Games%')
     `
     const params: (string | number)[] = [minScore, today]
@@ -62,7 +63,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 按比赛时间排序，最近的比赛优先
-    query += ` ORDER BY up.event_time ASC, usp.smart_score DESC`
+    query += ` ORDER BY e.enddate ASC, usp.smart_score DESC`
 
     const stmt = db.prepare(query)
     const positions = stmt.all(...params) as any[]
@@ -120,7 +121,7 @@ export async function GET(request: NextRequest) {
         groupedByEvent.set(key, {
           event_id: pos.event_id,
           event_title: pos.event_title,
-          event_time: pos.event_time,
+          event_time: utcToBeijing(pos.event_time),  // UTC → 北京时间
           tags: pos.tags,
           positions: []
         })
