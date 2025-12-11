@@ -2,19 +2,32 @@ import { NextRequest, NextResponse } from 'next/server'
 import { polymarketAnalytics } from '@/services/polymarket-analytics'
 import { polymarketGamma } from '@/services/polymarket-gamma'
 import { eventRepository } from '@/database/repositories/event-repository'
-import { eventInfoRepository } from '@/database/repositories/event-info-repository'
 import { checkpoint } from '@/database/db'
 
 /**
  * POST /api/events/sync
- * 从 Polymarket Analytics 同步事件
+ * 从 Polymarket Analytics 和官方 Gamma API 同步事件
  * 
  * 步骤:
- * 1. 调用 home-events API
- * 2. 筛选体育比赛（tags 包含 Sports 和 Games，volume > min_volume）
+ * 1. 调用 Analytics home-events API，筛选体育比赛
+ * 2. 调用 Gamma API 获取 Esports 比赛（今天+明天）
  * 3. 保存到数据库
- * 4. 修正 Esports 比赛时间（从 Gamma API 获取 startTime）
+ * 4. 修正 Esports 比赛时间
  */
+
+// Gamma API 数据转换为 events 表格式
+function convertGammaToEvent(gamma: import('@/services/polymarket-gamma').GammaEvent) {
+  const tagsStr = gamma.tags?.map(t => t.label).join(';') || ''
+  const enddate = gamma.startTime || gamma.endDate || null
+  return {
+    event_id: gamma.id,
+    title: gamma.title,
+    enddate,
+    icon: gamma.icon || null,
+    tags: tagsStr,
+    volume: gamma.volume || 0,
+  }
+}
 export async function POST(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
@@ -52,47 +65,20 @@ export async function POST(request: NextRequest) {
     console.log(`💾 保存到数据库...`)
     const savedCount = eventRepository.batchCreateEvents(filteredEvents)
 
-    // 4. 修正 Esports 比赛时间（先查缓存，没有再调 API）
-    const esportsEvents = filteredEvents.filter(e =>
-      e.tags?.toLowerCase().includes('esports')
-    )
-    let fixedCount = 0
-    let cacheHitCount = 0
-    if (esportsEvents.length > 0) {
-      console.log(`🎮 修正 ${esportsEvents.length} 场 Esports 比赛时间...`)
-      const eventIds = esportsEvents.map(e => e.event_id!)
-      // 先查缓存
-      const cached = eventInfoRepository.batchGetByIds(eventIds)
-      const needAPI: string[] = []
-      cached.forEach((info, eventId) => {
-        if (info.start_time) {
-          if (eventRepository.updateEventTime(eventId, info.start_time)) {
-            fixedCount++
-            cacheHitCount++
-          }
-        } else {
-          needAPI.push(eventId)
-        }
-      })
-      // 没有缓存的加入待调用列表
-      eventIds.forEach(id => {
-        if (!cached.has(id)) needAPI.push(id)
-      })
-      console.log(`  [cache] hit=${cacheHitCount}`)
-      // 调用 API 获取剩余的
-      if (needAPI.length > 0) {
-        console.log(`  [api] need=${needAPI.length}`)
-        const gammaEvents = await polymarketGamma.batchGetEvents(needAPI, 5)
-        // 保存到缓存
-        eventInfoRepository.batchSave(Array.from(gammaEvents.values()))
-        gammaEvents.forEach((gammaEvent, eventId) => {
-          const correctTime = gammaEvent.startTime || gammaEvent.endDate
-          if (correctTime && eventRepository.updateEventTime(eventId, correctTime)) {
-            fixedCount++
-          }
-        })
-      }
-      console.log(`  [fix] fixed=${fixedCount}`)
+    // 4. 调用 Gamma API 获取 Esports 比赛（今天+明天）
+    console.log('[Sync] 🎮 从 Gamma API 获取 Esports 比赛...')
+    const today = new Date()
+    const dayAfterTomorrow = new Date(today)
+    dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
+    const endDateMin = today.toISOString().split('T')[0] + 'T00:00:00Z'
+    const endDateMax = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
+    console.log(`  [Gamma] 时间范围: ${endDateMin} ~ ${endDateMax}`)
+    const gammaEsportsEvents = await polymarketGamma.getEsportsEvents(endDateMin, endDateMax, minVolume)
+    let gammaSavedCount = 0
+    if (gammaEsportsEvents.length > 0) {
+      const convertedEvents = gammaEsportsEvents.map(convertGammaToEvent)
+      gammaSavedCount = eventRepository.batchCreateEvents(convertedEvents)
+      console.log(`  [Gamma] 保存 ${gammaSavedCount} 场 Esports 比赛`)
     }
 
     // 强制 checkpoint，确保数据立即可读
@@ -100,11 +86,17 @@ export async function POST(request: NextRequest) {
     console.log('[Sync] checkpoint done')
 
     return NextResponse.json({
-      message: `成功同步 ${savedCount} 场比赛`,
-      fetched: events.length,
-      filtered: filteredEvents.length,
-      saved: savedCount,
-      esports_fixed: fixedCount
+      message: `成功同步 ${savedCount + gammaSavedCount} 场比赛`,
+      analytics: {
+        fetched: events.length,
+        filtered: filteredEvents.length,
+        saved: savedCount,
+      },
+      gamma: {
+        fetched: gammaEsportsEvents.length,
+        saved: gammaSavedCount,
+      },
+      total_saved: savedCount + gammaSavedCount,
     })
   } catch (error) {
     console.error('同步失败:', error)

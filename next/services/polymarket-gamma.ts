@@ -108,6 +108,56 @@ class PolymarketGammaService {
   }
 
   /**
+   * 获取 Esports 比赛列表（分页拉取）
+   * @param endDateMin 结束日期最小值 (UTC ISO 格式)
+   * @param endDateMax 结束日期最大值 (UTC ISO 格式)
+   * @param volumeMin 最小交易量，默认 10000
+   * @returns GammaEvent[]
+   */
+  async getEsportsEvents(
+    endDateMin: string,
+    endDateMax: string,
+    volumeMin: number = 10000
+  ): Promise<GammaEvent[]> {
+    const allEvents: GammaEvent[] = []
+    const limit = 100
+    let offset = 0
+    while (true) {
+      await this.waitForRateLimit()
+      const params = new URLSearchParams({
+        tag_id: '64',  // Esports
+        limit: String(limit),
+        offset: String(offset),
+        active: 'true',
+        closed: 'false',
+        end_date_min: endDateMin,
+        end_date_max: endDateMax,
+        volume_min: String(volumeMin),
+      })
+      const url = `${this.baseURL}/events?${params.toString()}`
+      try {
+        const response = await fetch(url, {
+          headers: { 'Accept': 'application/json' },
+        })
+        if (!response.ok) {
+          console.error(`[Gamma] HTTP ${response.status}`)
+          break
+        }
+        const batch = await response.json() as GammaEvent[]
+        if (batch.length === 0) break
+        allEvents.push(...batch)
+        offset += limit
+        if (batch.length < limit) break  // 最后一页
+      } catch (error) {
+        console.error('[Gamma] 请求失败:', error)
+        break
+      }
+    }
+    console.log(`[Gamma] 拉取 Esports 比赛: ${allEvents.length} 场`)
+    return allEvents
+  }
+
+  /**
    * 获取当前速率限制状态（用于调试）
    */
   getRateLimitStatus() {
