@@ -29,12 +29,11 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
               className="flex-shrink-0 w-10 h-10 relative hover:opacity-80 transition-opacity cursor-pointer"
               title="在 Polymarket 查看"
             >
-              <Image
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
                 src={event.icon}
                 alt={event.title}
-                width={40}
-                height={40}
-                className="object-contain w-auto h-auto"
+                className="w-10 h-10 object-contain"
                 onError={(e) => {
                   e.currentTarget.style.display = 'none'
                 }}
@@ -60,7 +59,8 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
                     alt="Polymarket"
                     width={16}
                     height={16}
-                    className="w-full h-full object-cover"
+                    className="object-cover"
+                    style={{ width: '100%', height: '100%' }}
                   />
                 </div>
                 <div
@@ -76,7 +76,8 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
                     alt="Analytics"
                     width={16}
                     height={16}
-                    className="w-full h-full object-cover"
+                    className="object-cover"
+                    style={{ width: '100%', height: '100%' }}
                   />
                 </div>
               </div>

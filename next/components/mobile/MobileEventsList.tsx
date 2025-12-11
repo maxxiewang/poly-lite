@@ -5,7 +5,9 @@ import { RefreshCw, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { eventService } from '@/services/event-service'
-import { MARKETS, identifyMarket, getMarketConfig } from '@/config/markets'
+import { MARKETS } from '@/config/markets'
+import { getKeyTags } from '@/utils/formatters'
+import { getSportColor } from '@/config/sports_filter'
 
 // 接口返回的是北京时间字符串，直接解析
 const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
@@ -201,8 +203,7 @@ export function MobileEventsList() {
         ) : (
           <div className="space-y-2">
             {filteredEvents.map((event: any) => {
-              const marketId = identifyMarket(event.tags)
-              const marketConfig = getMarketConfig(marketId)
+              const keyTag = getKeyTags(event.tags)[0]
               return (
                 <Link
                   key={event.event_id}
@@ -211,11 +212,11 @@ export function MobileEventsList() {
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      {marketConfig && (
+                      {keyTag && (
                         <span
-                          className={`px-1.5 py-0.5 text-xs font-medium rounded flex-shrink-0 ${marketConfig.color}`}
+                          className={`px-1.5 py-0.5 text-xs font-medium rounded flex-shrink-0 ${getSportColor(keyTag)}`}
                         >
-                          {marketConfig.id}
+                          {keyTag}
                         </span>
                       )}
                       <p className="text-sm font-medium text-gray-900 truncate">{event.title}</p>
