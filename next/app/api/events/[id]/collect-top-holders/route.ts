@@ -16,7 +16,7 @@ export async function POST(
     const searchParams = request.nextUrl.searchParams
     const limit = parseInt(searchParams.get('limit') || '20')
 
-    console.log(`📊 采集比赛 ${eventId} 的 TOP ${limit} 持仓者用户画像...`)
+    console.log(`[TopHolders] event=${eventId} limit=${limit}`)
 
     // 1. 获取 TOP 交易员列表
     const topTraders = positionRepository.getTopTraders(eventId, limit)
@@ -27,7 +27,7 @@ export async function POST(
         traders: []
       })
     }
-    console.log(`✅ 找到 ${topTraders.length} 个 TOP 交易员，开始采集画像...`)
+    console.log(`[TopHolders] found ${topTraders.length} traders`)
 
     // 2. 采集每个交易员的画像
     const results = []
@@ -42,7 +42,7 @@ export async function POST(
         // 2.1 检查缓存（48小时内有效）
         const cache = isProfileCacheValid(traderId)
         if (cache.valid) {
-          console.log(`  └─ ✅ 使用缓存数据 (剩余 ${cache.remainingHours}h 有效期)`)
+          console.log(`  [cache] hit, ${cache.remainingHours}h left`)
           successCount++
           const cachedInfo = getCachedProfileInfo(traderId)
           results.push({ ...cachedInfo, cache_remaining_hours: cache.remainingHours })
@@ -51,24 +51,24 @@ export async function POST(
         // 2.2 采集并计算 Smart Score
         const result = await collectAndCalculateSmartScore(traderId)
         if (result.status === 'success') {
-          console.log(`  └─ ✅ 最佳市场 ${result.top_market}: Smart Score ${result.smart_score} (${result.smart_level})`)
+          console.log(`  [OK] ${result.top_market}(${result.smart_score}) ${result.smart_level}`)
           successCount++
         } else if (result.status === 'skipped') {
-          console.log(`  └─ ⚠️ ${result.message}`)
+          console.log(`  [SKIP] ${result.message}`)
           successCount++
         } else {
-          console.log(`  └─ ❌ ${result.message}`)
+          console.log(`  [ERR] ${result.message}`)
           failCount++
         }
         results.push(result)
       } catch (error) {
-        console.error(`  └─ ❌ 采集失败:`, error)
+        console.error(`  [ERR] collect failed:`, error)
         failCount++
         results.push({ trader_id: traderId, status: 'failed', message: String(error) })
       }
     }
 
-    console.log(`\n📊 采集完成: 成功 ${successCount}，失败 ${failCount}`)
+    console.log(`[TopHolders] done: success=${successCount} fail=${failCount}`)
 
     // 强制 checkpoint
     checkpoint()

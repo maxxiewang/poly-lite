@@ -89,7 +89,7 @@ export class EventTimeEnricher {
     }
     stats.failed = positions.filter(p => !p.event_time).length
     // 单行摘要日志
-    console.log(`  ├─ event_time: title=${stats.fromTitle} cache=${stats.fromCache} api=${stats.fromAPI} fail=${stats.failed}`)
+    console.log(`    [time] t=${stats.fromTitle} c=${stats.fromCache} a=${stats.fromAPI} f=${stats.failed}`)
     return positions
   }
 

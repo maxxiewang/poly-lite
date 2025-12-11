@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     const eventType = searchParams.get('event_type') || 'endingSoon'
     const minVolume = parseFloat(searchParams.get('min_volume') || '10000')
 
-    console.log(`📡 从 Polymarket Analytics 获取事件...`)
+    console.log('[Sync] fetching from Polymarket...')
 
     // 1. 获取事件
     const events = await polymarketAnalytics.getHomeEvents(eventType)
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. 筛选体育比赛
-    console.log(`🔍 筛选体育比赛（volume > ${minVolume}）...`)
+    console.log(`[Sync] filter sports, volume > ${minVolume}`)
     const filteredEvents = polymarketAnalytics.filterSportsEvents(events, minVolume)
 
     if (filteredEvents.length === 0) {
@@ -78,10 +78,10 @@ export async function POST(request: NextRequest) {
       eventIds.forEach(id => {
         if (!cached.has(id)) needAPI.push(id)
       })
-      console.log(`  ├─ 缓存命中: ${cacheHitCount}`)
+      console.log(`  [cache] hit=${cacheHitCount}`)
       // 调用 API 获取剩余的
       if (needAPI.length > 0) {
-        console.log(`  ├─ 需要调用 API: ${needAPI.length}`)
+        console.log(`  [api] need=${needAPI.length}`)
         const gammaEvents = await polymarketGamma.batchGetEvents(needAPI, 5)
         // 保存到缓存
         eventInfoRepository.batchSave(Array.from(gammaEvents.values()))
@@ -92,12 +92,12 @@ export async function POST(request: NextRequest) {
           }
         })
       }
-      console.log(`  └─ 总共修正了 ${fixedCount} 场比赛时间`)
+      console.log(`  [fix] fixed=${fixedCount}`)
     }
 
     // 强制 checkpoint，确保数据立即可读
     checkpoint()
-    console.log('✅ WAL checkpoint 完成')
+    console.log('[Sync] checkpoint done')
 
     return NextResponse.json({
       message: `成功同步 ${savedCount} 场比赛`,

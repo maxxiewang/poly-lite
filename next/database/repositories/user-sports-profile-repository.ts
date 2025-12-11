@@ -241,7 +241,7 @@ export class UserSportsProfileRepository {
     }
     // 单行摘要日志
     const topScore = results.length > 0 ? Math.max(...results.map(r => r.smart_score)) : 0
-    console.log(`  ├─ 市场: ${results.map(r => `${r.market}(${r.smart_score})`).join(' ')} top=${topScore}`)
+    console.log(`    [mkt] ${results.map(r => `${r.market}(${r.smart_score})`).join(' ')} top=${topScore}`)
 
     return results
   }

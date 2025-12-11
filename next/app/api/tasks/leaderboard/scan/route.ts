@@ -68,17 +68,17 @@ export async function POST(request: Request) {
           smart_level: result.smart_level
         })
         successCount++
-        console.log(`${progress} ✅ ${trader.trader_name || trader.trader_id.slice(0, 8)} ${result.top_market}(${result.smart_score})`)
+        console.log(`${progress} [OK] ${trader.trader_name || trader.trader_id.slice(0, 8)} ${result.top_market}(${result.smart_score})`)
       } else if (result.status === 'skipped') {
         results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'skipped', message: result.message || '' })
         skipCount++
       } else {
         results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'error', message: result.message || '' })
         errorCount++
-        console.log(`${progress} ⚠️ ${trader.trader_name || trader.trader_id.slice(0, 8)} ${result.message}`)
+        console.log(`${progress} [SKIP] ${trader.trader_name || trader.trader_id.slice(0, 8)} ${result.message}`)
       }
     } catch (error) {
-      console.log(`${progress} ❌ ${trader.trader_id.slice(0, 8)} ${(error as Error).message}`)
+      console.log(`${progress} [ERR] ${trader.trader_id.slice(0, 8)} ${(error as Error).message}`)
       results.push({ trader_id: trader.trader_id, trader_name: trader.trader_name, status: 'error', message: String(error) })
       errorCount++
     }

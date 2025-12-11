@@ -27,7 +27,7 @@ export interface CollectResult {
  * 步骤 1: 同步比赛列表
  */
 async function syncEvents() {
-  console.log('📡 同步比赛列表...')
+  console.log('[Sync] fetching events...')
   const res = await fetch(`${API_BASE}/events/sync?event_type=endingSoon&min_volume=10000`, {
     method: 'POST'
   })
@@ -37,7 +37,7 @@ async function syncEvents() {
   }
 
   const data = await res.json()
-  console.log(`✅ 同步成功: ${data.saved} 场比赛`)
+  console.log(`[Sync] saved=${data.saved}`)
   return data
 }
 
@@ -57,7 +57,7 @@ async function getUpcomingEvents(minutesAhead: number) {
     return eventTime > now && eventTime <= future
   })
 
-  console.log(`📋 找到 ${upcoming.length} 场未来 ${minutesAhead} 分钟内的比赛`)
+  console.log(`[Upcoming] ${upcoming.length} events in ${minutesAhead}min`)
   return upcoming
 }
 
@@ -65,40 +65,40 @@ async function getUpcomingEvents(minutesAhead: number) {
  * 步骤 3: 采集单场比赛数据
  */
 async function collectEvent(eventId: string, title: string) {
-  console.log(`\n🎯 采集比赛: ${title}`)
+  console.log(`[Event] ${title}`)
 
   try {
     // 3.1 同步持仓
-    console.log('  ├─ 同步持仓...')
+    console.log('  sync positions...')
     const syncRes = await fetch(`${API_BASE}/events/${eventId}/sync-positions`, {
       method: 'POST'
     })
 
     if (!syncRes.ok) {
-      console.error(`  └─ ❌ 同步持仓失败: ${syncRes.status}`)
+      console.error(`  [ERR] sync failed: ${syncRes.status}`)
       return { success: false, step: 'sync-positions' }
     }
 
     const syncData = await syncRes.json()
-    console.log(`  ├─ ✅ 持仓: ${syncData.saved} 条`)
+    console.log(`  positions: ${syncData.saved}`)
 
     // 3.2 采集用户画像
-    console.log('  ├─ 采集用户画像...')
+    console.log('  collect profiles...')
     const collectRes = await fetch(`${API_BASE}/events/${eventId}/collect-top-holders?limit=20`, {
       method: 'POST'
     })
 
     if (!collectRes.ok) {
-      console.error(`  └─ ❌ 采集失败: ${collectRes.status}`)
+      console.error(`  [ERR] collect failed: ${collectRes.status}`)
       return { success: false, step: 'collect-holders' }
     }
 
     const collectData = await collectRes.json()
-    console.log(`  └─ ✅ 用户: ${collectData.success_count}/${collectData.success_count + collectData.fail_count}`)
+    console.log(`  users: ${collectData.success_count}/${collectData.success_count + collectData.fail_count}`)
 
     return { success: true, syncData, collectData }
   } catch (error) {
-    console.error(`  └─ ❌ 异常:`, error)
+    console.error(`  [ERR] exception:`, error)
     return { success: false, error: String(error) }
   }
 }
@@ -108,9 +108,7 @@ async function collectEvent(eventId: string, title: string) {
  * 返回详细的执行结果，用于记录到数据库
  */
 export async function runAutoCollect(): Promise<CollectResult> {
-  console.log('\n' + '='.repeat(70))
-  console.log(`🚀 自动采集任务开始 - ${new Date().toLocaleString('zh-CN')}`)
-  console.log('='.repeat(70))
+  console.log(`\n[AutoCollect] started at ${new Date().toISOString()}`)
 
   const result: CollectResult = {
     syncEvents: { saved: 0 },
@@ -129,7 +127,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     result.upcomingCount = upcomingEvents.length
 
     if (upcomingEvents.length === 0) {
-      console.log('\n✅ 未来 60 分钟内没有比赛')
+      console.log('[AutoCollect] no upcoming events')
       return result
     }
 
@@ -168,14 +166,12 @@ export async function runAutoCollect(): Promise<CollectResult> {
       }
     }
 
-    console.log('\n' + '='.repeat(70))
-    console.log(`📊 采集完成: 成功 ${result.summary.success}/${result.summary.total}`)
-    console.log('='.repeat(70) + '\n')
+    console.log(`[AutoCollect] done: ${result.summary.success}/${result.summary.total} success`)
 
     return result
 
   } catch (error) {
-    console.error('\n❌ 任务失败:', error)
+    console.error('[AutoCollect] FAILED:', error)
     result.syncEvents.error = String(error)
     return result
   }

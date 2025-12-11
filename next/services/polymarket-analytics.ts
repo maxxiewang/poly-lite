@@ -102,7 +102,7 @@ class PolymarketAnalyticsService {
       }
     }
 
-    console.error(`❌ getHomeEvents 失败: ${lastError?.message}`)
+    console.error(`[API] getHomeEvents failed: ${lastError?.message}`)
     return []
   }
 
@@ -170,13 +170,13 @@ class PolymarketAnalyticsService {
         } else if (data.positions) {
           positions = data.positions
         } else {
-          console.warn('⚠️ 未知的数据结构:', Object.keys(data))
+          console.warn('[API] unknown data structure:', Object.keys(data))
         }
       }
 
       return positions
     } catch (error) {
-      console.error(`❌ getEventPositions 失败: ${(error as Error).message}`)
+      console.error(`[API] getEventPositions failed: ${(error as Error).message}`)
       return []
     }
   }
@@ -212,7 +212,7 @@ class PolymarketAnalyticsService {
       }
       return null
     } catch (error) {
-      console.error(`❌ getTraderDashboard 失败: ${(error as Error).message}`)
+      console.error(`[API] getTraderDashboard failed: ${(error as Error).message}`)
       return null
     }
   }
@@ -244,7 +244,7 @@ class PolymarketAnalyticsService {
       const data = await response.json()
       return data.data || []
     } catch (error) {
-      console.error(`❌ getTraderPositions 失败: ${(error as Error).message}`)
+      console.error(`[API] getTraderPositions failed: ${(error as Error).message}`)
       return []
     }
   }

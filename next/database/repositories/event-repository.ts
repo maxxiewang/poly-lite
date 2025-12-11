@@ -126,17 +126,12 @@ export class EventRepository {
 
     params.push(limit)
 
-    console.log('🔍 SQL 查询条件:', whereSQL)
-    console.log('📊 参数:', params)
+    console.log('[Query] where:', whereSQL, 'params:', params)
 
     const stmt = db.prepare(query)
     const rows = stmt.all(...params) as Event[]
 
-    console.log(`✅ 查询结果: ${rows.length} 条记录`)
-    if (rows.length > 0) {
-      console.log(`📝 第一条: ${rows[0].title} (${rows[0].enddate})`)
-      console.log(`📝 最后一条: ${rows[rows.length - 1].title} (${rows[rows.length - 1].enddate})`)
-    }
+    console.log(`[Query] result: ${rows.length} rows`)
 
     return rows
   }

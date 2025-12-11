@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       minScore: 65
     })
     const traderIds = Array.from(new Set(profiles.map(p => p.trader_id)))
-    console.log(`🔄 批量刷新: ${traderIds.length} 个用户`)
+    console.log(`[Refresh] start: ${traderIds.length} users`)
     if (traderIds.length === 0) {
       return NextResponse.json({ message: '没有需要刷新的用户', refreshed: 0 })
     }
@@ -29,18 +29,18 @@ export async function POST(request: NextRequest) {
         results.push({ trader_id: traderId, status: result.status, message: result.message })
         if (result.status === 'success' || result.status === 'skipped') {
           successCount++
-          console.log(`${progress} ✅ ${traderId.slice(0, 10)}... ${result.status}`)
+          console.log(`${progress} [OK] ${traderId.slice(0, 10)}... ${result.status}`)
         } else {
           failCount++
-          console.log(`${progress} ⚠️ ${traderId.slice(0, 10)}... ${result.message || 'failed'}`)
+          console.log(`${progress} [WARN] ${traderId.slice(0, 10)}... ${result.message || 'failed'}`)
         }
       } catch (err) {
-        console.log(`${progress} ❌ ${traderId.slice(0, 10)}... ${(err as Error).message}`)
+        console.log(`${progress} [ERR] ${traderId.slice(0, 10)}... ${(err as Error).message}`)
         results.push({ trader_id: traderId, status: 'error', message: String(err) })
         failCount++
       }
     }
-    console.log(`✅ 刷新完成: 成功=${successCount} 失败=${failCount}`)
+    console.log(`[Refresh] done: success=${successCount} fail=${failCount}`)
     return NextResponse.json({
       message: '批量刷新完成',
       total: traderIds.length,

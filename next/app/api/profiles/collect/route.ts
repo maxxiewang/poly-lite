@@ -13,10 +13,10 @@ export async function POST(request: NextRequest) {
     }
     const result = await collectAndCalculateSmartScore(traderId)
     if (result.status === 'failed') {
-      console.log(`📊 ${traderId.slice(0, 10)}... ❌ ${result.message}`)
+      console.log(`[Collect] ${traderId.slice(0, 10)}... ERR ${result.message}`)
       return NextResponse.json({ error: result.message }, { status: 404 })
     }
-    console.log(`📊 ${traderId.slice(0, 10)}... ✅ ${result.top_market}(${result.smart_score})`)
+    console.log(`[Collect] ${traderId.slice(0, 10)}... OK ${result.top_market}(${result.smart_score})`)
     return NextResponse.json({
       message: result.status === 'skipped' ? result.message : '采集成功',
       ...result
