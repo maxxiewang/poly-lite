@@ -36,9 +36,7 @@ interface EnrichStats {
 export class EventTimeEnricher {
   /**
    * 补充持仓的 event_time 字段
-   * 
-   * @param positions 原始持仓数据
-   * @returns 补充了 event_time 的持仓数据
+   * 优先级：event_info 缓存 > Gamma API > title 解析
    */
   async enrichPositions(
     positions: PositionWithEventTime[]
@@ -50,28 +48,20 @@ export class EventTimeEnricher {
       fromAPI: 0,
       failed: 0
     }
-    // 通道1：解析 title
-    positions.forEach(pos => {
-      const parsed = this.parseEventTimeFromTitle(pos.event_title)
-      if (parsed) {
-        pos.event_time = parsed
-        stats.fromTitle++
-      }
-    })
-    // 通道2：查询缓存
-    const needCache = positions.filter(p => !p.event_time && p.event_id)
-    if (needCache.length > 0) {
-      const eventIds = needCache.map(p => p.event_id!)
+    // 通道1：查询 event_info 缓存（优先，有精确时间）
+    const withEventId = positions.filter(p => p.event_id)
+    if (withEventId.length > 0) {
+      const eventIds = withEventId.map(p => p.event_id!)
       const cached = eventInfoRepository.batchGetByIds(eventIds)
-      needCache.forEach(pos => {
+      withEventId.forEach(pos => {
         const info = cached.get(pos.event_id!)
-        if (info) {
+        if (info?.end_date) {
           pos.event_time = info.end_date
           stats.fromCache++
         }
       })
     }
-    // 通道3：调用 API
+    // 通道2：调用 Gamma API（缓存没有的）
     const needAPI = positions.filter(p => !p.event_time && p.event_id)
     if (needAPI.length > 0) {
       const eventIds = needAPI.map(p => p.event_id!)
@@ -81,15 +71,22 @@ export class EventTimeEnricher {
       }
       needAPI.forEach(pos => {
         const event = events.get(pos.event_id!)
-        if (event) {
+        if (event?.endDate) {
           pos.event_time = event.endDate
           stats.fromAPI++
         }
       })
     }
+    // 通道3：从 title 解析（最后回退，只有日期）
+    positions.filter(p => !p.event_time).forEach(pos => {
+      const parsed = this.parseEventTimeFromTitle(pos.event_title)
+      if (parsed) {
+        pos.event_time = parsed
+        stats.fromTitle++
+      }
+    })
     stats.failed = positions.filter(p => !p.event_time).length
-    // 单行摘要日志
-    console.log(`    [time] t=${stats.fromTitle} c=${stats.fromCache} a=${stats.fromAPI} f=${stats.failed}`)
+    console.log(`    [time] c=${stats.fromCache} a=${stats.fromAPI} t=${stats.fromTitle} f=${stats.failed}`)
     return positions
   }
 

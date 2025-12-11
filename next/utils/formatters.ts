@@ -1,12 +1,14 @@
 /**
  * UTC 时间转北京时间字符串（服务端接口层使用）
- * 输入: "2025-12-11 00:00:00" 或 "2025-12-11T00:00:00" (UTC)
+ * 输入: "2025-12-11 00:00:00" 或 "2025-12-11T00:00:00" 或 "2025-12-11T00:00:00Z" (UTC)
  * 输出: "2025-12-11 08:00:00" (北京时间)
  */
 export function utcToBeijing(utcStr: string | null): string {
   if (!utcStr) return ''
   try {
-    const utcDate = new Date(utcStr.replace(' ', 'T') + 'Z')
+    // 统一格式：去掉已有的 Z，替换空格为 T，再加 Z
+    const normalized = utcStr.replace(' ', 'T').replace(/Z$/, '') + 'Z'
+    const utcDate = new Date(normalized)
     if (isNaN(utcDate.getTime())) return utcStr
     const beijing = new Date(utcDate.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
     const y = beijing.getFullYear()

@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
     const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
     const today = `${beijing.getFullYear()}-${String(beijing.getMonth() + 1).padStart(2, '0')}-${String(beijing.getDate()).padStart(2, '0')}`
 
+    // 优先级：event_info.end_date > events.enddate > user_positions.event_time
     let query = `
       SELECT 
         up.trader_id,
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
         up.current_value,
         up.invested_usd,
         up.unrealized_gain_usd,
-        COALESCE(e.enddate, up.event_time) as event_time,
+        COALESCE(ei.end_date, e.enddate, up.event_time) as event_time,
         usp.trader_name,
         usp.smart_score,
         usp.smart_level,
@@ -50,10 +51,11 @@ export async function GET(request: NextRequest) {
       FROM user_positions up
       INNER JOIN user_sports_profiles usp ON up.trader_id = usp.trader_id
       LEFT JOIN events e ON up.event_id = e.event_id
+      LEFT JOIN event_info ei ON up.event_id = ei.event_id
       WHERE usp.smart_score >= ?
         AND up.current_value > 10
         AND up.invested_usd >= 100
-        AND date(COALESCE(e.enddate, up.event_time)) >= ?
+        AND date(COALESCE(ei.end_date, e.enddate, up.event_time)) >= ?
         AND (up.tags LIKE '%Sports%' OR up.tags LIKE '%Games%')
     `
     const params: (string | number)[] = [minScore, today]
@@ -65,7 +67,8 @@ export async function GET(request: NextRequest) {
     }
 
     // 按比赛时间排序，最近的比赛优先
-    query += ` ORDER BY e.enddate ASC, usp.smart_score DESC`
+    // 统一时间格式：去掉 T 和 Z，确保字符串排序正确
+    query += ` ORDER BY REPLACE(REPLACE(COALESCE(ei.end_date, e.enddate, up.event_time), 'T', ' '), 'Z', '') ASC, usp.smart_score DESC`
 
     const stmt = db.prepare(query)
     const positions = stmt.all(...params) as any[]
