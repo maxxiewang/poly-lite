@@ -34,10 +34,11 @@ export async function POST(request: NextRequest) {
     const eventType = searchParams.get('event_type') || 'endingSoon'
     const minVolume = parseFloat(searchParams.get('min_volume') || '10000')
 
-    console.log('[Sync] fetching from Polymarket...')
+    console.log(`[Sync] fetching from Analytics API (type=${eventType})...`)
 
     // 1. 获取事件
     const events = await polymarketAnalytics.getHomeEvents(eventType)
+    console.log(`[Analytics API] 获取到 ${events?.length || 0} 个事件`)
 
     if (!events || events.length === 0) {
       return NextResponse.json({
@@ -49,8 +50,8 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. 筛选体育比赛
-    console.log(`[Sync] filter sports, volume > ${minVolume}`)
     const filteredEvents = polymarketAnalytics.filterSportsEvents(events, minVolume)
+    console.log(`[Analytics] 筛选后 ${filteredEvents.length} 场体育比赛 (volume > ${minVolume})`)
 
     if (filteredEvents.length === 0) {
       return NextResponse.json({
