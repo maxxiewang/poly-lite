@@ -66,12 +66,14 @@ export async function POST(request: NextRequest) {
     console.log(`💾 保存到数据库...`)
     const savedCount = eventRepository.batchCreateEvents(filteredEvents)
 
-    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（今天+明天）
+    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（昨天~后天）
     console.log('[Sync] 🎮 从 Gamma API 获取比赛...')
     const today = new Date()
+    const yesterday = new Date(today)
+    yesterday.setUTCDate(yesterday.getUTCDate() - 1)
     const dayAfterTomorrow = new Date(today)
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
-    const endDateMin = today.toISOString().split('T')[0] + 'T00:00:00Z'
+    const endDateMin = yesterday.toISOString().split('T')[0] + 'T00:00:00Z'
     const endDateMax = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
     console.log(`  [Gamma] 时间范围: ${endDateMin} ~ ${endDateMax}`)
     // 并行拉取 Esports(64) 和 Tennis(864)
