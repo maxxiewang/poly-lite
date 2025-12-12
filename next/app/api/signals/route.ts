@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import getDatabase from '@/database/db'
 import { identifyMarket } from '@/config/markets'
 import { utcToBeijing } from '@/utils/formatters'
+import { eventTimeEnricher } from '@/services/event-time-enricher'
+import { eventInfoRepository } from '@/database/repositories/event-info-repository'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
     const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
     const today = `${beijing.getFullYear()}-${String(beijing.getMonth() + 1).padStart(2, '0')}-${String(beijing.getDate()).padStart(2, '0')}`
 
-    // 优先级：event_info.end_date > events.enddate > user_positions.event_time
+    // 优先 events 表，没有则从 event_info 取
     let query = `
       SELECT 
         up.trader_id,
@@ -42,7 +44,7 @@ export async function GET(request: NextRequest) {
         up.current_value,
         up.invested_usd,
         up.unrealized_gain_usd,
-        COALESCE(ei.end_date, e.enddate, up.event_time) as event_time,
+        COALESCE(e.enddate, ei.end_date) as event_time,
         usp.trader_name,
         usp.smart_score,
         usp.smart_level,
@@ -55,10 +57,9 @@ export async function GET(request: NextRequest) {
       WHERE usp.smart_score >= ?
         AND up.current_value > 10
         AND up.invested_usd >= 100
-        AND date(COALESCE(ei.end_date, e.enddate, up.event_time)) >= ?
         AND (up.tags LIKE '%Sports%' OR up.tags LIKE '%Games%')
     `
-    const params: (string | number)[] = [minScore, today]
+    const params: (string | number)[] = [minScore]
 
     // 市场筛选
     if (market) {
@@ -66,12 +67,50 @@ export async function GET(request: NextRequest) {
       params.push(`%${market}%`)
     }
 
-    // 按比赛时间排序，最近的比赛优先
-    // 统一时间格式：去掉 T 和 Z，确保字符串排序正确
-    query += ` ORDER BY REPLACE(REPLACE(COALESCE(ei.end_date, e.enddate, up.event_time), 'T', ' '), 'Z', '') ASC, usp.smart_score DESC`
+    query += ` ORDER BY usp.smart_score DESC`
 
     const stmt = db.prepare(query)
-    const positions = stmt.all(...params) as any[]
+    let positions = stmt.all(...params) as any[]
+
+    // 找出缺少 event_time 的记录，调用 enricher 补充
+    const needEnrich = positions.filter(p => !p.event_time && p.event_id)
+    if (needEnrich.length > 0) {
+      const eventIds = Array.from(new Set(needEnrich.map(p => p.event_id)))
+      console.log(`[signals] 需要补充 ${eventIds.length} 个比赛的时间`)
+      
+      // 调用 enricher 补充（会自动存入 event_info）
+      await eventTimeEnricher.enrichPositions(
+        eventIds.map(id => ({ event_id: id, trader_id: '', invested_usd: 0, overall_gain_usd: 0 }))
+      )
+      
+      // 重新查询补充后的时间
+      const enrichedInfos = eventInfoRepository.batchGetByIds(eventIds)
+      
+      // 更新 positions 中的 event_time
+      for (const pos of positions) {
+        if (!pos.event_time && pos.event_id) {
+          const info = enrichedInfos.get(pos.event_id)
+          if (info?.end_date) {
+            pos.event_time = info.end_date
+          }
+        }
+      }
+    }
+
+    // 过滤：只保留有 event_time 且 >= 今天的记录
+    positions = positions.filter(p => {
+      if (!p.event_time) return false
+      const eventDate = p.event_time.substring(0, 10)
+      return eventDate >= today
+    })
+
+    // 按时间排序
+    positions.sort((a, b) => {
+      const timeA = (a.event_time || '').replace('T', ' ').replace('Z', '')
+      const timeB = (b.event_time || '').replace('T', ' ').replace('Z', '')
+      if (timeA !== timeB) return timeA.localeCompare(timeB)
+      return b.smart_score - a.smart_score
+    })
 
     // 收集所有 (trader_id, market) 组合，用于批量查历史
     const traderMarketPairs = new Set<string>()

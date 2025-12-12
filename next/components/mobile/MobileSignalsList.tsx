@@ -1,8 +1,9 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, Clock } from 'lucide-react'
 import Link from 'next/link'
+import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import { formatNumber } from '@/utils/formatters'
 import { identifyMarket, MARKETS } from '@/config/markets'
 
@@ -41,11 +42,58 @@ const getNow = () => {
 }
 
 export function MobileSignalsList() {
-  const [minScore, setMinScore] = useState(60)
-  const [market, setMarket] = useState('')
-  const [hideEnded, setHideEnded] = useState(true)
-  const [onlyExpert, setOnlyExpert] = useState(true)
-  const [onlyToday, setOnlyToday] = useState(true)
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+
+  // 从 URL 读取初始状态
+  const [minScore, setMinScore] = useState(() => {
+    const v = searchParams.get('score')
+    return v ? parseInt(v, 10) : 60
+  })
+  const [market, setMarket] = useState(() => searchParams.get('market') || '')
+  const [hideEnded, setHideEnded] = useState(() => searchParams.get('hideEnded') !== 'false')
+  const [onlyExpert, setOnlyExpert] = useState(() => searchParams.get('onlyExpert') !== 'false')
+  const [onlyToday, setOnlyToday] = useState(() => searchParams.get('onlyToday') !== 'false')
+
+  // 更新 URL 参数
+  const updateURL = useCallback(
+    (newParams: Record<string, string | boolean | number>) => {
+      const params = new URLSearchParams(searchParams.toString())
+      Object.entries(newParams).forEach(([key, value]) => {
+        if (value === '' || value === true || (key === 'score' && value === 60)) {
+          params.delete(key)
+        } else {
+          params.set(key, String(value))
+        }
+      })
+      const query = params.toString()
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    },
+    [searchParams, router, pathname]
+  )
+
+  // 包装 setState 函数以同步更新 URL
+  const handleSetMinScore = (v: number) => {
+    setMinScore(v)
+    updateURL({ score: v, market, hideEnded, onlyExpert, onlyToday })
+  }
+  const handleSetMarket = (v: string) => {
+    setMarket(v)
+    updateURL({ score: minScore, market: v, hideEnded, onlyExpert, onlyToday })
+  }
+  const handleSetHideEnded = (v: boolean) => {
+    setHideEnded(v)
+    updateURL({ score: minScore, market, hideEnded: v, onlyExpert, onlyToday })
+  }
+  const handleSetOnlyExpert = (v: boolean) => {
+    setOnlyExpert(v)
+    updateURL({ score: minScore, market, hideEnded, onlyExpert: v, onlyToday })
+  }
+  const handleSetOnlyToday = (v: boolean) => {
+    setOnlyToday(v)
+    updateURL({ score: minScore, market, hideEnded, onlyExpert, onlyToday: v })
+  }
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['signals', minScore, market],
     queryFn: async () => {
@@ -152,7 +200,7 @@ export function MobileSignalsList() {
         {[50, 60, 70].map((score) => (
           <button
             key={score}
-            onClick={() => setMinScore(score)}
+            onClick={() => handleSetMinScore(score)}
             className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
               minScore === score ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700'
             }`}
@@ -161,7 +209,7 @@ export function MobileSignalsList() {
           </button>
         ))}
         <button
-          onClick={() => setOnlyExpert(!onlyExpert)}
+          onClick={() => handleSetOnlyExpert(!onlyExpert)}
           className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
             onlyExpert ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'
           }`}
@@ -169,7 +217,7 @@ export function MobileSignalsList() {
           仅本领域
         </button>
         <button
-          onClick={() => setHideEnded(!hideEnded)}
+          onClick={() => handleSetHideEnded(!hideEnded)}
           className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
             hideEnded ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700'
           }`}
@@ -177,7 +225,7 @@ export function MobileSignalsList() {
           隐藏已结束
         </button>
         <button
-          onClick={() => setOnlyToday(!onlyToday)}
+          onClick={() => handleSetOnlyToday(!onlyToday)}
           className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap flex-shrink-0 ${
             onlyToday ? 'bg-orange-600 text-white' : 'bg-gray-100 text-gray-700'
           }`}
@@ -188,7 +236,7 @@ export function MobileSignalsList() {
       {/* 市场筛选 */}
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-3 px-3">
         <button
-          onClick={() => setMarket('')}
+          onClick={() => handleSetMarket('')}
           className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
             market === '' ? 'bg-primary-600 text-white' : 'bg-white text-gray-600'
           }`}
@@ -198,7 +246,7 @@ export function MobileSignalsList() {
         {MARKETS.map((m) => (
           <button
             key={m.id}
-            onClick={() => setMarket(m.id)}
+            onClick={() => handleSetMarket(m.id)}
             className={`px-3 py-1.5 text-sm rounded-full whitespace-nowrap ${
               market === m.id ? 'bg-primary-600 text-white' : 'bg-white text-gray-600'
             }`}
@@ -255,8 +303,13 @@ export function MobileSignalsList() {
                       <span className={`px-1.5 py-0.5 text-xs font-bold rounded ${getLevelColor(pos.smart_level)}`}>
                         {pos.smart_score.toFixed(0)}
                       </span>
-                      <span className="text-sm text-gray-900 truncate">
-                        {pos.trader_name || pos.trader_id.slice(0, 8)}
+                      <span className="text-sm text-gray-900">
+                        {(() => {
+                          const name = pos.trader_name || pos.trader_id
+                          return name.startsWith('0x')
+                            ? `${name.slice(0, 6)}...${name.slice(-4)}`
+                            : name
+                        })()}
                       </span>
                       <span className="text-xs text-gray-600 flex-1 text-right">{getDirection(pos.question)}</span>
                       <span className="text-sm font-medium text-gray-900">${formatNumber(pos.invested_usd)}</span>
