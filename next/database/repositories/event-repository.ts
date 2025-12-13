@@ -163,7 +163,7 @@ export class EventRepository {
       const db = getDatabase()
       const now = new Date().toISOString().replace('T', ' ').substring(0, 19)
       const tags = eventData.tags || ''
-      const isSportsGame = tags.includes('Sports') || tags.includes('Games') ? 1 : 0
+      const isSportsGame = tags.includes('Sports') || tags.includes('Games') || tags.includes('Esports') || tags.includes('Tennis') ? 1 : 0
       const sportType = this.parseSportType(tags)
       const enddate = eventData.enddate || null
       const eventDate = enddate && enddate.length >= 10 ? enddate.substring(0, 10) : null

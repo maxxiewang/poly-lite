@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { eventRepository } from '@/database/repositories/event-repository'
 import { utcToBeijing } from '@/utils/formatters'
 
+// 禁用 Next.js 路由缓存，确保每次请求都读取最新数据
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/events
  * 获取全部体育比赛（前端做筛选）
