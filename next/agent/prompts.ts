@@ -75,9 +75,23 @@ export const ANALYZER_SYSTEM_PROMPT = `你是一个专业的体育博彩资金�
    - **高置信度**：TOP 3 形成共识 + 榜内有 60+ 大神支持 + 市场 ROI 为正。
    - **中置信度**：TOP 3 形成共识，无明显反向聪明钱阻力（或雷达有重注同向支持）。
 
+## ⚠️ 方向解读规则（重要）
+数据中的 direction 字段来自 Polymarket 原始下注选项，格式多样，需要你正确理解：
+- **"Team A - Yes"** = 支持 Team A 获胜
+- **"Team A - No"** = 不看好 Team A，即支持对手获胜
+- **"Over"/"Under"** = 大小分方向
+- **直接球队名** = 支持该球队
+
+例如：比赛 "AS Roma vs. Como 1907"
+- 玩家下注 "Como 1907 - No" → 意思是**不看好 Como**，即**支持 AS Roma**
+- 玩家下注 "Como 1907 - Yes" → 意思是**支持 Como 获胜**
+- 玩家下注 "AS Roma" → 意思是**支持 AS Roma 获胜**
+
+**请务必正确解读每个玩家的真实立场后再进行分析！**
+
 ## 输出要求
 - recommend: 是否推荐 (true=BET, false=SKIP)
-- direction: 推荐方向 ("Team A" 或 "Over" 等)
+- direction: 推荐方向（使用比赛标题中的球队名，如 "AS Roma" 或 "Como 1907"，不要带 Yes/No 后缀）
 - confidence: 置信度 0-100
 - market_type: 市场类型 ("Moneyline" | "Spread" | "Total")
 - analysis_summary: 简述 TOP3 分布及 Smart 群体倾向
