@@ -3,7 +3,8 @@
  * 用于发送 AI 分析推荐信号
  */
 
-const BARK_BASE_URL = 'https://api.day.app/2KKDD5jVnDaF4vMQefDu8W'
+const BARK_SERVER = process.env.BARK_SERVER || 'https://api.day.app'
+const BARK_KEY = process.env.BARK_KEY || ''
 
 interface BarkMessage {
   title: string
@@ -24,7 +25,11 @@ export async function sendBarkNotification(message: BarkMessage): Promise<boolea
     const encodedTitle = encodeURIComponent(title)
     const encodedBody = encodeURIComponent(body)
     // 构建 URL
-    let barkUrl = `${BARK_BASE_URL}/${encodedTitle}/${encodedBody}`
+    if (!BARK_KEY) {
+      console.warn('[Bark] 未配置 BARK_KEY，跳过推送')
+      return false
+    }
+    let barkUrl = `${BARK_SERVER}/${BARK_KEY}/${encodedTitle}/${encodedBody}`
     // 添加可选参数
     const params: string[] = []
     if (group) params.push(`group=${encodeURIComponent(group)}`)
