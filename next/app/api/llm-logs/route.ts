@@ -6,6 +6,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 
+// 标记为动态路由，避免静态生成错误
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
