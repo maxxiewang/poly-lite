@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { RefreshCw, ExternalLink } from 'lucide-react'
+import { RefreshCw, ExternalLink, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
 import { formatVolume, formatNumber, formatEndDate } from '@/utils/formatters'
@@ -19,6 +19,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isCollecting, setIsCollecting] = useState(false)
   const [autoSynced, setAutoSynced] = useState(false) // 标记是否已自动同步
   const [hideArbitrage, setHideArbitrage] = useState(false) // 隐藏套利账号
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [analysisResult, setAnalysisResult] = useState<any>(null)
+  const [showAnalysis, setShowAnalysis] = useState(false)
 
   // 获取赛事详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
@@ -91,6 +94,29 @@ export function EventDetail({ eventId }: EventDetailProps) {
       handleSyncPositions()
     }
   }, [positionsData, positionsLoading, autoSynced, isSyncing, handleSyncPositions])
+
+  // AI 分析
+  const handleAIAnalyze = async () => {
+    setIsAnalyzing(true)
+    setAnalysisResult(null)
+    try {
+      const response = await fetch(`/api/events/${eventId}/analyze`, {
+        method: 'POST',
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        toast.error(data.error || 'AI 分析失败')
+        return
+      }
+      setAnalysisResult(data)
+      setShowAnalysis(true)
+    } catch (error) {
+      console.error('AI 分析失败:', error)
+      toast.error('AI 分析失败')
+    } finally {
+      setIsAnalyzing(false)
+    }
+  }
 
   // 采集TOP持仓者
   const handleCollectTopHolders = async () => {
@@ -210,9 +236,86 @@ export function EventDetail({ eventId }: EventDetailProps) {
             >
               {isCollecting ? '采集中...' : '采集TOP20'}
             </button>
+            <button
+              onClick={handleAIAnalyze}
+              disabled={isAnalyzing}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs whitespace-nowrap"
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${isAnalyzing ? 'animate-pulse' : ''}`} />
+              {isAnalyzing ? '分析中...' : 'AI 分析'}
+            </button>
           </div>
         </div>
       </div>
+
+      {/* AI 分析结果 */}
+      {showAnalysis && analysisResult && (
+        <div className="bg-white rounded-lg shadow-sm p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-purple-600" />
+              AI 分析结果
+            </h3>
+            <button
+              onClick={() => setShowAnalysis(false)}
+              className="p-1 hover:bg-gray-100 rounded-full transition-colors"
+            >
+              <X className="w-4 h-4 text-gray-500" />
+            </button>
+          </div>
+          <div className="space-y-3">
+            {/* 推荐结果 */}
+            <div className="flex items-center gap-4">
+              <span
+                className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                  analysisResult.result.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                {analysisResult.result.recommend ? '✅ BET' : '⏸️ SKIP'}
+              </span>
+              {analysisResult.result.recommend && (
+                <>
+                  <span className="text-sm">
+                    <span className="text-gray-500">方向:</span>{' '}
+                    <span className="font-semibold text-gray-900">{analysisResult.result.direction}</span>
+                  </span>
+                  <span className="text-sm">
+                    <span className="text-gray-500">市场:</span>{' '}
+                    <span className="font-medium">{analysisResult.result.market_type}</span>
+                  </span>
+                  <span className="text-sm">
+                    <span className="text-gray-500">置信度:</span>{' '}
+                    <span
+                      className={`font-semibold ${
+                        analysisResult.result.confidence >= 70
+                          ? 'text-green-600'
+                          : analysisResult.result.confidence >= 50
+                          ? 'text-yellow-600'
+                          : 'text-gray-600'
+                      }`}
+                    >
+                      {analysisResult.result.confidence}%
+                    </span>
+                  </span>
+                </>
+              )}
+            </div>
+            {/* 分析摘要 */}
+            <div className="bg-gray-50 rounded-lg p-3">
+              <p className="text-sm text-gray-700">{analysisResult.result.analysis_summary}</p>
+              {analysisResult.result.risk_warning && (
+                <p className="text-sm text-orange-600 mt-2">⚠️ {analysisResult.result.risk_warning}</p>
+              )}
+            </div>
+            {/* 输入数据摘要 */}
+            <div className="text-xs text-gray-500 flex items-center gap-4">
+              <span>持仓人数: {analysisResult.input?.top20Summary?.total || '-'}</span>
+              <span>Smart≥40: {analysisResult.input?.top20Summary?.qualifiedCount || 0}人</span>
+              <span>雷达信号: {analysisResult.input?.radarSignals || 0}个</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 持仓列表 */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">

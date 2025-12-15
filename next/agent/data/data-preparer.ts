@@ -1,0 +1,89 @@
+/**
+ * 数据准备器
+ * 新架构：TOP20 为主 + 雷达辅助
+ */
+import { positionRepository } from '@/database/repositories/position-repository'
+import { getDirection } from '@/utils/direction-parser'
+import { agentConfig } from '../config'
+import type { CandidateEvent, EventAnalysisData, Top20Data, RadarData, Top20Holder } from '../schemas'
+
+/**
+ * 准备比赛分析数据（TOP20 + 雷达）
+ */
+export async function prepareEventData(event: CandidateEvent): Promise<EventAnalysisData> {
+  const top20 = await prepareTop20Data(event)
+  const radar = await prepareRadarData(event)
+  return {
+    event: {
+      event_id: event.event_id,
+      title: event.title,
+      time: event.enddate,
+      sport_type: event.sport_type || 'Unknown',
+    },
+    top20,
+    radar,
+  }
+}
+
+/**
+ * 准备 TOP20 持仓数据（主要数据源）
+ */
+async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
+  const positions = positionRepository.getEventPositions(event.event_id, 'invested_usd', 30)
+  // 过滤套利账号，取前20
+  const filtered = positions
+    .filter(p => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
+    .slice(0, 20)
+  // 转换为 Top20Holder 格式
+  const holders: Top20Holder[] = filtered.map((p, idx) => {
+    const roi = p.invested_usd > 0 ? (p.overall_gain_usd / p.invested_usd) * 100 : 0
+    return {
+      rank: idx + 1,
+      trader_name: p.trader_name || p.trader_id.slice(0, 8),
+      direction: getDirection(p.question || '', event.title),
+      invested_usd: p.invested_usd,
+      roi: Math.round(roi * 10) / 10,  // 保留1位小数
+      smart_score: p.smart_score ?? null,
+      smart_level: p.smart_level ?? null,
+    }
+  })
+  // TOP3
+  const top3 = holders.slice(0, 3)
+  const top3AvgRoi = top3.length > 0
+    ? top3.reduce((sum, h) => sum + h.roi, 0) / top3.length
+    : 0
+  // ≥40分玩家
+  const qualifiedHolders = holders.filter(h => (h.smart_score ?? 0) >= 40)
+  return {
+    holders,
+    top3,
+    top3AvgRoi: Math.round(top3AvgRoi * 10) / 10,
+    qualifiedHolders,
+    qualifiedCount: qualifiedHolders.length,
+  }
+}
+
+/**
+ * 准备雷达数据（辅助数据源）
+ * 聪明钱信号：score >= 55
+ */
+async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
+  const positions = positionRepository.getEventPositions(event.event_id, 'invested_usd', 50)
+  // 过滤出聪明钱（score >= 55，非套利）
+  const signals = positions
+    .filter(p => (p.smart_score ?? 0) >= 55)
+    .filter(p => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
+    .map(p => ({
+      trader_name: p.trader_name || p.trader_id.slice(0, 8),
+      direction: getDirection(p.question || '', event.title),
+      invested_usd: p.invested_usd,
+      confidence_ratio: (p as any).confidence_ratio ?? null,
+      smart_score: p.smart_score ?? 0,
+      smart_level: p.smart_level || 'UNKNOWN',
+    }))
+  return {
+    hasSignal: signals.length > 0,
+    signals,
+    signalCount: signals.length,
+  }
+}

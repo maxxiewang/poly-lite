@@ -1,0 +1,75 @@
+/**
+ * Bark 推送服务
+ */
+import axios from 'axios'
+import { agentConfig } from '../config'
+import type { Recommendation } from '../schemas'
+
+// 已推送记录（内存缓存，重启后清空）
+const pushedCache = new Map<string, number>()
+
+/**
+ * 推送到 Bark
+ */
+export async function pushToBark(recommendation: Recommendation): Promise<boolean> {
+  const { server, key } = agentConfig.bark
+  if (!key) {
+    console.warn('[Bark] 未配置 BARK_KEY，跳过推送')
+    return false
+  }
+  // 检查是否已推送过（去重）
+  const cacheKey = `${recommendation.event_id}_${recommendation.direction}`
+  const lastPushed = pushedCache.get(cacheKey)
+  const now = Date.now()
+  if (lastPushed && (now - lastPushed) < agentConfig.dedupeHours * 60 * 60 * 1000) {
+    console.log(`[Bark] 跳过重复推送: ${recommendation.event_title}`)
+    return false
+  }
+  // 构建消息
+  const title = `🎯 ${recommendation.event_title}`
+  const bodyParts = [
+    `方向: ${recommendation.direction}`,
+    `市场: ${recommendation.market_type}`,
+    `置信度: ${recommendation.confidence}%`,
+    '',
+    `分析: ${recommendation.analysis_summary}`,
+  ]
+  if (recommendation.risk_warning) {
+    bodyParts.push(`⚠️ 风险: ${recommendation.risk_warning}`)
+  }
+  const body = bodyParts.join('\n')
+  try {
+    const url = `${server}/${key}/${encodeURIComponent(title)}/${encodeURIComponent(body)}`
+    const response = await axios.get(url, {
+      params: {
+        group: 'poly-agent',
+        sound: 'minuet',
+      },
+      timeout: 10000,
+    })
+    if (response.data?.code === 200) {
+      console.log(`[Bark] 推送成功: ${recommendation.event_title}`)
+      pushedCache.set(cacheKey, now)
+      return true
+    } else {
+      console.error('[Bark] 推送失败:', response.data)
+      return false
+    }
+  } catch (error) {
+    console.error('[Bark] 推送异常:', error)
+    return false
+  }
+}
+
+/**
+ * 清理过期缓存
+ */
+export function cleanupCache(): void {
+  const now = Date.now()
+  const expireMs = agentConfig.dedupeHours * 60 * 60 * 1000
+  Array.from(pushedCache.entries()).forEach(([key, time]) => {
+    if (now - time > expireMs) {
+      pushedCache.delete(key)
+    }
+  })
+}

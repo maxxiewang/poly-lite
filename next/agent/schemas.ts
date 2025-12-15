@@ -1,0 +1,94 @@
+/**
+ * Agent Zod Schemas
+ * 新架构：TOP20 为主 + 雷达辅助
+ */
+import { z } from 'zod'
+
+// 候选比赛数据结构
+export const candidateEventSchema = z.object({
+  event_id: z.string(),
+  title: z.string(),
+  enddate: z.string(),
+  tags: z.string(),
+  volume: z.number(),
+  sport_type: z.string().nullable(),
+})
+export type CandidateEvent = z.infer<typeof candidateEventSchema>
+
+// TOP20 持仓者数据
+export const top20HolderSchema = z.object({
+  rank: z.number(),
+  trader_name: z.string(),
+  direction: z.string(),           // 持仓方向（球队/Over/Under等）
+  invested_usd: z.number(),        // 投入金额
+  roi: z.number(),                 // 当前 ROI（正=市场顺，负=市场逆）
+  smart_score: z.number().nullable(),
+  smart_level: z.string().nullable(),
+})
+export type Top20Holder = z.infer<typeof top20HolderSchema>
+
+// TOP20 数据（主要数据源）
+export const top20DataSchema = z.object({
+  holders: z.array(top20HolderSchema),
+  // TOP3 统计
+  top3: z.array(top20HolderSchema),
+  top3AvgRoi: z.number(),
+  // ≥40分玩家统计
+  qualifiedHolders: z.array(top20HolderSchema),  // score >= 40
+  qualifiedCount: z.number(),
+})
+export type Top20Data = z.infer<typeof top20DataSchema>
+
+// 雷达信号数据（辅助数据源）
+export const radarSignalSchema = z.object({
+  trader_name: z.string(),
+  direction: z.string(),
+  invested_usd: z.number(),
+  confidence_ratio: z.number().nullable(),
+  smart_score: z.number(),
+  smart_level: z.string(),
+})
+export type RadarSignal = z.infer<typeof radarSignalSchema>
+
+export const radarDataSchema = z.object({
+  hasSignal: z.boolean(),
+  signals: z.array(radarSignalSchema),
+  signalCount: z.number(),
+})
+export type RadarData = z.infer<typeof radarDataSchema>
+
+// 比赛分析数据（喂给 LLM）
+export const eventAnalysisDataSchema = z.object({
+  event: z.object({
+    event_id: z.string(),
+    title: z.string(),
+    time: z.string(),
+    sport_type: z.string(),
+  }),
+  top20: top20DataSchema,
+  radar: radarDataSchema,
+})
+export type EventAnalysisData = z.infer<typeof eventAnalysisDataSchema>
+
+// LLM 分析结果
+export const analysisResultSchema = z.object({
+  recommend: z.boolean().describe('是否推荐 (true=BET, false=SKIP)'),
+  direction: z.string().nullable().describe('推荐方向 (Team A 或 Over 等)，SKIP 时可为 null'),
+  confidence: z.number().min(0).max(100).describe('置信度 0-100'),
+  market_type: z.string().nullable().describe('市场类型 (Moneyline/Spread/Total)'),
+  analysis_summary: z.string().describe('简述 TOP3 分布及 Smart 群体倾向'),
+  risk_warning: z.string().nullable().describe('风险点（如大户抗单、雷达背离），无则为 null'),
+})
+export type AnalysisResult = z.infer<typeof analysisResultSchema>
+
+// 最终推荐结果（用于推送）
+export const recommendationSchema = z.object({
+  event_id: z.string(),
+  event_title: z.string(),
+  direction: z.string(),
+  market_type: z.string(),
+  confidence: z.number(),
+  analysis_summary: z.string(),
+  risk_warning: z.string().nullable(),
+})
+export type Recommendation = z.infer<typeof recommendationSchema>

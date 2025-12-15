@@ -8,13 +8,16 @@
     "start": "next start",
     "lint": "next lint",
     "scheduler": "tsx scripts/scheduler.ts",
+    "agent": "tsx scripts/agent-scheduler.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^2.0.86",
     "@tanstack/react-query": "^5.28.0",
     "@types/better-sqlite3": "^7.6.13",
+    "ai": "^5.0.113",
     "axios": "^1.7.0",
     "better-sqlite3": "^9.6.0",
     "clsx": "^2.1.0",
@@ -22,11 +25,13 @@
     "lucide-react": "^0.344.0",
     "next": "14.2.0",
     "node-cron": "^3.0.3",
+    "openai": "^6.10.0",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "recharts": "^3.5.0",
     "sonner": "^2.0.7",
-    "tailwind-merge": "^2.2.0"
+    "tailwind-merge": "^2.2.0",
+    "zod": "^4.1.13"
   },
   "devDependencies": {
     "@types/node": "^20",
