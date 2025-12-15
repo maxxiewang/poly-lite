@@ -8,8 +8,6 @@ import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 
 export async function GET(request: NextRequest) {
   try {
-    // 初始化表
-    llmLogRepository.initTable()
     const { searchParams } = new URL(request.url)
     const eventId = searchParams.get('event_id')
     const limit = parseInt(searchParams.get('limit') || '50')

@@ -23,36 +23,6 @@ export interface LLMLog {
 
 class LLMLogRepository {
   /**
-   * 初始化表结构
-   */
-  initTable() {
-    const db = getDatabase()
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS llm_logs (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        event_id TEXT NOT NULL,
-        event_title TEXT NOT NULL,
-        system_prompt TEXT NOT NULL,
-        user_prompt TEXT NOT NULL,
-        response TEXT NOT NULL,
-        parsed_result TEXT NOT NULL,
-        recommend INTEGER NOT NULL DEFAULT 0,
-        direction TEXT,
-        market_type TEXT,
-        confidence INTEGER NOT NULL DEFAULT 0,
-        analysis_summary TEXT,
-        risk_warning TEXT,
-        duration_ms INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT DEFAULT (datetime('now'))
-      )
-    `)
-    // 创建索引
-    db.exec(`CREATE INDEX IF NOT EXISTS idx_llm_logs_event ON llm_logs(event_id)`)
-    db.exec(`CREATE INDEX IF NOT EXISTS idx_llm_logs_created ON llm_logs(created_at)`)
-    db.exec(`CREATE INDEX IF NOT EXISTS idx_llm_logs_recommend ON llm_logs(recommend)`)
-  }
-
-  /**
    * 保存日志
    */
   save(log: Omit<LLMLog, 'id' | 'created_at'>): number {

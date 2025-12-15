@@ -29,10 +29,13 @@ export async function prepareEventData(event: CandidateEvent): Promise<EventAnal
  * 准备 TOP20 持仓数据（主要数据源）
  */
 async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
-  const positions = positionRepository.getEventPositions(event.event_id, 'invested_usd', 30)
-  // 过滤套利账号，取前20
+  const positions = positionRepository.getEventPositions(event.event_id, 'invested_usd', 50)
+  // 过滤套利账号（EXTREME/HIGH），取前20
   const filtered = positions
-    .filter(p => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
+    .filter(p => {
+      const level = p.arbitrage_level
+      return !level || (level !== 'EXTREME' && level !== 'HIGH')
+    })
     .slice(0, 20)
   // 转换为 Top20Holder 格式
   const holders: Top20Holder[] = filtered.map((p, idx) => {
@@ -72,7 +75,10 @@ async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
   // 过滤出聪明钱（score >= 55，非套利）
   const signals = positions
     .filter(p => (p.smart_score ?? 0) >= 55)
-    .filter(p => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
+    .filter(p => {
+      const level = p.arbitrage_level
+      return !level || (level !== 'EXTREME' && level !== 'HIGH')
+    })
     .map(p => ({
       trader_name: p.trader_name || p.trader_id.slice(0, 8),
       direction: getDirection(p.question || '', event.title),

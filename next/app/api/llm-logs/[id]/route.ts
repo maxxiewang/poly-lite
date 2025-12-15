@@ -11,7 +11,6 @@ export async function GET(
 ) {
   const { id } = await params
   try {
-    llmLogRepository.initTable()
     const logId = parseInt(id)
     if (isNaN(logId)) {
       return NextResponse.json({ error: '无效的日志ID' }, { status: 400 })

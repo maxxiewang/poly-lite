@@ -14,13 +14,6 @@ const client = new OpenAI({
   baseURL: agentConfig.llm.baseURL,
 })
 
-// 初始化表结构
-try {
-  llmLogRepository.initTable()
-} catch (e) {
-  console.warn('[Analyzer] 初始化日志表失败:', e)
-}
-
 /**
  * 分析比赛，返回是否推荐
  */
@@ -108,6 +101,18 @@ function parseAnalysisResult(content: string): AnalysisResult {
   }
 }
 
+// 格式化名称：0x 开头只保留前8位
+function formatName(name: string): string {
+  if (name.startsWith('0x') && name.length > 10) {
+    return name.substring(0, 10)
+  }
+  return name
+}
+// 格式化金额：去小数
+function formatAmount(amount: number): string {
+  return Math.round(amount).toLocaleString()
+}
+
 /**
  * 构建 LLM 输入 prompt
  */
@@ -118,26 +123,26 @@ function buildPrompt(data: EventAnalysisData): string {
 - 时间: ${event.time}
 - 类型: ${event.sport_type}
 
-## 头部持仓榜（已过滤套利账号）
+## 头部持仓榜
 
 ### TOP3 详情
-${top20.top3.map(h => `${h.rank}. ${h.trader_name} → ${h.direction} | $${h.invested_usd.toLocaleString()} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Smart Score: ${h.smart_score ?? '-'}`).join('\n')}
+${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
 - TOP3 平均 ROI: ${top20.top3AvgRoi > 0 ? '+' : ''}${top20.top3AvgRoi}%
 
 ### Smart Score ≥40 玩家 (${top20.qualifiedCount}人)
 ${top20.qualifiedHolders.length > 0
-      ? top20.qualifiedHolders.map(h => `- ${h.trader_name} → ${h.direction} | $${h.invested_usd.toLocaleString()} | Smart Score: ${h.smart_score}`).join('\n')
+      ? top20.qualifiedHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
 ### 完整列表 (${top20.holders.length}人)
-${top20.holders.map(h => `${h.rank}. ${h.trader_name} → ${h.direction} | $${h.invested_usd.toLocaleString()} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Smart Score: ${h.smart_score ?? '-'}`).join('\n')}
+${top20.holders.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
 `
   // 雷达信号（如果有）
   if (radar.hasSignal) {
     prompt += `
 ## 雷达信号 (${radar.signalCount}个聪明钱)
-${radar.signals.map(s => `- ${s.trader_name} [${s.smart_level}/${s.smart_score}] → ${s.direction} | $${s.invested_usd.toLocaleString()} | 置信度: ${s.confidence_ratio ? s.confidence_ratio.toFixed(1) + 'x' : '-'}`).join('\n')}
+${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.smart_score}] → ${s.direction} | $${formatAmount(s.invested_usd)} | 置信度: ${s.confidence_ratio ? s.confidence_ratio.toFixed(1) + 'x' : '-'}`).join('\n')}
 `
   } else {
     prompt += `
