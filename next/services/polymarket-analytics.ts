@@ -186,11 +186,13 @@ class PolymarketAnalyticsService {
    */
   async getTraderDashboard(trader: string): Promise<TraderDashboard | null> {
     await this.waitIfNeeded()
-
     const url = `${this.baseURL}/traders-dashboard`
     const payload = { trader_id: trader }
-
+    const startTime = Date.now()
+    const shortId = trader.slice(0, 10)
     try {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 30000) // 30秒超时
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -199,21 +201,27 @@ class PolymarketAnalyticsService {
           'Accept': 'application/json',
         },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       })
-
+      clearTimeout(timeoutId)
+      const duration = Date.now() - startTime
       if (!response.ok) {
+        console.error(`[API:Dashboard:${shortId}] HTTP ${response.status} (${duration}ms)`)
         throw new Error(`HTTP ${response.status}: ${response.statusText}`)
       }
-
       const result = await response.json()
-
       if (result && result.data && Array.isArray(result.data) && result.data.length > 0) {
+        console.log(`[API:Dashboard:${shortId}] OK (${duration}ms)`)
         return result.data[0]
       }
+      console.log(`[API:Dashboard:${shortId}] 无数据 (${duration}ms)`)
       return null
-    } catch (error) {
-      console.error(`[API] getTraderDashboard failed: ${(error as Error).message}`)
-      return null
+    } catch (error: any) {
+      const duration = Date.now() - startTime
+      const errName = error?.name || 'Error'
+      const errMsg = error?.message || String(error)
+      console.error(`[API:Dashboard:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
+      throw error // 向上抛出，让调用方处理
     }
   }
 
@@ -222,11 +230,13 @@ class PolymarketAnalyticsService {
    */
   async getTraderPositions(trader: string): Promise<PolymarketPosition[]> {
     await this.waitIfNeeded()
-
     const url = `${this.baseURL}/traders-positions`
     const payload = { trader_id: trader }
-
+    const startTime = Date.now()
+    const shortId = trader.slice(0, 10)
     try {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 30000) // 30秒超时
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -235,17 +245,24 @@ class PolymarketAnalyticsService {
           'Accept': 'application/json',
         },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       })
-
+      clearTimeout(timeoutId)
+      const duration = Date.now() - startTime
       if (!response.ok) {
+        console.error(`[API:Positions:${shortId}] HTTP ${response.status} (${duration}ms)`)
         throw new Error(`HTTP ${response.status}: ${response.statusText}`)
       }
-
       const data = await response.json()
-      return data.data || []
-    } catch (error) {
-      console.error(`[API] getTraderPositions failed: ${(error as Error).message}`)
-      return []
+      const positions = data.data || []
+      console.log(`[API:Positions:${shortId}] OK: ${positions.length} 条 (${duration}ms)`)
+      return positions
+    } catch (error: any) {
+      const duration = Date.now() - startTime
+      const errName = error?.name || 'Error'
+      const errMsg = error?.message || String(error)
+      console.error(`[API:Positions:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
+      throw error // 向上抛出
     }
   }
 }

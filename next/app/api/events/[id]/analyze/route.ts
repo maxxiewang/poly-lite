@@ -1,13 +1,48 @@
 /**
  * AI 分析 API
- * POST /api/events/[id]/analyze
+ * GET /api/events/[id]/analyze - 从数据库读取历史分析
+ * POST /api/events/[id]/analyze - 调用 LLM 分析（会保存到数据库）
  */
 import { NextRequest, NextResponse } from 'next/server'
 import { prepareEventData } from '@/agent/data/data-preparer'
 import { analyzeEvent } from '@/agent/llm/analyzer'
 import { getCandidateEvents } from '@/agent/data/candidate-filter'
+import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 import type { CandidateEvent } from '@/agent/schemas'
 
+// GET: 从数据库读取历史分析
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id: eventId } = await params
+  try {
+    const logs = llmLogRepository.getByEventId(eventId)
+    if (logs.length === 0) {
+      return NextResponse.json({ exists: false, message: '暂无历史分析' })
+    }
+    // 返回最新一条
+    const latest = logs[0]
+    return NextResponse.json({
+      exists: true,
+      result: {
+        recommend: latest.recommend === 1,
+        direction: latest.direction,
+        confidence: latest.confidence,
+        market_type: latest.market_type,
+        analysis_summary: latest.analysis_summary,
+        risk_warning: latest.risk_warning,
+      },
+      created_at: latest.created_at,
+      duration_ms: latest.duration_ms,
+    })
+  } catch (error) {
+    console.error('[AI Analyze GET] 读取失败:', error)
+    return NextResponse.json({ error: '读取失败' }, { status: 500 })
+  }
+}
+
+// POST: 调用 LLM 分析
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }

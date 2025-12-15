@@ -74,18 +74,49 @@ function doStart(type: SchedulerType, writeLog: boolean) {
   } else if (type === 'profile_refresh') {
     // 每天 7:00 和 17:00 执行
     tasks[type] = cron.schedule('0 7,17 * * *', async () => {
+      const startTime = Date.now()
       log(type, 'running', '开始刷新用户画像')
       schedulerRepository.updateStatus(type, true, toBeijingTimeString())
       try {
-        const res = await fetch('http://localhost:3000/api/profiles/refresh', { method: 'POST' })
-        const data = await res.json()
-        if (res.ok) {
-          log(type, 'success', `刷新完成: ${data.success}/${data.total} 成功`)
+        // 直接调用内部函数，避免 HTTP 请求问题
+        const { runProfileRefresh } = await import('@/scripts/profile-refresh')
+        type ProgressType = { current: number; total: number; success: number; failed: number; currentUser?: string }
+        const result = await runProfileRefresh((progress: ProgressType) => {
+          // 每处理 5 个用户记录一次进度
+          if (progress.current % 5 === 0 || progress.current === progress.total) {
+            log(type, 'running', `进度: ${progress.current}/${progress.total}`, {
+              success: progress.success,
+              failed: progress.failed,
+              current_user: progress.currentUser?.slice(0, 10)
+            })
+          }
+        })
+        const duration = Date.now() - startTime
+        if (result.failed > 0) {
+          log(type, 'success', `刷新完成: ${result.success}/${result.total} 成功，${result.failed} 失败`, {
+            duration_ms: duration,
+            success: result.success,
+            failed: result.failed,
+            errors: result.errors?.slice(0, 5)
+          })
         } else {
-          log(type, 'error', `刷新失败: ${data.error || res.status}`)
+          log(type, 'success', `刷新完成: ${result.success}/${result.total} 成功`, {
+            duration_ms: duration,
+            success: result.success
+          })
         }
-      } catch (e) {
-        log(type, 'error', '异常', { error: String(e) })
+      } catch (e: any) {
+        const duration = Date.now() - startTime
+        const errorInfo = {
+          name: e?.name,
+          message: e?.message,
+          cause: e?.cause ? String(e.cause) : undefined,
+          code: e?.code,
+          stack: e?.stack?.split('\n').slice(0, 3).join('\n'),
+          duration_ms: duration
+        }
+        console.error(`[Scheduler:${type}] 异常详情:`, errorInfo)
+        log(type, 'error', `异常: ${e?.message || String(e)}`, errorInfo)
       }
     }, { timezone: 'Asia/Shanghai' })
   }
