@@ -174,7 +174,19 @@ export async function runAutoCollect(): Promise<CollectResult> {
                 direction: aiData.result?.direction
               }
               result.summary.aiSuccess++
-              if (aiData.result?.recommend) result.summary.aiRecommend++
+              if (aiData.result?.recommend) {
+                result.summary.aiRecommend++
+                // 发送 Bark 推送
+                const { sendAIRecommendation } = await import('@/services/bark-service')
+                await sendAIRecommendation({
+                  eventId: event.event_id,
+                  title: event.title,
+                  direction: aiData.result.direction,
+                  confidence: aiData.result.confidence || 0,
+                  marketType: aiData.result.market_type,
+                  summary: aiData.result.analysis_summary
+                })
+              }
               console.log(`  AI: recommend=${aiData.result?.recommend}, direction=${aiData.result?.direction}`)
             } else {
               const errData = await aiRes.json().catch(() => ({}))
