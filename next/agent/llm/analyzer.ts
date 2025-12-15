@@ -130,9 +130,14 @@ ${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction
 
 - TOP3 平均 ROI: ${top20.top3AvgRoi > 0 ? '+' : ''}${top20.top3AvgRoi}%
 
-### Smart Score ≥40 玩家 (${top20.qualifiedCount}人)
-${top20.qualifiedHolders.length > 0
-      ? top20.qualifiedHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
+### 大师级玩家 (Score ≥60, ${top20.masterCount}人)
+${top20.masterHolders.length > 0
+      ? top20.masterHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
+      : '无'}
+
+### 职业群体 (40 ≤ Score < 60, ${top20.proCount}人)
+${top20.proHolders.length > 0
+      ? top20.proHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
 ### 完整列表 (${top20.holders.length}人)

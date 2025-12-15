@@ -55,14 +55,21 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
   const top3AvgRoi = top3.length > 0
     ? top3.reduce((sum, h) => sum + h.roi, 0) / top3.length
     : 0
-  // ≥40分玩家
-  const qualifiedHolders = holders.filter(h => (h.smart_score ?? 0) >= 40)
+  // 大师级玩家（score >= 60）
+  const masterHolders = holders.filter(h => (h.smart_score ?? 0) >= 60)
+  // 职业群体（40 <= score < 60）
+  const proHolders = holders.filter(h => {
+    const score = h.smart_score ?? 0
+    return score >= 40 && score < 60
+  })
   return {
     holders,
     top3,
     top3AvgRoi: Math.round(top3AvgRoi * 10) / 10,
-    qualifiedHolders,
-    qualifiedCount: qualifiedHolders.length,
+    masterHolders,
+    masterCount: masterHolders.length,
+    proHolders,
+    proCount: proHolders.length,
   }
 }
 

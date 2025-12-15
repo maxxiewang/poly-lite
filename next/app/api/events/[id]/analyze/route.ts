@@ -55,7 +55,8 @@ export async function POST(
               roi: h.roi,
               score: h.smart_score,
             })),
-            qualifiedCount: data.top20.qualifiedCount,
+            masterCount: data.top20.masterCount,
+            proCount: data.top20.proCount,
           },
           radarSignals: data.radar.signalCount,
         }
@@ -85,7 +86,8 @@ export async function POST(
             roi: h.roi,
             score: h.smart_score,
           })),
-          qualifiedCount: data.top20.qualifiedCount,
+          masterCount: data.top20.masterCount,
+          proCount: data.top20.proCount,
         },
         radarSignals: data.radar.signalCount,
       }

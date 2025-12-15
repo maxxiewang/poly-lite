@@ -33,9 +33,12 @@ export const top20DataSchema = z.object({
   // TOP3 统计
   top3: z.array(top20HolderSchema),
   top3AvgRoi: z.number(),
-  // ≥40分玩家统计
-  qualifiedHolders: z.array(top20HolderSchema),  // score >= 40
-  qualifiedCount: z.number(),
+  // 大师级玩家（score >= 60）
+  masterHolders: z.array(top20HolderSchema),
+  masterCount: z.number(),
+  // 职业群体（40 <= score < 60）
+  proHolders: z.array(top20HolderSchema),
+  proCount: z.number(),
 })
 export type Top20Data = z.infer<typeof top20DataSchema>
 
