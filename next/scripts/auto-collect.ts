@@ -18,9 +18,10 @@ export interface CollectResult {
     success: boolean
     positions?: number
     users?: { success: number; fail: number }
+    aiAnalysis?: { success: boolean; recommend?: boolean; direction?: string; error?: string }
     error?: string
   }>
-  summary: { total: number; success: number; fail: number }
+  summary: { total: number; success: number; fail: number; aiSuccess: number; aiRecommend: number }
 }
 
 /**
@@ -99,7 +100,7 @@ async function collectEvent(eventId: string, title: string) {
     const collectData = await collectRes.json()
     console.log(`  users: ${collectData.success_count}/${collectData.success_count + collectData.fail_count}`)
 
-    return { success: true, syncData, collectData }
+    return { success: true, syncData, collectData, usersSuccess: collectData.success_count }
   } catch (error) {
     console.error(`  [ERR] exception:`, error)
     return { success: false, error: String(error) }
@@ -117,7 +118,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     syncEvents: { saved: 0 },
     upcomingCount: 0,
     events: [],
-    summary: { total: 0, success: 0, fail: 0 }
+    summary: { total: 0, success: 0, fail: 0, aiSuccess: 0, aiRecommend: 0 }
   }
 
   try {
@@ -145,7 +146,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
       const collectResult = await collectEvent(event.event_id, event.title)
 
       // 记录每场比赛的结果
-      result.events.push({
+      const eventResult: CollectResult['events'][0] = {
         eventId: event.event_id,
         title: event.title,
         success: collectResult.success,
@@ -155,13 +156,43 @@ export async function runAutoCollect(): Promise<CollectResult> {
           fail: collectResult.collectData.fail_count
         } : undefined,
         error: collectResult.error
-      })
+      }
 
       if (collectResult.success) {
         result.summary.success++
+        // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
+        const usersSuccess = collectResult.usersSuccess || 0
+        if (usersSuccess >= 10) {
+          console.log('  AI analyzing...')
+          try {
+            const aiRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`, { method: 'POST' })
+            if (aiRes.ok) {
+              const aiData = await aiRes.json()
+              eventResult.aiAnalysis = {
+                success: true,
+                recommend: aiData.result?.recommend,
+                direction: aiData.result?.direction
+              }
+              result.summary.aiSuccess++
+              if (aiData.result?.recommend) result.summary.aiRecommend++
+              console.log(`  AI: recommend=${aiData.result?.recommend}, direction=${aiData.result?.direction}`)
+            } else {
+              const errData = await aiRes.json().catch(() => ({}))
+              eventResult.aiAnalysis = { success: false, error: errData.error || `HTTP ${aiRes.status}` }
+              console.log(`  AI: failed - ${errData.error || aiRes.status}`)
+            }
+          } catch (aiErr: any) {
+            eventResult.aiAnalysis = { success: false, error: aiErr?.message || String(aiErr) }
+            console.log(`  AI: exception - ${aiErr?.message}`)
+          }
+        } else {
+          console.log(`  AI: skipped (users=${usersSuccess}<10)`)
+        }
       } else {
         result.summary.fail++
       }
+
+      result.events.push(eventResult)
 
       // 避免请求过快
       if (i < upcomingEvents.length - 1) {

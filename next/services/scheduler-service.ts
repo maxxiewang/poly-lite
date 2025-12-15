@@ -56,16 +56,24 @@ function doStart(type: SchedulerType, writeLog: boolean) {
       try {
         const r = await runAutoCollect()
         const failed = r.events.filter(e => !e.success)
+        const aiInfo = r.summary.aiSuccess > 0 ? `，AI分析 ${r.summary.aiSuccess} 场` : ''
+        const recommendInfo = r.summary.aiRecommend > 0 ? `(${r.summary.aiRecommend}场推荐)` : ''
         if (r.syncEvents.error) {
           log(type, 'error', `同步失败`, { error: r.syncEvents.error })
         } else if (r.upcomingCount === 0) {
           log(type, 'success', `同步 ${r.syncEvents.saved} 场，无待采集比赛`)
         } else if (failed.length > 0) {
-          log(type, 'error', `${r.summary.success}/${r.summary.total} 成功`, {
-            failed: failed.map(e => ({ id: e.eventId, title: e.title.substring(0, 30), err: e.error }))
+          log(type, 'error', `${r.summary.success}/${r.summary.total} 成功${aiInfo}${recommendInfo}`, {
+            failed: failed.map(e => ({ id: e.eventId, title: e.title.substring(0, 30), err: e.error })),
+            ai: { success: r.summary.aiSuccess, recommend: r.summary.aiRecommend }
           })
         } else {
-          log(type, 'success', `同步 ${r.syncEvents.saved} 场，采集 ${r.summary.success} 场成功`)
+          log(type, 'success', `同步 ${r.syncEvents.saved} 场，采集 ${r.summary.success} 场成功${aiInfo}${recommendInfo}`, {
+            events: r.events.map(e => ({
+              title: e.title.substring(0, 25),
+              ai: e.aiAnalysis?.recommend ? `✓${e.aiAnalysis.direction}` : e.aiAnalysis?.success === false ? '✗' : '-'
+            }))
+          })
         }
       } catch (e) {
         log(type, 'error', '异常', { error: String(e) })
