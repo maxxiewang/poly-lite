@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, RefreshCw, Users, ExternalLink } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Users, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatNumber } from '@/utils/formatters'
@@ -29,6 +29,7 @@ export default function MobileEventDetailPage() {
   const eventId = params.id as string
   const [isSyncing, setIsSyncing] = useState(false)
   const [isCollecting, setIsCollecting] = useState(false)
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
   // 获取比赛详情
@@ -49,6 +50,15 @@ export default function MobileEventDetailPage() {
     queryKey: ['event-positions', eventId],
     queryFn: async () => {
       const res = await fetch(`/api/events/${eventId}/positions?limit=20`)
+      if (!res.ok) throw new Error('获取失败')
+      return res.json()
+    },
+  })
+  // 获取 AI 分析结果
+  const { data: analysisData, refetch: refetchAnalysis } = useQuery({
+    queryKey: ['event-analysis', eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/events/${eventId}/analyze`)
       if (!res.ok) throw new Error('获取失败')
       return res.json()
     },
@@ -80,6 +90,24 @@ export default function MobileEventDetailPage() {
       toast.error('采集失败')
     } finally {
       setIsCollecting(false)
+    }
+  }
+  // AI 分析
+  const handleAnalyze = async () => {
+    setIsAnalyzing(true)
+    try {
+      const res = await fetch(`/api/events/${eventId}/analyze`, { method: 'POST' })
+      const data = await res.json()
+      if (!res.ok) {
+        toast.error(data.error || 'AI 分析失败')
+        return
+      }
+      toast.success('分析完成')
+      refetchAnalysis()
+    } catch {
+      toast.error('AI 分析失败')
+    } finally {
+      setIsAnalyzing(false)
     }
   }
   // 自动同步
@@ -196,6 +224,79 @@ export default function MobileEventDetailPage() {
                   {isCollecting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
                   采集TOP20
                 </button>
+              </div>
+            </div>
+            {/* AI 分析结果 */}
+            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+              <div className="px-4 py-3 bg-purple-50 border-b flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-purple-600" />
+                  <span className="text-sm font-medium text-purple-900">AI 分析</span>
+                  {analysisData?.exists && analysisData.created_at && (
+                    <span className="text-xs text-purple-500">
+                      {new Date(analysisData.created_at + 'Z').toLocaleString('zh-CN', {
+                        timeZone: 'Asia/Shanghai',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={handleAnalyze}
+                  disabled={isAnalyzing}
+                  className="text-xs text-purple-600 active:text-purple-800"
+                >
+                  {isAnalyzing ? '分析中...' : analysisData?.exists ? '🔄 重新分析' : '🚀 开始分析'}
+                </button>
+              </div>
+              <div className="p-4">
+                {analysisData?.exists ? (
+                  <div className="space-y-3">
+                    {/* 推荐结果 */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                          analysisData.result.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {analysisData.result.recommend ? '✅ BET' : '⏸️ SKIP'}
+                      </span>
+                      {analysisData.result.recommend && (
+                        <>
+                          <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium">
+                            {analysisData.result.direction}
+                          </span>
+                          <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs">
+                            {analysisData.result.market_type}
+                          </span>
+                          <span
+                            className={`px-2 py-1 rounded text-xs font-semibold ${
+                              analysisData.result.confidence >= 70
+                                ? 'bg-green-100 text-green-700'
+                                : analysisData.result.confidence >= 50
+                                ? 'bg-yellow-100 text-yellow-700'
+                                : 'bg-gray-100 text-gray-600'
+                            }`}
+                          >
+                            {analysisData.result.confidence}%
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    {/* 分析摘要 */}
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <p className="text-xs text-gray-700 leading-relaxed">{analysisData.result.analysis_summary}</p>
+                      {analysisData.result.risk_warning && (
+                        <p className="text-xs text-orange-600 mt-2">⚠️ {analysisData.result.risk_warning}</p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-xs text-gray-500 text-center py-2">暂无分析，点击「开始分析」</div>
+                )}
               </div>
             </div>
             {/* 持仓列表 */}
