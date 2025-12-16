@@ -45,7 +45,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
     refetch,
   } = useQuery({
     queryKey: ['event-positions', eventId],
-    queryFn: () => eventService.getEventPositions(eventId, 20),
+    queryFn: () => eventService.getEventPositions(eventId, 50),
     staleTime: Infinity, // 纯缓存
   })
 
@@ -390,7 +390,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {positions.slice(0, 20).map((position) => {
+                {positions.map((position) => {
                   const roi = position.invested_usd > 0 ? (position.overall_gain_usd / position.invested_usd) * 100 : 0
 
                   return (

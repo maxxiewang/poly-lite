@@ -49,7 +49,7 @@ export default function MobileEventDetailPage() {
   } = useQuery({
     queryKey: ['event-positions', eventId],
     queryFn: async () => {
-      const res = await fetch(`/api/events/${eventId}/positions?limit=20`)
+      const res = await fetch(`/api/events/${eventId}/positions?limit=50`)
       if (!res.ok) throw new Error('获取失败')
       return res.json()
     },
@@ -323,7 +323,7 @@ export default function MobileEventDetailPage() {
                 <div className="p-6 text-center text-gray-500 text-sm">暂无持仓数据</div>
               ) : (
                 <div className="divide-y divide-gray-100">
-                  {positions.slice(0, 20).map((pos, idx) => {
+                  {positions.map((pos, idx) => {
                     const roi = pos.invested_usd > 0 ? (pos.overall_gain_usd / pos.invested_usd) * 100 : 0
                     return (
                       <Link

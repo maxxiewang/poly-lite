@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Users, Radar, BookOpen, Clock, Timer } from 'lucide-react'
+import { Home, Users, Radar, BookOpen, Clock, Timer, Database } from 'lucide-react'
 
 export function Navigation() {
   const pathname = usePathname()
@@ -14,6 +14,7 @@ export function Navigation() {
     { href: '/alpha-scoring', label: '算法说明', icon: BookOpen },
     { href: '/tasks', label: '采集任务', icon: Clock },
     { href: '/scheduler', label: '定时调度', icon: Timer },
+    { href: '/sql', label: 'SQL操作台', icon: Database },
   ]
 
   return (
