@@ -29,7 +29,7 @@ export async function prepareEventData(event: CandidateEvent): Promise<EventAnal
  * 准备 TOP20 持仓数据（主要数据源）
  */
 async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
-  const positions = positionRepository.getEventPositions(event.event_id, 'invested_usd', 50)
+  const positions = positionRepository.getEventPositions(event.event_id, 'current_value', 50)
   // 过滤套利账号（EXTREME/HIGH），取前20
   const filtered = positions
     .filter(p => {
@@ -78,7 +78,7 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
  * 聪明钱信号：score >= 55
  */
 async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
-  const positions = positionRepository.getEventPositions(event.event_id, 'invested_usd', 50)
+  const positions = positionRepository.getEventPositions(event.event_id, 'current_value', 50)
   // 过滤出聪明钱（score >= 55，非套利）
   const signals = positions
     .filter(p => (p.smart_score ?? 0) >= 55)

@@ -69,7 +69,7 @@ export async function POST(
       }
       // 准备数据并分析
       const data = await prepareEventData(candidateEvent)
-      if (data.top20.holders.length < 3) {
+      if (data.top20.holders.length < 10) {
         return NextResponse.json({
           error: '持仓数据不足，请先同步数据',
           holdersCount: data.top20.holders.length

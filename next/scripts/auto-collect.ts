@@ -18,7 +18,7 @@ export interface CollectResult {
     success: boolean
     positions?: number
     users?: { success: number; fail: number }
-    aiAnalysis?: { success: boolean; recommend?: boolean; direction?: string; error?: string }
+    aiAnalysis?: { success: boolean; recommend?: boolean; direction?: string; error?: string; cached?: boolean }
     error?: string
   }>
   summary: { total: number; success: number; fail: number; aiSuccess: number; aiRecommend: number }
@@ -163,35 +163,49 @@ export async function runAutoCollect(): Promise<CollectResult> {
         // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
         const usersSuccess = collectResult.usersSuccess || 0
         if (usersSuccess >= 10) {
-          console.log('  AI analyzing...')
+          // 先检查是否已有历史分析，避免重复推送
           try {
-            const aiRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`, { method: 'POST' })
-            if (aiRes.ok) {
-              const aiData = await aiRes.json()
+            const existingRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`)
+            const existingData = await existingRes.json()
+            if (existingData.exists) {
+              console.log(`  AI: skipped (已有分析: ${existingData.result?.recommend ? 'BET' : 'SKIP'})`)
               eventResult.aiAnalysis = {
                 success: true,
-                recommend: aiData.result?.recommend,
-                direction: aiData.result?.direction
+                recommend: existingData.result?.recommend,
+                direction: existingData.result?.direction,
+                cached: true
               }
-              result.summary.aiSuccess++
-              if (aiData.result?.recommend) {
-                result.summary.aiRecommend++
-                // 发送 Bark 推送
-                const { sendAIRecommendation } = await import('@/services/bark-service')
-                await sendAIRecommendation({
-                  eventId: event.event_id,
-                  title: event.title,
-                  direction: aiData.result.direction,
-                  confidence: aiData.result.confidence || 0,
-                  marketType: aiData.result.market_type,
-                  summary: aiData.result.analysis_summary
-                })
-              }
-              console.log(`  AI: recommend=${aiData.result?.recommend}, direction=${aiData.result?.direction}`)
+              // 不增加 aiSuccess 计数，因为是历史数据
             } else {
-              const errData = await aiRes.json().catch(() => ({}))
-              eventResult.aiAnalysis = { success: false, error: errData.error || `HTTP ${aiRes.status}` }
-              console.log(`  AI: failed - ${errData.error || aiRes.status}`)
+              console.log('  AI analyzing...')
+              const aiRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`, { method: 'POST' })
+              if (aiRes.ok) {
+                const aiData = await aiRes.json()
+                eventResult.aiAnalysis = {
+                  success: true,
+                  recommend: aiData.result?.recommend,
+                  direction: aiData.result?.direction
+                }
+                result.summary.aiSuccess++
+                if (aiData.result?.recommend) {
+                  result.summary.aiRecommend++
+                  // 发送 Bark 推送
+                  const { sendAIRecommendation } = await import('@/services/bark-service')
+                  await sendAIRecommendation({
+                    eventId: event.event_id,
+                    title: event.title,
+                    direction: aiData.result.direction,
+                    confidence: aiData.result.confidence || 0,
+                    marketType: aiData.result.market_type,
+                    summary: aiData.result.analysis_summary
+                  })
+                }
+                console.log(`  AI: recommend=${aiData.result?.recommend}, direction=${aiData.result?.direction}`)
+              } else {
+                const errData = await aiRes.json().catch(() => ({}))
+                eventResult.aiAnalysis = { success: false, error: errData.error || `HTTP ${aiRes.status}` }
+                console.log(`  AI: failed - ${errData.error || aiRes.status}`)
+              }
             }
           } catch (aiErr: any) {
             eventResult.aiAnalysis = { success: false, error: aiErr?.message || String(aiErr) }
