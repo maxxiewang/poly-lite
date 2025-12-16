@@ -197,7 +197,8 @@ export async function runAutoCollect(): Promise<CollectResult> {
                     direction: aiData.result.direction,
                     confidence: aiData.result.confidence || 0,
                     marketType: aiData.result.market_type,
-                    summary: aiData.result.analysis_summary
+                    summary: aiData.result.analysis_summary,
+                    startTime: event.start_time
                   })
                 }
                 console.log(`  AI: recommend=${aiData.result?.recommend}, direction=${aiData.result?.direction}`)

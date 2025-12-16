@@ -63,22 +63,27 @@ export async function sendAIRecommendation(params: {
   confidence: number
   marketType?: string
   summary?: string
+  startTime?: string // ISO 格式
 }): Promise<boolean> {
-  const { eventId, title, direction, confidence, marketType, summary } = params
-  // 构建推送内容
-  const pushTitle = `🎯 AI推荐: ${direction}`
-  const lines = [
-    `📌 ${title.substring(0, 40)}`,
-    `📊 方向: ${direction}`,
-    `💪 置信度: ${confidence}%`,
-  ]
-  if (marketType) lines.push(`🏷️ 类型: ${marketType}`)
-  if (summary) lines.push(`📝 ${summary.substring(0, 60)}`)
-  const pushBody = lines.join('\n')
+  const { title, direction, confidence, marketType, summary, startTime } = params
+  // 简洁金融风格
+  const strengthLabel = confidence >= 70 ? 'Strong' : confidence >= 55 ? 'Solid' : 'Weak'
+  const emoji = confidence >= 70 ? '🟢' : confidence >= 55 ? '🔵' : '⚪'
+  const pushTitle = `${emoji} ${direction} | ${strengthLabel} ${confidence}`
+  const eventName = title.length > 25 ? title.substring(0, 25) + '...' : title
+  // 格式化东八区时间
+  let timeStr = ''
+  if (startTime) {
+    const date = new Date(startTime)
+    timeStr = date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+  }
+  // 截取摘要前30字作为信号来源提示
+  const briefSummary = summary ? summary.substring(0, 30) : ''
+  const pushBody = [eventName, marketType, timeStr, briefSummary].filter(Boolean).join(' · ')
   return sendBarkNotification({
     title: pushTitle,
     body: pushBody,
-    group: 'AI推荐',
+    group: 'Signal',
     sound: 'minuet'
   })
 }
