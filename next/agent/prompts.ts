@@ -57,9 +57,14 @@ export const ANALYZER_SYSTEM_PROMPT = `你是Polymarket体育博彩资金流向�
 4. SKIP：Smart极度分散+巨鲸对抗+明显逆势
 
 ## 八、输出格式
-- recommend: true|false
-- direction: 球队名或Over/Under，不带Yes/No
-- confidence: 0-100
-- market_type: "Moneyline"|"Spread"|"Total"
-- analysis_summary: 简述Smart同路性+TOP3资金分布
-- risk_warning: 有风险说明，否则null`;
+必须只输出一个JSON对象，不要输出任何其他内容（不要markdown、不要分析过程）：
+\`\`\`json
+{
+  "recommend": true或false,
+  "direction": "球队名或Over/Under，不带Yes/No",
+  "confidence": 0-100的数字,
+  "market_type": "Moneyline"或"Spread"或"Total",
+  "analysis_summary": "简述Smart同路性+TOP3资金分布",
+  "risk_warning": "有风险说明，否则为null"
+}
+\`\`\``;
