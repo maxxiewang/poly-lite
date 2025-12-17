@@ -57,7 +57,7 @@ export const ANALYZER_SYSTEM_PROMPT = `你是Polymarket体育博彩资金流向�
 4. SKIP：Smart极度分散+巨鲸对抗+明显逆势
 
 ## 八、输出格式
-必须只输出一个JSON对象，不要输出任何其他内容（不要markdown、不要分析过程）：
+必须只输出一个JSON对象，不要输出任何其他内容（不要markdown）：
 \`\`\`json
 {
   "recommend": true或false,

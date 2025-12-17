@@ -89,16 +89,7 @@ function doStart(type: SchedulerType, writeLog: boolean) {
         // 直接调用内部函数，避免 HTTP 请求问题
         const { runProfileRefresh } = await import('@/scripts/profile-refresh')
         type ProgressType = { current: number; total: number; success: number; failed: number; currentUser?: string }
-        const result = await runProfileRefresh((progress: ProgressType) => {
-          // 每处理 5 个用户记录一次进度
-          if (progress.current % 5 === 0 || progress.current === progress.total) {
-            log(type, 'running', `进度: ${progress.current}/${progress.total}`, {
-              success: progress.success,
-              failed: progress.failed,
-              current_user: progress.currentUser?.slice(0, 10)
-            })
-          }
-        })
+        const result = await runProfileRefresh()
         const duration = Date.now() - startTime
         if (result.failed > 0) {
           log(type, 'success', `刷新完成: ${result.success}/${result.total} 成功，${result.failed} 失败`, {
