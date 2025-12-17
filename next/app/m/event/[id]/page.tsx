@@ -187,8 +187,16 @@ export default function MobileEventDetailPage() {
             <div className="bg-white rounded-xl p-4 shadow-sm">
               <div className="flex items-center gap-3">
                 {event.icon && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={event.icon} alt="" className="w-14 h-14 rounded-lg object-cover flex-shrink-0" />
+                  <a
+                    href={`https://polymarketanalytics.com/markets/${eventId}#positions`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={event.icon} alt="" className="w-14 h-14 rounded-lg object-cover active:opacity-70" />
+                  </a>
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">

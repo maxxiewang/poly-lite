@@ -65,21 +65,25 @@ export async function sendAIRecommendation(params: {
   summary?: string
   startTime?: string // ISO 格式
 }): Promise<boolean> {
-  const { title, direction, confidence, marketType, summary, startTime } = params
+  const { title, direction, confidence, summary, startTime } = params
   // 简洁金融风格
   const strengthLabel = confidence >= 70 ? 'Strong' : confidence >= 55 ? 'Solid' : 'Weak'
   const emoji = confidence >= 70 ? '🟢' : confidence >= 55 ? '🔵' : '⚪'
   const pushTitle = `${emoji} ${direction} | ${strengthLabel} ${confidence}`
-  const eventName = title.length > 25 ? title.substring(0, 25) + '...' : title
-  // 格式化东八区时间
+  // 格式化东八区时间 MM/DD HH:mm
   let timeStr = ''
   if (startTime) {
-    const date = new Date(startTime)
-    timeStr = date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+    try {
+      const date = new Date(startTime)
+      if (!isNaN(date.getTime())) {
+        timeStr = date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')
+      }
+    } catch { }
   }
-  // 截取摘要前30字作为信号来源提示
-  const briefSummary = summary ? summary.substring(0, 30) : ''
-  const pushBody = [eventName, marketType, timeStr, briefSummary].filter(Boolean).join(' · ')
+  // 固定格式：比赛名 + 时间 + 理由
+  const line1 = timeStr ? `${title} | ${timeStr}` : title
+  const reason = summary ? summary.substring(0, 40) : ''
+  const pushBody = reason ? `${line1}\n${reason}` : line1
   return sendBarkNotification({
     title: pushTitle,
     body: pushBody,

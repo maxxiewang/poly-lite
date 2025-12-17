@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { eventRepository } from '@/database/repositories/event-repository'
+import { utcToBeijing } from '@/utils/formatters'
 
 /**
  * GET /api/events/[id]
@@ -12,23 +13,23 @@ export async function GET(
   try {
     const eventId = params.id
     const event = eventRepository.getEventById(eventId)
-    
+
     if (!event) {
       return NextResponse.json(
         { error: '比赛未找到' },
         { status: 404 }
       )
     }
-    
+
     return NextResponse.json({
       event_id: event.event_id,
       title: event.title,
-      enddate: event.enddate,
+      enddate: utcToBeijing(event.enddate),
       icon: event.icon,
       tags: event.tags,
       volume: event.volume,
       sport_type: event.sport_type,
-      last_sync_at: event.last_sync_at,
+      last_sync_at: utcToBeijing(event.last_sync_at),
       sync_count: event.sync_count
     })
   } catch (error) {
