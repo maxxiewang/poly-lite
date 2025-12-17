@@ -18,7 +18,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isSyncing, setIsSyncing] = useState(false)
   const [isCollecting, setIsCollecting] = useState(false)
   const [autoSynced, setAutoSynced] = useState(false) // 标记是否已自动同步
-  const [hideArbitrage, setHideArbitrage] = useState(false) // 隐藏套利账号
+  const [hideArbitrage, setHideArbitrage] = useState(true) // 隐藏套利账号
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 
   // 获取历史 AI 分析结果
