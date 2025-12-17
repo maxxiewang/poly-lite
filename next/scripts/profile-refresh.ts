@@ -38,7 +38,8 @@ export async function runProfileRefresh(
   if (traderIds.length === 0) {
     return { total: 0, success: 0, failed: 0, duration_ms: Date.now() - startTime }
   }
-  // 2. 逐个采集
+  // 2. 逐个采集（添加延迟避免 429 限流）
+  const DELAY_MS = 500 // 每个用户之间间隔 500ms
   let successCount = 0
   let failCount = 0
   const errors: Array<{ trader_id: string; error: string }> = []
@@ -54,6 +55,10 @@ export async function runProfileRefresh(
       failed: failCount,
       currentUser: traderId
     })
+    // 请求间隔，避免触发 API 限流
+    if (i > 0) {
+      await new Promise(resolve => setTimeout(resolve, DELAY_MS))
+    }
     try {
       const result = await collectAndCalculateSmartScore(traderId)
       const userDuration = Date.now() - userStartTime
