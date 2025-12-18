@@ -127,7 +127,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const handleCollectTopHolders = async () => {
     setIsCollecting(true)
     try {
-      const result: any = await eventService.collectTopHolders(eventId, 20)
+      const result: any = await eventService.collectTopHolders(eventId, 30)
       const { success_count = 0, fail_count = 0 } = result || {}
       toast.success(`采集完成：成功 ${success_count}，失败 ${fail_count}`)
       refetch() // 刷新列表
@@ -239,7 +239,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
               disabled={isCollecting}
               className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs whitespace-nowrap"
             >
-              {isCollecting ? '采集中...' : '采集TOP20'}
+              {isCollecting ? '采集中...' : '采集TOP30'}
             </button>
           </div>
         </div>

@@ -47,7 +47,7 @@ export const eventService = {
   /**
    * 采集TOP持仓者（超时5分钟）
    */
-  async collectTopHolders(eventId: string, limit: number = 20) {
+  async collectTopHolders(eventId: string, limit: number = 30) {
     return apiClient.post(`/events/${eventId}/collect-top-holders`, null, {
       params: { limit },
       timeout: 300000, // 5分钟

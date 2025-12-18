@@ -230,7 +230,7 @@ export default function MobileEventDetailPage() {
                   className="flex-1 flex items-center justify-center gap-1 py-2 text-sm bg-green-600 text-white rounded-lg active:bg-green-700"
                 >
                   {isCollecting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
-                  采集TOP20
+                  采集TOP30
                 </button>
               </div>
             </div>

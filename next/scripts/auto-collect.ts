@@ -89,7 +89,7 @@ async function collectEvent(eventId: string, title: string) {
 
     // 3.2 采集用户画像
     console.log('  collect profiles...')
-    const collectRes = await fetch(`${API_BASE}/events/${eventId}/collect-top-holders?limit=20`, {
+    const collectRes = await fetch(`${API_BASE}/events/${eventId}/collect-top-holders?limit=30`, {
       method: 'POST'
     })
 

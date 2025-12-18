@@ -30,13 +30,13 @@ export async function prepareEventData(event: CandidateEvent): Promise<EventAnal
  */
 async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
   const positions = positionRepository.getEventPositions(event.event_id, 'current_value', 50)
-  // 过滤套利账号（EXTREME/HIGH），取前20
+  // 过滤套利账号（EXTREME/HIGH），取前30
   const filtered = positions
     .filter(p => {
       const level = p.arbitrage_level
       return !level || (level !== 'EXTREME' && level !== 'HIGH')
     })
-    .slice(0, 20)
+    .slice(0, 30)
   // 转换为 Top20Holder 格式
   const holders: Top20Holder[] = filtered.map((p, idx) => {
     const roi = p.invested_usd > 0 ? (p.overall_gain_usd / p.invested_usd) * 100 : 0
@@ -79,6 +79,8 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
  */
 async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
   const positions = positionRepository.getEventPositions(event.event_id, 'current_value', 50)
+  // 计算 confidence_ratio（复用 repository 方法）
+  const ratioMap = positionRepository.calculateConfidenceRatios(positions, event.tags)
   // 过滤出聪明钱（score >= 55，非套利）
   const signals = positions
     .filter(p => (p.smart_score ?? 0) >= 55)
@@ -90,7 +92,7 @@ async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
       trader_name: p.trader_name || p.trader_id.slice(0, 8),
       direction: getDirection(p.question || '', event.title),
       invested_usd: p.invested_usd,
-      confidence_ratio: (p as any).confidence_ratio ?? null,
+      confidence_ratio: ratioMap.get(p.trader_id) ?? null,
       smart_score: p.smart_score ?? 0,
       smart_level: p.smart_level || 'UNKNOWN',
     }))

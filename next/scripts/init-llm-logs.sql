@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS llm_logs (
   analysis_summary TEXT,
   risk_warning TEXT,
   duration_ms INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT DEFAULT (datetime('now'))
+  created_at TEXT DEFAULT (datetime('now', '+8 hours'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_llm_logs_event ON llm_logs(event_id);

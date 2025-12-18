@@ -31,8 +31,8 @@ class LLMLogRepository {
       INSERT INTO llm_logs (
         event_id, event_title, system_prompt, user_prompt, response,
         parsed_result, recommend, direction, market_type, confidence,
-        analysis_summary, risk_warning, duration_ms
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        analysis_summary, risk_warning, duration_ms, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+8 hours'))
     `)
     const result = stmt.run(
       log.event_id,
