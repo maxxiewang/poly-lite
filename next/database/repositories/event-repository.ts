@@ -156,9 +156,9 @@ export class EventRepository {
 
   /**
    * 创建或更新事件
-   * 注意：已存在的事件不会覆盖 enddate，避免覆盖修正后的比赛时间
+   * @param forceUpdateEnddate 是否强制更新 enddate（Gamma API 调用时为 true）
    */
-  createOrUpdateEvent(eventData: Partial<Event>): boolean {
+  createOrUpdateEvent(eventData: Partial<Event>, forceUpdateEnddate: boolean = false): boolean {
     try {
       const db = getDatabase()
       const now = new Date().toISOString().replace('T', ' ').substring(0, 19)
@@ -170,13 +170,22 @@ export class EventRepository {
       // 先检查是否存在
       const existing = db.prepare('SELECT event_id FROM events WHERE event_id = ?').get(eventData.event_id)
       if (existing) {
-        // 已存在：只更新 volume 等字段，不覆盖 enddate
-        const updateStmt = db.prepare(`
-          UPDATE events SET title = ?, icon = ?, tags = ?, volume = ?, 
-            sport_type = ?, is_sports_game = ?, last_updated_at = ?
-          WHERE event_id = ?
-        `)
-        updateStmt.run(eventData.title, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, eventData.event_id)
+        // 已存在：根据 forceUpdateEnddate 决定是否更新 enddate
+        if (forceUpdateEnddate && enddate) {
+          const updateStmt = db.prepare(`
+            UPDATE events SET title = ?, enddate = ?, event_date = ?, icon = ?, tags = ?, volume = ?, 
+              sport_type = ?, is_sports_game = ?, last_updated_at = ?
+            WHERE event_id = ?
+          `)
+          updateStmt.run(eventData.title, enddate, eventDate, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, eventData.event_id)
+        } else {
+          const updateStmt = db.prepare(`
+            UPDATE events SET title = ?, icon = ?, tags = ?, volume = ?, 
+              sport_type = ?, is_sports_game = ?, last_updated_at = ?
+            WHERE event_id = ?
+          `)
+          updateStmt.run(eventData.title, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, eventData.event_id)
+        }
       } else {
         // 新记录：插入所有字段
         const insertStmt = db.prepare(`
@@ -194,11 +203,12 @@ export class EventRepository {
 
   /**
    * 批量创建事件
+   * @param forceUpdateEnddate 是否强制更新 enddate
    */
-  batchCreateEvents(events: Partial<Event>[]): number {
+  batchCreateEvents(events: Partial<Event>[], forceUpdateEnddate: boolean = false): number {
     let savedCount = 0
     for (const event of events) {
-      if (this.createOrUpdateEvent(event)) {
+      if (this.createOrUpdateEvent(event, forceUpdateEnddate)) {
         savedCount++
       }
     }

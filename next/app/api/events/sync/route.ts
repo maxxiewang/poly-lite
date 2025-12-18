@@ -85,7 +85,8 @@ export async function POST(request: NextRequest) {
     let gammaSavedCount = 0
     if (gammaEvents.length > 0) {
       const convertedEvents = gammaEvents.map(convertGammaToEvent)
-      gammaSavedCount = eventRepository.batchCreateEvents(convertedEvents)
+      // Gamma API 的时间更准确，强制更新 enddate
+      gammaSavedCount = eventRepository.batchCreateEvents(convertedEvents, true)
       console.log(`  [Gamma] 保存 ${gammaSavedCount} 场比赛 (Esports=${esportsEvents.length}, Tennis=${tennisEvents.length})`)
     }
 
