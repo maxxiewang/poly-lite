@@ -88,6 +88,7 @@ export type AnalysisResult = z.infer<typeof analysisResultSchema>
 export const recommendationSchema = z.object({
   event_id: z.string(),
   event_title: z.string(),
+  start_time: z.string().nullable().optional(),
   direction: z.string(),
   market_type: z.string(),
   confidence: z.number(),

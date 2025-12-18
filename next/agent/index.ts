@@ -60,6 +60,7 @@ export async function runAgent(): Promise<AgentResult> {
       const recommendation: Recommendation = {
         event_id: event.event_id,
         event_title: event.title,
+        start_time: event.enddate,
         direction: analysisResult.direction || '',
         market_type: analysisResult.market_type || '',
         confidence: analysisResult.confidence,

@@ -3,6 +3,7 @@
  */
 import axios from 'axios'
 import { agentConfig } from '../config'
+import { formatEndDate } from '@/utils/formatters'
 import type { Recommendation } from '../schemas'
 
 // 已推送记录（内存缓存，重启后清空）
@@ -11,6 +12,19 @@ const pushedCache = new Map<string, number>()
 /**
  * 推送到 Bark
  */
+function cleanText(text: string | null | undefined, maxLen: number): string {
+  if (!text) return ''
+  const t = text.replace(/\s+/g, ' ').trim()
+  if (t.length <= maxLen) return t
+  return t.slice(0, maxLen - 1) + '…'
+}
+
+function formatStartTime(time?: string | null): string {
+  if (!time) return ''
+  const formatted = formatEndDate(time)
+  return formatted === '未知' ? '' : formatted
+}
+
 export async function pushToBark(recommendation: Recommendation): Promise<boolean> {
   const { server, key } = agentConfig.bark
   if (!key) {
@@ -26,17 +40,17 @@ export async function pushToBark(recommendation: Recommendation): Promise<boolea
     return false
   }
   // 构建消息
-  const title = `🎯 ${recommendation.event_title}`
-  const bodyParts = [
-    `方向: ${recommendation.direction}`,
-    `市场: ${recommendation.market_type}`,
-    `置信度: ${recommendation.confidence}%`,
-    '',
-    `分析: ${recommendation.analysis_summary}`,
-  ]
-  if (recommendation.risk_warning) {
-    bodyParts.push(`⚠️ 风险: ${recommendation.risk_warning}`)
-  }
+  const strengthLabel = recommendation.confidence >= 70 ? 'Strong' : recommendation.confidence >= 55 ? 'Solid' : 'Weak'
+  const emoji = recommendation.confidence >= 70 ? '🟢' : recommendation.confidence >= 55 ? '🔵' : '⚪'
+  const title = `${emoji} ${recommendation.direction} | ${strengthLabel} ${recommendation.confidence}`
+  const timeStr = formatStartTime(recommendation.start_time)
+  const firstLine = timeStr ? `${recommendation.event_title} | ${timeStr}` : recommendation.event_title
+  const secondLine = `方向:${recommendation.direction}  市场:${recommendation.market_type}  置信度:${recommendation.confidence}%`
+  const summaryLine = cleanText(recommendation.analysis_summary, 120)
+  const bodyParts = [firstLine, secondLine]
+  if (summaryLine) bodyParts.push(summaryLine)
+  const riskLine = cleanText(recommendation.risk_warning, 80)
+  if (riskLine) bodyParts.push(`风险:${riskLine}`)
   const body = bodyParts.join('\n')
   try {
     const url = `${server}/${key}/${encodeURIComponent(title)}/${encodeURIComponent(body)}`

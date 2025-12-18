@@ -5,6 +5,7 @@
  * 2. 获取未来 60 分钟内的比赛
  * 3. 对每场比赛采集持仓和用户画像
  */
+import { pushToBark } from '@/agent/notify/bark'
 
 const API_BASE = 'http://localhost:3000/api'
 
@@ -193,16 +194,14 @@ export async function runAutoCollect(): Promise<CollectResult> {
                   result.summary.aiSuccess++
                   if (aiData.result?.recommend) {
                     result.summary.aiRecommend++
-                    // 发送 Bark 推送
-                    const { sendAIRecommendation } = await import('@/services/bark-service')
-                    await sendAIRecommendation({
-                      eventId: event.event_id,
-                      title: event.title,
-                      direction: aiData.result.direction,
+                    await pushToBark({
+                      event_id: event.event_id,
+                      event_title: event.title,
+                      direction: aiData.result.direction || '',
+                      market_type: aiData.result.market_type || '',
                       confidence: aiData.result.confidence || 0,
-                      marketType: aiData.result.market_type,
-                      summary: aiData.result.analysis_summary,
-                      startTime: event.start_time
+                      analysis_summary: aiData.result.analysis_summary || '',
+                      risk_warning: aiData.result.risk_warning || null
                     })
                   }
                   console.log(`  AI: recommend=${aiData.result?.recommend}, direction=${aiData.result?.direction}`)
