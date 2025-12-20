@@ -2,7 +2,7 @@
  * Agent 配置
  */
 export const agentConfig = {
-  // LLM 配置（火山方舟 DeepSeek V3）
+  // LLM 配置（火山方舟 kimi-k2）
   llm: {
     baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
     model: process.env.ARK_MODEL_ID || '',  // 火山方舟的 endpoint ID

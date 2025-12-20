@@ -1,6 +1,6 @@
 /**
  * LLM 综合分析器
- * 使用火山方舟 DeepSeek V3 API
+ * 使用火山方舟 kimi-k2 API
  */
 import OpenAI from 'openai'
 import { agentConfig } from '../config'
