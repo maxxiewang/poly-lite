@@ -2,12 +2,23 @@
  * Agent 配置
  */
 export const agentConfig = {
-  // LLM 配置（火山方舟 kimi-k2）
+  // LLM 配置
   llm: {
-    baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
-    model: process.env.ARK_MODEL_ID || '',  // 火山方舟的 endpoint ID
-    apiKey: process.env.ARK_API_KEY || '',
     temperature: 0.3,
+    // 火山方舟 kimi-k2
+    ark: {
+      name: 'kimi-k2',
+      baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
+      model: process.env.ARK_MODEL_ID || '',
+      apiKey: process.env.ARK_API_KEY || '',
+    },
+    // OpenRouter
+    openrouter: {
+      name: process.env.OPENROUTER_MODEL_NAME || 'openrouter',
+      baseURL: 'https://openrouter.ai/api/v1',
+      model: process.env.OPENROUTER_MODEL || '',
+      apiKey: process.env.OPENROUTER_API_KEY || '',
+    },
   },
   // 候选过滤条件
   filter: {

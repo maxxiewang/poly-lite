@@ -10,7 +10,7 @@ import { getCandidateEvents } from '@/agent/data/candidate-filter'
 import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 import type { CandidateEvent } from '@/agent/schemas'
 
-// GET: 从数据库读取历史分析
+// GET: 从数据库读取历史分析（返回所有模型的最新结果）
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -21,20 +21,41 @@ export async function GET(
     if (logs.length === 0) {
       return NextResponse.json({ exists: false, message: '暂无历史分析' })
     }
-    // 返回最新一条
-    const latest = logs[0]
+    // 按模型分组，每个模型取最新一条
+    const modelResults = new Map<string, typeof logs[0]>()
+    for (const log of logs) {
+      const modelName = log.model_name || 'unknown'
+      if (!modelResults.has(modelName)) {
+        modelResults.set(modelName, log)
+      }
+    }
+    // 转换为数组
+    const results = Array.from(modelResults.entries()).map(([modelName, log]) => ({
+      model_name: modelName,
+      recommend: log.recommend === 1,
+      direction: log.direction,
+      confidence: log.confidence,
+      market_type: log.market_type,
+      analysis_summary: log.analysis_summary,
+      risk_warning: log.risk_warning,
+      created_at: log.created_at,
+      duration_ms: log.duration_ms,
+    }))
+    // 兼容旧格式：result 取第一个
+    const first = results[0]
     return NextResponse.json({
       exists: true,
       result: {
-        recommend: latest.recommend === 1,
-        direction: latest.direction,
-        confidence: latest.confidence,
-        market_type: latest.market_type,
-        analysis_summary: latest.analysis_summary,
-        risk_warning: latest.risk_warning,
+        recommend: first.recommend,
+        direction: first.direction,
+        confidence: first.confidence,
+        market_type: first.market_type,
+        analysis_summary: first.analysis_summary,
+        risk_warning: first.risk_warning,
       },
-      created_at: latest.created_at,
-      duration_ms: latest.duration_ms,
+      results,  // 所有模型的结果
+      created_at: first.created_at,
+      duration_ms: first.duration_ms,
     })
   } catch (error) {
     console.error('[AI Analyze GET] 读取失败:', error)

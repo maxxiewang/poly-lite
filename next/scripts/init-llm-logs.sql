@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS llm_logs (
   analysis_summary TEXT,
   risk_warning TEXT,
   duration_ms INTEGER NOT NULL DEFAULT 0,
+  model_name TEXT NOT NULL DEFAULT 'unknown',
   created_at TEXT DEFAULT (datetime('now', '+8 hours'))
 );
 

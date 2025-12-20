@@ -5,7 +5,8 @@ export const ANALYZER_SYSTEM_PROMPT = `你是Polymarket体育博彩资金流向�
 
 ## 一、数据源与原则
 1. 头部持仓总榜：本场比赛所有子市场(Moneyline/Spread/Total)的聚合排名，不同子市场互不冲突，需识别每条持仓所属子市场
-2. 方向语义翻译(重要)：
+2. 金额说明：只需关注置信度(confidence_ratio)，不用关心具体金额大小
+3. 方向语义翻译(重要)：
 - "Team A - Yes"=支持Team A
 - "Team A - No"=反对Team A(等效支持对手)
 - "Over X - No"=等效支持Under X

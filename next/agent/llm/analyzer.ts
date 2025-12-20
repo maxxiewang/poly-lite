@@ -1,6 +1,6 @@
 /**
  * LLM 综合分析器
- * 使用火山方舟 kimi-k2 API
+ * 同时调用火山方舟和 OpenRouter API
  */
 import OpenAI from 'openai'
 import { agentConfig } from '../config'
@@ -8,70 +8,152 @@ import { ANALYZER_SYSTEM_PROMPT } from '../prompts'
 import { analysisResultSchema, type EventAnalysisData, type AnalysisResult } from '../schemas'
 import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 
-// 创建 OpenAI 客户端（火山方舟兼容）
-const client = new OpenAI({
-  apiKey: agentConfig.llm.apiKey,
-  baseURL: agentConfig.llm.baseURL,
-})
+// LLM 提供商配置
+interface LLMProvider {
+  name: string
+  client: OpenAI
+  model: string
+  enabled: boolean
+}
+
+// 初始化提供商列表
+function initProviders(): LLMProvider[] {
+  const providers: LLMProvider[] = []
+  const { ark, openrouter } = agentConfig.llm
+  if (ark.apiKey && ark.model) {
+    providers.push({
+      name: ark.name,
+      client: new OpenAI({ apiKey: ark.apiKey, baseURL: ark.baseURL }),
+      model: ark.model,
+      enabled: true,
+    })
+  }
+  if (openrouter.apiKey && openrouter.model) {
+    providers.push({
+      name: openrouter.name,
+      client: new OpenAI({ apiKey: openrouter.apiKey, baseURL: openrouter.baseURL }),
+      model: openrouter.model,
+      enabled: true,
+    })
+  }
+  return providers
+}
+
+const providers = initProviders()
 
 /**
- * 分析比赛，返回是否推荐
+ * 单个提供商调用结果
  */
-export async function analyzeEvent(data: EventAnalysisData): Promise<AnalysisResult> {
-  const { event } = data
-  const prompt = buildPrompt(data)
-  const startTime = Date.now()
-  let response = ''
-  let result: AnalysisResult
+export interface ProviderResult {
+  modelName: string
+  result: AnalysisResult
+  response: string
+  durationMs: number
+  success: boolean
+}
+
+/**
+ * 分析结果（包含所有模型结果）
+ */
+export interface AnalyzeEventResult {
+  primary: AnalysisResult      // 主结果（兼容旧逻辑）
+  results: ProviderResult[]    // 所有模型结果
+}
+
+/**
+ * 调用单个提供商
+ */
+async function callProvider(
+  provider: LLMProvider,
+  prompt: string
+): Promise<{ response: string; result: AnalysisResult; success: boolean }> {
   try {
-    console.log(`[Analyzer] 分析: ${event.title}`)
-    const completion = await client.chat.completions.create({
-      model: agentConfig.llm.model,
+    const completion = await provider.client.chat.completions.create({
+      model: provider.model,
       temperature: agentConfig.llm.temperature,
       messages: [
         { role: 'system', content: ANALYZER_SYSTEM_PROMPT },
         { role: 'user', content: prompt },
       ],
     })
-    response = completion.choices[0]?.message?.content || ''
-    console.log(`[Analyzer] 原始响应: ${response}...`)
-    result = parseAnalysisResult(response)
-    console.log(`[Analyzer] 结果: recommend=${result.recommend}, direction=${result.direction}, confidence=${result.confidence}`)
+    const response = completion.choices[0]?.message?.content || ''
+    console.log(`[Analyzer][${provider.name}] 响应: ${response.substring(0, 100)}...`)
+    const result = parseAnalysisResult(response)
+    return { response, result, success: true }
   } catch (error) {
-    console.error('[Analyzer] 调用失败:', error)
-    response = error instanceof Error ? error.message : '未知错误'
-    result = {
+    console.error(`[Analyzer][${provider.name}] 调用失败:`, error)
+    return {
+      response: error instanceof Error ? error.message : '未知错误',
+      result: {
+        recommend: false,
+        direction: null,
+        confidence: 0,
+        market_type: null,
+        analysis_summary: 'LLM 调用失败',
+        risk_warning: null,
+      },
+      success: false,
+    }
+  }
+}
+
+/**
+ * 分析比赛，并行调用所有提供商，返回所有结果
+ */
+export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEventResult> {
+  const { event } = data
+  const prompt = buildPrompt(data)
+  if (providers.length === 0) {
+    console.error('[Analyzer] 没有可用的 LLM 提供商')
+    const emptyResult: AnalysisResult = {
       recommend: false,
       direction: null,
       confidence: 0,
       market_type: null,
-      analysis_summary: 'LLM 调用失败',
+      analysis_summary: '没有配置 LLM 提供商',
       risk_warning: null,
     }
+    return { primary: emptyResult, results: [] }
   }
-  // 记录日志
-  const durationMs = Date.now() - startTime
-  try {
-    llmLogRepository.save({
-      event_id: event.event_id,
-      event_title: event.title,
-      system_prompt: ANALYZER_SYSTEM_PROMPT,
-      user_prompt: prompt,
-      response,
-      parsed_result: JSON.stringify(result),
-      recommend: result.recommend ? 1 : 0,
-      direction: result.direction,
-      market_type: result.market_type,
-      confidence: result.confidence,
-      analysis_summary: result.analysis_summary,
-      risk_warning: result.risk_warning,
-      duration_ms: durationMs,
+  console.log(`[Analyzer] 分析: ${event.title} (${providers.length} 个提供商)`)
+  // 并行调用所有提供商
+  const results = await Promise.all(
+    providers.map(async (provider): Promise<ProviderResult> => {
+      const startTime = Date.now()
+      const { response, result, success } = await callProvider(provider, prompt)
+      const durationMs = Date.now() - startTime
+      return { modelName: provider.name, result, response, durationMs, success }
     })
-    console.log(`[Analyzer] 日志已保存 (${durationMs}ms)`)
-  } catch (e) {
-    console.warn('[Analyzer] 保存日志失败:', e)
+  )
+  // 保存所有结果到日志
+  for (const r of results) {
+    try {
+      llmLogRepository.save({
+        event_id: event.event_id,
+        event_title: event.title,
+        system_prompt: ANALYZER_SYSTEM_PROMPT,
+        user_prompt: prompt,
+        response: r.response,
+        parsed_result: JSON.stringify(r.result),
+        recommend: r.result.recommend ? 1 : 0,
+        direction: r.result.direction,
+        market_type: r.result.market_type,
+        confidence: r.result.confidence,
+        analysis_summary: r.result.analysis_summary,
+        risk_warning: r.result.risk_warning,
+        duration_ms: r.durationMs,
+        model_name: r.modelName,
+      })
+      console.log(`[Analyzer][${r.modelName}] 日志已保存 (${r.durationMs}ms)`)
+    } catch (e) {
+      console.warn(`[Analyzer][${r.modelName}] 保存日志失败:`, e)
+    }
   }
-  return result
+  // 返回所有结果，primary 取第一个成功的
+  const successResult = results.find(r => r.success)
+  const primary = successResult?.result || results[0].result
+  console.log(`[Analyzer] 主结果: recommend=${primary.recommend}`)
+  return { primary, results }
 }
 
 /**

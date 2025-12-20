@@ -18,6 +18,7 @@ export interface LLMLog {
   analysis_summary: string
   risk_warning: string | null
   duration_ms: number
+  model_name: string
   created_at?: string
 }
 
@@ -31,8 +32,8 @@ class LLMLogRepository {
       INSERT INTO llm_logs (
         event_id, event_title, system_prompt, user_prompt, response,
         parsed_result, recommend, direction, market_type, confidence,
-        analysis_summary, risk_warning, duration_ms, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+8 hours'))
+        analysis_summary, risk_warning, duration_ms, model_name, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+8 hours'))
     `)
     const result = stmt.run(
       log.event_id,
@@ -47,7 +48,8 @@ class LLMLogRepository {
       log.confidence,
       log.analysis_summary,
       log.risk_warning,
-      log.duration_ms
+      log.duration_ms,
+      log.model_name
     )
     checkpoint()
     return result.lastInsertRowid as number

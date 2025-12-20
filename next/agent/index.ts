@@ -48,11 +48,16 @@ export async function runAgent(): Promise<AgentResult> {
         console.log(`[Agent] 跳过: 持仓数据不足 (${data.top20.holders.length}人)`)
         continue
       }
-      // Step 3: LLM 分析
+      // Step 3: LLM 分析（所有模型并行）
       result.analyzed++
-      const analysisResult = await analyzeEvent(data)
-      if (!analysisResult.recommend) {
-        console.log(`[Agent] SKIP: ${analysisResult.analysis_summary}`)
+      const { primary, results: modelResults } = await analyzeEvent(data)
+      // 查找 Claude 的结果（model_name 包含 claude）
+      const claudeResult = modelResults.find(r => r.modelName.toLowerCase().includes('claude'))
+      // 以 Claude 结果为准决定是否推送，如果没有 Claude 则用主结果
+      const decisionResult = claudeResult?.result || primary
+      const decisionModel = claudeResult?.modelName || 'primary'
+      if (!decisionResult.recommend) {
+        console.log(`[Agent] SKIP (${decisionModel}): ${decisionResult.analysis_summary}`)
         continue
       }
       result.recommended++
@@ -61,14 +66,15 @@ export async function runAgent(): Promise<AgentResult> {
         event_id: event.event_id,
         event_title: event.title,
         start_time: event.enddate,
-        direction: analysisResult.direction || '',
-        market_type: analysisResult.market_type || '',
-        confidence: analysisResult.confidence,
-        analysis_summary: analysisResult.analysis_summary,
-        risk_warning: analysisResult.risk_warning,
+        direction: decisionResult.direction || '',
+        market_type: decisionResult.market_type || '',
+        confidence: decisionResult.confidence,
+        analysis_summary: decisionResult.analysis_summary,
+        risk_warning: decisionResult.risk_warning,
       }
       result.recommendations.push(recommendation)
-      // Step 4: 推送 Bark
+      // Step 4: 推送 Bark（以 Claude 结果为准）
+      console.log(`[Agent] BET (${decisionModel}): ${decisionResult.direction} @ ${decisionResult.confidence}%`)
       const pushed = await pushToBark(recommendation)
       if (pushed) {
         result.pushed++
