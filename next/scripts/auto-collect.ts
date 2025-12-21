@@ -186,25 +186,29 @@ export async function runAutoCollect(): Promise<CollectResult> {
                 const aiRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`, { method: 'POST' })
                 if (aiRes.ok) {
                   const aiData = await aiRes.json()
+                  const analyze = aiData.result
+                  const modelResults = analyze?.results || []
+                  const claude = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('claude'))
+                  const decision = claude?.result || analyze?.primary
                   eventResult.aiAnalysis = {
                     success: true,
-                    recommend: aiData.result?.recommend,
-                    direction: aiData.result?.direction
+                    recommend: decision?.recommend,
+                    direction: decision?.direction
                   }
                   result.summary.aiSuccess++
-                  if (aiData.result?.recommend) {
+                  if (decision?.recommend) {
                     result.summary.aiRecommend++
                     await pushToBark({
                       event_id: event.event_id,
                       event_title: event.title,
-                      direction: aiData.result.direction || '',
-                      market_type: aiData.result.market_type || '',
-                      confidence: aiData.result.confidence || 0,
-                      analysis_summary: aiData.result.analysis_summary || '',
-                      risk_warning: aiData.result.risk_warning || null
+                      direction: decision.direction || '',
+                      market_type: decision.market_type || '',
+                      confidence: decision.confidence || 0,
+                      analysis_summary: decision.analysis_summary || '',
+                      risk_warning: decision.risk_warning || null
                     })
                   }
-                  console.log(`  AI: recommend=${aiData.result?.recommend}, direction=${aiData.result?.direction}`)
+                  console.log(`  AI: recommend=${decision?.recommend}, direction=${decision?.direction}`)
                 } else {
                   const errData = await aiRes.json().catch(() => ({}))
                   eventResult.aiAnalysis = { success: false, error: errData.error || `HTTP ${aiRes.status}` }
