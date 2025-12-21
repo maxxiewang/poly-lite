@@ -39,6 +39,9 @@ export const top20DataSchema = z.object({
   // 职业群体（40 <= score < 60）
   proHolders: z.array(top20HolderSchema),
   proCount: z.number(),
+  // 普通玩家（score < 40）
+  normalHolders: z.array(top20HolderSchema),
+  normalCount: z.number(),
 })
 export type Top20Data = z.infer<typeof top20DataSchema>
 

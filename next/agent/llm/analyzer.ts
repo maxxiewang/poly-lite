@@ -210,8 +210,6 @@ function buildPrompt(data: EventAnalysisData): string {
 ### TOP3 详情
 ${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
-- TOP3 平均 ROI: ${top20.top3AvgRoi > 0 ? '+' : ''}${top20.top3AvgRoi}%
-
 ### 大师级玩家 (Score ≥60, ${top20.masterCount}人)
 ${top20.masterHolders.length > 0
       ? top20.masterHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
@@ -222,8 +220,10 @@ ${top20.proHolders.length > 0
       ? top20.proHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
-### 完整列表 (${top20.holders.length}人)
-${top20.holders.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
+### 普通玩家 (Score < 40, ${top20.normalCount}人)
+${top20.normalHolders.length > 0
+      ? top20.normalHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)}`).join('\n')
+      : '无'}
 `
   // 雷达信号（如果有）
   if (radar.hasSignal) {

@@ -62,6 +62,8 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
     const score = h.smart_score ?? 0
     return score >= 40 && score < 60
   })
+  // 普通玩家（score < 40）
+  const normalHolders = holders.filter(h => (h.smart_score ?? 0) < 40)
   return {
     holders,
     top3,
@@ -70,6 +72,8 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
     masterCount: masterHolders.length,
     proHolders,
     proCount: proHolders.length,
+    normalHolders,
+    normalCount: normalHolders.length,
   }
 }
 
