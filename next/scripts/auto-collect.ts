@@ -127,8 +127,8 @@ export async function runAutoCollect(): Promise<CollectResult> {
     const syncData = await syncEvents()
     result.syncEvents = { saved: syncData.saved }
 
-    // 步骤 2: 获取未来 60 分钟内的比赛
-    const upcomingEvents = await getUpcomingEvents(60)
+    // 步骤 2: 获取未来 35 分钟内的比赛
+    const upcomingEvents = await getUpcomingEvents(35)
     result.upcomingCount = upcomingEvents.length
 
     if (upcomingEvents.length === 0) {
