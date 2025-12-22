@@ -82,9 +82,10 @@ export default function MobileEventDetailPage() {
   const handleCollect = async () => {
     setIsCollecting(true)
     try {
-      const res = await fetch(`/api/events/${eventId}/collect-top-holders`, { method: 'POST' })
+      const res = await fetch(`/api/events/${eventId}/collect-top-holders?limit=30`, { method: 'POST' })
       const result = await res.json()
-      toast.success(`采集完成: 成功 ${result.success_count || 0}`)
+      const { success_count = 0, fail_count = 0 } = result || {}
+      toast.success(`采集完成：成功 ${success_count}，失败 ${fail_count}`)
       refetch()
     } catch {
       toast.error('采集失败')
@@ -260,47 +261,61 @@ export default function MobileEventDetailPage() {
                   {isAnalyzing ? '分析中...' : analysisData?.exists ? '🔄 重新分析' : '🚀 开始分析'}
                 </button>
               </div>
-              <div className="p-4">
+              <div className="p-3">
                 {analysisData?.exists ? (
-                  <div className="space-y-3">
-                    {/* 推荐结果 */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          analysisData.result.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {analysisData.result.recommend ? '✅ BET' : '⏸️ SKIP'}
-                      </span>
-                      {analysisData.result.recommend && (
-                        <>
-                          <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium">
-                            {analysisData.result.direction}
-                          </span>
-                          <span className="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs">
-                            {analysisData.result.market_type}
-                          </span>
-                          <span
-                            className={`px-2 py-1 rounded text-xs font-semibold ${
-                              analysisData.result.confidence >= 70
-                                ? 'bg-green-100 text-green-700'
-                                : analysisData.result.confidence >= 50
-                                ? 'bg-yellow-100 text-yellow-700'
-                                : 'bg-gray-100 text-gray-600'
-                            }`}
-                          >
-                            {analysisData.result.confidence}%
-                          </span>
-                        </>
-                      )}
-                    </div>
-                    {/* 分析摘要 */}
-                    <div className="bg-gray-50 rounded-lg p-3">
-                      <p className="text-xs text-gray-700 leading-relaxed">{analysisData.result.analysis_summary}</p>
-                      {analysisData.result.risk_warning && (
-                        <p className="text-xs text-orange-600 mt-2">⚠️ {analysisData.result.risk_warning}</p>
-                      )}
-                    </div>
+                  <div className="space-y-2">
+                    {/* 多模型结果展示 */}
+                    {(analysisData.results || [{ ...analysisData.result, model_name: 'unknown' }]).map(
+                      (r: any, idx: number) => (
+                        <div key={idx} className="border border-gray-200 rounded-lg p-3">
+                          {/* 模型名称 */}
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="px-1.5 py-0.5 text-[10px] font-medium bg-purple-100 text-purple-700 rounded">
+                              {r.model_name}
+                            </span>
+                            {r.duration_ms && (
+                              <span className="text-[10px] text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
+                            )}
+                          </div>
+                          {/* 推荐结果 */}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                              }`}
+                            >
+                              {r.recommend ? '✅ BET' : '⏸️ SKIP'}
+                            </span>
+                            {r.recommend && (
+                              <>
+                                <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded text-[10px] font-medium">
+                                  {r.direction}
+                                </span>
+                                <span className="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px]">
+                                  {r.market_type}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                    r.confidence >= 70
+                                      ? 'bg-green-100 text-green-700'
+                                      : r.confidence >= 50
+                                      ? 'bg-yellow-100 text-yellow-700'
+                                      : 'bg-gray-100 text-gray-600'
+                                  }`}
+                                >
+                                  {r.confidence}%
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          {/* 分析摘要 */}
+                          <div className="bg-gray-50 rounded-lg p-2 mt-2">
+                            <p className="text-xs text-gray-700 leading-relaxed">{r.analysis_summary}</p>
+                            {r.risk_warning && <p className="text-xs text-orange-600 mt-1">⚠️ {r.risk_warning}</p>}
+                          </div>
+                        </div>
+                      )
+                    )}
                   </div>
                 ) : (
                   <div className="text-xs text-gray-500 text-center py-2">暂无分析，点击「开始分析」</div>

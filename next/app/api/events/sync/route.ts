@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { polymarketAnalytics } from '@/services/polymarket-analytics'
 import { polymarketGamma } from '@/services/polymarket-gamma'
 import { eventRepository } from '@/database/repositories/event-repository'
+import { eventInfoRepository } from '@/database/repositories/event-info-repository'
 import { checkpoint } from '@/database/db'
 
 /**
@@ -65,6 +66,41 @@ export async function POST(request: NextRequest) {
     // 3. 保存到数据库
     console.log(`💾 保存到数据库...`)
     const savedCount = eventRepository.batchCreateEvents(filteredEvents)
+
+    // 3.1 修正 NFL 比赛时间：从 Analytics 列表里筛出 NFL，优先 event_info 缓存，不足则调用 Gamma
+    const nflEvents = filteredEvents.filter(e => {
+      const tags = String(e.tags || '').toLowerCase()
+      const title = String(e.title || '').toLowerCase()
+      return tags.includes('nfl') || tags.includes('football') || title.includes('nfl')
+    })
+    if (nflEvents.length > 0) {
+      const nflEventIds = Array.from(new Set(nflEvents.map(e => e.event_id)))
+      console.log(`[Sync] 🏈 NFL 补时: ${nflEventIds.length} 场`)
+      const cached = eventInfoRepository.batchGetByIds(nflEventIds)
+      const needGamma: string[] = []
+      for (const eventId of nflEventIds) {
+        const info = cached.get(eventId)
+        const time = info?.start_time || info?.end_date
+        if (time) {
+          eventRepository.updateEventTime(eventId, time)
+        } else {
+          needGamma.push(eventId)
+        }
+      }
+      if (needGamma.length > 0) {
+        const eventsMap = await polymarketGamma.batchGetEvents(needGamma, 5)
+        if (eventsMap.size > 0) {
+          eventInfoRepository.batchSave(Array.from(eventsMap.values()))
+        }
+        eventsMap.forEach((event, eventId) => {
+          const time = event.startTime || event.endDate
+          if (time) {
+            eventRepository.updateEventTime(eventId, time)
+          }
+        })
+        console.log(`[Sync] 🏈 NFL Gamma 补时: ${eventsMap.size}/${needGamma.length}`)
+      }
+    }
 
     // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（昨天~后天）
     console.log('[Sync] 🎮 从 Gamma API 获取比赛...')
