@@ -31,8 +31,8 @@ export async function pushToBark(recommendation: Recommendation): Promise<boolea
     console.warn('[Bark] 未配置 BARK_KEY，跳过推送')
     return false
   }
-  // 检查是否已推送过（去重）
-  const cacheKey = `${recommendation.event_id}_${recommendation.direction}`
+  // 检查是否已推送过（去重）- 同一场比赛只推一次
+  const cacheKey = recommendation.event_id
   const lastPushed = pushedCache.get(cacheKey)
   const now = Date.now()
   if (lastPushed && (now - lastPushed) < agentConfig.dedupeHours * 60 * 60 * 1000) {
