@@ -39,7 +39,7 @@ async function syncEvents() {
   }
 
   const data = await res.json()
-  console.log(`[Sync] saved=${data.saved}`)
+  console.log(`[Sync] saved=${data.total_saved}`)
   return data
 }
 
