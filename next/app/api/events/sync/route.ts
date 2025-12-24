@@ -16,6 +16,57 @@ import { checkpoint } from '@/database/db'
  * 4. 修正 Esports 比赛时间
  */
 
+// 比赛名称关键词 → 需要补充的 tags 映射
+type TagsPatchRule = { keywords: string[]; extraTag: string }
+const TAGS_PATCH_LIST: TagsPatchRule[] = [
+  { keywords: ['Africa Cup of Nations'], extraTag: 'Soccer' },
+]
+
+/**
+ * 补充缺失的 tags
+ */
+function patchMissingTags(events: import('@/services/polymarket-analytics').PolymarketEvent[]): import('@/services/polymarket-analytics').PolymarketEvent[] {
+  let patchedCount = 0
+  console.log(`[Tags Patch] 开始修补缺失的 tags，共 ${events.length} 场比赛`)
+
+  const patched = events.map(event => {
+    const title = event.title || ''
+    const currentTags = event.tags || ''
+    const tagsArray = currentTags.split(';').map(t => t.trim()).filter(t => t)
+
+    for (const rule of TAGS_PATCH_LIST) {
+      const hasKeywordTag = rule.keywords.some(kw =>
+        tagsArray.some(tag => tag.toLowerCase().includes(kw.toLowerCase()))
+      )
+
+      if (!hasKeywordTag) {
+        continue
+      }
+
+      const hasExtraTag = tagsArray.some(tag => tag.toLowerCase() === rule.extraTag.toLowerCase())
+
+      if (!hasExtraTag) {
+        tagsArray.push(rule.extraTag)
+        const newTags = tagsArray.join('; ')
+        console.log(`  [Tags Patch] "${title}" → add "${rule.extraTag}"`)
+        console.log(`    原 tags: "${currentTags}"`)
+        console.log(`    新 tags: "${newTags}"`)
+        patchedCount++
+        return { ...event, tags: newTags }
+      }
+    }
+
+    return event
+  })
+
+  if (patchedCount > 0) {
+    console.log(`[Tags Patch] 共修补 ${patchedCount} 场比赛的 tags`)
+  } else {
+    console.log(`[Tags Patch] 无需修补`)
+  }
+  return patched
+}
+
 // Gamma API 数据转换为 events 表格式
 function convertGammaToEvent(gamma: import('@/services/polymarket-gamma').GammaEvent) {
   const tagsStr = gamma.tags?.map(t => t.label).join(';') || ''
@@ -54,7 +105,10 @@ export async function POST(request: NextRequest) {
     const filteredEvents = polymarketAnalytics.filterSportsEvents(events, minVolume)
     console.log(`[Analytics] 筛选后 ${filteredEvents.length} 场体育比赛 (volume > ${minVolume})`)
 
-    if (filteredEvents.length === 0) {
+    // 2.1 修补缺失的 tags
+    const eventsWithPatchedTags = patchMissingTags(filteredEvents)
+
+    if (eventsWithPatchedTags.length === 0) {
       return NextResponse.json({
         message: `筛选后无符合条件的比赛（volume > ${minVolume}）`,
         fetched: events.length,
@@ -65,10 +119,10 @@ export async function POST(request: NextRequest) {
 
     // 3. 保存到数据库
     console.log(`💾 保存到数据库...`)
-    const savedCount = eventRepository.batchCreateEvents(filteredEvents)
+    const savedCount = eventRepository.batchCreateEvents(eventsWithPatchedTags)
 
     // 3.1 修正 NFL 比赛时间：从 Analytics 列表里筛出 NFL，优先 event_info 缓存，不足则调用 Gamma
-    const nflEvents = filteredEvents.filter(e => {
+    const nflEvents = eventsWithPatchedTags.filter(e => {
       const tags = String(e.tags || '').toLowerCase()
       const title = String(e.title || '').toLowerCase()
       return tags.includes('nfl') || tags.includes('football') || title.includes('nfl')
