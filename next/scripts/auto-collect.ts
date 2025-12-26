@@ -125,7 +125,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
   try {
     // 步骤 1: 同步比赛列表
     const syncData = await syncEvents()
-    result.syncEvents = { saved: syncData.saved }
+    result.syncEvents = { saved: syncData.total_saved || 0 }
 
     // 步骤 2: 获取未来 35 分钟内的比赛
     const upcomingEvents = await getUpcomingEvents(35)
