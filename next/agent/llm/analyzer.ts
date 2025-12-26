@@ -14,18 +14,20 @@ interface LLMProvider {
   client: OpenAI
   model: string
   enabled: boolean
+  reasoning: boolean  // 是否开启 reasoning 模式（MiMO 等模型需要）
 }
 
 // 初始化提供商列表
 function initProviders(): LLMProvider[] {
   const providers: LLMProvider[] = []
-  const { ark, openrouter } = agentConfig.llm
+  const { ark, openrouter, mimo } = agentConfig.llm
   if (ark.apiKey && ark.model) {
     providers.push({
       name: ark.name,
       client: new OpenAI({ apiKey: ark.apiKey, baseURL: ark.baseURL }),
       model: ark.model,
       enabled: true,
+      reasoning: ark.reasoning ?? false,
     })
   }
   if (openrouter.apiKey && openrouter.model) {
@@ -34,6 +36,16 @@ function initProviders(): LLMProvider[] {
       client: new OpenAI({ apiKey: openrouter.apiKey, baseURL: openrouter.baseURL }),
       model: openrouter.model,
       enabled: true,
+      reasoning: openrouter.reasoning ?? false,
+    })
+  }
+  if (mimo.apiKey && mimo.model) {
+    providers.push({
+      name: mimo.name,
+      client: new OpenAI({ apiKey: mimo.apiKey, baseURL: mimo.baseURL }),
+      model: mimo.model,
+      enabled: true,
+      reasoning: mimo.reasoning ?? true,  // MiMO 默认开启 reasoning
     })
   }
   return providers
@@ -69,20 +81,38 @@ async function callProvider(
   provider: LLMProvider,
   prompt: string,
   systemPrompt: string
-): Promise<{ response: string; result: AnalysisResult; success: boolean }> {
+): Promise<{ response: string; result: AnalysisResult; success: boolean; reasoning?: string }> {
   try {
-    const completion = await provider.client.chat.completions.create({
+    // 构建请求参数
+    const requestParams: Parameters<typeof provider.client.chat.completions.create>[0] = {
       model: provider.model,
       temperature: agentConfig.llm.temperature,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: prompt },
       ],
-    })
-    const response = completion.choices[0]?.message?.content || ''
+    }
+
+    // 如果需要 reasoning 模式（如 MiMO），添加 reasoning 参数
+    if (provider.reasoning) {
+      Object.assign(requestParams, { reasoning: { enabled: true } })
+    }
+
+    const completion = await provider.client.chat.completions.create(requestParams) as OpenAI.Chat.Completions.ChatCompletion
+    const message = completion.choices[0]?.message
+    const response = message?.content || ''
+
+    // 提取 reasoning_details（如果有，OpenRouter 扩展字段）
+    const reasoningDetails = (message as unknown as Record<string, unknown>)?.reasoning_details
+    const reasoning = reasoningDetails ? JSON.stringify(reasoningDetails) : undefined
+
+    if (reasoning) {
+      console.log(`[Analyzer][${provider.name}] 推理过程: ${reasoning.substring(0, 200)}...`)
+    }
     console.log(`[Analyzer][${provider.name}] 响应: ${response.substring(0, 100)}...`)
+
     const result = parseAnalysisResult(response)
-    return { response, result, success: true }
+    return { response, result, success: true, reasoning }
   } catch (error) {
     console.error(`[Analyzer][${provider.name}] 调用失败:`, error)
     return {
@@ -123,9 +153,10 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
   const results = await Promise.all(
     providers.map(async (provider): Promise<ProviderResult> => {
       const startTime = Date.now()
-      const isClaude = provider.name.toLowerCase().includes('claude')
-      const systemPrompt = isClaude ? CLAUDE_SYSTEM_PROMPT : ANALYZER_SYSTEM_PROMPT
-      const userPrompt = isClaude ? buildClaudePrompt(data) : prompt
+      // Claude 和 MiMO 都使用 CLAUDE_SYSTEM_PROMPT（更精细的方向语义分析）
+      const useClaudePrompt = provider.name.toLowerCase().includes('claude') || provider.name === 'mimo'
+      const systemPrompt = useClaudePrompt ? CLAUDE_SYSTEM_PROMPT : ANALYZER_SYSTEM_PROMPT
+      const userPrompt = useClaudePrompt ? buildClaudePrompt(data) : prompt
       const { response, result, success } = await callProvider(provider, userPrompt, systemPrompt)
       const durationMs = Date.now() - startTime
       return { modelName: provider.name, result, response, durationMs, success, systemPrompt, userPrompt }

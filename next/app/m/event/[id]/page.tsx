@@ -266,11 +266,21 @@ export default function MobileEventDetailPage() {
                   <div className="space-y-2">
                     {/* 多模型结果展示 */}
                     {(analysisData.results || [{ ...analysisData.result, model_name: 'unknown' }]).map(
-                      (r: any, idx: number) => (
+                      (r: any, idx: number) => {
+                        // 根据模型名称选择不同的颜色
+                        const modelColors: Record<string, string> = {
+                          'claude': 'bg-orange-100 text-orange-700',
+                          'mimo': 'bg-cyan-100 text-cyan-700',
+                          'kimi': 'bg-blue-100 text-blue-700',
+                        }
+                        const modelKey = Object.keys(modelColors).find(k => r.model_name?.toLowerCase().includes(k))
+                        const colorClass = modelKey ? modelColors[modelKey] : 'bg-purple-100 text-purple-700'
+                        
+                        return (
                         <div key={idx} className="border border-gray-200 rounded-lg p-3">
                           {/* 模型名称 */}
                           <div className="flex items-center gap-2 mb-2">
-                            <span className="px-1.5 py-0.5 text-[10px] font-medium bg-purple-100 text-purple-700 rounded">
+                            <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${colorClass}`}>
                               {r.model_name}
                             </span>
                             {r.duration_ms && (
@@ -314,7 +324,7 @@ export default function MobileEventDetailPage() {
                             {r.risk_warning && <p className="text-xs text-orange-600 mt-1">⚠️ {r.risk_warning}</p>}
                           </div>
                         </div>
-                      )
+                      )}
                     )}
                   </div>
                 ) : (

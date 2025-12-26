@@ -11,13 +11,23 @@ export const agentConfig = {
       baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
       model: process.env.ARK_MODEL_ID || '',
       apiKey: process.env.ARK_API_KEY || '',
+      reasoning: false,
     },
-    // OpenRouter
+    // OpenRouter (Claude 等)
     openrouter: {
       name: process.env.OPENROUTER_MODEL_NAME || 'openrouter',
       baseURL: 'https://openrouter.ai/api/v1',
       model: process.env.OPENROUTER_MODEL || '',
       apiKey: process.env.OPENROUTER_API_KEY || '',
+      reasoning: false,
+    },
+    // MiMO (Xiaomi) - 需要开启 reasoning 模式
+    mimo: {
+      name: 'mimo',
+      baseURL: 'https://openrouter.ai/api/v1',
+      model: process.env.MIMO_MODEL || 'xiaomi/mimo-v2-flash:free',
+      apiKey: process.env.OPENROUTER_API_KEY || '',  // 复用 OpenRouter API Key
+      reasoning: true,  // MiMO 需要开启 reasoning 模式
     },
   },
   // 候选过滤条件
