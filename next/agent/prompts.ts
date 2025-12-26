@@ -78,7 +78,7 @@ export const CLAUDE_SYSTEM_PROMPT = `你是Polymarket体育博彩资金流向分
 2. 职业群体：Smart Score ≥ 40 的玩家，代表长期盈利的专业玩家
 3. 方向语义：
    - "Team A" = 支持该队
-   - "Team A (反向)" = 反对该队（等效支持对手）
+   - "Team A - No" = 反对该队（等效支持对手）
    - Over/Under = 大小分方向
 
 ## 分析逻辑（严格执行）
