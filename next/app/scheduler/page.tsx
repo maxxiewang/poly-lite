@@ -22,13 +22,15 @@ interface SchedulerStatus {
 const TASK_CONFIG = {
   auto_collect: {
     name: '比赛数据采集',
-    desc: '每 30 分钟自动采集未来 60 分钟内开始的比赛数据',
+    desc: '每 30 分钟自动采集未来 35 分钟内开始的比赛数据（由 PM2 独立进程管理）',
     icon: Calendar,
+    pm2Managed: true, // PM2 管理，不支持前端启停
   },
   profile_refresh: {
     name: '用户画像刷新',
     desc: '每天 7:00 和 17:00 强制刷新所有用户画像',
     icon: Users,
+    pm2Managed: false,
   },
 }
 
@@ -119,28 +121,33 @@ export default function SchedulerPage() {
                   className={`w-3 h-3 rounded-full ${status?.isRunning ? 'bg-green-500 animate-pulse' : 'bg-gray-300'}`}
                 />
                 <span className="text-sm font-medium text-gray-700">{status?.isRunning ? '运行中' : '已停止'}</span>
+                {config.pm2Managed && <span className="text-xs text-gray-400 ml-1">(PM2)</span>}
               </div>
-              <button
-                onClick={() => toggleMutation.mutate(status?.isRunning ? 'stop' : 'start')}
-                disabled={toggleMutation.isPending}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
-                  status?.isRunning
-                    ? 'bg-red-600 hover:bg-red-700 text-white'
-                    : 'bg-green-600 hover:bg-green-700 text-white'
-                } disabled:opacity-50`}
-              >
-                {status?.isRunning ? (
-                  <>
-                    <Square className="w-4 h-4" />
-                    停止
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-4 h-4" />
-                    启动
-                  </>
-                )}
-              </button>
+              {config.pm2Managed ? (
+                <span className="text-xs text-gray-500 bg-gray-100 px-3 py-2 rounded-lg">由 PM2 独立进程管理</span>
+              ) : (
+                <button
+                  onClick={() => toggleMutation.mutate(status?.isRunning ? 'stop' : 'start')}
+                  disabled={toggleMutation.isPending}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
+                    status?.isRunning
+                      ? 'bg-red-600 hover:bg-red-700 text-white'
+                      : 'bg-green-600 hover:bg-green-700 text-white'
+                  } disabled:opacity-50`}
+                >
+                  {status?.isRunning ? (
+                    <>
+                      <Square className="w-4 h-4" />
+                      停止
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4" />
+                      启动
+                    </>
+                  )}
+                </button>
+              )}
               <button onClick={() => refetch()} className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg">
                 <RefreshCw className="w-5 h-5" />
               </button>
