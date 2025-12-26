@@ -249,56 +249,27 @@ ${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.s
 }
 
 /**
- * Claude 专用 prompt：只包含比赛信息、TOP3、职业群体(Score>=40)，并预计算方向统计
+ * Claude 专用 prompt：只包含比赛信息、TOP3、职业群体(Score>=40)
+ * 不做方向预处理，让 LLM 自行理解语义
  */
 function buildClaudePrompt(data: EventAnalysisData): string {
   const { event, top20 } = data
   // 合并大师级和职业群体
   const proPlayers = [...top20.masterHolders, ...top20.proHolders]
   const proCount = proPlayers.length
-  // 统计职业群体各方向人数
-  const proDirectionCount = new Map<string, number>()
-  for (const h of proPlayers) {
-    const dir = normalizeDirection(h.direction)
-    proDirectionCount.set(dir, (proDirectionCount.get(dir) || 0) + 1)
-  }
-  // 计算占比并排序
-  const proStats = Array.from(proDirectionCount.entries())
-    .map(([dir, count]) => ({ dir, count, pct: proCount > 0 ? Math.round(count / proCount * 100) : 0 }))
-    .sort((a, b) => b.count - a.count)
-  // 统计TOP3方向
-  const top3DirectionCount = new Map<string, number>()
-  for (const h of top20.top3) {
-    const dir = normalizeDirection(h.direction)
-    top3DirectionCount.set(dir, (top3DirectionCount.get(dir) || 0) + 1)
-  }
-  const top3Stats = Array.from(top3DirectionCount.entries())
-    .map(([dir, count]) => ({ dir, count, pct: Math.round(count / top20.top3.length * 100) }))
-    .sort((a, b) => b.count - a.count)
-  let prompt = `## 比赛信息
+
+  return `## 比赛信息
 - 比赛: ${event.title}
 - 时间: ${event.time}
 - 类型: ${event.sport_type}
 
-## 头部持仓榜 TOP3
+## 头部持仓榜 TOP3（按投入金额排名）
 ${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
-**TOP3方向统计**: ${top3Stats.map(s => `${s.dir}=${s.count}人(${s.pct}%)`).join(', ')}
 
-## 职业群体 (Score ≥ 40, ${proCount}人)
+## 职业群体 (Score ≥ 40, 共${proCount}人)
 ${proPlayers.length > 0
       ? proPlayers.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
-**职业群体方向统计**: ${proStats.length > 0 ? proStats.map(s => `${s.dir}=${s.count}人(${s.pct}%)`).join(', ') : '无数据'}
 
-请根据上述统计判断是否推荐下注。`
-  return prompt
-}
-
-// 标准化方向：提取核心方向（去除 Yes/No 后缀，统一语义）
-function normalizeDirection(direction: string): string {
-  const d = direction.trim()
-  // "Team A - Yes" → "Team A", "Team A - No" → "Team A (反向)"
-  if (d.endsWith(' - Yes')) return d.replace(' - Yes', '')
-  if (d.endsWith(' - No')) return d.replace(' - No', '') + ' (反向)'
-  return d
+请分析上述持仓方向，统计职业群体的方向共识，并判断是否推荐下注。`
 }
