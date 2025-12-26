@@ -5,7 +5,6 @@
  * 2. 获取未来 60 分钟内的比赛
  * 3. 对每场比赛采集持仓和用户画像
  */
-import { pushToBark } from '@/agent/notify/bark'
 
 const API_BASE = 'http://localhost:3000/api'
 
@@ -19,10 +18,9 @@ export interface CollectResult {
     success: boolean
     positions?: number
     users?: { success: number; fail: number }
-    aiAnalysis?: { success: boolean; recommend?: boolean; direction?: string; error?: string; cached?: boolean }
     error?: string
   }>
-  summary: { total: number; success: number; fail: number; aiSuccess: number; aiRecommend: number }
+  summary: { total: number; success: number; fail: number }
 }
 
 /**
@@ -119,7 +117,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     syncEvents: { saved: 0 },
     upcomingCount: 0,
     events: [],
-    summary: { total: 0, success: 0, fail: 0, aiSuccess: 0, aiRecommend: 0 }
+    summary: { total: 0, success: 0, fail: 0 }
   }
 
   try {
@@ -161,68 +159,6 @@ export async function runAutoCollect(): Promise<CollectResult> {
 
       if (collectResult.success) {
         result.summary.success++
-        // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
-        const usersSuccess = collectResult.usersSuccess || 0
-        if (usersSuccess >= 10) {
-          // 先检查是否已有历史分析，避免重复推送
-          try {
-            const existingRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`)
-            if (!existingRes.ok) {
-              console.log(`  AI: skipped (检查历史失败: HTTP ${existingRes.status})`)
-              eventResult.aiAnalysis = { success: false, error: `检查历史失败: HTTP ${existingRes.status}` }
-            } else {
-              const existingData = await existingRes.json()
-              if (existingData.exists === true) {
-                console.log(`  AI: skipped (已有分析: ${existingData.result?.recommend ? 'BET' : 'SKIP'})`)
-                eventResult.aiAnalysis = {
-                  success: true,
-                  recommend: existingData.result?.recommend,
-                  direction: existingData.result?.direction,
-                  cached: true
-                }
-                // 不增加 aiSuccess 计数，因为是历史数据
-              } else if (existingData.exists === false) {
-                console.log('  AI analyzing...')
-                const aiRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`, { method: 'POST' })
-                if (aiRes.ok) {
-                  const aiData = await aiRes.json()
-                  const analyze = aiData.result
-                  const modelResults = analyze?.results || []
-                  const claude = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('claude'))
-                  const decision = claude?.result || analyze?.primary
-                  eventResult.aiAnalysis = {
-                    success: true,
-                    recommend: decision?.recommend,
-                    direction: decision?.direction
-                  }
-                  result.summary.aiSuccess++
-                  if (decision?.recommend) {
-                    result.summary.aiRecommend++
-                    await pushToBark({
-                      event_id: event.event_id,
-                      event_title: event.title,
-                      direction: decision.direction || '',
-                      market_type: decision.market_type || '',
-                      confidence: decision.confidence || 0,
-                      analysis_summary: decision.analysis_summary || '',
-                      risk_warning: decision.risk_warning || null
-                    })
-                  }
-                  console.log(`  AI: recommend=${decision?.recommend}, direction=${decision?.direction}`)
-                } else {
-                  const errData = await aiRes.json().catch(() => ({}))
-                  eventResult.aiAnalysis = { success: false, error: errData.error || `HTTP ${aiRes.status}` }
-                  console.log(`  AI: failed - ${errData.error || aiRes.status}`)
-                }
-              }
-            }
-          } catch (aiErr: any) {
-            eventResult.aiAnalysis = { success: false, error: aiErr?.message || String(aiErr) }
-            console.log(`  AI: exception - ${aiErr?.message}`)
-          }
-        } else {
-          console.log(`  AI: skipped (users=${usersSuccess}<10)`)
-        }
       } else {
         result.summary.fail++
       }
