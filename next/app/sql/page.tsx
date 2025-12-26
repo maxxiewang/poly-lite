@@ -1,20 +1,15 @@
 'use client'
 import { useState } from 'react'
-import { Play, AlertCircle, Clock, Rows3, Copy, Check } from 'lucide-react'
+import { Play, AlertCircle, Clock, Rows3, History, Trash2 } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 import { toast } from 'sonner'
+import { useSQLStore } from '@/stores/sql-store'
 
 export default function SQLConsolePage() {
-  const [sql, setSql] = useState("SELECT name FROM sqlite_master WHERE type = 'table'")
+  const { sql, result, error, history, setSql, setResult, setError, addToHistory, clearHistory } = useSQLStore()
+
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<{
-    columns: string[]
-    data: Record<string, unknown>[]
-    total: number
-    truncated: boolean
-    duration: number
-  } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [showHistory, setShowHistory] = useState(false)
 
   const handleExecute = async () => {
     if (!sql.trim()) return
@@ -33,6 +28,7 @@ export default function SQLConsolePage() {
         return
       }
       setResult(data)
+      addToHistory(sql)
     } catch (err: any) {
       setError(err?.message || '请求失败')
     } finally {
@@ -47,10 +43,32 @@ export default function SQLConsolePage() {
     }
   }
 
+  const handleSelectHistory = (item: { sql: string }) => {
+    setSql(item.sql)
+    setShowHistory(false)
+    setResult(null)
+    setError(null)
+  }
+
+  const handleClearHistory = () => {
+    clearHistory()
+    toast.success('历史已清空')
+  }
+
   const formatValue = (val: unknown): string => {
     if (val === null || val === undefined) return 'NULL'
     if (typeof val === 'object') return JSON.stringify(val)
     return String(val)
+  }
+
+  const formatTime = (timestamp: number): string => {
+    const date = new Date(timestamp)
+    const now = new Date()
+    const isToday = date.toDateString() === now.toDateString()
+    if (isToday) {
+      return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    }
+    return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   }
 
   return (
@@ -68,7 +86,18 @@ export default function SQLConsolePage() {
             />
           </div>
           <div className="px-4 pb-4 flex items-center justify-between">
-            <span className="text-xs text-gray-400">⌘ + Enter 执行</span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-gray-400">⌘ + Enter 执行</span>
+              <button
+                onClick={() => setShowHistory(!showHistory)}
+                className={`flex items-center gap-1 px-2 py-1 text-xs rounded ${
+                  showHistory ? 'bg-indigo-100 text-indigo-700' : 'text-gray-500 hover:bg-gray-100'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" />
+                历史 ({history.length})
+              </button>
+            </div>
             <button
               onClick={handleExecute}
               disabled={loading || !sql.trim()}
@@ -79,6 +108,43 @@ export default function SQLConsolePage() {
             </button>
           </div>
         </div>
+
+        {/* 历史记录面板 */}
+        {showHistory && (
+          <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
+            <div className="px-4 py-3 bg-gray-50 border-b flex items-center justify-between">
+              <span className="text-sm font-medium text-gray-700">查询历史</span>
+              {history.length > 0 && (
+                <button
+                  onClick={handleClearHistory}
+                  className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-600"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  清空
+                </button>
+              )}
+            </div>
+            {history.length === 0 ? (
+              <div className="p-4 text-center text-gray-400 text-sm">暂无历史记录</div>
+            ) : (
+              <div className="divide-y max-h-64 overflow-y-auto">
+                {history.map((item, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => handleSelectHistory(item)}
+                    className="px-4 py-3 hover:bg-gray-50 cursor-pointer group"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <code className="text-xs text-gray-700 font-mono line-clamp-2 flex-1">{item.sql}</code>
+                      <span className="text-xs text-gray-400 whitespace-nowrap">{formatTime(item.timestamp)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
