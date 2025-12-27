@@ -28,8 +28,6 @@ export async function collectAndCalculateSmartScore(
 ): Promise<CollectResult> {
   const { traderName = '', rank = 0, tag = '' } = options || {}
   const shortId = traderId.slice(0, 10)
-  // 1. 获取 Dashboard 数据
-  console.log(`[Collector:${shortId}] 步骤1: 获取 Dashboard...`)
   let dashboard
   try {
     dashboard = await polymarketAnalytics.getTraderDashboard(traderId)
@@ -40,7 +38,6 @@ export async function collectAndCalculateSmartScore(
   if (!dashboard) {
     return { trader_id: traderId, status: 'failed', message: '无法获取 Dashboard' }
   }
-  console.log(`[Collector:${shortId}] Dashboard OK: positions=${dashboard.active_positions}/${dashboard.total_positions}`)
   // 2. 套利检测
   const arbitrageResult = detectArbitrage({
     active_positions: dashboard.active_positions || 0,
@@ -87,7 +84,6 @@ export async function collectAndCalculateSmartScore(
     }
   }
   // 5. 获取历史持仓
-  console.log(`[Collector:${shortId}] 步骤5: 获取历史持仓...`)
   let positions
   try {
     positions = await polymarketAnalytics.getTraderPositions(traderId)
@@ -98,7 +94,6 @@ export async function collectAndCalculateSmartScore(
   if (!positions || positions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无历史持仓' }
   }
-  console.log(`[Collector:${shortId}] 持仓 OK: ${positions.length} 条`)
   // 6. 筛选 Sports/Games 持仓
   const sportsPositions = positions.filter(p => {
     const tags = p.tags || ''

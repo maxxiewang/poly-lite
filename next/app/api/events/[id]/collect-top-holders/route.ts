@@ -36,13 +36,12 @@ export async function POST(
 
     for (let i = 0; i < topTraders.length; i++) {
       const traderId = topTraders[i]
-      console.log(`\n[${i + 1}/${topTraders.length}] 采集交易员: ${traderId.substring(0, 10)}...`)
+      console.log(`[${i + 1}/${topTraders.length}] ${traderId.substring(0, 10)}...`)
 
       try {
         // 2.1 检查缓存（48小时内有效）
         const cache = isProfileCacheValid(traderId)
         if (cache.valid) {
-          console.log(`  [cache] hit, ${cache.remainingHours}h left`)
           successCount++
           const cachedInfo = getCachedProfileInfo(traderId)
           results.push({ ...cachedInfo, cache_remaining_hours: cache.remainingHours })
@@ -51,18 +50,15 @@ export async function POST(
         // 2.2 采集并计算 Smart Score
         const result = await collectAndCalculateSmartScore(traderId)
         if (result.status === 'success') {
-          console.log(`  [OK] ${result.top_market}(${result.smart_score}) ${result.smart_level}`)
           successCount++
         } else if (result.status === 'skipped') {
-          console.log(`  [SKIP] ${result.message}`)
           successCount++
         } else {
-          console.log(`  [ERR] ${result.message}`)
           failCount++
         }
         results.push(result)
       } catch (error) {
-        console.error(`  [ERR] collect failed:`, error)
+        console.error(`[${i + 1}/${topTraders.length}] ${traderId.substring(0, 10)}... ERR:`, error)
         failCount++
         results.push({ trader_id: traderId, status: 'failed', message: String(error) })
       }
