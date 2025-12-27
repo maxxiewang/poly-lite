@@ -196,7 +196,7 @@ export class PositionRepository {
       SELECT DISTINCT trader_id
       FROM event_positions
       WHERE event_id = ?
-      ORDER BY invested_usd DESC
+      ORDER BY current_value DESC
       LIMIT ?
     `)
 

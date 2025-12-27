@@ -49,6 +49,12 @@ export function detectArbitrage(dashboard: TraderDashboardData): ArbitrageDetect
   } else if (activePositions >= 200) {
     arbitrageScore += 35
     arbitrageReasons.push(`活跃持仓${activePositions}>=200`)
+  } else if (activePositions >= 150) {
+    arbitrageScore += 20
+    arbitrageReasons.push(`活跃持仓${activePositions}>=150`)
+  } else if (activePositions >= 75) {
+    arbitrageScore += 10
+    arbitrageReasons.push(`活跃持仓${activePositions}>=75`)
   }
 
   // 金标准2: 持仓比例（权重最高）
@@ -65,10 +71,10 @@ export function detectArbitrage(dashboard: TraderDashboardData): ArbitrageDetect
     arbitrageScore += 40
     arbitrageReasons.push(`持仓比例${positionRatio.toFixed(2)}>=2.5`)
   } else if (positionRatio >= 2.0) {
-    arbitrageScore += 25
+    arbitrageScore += 20
     arbitrageReasons.push(`持仓比例${positionRatio.toFixed(2)}>=2.0`)
   } else if (positionRatio >= 1.5) {
-    arbitrageScore += 10
+    arbitrageScore += 5
     arbitrageReasons.push(`持仓比例${positionRatio.toFixed(2)}>=1.5`)
   }
 
@@ -81,7 +87,7 @@ export function detectArbitrage(dashboard: TraderDashboardData): ArbitrageDetect
     arbitrageLevel = 'HIGH' // 高
   } else if (arbitrageScore >= 40) {
     arbitrageLevel = 'MEDIUM' // 中等
-  } else if (arbitrageScore >= 20) {
+  } else if (arbitrageScore >= 15) {
     arbitrageLevel = 'LOW' // 低
   } else {
     arbitrageLevel = 'NORMAL' // 普通用户

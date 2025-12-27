@@ -382,7 +382,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     Smart Score
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
-                    投入
+                    当前价值
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
                     置信度
@@ -500,7 +500,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                               </span>
                             )
                           })()}
-                          <span className="text-xs text-gray-500 truncate max-w-[150px]" title={position.question}>
+                          <span className="text-xs text-gray-500 truncate max-w-[150px] cursor-help" title={position.question}>
                             {position.question}
                           </span>
                         </div>
@@ -514,25 +514,35 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           <span className="text-sm text-gray-400">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-right text-base">
-                        <span
-                          className="text-gray-900 font-medium text-lg cursor-help"
-                          title={`完整金额: $${formatNumber(position.current_value)}`}
-                        >
-                          {(() => {
-                            const formatted = formatAmountCompact(position.current_value)
-                            const match = formatted.match(/^\$?(.*?)([KMB])$/)
-                            if (match) {
-                              return (
-                                <>
-                                  {match[1]}
-                                  <span className="text-purple-500 font-normal text-base">{match[2]}</span>
-                                </>
-                              )
-                            }
-                            return formatted
-                          })()}
-                        </span>
+                      <td className="px-4 py-2 text-right">
+                        {(() => {
+                          const value = position.current_value
+                          const formatted = formatAmountCompact(value)
+                          const match = formatted.match(/^(-?)(\d+)(\.?\d*)([KMB]?)$/)
+                          const titleText = `$${formatNumber(value)}`
+
+                          if (match) {
+                            const [, sign, integer, decimal, unit] = match
+                            return (
+                              <span className="inline-flex items-baseline justify-end cursor-help" title={titleText}>
+                                <span className="text-base font-semibold text-gray-900">
+                                  {sign}${integer}
+                                </span>
+                                {(decimal || unit) && (
+                                  <span className="text-sm text-gray-400">
+                                    {decimal}
+                                    {unit}
+                                  </span>
+                                )}
+                              </span>
+                            )
+                          }
+                          return (
+                            <span className="text-base font-semibold text-gray-900 cursor-help" title={titleText}>
+                              ${formatted}
+                            </span>
+                          )
+                        })()}
                       </td>
                       <td className="px-4 py-2 text-center text-sm">
                         {(position as any).confidence_ratio !== undefined &&
