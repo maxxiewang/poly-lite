@@ -63,11 +63,13 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const handleSyncPositions = useCallback(async () => {
     setIsSyncing(true)
     try {
-      await eventService.syncEventPositions(eventId)
+      const result: any = await eventService.syncEventPositions(eventId)
       await refetch()
-      console.log('✅ 持仓同步完成')
+      const message = result?.message || '持仓数据刷新成功'
+      toast.success(message)
     } catch (error) {
       console.error('同步失败:', error)
+      toast.error('刷新失败，请重试')
     } finally {
       setIsSyncing(false)
     }
