@@ -45,6 +45,7 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
       trader_name: p.trader_name || p.trader_id.slice(0, 8),
       direction: getDirection(p.question || '', event.title),
       invested_usd: p.invested_usd,
+      current_value: p.current_value,  // 当前持仓价值（排序依据）
       roi: Math.round(roi * 10) / 10,  // 保留1位小数
       smart_score: p.smart_score ?? null,
       smart_level: p.smart_level ?? null,
@@ -96,6 +97,7 @@ async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
       trader_name: p.trader_name || p.trader_id.slice(0, 8),
       direction: getDirection(p.question || '', event.title),
       invested_usd: p.invested_usd,
+      current_value: p.current_value,  // 当前持仓价值
       confidence_ratio: ratioMap.get(p.trader_id) ?? null,
       smart_score: p.smart_score ?? 0,
       smart_level: p.smart_level || 'UNKNOWN',

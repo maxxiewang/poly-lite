@@ -21,6 +21,7 @@ export const top20HolderSchema = z.object({
   trader_name: z.string(),
   direction: z.string(),           // 持仓方向（球队/Over/Under等）
   invested_usd: z.number(),        // 投入金额
+  current_value: z.number(),       // 当前持仓价值（排序依据）
   roi: z.number(),                 // 当前 ROI（正=市场顺，负=市场逆）
   smart_score: z.number().nullable(),
   smart_level: z.string().nullable(),
@@ -50,6 +51,7 @@ export const radarSignalSchema = z.object({
   trader_name: z.string(),
   direction: z.string(),
   invested_usd: z.number(),
+  current_value: z.number(),       // 当前持仓价值
   confidence_ratio: z.number().nullable(),
   smart_score: z.number(),
   smart_level: z.string(),

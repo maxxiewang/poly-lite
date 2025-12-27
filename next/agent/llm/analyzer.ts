@@ -245,28 +245,28 @@ function buildPrompt(data: EventAnalysisData): string {
 ## 头部持仓榜
 
 ### TOP3 详情
-${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
+${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
 ### 大师级玩家 (Score ≥60, ${top20.masterCount}人)
 ${top20.masterHolders.length > 0
-      ? top20.masterHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
+      ? top20.masterHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
 ### 职业群体 (40 ≤ Score < 60, ${top20.proCount}人)
 ${top20.proHolders.length > 0
-      ? top20.proHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
+      ? top20.proHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
 ### 普通玩家 (Score < 40, ${top20.normalCount}人)
 ${top20.normalHolders.length > 0
-      ? top20.normalHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)}`).join('\n')
+      ? top20.normalHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)}`).join('\n')
       : '无'}
 `
   // 雷达信号（如果有）
   if (radar.hasSignal) {
     prompt += `
 ## 雷达信号 (${radar.signalCount}个聪明钱)
-${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.smart_score}] → ${s.direction} | $${formatAmount(s.invested_usd)} | 置信度: ${s.confidence_ratio ? s.confidence_ratio.toFixed(1) + 'x' : '-'}`).join('\n')}
+${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.smart_score}] → ${s.direction} | $${formatAmount(s.current_value)} | 置信度: ${s.confidence_ratio ? s.confidence_ratio.toFixed(1) + 'x' : '-'}`).join('\n')}
 `
   } else {
     prompt += `
@@ -294,12 +294,12 @@ function buildClaudePrompt(data: EventAnalysisData): string {
 - 时间: ${event.time}
 - 类型: ${event.sport_type}
 
-## 头部持仓榜 TOP3（按投入金额排名）
-${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
+## 头部持仓榜 TOP3（按持仓价值排名）
+${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
 ## 职业群体 (Score ≥ 40, 共${proCount}人)
 ${proPlayers.length > 0
-      ? proPlayers.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.invested_usd)} | Score: ${h.smart_score}`).join('\n')
+      ? proPlayers.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
 请分析上述持仓方向，统计职业群体的方向共识，并判断是否推荐下注。`
