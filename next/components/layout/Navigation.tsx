@@ -18,11 +18,11 @@ export function Navigation() {
   ]
 
   return (
-    <nav className="bg-white border-b border-gray-200">
+    <nav className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-8">
-            <Link href="/" className="text-xl font-bold text-primary-600">
+            <Link href="/" className="text-xl font-bold text-primary-600 hover:text-primary-700 transition-colors">
               Polylite
             </Link>
 
@@ -35,12 +35,13 @@ export function Navigation() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      isActive ? 'bg-primary-50 text-primary-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
-                    }`}
+                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 relative overflow-hidden ${isActive ? 'text-primary-700' : 'text-gray-600 hover:text-gray-900'}`}
                   >
                     <Icon className="w-4 h-4" />
                     {link.label}
+                    {isActive && (
+                      <span className="absolute bottom-0 left-0 w-full h-0.5 bg-primary-500 transition-all duration-300" />
+                    )}
                   </Link>
                 )
               })}

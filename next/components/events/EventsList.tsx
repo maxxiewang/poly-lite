@@ -142,71 +142,78 @@ export function EventsList() {
   }, [data?.events, hideStartedEvents, dateRange, selectedSport, minVolume])
 
   return (
-    <div className="space-y-4">
-      {/* 头部 */}
-      <div className="bg-white rounded-lg shadow-sm p-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-3">
-            <h1 className="text-lg font-bold text-gray-900">
-              Events <span className="text-sm font-normal text-gray-500">({filteredEvents.length})</span>
-            </h1>
-            <label className="flex items-center gap-1 cursor-pointer text-xs text-gray-500 mt-1">
-              <input
-                type="checkbox"
-                checked={hideStartedEvents}
-                onChange={(e) => setHideStartedEvents(e.target.checked)}
-                className="w-3 h-3 text-primary-600 border-gray-300 rounded"
-              />
-              Hide Started
-            </label>
-          </div>
-          <button
-            onClick={handleSync}
-            disabled={isFetching}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-colors"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-            Sync
-          </button>
+    <div className="flex flex-col gap-4 lg:flex-row">
+      {/* 左侧面板：筛选 */}
+      <div className="w-full lg:w-64 flex-shrink-0 space-y-4 order-1 lg:order-1 lg:sticky top-20 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">
+        <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100 hover:shadow-sm transition-all duration-300">
+          <EventFilters
+            selectedSport={selectedSport}
+            onSportChange={setSelectedSport}
+            minVolume={minVolume}
+            onMinVolumeChange={setMinVolume}
+            hideStartedEvents={hideStartedEvents}
+            onHideStartedEventsChange={setHideStartedEvents}
+            dateRange={dateRange}
+            onDateRangeChange={setDateRange}
+          />
         </div>
-
-        {/* 筛选器 */}
-        <EventFilters
-          selectedSport={selectedSport}
-          onSportChange={setSelectedSport}
-          minVolume={minVolume}
-          onMinVolumeChange={setMinVolume}
-          hideStartedEvents={hideStartedEvents}
-          onHideStartedEventsChange={setHideStartedEvents}
-          dateRange={dateRange}
-          onDateRangeChange={setDateRange}
-        />
       </div>
 
-      {/* 赛事列表 */}
-      {isLoading ? (
-        <div className="text-center py-12">
-          <RefreshCw className="w-8 h-8 animate-spin mx-auto text-primary-600" />
-          <p className="mt-4 text-gray-600">加载中...</p>
+      {/* 中间主内容区 */}
+      <div className="flex-1 space-y-4 order-2 lg:order-2">
+        {/* 头部 */}
+        <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100 hover:shadow-sm transition-all duration-300">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h1 className="text-lg font-bold text-gray-900">
+                Events <span className="text-sm font-normal text-gray-500">({filteredEvents.length})</span>
+              </h1>
+              <label className="flex items-center gap-1 cursor-pointer text-xs text-gray-500 mt-1">
+                <input
+                  type="checkbox"
+                  checked={hideStartedEvents}
+                  onChange={(e) => setHideStartedEvents(e.target.checked)}
+                  className="w-3 h-3 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                />
+                Hide Started
+              </label>
+            </div>
+            <button
+              onClick={handleSync}
+              disabled={isFetching}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-all duration-300 shadow-sm hover:shadow"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+              Sync
+            </button>
+          </div>
         </div>
-      ) : filteredEvents.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-lg shadow-sm">
-          <Calendar className="w-12 h-12 mx-auto text-gray-400" />
-          <p className="mt-4 text-gray-600">暂无数据</p>
-          <button
-            onClick={handleSync}
-            className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-          >
-            立即同步
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-3">
-          {filteredEvents.map((event) => (
-            <EventCard key={event.event_id} event={event} />
-          ))}
-        </div>
-      )}
+
+        {/* 赛事列表 */}
+        {isLoading ? (
+          <div className="text-center py-12 bg-white rounded-xl shadow-md border border-gray-100">
+            <RefreshCw className="w-8 h-8 animate-spin mx-auto text-primary-600" />
+            <p className="mt-4 text-gray-600">加载中...</p>
+          </div>
+        ) : filteredEvents.length === 0 ? (
+          <div className="text-center py-12 bg-white rounded-xl shadow-md border border-gray-100">
+            <Calendar className="w-12 h-12 mx-auto text-gray-400" />
+            <p className="mt-4 text-gray-600">暂无数据</p>
+            <button
+              onClick={handleSync}
+              className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-all duration-300 shadow-sm"
+            >
+              立即同步
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-3">
+            {filteredEvents.map((event) => (
+              <EventCard key={event.event_id} event={event} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
