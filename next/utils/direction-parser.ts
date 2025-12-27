@@ -1,6 +1,7 @@
 /**
  * 解析持仓方向
  * 参考 Frontend EventDetailView.vue 的 getDirection 逻辑
+ * 返回原始球队名，用于颜色判断
  */
 
 export function getDirection(question: string, eventTitle: string): string {
@@ -8,29 +9,61 @@ export function getDirection(question: string, eventTitle: string): string {
 
   const lowerQ = question.toLowerCase()
 
+  // Over/Under 检测
+  if (lowerQ.includes('over') || lowerQ.includes('under')) {
+    if (lowerQ.includes('over')) return 'Over'
+    if (lowerQ.includes('under')) return 'Under'
+  }
+
+  // 平局检测（包含 YES/NO）
+  if (lowerQ.includes('draw') || lowerQ.includes('平局') || lowerQ.includes('tie')) {
+    if (lowerQ.includes('- yes') || lowerQ.endsWith('yes')) {
+      return 'Draw - Yes'
+    } else if (lowerQ.includes('- no') || lowerQ.endsWith('no')) {
+      return 'Draw - No'
+    }
+    return 'Draw'
+  }
+
   // 智能识别球队对战（根据比赛标题的 vs 或 vs.）
   if (eventTitle.toLowerCase().includes(' vs')) {
-    // 处理 "Team A vs. Team B - Team X" 或 "Team A vs. Team B - No" 格式
-    if (question.includes(' - ')) {
-      const parts = question.split(' - ')
-      const selectedPart = parts[parts.length - 1].trim()
-      // 提取球队名
-      const teams = eventTitle.split(/\s+vs\.?\s+/i)
-      if (teams.length === 2) {
-        const team1 = teams[0].trim()
-        const team2 = teams[1].trim()
-        // 如果选中的是球队名，直接返回球队名
+    const teams = extractTeamsFromTitle(eventTitle)
+    if (teams.length === 2) {
+      const team1 = teams[0]
+      const team2 = teams[1]
+
+      // 处理电竞/网球格式："Match Winner - TeamName"
+      if (lowerQ.includes('match winner')) {
+        const matchWinnerTeam = question.replace(/match winner\s*-\s*/i, '').trim()
+        if (matchWinnerTeam.toLowerCase() === team1.toLowerCase()) return team1
+        if (matchWinnerTeam.toLowerCase() === team2.toLowerCase()) return team2
+      }
+
+      // 处理 "Team A vs. Team B - Team X" 或 "Team A vs. Team B - Team X - Yes/No" 格式
+      if (question.includes(' - ')) {
+        const parts = question.split(' - ')
+        const selectedPart = parts[parts.length - 1].trim()
+
+        // 处理 "Team A vs. Team B - Team X - Yes/No" 格式
+        if ((selectedPart.toLowerCase() === 'yes' || selectedPart.toLowerCase() === 'no') && parts.length >= 3) {
+          const teamPart = parts[parts.length - 2].trim()
+          if (teamPart.toLowerCase() === team1.toLowerCase()) return `${team1} - ${selectedPart}`
+          if (teamPart.toLowerCase() === team2.toLowerCase()) return `${team2} - ${selectedPart}`
+        }
+
+        // 处理 "Team A vs. Team B - Team X" 格式
         if (selectedPart.toLowerCase() === team1.toLowerCase()) return team1
         if (selectedPart.toLowerCase() === team2.toLowerCase()) return team2
-        // 如果是 Yes/No，返回 "球队名 - Yes/No" 格式
+
+        // 处理 "Team A vs. Team B - Yes/No" 格式（没有球队名）
         if (selectedPart.toLowerCase() === 'yes' || selectedPart.toLowerCase() === 'no') {
-          // 找到 question 中的球队名
           if (parts[0].includes(team1)) return `${team1} - ${selectedPart}`
           if (parts[0].includes(team2)) return `${team2} - ${selectedPart}`
           return selectedPart.toUpperCase()
         }
+
+        return selectedPart
       }
-      return selectedPart
     }
   }
 
@@ -43,46 +76,26 @@ export function getDirection(question: string, eventTitle: string): string {
 
   // 球队对战的其他情况
   if (eventTitle.toLowerCase().includes(' vs')) {
-    // 提取球队名称（支持 "vs" 和 "vs."）
-    const teams = eventTitle.split(/\s+vs\.?\s+/i)
+    const teams = extractTeamsFromTitle(eventTitle)
     if (teams.length === 2) {
-      const team1 = teams[0].trim()
-      const team2 = teams[1].trim()
+      const team1 = teams[0]
+      const team2 = teams[1]
 
-      // 直接判断question是否等于某个球队（忽略大小写）
-      if (question.trim().toLowerCase() === team1.toLowerCase()) {
-        return team1
-      } else if (question.trim().toLowerCase() === team2.toLowerCase()) {
-        return team2
-      }
+      if (question.trim().toLowerCase() === team1.toLowerCase()) return team1
+      if (question.trim().toLowerCase() === team2.toLowerCase()) return team2
 
-      // 处理 "Team A vs. Team B - Team X" 格式
-      // 提取 " - " 后面的球队名称
       if (question.includes(' - ')) {
         const parts = question.split(' - ')
         const selectedTeam = parts[parts.length - 1].trim()
-
-        // 检查选中的是哪个球队
-        if (selectedTeam.toLowerCase() === team1.toLowerCase()) {
-          return team1
-        } else if (selectedTeam.toLowerCase() === team2.toLowerCase()) {
-          return team2
-        }
+        if (selectedTeam.toLowerCase() === team1.toLowerCase()) return team1
+        if (selectedTeam.toLowerCase() === team2.toLowerCase()) return team2
       }
 
-      // 如果question以球队名结尾（优先检查team2，因为它通常在后面）
-      if (question.endsWith(team2)) {
-        return team2
-      } else if (question.endsWith(team1)) {
-        return team1
-      }
+      if (question.endsWith(team2)) return team2
+      if (question.endsWith(team1)) return team1
 
-      // 最后才检查包含关系（优先检查team2）
-      if (question.includes(team2)) {
-        return team2
-      } else if (question.includes(team1)) {
-        return team1
-      }
+      if (question.includes(team2)) return team2
+      if (question.includes(team1)) return team1
     }
   }
 
@@ -90,25 +103,121 @@ export function getDirection(question: string, eventTitle: string): string {
 }
 
 /**
- * 获取方向的颜色类型
+ * 从比赛标题中提取球队名称
+ * 支持传统体育和电竞格式
  */
-export function getDirectionType(question: string, eventTitle: string): 'success' | 'warning' | 'danger' | 'info' {
+function extractTeamsFromTitle(eventTitle: string): string[] {
+  const teams = eventTitle.split(/\s+vs\.?\s+/i)
+  if (teams.length !== 2) return teams
+
+  let team1 = teams[0].trim()
+  let team2 = teams[1].trim()
+
+  // 移除电竞前缀（如 "LoL: "）
+  team1 = team1.replace(/^[a-z]+:\s*/i, '')
+  team2 = team2.replace(/^[a-z]+:\s*/i, '')
+
+  // 移除后缀（如 "(BO5)"）
+  team1 = team1.replace(/\s*\([^)]*\)\s*$/, '')
+  team2 = team2.replace(/\s*\([^)]*\)\s*$/, '')
+
+  return [team1, team2]
+}
+
+/**
+ * 缩写球队名
+ * 将长球队名缩写为更短的版本，确保在一行显示
+ */
+function abbreviateTeamName(teamName: string): string {
+  if (!teamName) return teamName
+
+  const maxLength = 15
+
+  if (teamName.length <= maxLength) return teamName
+
+  // 如果包含 "FC"，保留 FC
+  if (teamName.includes(' FC')) {
+    const withoutFC = teamName.replace(' FC', '')
+    if (withoutFC.length <= maxLength - 3) {
+      return `${withoutFC.substring(0, maxLength - 3)} FC`
+    }
+  }
+
+  // 尝试取每个单词的首字母（最多3个单词）
+  const words = teamName.split(/\s+/)
+  if (words.length >= 3) {
+    const abbreviation = words.slice(0, 3).map(word => word.charAt(0).toUpperCase()).join('')
+    if (abbreviation.length <= maxLength) return abbreviation
+  }
+
+  // 否则截断到最大长度
+  return teamName.substring(0, maxLength)
+}
+
+/**
+ * 获取持仓方向的显示文本（缩写版本）
+ * 用于UI显示，返回缩写后的球队名
+ */
+export function getDirectionDisplay(question: string, eventTitle: string): string {
+  const direction = getDirection(question, eventTitle)
+
+  // 平局不需要缩写
+  if (direction === 'Draw' || direction === 'Draw - Yes' || direction === 'Draw - No') {
+    return direction
+  }
+
+  // YES/NO 不需要缩写
+  if (direction === 'YES' || direction === 'NO' || direction === 'N/A') {
+    return direction
+  }
+
+  // 球队对战：缩写球队名
+  if (direction.includes(' - ')) {
+    const parts = direction.split(' - ')
+    const teamName = parts[0].trim()
+    const yesNo = parts[1].trim()
+    return `${abbreviateTeamName(teamName)} - ${yesNo}`
+  }
+
+  // 纯球队名
+  return abbreviateTeamName(direction)
+}
+
+/**
+ * 获取方向的颜色类型
+ * 针对球队对战，区分上盘/下盘 + YES/NO 的四种情况
+ */
+export function getDirectionType(question: string, eventTitle: string): 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'purple' | 'purple-light' {
   const direction = getDirection(question, eventTitle)
 
   if (direction === 'YES') return 'success'
   if (direction === 'NO') return 'danger'
   if (direction === 'N/A') return 'info'
+  if (direction === 'Draw' || direction === 'Draw - Yes' || direction === 'Draw - No') return 'neutral'
+  if (direction === 'Over') return 'purple'
+  if (direction === 'Under') return 'purple-light'
 
-  // 球队对战：根据标题中的顺序区分颜色
+  // 球队对战：使用精确匹配判断颜色
   if (eventTitle.toLowerCase().includes(' vs')) {
-    const teams = eventTitle.split(/\s+vs\.?\s+/i)
+    const teams = extractTeamsFromTitle(eventTitle)
     if (teams.length === 2) {
-      const team1 = teams[0].trim()
-      const team2 = teams[1].trim()
+      const team1 = teams[0]
+      const team2 = teams[1]
+      const lowerDirection = direction.toLowerCase()
 
-      // 第一个球队用success（绿色），第二个球队用warning（橙色）
-      if (direction === team1) return 'success'
-      if (direction === team2) return 'warning'
+      const teamMatch = determineTeamMatch(direction, team1, team2)
+
+      if (teamMatch === 'team1') {
+        if (lowerDirection.includes('yes')) return 'success'
+        if (lowerDirection.includes('no')) return 'danger'
+        return 'success'
+      }
+
+      if (teamMatch === 'team2') {
+        if (lowerDirection.includes('yes')) return 'warning'
+        if (lowerDirection.includes('no')) return 'info'
+        return 'warning'
+      }
     }
   }
 
@@ -116,20 +225,54 @@ export function getDirectionType(question: string, eventTitle: string): 'success
 }
 
 /**
+ * 精确判断方向属于哪个球队
+ * 返回 'team1'、'team2' 或 null
+ */
+function determineTeamMatch(direction: string, team1: string, team2: string): 'team1' | 'team2' | null {
+  const lowerDirection = direction.toLowerCase()
+  const lowerTeam1 = team1.toLowerCase()
+  const lowerTeam2 = team2.toLowerCase()
+
+  // 完全匹配
+  if (lowerDirection === lowerTeam1) return 'team1'
+  if (lowerDirection === lowerTeam2) return 'team2'
+
+  // 处理 "TeamName - Yes/No" 格式
+  if (lowerDirection.includes(' - ')) {
+    const parts = lowerDirection.split(' - ')
+    const teamPart = parts[0].trim()
+    if (teamPart === lowerTeam1) return 'team1'
+    if (teamPart === lowerTeam2) return 'team2'
+  }
+
+  // 精确包含匹配（避免部分匹配）
+  if (lowerDirection === lowerTeam1 + ' - yes' || lowerDirection === lowerTeam1 + ' - no') return 'team1'
+  if (lowerDirection === lowerTeam2 + ' - yes' || lowerDirection === lowerTeam2 + ' - no') return 'team2'
+
+  return null
+}
+
+/**
  * 获取 Tailwind CSS 样式类
  */
-export function getDirectionBadgeClass(type: 'success' | 'warning' | 'danger' | 'info'): string {
+export function getDirectionBadgeClass(type: 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'purple' | 'purple-light'): string {
   const baseClass = 'inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-bold'
 
   switch (type) {
     case 'success':
-      return `${baseClass} bg-green-600 text-white`  // YES / Team1
+      return `${baseClass} bg-green-600 text-white`  // 主队 YES - 深绿
     case 'warning':
-      return `${baseClass} bg-yellow-600 text-white`  // Team2
+      return `${baseClass} bg-red-600 text-white`  // 客队 YES - 深红
     case 'danger':
-      return `${baseClass} bg-red-600 text-white`  // NO
+      return `${baseClass} bg-red-100 text-red-700 border border-red-300`  // 主队 NO - 浅红
+    case 'neutral':
+      return `${baseClass} bg-gray-100 text-gray-700 border border-gray-300`  // 平局 - 中性灰
+    case 'purple':
+      return `${baseClass} bg-purple-600 text-white`  // Over - 深紫
+    case 'purple-light':
+      return `${baseClass} bg-purple-100 text-purple-700 border border-purple-300`  // Under - 浅紫
     case 'info':
     default:
-      return `${baseClass} bg-blue-600 text-white`  // N/A
+      return `${baseClass} bg-green-100 text-green-700 border border-green-300`  // 客队 NO - 浅绿
   }
 }

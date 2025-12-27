@@ -65,6 +65,26 @@ export function formatNumber(num: number): string {
 }
 
 /**
+ * 格式化金额为 K/M 缩写形式
+ * 小于 10K：显示完整数字
+ * 10K-999K：显示为 12.3K
+ * 1M-999M：显示为 1.2M
+ * 1B+：显示为 1.2B
+ */
+export function formatAmountCompact(amount: number): string {
+  const absAmount = Math.abs(amount)
+  if (absAmount >= 1000000000) {
+    return `${(amount / 1000000000).toFixed(1)}B`
+  } else if (absAmount >= 1000000) {
+    return `${(amount / 1000000).toFixed(1)}M`
+  } else if (absAmount >= 10000) {
+    return `${(amount / 1000).toFixed(1)}K`
+  } else {
+    return `${Math.round(amount)}`
+  }
+}
+
+/**
  * 格式化日期时间
  */
 export function formatDateTime(datetime: string | null): string {
