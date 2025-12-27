@@ -3,11 +3,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { RefreshCw, ExternalLink, Sparkles, X } from 'lucide-react'
+import { RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
-import { formatVolume, formatNumber, formatEndDate } from '@/utils/formatters'
-import { getDirection, getDirectionType, getDirectionBadgeClass } from '@/utils/direction-parser'
+import { formatVolume, formatNumber, formatEndDate, formatAmountCompact } from '@/utils/formatters'
+import { getDirectionDisplay, getDirectionType } from '@/utils/direction-parser'
 
 interface EventDetailProps {
   eventId: string
@@ -48,24 +48,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
     queryFn: () => eventService.getEventPositions(eventId, 50),
     staleTime: Infinity, // 纯缓存
   })
-
-  const getLevelBadgeClass = (level?: string | null) => {
-    switch (level) {
-      case 'ELITE':
-        return 'bg-red-100 text-red-800 border-red-200'
-      case 'SHARP':
-        return 'bg-blue-100 text-blue-800 border-blue-200'
-      case 'SKILLED':
-        return 'bg-green-100 text-green-800 border-green-200'
-      case 'AVERAGE':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-200'
-      case 'WEAK':
-        return 'bg-orange-100 text-orange-800 border-orange-200'
-      case 'INVALID':
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-200'
-    }
-  }
 
   const getScoreColor = (score?: number | null) => {
     if (score === null || score === undefined) return 'text-gray-400'
@@ -148,14 +130,13 @@ export function EventDetail({ eventId }: EventDetailProps) {
     )
   }
 
-  const event = eventData // ✅ 使用 eventData
+  const event = eventData
   const allPositions = positionsData?.positions || []
   const stats = positionsData?.stats
 
-  // 给每个 position 添加原始排名 index（基于 invested_usd）
   const positionsWithIndex = allPositions.map((pos, index) => ({
     ...pos,
-    originalIndex: index + 1, // 原始排名从 1 开始
+    originalIndex: index + 1,
   }))
 
   // 过滤套利账号（EXTREME 和 HIGH）
@@ -280,67 +261,66 @@ export function EventDetail({ eventId }: EventDetailProps) {
               (r: any, idx: number) => {
                 // 根据模型名称选择不同的颜色
                 const modelColors: Record<string, string> = {
-                  'claude': 'bg-orange-100 text-orange-700',
-                  'mimo': 'bg-cyan-100 text-cyan-700',
-                  'kimi': 'bg-blue-100 text-blue-700',
+                  claude: 'bg-orange-100 text-orange-700',
+                  mimo: 'bg-cyan-100 text-cyan-700',
+                  kimi: 'bg-blue-100 text-blue-700',
                 }
-                const modelKey = Object.keys(modelColors).find(k => r.model_name?.toLowerCase().includes(k))
+                const modelKey = Object.keys(modelColors).find((k) => r.model_name?.toLowerCase().includes(k))
                 const colorClass = modelKey ? modelColors[modelKey] : 'bg-purple-100 text-purple-700'
-                
+
                 return (
-                <div key={idx} className="border border-gray-200 rounded-lg p-3">
-                  {/* 模型名称 */}
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className={`px-2 py-0.5 text-xs font-medium rounded ${colorClass}`}>
-                      {r.model_name}
-                    </span>
-                    {r.duration_ms && (
-                      <span className="text-xs text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
-                    )}
-                  </div>
-                  {/* 推荐结果 */}
-                  <div className="flex items-center gap-4 flex-wrap">
-                    <span
-                      className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                        r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-                      }`}
-                    >
-                      {r.recommend ? '✅ BET' : '⏸️ SKIP'}
-                    </span>
-                    {r.recommend && (
-                      <>
-                        <span className="text-sm">
-                          <span className="text-gray-500">方向:</span>{' '}
-                          <span className="font-semibold text-gray-900">{r.direction}</span>
-                        </span>
-                        <span className="text-sm">
-                          <span className="text-gray-500">市场:</span>{' '}
-                          <span className="font-medium">{r.market_type}</span>
-                        </span>
-                        <span className="text-sm">
-                          <span className="text-gray-500">置信度:</span>{' '}
-                          <span
-                            className={`font-semibold ${
-                              r.confidence >= 70
-                                ? 'text-green-600'
-                                : r.confidence >= 50
-                                ? 'text-yellow-600'
-                                : 'text-gray-600'
-                            }`}
-                          >
-                            {r.confidence}%
+                  <div key={idx} className="border border-gray-200 rounded-lg p-3">
+                    {/* 模型名称 */}
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className={`px-2 py-0.5 text-xs font-medium rounded ${colorClass}`}>{r.model_name}</span>
+                      {r.duration_ms && (
+                        <span className="text-xs text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
+                      )}
+                    </div>
+                    {/* 推荐结果 */}
+                    <div className="flex items-center gap-4 flex-wrap">
+                      <span
+                        className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                          r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        {r.recommend ? '✅ BET' : '⏸️ SKIP'}
+                      </span>
+                      {r.recommend && (
+                        <>
+                          <span className="text-sm">
+                            <span className="text-gray-500">方向:</span>{' '}
+                            <span className="font-semibold text-gray-900">{r.direction}</span>
                           </span>
-                        </span>
-                      </>
-                    )}
+                          <span className="text-sm">
+                            <span className="text-gray-500">市场:</span>{' '}
+                            <span className="font-medium">{r.market_type}</span>
+                          </span>
+                          <span className="text-sm">
+                            <span className="text-gray-500">置信度:</span>{' '}
+                            <span
+                              className={`font-semibold ${
+                                r.confidence >= 70
+                                  ? 'text-green-600'
+                                  : r.confidence >= 50
+                                  ? 'text-yellow-600'
+                                  : 'text-gray-600'
+                              }`}
+                            >
+                              {r.confidence}%
+                            </span>
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    {/* 分析摘要 */}
+                    <div className="bg-gray-50 rounded-lg p-2 mt-2">
+                      <p className="text-sm text-gray-700">{r.analysis_summary}</p>
+                      {r.risk_warning && <p className="text-sm text-orange-600 mt-1">⚠️ {r.risk_warning}</p>}
+                    </div>
                   </div>
-                  {/* 分析摘要 */}
-                  <div className="bg-gray-50 rounded-lg p-2 mt-2">
-                    <p className="text-sm text-gray-700">{r.analysis_summary}</p>
-                    {r.risk_warning && <p className="text-sm text-orange-600 mt-1">⚠️ {r.risk_warning}</p>}
-                  </div>
-                </div>
-              )}
+                )
+              }
             )}
           </div>
         ) : (
@@ -390,20 +370,20 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-16">
                     排名
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
                     交易者
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
                     持仓方向
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
                     Smart Score
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
                     投入
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
-                    当前价值
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
+                    置信度
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     总盈亏
@@ -494,18 +474,24 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       <td className="px-4 py-2">
                         <div className="flex flex-col gap-0.5">
                           {(() => {
-                            const direction = getDirection(position.question, event?.title || '')
+                            const direction = getDirectionDisplay(position.question, event?.title || '')
                             const type = getDirectionType(position.question, event?.title || '')
                             return (
                               <span
                                 className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
                                   type === 'success'
-                                    ? 'bg-green-50 text-green-700 border-green-300'
-                                    : type === 'danger'
-                                    ? 'bg-red-50 text-red-700 border-red-300'
+                                    ? 'bg-green-600 text-white'
                                     : type === 'warning'
-                                    ? 'bg-yellow-50 text-yellow-700 border-yellow-300'
-                                    : 'bg-blue-50 text-blue-700 border-blue-300'
+                                    ? 'bg-red-600 text-white'
+                                    : type === 'danger'
+                                    ? 'bg-red-100 text-red-700 border-red-300'
+                                    : type === 'neutral'
+                                    ? 'bg-gray-100 text-gray-700 border-gray-300'
+                                    : type === 'purple'
+                                    ? 'bg-purple-600 text-white'
+                                    : type === 'purple-light'
+                                    ? 'bg-purple-100 text-purple-700 border-purple-300'
+                                    : 'bg-green-100 text-green-700 border-green-300'
                                 }`}
                               >
                                 {direction}
@@ -519,55 +505,72 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       </td>
                       <td className="px-4 py-2 text-center">
                         {position.smart_score !== null && position.smart_score !== undefined ? (
-                          <div className="flex flex-col items-center gap-0.5">
-                            <span className={`text-lg font-bold ${getScoreColor(position.smart_score)}`}>
-                              {position.smart_score.toFixed(1)}
-                            </span>
-                            <span
-                              className={`px-2 py-0.5 text-xs font-semibold rounded-full border ${getLevelBadgeClass(
-                                position.smart_level
-                              )}`}
-                            >
-                              {position.smart_label || '-'}
-                            </span>
-                          </div>
+                          <span className={`text-lg font-bold ${getScoreColor(position.smart_score)}`}>
+                            {position.smart_score.toFixed(1)}
+                          </span>
                         ) : (
                           <span className="text-sm text-gray-400">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-right text-sm">
-                        <div className="text-gray-900 font-medium">${formatNumber(position.invested_usd)}</div>
-                        {(position as any).confidence_ratio !== undefined && (
-                          <div
-                            className={`text-xs ${
-                              (position as any).confidence_ratio === null
-                                ? 'text-gray-400'
-                                : (position as any).confidence_ratio >= 2
-                                ? 'text-red-600 font-medium'
+                      <td className="px-4 py-2 text-right text-base">
+                        <span
+                          className="text-gray-900 font-medium text-lg cursor-help"
+                          title={`完整金额: $${formatNumber(position.current_value)}`}
+                        >
+                          {(() => {
+                            const formatted = formatAmountCompact(position.current_value)
+                            const match = formatted.match(/^\$?(.*?)([KMB])$/)
+                            if (match) {
+                              return (
+                                <>
+                                  {match[1]}
+                                  <span className="text-purple-500 font-normal text-base">{match[2]}</span>
+                                </>
+                              )
+                            }
+                            return formatted
+                          })()}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 text-center text-sm">
+                        {(position as any).confidence_ratio !== undefined &&
+                        (position as any).confidence_ratio !== null ? (
+                          <span
+                            className={`font-medium ${
+                              (position as any).confidence_ratio >= 2
+                                ? 'text-red-600'
                                 : (position as any).confidence_ratio >= 0.7
                                 ? 'text-gray-600'
                                 : 'text-gray-400'
                             }`}
                           >
-                            {(position as any).confidence_ratio
-                              ? `${(position as any).confidence_ratio.toFixed(1)}x`
-                              : '--'}
-                          </div>
+                            {(position as any).confidence_ratio.toFixed(1)}x
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">--</span>
                         )}
-                      </td>
-                      <td className="px-4 py-2 text-right text-sm text-gray-900">
-                        ${formatNumber(position.current_value)}
                       </td>
                       <td className="px-4 py-2 text-right text-sm">
                         <span
-                          className={
-                            position.overall_gain_usd >= 0
-                              ? 'text-green-600 font-semibold'
-                              : 'text-red-600 font-semibold'
-                          }
+                          className={`cursor-help font-medium ${
+                            position.overall_gain_usd >= 0 ? 'text-green-600' : 'text-red-600'
+                          }`}
+                          title={`完整金额: $${formatNumber(Math.abs(position.overall_gain_usd))}`}
                         >
-                          {position.overall_gain_usd >= 0 ? '+' : ''}$
-                          {formatNumber(Math.abs(position.overall_gain_usd))}
+                          {(() => {
+                            const formatted = formatAmountCompact(position.overall_gain_usd)
+                            const match = formatted.match(/^([+\-$]?)(.*?)([KMB])$/)
+                            if (match) {
+                              return (
+                                <>
+                                  {match[1]}
+                                  {match[2]}
+                                  <span className="text-purple-500 font-normal text-xs">{match[3]}</span>
+                                </>
+                              )
+                            }
+                            return formatted
+                          })()}
                         </span>
                       </td>
                       <td className="px-4 py-2 text-right text-sm">
