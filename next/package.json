@@ -8,7 +8,6 @@
     "start": "next start",
     "lint": "next lint",
     "scheduler": "tsx scripts/scheduler.ts",
-    "agent": "tsx scripts/agent-scheduler.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all"
