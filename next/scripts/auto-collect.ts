@@ -5,9 +5,28 @@
  * 2. 获取未来 60 分钟内的比赛
  * 3. 对每场比赛采集持仓和用户画像
  */
-import { pushToBark } from '@/agent/notify/bark'
+import { pushToBark, type ModelResult, type Top3Holder } from '@/agent/notify/bark'
 
 const API_BASE = 'http://localhost:3000/api'
+
+/**
+ * 将 POST /api/events/[id]/analyze 返回的 ProviderResult 转换为 pushToBark 需要的 ModelResult
+ * POST 返回: { modelName, result: { recommend, direction, ... }, durationMs }
+ * pushToBark 期望: { model_name, recommend, direction, ... }
+ */
+function convertToModelResult(apiResult: any): ModelResult {
+  return {
+    model_name: apiResult.modelName || apiResult.model_name || 'unknown',
+    recommend: apiResult.result?.recommend ?? apiResult.recommend ?? false,
+    direction: apiResult.result?.direction ?? apiResult.direction ?? '',
+    confidence: apiResult.result?.confidence ?? apiResult.confidence ?? 0,
+    market_type: apiResult.result?.market_type ?? apiResult.market_type ?? '',
+    analysis_summary: apiResult.result?.analysis_summary ?? apiResult.analysis_summary ?? '',
+    risk_warning: apiResult.result?.risk_warning ?? apiResult.risk_warning ?? '',
+    created_at: apiResult.created_at || new Date().toISOString(),
+    duration_ms: apiResult.durationMs ?? apiResult.duration_ms ?? 0,
+  }
+}
 
 // 执行结果（用于返回给调度器记录）
 export interface CollectResult {
@@ -142,10 +161,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     for (let i = 0; i < upcomingEvents.length; i++) {
       const event = upcomingEvents[i]
       console.log(`\n[${i + 1}/${upcomingEvents.length}] ${event.title}`)
-      console.log(`   开始时间: ${event.enddate}`)
-
       const collectResult = await collectEvent(event.event_id, event.title)
-
       // 记录每场比赛的结果
       const eventResult: CollectResult['events'][0] = {
         eventId: event.event_id,
@@ -158,7 +174,6 @@ export async function runAutoCollect(): Promise<CollectResult> {
         } : undefined,
         error: collectResult.error
       }
-
       if (collectResult.success) {
         result.summary.success++
         // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
@@ -198,6 +213,15 @@ export async function runAutoCollect(): Promise<CollectResult> {
                   result.summary.aiSuccess++
                   if (decision?.recommend) {
                     result.summary.aiRecommend++
+                    // 从AI分析结果中获取TOP3持仓数据
+                    const top3Holders: Top3Holder[] = (analyze?.top3 || []).map((p: any) => ({
+                      trader_name: p.trader_name || 'Unknown',
+                      direction: p.direction,
+                      invested_usd: p.invested_usd,
+                      smart_score: p.smart_score ?? null
+                    }))
+                    // 转换 POST 返回的 ProviderResult 为 pushToBark 需要的 ModelResult 格式
+                    const convertedResults = modelResults.map(convertToModelResult)
                     await pushToBark({
                       event_id: event.event_id,
                       event_title: event.title,
@@ -206,7 +230,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                       confidence: decision.confidence || 0,
                       analysis_summary: decision.analysis_summary || '',
                       risk_warning: decision.risk_warning || null
-                    })
+                    }, convertedResults, top3Holders)
                   }
                   console.log(`  AI: recommend=${decision?.recommend}, direction=${decision?.direction}`)
                 } else {
@@ -226,7 +250,6 @@ export async function runAutoCollect(): Promise<CollectResult> {
       } else {
         result.summary.fail++
       }
-
       result.events.push(eventResult)
 
       // 避免请求过快

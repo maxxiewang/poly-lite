@@ -9,6 +9,27 @@ import type { Recommendation } from '../schemas'
 // 已推送记录（内存缓存，重启后清空）
 const pushedCache = new Map<string, number>()
 
+// 模型结果接口
+export interface ModelResult {
+  model_name: string
+  recommend: boolean
+  direction: string
+  confidence: number
+  market_type: string
+  analysis_summary: string
+  risk_warning: string
+  created_at: string
+  duration_ms: number
+}
+
+// TOP3 持仓者数据
+export interface Top3Holder {
+  trader_name: string
+  direction: string
+  invested_usd: number
+  smart_score: number | null
+}
+
 /**
  * 推送到 Bark
  */
@@ -25,7 +46,7 @@ function formatStartTime(time?: string | null): string {
   return formatted === '未知' ? '' : formatted
 }
 
-export async function pushToBark(recommendation: Recommendation): Promise<boolean> {
+export async function pushToBark(recommendation: Recommendation, modelResults?: ModelResult[], top3Holders?: Top3Holder[]): Promise<boolean> {
   const { server, key } = agentConfig.bark
   if (!key) {
     console.warn('[Bark] 未配置 BARK_KEY，跳过推送')
@@ -43,11 +64,25 @@ export async function pushToBark(recommendation: Recommendation): Promise<boolea
   const strengthLabel = recommendation.confidence >= 70 ? 'Strong' : recommendation.confidence >= 55 ? 'Solid' : 'Weak'
   const emoji = recommendation.confidence >= 70 ? '🟢' : recommendation.confidence >= 55 ? '🔵' : '⚪'
   const title = `${emoji} ${recommendation.direction} | ${strengthLabel} ${recommendation.confidence}`
-  const timeStr = formatStartTime(recommendation.start_time)
-  const firstLine = timeStr ? `${recommendation.event_title} | ${timeStr}` : recommendation.event_title
-  const secondLine = `方向:${recommendation.direction}  市场:${recommendation.market_type}  置信度:${recommendation.confidence}%`
+  const bodyParts: string[] = []
+  if (modelResults && modelResults.length > 0) {
+    modelResults.forEach(model => {
+      const recommendLabel = model.recommend ? 'BET' : 'SKIP'
+      const modelEmoji = model.recommend ? '✅' : '❌'
+      bodyParts.push(`${modelEmoji} ${model.model_name}: ${recommendLabel} | ${model.direction || '-'} | ${model.market_type || '-'} | ${model.confidence}%`)
+    })
+    bodyParts.push('')
+  }
+  if (top3Holders && top3Holders.length > 0) {
+    bodyParts.push('TOP3:')
+    top3Holders.forEach(holder => {
+      const name = holder.trader_name.length > 12 ? holder.trader_name.slice(0, 12) : holder.trader_name
+      const score = holder.smart_score !== null ? holder.smart_score.toFixed(1) : 'N/A'
+      bodyParts.push(`${name} → ${holder.direction} | $${holder.invested_usd.toLocaleString()} | Score: ${score}`)
+    })
+    bodyParts.push('')
+  }
   const summaryLine = cleanText(recommendation.analysis_summary, 120)
-  const bodyParts = [firstLine, secondLine]
   if (summaryLine) bodyParts.push(summaryLine)
   const riskLine = cleanText(recommendation.risk_warning, 80)
   if (riskLine) bodyParts.push(`风险:${riskLine}`)

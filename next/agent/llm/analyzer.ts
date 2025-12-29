@@ -5,7 +5,7 @@
 import OpenAI from 'openai'
 import { agentConfig } from '../config'
 import { ANALYZER_SYSTEM_PROMPT, CLAUDE_SYSTEM_PROMPT } from '../prompts'
-import { analysisResultSchema, type EventAnalysisData, type AnalysisResult } from '../schemas'
+import { analysisResultSchema, type EventAnalysisData, type AnalysisResult, type Top20Holder } from '../schemas'
 import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 
 // LLM 提供商配置
@@ -73,6 +73,7 @@ export interface ProviderResult {
 export interface AnalyzeEventResult {
   primary: AnalysisResult      // 主结果（兼容旧逻辑）
   results: ProviderResult[]    // 所有模型结果
+  top3: Top20Holder[]          // TOP3持仓数据（用于Bark推送）
 }
 
 /**
@@ -176,7 +177,7 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
       analysis_summary: '没有配置 LLM 提供商',
       risk_warning: null,
     }
-    return { primary: emptyResult, results: [] }
+    return { primary: emptyResult, results: [], top3: data.top20.top3 }
   }
   console.log(`[Analyzer] 分析: ${event.title} (${providers.length} 个提供商)`)
   // 并行调用所有提供商
@@ -221,7 +222,7 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
   const successResult = results.find(r => r.success)
   const primary = successResult?.result || results[0].result
   console.log(`[Analyzer] 主结果: recommend=${primary.recommend}`)
-  return { primary, results }
+  return { primary, results, top3: data.top20.top3 }
 }
 
 /**
