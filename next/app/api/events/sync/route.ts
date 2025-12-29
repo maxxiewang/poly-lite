@@ -121,39 +121,30 @@ export async function POST(request: NextRequest) {
     console.log(`💾 保存到数据库...`)
     const savedCount = eventRepository.batchCreateEvents(eventsWithPatchedTags)
 
-    // 3.1 修正 NFL 比赛时间：从 Analytics 列表里筛出 NFL，优先 event_info 缓存，不足则调用 Gamma
-    const nflEvents = eventsWithPatchedTags.filter(e => {
-      const tags = String(e.tags || '').toLowerCase()
-      const title = String(e.title || '').toLowerCase()
-      return tags.includes('nfl') || tags.includes('football') || title.includes('nfl')
-    })
-    if (nflEvents.length > 0) {
-      const nflEventIds = Array.from(new Set(nflEvents.map(e => e.event_id)))
-      console.log(`[Sync] 🏈 NFL 补时: ${nflEventIds.length} 场`)
-      const cached = eventInfoRepository.batchGetByIds(nflEventIds)
-      const needGamma: string[] = []
-      for (const eventId of nflEventIds) {
-        const info = cached.get(eventId)
-        const time = info?.start_time || info?.end_date
+    // 3.1 全量修正比赛时间：从 event_info 缓存优先，不足则调用 Gamma API
+    const allEventIds = Array.from(new Set(eventsWithPatchedTags.map(e => e.event_id)))
+    const cached = eventInfoRepository.batchGetByIds(allEventIds)
+    const needGamma: string[] = []
+    for (const eventId of allEventIds) {
+      const info = cached.get(eventId)
+      const time = info?.start_time || info?.end_date
+      if (time) {
+        eventRepository.updateEventTime(eventId, time)
+      } else {
+        needGamma.push(eventId)
+      }
+    }
+    if (needGamma.length > 0) {
+      const eventsMap = await polymarketGamma.batchGetEvents(needGamma, 5)
+      if (eventsMap.size > 0) {
+        eventInfoRepository.batchSave(Array.from(eventsMap.values()))
+      }
+      eventsMap.forEach((event, eventId) => {
+        const time = event.startTime || event.endDate
         if (time) {
           eventRepository.updateEventTime(eventId, time)
-        } else {
-          needGamma.push(eventId)
         }
-      }
-      if (needGamma.length > 0) {
-        const eventsMap = await polymarketGamma.batchGetEvents(needGamma, 5)
-        if (eventsMap.size > 0) {
-          eventInfoRepository.batchSave(Array.from(eventsMap.values()))
-        }
-        eventsMap.forEach((event, eventId) => {
-          const time = event.startTime || event.endDate
-          if (time) {
-            eventRepository.updateEventTime(eventId, time)
-          }
-        })
-        console.log(`[Sync] 🏈 NFL Gamma 补时: ${eventsMap.size}/${needGamma.length}`)
-      }
+      })
     }
 
     // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（昨天~后天）
