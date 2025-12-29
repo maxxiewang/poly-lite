@@ -1,5 +1,5 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import { eventService } from '@/services/event-service'
 import { MARKETS } from '@/config/markets'
 import { getKeyTags } from '@/utils/formatters'
 import { getSportColor } from '@/config/sports_filter'
+import { useMobileEventsStore } from '@/stores/mobile-events-store'
 
 // 接口返回的是北京时间字符串，直接解析
 const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
@@ -71,8 +72,7 @@ function formatEventDate(enddate: string): string {
 }
 
 export function MobileEventsList() {
-  const [selectedSport, setSelectedSport] = useState('')
-  const [hideStarted, setHideStarted] = useState(true)
+  const { hideStarted, setHideStarted, selectedSport, setSelectedSport } = useMobileEventsStore()
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['events'],
     queryFn: () => eventService.getEvents(),
