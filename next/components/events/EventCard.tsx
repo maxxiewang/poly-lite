@@ -1,7 +1,6 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import type { Event } from '@/types/event'
 import { formatEndDate, formatVolume, getKeyTags, getVolumeBarWidth } from '@/utils/formatters'
 import { cn } from '@/utils/cn'
@@ -36,6 +35,7 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
               className="flex-shrink-0 w-12 h-12 relative hover:opacity-80 transition-opacity cursor-pointer"
               title="在 Polymarket Analytics 查看"
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={event.icon}
                 alt={event.title}
