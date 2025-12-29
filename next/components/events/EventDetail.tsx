@@ -265,7 +265,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 const modelColors: Record<string, string> = {
                   claude: 'bg-orange-100 text-orange-700',
                   mimo: 'bg-cyan-100 text-cyan-700',
-                  kimi: 'bg-blue-100 text-blue-700',
+                  glm: 'bg-blue-100 text-blue-700',
                 }
                 const modelKey = Object.keys(modelColors).find((k) => r.model_name?.toLowerCase().includes(k))
                 const colorClass = modelKey ? modelColors[modelKey] : 'bg-purple-100 text-purple-700'
@@ -500,7 +500,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
                               </span>
                             )
                           })()}
-                          <span className="text-xs text-gray-500 truncate max-w-[150px] cursor-help" title={position.question}>
+                          <span
+                            className="text-xs text-gray-500 truncate max-w-[150px] cursor-help"
+                            title={position.question}
+                          >
                             {position.question}
                           </span>
                         </div>

@@ -10,6 +10,7 @@ export interface LLMLog {
   system_prompt: string
   user_prompt: string
   response: string
+  reasoning?: string | null
   parsed_result: string
   recommend: number  // 0/1
   direction: string | null
@@ -23,6 +24,8 @@ export interface LLMLog {
 }
 
 class LLMLogRepository {
+  private schemaEnsured = false
+
   /**
    * 保存日志
    */
@@ -31,9 +34,9 @@ class LLMLogRepository {
     const stmt = db.prepare(`
       INSERT INTO llm_logs (
         event_id, event_title, system_prompt, user_prompt, response,
-        parsed_result, recommend, direction, market_type, confidence,
+        reasoning, parsed_result, recommend, direction, market_type, confidence,
         analysis_summary, risk_warning, duration_ms, model_name, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+8 hours'))
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+8 hours'))
     `)
     const result = stmt.run(
       log.event_id,
@@ -41,6 +44,7 @@ class LLMLogRepository {
       log.system_prompt,
       log.user_prompt,
       log.response,
+      log.reasoning ?? null,
       log.parsed_result,
       log.recommend,
       log.direction,

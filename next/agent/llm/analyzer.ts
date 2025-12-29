@@ -1,6 +1,6 @@
 /**
  * LLM 综合分析器
- * 同时调用火山方舟和 OpenRouter API
+ * 同时调用 GLM-4.7、OpenRouter 和 MiMO API
  */
 import OpenAI from 'openai'
 import { agentConfig } from '../config'
@@ -20,14 +20,14 @@ interface LLMProvider {
 // 初始化提供商列表
 function initProviders(): LLMProvider[] {
   const providers: LLMProvider[] = []
-  const { ark, openrouter, mimo } = agentConfig.llm
-  if (ark.apiKey && ark.model) {
+  const { glm, openrouter, mimo } = agentConfig.llm
+  if (glm.apiKey && glm.model) {
     providers.push({
-      name: ark.name,
-      client: new OpenAI({ apiKey: ark.apiKey, baseURL: ark.baseURL }),
-      model: ark.model,
+      name: glm.name,
+      client: new OpenAI({ apiKey: glm.apiKey, baseURL: glm.baseURL }),
+      model: glm.model,
       enabled: true,
-      reasoning: ark.reasoning ?? false,
+      reasoning: glm.reasoning ?? false,
     })
   }
   if (openrouter.apiKey && openrouter.model) {
@@ -60,6 +60,7 @@ export interface ProviderResult {
   modelName: string
   result: AnalysisResult
   response: string
+  reasoning?: string
   durationMs: number
   success: boolean
   systemPrompt: string
@@ -102,14 +103,7 @@ async function callProvider(
     const message = completion.choices[0]?.message
     const response = message?.content || ''
 
-    // 提取 reasoning_details（如果有，OpenRouter 扩展字段）
-    const reasoningDetails = (message as unknown as Record<string, unknown>)?.reasoning_details
-    const reasoning = reasoningDetails ? JSON.stringify(reasoningDetails) : undefined
-
-    if (reasoning) {
-      console.log(`[Analyzer][${provider.name}] 推理过程: ${reasoning.substring(0, 200)}...`)
-    }
-    console.log(`[Analyzer][${provider.name}] 响应: ${response.substring(0, 100)}...`)
+    const reasoning = extractReasoning(completion, message)
 
     const result = parseAnalysisResult(response)
     return { response, result, success: true, reasoning }
@@ -128,6 +122,42 @@ async function callProvider(
       success: false,
     }
   }
+}
+
+/**
+ * 尝试从不同提供商(OpenRouter 等)的响应里提取 reasoning 字段（非标准，尽量兼容）
+ */
+function extractReasoning(
+  completion: OpenAI.Chat.Completions.ChatCompletion,
+  message: OpenAI.Chat.Completions.ChatCompletionMessage | undefined
+): string | undefined {
+  const msgAny = message as unknown as Record<string, unknown> | undefined
+  const choiceAny = (completion as unknown as Record<string, any>)?.choices?.[0]
+
+  const candidate =
+    msgAny?.reasoning ??
+    msgAny?.reasoning_content ??
+    msgAny?.reasoning_details ??
+    choiceAny?.message?.reasoning ??
+    choiceAny?.reasoning ??
+    (completion as unknown as Record<string, unknown>)?.reasoning
+
+  if (candidate == null) return undefined
+
+  const str =
+    typeof candidate === 'string'
+      ? candidate
+      : (() => {
+        try {
+          return JSON.stringify(candidate)
+        } catch {
+          return String(candidate)
+        }
+      })()
+
+  // 防止落库过大
+  const MAX = 50_000
+  return str.length > MAX ? str.slice(0, MAX) : str
 }
 
 /**
@@ -157,9 +187,9 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
       const useClaudePrompt = provider.name.toLowerCase().includes('claude') || provider.name === 'mimo'
       const systemPrompt = useClaudePrompt ? CLAUDE_SYSTEM_PROMPT : ANALYZER_SYSTEM_PROMPT
       const userPrompt = useClaudePrompt ? buildClaudePrompt(data) : prompt
-      const { response, result, success } = await callProvider(provider, userPrompt, systemPrompt)
+      const { response, result, success, reasoning } = await callProvider(provider, userPrompt, systemPrompt)
       const durationMs = Date.now() - startTime
-      return { modelName: provider.name, result, response, durationMs, success, systemPrompt, userPrompt }
+      return { modelName: provider.name, result, response, reasoning, durationMs, success, systemPrompt, userPrompt }
     })
   )
   // 保存所有结果到日志
@@ -171,6 +201,7 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
         system_prompt: r.systemPrompt,
         user_prompt: r.userPrompt,
         response: r.response,
+        reasoning: r.reasoning ?? null,
         parsed_result: JSON.stringify(r.result),
         recommend: r.result.recommend ? 1 : 0,
         direction: r.result.direction,
@@ -198,12 +229,28 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
  */
 function parseAnalysisResult(content: string): AnalysisResult {
   try {
-    // 提取 JSON（可能被 markdown 代码块包裹）
-    let jsonStr = content
-    const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
-    if (jsonMatch) {
-      jsonStr = jsonMatch[1]
+    // 提取 JSON（LLM 可能用 markdown 代码块包裹；有时只有开头没有结尾）
+    let jsonStr = content.trim()
+
+    // 1) 标准 fenced code block（有结尾 ```）
+    const fenced = jsonStr.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
+    if (fenced?.[1]) {
+      jsonStr = fenced[1].trim()
+    } else if (jsonStr.startsWith('```')) {
+      // 2) 只有开头 fence：去掉第一行 ```json / ```，剩下当 JSON
+      const firstNewline = jsonStr.indexOf('\n')
+      jsonStr = (firstNewline >= 0 ? jsonStr.slice(firstNewline + 1) : '').trim()
+      // 若尾部恰好还有 ```，顺手去掉
+      jsonStr = jsonStr.replace(/```$/g, '').trim()
     }
+
+    // 3) 兜底：截取第一个 { 到最后一个 }（避免前后混入说明文本）
+    const firstBrace = jsonStr.indexOf('{')
+    const lastBrace = jsonStr.lastIndexOf('}')
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      jsonStr = jsonStr.slice(firstBrace, lastBrace + 1)
+    }
+
     const parsed = JSON.parse(jsonStr)
     // 用 Zod 验证
     return analysisResultSchema.parse(parsed)

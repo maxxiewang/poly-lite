@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS llm_logs (
   system_prompt TEXT NOT NULL,
   user_prompt TEXT NOT NULL,
   response TEXT NOT NULL,
+  reasoning TEXT,
   parsed_result TEXT NOT NULL,
   recommend INTEGER NOT NULL DEFAULT 0,
   direction TEXT,

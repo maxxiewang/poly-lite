@@ -5,13 +5,13 @@ export const agentConfig = {
   // LLM 配置
   llm: {
     temperature: 0.3,
-    // 火山方舟 kimi-k2
-    ark: {
-      name: 'kimi-k2',
-      baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
-      model: process.env.ARK_MODEL_ID || '',
-      apiKey: process.env.ARK_API_KEY || '',
-      reasoning: false,
+    // GLM-4.7 (Z.ai via OpenRouter)
+    glm: {
+      name: 'glm-4.7',
+      baseURL: 'https://openrouter.ai/api/v1',
+      model: process.env.GLM_MODEL || 'z-ai/glm-4.7',
+      apiKey: process.env.OPENROUTER_API_KEY || '',
+      reasoning: true,
     },
     // OpenRouter (Claude 等)
     openrouter: {
