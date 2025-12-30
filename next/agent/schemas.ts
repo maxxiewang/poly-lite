@@ -82,7 +82,7 @@ export type EventAnalysisData = z.infer<typeof eventAnalysisDataSchema>
 export const analysisResultSchema = z.object({
   recommend: z.boolean().describe('是否推荐 (true=BET, false=SKIP)'),
   direction: z.string().nullable().describe('推荐方向 (Team A 或 Over 等)，SKIP 时可为 null'),
-  confidence: z.number().min(0).max(100).describe('置信度 0-100'),
+  confidence: z.number().min(0).max(100).nullable().transform(v => v ?? 0).describe('置信度 0-100，null 时默认为 0'),
   market_type: z.string().nullable().describe('市场类型 (Moneyline/Spread/Total)'),
   analysis_summary: z.string().describe('简述 TOP3 分布及 Smart 群体倾向'),
   risk_warning: z.string().nullable().describe('风险点（如大户抗单、雷达背离），无则为 null'),
