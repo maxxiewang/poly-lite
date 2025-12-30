@@ -9,22 +9,6 @@ export function getDirection(question: string, eventTitle: string): string {
 
   const lowerQ = question.toLowerCase()
 
-  // Over/Under 检测
-  if (lowerQ.includes('over') || lowerQ.includes('under')) {
-    if (lowerQ.includes('over')) return 'Over'
-    if (lowerQ.includes('under')) return 'Under'
-  }
-
-  // 平局检测（包含 YES/NO）
-  if (lowerQ.includes('draw') || lowerQ.includes('平局') || lowerQ.includes('tie')) {
-    if (lowerQ.includes('- yes') || lowerQ.endsWith('yes')) {
-      return 'Draw - Yes'
-    } else if (lowerQ.includes('- no') || lowerQ.endsWith('no')) {
-      return 'Draw - No'
-    }
-    return 'Draw'
-  }
-
   // 智能识别球队对战（根据比赛标题的 vs 或 vs.）
   if (eventTitle.toLowerCase().includes(' vs')) {
     const teams = extractTeamsFromTitle(eventTitle)
@@ -64,7 +48,27 @@ export function getDirection(question: string, eventTitle: string): string {
 
         return selectedPart
       }
+
+      // 直接匹配球队名
+      if (question.trim().toLowerCase() === team1.toLowerCase()) return team1
+      if (question.trim().toLowerCase() === team2.toLowerCase()) return team2
     }
+  }
+
+  // Over/Under 检测（使用正则匹配完整单词，避免匹配到球队名中的子字符串）
+  const overUnderMatch = lowerQ.match(/\b(over|under)\b/i)
+  if (overUnderMatch) {
+    return overUnderMatch[1].charAt(0).toUpperCase() + overUnderMatch[1].slice(1).toLowerCase()
+  }
+
+  // 平局检测（包含 YES/NO）
+  if (lowerQ.includes('draw') || lowerQ.includes('平局') || lowerQ.includes('tie')) {
+    if (lowerQ.includes('- yes') || lowerQ.endsWith('yes')) {
+      return 'Draw - Yes'
+    } else if (lowerQ.includes('- no') || lowerQ.endsWith('no')) {
+      return 'Draw - No'
+    }
+    return 'Draw'
   }
 
   // 非球队对战的 YES/NO 类型
@@ -80,9 +84,6 @@ export function getDirection(question: string, eventTitle: string): string {
     if (teams.length === 2) {
       const team1 = teams[0]
       const team2 = teams[1]
-
-      if (question.trim().toLowerCase() === team1.toLowerCase()) return team1
-      if (question.trim().toLowerCase() === team2.toLowerCase()) return team2
 
       if (question.includes(' - ')) {
         const parts = question.split(' - ')

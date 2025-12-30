@@ -1,9 +1,9 @@
 /**
  * 数据准备器
  * 新架构：TOP20 为主 + 雷达辅助
+ * 直接使用原始question字段，让LLM自行理解方向语义
  */
 import { positionRepository } from '@/database/repositories/position-repository'
-import { getDirection } from '@/utils/direction-parser'
 import { agentConfig } from '../config'
 import type { CandidateEvent, EventAnalysisData, Top20Data, RadarData, Top20Holder } from '../schemas'
 
@@ -43,10 +43,10 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
     return {
       rank: idx + 1,
       trader_name: p.trader_name || p.trader_id.slice(0, 8),
-      direction: getDirection(p.question || '', event.title),
+      direction: p.question || 'N/A',
       invested_usd: p.invested_usd,
-      current_value: p.current_value,  // 当前持仓价值（排序依据）
-      roi: Math.round(roi * 10) / 10,  // 保留1位小数
+      current_value: p.current_value,
+      roi: Math.round(roi * 10) / 10,
       smart_score: p.smart_score ?? null,
       smart_level: p.smart_level ?? null,
     }
@@ -95,9 +95,9 @@ async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
     })
     .map(p => ({
       trader_name: p.trader_name || p.trader_id.slice(0, 8),
-      direction: getDirection(p.question || '', event.title),
+      direction: p.question || 'N/A',
       invested_usd: p.invested_usd,
-      current_value: p.current_value,  // 当前持仓价值
+      current_value: p.current_value,
       confidence_ratio: ratioMap.get(p.trader_id) ?? null,
       smart_score: p.smart_score ?? 0,
       smart_level: p.smart_level || 'UNKNOWN',
