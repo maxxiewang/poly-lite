@@ -45,7 +45,8 @@ echo "♻️ 重启 PM2..."
 pm2 delete next-app 2>/dev/null || true
 pm2 delete scheduler 2>/dev/null || true
 # 使用 ecosystem.config.js 启动（包含 next-app 和 scheduler）
-pm2 start ecosystem.config.js
+# 设置 TZ 让 PM2 日志时间戳使用东八区
+TZ='Asia/Shanghai' pm2 start ecosystem.config.js
 pm2 save
 
 echo "✅ 部署完成！"

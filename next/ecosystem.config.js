@@ -12,7 +12,6 @@ module.exports = {
       time: true,
       env: {
         NODE_ENV: 'production',
-        TZ: 'Asia/Shanghai',
       },
     },
     {
@@ -30,7 +29,6 @@ module.exports = {
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
         BARK_SERVER: 'https://api.day.app',
         BARK_KEY: '2KKDD5jVnDaF4vMQefDu8W',
-        TZ: 'Asia/Shanghai',
       },
     },
   ],
