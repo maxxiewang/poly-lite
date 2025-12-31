@@ -153,7 +153,7 @@ export default function LogsPage() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2">
+            <div className="flex-1 overflow-y-auto p-2 custom-scrollbar no-overscroll">
               {files.length === 0 ? (
                 <div className="text-center py-8 text-gray-400 text-xs">{loading ? '加载中...' : '暂无日志文件'}</div>
               ) : (
@@ -254,7 +254,7 @@ export default function LogsPage() {
                     <RefreshCw className="w-6 h-6 text-gray-400 animate-spin" />
                   </div>
                 ) : logContent ? (
-                  <div className="h-full overflow-auto">
+                  <div className="h-full overflow-auto custom-scrollbar no-overscroll">
                     <pre
                       className="text-xs text-gray-100 whitespace-pre font-mono p-4 leading-relaxed"
                       dangerouslySetInnerHTML={{ __html: highlightLogLevels(logContent.content || '日志文件为空') }}
