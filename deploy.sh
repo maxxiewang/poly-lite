@@ -10,6 +10,15 @@ APP_NAME="next-app"
 
 echo "🚀 开始部署..."
 
+# 初始化日志目录
+echo "📁 初始化日志目录..."
+if [ ! -d "/var/log/poly-lite" ]; then
+  echo "创建日志目录: /var/log/poly-lite"
+  sudo mkdir -p /var/log/poly-lite
+  sudo chown -R $USER:$USER /var/log/poly-lite
+  sudo chmod -R 755 /var/log/poly-lite
+fi
+
 # 拉取最新代码
 cd /var/www/next-app/poly-lite
 echo "📥 拉取最新代码..."

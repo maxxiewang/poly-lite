@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { FileText, Download, RefreshCw, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -54,20 +54,23 @@ export default function LogsPage() {
     }
   }
 
-  const fetchLogContent = async (filename: string) => {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await fetch(`/api/logs/${encodeURIComponent(filename)}?lines=${lines}&offset=${offset}`)
-      if (!response.ok) throw new Error('Failed to fetch log content')
-      const data = await response.json()
-      setLogContent({ ...data, modified: new Date(data.modified) })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const fetchLogContent = useCallback(
+    async (filename: string) => {
+      try {
+        setLoading(true)
+        setError(null)
+        const response = await fetch(`/api/logs/${encodeURIComponent(filename)}?lines=${lines}&offset=${offset}`)
+        if (!response.ok) throw new Error('Failed to fetch log content')
+        const data = await response.json()
+        setLogContent({ ...data, modified: new Date(data.modified) })
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unknown error')
+      } finally {
+        setLoading(false)
+      }
+    },
+    [lines, offset]
+  )
 
   useEffect(() => {
     fetchFiles()
@@ -77,7 +80,7 @@ export default function LogsPage() {
     if (selectedFile) {
       fetchLogContent(selectedFile)
     }
-  }, [selectedFile, lines, offset])
+  }, [selectedFile, fetchLogContent])
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 B'
