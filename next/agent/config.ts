@@ -7,7 +7,7 @@ export const agentConfig = {
     temperature: 0.3,
     // GLM-4.7 (Z.ai via OpenRouter)
     glm: {
-      name: 'glm-4.7',
+      name: 'GLM',
       baseURL: 'https://openrouter.ai/api/v1',
       model: process.env.GLM_MODEL || 'z-ai/glm-4.7',
       apiKey: process.env.OPENROUTER_API_KEY || '',
@@ -15,7 +15,7 @@ export const agentConfig = {
     },
     // OpenRouter (Claude 等)
     openrouter: {
-      name: process.env.OPENROUTER_MODEL_NAME || 'openrouter',
+      name: 'Claude',
       baseURL: 'https://openrouter.ai/api/v1',
       model: process.env.OPENROUTER_MODEL || '',
       apiKey: process.env.OPENROUTER_API_KEY || '',
@@ -23,7 +23,7 @@ export const agentConfig = {
     },
     // MiMO (Xiaomi) - 需要开启 reasoning 模式
     mimo: {
-      name: 'mimo',
+      name: 'MiMO',
       baseURL: 'https://openrouter.ai/api/v1',
       model: process.env.MIMO_MODEL || 'xiaomi/mimo-v2-flash:free',
       apiKey: process.env.OPENROUTER_API_KEY || '',  // 复用 OpenRouter API Key

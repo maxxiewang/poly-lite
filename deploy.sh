@@ -18,16 +18,20 @@ git pull
 # 进入 Next.js 代码目录
 cd $APP_DIR
 
-# 安装依赖
-echo "📦 检查依赖..."
-npm install
+# 检查是否需要安装依赖（如果 package.json 有变化）
+if git diff --name-only HEAD~1 HEAD | grep -q 'package.json'; then
+  echo "📦 检测到依赖变更，安装依赖..."
+  npm install
+else
+  echo "⏭️ 无依赖变更，跳过安装"
+fi
 
 # 构建项目 (构建时会读取 .env.production)
 echo "🏗️ 开始构建..."
 npm run build
 
 # 重启服务
-echo "♻️ 重载 PM2..."
+echo "♻️ 重启 PM2..."
 # 停止所有相关进程
 pm2 delete next-app 2>/dev/null || true
 pm2 delete scheduler 2>/dev/null || true

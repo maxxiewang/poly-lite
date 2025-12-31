@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Users, Radar, BookOpen, Clock, Timer, Database } from 'lucide-react'
+import { Home, Users, Radar, BookOpen, Clock, Timer, Database, FileText } from 'lucide-react'
 
 export function Navigation() {
   const pathname = usePathname()
@@ -15,6 +15,7 @@ export function Navigation() {
     { href: '/tasks', label: '采集任务', icon: Clock },
     { href: '/scheduler', label: '定时调度', icon: Timer },
     { href: '/sql', label: 'SQL操作台', icon: Database },
+    { href: '/logs', label: '日志查看', icon: FileText },
   ]
 
   return (
@@ -35,7 +36,9 @@ export function Navigation() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 relative overflow-hidden ${isActive ? 'text-primary-700' : 'text-gray-600 hover:text-gray-900'}`}
+                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 relative overflow-hidden ${
+                      isActive ? 'text-primary-700' : 'text-gray-600 hover:text-gray-900'
+                    }`}
                   >
                     <Icon className="w-4 h-4" />
                     {link.label}
