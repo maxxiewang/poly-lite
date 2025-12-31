@@ -118,10 +118,14 @@ export default function MobileEventDetailPage() {
       handleSync()
     }
   }, [positionsLoading, allPositions.length, autoSynced, isSyncing, handleSync])
-  // 过滤套利账号
+  const positionsWithIndex = allPositions.map((pos, index) => ({
+    ...pos,
+    originalIndex: index + 1,
+  }))
+
   const positions = hideArbitrage
-    ? allPositions.filter((p) => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
-    : allPositions
+    ? positionsWithIndex.filter((p) => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
+    : positionsWithIndex
   const arbitrageCount = allPositions.filter(
     (p) => p.arbitrage_level === 'EXTREME' || p.arbitrage_level === 'HIGH'
   ).length
@@ -269,62 +273,63 @@ export default function MobileEventDetailPage() {
                       (r: any, idx: number) => {
                         // 根据模型名称选择不同的颜色
                         const modelColors: Record<string, string> = {
-                          'claude': 'bg-orange-100 text-orange-700',
-                          'mimo': 'bg-cyan-100 text-cyan-700',
-                          'glm': 'bg-blue-100 text-blue-700',
+                          claude: 'bg-orange-100 text-orange-700',
+                          mimo: 'bg-cyan-100 text-cyan-700',
+                          glm: 'bg-blue-100 text-blue-700',
                         }
-                        const modelKey = Object.keys(modelColors).find(k => r.model_name?.toLowerCase().includes(k))
+                        const modelKey = Object.keys(modelColors).find((k) => r.model_name?.toLowerCase().includes(k))
                         const colorClass = modelKey ? modelColors[modelKey] : 'bg-purple-100 text-purple-700'
-                        
+
                         return (
-                        <div key={idx} className="border border-gray-200 rounded-lg p-3">
-                          {/* 模型名称 */}
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${colorClass}`}>
-                              {r.model_name}
-                            </span>
-                            {r.duration_ms && (
-                              <span className="text-[10px] text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
-                            )}
+                          <div key={idx} className="border border-gray-200 rounded-lg p-3">
+                            {/* 模型名称 */}
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${colorClass}`}>
+                                {r.model_name}
+                              </span>
+                              {r.duration_ms && (
+                                <span className="text-[10px] text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
+                              )}
+                            </div>
+                            {/* 推荐结果 */}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                  r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                                }`}
+                              >
+                                {r.recommend ? '✅ BET' : '⏸️ SKIP'}
+                              </span>
+                              {r.recommend && (
+                                <>
+                                  <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded text-[10px] font-medium">
+                                    {r.direction}
+                                  </span>
+                                  <span className="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px]">
+                                    {r.market_type}
+                                  </span>
+                                  <span
+                                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                      r.confidence >= 70
+                                        ? 'bg-green-100 text-green-700'
+                                        : r.confidence >= 50
+                                        ? 'bg-yellow-100 text-yellow-700'
+                                        : 'bg-gray-100 text-gray-600'
+                                    }`}
+                                  >
+                                    {r.confidence}%
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            {/* 分析摘要 */}
+                            <div className="bg-gray-50 rounded-lg p-2 mt-2">
+                              <p className="text-xs text-gray-700 leading-relaxed">{r.analysis_summary}</p>
+                              {r.risk_warning && <p className="text-xs text-orange-600 mt-1">⚠️ {r.risk_warning}</p>}
+                            </div>
                           </div>
-                          {/* 推荐结果 */}
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-                              }`}
-                            >
-                              {r.recommend ? '✅ BET' : '⏸️ SKIP'}
-                            </span>
-                            {r.recommend && (
-                              <>
-                                <span className="px-1.5 py-0.5 bg-blue-50 text-blue-700 rounded text-[10px] font-medium">
-                                  {r.direction}
-                                </span>
-                                <span className="px-1.5 py-0.5 bg-gray-100 text-gray-600 rounded text-[10px]">
-                                  {r.market_type}
-                                </span>
-                                <span
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                    r.confidence >= 70
-                                      ? 'bg-green-100 text-green-700'
-                                      : r.confidence >= 50
-                                      ? 'bg-yellow-100 text-yellow-700'
-                                      : 'bg-gray-100 text-gray-600'
-                                  }`}
-                                >
-                                  {r.confidence}%
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          {/* 分析摘要 */}
-                          <div className="bg-gray-50 rounded-lg p-2 mt-2">
-                            <p className="text-xs text-gray-700 leading-relaxed">{r.analysis_summary}</p>
-                            {r.risk_warning && <p className="text-xs text-orange-600 mt-1">⚠️ {r.risk_warning}</p>}
-                          </div>
-                        </div>
-                      )}
+                        )
+                      }
                     )}
                   </div>
                 ) : (
@@ -356,16 +361,16 @@ export default function MobileEventDetailPage() {
                 <div className="p-6 text-center text-gray-500 text-sm">暂无持仓数据</div>
               ) : (
                 <div className="divide-y divide-gray-100">
-                  {positions.map((pos, idx) => {
+                  {positions.map((pos) => {
                     const roi = pos.invested_usd > 0 ? (pos.overall_gain_usd / pos.invested_usd) * 100 : 0
                     return (
                       <Link
-                        key={idx}
+                        key={`${pos.trader_id}-${pos.originalIndex}`}
                         href={`/m/profiles/${pos.trader_id}`}
                         className="flex items-center gap-2 px-4 py-3 active:bg-gray-50"
                       >
                         {/* 排名 */}
-                        <span className="text-xs text-gray-400 w-5 text-center">{idx + 1}</span>
+                        <span className="text-xs text-gray-400 w-5 text-center">{pos.originalIndex}</span>
                         {/* 分数 */}
                         <span
                           className={`px-2 py-1 text-xs font-bold rounded self-center w-8 text-center ${
@@ -401,7 +406,7 @@ export default function MobileEventDetailPage() {
                         {/* 数据 */}
                         <div className="text-right flex-shrink-0">
                           <div className="flex items-center justify-end gap-1">
-                            <span className="text-sm font-medium">${formatNumber(pos.invested_usd)}</span>
+                            <span className="text-sm font-medium">${formatNumber(pos.current_value)}</span>
                             <span className={`text-xs ${roi >= 0 ? 'text-emerald-600' : 'text-gray-600'}`}>
                               {roi >= 0 ? '+' : ''}
                               {roi.toFixed(0)}%

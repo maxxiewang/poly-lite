@@ -27,7 +27,6 @@ const TAGS_PATCH_LIST: TagsPatchRule[] = [
  */
 function patchMissingTags(events: import('@/services/polymarket-analytics').PolymarketEvent[]): import('@/services/polymarket-analytics').PolymarketEvent[] {
   let patchedCount = 0
-  console.log(`[Tags Patch] 开始修补缺失的 tags，共 ${events.length} 场比赛`)
 
   const patched = events.map(event => {
     const title = event.title || ''
@@ -48,9 +47,6 @@ function patchMissingTags(events: import('@/services/polymarket-analytics').Poly
       if (!hasExtraTag) {
         tagsArray.push(rule.extraTag)
         const newTags = tagsArray.join('; ')
-        console.log(`  [Tags Patch] "${title}" → add "${rule.extraTag}"`)
-        console.log(`    原 tags: "${currentTags}"`)
-        console.log(`    新 tags: "${newTags}"`)
         patchedCount++
         return { ...event, tags: newTags }
       }
@@ -61,8 +57,6 @@ function patchMissingTags(events: import('@/services/polymarket-analytics').Poly
 
   if (patchedCount > 0) {
     console.log(`[Tags Patch] 共修补 ${patchedCount} 场比赛的 tags`)
-  } else {
-    console.log(`[Tags Patch] 无需修补`)
   }
   return patched
 }

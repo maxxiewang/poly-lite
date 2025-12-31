@@ -32,7 +32,7 @@ export const agentConfig = {
   },
   // 候选过滤条件
   filter: {
-    minScore: 50,           // 最低 Smart Score
+    minScore: 20,           // 最低 Smart Score
     hoursBeforeStart: 2,    // 开赛前 N 小时内
     minInvested: 100,       // 最低投入金额
   },
