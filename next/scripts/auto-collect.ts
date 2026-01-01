@@ -9,6 +9,24 @@ import { pushToBark, type ModelResult, type Top3Holder } from '@/agent/notify/ba
 
 const API_BASE = 'http://localhost:3000/api'
 
+// 生成短 runId: 时间戳后6位 + 随机2位
+function generateRunId(): string {
+  const ts = Date.now().toString().slice(-6)
+  const rand = Math.random().toString(36).slice(-2)
+  return `${ts}${rand}`
+}
+
+// 统一日志格式: [AutoCollect:runId] TAG message
+function createLogger(runId: string) {
+  const prefix = `[AC:${runId}]`
+  return {
+    info: (tag: string, msg: string) => console.log(`${prefix} ${tag} ${msg}`),
+    warn: (tag: string, msg: string) => console.log(`${prefix} ${tag} ⚠️ ${msg}`),
+    error: (tag: string, msg: string) => console.log(`${prefix} ${tag} ❌ ${msg}`),
+    success: (tag: string, msg: string) => console.log(`${prefix} ${tag} ✓ ${msg}`),
+  }
+}
+
 /**
  * 将 POST /api/events/[id]/analyze 返回的 ProviderResult 转换为 pushToBark 需要的 ModelResult
  * POST 返回: { modelName, result: { recommend, direction, ... }, durationMs }
@@ -28,8 +46,17 @@ function convertToModelResult(apiResult: any): ModelResult {
   }
 }
 
+// AI 跳过原因枚举
+export type AiSkipReason =
+  | 'users_insufficient'  // 用户画像数量不足
+  | 'already_analyzed'    // 已有历史分析
+  | 'check_failed'        // 检查历史失败
+  | 'analyze_failed'      // 分析请求失败
+  | 'collect_failed'      // 采集失败，未进入AI流程
+
 // 执行结果（用于返回给调度器记录）
 export interface CollectResult {
+  runId: string
   syncEvents: { saved: number; error?: string }
   upcomingCount: number
   events: Array<{
@@ -38,34 +65,54 @@ export interface CollectResult {
     success: boolean
     positions?: number
     users?: { success: number; fail: number }
-    aiAnalysis?: { success: boolean; recommend?: boolean; direction?: string; error?: string; cached?: boolean }
+    aiAnalysis?: {
+      success: boolean
+      recommend?: boolean
+      direction?: string
+      error?: string
+      cached?: boolean
+      skipReason?: AiSkipReason
+    }
     error?: string
   }>
-  summary: { total: number; success: number; fail: number; aiSuccess: number; aiRecommend: number }
+  summary: {
+    total: number
+    success: number
+    fail: number
+    aiSuccess: number
+    aiRecommend: number
+    aiSkipped: {
+      users_insufficient: number
+      already_analyzed: number
+      check_failed: number
+      analyze_failed: number
+      collect_failed: number
+    }
+  }
 }
 
 /**
  * 步骤 1: 同步比赛列表
  */
-async function syncEvents() {
-  console.log('[Sync] fetching events...')
+async function syncEvents(log: ReturnType<typeof createLogger>) {
+  log.info('SYNC', 'fetching events...')
   const res = await fetch(`${API_BASE}/events/sync?event_type=endingSoon&min_volume=10000`, {
     method: 'POST'
   })
 
   if (!res.ok) {
-    throw new Error(`同步失败: ${res.status}`)
+    throw new Error(`sync failed: HTTP ${res.status}`)
   }
 
   const data = await res.json()
-  console.log(`[Sync] saved=${data.total_saved}`)
+  log.success('SYNC', `saved=${data.total_saved}`)
   return data
 }
 
 /**
  * 步骤 2: 获取未来 N 分钟内开始的比赛
  */
-async function getUpcomingEvents(minutesAhead: number) {
+async function getUpcomingEvents(minutesAhead: number, log: ReturnType<typeof createLogger>) {
   const res = await fetch(`${API_BASE}/events`)
   const data = await res.json()
   // 接口返回的 enddate 已经是北京时间，直接解析
@@ -81,48 +128,46 @@ async function getUpcomingEvents(minutesAhead: number) {
     if (isNaN(eventTime.getTime())) return false
     return eventTime > beijingNow && eventTime <= beijingFuture
   })
-  console.log(`[Upcoming] ${upcoming.length} events in ${minutesAhead}min (Beijing time)`)
+  log.info('FILTER', `${upcoming.length}/${data.events.length} events in next ${minutesAhead}min`)
   return upcoming
 }
 
 /**
  * 步骤 3: 采集单场比赛数据
  */
-async function collectEvent(eventId: string, title: string) {
-  console.log(`[Event] ${title}`)
+async function collectEvent(eventId: string, title: string, log: ReturnType<typeof createLogger>, index: string) {
+  const shortTitle = title.length > 30 ? title.slice(0, 30) + '...' : title
+  const tag = `[${index}]`
 
   try {
     // 3.1 同步持仓
-    console.log('  sync positions...')
     const syncRes = await fetch(`${API_BASE}/events/${eventId}/sync-positions`, {
       method: 'POST'
     })
 
     if (!syncRes.ok) {
-      console.error(`  [ERR] sync failed: ${syncRes.status}`)
+      log.error(tag, `${shortTitle} | sync-positions failed: HTTP ${syncRes.status}`)
       return { success: false, step: 'sync-positions' }
     }
 
     const syncData = await syncRes.json()
-    console.log(`  positions: ${syncData.saved}`)
 
     // 3.2 采集用户画像
-    console.log('  collect profiles...')
     const collectRes = await fetch(`${API_BASE}/events/${eventId}/collect-top-holders?limit=30`, {
       method: 'POST'
     })
 
     if (!collectRes.ok) {
-      console.error(`  [ERR] collect failed: ${collectRes.status}`)
+      log.error(tag, `${shortTitle} | collect-holders failed: HTTP ${collectRes.status}`)
       return { success: false, step: 'collect-holders' }
     }
 
     const collectData = await collectRes.json()
-    console.log(`  users: ${collectData.success_count}/${collectData.success_count + collectData.fail_count}`)
+    log.success(tag, `${shortTitle} | pos=${syncData.saved} users=${collectData.success_count}/${collectData.success_count + collectData.fail_count}`)
 
     return { success: true, syncData, collectData, usersSuccess: collectData.success_count }
   } catch (error) {
-    console.error(`  [ERR] exception:`, error)
+    log.error(tag, `${shortTitle} | exception: ${error}`)
     return { success: false, error: String(error) }
   }
 }
@@ -132,26 +177,43 @@ async function collectEvent(eventId: string, title: string) {
  * 返回详细的执行结果，用于记录到数据库
  */
 export async function runAutoCollect(): Promise<CollectResult> {
-  console.log(`\n[AutoCollect] started at ${new Date().toISOString()}`)
+  const runId = generateRunId()
+  const log = createLogger(runId)
+
+  log.info('START', `pid=${process.pid}`)
 
   const result: CollectResult = {
+    runId,
     syncEvents: { saved: 0 },
     upcomingCount: 0,
     events: [],
-    summary: { total: 0, success: 0, fail: 0, aiSuccess: 0, aiRecommend: 0 }
+    summary: {
+      total: 0,
+      success: 0,
+      fail: 0,
+      aiSuccess: 0,
+      aiRecommend: 0,
+      aiSkipped: {
+        users_insufficient: 0,
+        already_analyzed: 0,
+        check_failed: 0,
+        analyze_failed: 0,
+        collect_failed: 0,
+      }
+    }
   }
 
   try {
     // 步骤 1: 同步比赛列表
-    const syncData = await syncEvents()
+    const syncData = await syncEvents(log)
     result.syncEvents = { saved: syncData.total_saved || 0 }
 
     // 步骤 2: 获取未来 35 分钟内的比赛
-    const upcomingEvents = await getUpcomingEvents(35)
+    const upcomingEvents = await getUpcomingEvents(35, log)
     result.upcomingCount = upcomingEvents.length
 
     if (upcomingEvents.length === 0) {
-      console.log('[AutoCollect] no upcoming events')
+      log.info('END', 'no upcoming events')
       return result
     }
 
@@ -160,8 +222,10 @@ export async function runAutoCollect(): Promise<CollectResult> {
 
     for (let i = 0; i < upcomingEvents.length; i++) {
       const event = upcomingEvents[i]
-      console.log(`\n[${i + 1}/${upcomingEvents.length}] ${event.title}`)
-      const collectResult = await collectEvent(event.event_id, event.title)
+      const index = `${i + 1}/${upcomingEvents.length}`
+      const shortTitle = event.title.length > 25 ? event.title.slice(0, 25) + '...' : event.title
+      const collectResult = await collectEvent(event.event_id, event.title, log, index)
+
       // 记录每场比赛的结果
       const eventResult: CollectResult['events'][0] = {
         eventId: event.event_id,
@@ -174,6 +238,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
         } : undefined,
         error: collectResult.error
       }
+
       if (collectResult.success) {
         result.summary.success++
         // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
@@ -183,21 +248,23 @@ export async function runAutoCollect(): Promise<CollectResult> {
           try {
             const existingRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`)
             if (!existingRes.ok) {
-              console.log(`  AI: skipped (检查历史失败: HTTP ${existingRes.status})`)
-              eventResult.aiAnalysis = { success: false, error: `检查历史失败: HTTP ${existingRes.status}` }
+              log.warn(`[${index}]`, `${shortTitle} | AI skip: check_failed (HTTP ${existingRes.status})`)
+              eventResult.aiAnalysis = { success: false, error: `check failed: HTTP ${existingRes.status}`, skipReason: 'check_failed' }
+              result.summary.aiSkipped.check_failed++
             } else {
               const existingData = await existingRes.json()
               if (existingData.exists === true) {
-                console.log(`  AI: skipped (已有分析: ${existingData.result?.recommend ? 'BET' : 'SKIP'})`)
+                log.info(`[${index}]`, `${shortTitle} | AI skip: already_analyzed (${existingData.result?.recommend ? 'BET' : 'SKIP'})`)
                 eventResult.aiAnalysis = {
                   success: true,
                   recommend: existingData.result?.recommend,
                   direction: existingData.result?.direction,
-                  cached: true
+                  cached: true,
+                  skipReason: 'already_analyzed'
                 }
-                // 不增加 aiSuccess 计数，因为是历史数据
+                result.summary.aiSkipped.already_analyzed++
               } else if (existingData.exists === false) {
-                console.log('  AI analyzing...')
+                log.info(`[${index}]`, `${shortTitle} | AI analyzing...`)
                 const aiRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`, { method: 'POST' })
                 if (aiRes.ok) {
                   const aiData = await aiRes.json()
@@ -211,6 +278,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                     direction: decision?.direction
                   }
                   result.summary.aiSuccess++
+
                   if (decision?.recommend) {
                     result.summary.aiRecommend++
                     // 从AI分析结果中获取TOP3持仓数据
@@ -222,7 +290,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                     }))
                     // 转换 POST 返回的 ProviderResult 为 pushToBark 需要的 ModelResult 格式
                     const convertedResults = modelResults.map(convertToModelResult)
-                    await pushToBark({
+                    const pushed = await pushToBark({
                       event_id: event.event_id,
                       event_title: event.title,
                       direction: decision.direction || '',
@@ -231,24 +299,34 @@ export async function runAutoCollect(): Promise<CollectResult> {
                       analysis_summary: decision.analysis_summary || '',
                       risk_warning: decision.risk_warning || null
                     }, convertedResults, top3Holders)
+                    log.success(`[${index}]`, `${shortTitle} | AI: BET ${decision.direction} conf=${decision.confidence} bark=${pushed ? 'sent' : 'skip'}`)
+                  } else {
+                    log.info(`[${index}]`, `${shortTitle} | AI: SKIP (not recommended)`)
                   }
-                  console.log(`  AI: recommend=${decision?.recommend}, direction=${decision?.direction}`)
                 } else {
                   const errData = await aiRes.json().catch(() => ({}))
-                  eventResult.aiAnalysis = { success: false, error: errData.error || `HTTP ${aiRes.status}` }
-                  console.log(`  AI: failed - ${errData.error || aiRes.status}`)
+                  const errMsg = errData.error || `HTTP ${aiRes.status}`
+                  log.error(`[${index}]`, `${shortTitle} | AI skip: analyze_failed (${errMsg})`)
+                  eventResult.aiAnalysis = { success: false, error: errMsg, skipReason: 'analyze_failed' }
+                  result.summary.aiSkipped.analyze_failed++
                 }
               }
             }
           } catch (aiErr: any) {
-            eventResult.aiAnalysis = { success: false, error: aiErr?.message || String(aiErr) }
-            console.log(`  AI: exception - ${aiErr?.message}`)
+            const errMsg = aiErr?.message || String(aiErr)
+            log.error(`[${index}]`, `${shortTitle} | AI skip: exception (${errMsg})`)
+            eventResult.aiAnalysis = { success: false, error: errMsg, skipReason: 'analyze_failed' }
+            result.summary.aiSkipped.analyze_failed++
           }
         } else {
-          console.log(`  AI: skipped (users=${usersSuccess}<10)`)
+          log.info(`[${index}]`, `${shortTitle} | AI skip: users_insufficient (${usersSuccess}<10)`)
+          eventResult.aiAnalysis = { skipReason: 'users_insufficient', success: false }
+          result.summary.aiSkipped.users_insufficient++
         }
       } else {
         result.summary.fail++
+        result.summary.aiSkipped.collect_failed++
+        eventResult.aiAnalysis = { skipReason: 'collect_failed', success: false }
       }
       result.events.push(eventResult)
 
@@ -258,12 +336,19 @@ export async function runAutoCollect(): Promise<CollectResult> {
       }
     }
 
-    console.log(`[AutoCollect] done: ${result.summary.success}/${result.summary.total} success`)
+    // 输出汇总
+    const { summary } = result
+    const skipSummary = Object.entries(summary.aiSkipped)
+      .filter(([, v]) => v > 0)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(' ')
+
+    log.info('END', `collect=${summary.success}/${summary.total} ai=${summary.aiSuccess} recommend=${summary.aiRecommend} | skip: ${skipSummary || 'none'}`)
 
     return result
 
   } catch (error) {
-    console.error('[AutoCollect] FAILED:', error)
+    log.error('FATAL', `${error}`)
     result.syncEvents.error = String(error)
     return result
   }
@@ -271,5 +356,8 @@ export async function runAutoCollect(): Promise<CollectResult> {
 
 // 如果直接运行脚本
 if (require.main === module) {
-  runAutoCollect()
+  runAutoCollect().then(result => {
+    console.log(`\n[Summary] runId=${result.runId}`)
+    console.log(JSON.stringify(result.summary, null, 2))
+  })
 }

@@ -37,24 +37,38 @@ async function runTask() {
   try {
     const r = await runAutoCollect()
     const failed = r.events.filter(e => !e.success)
-    const aiInfo = r.summary.aiSuccess > 0 ? `，AI分析 ${r.summary.aiSuccess} 场` : ''
-    const recommendInfo = r.summary.aiRecommend > 0 ? `(${r.summary.aiRecommend}场推荐)` : ''
+    
+    // 构建 AI 跳过原因汇总
+    const skipReasons = r.summary.aiSkipped
+    const skipParts: string[] = []
+    if (skipReasons.users_insufficient > 0) skipParts.push(`用户不足=${skipReasons.users_insufficient}`)
+    if (skipReasons.already_analyzed > 0) skipParts.push(`已分析=${skipReasons.already_analyzed}`)
+    if (skipReasons.check_failed > 0) skipParts.push(`检查失败=${skipReasons.check_failed}`)
+    if (skipReasons.analyze_failed > 0) skipParts.push(`分析失败=${skipReasons.analyze_failed}`)
+    if (skipReasons.collect_failed > 0) skipParts.push(`采集失败=${skipReasons.collect_failed}`)
+    
+    const aiInfo = r.summary.aiSuccess > 0 ? `，AI=${r.summary.aiSuccess}` : ''
+    const recommendInfo = r.summary.aiRecommend > 0 ? `(推荐${r.summary.aiRecommend})` : ''
+    const skipInfo = skipParts.length > 0 ? `，跳过: ${skipParts.join(', ')}` : ''
 
     if (r.syncEvents.error) {
-      log('error', `同步失败`, { error: r.syncEvents.error })
+      log('error', `[${r.runId}] 同步失败`, { error: r.syncEvents.error })
     } else if (r.upcomingCount === 0) {
-      log('success', `同步 ${r.syncEvents.saved} 场，无待采集比赛`)
+      log('success', `[${r.runId}] 同步${r.syncEvents.saved}场，无待采集`)
     } else if (failed.length > 0) {
-      log('error', `${r.summary.success}/${r.summary.total} 成功${aiInfo}${recommendInfo}`, {
-        failed: failed.map(e => ({ id: e.eventId, title: e.title.substring(0, 30), err: e.error })),
-        ai: { success: r.summary.aiSuccess, recommend: r.summary.aiRecommend }
+      log('error', `[${r.runId}] 采集${r.summary.success}/${r.summary.total}${aiInfo}${recommendInfo}${skipInfo}`, {
+        runId: r.runId,
+        failed: failed.map(e => ({ id: e.eventId.slice(0, 8), title: e.title.substring(0, 25), err: e.error })),
+        aiSkipped: r.summary.aiSkipped
       })
     } else {
-      log('success', `同步 ${r.syncEvents.saved} 场，采集 ${r.summary.success} 场成功${aiInfo}${recommendInfo}`, {
+      log('success', `[${r.runId}] 同步${r.syncEvents.saved}，采集${r.summary.success}/${r.summary.total}${aiInfo}${recommendInfo}${skipInfo}`, {
+        runId: r.runId,
         events: r.events.map(e => ({
-          title: e.title.substring(0, 25),
-          ai: e.aiAnalysis?.recommend ? `✓${e.aiAnalysis.direction}` : e.aiAnalysis?.success === false ? '✗' : '-'
-        }))
+          title: e.title.substring(0, 20),
+          ai: e.aiAnalysis?.recommend ? `BET:${e.aiAnalysis.direction}` : e.aiAnalysis?.skipReason || '-'
+        })),
+        aiSkipped: r.summary.aiSkipped
       })
     }
   } catch (e) {
