@@ -36,7 +36,6 @@ export async function POST(
 
     for (let i = 0; i < topTraders.length; i++) {
       const traderId = topTraders[i]
-      console.log(`[${i + 1}/${topTraders.length}] ${traderId.substring(0, 10)}...`)
 
       try {
         // 2.1 检查缓存（48小时内有效）
@@ -58,7 +57,7 @@ export async function POST(
         }
         results.push(result)
       } catch (error) {
-        console.error(`[${i + 1}/${topTraders.length}] ${traderId.substring(0, 10)}... ERR:`, error)
+        console.error(`采集失败: ${traderId.substring(0, 10)}...`, error)
         failCount++
         results.push({ trader_id: traderId, status: 'failed', message: String(error) })
       }

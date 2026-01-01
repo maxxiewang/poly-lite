@@ -42,7 +42,7 @@ export async function POST(
         trader_tags: pos.trader_tags || '',
         question: pos.question || '',
         current_shares: pos.current_shares || 0,
-        current_value: pos.current_value || 0,
+        current_value: Math.floor(pos.current_value || 0),
         invested_usd: pos.invested_usd || 0,
         unrealized_gain_usd: pos.unrealized_gain_usd || 0,
         realized_gain_usd: pos.realized_gain_usd || 0,

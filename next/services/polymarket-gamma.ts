@@ -149,13 +149,12 @@ class PolymarketGammaService {
         if (batch.length === 0) break
         allEvents.push(...batch)
         offset += limit
-        if (batch.length < limit) break  // 最后一页
+        if (batch.length < limit) break
       } catch (error) {
         console.error('[Gamma] 请求失败:', error)
         break
       }
     }
-    console.log(`[Gamma] tag=${tagId} 拉取: ${allEvents.length} 场`)
     return allEvents
   }
 

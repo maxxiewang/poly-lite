@@ -142,7 +142,6 @@ export async function POST(request: NextRequest) {
     }
 
     // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（昨天~后天）
-    console.log('[Sync] 🎮 从 Gamma API 获取比赛...')
     const today = new Date()
     const yesterday = new Date(today)
     yesterday.setUTCDate(yesterday.getUTCDate() - 1)
@@ -150,7 +149,6 @@ export async function POST(request: NextRequest) {
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
     const endDateMin = yesterday.toISOString().split('T')[0] + 'T00:00:00Z'
     const endDateMax = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
-    console.log(`  [Gamma] 时间范围: ${endDateMin} ~ ${endDateMax}`)
     // 并行拉取 Esports(64) 和 Tennis(864)
     const [esportsEvents, tennisEvents] = await Promise.all([
       polymarketGamma.getEventsByTag(64, endDateMin, endDateMax, minVolume),
@@ -160,9 +158,7 @@ export async function POST(request: NextRequest) {
     let gammaSavedCount = 0
     if (gammaEvents.length > 0) {
       const convertedEvents = gammaEvents.map(convertGammaToEvent)
-      // Gamma API 的时间更准确，强制更新 enddate
       gammaSavedCount = eventRepository.batchCreateEvents(convertedEvents, true)
-      console.log(`  [Gamma] 保存 ${gammaSavedCount} 场比赛 (Esports=${esportsEvents.length}, Tennis=${tennisEvents.length})`)
     }
 
     // 强制 checkpoint，确保数据立即可读
