@@ -142,43 +142,53 @@ class PolymarketAnalyticsService {
       trader: trader || undefined
     }
 
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      })
+    const maxRetries = 3
+    let lastError: any = null
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-      }
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+            'Accept': 'application/json',
+          },
+          body: JSON.stringify(payload),
+        })
 
-      const data = await response.json()
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+        }
 
-      // 处理不同的返回格式
-      let positions: PolymarketPosition[] = []
-      if (Array.isArray(data)) {
-        positions = data
-      } else if (data && typeof data === 'object') {
-        // 可能的键: 'data', 'positions', 'results'
-        if (data.data) {
-          positions = data.data
-        } else if (data.positions) {
-          positions = data.positions
-        } else {
-          console.warn('[API] unknown data structure:', Object.keys(data))
+        const data = await response.json()
+
+        let positions: PolymarketPosition[] = []
+        if (Array.isArray(data)) {
+          positions = data
+        } else if (data && typeof data === 'object') {
+          if (data.data) {
+            positions = data.data
+          } else if (data.positions) {
+            positions = data.positions
+          } else {
+            console.warn('[API] 未知数据结构:', Object.keys(data))
+          }
+        }
+
+        return positions
+      } catch (error: any) {
+        lastError = error
+        if (attempt < maxRetries) {
+          await new Promise(resolve => setTimeout(resolve, attempt * 2000))
         }
       }
-
-      return positions
-    } catch (error) {
-      console.error(`[API] getEventPositions failed: ${(error as Error).message}`)
-      return []
     }
+
+    const shortId = eventId.slice(0, 10)
+    const traderInfo = trader ? `, trader=${trader.slice(0, 8)}` : ''
+    console.error(`[API] 获取持仓失败: eventId=${shortId}...${traderInfo}, error=${lastError?.message}`)
+    return []
   }
 
   /**
