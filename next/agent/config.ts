@@ -5,12 +5,12 @@ export const agentConfig = {
   // LLM 配置
   llm: {
     temperature: 0.3,
-    // GLM-4.7 (Z.ai via OpenRouter)
+    // GLM-4.7 (硅基流动)
     glm: {
       name: 'GLM',
-      baseURL: 'https://openrouter.ai/api/v1',
-      model: process.env.GLM_MODEL || 'z-ai/glm-4.7',
-      apiKey: process.env.OPENROUTER_API_KEY || '',
+      baseURL: 'https://api.siliconflow.cn/v1',
+      model: process.env.GLM_MODEL || 'Pro/zai-org/GLM-4.7',
+      apiKey: process.env.SILICONFLOW_API_KEY || '',
       reasoning: true,
     },
     // OpenRouter (Claude 等)
