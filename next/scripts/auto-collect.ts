@@ -270,7 +270,8 @@ export async function runAutoCollect(): Promise<CollectResult> {
                   const aiData = await aiRes.json()
                   const analyze = aiData.result
                   const modelResults = analyze?.results || []
-                  const R1Main = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('R1_V2'))
+                  // Bark是否推送的判断逻辑，注意这后面是转为小写了
+                  const R1Main = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('r1_v2'))
                   const decision = R1Main?.result || analyze?.primary
                   eventResult.aiAnalysis = {
                     success: true,
