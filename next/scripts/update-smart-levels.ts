@@ -22,8 +22,6 @@ function mapPersona(score: number) {
 
 function main() {
   console.log('🔄 开始刷新 user_sports_profiles 的 Smart Level ...')
-  console.log('📁 数据库路径:', DB_PATH)
-
   const db = new Database(DB_PATH)
   db.pragma('journal_mode = WAL')
 

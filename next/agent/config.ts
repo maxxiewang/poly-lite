@@ -9,24 +9,24 @@ export const agentConfig = {
     glm: {
       name: 'GLM',
       baseURL: 'https://api.siliconflow.cn/v1',
-      model: process.env.GLM_MODEL || 'Pro/zai-org/GLM-4.7',
-      apiKey: process.env.SILICONFLOW_API_KEY || '',
-      reasoning: true,
+      model: 'Pro/zai-org/GLM-4.7',
+      apiKey: process.env.SILICONFLOW_API_KEY,
+      reasoning: true,  // 硅基流动 API 不支持 reasoning 参数
     },
     // OpenRouter (Claude 等)
     openrouter: {
       name: 'Claude',
-      baseURL: 'https://openrouter.ai/api/v1',
-      model: process.env.OPENROUTER_MODEL || '',
-      apiKey: process.env.OPENROUTER_API_KEY || '',
-      reasoning: false,
+      baseURL: 'https://api.siliconflow.cn/v1',
+      model: 'MiniMaxAI/MiniMax-M2',
+      apiKey: process.env.SILICONFLOW_API_KEY,
+      reasoning: true,
     },
     // MiMO (Xiaomi) - 需要开启 reasoning 模式
     mimo: {
       name: 'MiMO',
       baseURL: 'https://openrouter.ai/api/v1',
-      model: process.env.MIMO_MODEL || 'xiaomi/mimo-v2-flash:free',
-      apiKey: process.env.OPENROUTER_API_KEY || '',  // 复用 OpenRouter API Key
+      model: 'xiaomi/mimo-v2-flash:free',
+      apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
       reasoning: true,  // MiMO 需要开启 reasoning 模式
     },
   },
@@ -49,7 +49,7 @@ export const agentConfig = {
   // Bark 推送
   bark: {
     server: process.env.BARK_SERVER || 'https://api.day.app',
-    key: process.env.BARK_KEY || '',
+    key: process.env.BARK_KEY,
   },
   // 去重缓存时间（小时）
   dedupeHours: 4,
