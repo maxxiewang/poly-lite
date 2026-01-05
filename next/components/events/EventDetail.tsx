@@ -261,59 +261,52 @@ export function EventDetail({ eventId }: EventDetailProps) {
             {/* 多模型结果展示 */}
             {(analysisData.results || [{ ...analysisData.result, model_name: 'unknown' }]).map(
               (r: any, idx: number) => {
-                // 根据模型名称选择不同的颜色
-                const modelColors: Record<string, string> = {
-                  claude: 'bg-orange-100 text-orange-700',
-                  mimo: 'bg-cyan-100 text-cyan-700',
-                  glm: 'bg-blue-100 text-blue-700',
-                }
-                const modelKey = Object.keys(modelColors).find((k) => r.model_name?.toLowerCase().includes(k))
-                const colorClass = modelKey ? modelColors[modelKey] : 'bg-purple-100 text-purple-700'
-
                 return (
                   <div key={idx} className="border border-gray-200 rounded-lg p-3">
-                    {/* 模型名称 */}
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className={`px-2 py-0.5 text-xs font-medium rounded ${colorClass}`}>{r.model_name}</span>
-                      {r.duration_ms && (
-                        <span className="text-xs text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
-                      )}
-                    </div>
-                    {/* 推荐结果 */}
-                    <div className="flex items-center gap-4 flex-wrap">
-                      <span
-                        className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                          r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {r.recommend ? '✅ BET' : '⏸️ SKIP'}
-                      </span>
-                      {r.recommend && (
-                        <>
-                          <span className="text-sm">
-                            <span className="text-gray-500">方向:</span>{' '}
-                            <span className="font-semibold text-gray-900">{r.direction}</span>
-                          </span>
-                          <span className="text-sm">
-                            <span className="text-gray-500">市场:</span>{' '}
-                            <span className="font-medium">{r.market_type}</span>
-                          </span>
-                          <span className="text-sm">
-                            <span className="text-gray-500">置信度:</span>{' '}
-                            <span
-                              className={`font-semibold ${
-                                r.confidence >= 70
-                                  ? 'text-green-600'
-                                  : r.confidence >= 50
-                                  ? 'text-yellow-600'
-                                  : 'text-gray-600'
-                              }`}
-                            >
-                              {r.confidence}%
+                    <div className="flex items-center justify-between gap-4">
+                      {/* 左侧：模型名称和时间 */}
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-gray-900">{r.model_name}</span>
+                        {r.duration_ms && (
+                          <span className="text-xs text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
+                        )}
+                      </div>
+                      {/* 右侧：推荐结果 */}
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                            r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          {r.recommend ? '✅ BET' : '⏸️ SKIP'}
+                        </span>
+                        {r.recommend && (
+                          <>
+                            <span className="text-sm">
+                              <span className="text-gray-500">方向:</span>{' '}
+                              <span className="font-semibold text-gray-900">{r.direction}</span>
                             </span>
-                          </span>
-                        </>
-                      )}
+                            <span className="text-sm">
+                              <span className="text-gray-500">市场:</span>{' '}
+                              <span className="font-medium">{r.market_type}</span>
+                            </span>
+                            <span className="text-sm">
+                              <span className="text-gray-500">置信度:</span>{' '}
+                              <span
+                                className={`font-semibold ${
+                                  r.confidence >= 70
+                                    ? 'text-green-600'
+                                    : r.confidence >= 50
+                                    ? 'text-yellow-600'
+                                    : 'text-gray-600'
+                                }`}
+                              >
+                                {r.confidence}%
+                              </span>
+                            </span>
+                          </>
+                        )}
+                      </div>
                     </div>
                     {/* 分析摘要 */}
                     <div className="bg-gray-50 rounded-lg p-2 mt-2">

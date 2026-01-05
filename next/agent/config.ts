@@ -8,7 +8,7 @@ export const agentConfig = {
     R1_V1: {
       name: 'R1_V1',
       baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'deepseek-ai/DeepSeek-R1',
+      model: 'Pro/deepseek-ai/DeepSeek-V3.2',
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,
     },
@@ -22,14 +22,14 @@ export const agentConfig = {
     R1_V2: {
       name: 'R1_V2',
       baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'deepseek-ai/DeepSeek-R1',
+      model: 'Pro/deepseek-ai/DeepSeek-V3.2',
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,
     },
-    MINIMAX_M2_V2: {
-      name: 'MINIMAX_M2_V2',
+    R1_32B_V2: {
+      name: 'R1_32B_V2',
       baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'MiniMaxAI/MiniMax-M2',
+      model: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B',
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,  // 有些模型开启 reasoning 模式
     },
