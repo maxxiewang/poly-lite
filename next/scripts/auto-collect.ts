@@ -270,8 +270,8 @@ export async function runAutoCollect(): Promise<CollectResult> {
                   const aiData = await aiRes.json()
                   const analyze = aiData.result
                   const modelResults = analyze?.results || []
-                  const claude = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('claude'))
-                  const decision = claude?.result || analyze?.primary
+                  const R1Main = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('R1_V2'))
+                  const decision = R1Main?.result || analyze?.primary
                   eventResult.aiAnalysis = {
                     success: true,
                     recommend: decision?.recommend,

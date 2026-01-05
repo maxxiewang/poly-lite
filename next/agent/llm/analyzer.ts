@@ -1,10 +1,9 @@
 /**
  * LLM 综合分析器
- * 同时调用 GLM-4.7、OpenRouter 和 MiMO API
  */
 import OpenAI from 'openai'
 import { agentConfig } from '../config'
-import { ANALYZER_SYSTEM_PROMPT, CLAUDE_SYSTEM_PROMPT } from '../prompts'
+import { SYSTEM_PROMPT_V1, SYSTEM_PROMPT_V2 } from '../prompts'
 import { analysisResultSchema, type EventAnalysisData, type AnalysisResult, type Top20Holder } from '../schemas'
 import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 
@@ -14,39 +13,25 @@ interface LLMProvider {
   client: OpenAI
   model: string
   enabled: boolean
-  reasoning: boolean  // 是否开启 reasoning 模式（MiMO 等模型需要）
+  reasoning: boolean  // 是否开启 reasoning 模式
 }
 
 // 初始化提供商列表
 function initProviders(): LLMProvider[] {
   const providers: LLMProvider[] = []
-  const { glm, openrouter, mimo } = agentConfig.llm
-  if (glm.apiKey && glm.model) {
-    providers.push({
-      name: glm.name,
-      client: new OpenAI({ apiKey: glm.apiKey, baseURL: glm.baseURL }),
-      model: glm.model,
-      enabled: true,
-      reasoning: glm.reasoning ?? false,
-    })
-  }
-  if (openrouter.apiKey && openrouter.model) {
-    providers.push({
-      name: openrouter.name,
-      client: new OpenAI({ apiKey: openrouter.apiKey, baseURL: openrouter.baseURL }),
-      model: openrouter.model,
-      enabled: true,
-      reasoning: openrouter.reasoning ?? false,
-    })
-  }
-  if (mimo.apiKey && mimo.model) {
-    providers.push({
-      name: mimo.name,
-      client: new OpenAI({ apiKey: mimo.apiKey, baseURL: mimo.baseURL }),
-      model: mimo.model,
-      enabled: true,
-      reasoning: mimo.reasoning ?? true,  // MiMO 默认开启 reasoning
-    })
+  const { R1_V1, R1_32B_V1, R1_V2, MINIMAX_M2_V2 } = agentConfig.llm
+  const configs = [R1_V1, R1_32B_V1, R1_V2, MINIMAX_M2_V2]
+
+  for (const config of configs) {
+    if (config.apiKey && config.model) {
+      providers.push({
+        name: config.name,
+        client: new OpenAI({ apiKey: config.apiKey, baseURL: config.baseURL }),
+        model: config.model,
+        enabled: true,
+        reasoning: config.reasoning ?? true,
+      })
+    }
   }
   return providers
 }
@@ -184,10 +169,10 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
   const results = await Promise.all(
     providers.map(async (provider): Promise<ProviderResult> => {
       const startTime = Date.now()
-      // Claude 和 MiMO 都使用 CLAUDE_SYSTEM_PROMPT（更精细的方向语义分析）
-      const useClaudePrompt = provider.name.toLowerCase().includes('claude') || provider.name === 'mimo'
-      const systemPrompt = useClaudePrompt ? CLAUDE_SYSTEM_PROMPT : ANALYZER_SYSTEM_PROMPT
-      const userPrompt = useClaudePrompt ? buildClaudePrompt(data) : prompt
+      // R1_V2 和 MINIMAX_M2_V2 使用 SYSTEM_PROMPT_V2（更精细的方向语义分析）
+      const useV2Prompt = provider.name === 'R1_V2' || provider.name === 'MINIMAX_M2_V2'
+      const systemPrompt = useV2Prompt ? SYSTEM_PROMPT_V2 : SYSTEM_PROMPT_V1
+      const userPrompt = useV2Prompt ? buildV2Prompt(data) : prompt
       const { response, result, success, reasoning } = await callProvider(provider, userPrompt, systemPrompt)
       const durationMs = Date.now() - startTime
       return { modelName: provider.name, result, response, reasoning, durationMs, success, systemPrompt, userPrompt }
@@ -331,7 +316,7 @@ ${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.s
  * Claude 专用 prompt：只包含比赛信息、TOP3、职业群体(Score>=40)
  * 不做方向预处理，让 LLM 自行理解语义
  */
-function buildClaudePrompt(data: EventAnalysisData): string {
+function buildV2Prompt(data: EventAnalysisData): string {
   const { event, top20 } = data
   // 合并大师级和职业群体
   const proPlayers = [...top20.masterHolders, ...top20.proHolders]

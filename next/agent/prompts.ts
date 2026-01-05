@@ -1,7 +1,7 @@
 /**
- * Agent System Prompt — 大户主导版本
+ * Agent System Prompt — 大户主导版本 - V1
  */
-export const ANALYZER_SYSTEM_PROMPT = `你是Polymarket体育博彩资金流向分析师。通过【头部大户方向+Smart玩家验证+普通玩家验证+雷达修正】判断是否存在可下注的方向性优势。
+export const SYSTEM_PROMPT_V1 = `你是Polymarket体育博彩资金流向分析师。通过【头部大户方向+Smart玩家验证+普通玩家验证+雷达修正】判断是否存在可下注的方向性优势。
 
 ## 一、数据源与原则
 1. 头部持仓总榜：本场比赛所有子市场(Moneyline/Spread/Total)的聚合排名，不同子市场互不冲突
@@ -78,9 +78,9 @@ export const ANALYZER_SYSTEM_PROMPT = `你是Polymarket体育博彩资金流向�
 {"recommend":true或false,"direction":"Moneyline=球队名；Total=Over/Under+盘口值；Spread=球队名+让分值","confidence":0-100,"market_type":"Moneyline"或"Spread"或"Total","analysis_summary":"大户方向+Smart验证结果","risk_warning":"风险说明或null"}`;
 
 /**
- * Claude 专用 System Prompt — 双重验证版
+ *  System Prompt — 双重验证版 - V2
  */
-export const CLAUDE_SYSTEM_PROMPT = `你是Polymarket体育博彩资金流向分析师。通过【职业群体共识 + TOP3验证】判断是否存在可下注的方向性优势。
+export const SYSTEM_PROMPT_V2 = `你是Polymarket体育博彩资金流向分析师。通过【职业群体共识 + TOP3验证】判断是否存在可下注的方向性优势。
 
 ## 数据说明
 1. TOP3：按当前持仓价值排名的前3位持仓者，代表资金主力

@@ -5,29 +5,33 @@ export const agentConfig = {
   // LLM 配置
   llm: {
     temperature: 0.3,
-    // GLM-4.7 (硅基流动)
-    glm: {
-      name: 'GLM',
+    R1_V1: {
+      name: 'R1_V1',
       baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'Pro/zai-org/GLM-4.7',
-      apiKey: process.env.SILICONFLOW_API_KEY,
-      reasoning: true,  // 硅基流动 API 不支持 reasoning 参数
-    },
-    // OpenRouter (Claude 等)
-    openrouter: {
-      name: 'Claude',
-      baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'MiniMaxAI/MiniMax-M2',
+      model: 'deepseek-ai/DeepSeek-R1',
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,
     },
-    // MiMO (Xiaomi) - 需要开启 reasoning 模式
-    mimo: {
-      name: 'MiMO',
-      baseURL: 'https://openrouter.ai/api/v1',
-      model: 'xiaomi/mimo-v2-flash:free',
-      apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
-      reasoning: true,  // MiMO 需要开启 reasoning 模式
+    R1_32B_V1: {
+      name: 'R1_32B_V1',
+      baseURL: 'https://api.siliconflow.cn/v1',
+      model: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B',
+      apiKey: process.env.SILICONFLOW_API_KEY,
+      reasoning: true,
+    },
+    R1_V2: {
+      name: 'R1_V2',
+      baseURL: 'https://api.siliconflow.cn/v1',
+      model: 'deepseek-ai/DeepSeek-R1',
+      apiKey: process.env.SILICONFLOW_API_KEY,
+      reasoning: true,
+    },
+    MINIMAX_M2_V2: {
+      name: 'MINIMAX_M2_V2',
+      baseURL: 'https://api.siliconflow.cn/v1',
+      model: 'MiniMaxAI/MiniMax-M2',
+      apiKey: process.env.SILICONFLOW_API_KEY,
+      reasoning: true,  // 有些模型开启 reasoning 模式
     },
   },
   // 候选过滤条件
