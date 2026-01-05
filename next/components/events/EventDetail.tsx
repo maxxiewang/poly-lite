@@ -271,15 +271,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           <span className="text-xs text-gray-400">{(r.duration_ms / 1000).toFixed(1)}s</span>
                         )}
                       </div>
-                      {/* 右侧：推荐结果 */}
+                      {/* 右侧：推荐详情 */}
                       <div className="flex items-center gap-3 flex-wrap">
-                        <span
-                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                            r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
-                          }`}
-                        >
-                          {r.recommend ? '✅ BET' : '⏸️ SKIP'}
-                        </span>
                         {r.recommend && (
                           <>
                             <span className="text-sm">
@@ -306,6 +299,14 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             </span>
                           </>
                         )}
+                        {/* 最右端：推荐结果 */}
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                            r.recommend ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                          }`}
+                        >
+                          {r.recommend ? '✅ BET' : '⏸️ SKIP'}
+                        </span>
                       </div>
                     </div>
                     {/* 分析摘要 */}
