@@ -245,6 +245,8 @@ export class EventRepository {
       return 'Basketball'
     } else if (tagsLower.includes('soccer')) {
       return 'Soccer'
+    } else if (tagsLower.includes('tennis')) {
+      return 'Tennis'
     } else if (tagsLower.includes('hockey') || tagsLower.includes('nhl')) {
       return 'Hockey'
     } else if (tagsLower.includes('baseball') || tagsLower.includes('mlb')) {

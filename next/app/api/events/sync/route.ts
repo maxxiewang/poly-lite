@@ -147,14 +147,16 @@ export async function POST(request: NextRequest) {
     yesterday.setUTCDate(yesterday.getUTCDate() - 1)
     const dayAfterTomorrow = new Date(today)
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
-    const endDateMin = yesterday.toISOString().split('T')[0] + 'T00:00:00Z'
-    const endDateMax = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
+    const start_date_min = yesterday.toISOString().split('T')[0] + 'T00:00:00Z'
+    const start_date_max = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
     // 并行拉取 Esports(64) 和 Tennis(864)
     const [esportsEvents, tennisEvents] = await Promise.all([
-      polymarketGamma.getEventsByTag(64, endDateMin, endDateMax, minVolume),
-      polymarketGamma.getEventsByTag(864, endDateMin, endDateMax, minVolume),
+      polymarketGamma.getEventsByTag(64, start_date_min, start_date_max, minVolume),
+      polymarketGamma.getEventsByTag(864, start_date_min, start_date_max, minVolume),
     ])
     const gammaEvents = [...esportsEvents, ...tennisEvents]
+    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场 Esports + Tennis 比赛`)
+
     let gammaSavedCount = 0
     if (gammaEvents.length > 0) {
       const convertedEvents = gammaEvents.map(convertGammaToEvent)
