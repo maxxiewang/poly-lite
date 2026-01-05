@@ -1,6 +1,6 @@
 /**
  * Agent Zod Schemas
- * 新架构：TOP20 为主 + 雷达辅助
+ * 新架构：TOP30 为主 + 雷达辅助
  */
 import { z } from 'zod'
 
@@ -93,6 +93,7 @@ export type AnalysisResult = z.infer<typeof analysisResultSchema>
 export const recommendationSchema = z.object({
   event_id: z.string(),
   event_title: z.string(),
+  volume: z.number().optional(),
   start_time: z.string().nullable().optional(),
   direction: z.string(),
   market_type: z.string(),

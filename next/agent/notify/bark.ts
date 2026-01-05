@@ -46,6 +46,15 @@ function formatStartTime(time?: string | null): string {
   return formatted === '未知' ? '' : formatted
 }
 
+function formatVolume(volume: number): string {
+  if (volume >= 1000000) {
+    return `$${(volume / 1000000).toFixed(1)}M`
+  } else if (volume >= 1000) {
+    return `$${(volume / 1000).toFixed(1)}K`
+  }
+  return `$${volume.toLocaleString()}`
+}
+
 export async function pushToBark(recommendation: Recommendation, modelResults?: ModelResult[], top3Holders?: Top3Holder[]): Promise<boolean> {
   const { server, key } = agentConfig.bark
   if (!key) {
@@ -65,6 +74,11 @@ export async function pushToBark(recommendation: Recommendation, modelResults?: 
   const emoji = recommendation.confidence >= 70 ? '🟢' : recommendation.confidence >= 55 ? '🔵' : '⚪'
   const title = `${emoji} ${recommendation.direction} | ${strengthLabel} ${recommendation.confidence}`
   const bodyParts: string[] = []
+  bodyParts.push(`📊 ${recommendation.event_title}`)
+  if (recommendation.volume) {
+    bodyParts.push(`💰 交易量: ${formatVolume(recommendation.volume)}`)
+  }
+  bodyParts.push('')
   if (modelResults && modelResults.length > 0) {
     modelResults.forEach(model => {
       const recommendLabel = model.recommend ? 'BET' : 'SKIP'
@@ -82,10 +96,8 @@ export async function pushToBark(recommendation: Recommendation, modelResults?: 
     })
     bodyParts.push('')
   }
-  const summaryLine = cleanText(recommendation.analysis_summary, 120)
-  if (summaryLine) bodyParts.push(summaryLine)
-  const riskLine = cleanText(recommendation.risk_warning, 80)
-  if (riskLine) bodyParts.push(`风险:${riskLine}`)
+  if (recommendation.analysis_summary) bodyParts.push(recommendation.analysis_summary)
+  if (recommendation.risk_warning) bodyParts.push(`风险:${recommendation.risk_warning}`)
   const body = bodyParts.join('\n')
   try {
     const url = `${server}/${key}/${encodeURIComponent(title)}/${encodeURIComponent(body)}`

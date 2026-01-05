@@ -293,6 +293,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                     const pushed = await pushToBark({
                       event_id: event.event_id,
                       event_title: event.title,
+                      volume: event.volume,
                       direction: decision.direction || '',
                       market_type: decision.market_type || '',
                       confidence: decision.confidence || 0,
