@@ -286,7 +286,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                     const top3Holders: Top3Holder[] = (analyze?.top3 || []).map((p: any) => ({
                       trader_name: p.trader_name || 'Unknown',
                       direction: p.direction,
-                      invested_usd: p.invested_usd,
+                      current_value: p.current_value,
                       smart_score: p.smart_score ?? null
                     }))
                     // 转换 POST 返回的 ProviderResult 为 pushToBark 需要的 ModelResult 格式

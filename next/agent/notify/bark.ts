@@ -26,7 +26,7 @@ export interface ModelResult {
 export interface Top3Holder {
   trader_name: string
   direction: string
-  invested_usd: number
+  current_value: number
   smart_score: number | null
 }
 
@@ -74,10 +74,7 @@ export async function pushToBark(recommendation: Recommendation, modelResults?: 
   const emoji = recommendation.confidence >= 70 ? '🟢' : recommendation.confidence >= 55 ? '🔵' : '⚪'
   const title = `${emoji} ${recommendation.direction} | ${strengthLabel} ${recommendation.confidence}`
   const bodyParts: string[] = []
-  bodyParts.push(`📊 ${recommendation.event_title}`)
-  if (recommendation.volume) {
-    bodyParts.push(`💰 交易量: ${formatVolume(recommendation.volume)}`)
-  }
+  bodyParts.push(`${recommendation.event_title} 交易量: ${recommendation.volume ? formatVolume(recommendation.volume) : ''}`)
   bodyParts.push('')
   if (modelResults && modelResults.length > 0) {
     modelResults.forEach(model => {
@@ -92,7 +89,7 @@ export async function pushToBark(recommendation: Recommendation, modelResults?: 
     top3Holders.forEach(holder => {
       const name = holder.trader_name.length > 12 ? holder.trader_name.slice(0, 12) : holder.trader_name
       const score = holder.smart_score !== null ? holder.smart_score.toFixed(1) : 'N/A'
-      bodyParts.push(`${name} → ${holder.direction} | $${holder.invested_usd.toLocaleString()} | Score: ${score}`)
+      bodyParts.push(`${name} → ${holder.direction} | $${holder.current_value.toLocaleString()} | Score: ${score}`)
     })
     bodyParts.push('')
   }
