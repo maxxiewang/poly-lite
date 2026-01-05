@@ -75,7 +75,7 @@ export const SYSTEM_PROMPT_V1 = `你是Polymarket体育博彩资金流向分析�
 
 ## 八、输出格式
 只输出JSON，不要任何其他内容：
-{"recommend":true或false,"direction":"Moneyline=球队名；Total=Over/Under+盘口值；Spread=球队名+让分值","confidence":0-100,"market_type":"Moneyline"或"Spread"或"Total","analysis_summary":"大户方向+Smart验证结果","risk_warning":"风险说明或null"}`;
+{"recommend":true或false,"direction":"球队名或Over/Under+盘口值","confidence":0-100,"market_type":"Moneyline"或"Spread"或"Total","analysis_summary":"大户方向+Smart验证结果","risk_warning":"风险说明或null"}`;
 
 /**
  *  System Prompt — 双重验证版 - V2

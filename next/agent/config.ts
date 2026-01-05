@@ -12,26 +12,26 @@ export const agentConfig = {
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,
     },
-    R1_32B_V1: {
-      name: 'R1_32B_V1',
+    MIMO_V1: {
+      name: 'MiMo_V1',
+      baseURL: 'https://openrouter.ai/api/v1',
+      model: 'xiaomi/mimo-v2-flash:free',
+      apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
+      reasoning: true,
+    },
+    GLM: {
+      name: 'GLM',
       baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B',
+      model: 'Pro/zai-org/GLM-4.7',
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,
     },
-    R1_V2: {
-      name: 'R1_V2',
-      baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'Pro/deepseek-ai/DeepSeek-V3.2',
-      apiKey: process.env.SILICONFLOW_API_KEY,
+    mimo: {
+      name: 'MiMo',
+      baseURL: 'https://openrouter.ai/api/v1',
+      model: 'xiaomi/mimo-v2-flash:free',
+      apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
       reasoning: true,
-    },
-    R1_32B_V2: {
-      name: 'R1_32B_V2',
-      baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B',
-      apiKey: process.env.SILICONFLOW_API_KEY,
-      reasoning: true,  // 有些模型开启 reasoning 模式
     },
   },
   // 候选过滤条件

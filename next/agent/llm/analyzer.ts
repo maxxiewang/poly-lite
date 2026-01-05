@@ -19,8 +19,8 @@ interface LLMProvider {
 // 初始化提供商列表
 function initProviders(): LLMProvider[] {
   const providers: LLMProvider[] = []
-  const { R1_V1, R1_32B_V1, R1_V2, R1_32B_V2 } = agentConfig.llm
-  const configs = [R1_V1, R1_32B_V1, R1_V2, R1_32B_V2]
+  const { R1_V1, MIMO_V1, GLM, mimo } = agentConfig.llm
+  const configs = [R1_V1, MIMO_V1, GLM, mimo]
 
   for (const config of configs) {
     if (config.apiKey && config.model) {
@@ -169,8 +169,8 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
   const results = await Promise.all(
     providers.map(async (provider): Promise<ProviderResult> => {
       const startTime = Date.now()
-      // R1_V2 和 R1_32B_V2 使用 SYSTEM_PROMPT_V2（更精细的方向语义分析）
-      const useV2Prompt = provider.name === 'R1_V2' || provider.name === 'R1_32B_V2'
+      // GLM 和 mimo 使用 SYSTEM_PROMPT_V2（更精细的方向语义分析）
+      const useV2Prompt = provider.name === 'GLM' || provider.name === 'mimo'
       const systemPrompt = useV2Prompt ? SYSTEM_PROMPT_V2 : SYSTEM_PROMPT_V1
       const userPrompt = useV2Prompt ? buildV2Prompt(data) : prompt
       const { response, result, success, reasoning } = await callProvider(provider, userPrompt, systemPrompt)
