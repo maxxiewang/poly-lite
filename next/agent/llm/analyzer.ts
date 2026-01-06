@@ -170,7 +170,7 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
     providers.map(async (provider): Promise<ProviderResult> => {
       const startTime = Date.now()
       // GLM 和 mimo 使用 SYSTEM_PROMPT_V2（更精细的方向语义分析）
-      const useV2Prompt = provider.name === 'GLM' || provider.name === 'mimo'
+      const useV2Prompt = provider.name === 'GLM' || provider.name === 'MiMo'
       const systemPrompt = useV2Prompt ? SYSTEM_PROMPT_V2 : SYSTEM_PROMPT_V1
       const userPrompt = useV2Prompt ? buildV2Prompt(data) : prompt
       const { response, result, success, reasoning } = await callProvider(provider, userPrompt, systemPrompt)
