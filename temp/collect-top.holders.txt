@@ -1,0 +1,418 @@
+═══════════════════════════════════════════════════════════════════════════════
+                          采集TOP30功能完整流程
+═══════════════════════════════════════════════════════════════════════════════
+
+【第1阶段：前端触发】
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 用户点击"采集TOP30"按钮                                                  │
+│ ↓                                                                       │
+│ handleCollectTopHolders()                                               │
+│   ↓                                                                     │
+│ eventService.collectTopHolders(eventId, 30)                             │
+│   ↓                                                                     │
+│ POST /api/events/[id]/collect-top-holders?limit=30                     │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+【第2阶段：API路由处理】
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 💾 查询数据库：获取TOP30交易员列表                                        │
+│   positionRepository.getTopTraders(eventId, 30)                          │
+│   ↓                                                                     │
+│   SQL: SELECT DISTINCT trader_id FROM event_positions                  │
+│        WHERE event_id = ? ORDER BY current_value DESC LIMIT 30          │
+│   ↓                                                                     │
+│   返回: ["trader1", "trader2", ..., "trader30"]                         │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 遍历每个交易员 (for traderId of topTraders)                             │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ ✅ 检查缓存 (48小时内有效)                                               │
+│   isProfileCacheValid(traderId)                                         │
+│   ↓                                                                     │
+│   💾 查询数据库: user_profiles 表                                       │
+│   ↓                                                                     │
+│   ┌─────────────────┐                                                   │
+│   │ 缓存有效?       │                                                   │
+│   └─────────────────┘                                                   │
+│      ↓ YES        ↓ NO                                                  │
+│   使用缓存数据   继续采集                                                │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+【第3阶段：用户画像采集（每个交易员）】
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🌐 请求外部API: 获取Dashboard数据                                        │
+│   polymarketAnalytics.getTraderDashboard(traderId)                      │
+│   ↓                                                                     │
+│   返回: {                                                             │
+│     active_positions: 150,                                              │
+│     total_positions: 500,                                               │
+│     event_ct: 100,                                                      │
+│     total_pnl: 50000,                                                   │
+│     win_rate: 0.65,                                                     │
+│     trader_name: "xxx"                                                  │
+│   }                                                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🔄 套利检测 (本地计算)                                                   │
+│   detectArbitrage(dashboard)                                           │
+│   ↓                                                                     │
+│   计算:                                                                 │
+│   - 活跃持仓数 >= 200? (>=500: +60分, >=300: +50分, ...)               │
+│   - 持仓比例 = total_positions / event_ct                              │
+│   - 持仓比例 >= 1.5? (>=4.0: +60分, >=3.0: +50分, ...)                 │
+│   ↓                                                                     │
+│   返回: {                                                             │
+│     arbitrage_level: "EXTREME" | "HIGH" | "MEDIUM" | "LOW" | "NORMAL", │
+│     arbitrage_score: 85,                                                │
+│     arbitrage_reason: "活跃持仓500>=500;持仓比例5.0>=4.0"              │
+│   }                                                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 💾 保存Dashboard数据到数据库                                             │
+│   userProfileRepository.saveUserProfile({...})                          │
+│   ↓                                                                     │
+│   SQL: INSERT OR REPLACE INTO user_profiles                            │
+│        (trader_id, trader_name, active_positions, total_positions,      │
+│         event_ct, overall_gain, win_rate, arbitrage_level, ...)         │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ ✅ 判断: 是否高套利账号?                                                 │
+│   arbitrage_level === 'EXTREME' || arbitrage_level === 'HIGH'?         │
+│   ↓                                                                     │
+│   ┌─────────────────┐                                                   │
+│   │ 是高套利账号?    │                                                   │
+│   └─────────────────┘                                                   │
+│      ↓ YES        ↓ NO                                                  │
+│   跳过持仓采集    继续采集持仓                                           │
+│   返回skipped状态  ↓                                                    │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓ (非高套利账号)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🌐 请求外部API: 获取历史持仓                                             │
+│   polymarketAnalytics.getTraderPositions(traderId)                      │
+│   ↓                                                                     │
+│   返回: [{                                                            │
+│     event_id: "12345",                                                  │
+│     event_title: "Team A vs Team B",                                    │
+│     tags: "Sports;NFL",                                                │
+│     invested_usd: 1000,                                                 │
+│     overall_gain_usd: 500,                                              │
+│     current_value: 0,                                                   │
+│     created_at: "2024-01-01",                                           │
+│     ...                                                                 │
+│   }, ...]                                                               │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🔄 筛选Sports/Games持仓 (本地过滤)                                       │
+│   positions.filter(p => p.tags.includes('Sports') || p.tags.includes('Games'))│
+│   ↓                                                                     │
+│   返回: 只包含Sports/Games标签的持仓                                    │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🔄 补充event_time (本地处理)                                             │
+│   eventTimeEnricher.enrichPositions(sportsPositions)                    │
+│   ↓                                                                     │
+│   为每条持仓补充事件时间信息                                            │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 💾 保存持仓到数据库 (批量操作)                                           │
+│   userSportsProfileRepository.batchSavePositions(enrichedPositions)    │
+│   ↓                                                                     │
+│   SQL事务:                                                             │
+│   1. DELETE FROM user_positions WHERE trader_id = ?                    │
+│   2. INSERT INTO user_positions (trader_id, event_id, event_title,    │
+│      tags, invested_usd, overall_gain_usd, current_value, event_time,  │
+│      created_at, updated_at) VALUES (...)                              │
+│   ↓                                                                     │
+│   返回: 保存的持仓数量                                                  │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+【第4阶段：计算Smart Score】
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 💾 查询数据库: 获取该用户的所有Sports持仓                                │
+│   userSportsProfileRepository.getSportsPositions(traderId)             │
+│   ↓                                                                     │
+│   SQL: SELECT * FROM user_positions                                    │
+│        WHERE trader_id = ? AND (tags LIKE '%Sports%' OR                 │
+│        tags LIKE '%Games%') ORDER BY event_time DESC                    │
+│   ↓                                                                     │
+│   返回: 该用户的所有Sports持仓 (按时间倒序)                             │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🔄 按市场分组持仓 (本地处理)                                             │
+│   groupPositionsByMarket(allSportsPositions)                            │
+│   ↓                                                                     │
+│   根据tags识别市场: NFL, NBA, MLB, CFB, Soccer, NHL, MMA, UFC         │
+│   ↓                                                                     │
+│   返回: Map<市场名称, 持仓数组>                                         │
+│   例如: {                                                              │
+│     "NFL": [pos1, pos2, ...],                                          │
+│     "NBA": [pos3, pos4, ...],                                          │
+│     "Soccer": [pos5, pos6, ...]                                        │
+│   }                                                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 遍历每个市场 (for [market, positions] of marketGroups)                  │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🔄 筛选已结算持仓 (本地过滤)                                             │
+│   settledPositions = positions.filter(p => p.current_value <= 2)       │
+│   ↓                                                                     │
+│   只保留已结算的持仓 (current_value <= $2)                              │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🔄 取最近50单 (本地切片)                                                 │
+│   recent50 = settledPositions.slice(0, 50)                             │
+│   ↓                                                                     │
+│   ✅ 判断: 样本数是否 >= 3?                                             │
+│   ┌─────────────────┐                                                   │
+│   │ 样本数 < 3?      │                                                   │
+│   └─────────────────┘                                                   │
+│      ↓ YES        ↓ NO                                                  │
+│   标记为NOISE     继续计算Smart Score                                   │
+│   (样本不足)       ↓                                                    │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓ (样本充足)
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 🔄 V14 Smart Score算法计算 (本地计算)                                    │
+│   analyzeSportsTrader({}, recent50, settledPositions)                   │
+│   ↓                                                                     │
+│   【步骤1】计算近期PF (limit50 TOP80%)                                   │
+│     - 按投入金额排序                                                     │
+│     - 取TOP80%重仓单 (按投入金额排序，取前80%)                           │
+│     - 计算profit和loss                                                  │
+│     - PF = (profit + 1) / (loss + 1)                                   │
+│     ↓                                                                   │
+│   【步骤2】计算历史PF (全量 TOP80%)                                     │
+│     - 使用所有已结算持仓                                                │
+│     - 同样取TOP80%重仓单                                                │
+│     - 计算PF                                                            │
+│     ↓                                                                   │
+│   【步骤3】计算基础分 (0-100)                                           │
+│     - 近期PF得分 = (log2(近期PF + 1) / 1.8) × 60                       │
+│     - 历史PF得分 = (log2(历史PF + 1) / 1.8) × 40                       │
+│     - 基础分 = 近期PF得分 + 历史PF得分                                  │
+│     ↓                                                                   │
+│   【步骤4】计算可信度因子 (0.3-1.0)                                     │
+│     - 样本数得分 = (log(样本数) - log(3)) / (log(50) - log(3))         │
+│     - 金额得分 = (log(总投入) - log(100)) / (log(50000) - log(100))    │
+│     - 可信度因子 = 0.3 + (样本数得分×0.7 + 金额得分×0.3) × 0.7          │
+│     ↓                                                                   │
+│   【步骤5】计算Gini系数 (0-1)                                           │
+│     - 对盈利排序                                                        │
+│     - Gini = (2 × cumsum) / (n × total) - (n + 1) / n                  │
+│     ↓                                                                   │
+│   【步骤6】计算Gini因子 (0.5-1.0)                                      │
+│     - Gini因子 = 1.0 - Gini × 0.5                                      │
+│     ↓                                                                   │
+│   【步骤7】计算剥头皮因子 (0.3-1.0)                                    │
+│     - 计算胜率 = 盈利单数 / 总单数                                      │
+│     - 计算平均盈利ROI = 总盈利 / 总投入                                 │
+│     - 如果胜率 >= 0.75 且 ROI < 0.25:                                  │
+│       剥头皮因子 = 0.3 + 0.7 × (ROI / 0.25)                           │
+│     - 否则: 剥头皮因子 = 1.0                                            │
+│     ↓                                                                   │
+│   【步骤8】计算最终得分 (cap 100)                                      │
+│     - 最终得分 = min(100, 基础分 × 可信度因子 × Gini因子 × 剥头皮因子) │
+│     ↓                                                                   │
+│   【步骤9】确定用户画像标签                                              │
+│     - >= 70: ELITE (顶级玩家) 🔥 重点跟单                              │
+│     - >= 55: SHARP (聪明钱) ✅ 值得关注                                 │
+│     - >= 40: SKILLED (有效玩家) 👀 可参考                               │
+│     - >= 25: AVERAGE (普通玩家) ⚖️ 中性参考                             │
+│     - >= 10: WEAK (弱势玩家) ⚠️ 反向参考                                │
+│     - < 10: INVALID (无效数据) 🚫 不参考                                │
+│     ↓                                                                   │
+│   返回: {                                                             │
+│     score: 85.5,                                                       │
+│     recent_pf: 2.3, history_pf: 2.1,                                    │
+│     recent_pf_score: 58.5, history_pf_score: 37.2,                     │
+│     base_score: 95.7,                                                   │
+│     credibility_factor: 0.95, gini: 0.15, gini_factor: 0.93,           │
+│     scalping_factor: 1.0, avg_win_roi: 45.5,                            │
+│     sample_count: 50, heavy_trades_count: 40,                          │
+│     market_invested: 25000, market_gain: 11250,                        │
+│     market_win_rate: 65.0                                               │
+│   }                                                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 💾 保存Sports画像到数据库                                               │
+│   userSportsProfileRepository.saveMarketProfile({...})                  │
+│   ↓                                                                     │
+│   SQL: INSERT OR REPLACE INTO user_sports_profiles                     │
+│        (trader_id, market, trader_name, smart_score, smart_level,       │
+│         smart_label, recent_pf, history_pf, recent_pf_score,           │
+│         history_pf_score, base_score, credibility_factor, gini,        │
+│         gini_factor, scalping_factor, avg_win_roi, sample_count,        │
+│         heavy_trades_count, market_positions_count, market_invested,    │
+│         market_gain, market_win_rate, last_updated_at)                  │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+【第5阶段：返回结果并刷新列表】
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 遍历所有交易员完成后，返回结果                                           │
+│   ↓                                                                     │
+│   💾 强制checkpoint (确保数据写入磁盘)                                   │
+│   checkpoint()                                                          │
+│   ↓                                                                     │
+│   返回JSON: {                                                         │
+│     "message": "采集完成: 成功 25/30",                                  │
+│     "success_count": 25,                                               │
+│     "fail_count": 5,                                                    │
+│     "results": [                                                       │
+│       {                                                               │
+│         "trader_id": "xxx",                                            │
+│         "status": "success",                                           │
+│         "trader_name": "xxx",                                          │
+│         "markets_count": 3,                                            │
+│         "top_market": "NFL",                                           │
+│         "smart_score": 85.5,                                           │
+│         "smart_level": "ELITE",                                        │
+│         "smart_label": "顶级玩家",                                      │
+│         "arbitrage_level": "NORMAL",                                   │
+│         "arbitrage_score": 5                                           │
+│       },                                                              │
+│       ...                                                             │
+│     ]                                                                 │
+│   }                                                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 前端收到响应，显示成功提示                                               │
+│   toast.success(`采集完成：成功 25，失败 5`)                            │
+│   ↓                                                                     │
+│   刷新持仓列表                                                          │
+│   refetch()                                                             │
+│   ↓                                                                     │
+│   💾 查询数据库: 获取事件持仓列表 (关联Smart Score)                       │
+│   positionRepository.getEventPositions(eventId, 'invested_usd', 50)   │
+│   ↓                                                                     │
+│   SQL: SELECT                                                          │
+│        ep.id, ep.event_id, ep.trader_id, ep.trader_name, ep.question,   │
+│        ep.current_shares, ep.current_value, ep.invested_usd,            │
+│        ep.unrealized_gain_usd, ep.realized_gain_usd,                    │
+│        ep.overall_gain_usd, ep.created_at, ep.updated_at,                │
+│        usp.smart_score, usp.smart_level, usp.smart_label,              │
+│        up.arbitrage_level, up.arbitrage_score                          │
+│     FROM event_positions ep                                             │
+│     LEFT JOIN user_sports_profiles usp                                 │
+│       ON ep.trader_id = usp.trader_id AND usp.market = ?               │
+│     LEFT JOIN user_profiles up                                         │
+│       ON ep.trader_id = up.trader_id                                    │
+│     WHERE ep.event_id = ?                                              │
+│     ORDER BY ep.invested_usd DESC                                       │
+│     LIMIT 50                                                           │
+│   ↓                                                                     │
+│   返回: 包含Smart Score的持仓列表                                        │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│ 前端渲染持仓列表，显示:                                                  │
+│   - 排名                                                                │
+│   - 交易者名称 (可点击跳转到详情页)                                      │
+│   - 持仓方向                                                            │
+│   - Smart Score (带颜色标识)                                            │
+│   - 当前价值                                                            │
+│   - 置信度 (当前投入/历史中位数)                                        │
+│   - 总盈亏                                                              │
+│   - 总ROI                                                               │
+│   - 套利等级标签 (EXTREME/HIGH/MEDIUM等)                                │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════
+                              总结
+═══════════════════════════════════════════════════════════════════════════════
+
+【外部API请求】每个交易员:
+  1. 🌐 polymarketAnalytics.getTraderDashboard(traderId)
+     - 获取Dashboard数据 (活跃持仓、总持仓、参与事件数、总盈亏、胜率等)
+  
+  2. 🌐 polymarketAnalytics.getTraderPositions(traderId)
+     - 获取历史持仓数据 (仅非高套利账号)
+
+
+【数据库操作】每个交易员:
+  1. 💾 查询缓存: user_profiles表 (检查48小时内是否已采集)
+  
+  2. 💾 保存Dashboard: user_profiles表
+     - 保存基础画像数据、套利信息
+  
+  3. 💾 保存持仓: user_positions表
+     - 先删除旧数据，再批量插入新数据
+  
+  4. 💾 查询持仓: user_positions表
+     - 获取该用户的所有Sports持仓
+  
+  5. 💾 保存Sports画像: user_sports_profiles表
+     - 每个市场一条记录，包含Smart Score等详细信息
+
+
+【本地计算】每个交易员:
+  1. 🔄 套利检测 (基于Dashboard数据)
+     - 计算活跃持仓评分
+     - 计算持仓比例评分
+     - 确定套利等级
+  
+  2. 🔄 筛选Sports持仓 (基于持仓tags)
+  
+  3. 🔄 补充event_time (事件时间补充)
+  
+  4. 🔄 按市场分组持仓 (基于tags识别市场)
+  
+  5. 🔄 V14 Smart Score算法计算
+     - 计算近期PF和历史PF (TOP80%重仓单)
+     - 计算基础分 (0-100)
+     - 计算可信度因子 (0.3-1.0)
+     - 计算Gini系数和Gini因子 (0.5-1.0)
+     - 计算剥头皮因子 (0.3-1.0)
+     - 计算最终得分 (cap 100)
+     - 确定用户画像标签 (ELITE/SHARP/SKILLED等)
+
+
+【涉及的数据库表】:
+  1. event_positions - 事件持仓表 (查询TOP30交易员)
+  2. user_profiles - 用户基础画像表 (Dashboard数据、套利信息)
+  3. user_positions - 用户历史持仓表 (全量持仓数据)
+  4. user_sports_profiles - 用户Sports市场画像表 (Smart Score等)
+
+
+【缓存机制】:
+  - 缓存有效期: 48小时
+  - 缓存命中: 直接返回缓存数据，不重新采集
+  - 缓存失效: 重新采集并更新数据
+
+
+【性能优化】:
+  1. 缓存机制避免重复采集
+  2. 高套利账号跳过持仓采集
+  3. 批量数据库操作 (事务)
+  4. 只采集Sports/Games持仓
+  5. 只计算已结算持仓
+  6. 只使用最近50单计算近期PF
+
+
+【数据流转】:
+  外部API → 本地计算 → 数据库存储 → 前端展示
+     ↓          ↓           ↓           ↓
+   Dashboard   Smart Score  user_*表    持仓列表
+   持仓数据    算法分析     持久化      关联查询
+═══════════════════════════════════════════════════════════════════════════════
