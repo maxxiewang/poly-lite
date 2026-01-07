@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
+// 使用polymarket官方API获取TOP30持仓数据的脚本
 async function main() {
   const eventId = '120513'
   const markets = await fetchMarkets(eventId)

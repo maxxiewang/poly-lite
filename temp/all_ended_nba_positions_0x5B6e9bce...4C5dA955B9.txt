@@ -1,0 +1,106 @@
+🏀 用户所有结束的NBA仓位总统计报告
+================================================================================
+
+👤 用户地址: 0x5B6e9bce6D8a533017E7f16987C9854C5dA955B9
+📅 生成时间: 2026-01-07 03:00:14
+
+📈 所有结束的NBA仓位统计:
+--------------------------------------------------
+总仓位数: 82
+盈利仓位: 53
+亏损仓位: 29
+胜率: 64.6%
+总盈亏: 30.06 USDC
+总投资额: 353.93 USDC
+总代币数: 437
+
+📋 所有结束的NBA仓位详情:
+--------------------------------------------------------------------------------------------------------------------------------------------
+序号   比赛                             方向       盈亏(USDC)     投资额          代币数        仓位类型       结束时间                
+--------------------------------------------------------------------------------------------------------------------------------------------
+1    Flames vs. Jets                Jets     🟢     4.09       9.09        9 已关闭        2025-10-25 00:00:00Z
+2    Canadiens vs. Bruins           Canadiens 🟢     4.06       6.06        6 已关闭        2025-12-24 00:00:00Z
+3    Jets vs. Wild                  Jets     🟢     3.84       7.84        7 已关闭        2025-10-29 00:00:00Z
+4    Canadiens vs. Golden Knights   Canadiens 🟢     3.56       5.56        5 已关闭        2025-11-28 00:00:00Z
+5    Blue Jackets vs. Maple Leafs   Blue Jackets 🟢     3.55       7.55        7 已关闭        2025-11-20 00:00:00Z
+6    Ducks vs. Red Wings: O/U 5.5   Over     🟢     3.52       6.52        6 已关闭        2025-11-14 00:00:00Z
+7    Canucks vs. Sharks             Sharks   🟢     3.25       6.25        6 已关闭        2025-11-28 00:00:00Z
+8    Jets vs. Red Wings             Red Wings 🟢     3.25       6.25        6 已关闭        2025-12-31 00:00:00Z
+9    Kings vs. Blues                Kings    🟢     3.12       6.12        6 已关闭        2025-10-22 00:00:00Z
+10   Predators vs. Kraken           Kraken   🟢     3.12       6.12        6 已关闭        2026-01-02 00:00:00Z
+11   Oilers vs. Jets                Oilers   🟢     3.00       6.00        6 已关闭        2025-12-30 00:00:00Z
+12   Canadiens vs. Flames           Canadiens 🟢     2.88       5.88        5 已关闭        2025-10-23 00:00:00Z
+13   Sabres vs. Maple Leafs         Maple Leafs 🟢     2.82      15.34       15 已关闭        2025-10-25 00:00:00Z
+14   Sabres vs. Blues               Sabres   🟢     2.77       5.77        5 已关闭        2025-12-30 00:00:00Z
+15   Kraken vs. Utah: O/U 5.5       Over     🟢     2.76       4.76        4 已关闭        2025-12-13 00:00:00Z
+16   Hurricanes vs. Stars           Stars    🟢     2.66       5.66        5 已关闭        2025-10-26 00:00:00Z
+17   Penguins vs. Maple Leafs       Maple Leafs 🟢     2.56       8.47        8 已关闭        2025-11-04 00:00:00Z
+18   Devils vs. Senators            Devils   🟢     2.55       4.55        4 已关闭        2025-12-10 00:00:00Z
+19   Stars vs. Flames               Flames   🟢     2.55       4.55        4 已关闭        2025-11-22 00:00:00Z
+20   Islanders vs. Red Wings        Red Wings 🟢     2.45       5.45        5 已关闭        2025-12-17 00:00:00Z
+21   Red Wings vs. Islanders        Islanders 🟢     2.45       5.45        5 已关闭        2025-10-23 00:00:00Z
+22   Blackhawks vs. Sabres          Sabres   🟢     2.45       6.45        6 已关闭        2025-11-21 00:00:00Z
+23   Senators vs. Jets              Senators 🟢     2.35       4.35        4 已关闭        2025-12-16 00:00:00Z
+24   Golden Knights vs. Wild: O/U 6 Under    🟢     2.26       5.26        5 已关闭        2025-11-16 00:00:00Z
+25   Islanders vs. Blackhawks       Islanders 🟢     2.26       5.26        5 已关闭        2025-12-31 00:00:00Z
+26   Oilers vs. Capitals: O/U 5.5   Over     🟢     2.26       5.26        5 已关闭        2025-11-20 00:00:00Z
+27   Utah vs. Red Wings             Utah     🟢     2.08       4.08        4 已关闭        2025-12-18 00:00:00Z
+28   Kings vs. Sharks               Kings    🟢     1.97       5.97        5 已关闭        2025-10-29 00:00:00Z
+29   Panthers vs. Utah              Panthers 🟢     1.92       3.92        3 已关闭        2025-12-11 00:00:00Z
+30   Maple Leafs vs. Hurricanes     Maple Leafs 🟢     1.86       2.86        2 已关闭        2025-12-04 00:00:00Z
+31   Rangers vs. Hurricanes         Hurricanes 🟢     1.84       4.84        4 已关闭        2025-12-30 00:00:00Z
+32   Sharks vs. Flyers              Flyers   🟢     1.76       4.76        4 已关闭        2025-12-10 00:00:00Z
+33   Kraken vs. Stars               Stars    🟢     1.76       4.76        4 已关闭        2025-11-09 00:00:00Z
+34   Rangers vs. Avalanche          Avalanche 🟢     1.69       4.69        4 已关闭        2025-11-20 00:00:00Z
+35   Hurricanes vs. Bruins          Hurricanes 🟢     1.69       4.69        4 已关闭        2025-11-17 00:00:00Z
+36   Stars vs. Predators            Stars    🟢     1.64       3.64        3 已关闭        2025-10-26 00:00:00Z
+37   Blackhawks vs. Oilers          Oilers   🟢     1.63       5.63        5 已关闭        2025-11-02 00:00:00Z
+38   Predators vs. Wild             Wild     🟢     1.55       4.55        4 已关闭        2025-11-04 00:00:00Z
+39   Spread: Avalanche (-1.5)       Avalanche 🟢     1.45       3.45        3 已关闭        2026-01-01 00:00:00Z
+40   Spread: Hurricanes (-1.5)      Maple Leafs 🟢     1.45       3.45        3 已关闭        2025-12-05 00:00:00Z
+41   Flyers vs. Sabres              Sabres   🟢     1.45       3.45        3 已关闭        2025-12-19 00:00:00Z
+42   Capitals vs. Sharks            Capitals 🟢     1.39       3.39        3 已关闭        2025-12-03 00:00:00Z
+43   Hurricanes vs. Predators       Hurricanes 🟢     1.17       3.17        3 已关闭        2025-12-18 00:00:00Z
+44   Red Wings vs. Golden Knights   Golden Knights 🟢     1.13       3.13        3 已关闭        2025-11-04 00:00:00Z
+45   Sharks vs. Golden Knights      Golden Knights 🟢     1.08       3.08        3 已关闭        2025-12-24 00:00:00Z
+46   Utah vs. Blues                 Utah     🟢     1.00       2.00        2 已关闭        2025-10-24 00:00:00Z
+47   Canadiens vs. Oilers           Oilers   🟢     0.90       2.90        2 已关闭        2025-10-24 00:00:00Z
+48   Spread: Avalanche (-1.5)       Jets     🟢     0.89       1.89        1 已关闭        2025-12-20 00:00:00Z
+49   Hurricanes vs. Maple Leafs     Hurricanes 🟢     0.85       1.85        1 已关闭        2025-11-09 00:00:00Z
+50   Avalanche vs. Kraken           Avalanche 🟢     0.70       5.52        5 已关闭        2025-12-17 00:00:00Z
+51   Bruins vs. Utah                Utah     🟢     0.67       1.67        1 已关闭        2025-10-19 00:00:00Z
+52   Devils vs. Avalanche           Avalanche 🟢     0.56       1.56        1 已关闭        2025-10-29 00:00:00Z
+53   Bruins vs. Golden Knights      Golden Knights 🟢     0.56       1.56        1 已关闭        2025-10-17 00:00:00Z
+54   Bruins vs. Senators            Bruins   🔴    -4.47      13.16       13 已关闭        2025-10-27 00:00:00Z
+55   Maple Leafs vs. Sabres         Maple Leafs 🔴    -5.00       5.00       18 已结束        N/A                 
+56   Islanders vs. Penguins         Islanders 🔴    -5.00       5.00        9 已结束        N/A                 
+57   Penguins vs. Wild              Wild     🔴    -5.00       5.00        8 已结束        N/A                 
+58   Flames vs. Blackhawks          Flames   🔴    -3.00       3.00        8 已结束        N/A                 
+59   Islanders vs. Bruins           Islanders 🔴    -3.00       3.00        7 已结束        N/A                 
+60   Blues vs. Maple Leafs          Blues    🔴    -4.00       4.00        7 已结束        N/A                 
+61   Utah vs. Ducks                 Utah     🔴    -4.00       4.00        7 已结束        N/A                 
+62   Utah vs. Sharks                Utah     🔴    -4.00       4.00        7 已结束        N/A                 
+63   Flyers vs. Senators            Flyers   🔴    -3.00       3.00        6 已结束        N/A                 
+64   Red Wings vs. Ducks            Red Wings 🔴    -3.00       3.00        6 已结束        N/A                 
+65   Devils vs. Maple Leafs         Maple Leafs 🔴    -2.00       2.00        6 已结束        N/A                 
+66   Islanders vs. Capitals         Capitals 🔴    -4.00       4.00        5 已结束        N/A                 
+67   Rangers vs. Flames             Rangers  🔴    -2.00       2.00        5 已结束        N/A                 
+68   Wild vs. Rangers               Rangers  🔴    -3.00       3.00        5 已结束        N/A                 
+69   Sharks vs. Ducks               Ducks    🔴    -3.00       3.00        5 已结束        N/A                 
+70   Predators vs. Wild             Wild     🔴    -3.00       3.00        4 已结束        N/A                 
+71   Bruins vs. Kings               Kings    🔴    -3.00       3.00        4 已结束        N/A                 
+72   Sharks vs. Maple Leafs         Maple Leafs 🔴    -3.00       3.00        4 已结束        N/A                 
+73   Lightning vs. Capitals         Capitals 🔴    -1.00       1.00        4 已结束        N/A                 
+74   Canucks vs. Rangers            Rangers  🔴    -2.00       2.00        3 已结束        N/A                 
+75   Islanders vs. Devils           Devils   🔴    -2.00       2.00        3 已结束        N/A                 
+76   Blue Jackets vs. Kings         Kings    🔴    -2.00       2.00        3 已结束        N/A                 
+77   Flames vs. Kings               Kings    🔴    -2.00       2.00        3 已结束        N/A                 
+78   Kraken vs. Ducks               Ducks    🔴    -2.00       2.00        3 已结束        N/A                 
+79   Utah vs. Sharks                Utah     🔴    -2.00       2.00        3 已结束        N/A                 
+80   Hurricanes vs. Golden Knights  Hurricanes 🔴    -1.50       1.50        2 已结束        N/A                 
+81   Lightning vs. Predators        Predators 🔴    -1.00       1.00        2 已结束        N/A                 
+82   Golden Knights vs. Flyers: O/U Over     🔴    -1.00       1.00        2 已结束        N/A                 
+
+================================================================================
+📝 数据来源: Polymarket Data API - /positions 和 /closed-positions
+💡 说明: 包含活跃仓位中currentValue为0的已结束比赛和已关闭仓位中的NBA投注

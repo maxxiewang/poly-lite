@@ -29,6 +29,7 @@ export async function collectAndCalculateSmartScore(
   const { traderName = '', rank = 0, tag = '' } = options || {}
   const shortId = traderId.slice(0, 10)
   let dashboard
+  // 1. 获取 Dashboard数据
   try {
     dashboard = await polymarketAnalytics.getTraderDashboard(traderId)
   } catch (err: any) {
