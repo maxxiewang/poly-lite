@@ -27,6 +27,24 @@ async function fetchHolders(conditionId: string, limit: number) {
   }
 }
 
+async function fetchPositions(traderId: string, eventId: string) {
+  const url = `https://data-api.polymarket.com/positions?sizeThreshold=1&limit=100&sortBy=TOKENS&sortDirection=DESC&user=${traderId}&eventId=${eventId}`
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } })
+    if (!res.ok) {
+      console.log(`[fetchPositions] positions接口返回错误状态码: ${res.status}`)
+      return []
+    }
+    const data = await res.json()
+    const positions = Array.isArray(data) ? data : []
+    console.log(`[fetchPositions] Fetched >> ${positions.length} positions for trader ${traderId}`)
+    return positions
+  } catch (error) {
+    console.error(`[fetchPositions] Error fetching positions for trader ${traderId}:`, error)
+    return []
+  }
+}
+
 function parseOutcomes(outcomes: any): string[] {
   if (Array.isArray(outcomes)) return outcomes
   if (typeof outcomes === 'string') {
@@ -45,6 +63,71 @@ function parseOutcomePrices(prices: any): number[] {
     } catch { }
   }
   return []
+}
+
+interface ArbitrageResult {
+  arbitrage_intensity: number
+  arbitrage_description: string
+}
+
+function detectArbitrage(positions: any[]): ArbitrageResult {
+  console.log(`[detectArbitrage] Starting detection with ${positions.length} positions`)
+  
+  if (!Array.isArray(positions) || positions.length < 2) {
+    console.log(`[detectArbitrage] Insufficient data: ${positions.length} positions`)
+    return {
+      arbitrage_intensity: 0,
+      arbitrage_description: '数据不足'
+    }
+  }
+
+  const markets: Record<string, { positions: any[]; title: string }> = {}
+
+  for (const pos of positions) {
+    if (!markets[pos.conditionId]) {
+      markets[pos.conditionId] = { positions: [], title: pos.title }
+    }
+    markets[pos.conditionId].positions.push(pos)
+  }
+
+  console.log(`[detectArbitrage] Analyzed ${Object.keys(markets).length} markets`)
+
+  const arbitrageMarkets: string[] = []
+
+  for (const id in markets) {
+    const m = markets[id]
+
+    if (m.positions.length >= 2) {
+      const sortedPositions = m.positions.sort((a, b) => parseFloat(b.size) - parseFloat(a.size))
+      const largest = sortedPositions[0]
+      const secondLargest = sortedPositions[1]
+
+      const sizeLargest = parseFloat(largest.size)
+      const sizeSecond = parseFloat(secondLargest.size)
+
+      const lockedValue = Math.min(sizeLargest, sizeSecond)
+
+      if (lockedValue > 50) {
+        arbitrageMarkets.push(m.title)
+        console.log(`[detectArbitrage] Found arbitrage: ${m.title}, locked: $${lockedValue.toFixed(0)}`)
+      }
+    }
+  }
+
+  let intensity = 0
+  let description = '正常交易者'
+
+  if (arbitrageMarkets.length > 0) {
+    intensity = Math.min(100, arbitrageMarkets.length * 10)
+    description = `双边套利: ${arbitrageMarkets.length}个市场`
+  }
+
+  console.log(`[detectArbitrage] Result: intensity=${intensity}, description="${description}"`)
+
+  return {
+    arbitrage_intensity: intensity,
+    arbitrage_description: description
+  }
 }
 
 /**
@@ -115,23 +198,39 @@ export async function POST(
     }
 
     const top30 = allHolders.sort((a, b) => b.currentValue - a.currentValue).slice(0, 30)
-    const transformedPositions = top30.map(holder => ({
-      event_id: eventId,
-      trader_id: holder.proxyWallet,
-      trader_name: holder.name,
-      trader_tags: '',
-      question: holder.question,
-      current_shares: holder.amount,
-      current_value: Math.floor(holder.currentValue),
-      invested_usd: 0,
-      unrealized_gain_usd: 0,
-      realized_gain_usd: 0,
-      overall_gain_usd: 0,
-      updated_at: now
-    }))
+    console.log(`[sync-positions] Processing top 30 holders, total unique traders: ${new Set(top30.map(h => h.proxyWallet)).size}`)
+    
+    const transformedPositions = []
+    for (const holder of top30) {
+      console.log(`[sync-positions] Processing holder: ${holder.proxyWallet}, current value: $${holder.currentValue.toFixed(2)}`)
+      const positions = await fetchPositions(holder.proxyWallet, eventId)
+      const arbitrageResult = detectArbitrage(positions)
+      
+      console.log(`[sync-positions] Arbitrage result for ${holder.proxyWallet}: intensity=${arbitrageResult.arbitrage_intensity}, description="${arbitrageResult.arbitrage_description}"`)
+      
+      transformedPositions.push({
+        event_id: eventId,
+        trader_id: holder.proxyWallet,
+        trader_name: holder.name,
+        trader_tags: '',
+        question: holder.question,
+        current_shares: holder.amount,
+        current_value: Math.floor(holder.currentValue),
+        invested_usd: 0,
+        unrealized_gain_usd: 0,
+        realized_gain_usd: 0,
+        overall_gain_usd: 0,
+        arbitrage_intensity: arbitrageResult.arbitrage_intensity,
+        arbitrage_description: arbitrageResult.arbitrage_description,
+        updated_at: now
+      })
+    }
 
     positionRepository.deleteEventPositions(eventId)
+    console.log(`[sync-positions] About to save ${transformedPositions.length} positions`)
+    console.log(`[sync-positions] Sample position:`, JSON.stringify(transformedPositions[0], null, 2))
     const savedCount = positionRepository.batchCreateOrUpdatePositions(transformedPositions)
+    console.log(`[sync-positions] Saved ${savedCount} positions to database`)
 
     eventRepository.updateSyncTime(eventId)
     checkpoint()

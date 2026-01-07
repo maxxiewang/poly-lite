@@ -26,7 +26,7 @@ export interface TraderDashboardData {
 
 /**
  * 检测套利账号
- * 
+ * 注意，这是老接口，polymarket analytics的API，待废弃
  * @param dashboard 交易员仪表盘数据
  * @returns 套利检测结果
  */

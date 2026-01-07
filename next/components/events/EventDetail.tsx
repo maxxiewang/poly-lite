@@ -17,8 +17,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const router = useRouter()
   const [isSyncing, setIsSyncing] = useState(false)
   const [isCollecting, setIsCollecting] = useState(false)
-  const [autoSynced, setAutoSynced] = useState(false) // 标记是否已自动同步
-  const [hideArbitrage, setHideArbitrage] = useState(true) // 隐藏套利账号
+  const [autoSynced, setAutoSynced] = useState(false)
+  const [hideArbitrage, setHideArbitrage] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 
   // 获取历史 AI 分析结果
@@ -387,6 +387,12 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
                     总ROI
                   </th>
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
+                    套利信号
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+                    套利说明
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -587,6 +593,38 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           {roi >= 0 ? '+' : ''}
                           {roi.toFixed(1)}%
                         </span>
+                      </td>
+                      <td className="px-4 py-2 text-center text-sm">
+                        {(position as any).arbitrage_intensity !== undefined &&
+                        (position as any).arbitrage_intensity !== null ? (
+                          <span
+                            className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                              (position as any).arbitrage_intensity >= 71
+                                ? 'bg-red-100 text-red-800'
+                                : (position as any).arbitrage_intensity >= 31
+                                ? 'bg-orange-100 text-orange-800'
+                                : (position as any).arbitrage_intensity >= 1
+                                ? 'bg-yellow-100 text-yellow-800'
+                                : 'bg-gray-100 text-gray-600'
+                            }`}
+                          >
+                            {(position as any).arbitrage_intensity}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">--</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2 text-left text-sm">
+                        {(position as any).arbitrage_description ? (
+                          <span
+                            className="text-gray-700 truncate max-w-[180px] cursor-help"
+                            title={(position as any).arbitrage_description}
+                          >
+                            {(position as any).arbitrage_description}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">--</span>
+                        )}
                       </td>
                     </tr>
                   )

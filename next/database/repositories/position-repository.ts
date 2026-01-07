@@ -23,6 +23,9 @@ export interface EventPosition {
   // 套利标识
   arbitrage_level?: string
   arbitrage_score?: number
+  // 套利检测字段
+  arbitrage_intensity?: number
+  arbitrage_description?: string
 }
 
 export class PositionRepository {
@@ -61,6 +64,7 @@ export class PositionRepository {
         ep.current_shares, ep.current_value, ep.invested_usd, 
         ep.unrealized_gain_usd, ep.realized_gain_usd, ep.overall_gain_usd,
         ep.created_at, ep.updated_at,
+        ep.arbitrage_intensity, ep.arbitrage_description,
         usp.smart_score, usp.smart_level, usp.smart_label,
         up.arbitrage_level, up.arbitrage_score
       FROM event_positions ep
@@ -77,6 +81,7 @@ export class PositionRepository {
         ep.current_shares, ep.current_value, ep.invested_usd, 
         ep.unrealized_gain_usd, ep.realized_gain_usd, ep.overall_gain_usd,
         ep.created_at, ep.updated_at,
+        ep.arbitrage_intensity, ep.arbitrage_description,
         NULL as smart_score, NULL as smart_level, NULL as smart_label,
         up.arbitrage_level, up.arbitrage_score
       FROM event_positions ep
@@ -106,8 +111,9 @@ export class PositionRepository {
       INSERT OR REPLACE INTO event_positions
       (event_id, trader_id, trader_name, trader_tags, question,
        current_shares, current_value, invested_usd, 
-       unrealized_gain_usd, realized_gain_usd, overall_gain_usd, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       unrealized_gain_usd, realized_gain_usd, overall_gain_usd,
+       arbitrage_intensity, arbitrage_description, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
 
     let savedCount = 0
@@ -128,6 +134,8 @@ export class PositionRepository {
             pos.unrealized_gain_usd || 0,
             pos.realized_gain_usd || 0,
             pos.overall_gain_usd || 0,
+            pos.arbitrage_intensity || 0,
+            pos.arbitrage_description || '',
             now
           )
           savedCount++

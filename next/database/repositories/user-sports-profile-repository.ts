@@ -1,6 +1,5 @@
 import getDatabase from '../db'
 import { analyzeSportsTrader, getTraderPersona } from '@/utils/sports-trader-analyzer'
-import { detectArbitrage, shouldFilterArbitrage } from '@/utils/arbitrage-detector'
 import { identifyMarket } from '@/config/markets'
 
 export interface UserSportsProfile {
