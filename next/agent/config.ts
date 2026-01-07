@@ -22,7 +22,7 @@ export const agentConfig = {
     GLM: {
       name: 'GLM',
       baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'Pro/zai-org/GLM-4.7',
+      model: 'Pro/deepseek-ai/DeepSeek-V3.2',
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,
     },
