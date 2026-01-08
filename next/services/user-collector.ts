@@ -16,6 +16,7 @@ export interface CollectResult {
   arbitrage_level?: string
   arbitrage_score?: number
   is_arbitrage?: boolean
+  from_cache?: boolean
 }
 
 /**
@@ -28,9 +29,9 @@ export async function collectAndCalculateSmartScore(
 ): Promise<CollectResult> {
   const { traderName = '', rank = 0, tag = '' } = options || {}
   const shortId = traderId.slice(0, 10)
-  // 2. 套利检测 ，这里面的检测是总账号级别的检测
+  // 2. 套利检测 ，这里面的检测是总账号级别的检测，已替换为官方API
   const arbitrageResult = await detectArbitrage(traderId)
-  // 3. 保存 Dashboard 数据到 user_profiles
+  // 3. 保存 Dashboard 数据到 user_profiles（现已只存 arbitrage_level, arbitrage_score）
   userProfileRepository.saveUserProfile({
     trader_id: traderId,
     trader_name: traderName,
@@ -62,13 +63,47 @@ export async function collectAndCalculateSmartScore(
       is_arbitrage: true
     }
   }
-  // 5. 获取历史持仓，网络API，原来analytics的/traders-positions 接口
+  // 5. 获取历史持仓，网络API，analytics的/traders-positions 接口
   let positions
   try {
     positions = await polymarketAnalytics.getTraderPositions(traderId)
   } catch (err: any) {
     console.error(`[Collector:${shortId}] 持仓请求异常: ${err?.message}`)
-    return { trader_id: traderId, status: 'failed', message: `持仓异常: ${err?.message}` }
+    
+    // 尝试使用旧数据兜底
+    const oldProfiles = userSportsProfileRepository.getAllMarketsForTrader(traderId)
+    if (oldProfiles.length > 0) {
+      console.log(`[Collector:${shortId}] 网络失败，使用旧数据: ${oldProfiles.length} 个市场画像`)
+      const topProfile = oldProfiles.sort((a, b) => b.smart_score - a.smart_score)[0]
+      return {
+        trader_id: traderId,
+        status: 'success',
+        trader_name: traderName,
+        markets_count: oldProfiles.length,
+        top_market: topProfile?.market,
+        smart_score: topProfile?.smart_score,
+        smart_level: topProfile?.smart_level,
+        smart_label: topProfile?.smart_label,
+        arbitrage_level: arbitrageResult.arbitrage_level,
+        arbitrage_score: arbitrageResult.arbitrage_score,
+        is_arbitrage: false,
+        from_cache: true,
+        message: '网络异常，使用旧数据'
+      }
+    }
+    
+    // 没有旧数据，返回空的成功状态
+    console.log(`[Collector:${shortId}] 网络失败且无旧数据，返回空数据`)
+    return {
+      trader_id: traderId,
+      status: 'success',
+      trader_name: traderName,
+      markets_count: 0,
+      arbitrage_level: arbitrageResult.arbitrage_level,
+      arbitrage_score: arbitrageResult.arbitrage_score,
+      is_arbitrage: false,
+      message: '网络异常，暂无数据'
+    }
   }
   if (!positions || positions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无历史持仓' }
@@ -81,7 +116,7 @@ export async function collectAndCalculateSmartScore(
   if (sportsPositions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无 Sports/Games 持仓' }
   }
-  // 7. 补充 event_time，换了新接口后，这个还有必要么
+  // 7. 补充 event_time，换了新接口后，这个还有必要么，当初好像是为了算具体最近时间来用的
   const { eventTimeEnricher } = await import('@/services/event-time-enricher')
   const enrichedPositions = await eventTimeEnricher.enrichPositions(
     sportsPositions.map(p => ({

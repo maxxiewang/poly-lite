@@ -76,7 +76,7 @@ class PolymarketAnalyticsService {
       try {
 
         const controller = new AbortController()
-        const timeoutId = setTimeout(() => controller.abort(), 30000) // 30秒超时
+        const timeoutId = setTimeout(() => controller.abort(), 50000) // 30秒超时
 
         const response = await fetch(url, {
           headers: {
@@ -202,7 +202,7 @@ class PolymarketAnalyticsService {
     const shortId = trader.slice(0, 10)
     try {
       const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 30000) // 30秒超时
+      const timeoutId = setTimeout(() => controller.abort(), 50000) // 30秒超时
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -246,7 +246,7 @@ class PolymarketAnalyticsService {
     const shortId = trader.slice(0, 10)
     try {
       const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 30000) // 30秒超时
+      const timeoutId = setTimeout(() => controller.abort(), 50000) // 30秒超时
       const response = await fetch(url, {
         method: 'POST',
         headers: {
