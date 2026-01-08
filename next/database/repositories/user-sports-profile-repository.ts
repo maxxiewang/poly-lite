@@ -148,14 +148,12 @@ export class UserSportsProfileRepository {
    * 
    * @param traderId 交易员 ID
    * @param traderName 交易员名称
-   * @param dashboard 交易员仪表盘数据（用于套利检测）
    * @param allSportsPositions 所有 Sports 持仓（已按时间倒序）
    * @returns 所有市场的画像数组
    */
   analyzeAndSaveSportsProfiles(
     traderId: string,
     traderName: string,
-    dashboard: { active_positions: number; total_positions: number; event_ct: number },
     allSportsPositions: SportsPosition[]
   ): UserSportsProfile[] {
     const results: UserSportsProfile[] = []

@@ -3,6 +3,7 @@ const fs = require('fs')
 const path = require('path')
 
 const POSITIONS_PAGE_SIZE = 500
+// 对于/positions接口，10000是没问题的，而对于/closed-positionss接口，是100000
 const MAX_POSITIONS_LIMIT = 10000
 
 const USER_ADDRESS = '0x5B6e9bce6D8a533017E7f16987C9854C5dA955B9'

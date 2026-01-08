@@ -28,30 +28,21 @@ export async function collectAndCalculateSmartScore(
 ): Promise<CollectResult> {
   const { traderName = '', rank = 0, tag = '' } = options || {}
   const shortId = traderId.slice(0, 10)
-  let dashboard
-  // 1. Dashboard 数据暂时置为 0（不再请求 API）
-  dashboard = {
-    active_positions: 0,
-    total_positions: 0,
-    event_ct: 1,
-    total_pnl: 0,
-    win_rate: 0
-  }
   // 2. 套利检测 ，这里面的检测是总账号级别的检测
   const arbitrageResult = await detectArbitrage(traderId)
   // 3. 保存 Dashboard 数据到 user_profiles
   userProfileRepository.saveUserProfile({
     trader_id: traderId,
     trader_name: traderName,
-    active_positions: dashboard.active_positions || 0,
-    total_positions: dashboard.total_positions || 0,
-    event_ct: dashboard.event_ct || 1,
+    active_positions: 0,
+    total_positions: 0,
+    event_ct: 1,
     total_current_value: 0,
     win_amount: 0,
     loss_amount: 0,
-    overall_gain: dashboard.total_pnl || 0,
+    overall_gain: 0,
     win_count: 0,
-    win_rate: dashboard.win_rate || 0,
+    win_rate: 0,
     rank: rank,
     tag: tag,
     tags: '',
@@ -71,7 +62,7 @@ export async function collectAndCalculateSmartScore(
       is_arbitrage: true
     }
   }
-  // 5. 获取历史持仓
+  // 5. 获取历史持仓，网络API，原来analytics的/traders-positions 接口
   let positions
   try {
     positions = await polymarketAnalytics.getTraderPositions(traderId)
@@ -90,7 +81,7 @@ export async function collectAndCalculateSmartScore(
   if (sportsPositions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无 Sports/Games 持仓' }
   }
-  // 7. 补充 event_time
+  // 7. 补充 event_time，换了新接口后，这个还有必要么
   const { eventTimeEnricher } = await import('@/services/event-time-enricher')
   const enrichedPositions = await eventTimeEnricher.enrichPositions(
     sportsPositions.map(p => ({
@@ -106,18 +97,13 @@ export async function collectAndCalculateSmartScore(
       updated_at: p.updated_at
     }))
   )
-  // 8. 保存持仓
+  // 8. 保存持仓，这一步是基础，先把所有持仓保存到 user_positions 表，然后再进行后续的分析
   const savedCount = userSportsProfileRepository.batchSavePositions(enrichedPositions)
   // 9. 计算并保存 Sports 画像
   const dbSportsPositions = userSportsProfileRepository.getSportsPositions(traderId)
   const profiles = userSportsProfileRepository.analyzeAndSaveSportsProfiles(
     traderId,
     traderName,
-    {
-      active_positions: dashboard.active_positions || 0,
-      total_positions: dashboard.total_positions || 0,
-      event_ct: dashboard.event_ct || 1
-    },
     dbSportsPositions
   )
   // 10. 返回结果
