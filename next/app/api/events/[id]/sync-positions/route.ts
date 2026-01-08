@@ -71,13 +71,18 @@ interface ArbitrageResult {
 }
 
 function detectArbitrage(positions: any[]): ArbitrageResult {
-  console.log(`[detectArbitrage] Starting detection with ${positions.length} positions`)
-  
-  if (!Array.isArray(positions) || positions.length < 2) {
-    console.log(`[detectArbitrage] Insufficient data: ${positions.length} positions`)
+  if (!Array.isArray(positions) || positions.length === 0) {
+    console.log(`[detectArbitrage] No positions`)
     return {
       arbitrage_intensity: 0,
-      arbitrage_description: '数据不足'
+      arbitrage_description: '正常'
+    }
+  }
+
+  if (positions.length === 1) {
+    return {
+      arbitrage_intensity: 0,
+      arbitrage_description: '正常'
     }
   }
 
@@ -92,7 +97,8 @@ function detectArbitrage(positions: any[]): ArbitrageResult {
 
   console.log(`[detectArbitrage] Analyzed ${Object.keys(markets).length} markets`)
 
-  const arbitrageMarkets: string[] = []
+  const arbitrageMarkets: { title: string; count: number; outcomes: string[]; lockedValue: number }[] = []
+  const multiMarketPositions: { title: string; outcomes: string[]; value: number }[] = []
 
   for (const id in markets) {
     const m = markets[id]
@@ -106,23 +112,35 @@ function detectArbitrage(positions: any[]): ArbitrageResult {
       const sizeSecond = parseFloat(secondLargest.size)
 
       const lockedValue = Math.min(sizeLargest, sizeSecond)
+      const outcomes = m.positions.map(p => p.outcome || p.outcomeLabel || '').filter(Boolean)
 
-      if (lockedValue > 50) {
-        arbitrageMarkets.push(m.title)
-        console.log(`[detectArbitrage] Found arbitrage: ${m.title}, locked: $${lockedValue.toFixed(0)}`)
+      if (lockedValue > 2) {
+        arbitrageMarkets.push({ title: m.title, count: m.positions.length, outcomes, lockedValue })
+        console.log(`[detectArbitrage] Found arbitrage: ${m.title}, locked: $${lockedValue.toFixed(0)}, outcomes: ${outcomes.join(', ')}`)
+      } else {
+        const currentValue = m.positions.reduce((sum, p) => sum + parseFloat(p.currentValue || 0), 0)
+        multiMarketPositions.push({ title: m.title, outcomes, value: currentValue })
+        console.log(`[detectArbitrage] Multi-market no arbitrage: ${m.title}, locked: $${lockedValue.toFixed(0)}, outcomes: ${outcomes.join(', ')}`)
       }
+    } else {
+      const outcomes = m.positions.map(p => p.outcome || p.outcomeLabel || '').filter(Boolean)
+      const currentValue = parseFloat(m.positions[0].currentValue || 0)
+      multiMarketPositions.push({ title: m.title, outcomes, value: currentValue })
     }
   }
 
   let intensity = 0
-  let description = '正常交易者'
+  let description = '正常'
 
   if (arbitrageMarkets.length > 0) {
-    intensity = Math.min(100, arbitrageMarkets.length * 10)
-    description = `双边套利: ${arbitrageMarkets.length}个市场`
+    intensity = Math.min(100, arbitrageMarkets.length * 20)
+    const marketDetails = arbitrageMarkets.map(m => `${m.title}(${m.count}个持仓:${m.outcomes.join(',')},锁定$${m.lockedValue.toFixed(0)})`).join('; ')
+    description = `套利: ${arbitrageMarkets.length}个市场 - ${marketDetails}`
+  } else if (multiMarketPositions.length >= 2) {
+    intensity = Math.min(100, multiMarketPositions.length * 5)
+    const marketDetails = multiMarketPositions.map(m => `${m.title}(${m.outcomes.join(',')},$${m.value.toFixed(0)})`).join('; ')
+    description = `多边: ${multiMarketPositions.length}个市场 - ${marketDetails}`
   }
-
-  console.log(`[detectArbitrage] Result: intensity=${intensity}, description="${description}"`)
 
   return {
     arbitrage_intensity: intensity,
@@ -199,15 +217,15 @@ export async function POST(
 
     const top30 = allHolders.sort((a, b) => b.currentValue - a.currentValue).slice(0, 30)
     console.log(`[sync-positions] Processing top 30 holders, total unique traders: ${new Set(top30.map(h => h.proxyWallet)).size}`)
-    
+
     const transformedPositions = []
     for (const holder of top30) {
       console.log(`[sync-positions] Processing holder: ${holder.proxyWallet}, current value: $${holder.currentValue.toFixed(2)}`)
       const positions = await fetchPositions(holder.proxyWallet, eventId)
       const arbitrageResult = detectArbitrage(positions)
-      
+
       console.log(`[sync-positions] Arbitrage result for ${holder.proxyWallet}: intensity=${arbitrageResult.arbitrage_intensity}, description="${arbitrageResult.arbitrage_description}"`)
-      
+
       transformedPositions.push({
         event_id: eventId,
         trader_id: holder.proxyWallet,

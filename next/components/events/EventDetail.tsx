@@ -366,7 +366,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-16">
                     排名
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
                     交易者
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
@@ -384,21 +384,16 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     总盈亏
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                    总ROI
-                  </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
                     套利信号
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-48">
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-64">
                     套利说明
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {positions.map((position) => {
-                  const roi = position.invested_usd > 0 ? (position.overall_gain_usd / position.invested_usd) * 100 : 0
-
                   return (
                     <tr key={`${position.trader_id}-${position.originalIndex}`} className="hover:bg-gray-50">
                       <td className="px-4 py-2 text-center">
@@ -408,7 +403,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         <div className="flex flex-col gap-0.5">
                           <div className="flex items-center gap-2">
                             <div
-                              className="text-sm font-medium text-gray-900 truncate max-w-[160px] cursor-pointer hover:text-primary-600"
+                              className="text-sm font-medium text-gray-900 truncate max-w-[100px] cursor-pointer hover:text-primary-600"
                               title={position.trader_name || position.trader_id}
                               onClick={() => router.push(`/profiles/${position.trader_id}`)}
                             >
@@ -588,12 +583,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           })()}
                         </span>
                       </td>
-                      <td className="px-4 py-2 text-right text-sm">
-                        <span className={roi >= 0 ? 'text-green-600 font-semibold' : 'text-red-600 font-semibold'}>
-                          {roi >= 0 ? '+' : ''}
-                          {roi.toFixed(1)}%
-                        </span>
-                      </td>
                       <td className="px-4 py-2 text-center text-sm">
                         {(position as any).arbitrage_intensity !== undefined &&
                         (position as any).arbitrage_intensity !== null ? (
@@ -614,16 +603,25 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           <span className="text-gray-400">--</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-left text-sm">
+                      <td className="px-4 py-2 text-left">
                         {(position as any).arbitrage_description ? (
-                          <span
-                            className="text-gray-700 truncate max-w-[180px] cursor-help"
-                            title={(position as any).arbitrage_description}
-                          >
-                            {(position as any).arbitrage_description}
-                          </span>
+                          (() => {
+                            const desc = (position as any).arbitrage_description
+                            
+                            const formattedDesc = desc
+                              .replace(/套利:/g, '<span class="text-red-600 font-semibold">套利:</span>')
+                              .replace(/多边:/g, '<span class="text-blue-600 font-semibold">多边:</span>')
+                            
+                            return (
+                              <div
+                                className="text-xs text-gray-600 max-w-[200px] leading-relaxed break-words"
+                                title={desc}
+                                dangerouslySetInnerHTML={{ __html: formattedDesc }}
+                              />
+                            )
+                          })()
                         ) : (
-                          <span className="text-gray-400">--</span>
+                          <span className="text-xs text-gray-400">--</span>
                         )}
                       </td>
                     </tr>
