@@ -19,6 +19,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isCollecting, setIsCollecting] = useState(false)
   const [autoSynced, setAutoSynced] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(false)
+  const [hideBilateral, setHideBilateral] = useState(false)
+  const [hideMultilateral, setHideMultilateral] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 
   // 获取历史 AI 分析结果
@@ -141,14 +143,39 @@ export function EventDetail({ eventId }: EventDetailProps) {
     originalIndex: index + 1,
   }))
 
-  // 过滤套利账号（EXTREME 和 HIGH）
-  const positions = hideArbitrage
-    ? positionsWithIndex.filter((pos) => pos.arbitrage_level !== 'EXTREME' && pos.arbitrage_level !== 'HIGH')
-    : positionsWithIndex
+  // 过滤套利账号、双边、多边
+  const positions = positionsWithIndex.filter((pos) => {
+    // 过滤套利账号（EXTREME 和 HIGH）
+    if (hideArbitrage && (pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH')) {
+      return false
+    }
+    
+    // 过滤双边（套利说明中包含"套利:"）
+    if (hideBilateral && (pos as any).arbitrage_description?.includes('套利:')) {
+      return false
+    }
+    
+    // 过滤多边（套利说明中包含"多边:"）
+    if (hideMultilateral && (pos as any).arbitrage_description?.includes('多边:')) {
+      return false
+    }
+    
+    return true
+  })
 
   // 统计套利账号数量
   const arbitrageCount = allPositions.filter(
     (pos) => pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH'
+  ).length
+
+  // 统计双边数量（套利说明中包含"套利:"）
+  const bilateralCount = allPositions.filter(
+    (pos) => (pos as any).arbitrage_description?.includes('套利:')
+  ).length
+
+  // 统计多边数量（套利说明中包含"多边:"）
+  const multilateralCount = allPositions.filter(
+    (pos) => (pos as any).arbitrage_description?.includes('多边:')
   ).length
 
   return (
@@ -344,6 +371,30 @@ export function EventDetail({ eventId }: EventDetailProps) {
               <span className="text-sm text-gray-700">
                 隐藏套利账号
                 {arbitrageCount > 0 && <span className="ml-1 text-red-600 font-semibold">({arbitrageCount})</span>}
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideBilateral}
+                onChange={(e) => setHideBilateral(e.target.checked)}
+                className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-700">
+                隐藏双边
+                {bilateralCount > 0 && <span className="ml-1 text-red-600 font-semibold">({bilateralCount})</span>}
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideMultilateral}
+                onChange={(e) => setHideMultilateral(e.target.checked)}
+                className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-700">
+                隐藏多边
+                {multilateralCount > 0 && <span className="ml-1 text-red-600 font-semibold">({multilateralCount})</span>}
               </span>
             </label>
           </div>

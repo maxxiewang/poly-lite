@@ -4,8 +4,9 @@
 // 暂定多边用户正常采集，如果有套利误杀了也没办法。多边采集时还要走一下套利检测
 // 要不断的结合生产情况去慢慢调。
 // sports pnl 还有 total PNL 结束后，开始smartscore计算
-// ALTER TABLE user_profiles ADD COLUMN sports_pnl REAL DEFAULT 0;
-// ALTER TABLE user_profiles ADD COLUMN overall_pnl REAL DEFAULT 0;
+// 置信度还有总盈亏这些列表数据怎么没了
+// 采集TOP30那个缓存判断是从哪里来的？如果是user表的话，那个时间是啥时候更的？
+// /activity 这个接口，传入eventId或marketID是分析一个用户是否套利行为的最佳方法
 
 const positionsResponse = [
   {
