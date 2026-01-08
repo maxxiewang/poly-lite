@@ -44,6 +44,26 @@ else
 fi
 
 # ==========================================
+# user_profiles 表：新增体育盈亏和总盈亏字段（可重复执行）
+# ==========================================
+
+has_sports_pnl=$(sqlite3 "$DB" -noheader "SELECT 1 FROM pragma_table_info('user_profiles') WHERE name='sports_pnl' LIMIT 1;")
+if [ "$has_sports_pnl" != "1" ]; then
+  echo "[runsql] 新增 user_profiles.sports_pnl 列..."
+  sqlite3 "$DB" "ALTER TABLE user_profiles ADD COLUMN sports_pnl REAL DEFAULT 0;"
+else
+  echo "[runsql] user_profiles.sports_pnl 已存在，跳过"
+fi
+
+has_total_pnl=$(sqlite3 "$DB" -noheader "SELECT 1 FROM pragma_table_info('user_profiles') WHERE name='total_pnl' LIMIT 1;")
+if [ "$has_total_pnl" != "1" ]; then
+  echo "[runsql] 新增 user_profiles.total_pnl 列..."
+  sqlite3 "$DB" "ALTER TABLE user_profiles ADD COLUMN total_pnl REAL DEFAULT 0;"
+else
+  echo "[runsql] user_profiles.total_pnl 已存在，跳过"
+fi
+
+# ==========================================
 # 执行命令 (不用动)
 # ==========================================
 

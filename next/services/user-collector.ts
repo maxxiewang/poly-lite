@@ -39,23 +39,16 @@ export async function collectAndCalculateSmartScore(
   if (!dashboard) {
     return { trader_id: traderId, status: 'failed', message: '无法获取 Dashboard' }
   }
-  // 2. 套利检测
+  // 2. 套利检测 ，这里面的检测是总账号级别的检测
   const arbitrageResult = detectArbitrage({
     active_positions: dashboard.active_positions || 0,
     total_positions: dashboard.total_positions || 0,
     event_ct: dashboard.event_ct || 1
   })
   // 3. 保存 Dashboard 数据到 user_profiles
-  // 处理 "Anon (0x...)" 格式：提取括号内的钱包地址
-  const extractName = (name?: string) => {
-    if (!name) return ''
-    const match = name.match(/^Anon \((0x[a-fA-F0-9]+)\)$/)
-    return match ? match[1] : name
-  }
-  const finalTraderName = extractName(traderName) || extractName(dashboard.trader_name) || ''
   userProfileRepository.saveUserProfile({
     trader_id: traderId,
-    trader_name: finalTraderName,
+    trader_name: traderName,
     active_positions: dashboard.active_positions || 0,
     total_positions: dashboard.total_positions || 0,
     event_ct: dashboard.event_ct || 1,
@@ -78,7 +71,7 @@ export async function collectAndCalculateSmartScore(
       trader_id: traderId,
       status: 'skipped',
       message: `${arbitrageResult.arbitrage_level}套利账号`,
-      trader_name: finalTraderName,
+      trader_name: traderName,
       arbitrage_level: arbitrageResult.arbitrage_level,
       arbitrage_score: arbitrageResult.arbitrage_score,
       is_arbitrage: true
@@ -125,7 +118,7 @@ export async function collectAndCalculateSmartScore(
   const dbSportsPositions = userSportsProfileRepository.getSportsPositions(traderId)
   const profiles = userSportsProfileRepository.analyzeAndSaveSportsProfiles(
     traderId,
-    finalTraderName,
+    traderName,
     {
       active_positions: dashboard.active_positions || 0,
       total_positions: dashboard.total_positions || 0,
@@ -138,7 +131,7 @@ export async function collectAndCalculateSmartScore(
   return {
     trader_id: traderId,
     status: 'success',
-    trader_name: finalTraderName,
+    trader_name: traderName,
     markets_count: profiles.length,
     top_market: topProfile?.market,
     smart_score: topProfile?.smart_score,

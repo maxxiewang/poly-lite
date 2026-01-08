@@ -3,8 +3,11 @@
 // 未来用户smartScore采集时，然后如果一个用户的活跃持仓超过一定数量，不要采集了，判断为机器人行为。这个依然要保留
 // 明天上班，先让AI总结一下当前 新版detectArbitrage函数的逻辑。
 // 要不断的结合生产情况去慢慢调。
+// sports pnl 还有 total PNL 结束后，开始smartscore计算
+// ALTER TABLE user_profiles ADD COLUMN sports_pnl REAL DEFAULT 0;
+// ALTER TABLE user_profiles ADD COLUMN overall_pnl REAL DEFAULT 0;
 
-;[
+const positionsResponse = [
   {
     proxyWallet: '0xe60a9b0be459d9849bc2339dac20517639ae6a47',
     asset: '97732583575446193598809137083275146213263582454471720602519501391749442866647',
@@ -88,5 +91,49 @@
     oppositeAsset: '95112836892198180846998784896569422395400572439224025482148126785932684619470',
     endDate: '2026-01-07',
     negativeRisk: true,
+  },
+]
+
+// overall pnl
+const options = { method: 'GET' }
+fetch(
+  'https://data-api.polymarket.com/v1/leaderboard?category=OVERALL&timePeriod=ALL&orderBy=PNL&limit=25&user=0x5b6e9bce6d8a533017e7f16987c9854c5da955b9',
+  options
+)
+  .then((res) => res.json())
+  .then((res) => console.log(res))
+  .catch((err) => console.error(err))
+
+const overallPnlResponse = [
+  {
+    rank: '1465424',
+    proxyWallet: '0x5b6e9bce6d8a533017e7f16987c9854c5da955b9',
+    userName: '0x5B6e9bce6D8a533017E7f16987C9854C5dA955B9-1759594051953',
+    xUsername: '',
+    verifiedBadge: false,
+    vol: 2355.120502,
+    pnl: -33.658499759468974,
+    profileImage: '',
+  },
+]
+
+// sports pnl
+fetch(
+  'https://data-api.polymarket.com/v1/leaderboard?category=SPORTS&timePeriod=ALL&orderBy=PNL&limit=25&user=0x5b6e9bce6d8a533017e7f16987c9854c5da955b9',
+  options
+)
+  .then((res) => res.json())
+  .then((res) => console.log(res))
+  .catch((err) => console.error(err))
+const sportsPnlResponse = [
+  {
+    rank: '1023150',
+    proxyWallet: '0x5b6e9bce6d8a533017e7f16987c9854c5da955b9',
+    userName: '0x5B6e9bce6D8a533017E7f16987C9854C5dA955B9-1759594051953',
+    xUsername: '',
+    verifiedBadge: false,
+    vol: 2271.4777339999996,
+    pnl: -36.88037938032798,
+    profileImage: '',
   },
 ]

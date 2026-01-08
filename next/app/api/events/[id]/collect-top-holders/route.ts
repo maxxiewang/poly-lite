@@ -16,7 +16,7 @@ export async function POST(
     const searchParams = request.nextUrl.searchParams
     const limit = parseInt(searchParams.get('limit') || '20')
 
-    console.log(`[TopHolders] event=${eventId} limit=${limit}`)
+    console.log(`[TopHolders] event=${eventId}`)
 
     // 1. 获取 TOP 交易员列表
     const topTraders = positionRepository.getTopTraders(eventId, limit)
@@ -27,8 +27,6 @@ export async function POST(
         traders: []
       })
     }
-    console.log(`[TopHolders] found ${topTraders.length} traders`)
-
     // 2. 采集每个交易员的画像
     const results = []
     let successCount = 0
@@ -36,17 +34,17 @@ export async function POST(
 
     for (let i = 0; i < topTraders.length; i++) {
       const traderId = topTraders[i]
-
       try {
-        // 2.1 检查缓存（48小时内有效）
+        // 2.1 检查缓存（48小时内有效），是通过user_profiles表的last_updated_at字段判断
         const cache = isProfileCacheValid(traderId)
         if (cache.valid) {
           successCount++
           const cachedInfo = getCachedProfileInfo(traderId)
+          // 如果合中缓存，直接再去user_sports_profiles表查询相关画像信息、smart score信息
           results.push({ ...cachedInfo, cache_remaining_hours: cache.remainingHours })
           continue
         }
-        // 2.2 采集并计算 Smart Score
+        // 2.2 未命中缓存，采集并计算 Smart Score，套利账号会返回Skipped
         const result = await collectAndCalculateSmartScore(traderId)
         if (result.status === 'success') {
           successCount++
