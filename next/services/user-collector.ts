@@ -29,22 +29,16 @@ export async function collectAndCalculateSmartScore(
   const { traderName = '', rank = 0, tag = '' } = options || {}
   const shortId = traderId.slice(0, 10)
   let dashboard
-  // 1. 获取 Dashboard数据
-  try {
-    dashboard = await polymarketAnalytics.getTraderDashboard(traderId)
-  } catch (err: any) {
-    console.error(`[Collector:${shortId}] Dashboard 请求异常: ${err?.message}`)
-    return { trader_id: traderId, status: 'failed', message: `Dashboard异常: ${err?.message}` }
-  }
-  if (!dashboard) {
-    return { trader_id: traderId, status: 'failed', message: '无法获取 Dashboard' }
+  // 1. Dashboard 数据暂时置为 0（不再请求 API）
+  dashboard = {
+    active_positions: 0,
+    total_positions: 0,
+    event_ct: 1,
+    total_pnl: 0,
+    win_rate: 0
   }
   // 2. 套利检测 ，这里面的检测是总账号级别的检测
-  const arbitrageResult = detectArbitrage({
-    active_positions: dashboard.active_positions || 0,
-    total_positions: dashboard.total_positions || 0,
-    event_ct: dashboard.event_ct || 1
-  })
+  const arbitrageResult = await detectArbitrage(traderId)
   // 3. 保存 Dashboard 数据到 user_profiles
   userProfileRepository.saveUserProfile({
     trader_id: traderId,

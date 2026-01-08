@@ -5,7 +5,7 @@ const POSITIONS_PAGE_SIZE = 500
 const MAX_POSITIONS_LIMIT = 10000
 const FILTER_ZERO_VALUE = true
 
-const USER_ADDRESS = '0xcc500cbcc8b7cf5bd21975ebbea34f21b5644c82'
+const USER_ADDRESS = '0x30a4ae43ce2a8c55fc911b6615fb429a52898441'
 
 async function fetchAllActivePositions(userAddress) {
   if (!userAddress.startsWith('0x') || userAddress.length !== 42) {

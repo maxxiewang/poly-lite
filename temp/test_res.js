@@ -1,7 +1,7 @@
 // 如下是一个大额用户的策略，很疑惑，但是两队YES的比例都很高，我觉得是没有必要跟踪的。
 // 下一步暂时想的是根据 sea-nap-ver-2026-01-07-nap 和sea-nap-ver-2026-01-07-nap 都是YES来判断。
 // 未来用户smartScore采集时，然后如果一个用户的活跃持仓超过一定数量，不要采集了，判断为机器人行为。这个依然要保留
-// 明天上班，先让AI总结一下当前 新版detectArbitrage函数的逻辑。
+// 暂定多边用户正常采集，如果有套利误杀了也没办法。多边采集时还要走一下套利检测
 // 要不断的结合生产情况去慢慢调。
 // sports pnl 还有 total PNL 结束后，开始smartscore计算
 // ALTER TABLE user_profiles ADD COLUMN sports_pnl REAL DEFAULT 0;
