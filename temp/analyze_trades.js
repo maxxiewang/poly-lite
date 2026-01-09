@@ -2,8 +2,8 @@ const fs = require('fs')
 const path = require('path')
 // 我的用户，0x5b6e9bce6d8a533017e7f16987c9854c5da955b9
 const API_BASE = 'https://data-api.polymarket.com'
-const USER_WALLET = '0x9c16127eccf031df45461ef1e04b52ea286a09cb'
-const EVENT_ID = '103638'
+const USER_WALLET = '0x507e52ef684ca2dd91f90a9d26d149dd3288beae'
+const EVENT_ID = '125605'
 const PAGE_SIZE = 10000
 
 async function fetchTrades(user, eventId) {

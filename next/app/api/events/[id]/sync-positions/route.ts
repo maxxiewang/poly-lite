@@ -27,22 +27,7 @@ async function fetchHolders(conditionId: string, limit: number) {
   }
 }
 
-async function fetchPositions(traderId: string, eventId: string) {
-  const url = `https://data-api.polymarket.com/positions?sizeThreshold=1&limit=100&sortBy=TOKENS&sortDirection=DESC&user=${traderId}&eventId=${eventId}`
-  try {
-    const res = await fetch(url, { headers: { Accept: 'application/json' } })
-    if (!res.ok) {
-      console.log(`[fetchPositions] positions接口返回错误状态码: ${res.status}`)
-      return []
-    }
-    const data = await res.json()
-    const positions = Array.isArray(data) ? data : []
-    return positions
-  } catch (error) {
-    console.error(`[fetchPositions Error] Error fetching positions for trader ${traderId}:`, error)
-    return []
-  }
-}
+
 
 function parseOutcomes(outcomes: any): string[] {
   if (Array.isArray(outcomes)) return outcomes
@@ -64,83 +49,181 @@ function parseOutcomePrices(prices: any): number[] {
   return []
 }
 
-interface ArbitrageResult {
-  arbitrage_intensity: number
-  arbitrage_description: string
-}
+async function fetchTrades(traderId: string, eventId: string) {
+  const allTrades = []
+  const pageSize = 10000
+  let offset = 0
 
-function detectArbitrage(positions: any[]): ArbitrageResult {
-  if (!Array.isArray(positions) || positions.length === 0) {
-    return {
-      arbitrage_intensity: 0,
-      arbitrage_description: '正常'
-    }
-  }
-
-  if (positions.length === 1) {
-    return {
-      arbitrage_intensity: 0,
-      arbitrage_description: '正常'
-    }
-  }
-
-  const markets: Record<string, { positions: any[]; title: string }> = {}
-
-  for (const pos of positions) {
-    if (!markets[pos.conditionId]) {
-      markets[pos.conditionId] = { positions: [], title: pos.title }
-    }
-    markets[pos.conditionId].positions.push(pos)
-  }
-
-  const arbitrageMarkets: { title: string; count: number; outcomes: string[]; lockedValue: number }[] = []
-  const multiMarketPositions: { title: string; outcomes: string[]; value: number }[] = []
-
-  for (const id in markets) {
-    const m = markets[id]
-
-    if (m.positions.length >= 2) {
-      const sortedPositions = m.positions.sort((a, b) => parseFloat(b.size) - parseFloat(a.size))
-      const largest = sortedPositions[0]
-      const secondLargest = sortedPositions[1]
-
-      const sizeLargest = parseFloat(largest.size)
-      const sizeSecond = parseFloat(secondLargest.size)
-
-      const lockedValue = Math.min(sizeLargest, sizeSecond)
-      const outcomes = m.positions.map(p => p.outcome || p.outcomeLabel || '').filter(Boolean)
-
-      if (lockedValue > 2) {
-        arbitrageMarkets.push({ title: m.title, count: m.positions.length, outcomes, lockedValue })
-      } else {
-        const currentValue = m.positions.reduce((sum, p) => sum + parseFloat(p.currentValue || 0), 0)
-        multiMarketPositions.push({ title: m.title, outcomes, value: currentValue })
+  while (true) {
+    const url = `https://data-api.polymarket.com/trades?limit=${pageSize}&offset=${offset}&takerOnly=false&eventId=${eventId}&user=${traderId}`
+    
+    let data = null
+    let success = false
+    
+    for (let retry = 0; retry < 3; retry++) {
+      try {
+        const res = await fetch(url, { headers: { Accept: 'application/json' } })
+        if (!res.ok) {
+          console.log(`[fetchTrades] trades接口返回错误状态码: ${res.status} (重试 ${retry + 1}/3)`)
+          if (retry < 2) {
+            await new Promise(resolve => setTimeout(resolve, 1000))
+            continue
+          }
+          break
+        }
+        data = await res.json()
+        success = true
+        break
+      } catch (error) {
+        console.error(`[fetchTrades Error] Error fetching trades for trader ${traderId} (重试 ${retry + 1}/3):`, error)
+        if (retry < 2) {
+          await new Promise(resolve => setTimeout(resolve, 1000))
+          continue
+        }
+        break
       }
+    }
+
+    if (!success || !Array.isArray(data) || data.length === 0) {
+      break
+    }
+
+    allTrades.push(...data)
+    console.log(`[fetchTrades] 已获取 ${data.length} 条交易记录 (offset: ${offset})`)
+
+    if (data.length < pageSize) {
+      break
+    }
+
+    offset += pageSize
+  }
+
+  console.log(`[fetchTrades] 总共获取 ${allTrades.length} 条交易记录`)
+  return allTrades
+}
+
+function analyzeTrades(trades: any[]) {
+  const tradesByTitle: Record<string, Record<string, {
+    buy: { count: number; volume: number; shares: number }
+    sell: { count: number; volume: number; shares: number }
+  }>> = {}
+
+  trades.forEach((t) => {
+    const title = t.title || t.question || ''
+    const outcome = t.outcome || t.outcomeLabel || ''
+    const outcomeIndex = t.outcomeIndex ?? 0
+
+    if (!tradesByTitle[title]) {
+      tradesByTitle[title] = {}
+    }
+
+    const key = `${outcome} (${outcomeIndex})`
+
+    if (!tradesByTitle[title][key]) {
+      tradesByTitle[title][key] = {
+        buy: { count: 0, volume: 0, shares: 0 },
+        sell: { count: 0, volume: 0, shares: 0 },
+      }
+    }
+
+    const item = tradesByTitle[title][key]
+    const tradeVal = (t.size || 0) * (t.price || 0)
+
+    if (t.side === 'BUY') {
+      item.buy.count += 1
+      item.buy.volume += tradeVal
+      item.buy.shares += t.size || 0
     } else {
-      const outcomes = m.positions.map(p => p.outcome || p.outcomeLabel || '').filter(Boolean)
-      const currentValue = parseFloat(m.positions[0].currentValue || 0)
-      multiMarketPositions.push({ title: m.title, outcomes, value: currentValue })
+      item.sell.count += 1
+      item.sell.volume += tradeVal
+      item.sell.shares += t.size || 0
+    }
+  })
+
+  return tradesByTitle
+}
+
+function calculateArbitrageScore(analysis: any): number {
+  let totalPositions = 0
+  let arbitrageMarkets = 0
+
+  for (const title in analysis) {
+    const outcomes = analysis[title]
+    const outcomeKeys = Object.keys(outcomes)
+    
+    for (const key of outcomeKeys) {
+      const info = outcomes[key]
+      const netShares = info.buy.shares - info.sell.shares
+      
+      if (netShares !== 0) {
+        totalPositions++
+      }
+    }
+
+    if (outcomeKeys.length >= 2) {
+      const hasMultiplePositions = outcomeKeys.filter(key => {
+        const info = outcomes[key]
+        const netShares = info.buy.shares - info.sell.shares
+        return netShares !== 0
+      }).length >= 2
+
+      if (hasMultiplePositions) {
+        arbitrageMarkets++
+      }
     }
   }
 
-  let intensity = 0
-  let description = '正常'
-
-  if (arbitrageMarkets.length > 0) {
-    intensity = Math.min(100, arbitrageMarkets.length * 20)
-    const marketDetails = arbitrageMarkets.map(m => `${m.title}(${m.count}个持仓:${m.outcomes.join(',')},锁定$${m.lockedValue.toFixed(0)})`).join('; ')
-    description = `套利: ${arbitrageMarkets.length}个市场 - ${marketDetails}`
-  } else if (multiMarketPositions.length >= 2) {
-    intensity = Math.min(100, multiMarketPositions.length * 5)
-    const marketDetails = multiMarketPositions.map(m => `${m.title}(${m.outcomes.join(',')},$${m.value.toFixed(0)})`).join('; ')
-    description = `多边: ${multiMarketPositions.length}个市场 - ${marketDetails}`
+  if (totalPositions <= 1) {
+    return 0
   }
 
-  return {
-    arbitrage_intensity: intensity,
-    arbitrage_description: description
+  if (arbitrageMarkets > 0) {
+    return 30
   }
+
+  return 10
 }
+
+function generateTradeDescription(analysis: any): string {
+  const lines: string[] = []
+
+  for (const title in analysis) {
+    const outcomes = analysis[title]
+    const outcomeKeys = Object.keys(outcomes).sort()
+
+    lines.push(`【${title}】`)
+    lines.push(`  ┌────────────────────┬────────────────────────────────────────────────────┐`)
+
+    for (let i = 0; i < outcomeKeys.length; i++) {
+      const key = outcomeKeys[i]
+      const info = outcomes[key]
+      const netVol = info.buy.volume - info.sell.volume
+      const netShares = info.buy.shares - info.sell.shares
+
+      lines.push(
+        `  │ ${key.padEnd(18)} │ BUY: ${info.buy.count.toString().padStart(2)}笔 $${info.buy.volume
+          .toFixed(2)
+          .padStart(10)} │ SELL: ${info.sell.count.toString().padStart(2)}笔 $${info.sell.volume
+          .toFixed(2)
+          .padStart(10)} │`
+      )
+      lines.push(
+        `  │ ${' '.repeat(18)}│ 净额: $${netVol.toFixed(2).padStart(10)} 当前持仓: ${netShares
+          .toFixed(0)
+          .padStart(10)}份额 │`
+      )
+
+      if (i < outcomeKeys.length - 1) {
+        lines.push(`  ├─────────────────────────────────────────────────────────────────────────┤`)
+      } else {
+        lines.push(`  └─────────────────────────────────────────────────────────────────────────┘`)
+      }
+    }
+  }
+
+  return lines.join('\n')
+}
+
 
 /**
  * POST /api/events/[id]/sync-positions
@@ -210,11 +293,12 @@ export async function POST(
     }
 
     const top30 = allHolders.sort((a, b) => b.currentValue - a.currentValue).slice(0, 30)
-    // 进行TOP30持仓用户套利行为检测
     const transformedPositions = []
     for (const holder of top30) {
-      const positions = await fetchPositions(holder.proxyWallet, eventId)
-      const arbitrageResult = detectArbitrage(positions)
+      const trades = await fetchTrades(holder.proxyWallet, eventId)
+      const analysis = analyzeTrades(trades)
+      const tradeDescription = generateTradeDescription(analysis)
+      const arbitrageScore = calculateArbitrageScore(analysis)
 
       transformedPositions.push({
         event_id: eventId,
@@ -228,8 +312,8 @@ export async function POST(
         unrealized_gain_usd: 0,
         realized_gain_usd: 0,
         overall_gain_usd: 0,
-        arbitrage_intensity: arbitrageResult.arbitrage_intensity,
-        arbitrage_description: arbitrageResult.arbitrage_description,
+        arbitrage_intensity: arbitrageScore,
+        arbitrage_description: tradeDescription,
         updated_at: now
       })
     }

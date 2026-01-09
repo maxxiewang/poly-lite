@@ -150,13 +150,13 @@ export function EventDetail({ eventId }: EventDetailProps) {
       return false
     }
     
-    // 过滤双边（套利说明中包含"套利:"）
-    if (hideBilateral && (pos as any).arbitrage_description?.includes('套利:')) {
+    // 过滤双边（arbitrage_intensity === 30）
+    if (hideBilateral && (pos as any).arbitrage_intensity === 30) {
       return false
     }
     
-    // 过滤多边（套利说明中包含"多边:"）
-    if (hideMultilateral && (pos as any).arbitrage_description?.includes('多边:')) {
+    // 过滤多边（arbitrage_intensity === 10）
+    if (hideMultilateral && (pos as any).arbitrage_intensity === 10) {
       return false
     }
     
@@ -168,14 +168,14 @@ export function EventDetail({ eventId }: EventDetailProps) {
     (pos) => pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH'
   ).length
 
-  // 统计双边数量（套利说明中包含"套利:"）
+  // 统计双边数量（arbitrage_intensity === 30）
   const bilateralCount = allPositions.filter(
-    (pos) => (pos as any).arbitrage_description?.includes('套利:')
+    (pos) => (pos as any).arbitrage_intensity === 30
   ).length
 
-  // 统计多边数量（套利说明中包含"多边:"）
+  // 统计多边数量（arbitrage_intensity === 10）
   const multilateralCount = allPositions.filter(
-    (pos) => (pos as any).arbitrage_description?.includes('多边:')
+    (pos) => (pos as any).arbitrage_intensity === 10
   ).length
 
   return (
@@ -381,7 +381,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="text-sm text-gray-700">
-                隐藏双边
+                隐藏套利(30)
                 {bilateralCount > 0 && <span className="ml-1 text-red-600 font-semibold">({bilateralCount})</span>}
               </span>
             </label>
@@ -393,7 +393,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="text-sm text-gray-700">
-                隐藏多边
+                隐藏多边(10)
                 {multilateralCount > 0 && <span className="ml-1 text-red-600 font-semibold">({multilateralCount})</span>}
               </span>
             </label>
@@ -417,28 +417,28 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-16">
                     排名
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-36">
                     交易者
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-44">
                     持仓方向
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-36">
                     Smart Score
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     当前价值
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
                     置信度
                   </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
                     总盈亏
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
-                    套利信号
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                    套利强度
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-64">
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-72">
                     套利说明
                   </th>
                 </tr>
@@ -451,7 +451,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         <span className="text-sm font-semibold text-gray-900">{position.originalIndex}</span>
                       </td>
                       <td className="px-4 py-2">
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-2">
                             <div
                               className="text-sm font-medium text-gray-900 truncate max-w-[100px] cursor-pointer hover:text-primary-600"
@@ -466,7 +466,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                 href={`https://polymarket.com/profile/${position.trader_id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
+                                className="inline-block w-3.5 h-3.5 rounded overflow-hidden hover:opacity-80 transition-opacity"
                                 title="在 Polymarket 查看"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -480,7 +480,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                 href={`https://polymarketanalytics.com/traders/${position.trader_id}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity"
+                                className="inline-block w-3.5 h-3.5 rounded overflow-hidden hover:opacity-80 transition-opacity"
                                 title="在 Polymarket Analytics 查看"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -494,7 +494,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             {position.arbitrage_level &&
                               (position.arbitrage_level === 'EXTREME' || position.arbitrage_level === 'HIGH') && (
                                 <span
-                                  className={`px-2 py-0.5 text-xs font-semibold rounded flex-shrink-0 ${
+                                  className={`px-1.5 py-0.5 text-xs font-semibold rounded flex-shrink-0 ${
                                     position.arbitrage_level === 'EXTREME'
                                       ? 'bg-red-600 text-white'
                                       : 'bg-orange-100 text-orange-800'
@@ -506,11 +506,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
                               )}
                           </div>
                           {position.trader_tags && (
-                            <div className="flex flex-wrap gap-1">
+                            <div className="flex flex-wrap gap-0.5">
                               {position.trader_tags.split(';').map((tag, idx) => (
                                 <span
                                   key={idx}
-                                  className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700"
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700"
                                 >
                                   {tag.trim()}
                                 </span>
@@ -526,7 +526,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             const type = getDirectionType(position.question, event?.title || '')
                             return (
                               <span
-                                className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                                className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-semibold border ${
                                   type === 'success'
                                     ? 'bg-green-600 text-white'
                                     : type === 'warning'
@@ -547,7 +547,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             )
                           })()}
                           <span
-                            className="text-xs text-gray-500 truncate max-w-[150px] cursor-help"
+                            className="text-xs text-gray-500 truncate max-w-[160px] cursor-help"
                             title={position.question}
                           >
                             {position.question}
@@ -556,7 +556,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       </td>
                       <td className="px-4 py-2 text-center">
                         {position.smart_score !== null && position.smart_score !== undefined ? (
-                          <span className={`text-lg font-bold ${getScoreColor(position.smart_score)}`}>
+                          <span className={`text-base font-bold ${getScoreColor(position.smart_score)}`}>
                             {position.smart_score.toFixed(1)}
                           </span>
                         ) : (
@@ -574,11 +574,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             const [, sign, integer, decimal, unit] = match
                             return (
                               <span className="inline-flex items-baseline justify-end cursor-help" title={titleText}>
-                                <span className="text-base font-semibold text-gray-900">
+                                <span className="text-sm font-semibold text-gray-900">
                                   {sign}${integer}
                                 </span>
                                 {(decimal || unit) && (
-                                  <span className="text-sm text-gray-400">
+                                  <span className="text-xs text-gray-400">
                                     {decimal}
                                     {unit}
                                   </span>
@@ -587,7 +587,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             )
                           }
                           return (
-                            <span className="text-base font-semibold text-gray-900 cursor-help" title={titleText}>
+                            <span className="text-sm font-semibold text-gray-900 cursor-help" title={titleText}>
                               ${formatted}
                             </span>
                           )
@@ -611,7 +611,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           <span className="text-gray-400">--</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-right text-sm">
+                      <td className="px-4 py-2 text-center text-sm">
                         <span
                           className={`cursor-help font-medium ${
                             position.overall_gain_usd >= 0 ? 'text-green-600' : 'text-red-600'
@@ -638,12 +638,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         {(position as any).arbitrage_intensity !== undefined &&
                         (position as any).arbitrage_intensity !== null ? (
                           <span
-                            className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                              (position as any).arbitrage_intensity >= 71
+                            className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-semibold ${
+                              (position as any).arbitrage_intensity === 30
                                 ? 'bg-red-100 text-red-800'
-                                : (position as any).arbitrage_intensity >= 31
-                                ? 'bg-orange-100 text-orange-800'
-                                : (position as any).arbitrage_intensity >= 1
+                                : (position as any).arbitrage_intensity === 10
                                 ? 'bg-yellow-100 text-yellow-800'
                                 : 'bg-gray-100 text-gray-600'
                             }`}
@@ -654,10 +652,43 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           <span className="text-gray-400">--</span>
                         )}
                       </td>
-                      <td className="px-4 py-2 text-left">
+                      <td className="px-4 py-2 text-center">
                         {(position as any).arbitrage_description ? (
                           (() => {
                             const desc = (position as any).arbitrage_description
+                            
+                            if (desc.includes('【') && desc.includes('┌')) {
+                              return (
+                                <div className="relative group inline-block">
+                                  <button
+                                    className="inline-flex items-center gap-1.5 text-xs text-primary-600 hover:text-primary-700 font-medium bg-primary-50 hover:bg-primary-100 px-2 py-1 rounded transition-colors"
+                                    onClick={() => {
+                                      const modal = document.createElement('div')
+                                      modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
+                                      modal.onclick = (e) => {
+                                        if (e.target === modal) modal.remove()
+                                      }
+                                      modal.innerHTML = `
+                                        <div class="bg-white rounded-lg shadow-xl max-w-5xl max-h-[85vh] overflow-auto p-6">
+                                          <div class="flex items-center justify-between mb-4">
+                                            <h3 class="text-lg font-semibold text-gray-900">交易详情分析</h3>
+                                            <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+                                          </div>
+                                          <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${desc.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                                        </div>
+                                      `
+                                      modal.querySelector('button')!.onclick = () => modal.remove()
+                                      document.body.appendChild(modal)
+                                    }}
+                                  >
+                                    查看详情
+                                  </button>
+                                  <div className="hidden group-hover:block absolute left-1/2 -translate-x-1/2 top-full mt-1 z-10 bg-gray-900 text-white text-xs p-2 rounded shadow-lg whitespace-nowrap">
+                                    点击查看完整交易分析
+                                  </div>
+                                </div>
+                              )
+                            }
                             
                             const formattedDesc = desc
                               .replace(/套利:/g, '<span class="text-red-600 font-semibold">套利:</span>')
@@ -665,7 +696,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             
                             return (
                               <div
-                                className="text-xs text-gray-600 max-w-[200px] leading-relaxed break-words"
+                                className="text-xs text-gray-600 max-w-[280px] leading-relaxed break-words text-left"
                                 title={desc}
                                 dangerouslySetInnerHTML={{ __html: formattedDesc }}
                               />
