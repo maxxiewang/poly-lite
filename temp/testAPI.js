@@ -1091,8 +1091,8 @@ const activityResponse = [
   },
 ]
 
-const TARGET_USER = '0x16b29c50f2439faf627209b2ac0c7bbddaa8a881'
-const TARGET_CONDITION = '0xe4aba6582d03b5d01ca63775b477ed2f82a45c5296a2a2e549c24abd5b59d903'
+const TARGET_USER = '0xc257ea7e3a81ca8e16df8935d44d513959fa358e'
+const TARGET_CONDITION = '0x2108b687d96b2f64c48e823acdfb1856bc968163cc1a09cc7ab058ca06c45261'
 
 function calculateVolume(data, apiName) {
   console.log('\n' + '='.repeat(80))
