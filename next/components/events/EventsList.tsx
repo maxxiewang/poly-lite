@@ -31,6 +31,7 @@ export function EventsList() {
   const selectedSport = searchParams.get('sport') || ''
   const minVolume = parseInt(searchParams.get('minVol') || '10000')
   const hideStartedEvents = searchParams.get('hide') !== 'false'
+  const onlyLiveEvents = searchParams.get('live') === 'true'
   const fromParam = searchParams.get('from')
   const toParam = searchParams.get('to')
   const dateRange = useMemo<[string, string]>(() => {
@@ -58,6 +59,7 @@ export function EventsList() {
   const setSelectedSport = (sport: string) => updateParams({ sport: sport || null })
   const setMinVolume = (vol: number) => updateParams({ minVol: vol === 10000 ? null : String(vol) })
   const setHideStartedEvents = (hide: boolean) => updateParams({ hide: hide ? null : 'false' })
+  const setOnlyLiveEvents = (live: boolean) => updateParams({ live: live ? 'true' : null })
   const setDateRange = (range: [string, string]) => {
     const def = getDefaultDateRange()
     updateParams({
@@ -112,6 +114,16 @@ export function EventsList() {
         return parseTime(e.enddate) > now
       })
     }
+    // 只显示Live比赛
+    if (onlyLiveEvents) {
+      const now = getNow()
+      filtered = filtered.filter((e) => {
+        if (!e.enddate) return false
+        const eventTime = parseTime(e.enddate)
+        const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000)
+        return eventTime <= now && eventTime > twoHoursAgo
+      })
+    }
     // 按日期筛选
     if (dateRange) {
       const [startDate, endDate] = dateRange
@@ -139,7 +151,7 @@ export function EventsList() {
       if (!b.enddate) return -1
       return parseTime(a.enddate).getTime() - parseTime(b.enddate).getTime()
     })
-  }, [data?.events, hideStartedEvents, dateRange, selectedSport, minVolume])
+  }, [data?.events, hideStartedEvents, onlyLiveEvents, dateRange, selectedSport, minVolume])
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row">
@@ -176,6 +188,15 @@ export function EventsList() {
                   className="w-3 h-3 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
                 />
                 Hide Started
+              </label>
+              <label className="flex items-center gap-1 cursor-pointer text-xs text-gray-500 mt-1">
+                <input
+                  type="checkbox"
+                  checked={onlyLiveEvents}
+                  onChange={(e) => setOnlyLiveEvents(e.target.checked)}
+                  className="w-3 h-3 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                />
+                Only Live
               </label>
             </div>
             <button

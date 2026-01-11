@@ -653,58 +653,106 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         )}
                       </td>
                       <td className="px-4 py-2 text-center">
-                        {(position as any).arbitrage_description ? (
-                          (() => {
-                            const desc = (position as any).arbitrage_description
-                            
-                            if (desc.includes('【') && desc.includes('┌')) {
-                              return (
-                                <div className="relative group inline-block">
-                                  <button
-                                    className="inline-flex items-center gap-1.5 text-xs text-primary-600 hover:text-primary-700 font-medium bg-primary-50 hover:bg-primary-100 px-2 py-1 rounded transition-colors"
-                                    onClick={() => {
-                                      const modal = document.createElement('div')
-                                      modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
-                                      modal.onclick = (e) => {
-                                        if (e.target === modal) modal.remove()
-                                      }
+                        {(() => {
+                          const desc = (position as any).arbitrage_description
+                          const hasDetailData = desc && desc.includes('【') && desc.includes('┌')
+                          
+                          return (
+                            <div className="flex items-center justify-center gap-2">
+                              {hasDetailData && (
+                                <button
+                                  className="inline-flex items-center gap-1.5 text-xs text-primary-600 hover:text-primary-700 font-medium bg-primary-50 hover:bg-primary-100 px-2 py-1 rounded transition-colors"
+                                  onClick={() => {
+                                    const modal = document.createElement('div')
+                                    modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
+                                    modal.onclick = (e) => {
+                                      if (e.target === modal) modal.remove()
+                                    }
+                                    modal.innerHTML = `
+                                      <div class="bg-white rounded-lg shadow-xl max-w-5xl max-h-[85vh] overflow-auto p-6">
+                                        <div class="flex items-center justify-between mb-4">
+                                          <h3 class="text-lg font-semibold text-gray-900">交易详情分析</h3>
+                                          <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+                                        </div>
+                                        <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${desc.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                                      </div>
+                                    `
+                                    modal.querySelector('button')!.onclick = () => modal.remove()
+                                    document.body.appendChild(modal)
+                                  }}
+                                >
+                                  查看详情
+                                </button>
+                              )}
+                              <button
+                                className="inline-flex items-center gap-1.5 text-xs text-green-600 hover:text-green-700 font-medium bg-green-50 hover:bg-green-100 px-2 py-1 rounded transition-colors"
+                                onClick={async () => {
+                                  const traderId = (position as any).traderId || (position as any).trader_id
+                                  
+                                  const modal = document.createElement('div')
+                                  modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
+                                  modal.onclick = (e) => {
+                                    if (e.target === modal) modal.remove()
+                                  }
+                                  modal.innerHTML = `
+                                    <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6 flex flex-col items-center justify-center">
+                                      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mb-4"></div>
+                                      <p class="text-sm text-gray-600">正在查询最新持仓数据...</p>
+                                    </div>
+                                  `
+                                  document.body.appendChild(modal)
+                                  
+                                  try {
+                                    const res = await fetch(`/api/events/${eventId}/sync-positions?traderId=${traderId}`)
+                                    const data = await res.json()
+                                    
+                                    if (data.success) {
                                       modal.innerHTML = `
-                                        <div class="bg-white rounded-lg shadow-xl max-w-5xl max-h-[85vh] overflow-auto p-6">
+                                        <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6">
                                           <div class="flex items-center justify-between mb-4">
-                                            <h3 class="text-lg font-semibold text-gray-900">交易详情分析</h3>
+                                            <h3 class="text-lg font-semibold text-gray-900">最新持仓分析</h3>
                                             <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
                                           </div>
-                                          <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${desc.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                                          <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${data.arbitrage_description.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
                                         </div>
                                       `
                                       modal.querySelector('button')!.onclick = () => modal.remove()
-                                      document.body.appendChild(modal)
-                                    }}
-                                  >
-                                    查看详情
-                                  </button>
-                                  <div className="hidden group-hover:block absolute left-1/2 -translate-x-1/2 top-full mt-1 z-10 bg-gray-900 text-white text-xs p-2 rounded shadow-lg whitespace-nowrap">
-                                    点击查看完整交易分析
-                                  </div>
-                                </div>
-                              )
-                            }
-                            
-                            const formattedDesc = desc
-                              .replace(/套利:/g, '<span class="text-red-600 font-semibold">套利:</span>')
-                              .replace(/多边:/g, '<span class="text-blue-600 font-semibold">多边:</span>')
-                            
-                            return (
-                              <div
-                                className="text-xs text-gray-600 max-w-[280px] leading-relaxed break-words text-left"
-                                title={desc}
-                                dangerouslySetInnerHTML={{ __html: formattedDesc }}
-                              />
-                            )
-                          })()
-                        ) : (
-                          <span className="text-xs text-gray-400">--</span>
-                        )}
+                                    } else {
+                                      modal.innerHTML = `
+                                        <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6 flex flex-col items-center justify-center">
+                                          <div class="text-red-500 mb-4">
+                                            <svg class="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                            </svg>
+                                          </div>
+                                          <p class="text-sm text-red-600 text-center">${data.error || '查询失败'}</p>
+                                          <button class="mt-4 px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm">关闭</button>
+                                        </div>
+                                      `
+                                      modal.querySelector('button')!.onclick = () => modal.remove()
+                                    }
+                                  } catch (error) {
+                                    console.error('查询最新持仓失败:', error)
+                                    modal.innerHTML = `
+                                      <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6 flex flex-col items-center justify-center">
+                                        <div class="text-red-500 mb-4">
+                                          <svg class="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                          </svg>
+                                        </div>
+                                        <p class="text-sm text-red-600 text-center">查询最新持仓失败</p>
+                                        <button class="mt-4 px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm">关闭</button>
+                                      </div>
+                                    `
+                                    modal.querySelector('button')!.onclick = () => modal.remove()
+                                  }
+                                }}
+                              >
+                                查询最新
+                              </button>
+                            </div>
+                          )
+                        })()}
                       </td>
                     </tr>
                   )

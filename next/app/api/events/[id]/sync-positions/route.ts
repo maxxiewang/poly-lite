@@ -226,6 +226,66 @@ function generateTradeDescription(analysis: any): string {
 
 
 /**
+ * GET /api/events/[id]/sync-positions?traderId=xxx
+ * 查询单个交易者的最新持仓情况（不落表）
+ */
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const eventId = params.id
+    const searchParams = request.nextUrl.searchParams
+    const traderId = searchParams.get('traderId')
+
+    if (!traderId) {
+      return NextResponse.json(
+        { error: '缺少 traderId 参数' },
+        { status: 400 }
+      )
+    }
+
+    console.log(`[Trader Analysis] 开始查询交易者 ${traderId} 在赛事 ${eventId} 的最新持仓情况`)
+
+    const trades = await fetchTrades(traderId, eventId)
+
+    if (trades.length === 0) {
+      return NextResponse.json({
+        success: true,
+        traderId,
+        eventId,
+        arbitrage_intensity: 0,
+        arbitrage_description: '暂无交易数据',
+        trades_count: 0
+      })
+    }
+
+    const analysis = analyzeTrades(trades)
+    const arbitrageScore = calculateArbitrageScore(analysis)
+    const description = generateTradeDescription(analysis)
+
+    return NextResponse.json({
+      success: true,
+      traderId,
+      eventId,
+      arbitrage_intensity: arbitrageScore,
+      arbitrage_description: description,
+      trades_count: trades.length
+    })
+  } catch (error) {
+    console.error('查询交易者最新持仓失败:', error)
+    return NextResponse.json(
+      { 
+        success: false, 
+        error: '查询交易者最新持仓失败', 
+        details: String(error) 
+      },
+      { status: 500 }
+    )
+  }
+}
+
+/**
  * POST /api/events/[id]/sync-positions
  * 同步比赛的持仓数据（使用官方 API）
  */
