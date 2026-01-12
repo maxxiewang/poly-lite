@@ -1,7 +1,7 @@
 import { polymarketAnalytics } from '@/services/polymarket-analytics'
 import { userSportsProfileRepository } from '@/database/repositories/user-sports-profile-repository'
 import { userProfileRepository } from '@/database/repositories/user-profile-repository'
-import { detectArbitrage } from '@/utils/arbitrage-detector'
+import { detectArbitrage, detectOldArbitrage } from '@/utils/arbitrage-detector'
 
 export interface CollectResult {
   trader_id: string
@@ -29,21 +29,39 @@ export async function collectAndCalculateSmartScore(
 ): Promise<CollectResult> {
   const { traderName = '', rank = 0, tag = '' } = options || {}
   const shortId = traderId.slice(0, 10)
-  // 2. 套利检测 ，这里面的检测是总账号级别的检测，已替换为官方API
-  const arbitrageResult = await detectArbitrage(traderId)
+  let arbitrageResult
+  let dashboard
+  // 1. 先尝试使用旧方法（通过 Dashboard 数据）
+  try {
+    dashboard = await polymarketAnalytics.getTraderDashboard(traderId)
+    if (dashboard) {
+      arbitrageResult = detectOldArbitrage({
+        active_positions: dashboard.active_positions || 0,
+        total_positions: dashboard.total_positions || 0,
+        event_ct: dashboard.event_ct || 1
+      })
+      console.log(`[Collector:${shortId}] 使用旧方法检测套利: ${arbitrageResult.arbitrage_level}`)
+    } else {
+      throw new Error('Dashboard 数据为空')
+    }
+  } catch (err: any) {
+    console.log(`[Collector:${shortId}] 旧方法失败，使用新方法: ${err?.message}`)
+    // 2. 旧方法失败，使用新方法（官方 API）
+    arbitrageResult = await detectArbitrage(traderId)
+  }
   // 3. 保存 Dashboard 数据到 user_profiles（现已只存 arbitrage_level, arbitrage_score）
   userProfileRepository.saveUserProfile({
     trader_id: traderId,
     trader_name: traderName,
-    active_positions: 0,
-    total_positions: 0,
-    event_ct: 1,
+    active_positions: dashboard?.active_positions || 0,
+    total_positions: dashboard?.total_positions || 0,
+    event_ct: dashboard?.event_ct || 1,
     total_current_value: 0,
     win_amount: 0,
     loss_amount: 0,
-    overall_gain: 0,
+    overall_gain: dashboard?.total_pnl || 0,
     win_count: 0,
-    win_rate: 0,
+    win_rate: dashboard?.win_rate || 0,
     rank: rank,
     tag: tag,
     tags: '',
@@ -69,7 +87,7 @@ export async function collectAndCalculateSmartScore(
     positions = await polymarketAnalytics.getTraderPositions(traderId)
   } catch (err: any) {
     console.error(`[Collector:${shortId}] 持仓请求异常: ${err?.message}`)
-    
+
     // 尝试使用旧数据兜底
     const oldProfiles = userSportsProfileRepository.getAllMarketsForTrader(traderId)
     if (oldProfiles.length > 0) {
@@ -91,7 +109,7 @@ export async function collectAndCalculateSmartScore(
         message: '网络异常，使用旧数据'
       }
     }
-    
+
     // 没有旧数据，返回空的成功状态
     console.log(`[Collector:${shortId}] 网络失败且无旧数据，返回空数据`)
     return {
