@@ -20,7 +20,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [autoSynced, setAutoSynced] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(false)
   const [hideBilateral, setHideBilateral] = useState(false)
-  const [hideMultilateral, setHideMultilateral] = useState(false)
+  const [hideMultilateralArbitrage, setHideMultilateralArbitrage] = useState(false)
+  const [hideMultilateralNormal, setHideMultilateralNormal] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 
   // 获取历史 AI 分析结果
@@ -149,17 +150,22 @@ export function EventDetail({ eventId }: EventDetailProps) {
     if (hideArbitrage && (pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH')) {
       return false
     }
-    
+
     // 过滤双边（arbitrage_intensity === 30）
     if (hideBilateral && (pos as any).arbitrage_intensity === 30) {
       return false
     }
-    
-    // 过滤多边（arbitrage_intensity === 10）
-    if (hideMultilateral && (pos as any).arbitrage_intensity === 10) {
+
+    // 过滤多边套利（arbitrage_intensity === 20）
+    if (hideMultilateralArbitrage && (pos as any).arbitrage_intensity === 20) {
       return false
     }
-    
+
+    // 过滤多边正常（arbitrage_intensity === 10）
+    if (hideMultilateralNormal && (pos as any).arbitrage_intensity === 10) {
+      return false
+    }
+
     return true
   })
 
@@ -169,14 +175,13 @@ export function EventDetail({ eventId }: EventDetailProps) {
   ).length
 
   // 统计双边数量（arbitrage_intensity === 30）
-  const bilateralCount = allPositions.filter(
-    (pos) => (pos as any).arbitrage_intensity === 30
-  ).length
+  const bilateralCount = allPositions.filter((pos) => (pos as any).arbitrage_intensity === 30).length
 
-  // 统计多边数量（arbitrage_intensity === 10）
-  const multilateralCount = allPositions.filter(
-    (pos) => (pos as any).arbitrage_intensity === 10
-  ).length
+  // 统计多边套利数量（arbitrage_intensity === 20）
+  const multilateralArbitrageCount = allPositions.filter((pos) => (pos as any).arbitrage_intensity === 20).length
+
+  // 统计多边正常数量（arbitrage_intensity === 10）
+  const multilateralNormalCount = allPositions.filter((pos) => (pos as any).arbitrage_intensity === 10).length
 
   return (
     <div className="space-y-4">
@@ -381,20 +386,36 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="text-sm text-gray-700">
-                隐藏套利(30)
+                隐藏双边(30)
                 {bilateralCount > 0 && <span className="ml-1 text-red-600 font-semibold">({bilateralCount})</span>}
               </span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={hideMultilateral}
-                onChange={(e) => setHideMultilateral(e.target.checked)}
+                checked={hideMultilateralArbitrage}
+                onChange={(e) => setHideMultilateralArbitrage(e.target.checked)}
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="text-sm text-gray-700">
-                隐藏多边(10)
-                {multilateralCount > 0 && <span className="ml-1 text-red-600 font-semibold">({multilateralCount})</span>}
+                隐藏多边套利(20)
+                {multilateralArbitrageCount > 0 && (
+                  <span className="ml-1 text-red-600 font-semibold">({multilateralArbitrageCount})</span>
+                )}
+              </span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideMultilateralNormal}
+                onChange={(e) => setHideMultilateralNormal(e.target.checked)}
+                className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+              />
+              <span className="text-sm text-gray-700">
+                隐藏多边正常(10)
+                {multilateralNormalCount > 0 && (
+                  <span className="ml-1 text-red-600 font-semibold">({multilateralNormalCount})</span>
+                )}
               </span>
             </label>
           </div>
@@ -641,6 +662,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             className={`inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-semibold ${
                               (position as any).arbitrage_intensity === 30
                                 ? 'bg-red-100 text-red-800'
+                                : (position as any).arbitrage_intensity === 20
+                                ? 'bg-orange-100 text-orange-800'
                                 : (position as any).arbitrage_intensity === 10
                                 ? 'bg-yellow-100 text-yellow-800'
                                 : 'bg-gray-100 text-gray-600'
@@ -656,7 +679,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         {(() => {
                           const desc = (position as any).arbitrage_description
                           const hasDetailData = desc && desc.includes('【') && desc.includes('┌')
-                          
+
                           return (
                             <div className="flex items-center justify-center gap-2">
                               {hasDetailData && (
@@ -664,7 +687,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                   className="inline-flex items-center gap-1.5 text-xs text-primary-600 hover:text-primary-700 font-medium bg-primary-50 hover:bg-primary-100 px-2 py-1 rounded transition-colors"
                                   onClick={() => {
                                     const modal = document.createElement('div')
-                                    modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
+                                    modal.className =
+                                      'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
                                     modal.onclick = (e) => {
                                       if (e.target === modal) modal.remove()
                                     }
@@ -674,7 +698,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                           <h3 class="text-lg font-semibold text-gray-900">交易详情分析</h3>
                                           <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
                                         </div>
-                                        <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${desc.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                                        <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${desc
+                                          .replace(/</g, '&lt;')
+                                          .replace(/>/g, '&gt;')}</pre>
                                       </div>
                                     `
                                     modal.querySelector('button')!.onclick = () => modal.remove()
@@ -688,9 +714,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                 className="inline-flex items-center gap-1.5 text-xs text-green-600 hover:text-green-700 font-medium bg-green-50 hover:bg-green-100 px-2 py-1 rounded transition-colors"
                                 onClick={async () => {
                                   const traderId = (position as any).traderId || (position as any).trader_id
-                                  
+
                                   const modal = document.createElement('div')
-                                  modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
+                                  modal.className =
+                                    'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'
                                   modal.onclick = (e) => {
                                     if (e.target === modal) modal.remove()
                                   }
@@ -701,11 +728,13 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                     </div>
                                   `
                                   document.body.appendChild(modal)
-                                  
+
                                   try {
-                                    const res = await fetch(`/api/events/${eventId}/sync-positions?traderId=${traderId}`)
+                                    const res = await fetch(
+                                      `/api/events/${eventId}/sync-positions?traderId=${traderId}`
+                                    )
                                     const data = await res.json()
-                                    
+
                                     if (data.success) {
                                       modal.innerHTML = `
                                         <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6">
@@ -713,7 +742,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                             <h3 class="text-lg font-semibold text-gray-900">最新持仓分析</h3>
                                             <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
                                           </div>
-                                          <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${data.arbitrage_description.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+                                          <pre class="text-xs text-gray-700 font-mono whitespace-pre leading-relaxed overflow-x-auto">${data.arbitrage_description
+                                            .replace(/</g, '&lt;')
+                                            .replace(/>/g, '&gt;')}</pre>
                                         </div>
                                       `
                                       modal.querySelector('button')!.onclick = () => modal.remove()
