@@ -18,9 +18,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isSyncing, setIsSyncing] = useState(false)
   const [isCollecting, setIsCollecting] = useState(false)
   const [autoSynced, setAutoSynced] = useState(false)
-  const [hideArbitrage, setHideArbitrage] = useState(false)
-  const [hideBilateral, setHideBilateral] = useState(false)
-  const [hideMultilateralArbitrage, setHideMultilateralArbitrage] = useState(false)
+  const [hideArbitrage, setHideArbitrage] = useState(true)
+  const [hideBilateral, setHideBilateral] = useState(true)
+  const [hideMultilateralArbitrage, setHideMultilateralArbitrage] = useState(true)
   const [hideMultilateralNormal, setHideMultilateralNormal] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
 

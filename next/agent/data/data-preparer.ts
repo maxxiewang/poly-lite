@@ -30,11 +30,20 @@ export async function prepareEventData(event: CandidateEvent): Promise<EventAnal
  */
 async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
   const positions = positionRepository.getEventPositions(event.event_id, 'current_value', 50)
-  // 过滤套利账号（EXTREME/HIGH），取前30
+  // 过滤套利账号（EXTREME/HIGH）和套利强度（30双边、20多边套利），取前30
   const filtered = positions
     .filter(p => {
       const level = p.arbitrage_level
-      return !level || (level !== 'EXTREME' && level !== 'HIGH')
+      const intensity = p.arbitrage_intensity
+      // 过滤套利账号（EXTREME/HIGH）
+      if (level && (level === 'EXTREME' || level === 'HIGH')) {
+        return false
+      }
+      // 过滤套利强度 30（双边）和 20（多边套利）
+      if (intensity === 30 || intensity === 20) {
+        return false
+      }
+      return true
     })
     .slice(0, 30)
   // 转换为 Top20Holder 格式
@@ -86,12 +95,21 @@ async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
   const positions = positionRepository.getEventPositions(event.event_id, 'current_value', 50)
   // 计算 confidence_ratio（复用 repository 方法）
   const ratioMap = positionRepository.calculateConfidenceRatios(positions, event.tags)
-  // 过滤出聪明钱（score >= 55，非套利）
+  // 过滤出聪明钱（score >= 55，非套利，非套利强度30/20）
   const signals = positions
     .filter(p => (p.smart_score ?? 0) >= 55)
     .filter(p => {
       const level = p.arbitrage_level
-      return !level || (level !== 'EXTREME' && level !== 'HIGH')
+      const intensity = p.arbitrage_intensity
+      // 过滤套利账号（EXTREME/HIGH）
+      if (level && (level === 'EXTREME' || level === 'HIGH')) {
+        return false
+      }
+      // 过滤套利强度 30（双边）和 20（多边套利）
+      if (intensity === 30 || intensity === 20) {
+        return false
+      }
+      return true
     })
     .map(p => ({
       trader_name: p.trader_name || p.trader_id.slice(0, 8),
