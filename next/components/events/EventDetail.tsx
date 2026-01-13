@@ -722,7 +722,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                     if (e.target === modal) modal.remove()
                                   }
                                   modal.innerHTML = `
-                                    <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6 flex flex-col items-center justify-center">
+                                    <div class="bg-white rounded-lg shadow-xl max-w-5xl max-h-[85vh] overflow-auto p-6 flex flex-col items-center justify-center min-w-[600px] min-h-[300px]">
                                       <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mb-4"></div>
                                       <p class="text-sm text-gray-600">正在查询最新持仓数据...</p>
                                     </div>
@@ -737,7 +737,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
 
                                     if (data.success) {
                                       modal.innerHTML = `
-                                        <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6">
+                                        <div class="bg-white rounded-lg shadow-xl max-w-5xl max-h-[85vh] overflow-auto p-6">
                                           <div class="flex items-center justify-between mb-4">
                                             <h3 class="text-lg font-semibold text-gray-900">最新持仓分析</h3>
                                             <button class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
@@ -750,7 +750,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                       modal.querySelector('button')!.onclick = () => modal.remove()
                                     } else {
                                       modal.innerHTML = `
-                                        <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6 flex flex-col items-center justify-center">
+                                        <div class="bg-white rounded-lg shadow-xl max-w-5xl max-h-[85vh] overflow-auto p-6 flex flex-col items-center justify-center min-w-[600px] min-h-[300px]">
                                           <div class="text-red-500 mb-4">
                                             <svg class="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -765,7 +765,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                   } catch (error) {
                                     console.error('查询最新持仓失败:', error)
                                     modal.innerHTML = `
-                                      <div class="bg-white rounded-lg shadow-xl w-[32vw] h-[48vh] overflow-auto p-6 flex flex-col items-center justify-center">
+                                      <div class="bg-white rounded-lg shadow-xl max-w-5xl max-h-[85vh] overflow-auto p-6 flex flex-col items-center justify-center min-w-[600px] min-h-[300px]">
                                         <div class="text-red-500 mb-4">
                                           <svg class="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
