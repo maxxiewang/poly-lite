@@ -214,7 +214,7 @@ export class PositionRepository {
 
   /**
    * 为持仓列表计算 confidence_ratio
-   * confidence_ratio = 当前投入 / 历史中位数
+   * confidence_ratio = 当前价值 / 历史中位数
    */
   calculateConfidenceRatios(positions: EventPosition[], eventTags?: string): Map<string, number | null> {
     const ratioMap = new Map<string, number | null>()
@@ -224,13 +224,13 @@ export class PositionRepository {
     const db = getDatabase()
     const traderIds = Array.from(new Set(positions.map(p => p.trader_id)))
     if (traderIds.length === 0) return ratioMap
-    // 批量查询用户在该市场的历史持仓
+    // 批量查询用户在该市场的历史持仓（使用 current_value）
     const historyQuery = db.prepare(`
-      SELECT trader_id, invested_usd
+      SELECT trader_id, current_value
       FROM user_positions
       WHERE trader_id IN (${traderIds.map(() => '?').join(',')})
         AND tags LIKE ?
-        AND invested_usd > 0
+        AND current_value > 0
       ORDER BY created_at DESC
     `)
     const historyRows = historyQuery.all(...traderIds, `%${market}%`) as any[]
@@ -239,16 +239,16 @@ export class PositionRepository {
     for (const row of historyRows) {
       if (!historyMap.has(row.trader_id)) historyMap.set(row.trader_id, [])
       const arr = historyMap.get(row.trader_id)!
-      if (arr.length < 50) arr.push(row.invested_usd)
+      if (arr.length < 50) arr.push(row.current_value)
     }
-    // 计算每个用户的 confidence_ratio
+    // 计算每个用户的 confidence_ratio（使用 current_value）
     for (const pos of positions) {
       const history = historyMap.get(pos.trader_id) || []
       if (history.length >= 10) {
         const sorted = [...history].sort((a, b) => a - b)
         const mid = Math.floor(sorted.length / 2)
         const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
-        ratioMap.set(pos.trader_id, med > 0 ? pos.invested_usd / med : null)
+        ratioMap.set(pos.trader_id, med > 0 ? pos.current_value / med : null)
       } else {
         ratioMap.set(pos.trader_id, null)
       }

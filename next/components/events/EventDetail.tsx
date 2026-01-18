@@ -382,7 +382,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
         {radarData?.positions && radarData.positions.length > 0 ? (
           <div className="space-y-2">
             {radarData.positions.map((pos: any, idx: number) => {
-              const direction = getDirectionDisplay(pos.question, eventData?.title || '')
               const type = getDirectionType(pos.question, eventData?.title || '')
               return (
                 <div
@@ -411,7 +410,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           : 'bg-gray-100 text-gray-700'
                       }`}
                     >
-                      {direction}
+                      {pos.question || 'N/A'}
                     </span>
                     {pos.confidence_ratio !== null && pos.confidence_ratio !== undefined && (
                       <span

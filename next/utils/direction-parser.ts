@@ -19,10 +19,12 @@ export function getDirection(question: string, eventTitle: string): string {
     return 'Draw'
   }
 
-  // Over/Under 检测（使用正则匹配完整单词，避免匹配到球队名中的子字符串）
-  const overUnderMatch = lowerQ.match(/\b(over|under)\b/i)
+  // Over/Under 检测（保留完整信息，如 "Over 2.5"）
+  const overUnderMatch = lowerQ.match(/\b(over|under)\s*([\d.]+)?/i)
   if (overUnderMatch) {
-    return overUnderMatch[1].charAt(0).toUpperCase() + overUnderMatch[1].slice(1).toLowerCase()
+    const keyword = overUnderMatch[1].charAt(0).toUpperCase() + overUnderMatch[1].slice(1).toLowerCase()
+    const value = overUnderMatch[2] || ''
+    return value ? `${keyword} ${value}` : keyword
   }
 
   // 智能识别球队对战（根据比赛标题的 vs 或 vs.）
@@ -195,8 +197,8 @@ export function getDirectionType(question: string, eventTitle: string): 'success
   if (direction === 'NO') return 'danger'
   if (direction === 'N/A') return 'info'
   if (direction === 'Draw' || direction === 'Draw - Yes' || direction === 'Draw - No') return 'neutral'
-  if (direction === 'Over') return 'purple'
-  if (direction === 'Under') return 'purple-light'
+  if (direction.startsWith('Over')) return 'purple'
+  if (direction.startsWith('Under')) return 'purple-light'
 
   // 球队对战：使用精确匹配判断颜色
   if (eventTitle.toLowerCase().includes(' vs')) {
