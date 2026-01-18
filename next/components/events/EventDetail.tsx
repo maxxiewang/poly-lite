@@ -367,17 +367,19 @@ export function EventDetail({ eventId }: EventDetailProps) {
       </div>
 
       {/* 雷达持仓（高分用户） */}
-      {radarData?.positions && radarData.positions.length > 0 && (
-        <div className="bg-white rounded-lg shadow-sm p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-              <Radio className="w-4 h-4 text-red-600" />
-              雷达持仓
+      <div className="bg-white rounded-lg shadow-sm p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+            <Radio className="w-4 h-4 text-red-600" />
+            雷达持仓
+            {radarData?.positions && radarData.positions.length > 0 && (
               <span className="text-xs font-normal text-gray-500">
                 (Smart Score ≥70，共 {radarData.positions.length} 人)
               </span>
-            </h3>
-          </div>
+            )}
+          </h3>
+        </div>
+        {radarData?.positions && radarData.positions.length > 0 ? (
           <div className="space-y-2">
             {radarData.positions.map((pos: any, idx: number) => {
               const direction = getDirectionDisplay(pos.question, eventData?.title || '')
@@ -433,8 +435,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
               )
             })}
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="text-sm text-gray-500 text-center py-4">暂无高分用户持仓数据</div>
+        )}
+      </div>
 
       {/* 持仓列表 */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
