@@ -6,10 +6,12 @@
  */
 import cron from 'node-cron'
 import { runAutoCollect } from './auto-collect'
-import { schedulerRepository } from '@/database/repositories/scheduler-repository'
+import { runSignalsRefresh } from './signals-refresh'
+import { schedulerRepository, SchedulerType } from '@/database/repositories/scheduler-repository'
 import { checkpoint } from '@/database/db'
 
-const TYPE = 'auto_collect' as const
+const TYPE_AUTO_COLLECT = 'auto_collect' as const
+const TYPE_SIGNALS_REFRESH = 'signals_refresh' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -24,15 +26,15 @@ function toBeijingTimeString(): string {
   return `${y}-${m}-${d} ${h}:${min}:${s}`
 }
 
-function log(status: 'running' | 'success' | 'error', msg: string, details?: any) {
-  schedulerRepository.addLog(TYPE, status, msg, details)
+function log(type: SchedulerType, status: 'running' | 'success' | 'error', msg: string, details?: any) {
+  schedulerRepository.addLog(type, status, msg, details)
   checkpoint()
-  console.log(`[Scheduler:${TYPE}] ${status.toUpperCase()}: ${msg}`)
+  console.log(`[Scheduler:${type}] ${status.toUpperCase()}: ${msg}`)
 }
 
-async function runTask() {
-  log('running', '开始执行')
-  schedulerRepository.updateStatus(TYPE, true, toBeijingTimeString())
+async function runAutoCollectTask() {
+  log(TYPE_AUTO_COLLECT, 'running', '开始执行')
+  schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true, toBeijingTimeString())
 
   try {
     const r = await runAutoCollect()
@@ -52,17 +54,17 @@ async function runTask() {
     const skipInfo = skipParts.length > 0 ? `，跳过: ${skipParts.join(', ')}` : ''
 
     if (r.syncEvents.error) {
-      log('error', `[${r.runId}] 同步失败`, { error: r.syncEvents.error })
+      log(TYPE_AUTO_COLLECT, 'error', `[${r.runId}] 同步失败`, { error: r.syncEvents.error })
     } else if (r.upcomingCount === 0) {
-      log('success', `[${r.runId}] 同步${r.syncEvents.saved}场，无待采集`)
+      log(TYPE_AUTO_COLLECT, 'success', `[${r.runId}] 同步${r.syncEvents.saved}场，无待采集`)
     } else if (failed.length > 0) {
-      log('error', `[${r.runId}] 采集${r.summary.success}/${r.summary.total}${aiInfo}${recommendInfo}${skipInfo}`, {
+      log(TYPE_AUTO_COLLECT, 'error', `[${r.runId}] 采集${r.summary.success}/${r.summary.total}${aiInfo}${recommendInfo}${skipInfo}`, {
         runId: r.runId,
         failed: failed.map(e => ({ id: e.eventId.slice(0, 8), title: e.title.substring(0, 25), err: e.error })),
         aiSkipped: r.summary.aiSkipped
       })
     } else {
-      log('success', `[${r.runId}] 同步${r.syncEvents.saved}，采集${r.summary.success}/${r.summary.total}${aiInfo}${recommendInfo}${skipInfo}`, {
+      log(TYPE_AUTO_COLLECT, 'success', `[${r.runId}] 同步${r.syncEvents.saved}，采集${r.summary.success}/${r.summary.total}${aiInfo}${recommendInfo}${skipInfo}`, {
         runId: r.runId,
         events: r.events.map(e => ({
           title: e.title.substring(0, 20),
@@ -72,41 +74,88 @@ async function runTask() {
       })
     }
   } catch (e) {
-    log('error', '异常', { error: String(e) })
+    log(TYPE_AUTO_COLLECT, 'error', '异常', { error: String(e) })
+  }
+}
+
+/**
+ * Signals Refresh 任务
+ * 刷新即将开赛市场的高分用户持仓
+ */
+async function runSignalsRefreshTask() {
+  log(TYPE_SIGNALS_REFRESH, 'running', '开始执行')
+  schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, true, toBeijingTimeString())
+
+  try {
+    const r = await runSignalsRefresh({ minutesAhead: 47, minScore: 70 })
+    
+    if (r.markets.length === 0) {
+      log(TYPE_SIGNALS_REFRESH, 'success', '无即将开赛的市场')
+    } else if (r.traders_total === 0) {
+      log(TYPE_SIGNALS_REFRESH, 'success', `市场: ${r.markets.join(', ')}，无高分用户`)
+    } else if (r.failed > 0) {
+      log(TYPE_SIGNALS_REFRESH, 'error', `市场: ${r.markets.join(', ')}，用户: ${r.success}/${r.traders_total}`, {
+        markets: r.markets,
+        success: r.success,
+        failed: r.failed,
+        skipped: r.skipped,
+        errors: r.errors
+      })
+    } else {
+      log(TYPE_SIGNALS_REFRESH, 'success', `市场: ${r.markets.join(', ')}，用户: ${r.success}/${r.traders_total}`, {
+        markets: r.markets,
+        success: r.success,
+        skipped: r.skipped,
+        duration_ms: r.duration_ms
+      })
+    }
+  } catch (e) {
+    log(TYPE_SIGNALS_REFRESH, 'error', '异常', { error: String(e) })
   }
 }
 
 // 初始化
 console.log('[Scheduler] started')
-console.log('[Scheduler] cron: */30 * * * * (every 30min)')
+console.log('[Scheduler] cron: auto_collect */30 * * * * (every 30min)')
+console.log('[Scheduler] cron: signals_refresh */45 * * * * (every 45min)')
 console.log('[Scheduler] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
 schedulerRepository.ensureTables()
 // 标记为运行中
-schedulerRepository.updateStatus(TYPE, true)
-log('success', '已启动，每 30 分钟执行')
+schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
+schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, true)
+log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
+log(TYPE_SIGNALS_REFRESH, 'success', '已启动，每 45 分钟执行')
 
-// 每 30 分钟执行一次
-cron.schedule('*/30 * * * *', runTask, { timezone: 'Asia/Shanghai' })
+// auto_collect: 每 30 分钟执行一次
+cron.schedule('*/30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
+
+// signals_refresh: 每 45 分钟执行一次
+cron.schedule('*/45 * * * *', runSignalsRefreshTask, { timezone: 'Asia/Shanghai' })
 
 // 启动时立即执行一次
-console.log('[Scheduler] running initial task...')
-runTask()
+console.log('[Scheduler] running initial tasks...')
+runAutoCollectTask()
+runSignalsRefreshTask()
 
 console.log('[Scheduler] running, press Ctrl+C to exit')
 
 // 进程退出时标记为停止
 process.on('SIGINT', () => {
   console.log('\n[Scheduler] 收到退出信号，正在关闭...')
-  schedulerRepository.updateStatus(TYPE, false)
-  log('success', '已停止')
+  schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
+  schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, false)
+  log(TYPE_AUTO_COLLECT, 'success', '已停止')
+  log(TYPE_SIGNALS_REFRESH, 'success', '已停止')
   process.exit(0)
 })
 
 process.on('SIGTERM', () => {
   console.log('\n[Scheduler] 收到终止信号，正在关闭...')
-  schedulerRepository.updateStatus(TYPE, false)
-  log('success', '已停止')
+  schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
+  schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, false)
+  log(TYPE_AUTO_COLLECT, 'success', '已停止')
+  log(TYPE_SIGNALS_REFRESH, 'success', '已停止')
   process.exit(0)
 })

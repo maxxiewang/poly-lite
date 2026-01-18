@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { RefreshCw, Sparkles } from 'lucide-react'
+import { RefreshCw, Sparkles, Radio } from 'lucide-react'
 import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
 import { formatVolume, formatNumber, formatEndDate, formatAmountCompact } from '@/utils/formatters'
@@ -50,6 +50,16 @@ export function EventDetail({ eventId }: EventDetailProps) {
     queryKey: ['event-positions', eventId],
     queryFn: () => eventService.getEventPositions(eventId, 50),
     staleTime: Infinity, // 纯缓存
+  })
+
+  // 获取雷达持仓（高分用户持仓）
+  const { data: radarData } = useQuery({
+    queryKey: ['event-radar-positions', eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/events/${eventId}/radar-positions`)
+      return res.json()
+    },
+    staleTime: 5 * 60 * 1000, // 5分钟缓存
   })
 
   const getScoreColor = (score?: number | null) => {
@@ -355,6 +365,76 @@ export function EventDetail({ eventId }: EventDetailProps) {
           <div className="text-sm text-gray-500 text-center py-4">暂无分析结果，点击「开始分析」调用 AI</div>
         )}
       </div>
+
+      {/* 雷达持仓（高分用户） */}
+      {radarData?.positions && radarData.positions.length > 0 && (
+        <div className="bg-white rounded-lg shadow-sm p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+              <Radio className="w-4 h-4 text-red-600" />
+              雷达持仓
+              <span className="text-xs font-normal text-gray-500">
+                (Smart Score ≥70，共 {radarData.positions.length} 人)
+              </span>
+            </h3>
+          </div>
+          <div className="space-y-2">
+            {radarData.positions.map((pos: any, idx: number) => {
+              const direction = getDirectionDisplay(pos.question, eventData?.title || '')
+              const type = getDirectionType(pos.question, eventData?.title || '')
+              return (
+                <div
+                  key={`${pos.trader_id}-${idx}`}
+                  className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-lg font-bold text-red-600">{pos.smart_score?.toFixed(0)}</span>
+                    <div className="flex flex-col">
+                      <span
+                        className="text-sm font-medium text-gray-900 cursor-pointer hover:text-primary-600"
+                        onClick={() => router.push(`/profiles/${pos.trader_id}`)}
+                      >
+                        {pos.trader_name || `${pos.trader_id.slice(0, 6)}...${pos.trader_id.slice(-4)}`}
+                      </span>
+                      <span className="text-xs text-gray-500">{pos.smart_label} · {pos.market}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span
+                      className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                        type === 'success'
+                          ? 'bg-green-600 text-white'
+                          : type === 'warning'
+                          ? 'bg-red-600 text-white'
+                          : 'bg-gray-100 text-gray-700'
+                      }`}
+                    >
+                      {direction}
+                    </span>
+                    {pos.confidence_ratio !== null && pos.confidence_ratio !== undefined && (
+                      <span
+                        className={`text-sm font-medium ${
+                          pos.confidence_ratio >= 2
+                            ? 'text-red-600'
+                            : pos.confidence_ratio >= 0.7
+                            ? 'text-gray-600'
+                            : 'text-gray-400'
+                        }`}
+                        title="置信度：当前投入/历史中位数"
+                      >
+                        {pos.confidence_ratio.toFixed(1)}x
+                      </span>
+                    )}
+                    <span className="text-sm font-medium text-gray-900">
+                      ${formatAmountCompact(pos.current_value)}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* 持仓列表 */}
       <div className="bg-white rounded-lg shadow-sm overflow-hidden">
