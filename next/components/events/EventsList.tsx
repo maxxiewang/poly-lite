@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { RefreshCw, Calendar } from 'lucide-react'
+import { RefreshCw, Calendar, Radio } from 'lucide-react'
 import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
 import { EventCard } from './EventCard'
@@ -84,6 +84,28 @@ export function EventsList() {
     } catch (error) {
       console.error('同步失败:', error)
       toast.error('同步失败，请重试')
+    }
+  }
+
+  // 雷达刷新状态
+  const [isRadarRefreshing, setIsRadarRefreshing] = useState(false)
+
+  // 手动触发 signals-refresh
+  const handleRadarRefresh = async () => {
+    setIsRadarRefreshing(true)
+    try {
+      const res = await fetch('/api/signals-refresh', { method: 'POST' })
+      const data = await res.json()
+      if (data.traders_total === 0) {
+        toast.info(`无即将开赛的市场`)
+      } else {
+        toast.success(`雷达刷新完成: ${data.success}/${data.traders_total} 人`)
+      }
+    } catch (error) {
+      console.error('雷达刷新失败:', error)
+      toast.error('雷达刷新失败')
+    } finally {
+      setIsRadarRefreshing(false)
     }
   }
 
@@ -199,14 +221,24 @@ export function EventsList() {
                 Only Live
               </label>
             </div>
-            <button
-              onClick={handleSync}
-              disabled={isFetching}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-all duration-300 shadow-sm hover:shadow"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-              Sync
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleSync}
+                disabled={isFetching}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-all duration-300 shadow-sm hover:shadow"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+                Sync
+              </button>
+              <button
+                onClick={handleRadarRefresh}
+                disabled={isRadarRefreshing}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-amber-600 text-white rounded-md hover:bg-amber-700 disabled:opacity-50 transition-all duration-300 shadow-sm hover:shadow"
+              >
+                <Radio className={`w-3.5 h-3.5 ${isRadarRefreshing ? 'animate-pulse' : ''}`} />
+                Radar
+              </button>
+            </div>
           </div>
         </div>
 

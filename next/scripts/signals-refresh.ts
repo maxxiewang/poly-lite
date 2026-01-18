@@ -154,16 +154,16 @@ export async function runSignalsRefresh(
     try {
       const result = await collectAndCalculateSmartScore(traderId)
       
-      if (result.status === 'success') {
-        successCount++
-        console.log(`[SignalsRefresh] ${progress} ${traderId.slice(0, 10)}... OK`)
-      } else if (result.status === 'skipped') {
+      if (result.status === 'skipped') {
         skippedCount++
         console.log(`[SignalsRefresh] ${progress} ${traderId.slice(0, 10)}... SKIP (${result.message})`)
-      } else {
+      } else if (result.status === 'failed') {
         failedCount++
         console.log(`[SignalsRefresh] ${progress} ${traderId.slice(0, 10)}... FAIL (${result.message})`)
         errors.push({ trader_id: traderId, error: result.message || 'Unknown error' })
+      } else {
+        successCount++
+        // 成功是常态，不打印详情，减少日志噪音
       }
     } catch (err: any) {
       failedCount++
