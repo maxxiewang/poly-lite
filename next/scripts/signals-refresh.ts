@@ -29,43 +29,42 @@ const DELAY_MS = 500  // 每个用户之间的延迟，避免 API 限流
 
 /**
  * 获取未来 N 分钟内有比赛的市场列表
+ * 与 auto-collect 保持一致：通过 API 获取数据（API 返回北京时间）
  */
-function getUpcomingMarkets(minutesAhead: number): string[] {
-  const db = getDatabase()
+async function getUpcomingMarkets(minutesAhead: number): Promise<string[]> {
+  // 1. 调用 API 获取比赛列表（与 auto-collect 一致）
+  const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:3000/api'
+  const res = await fetch(`${API_BASE}/events`)
+  const data = await res.json()
   
-  // 获取当前北京时间
+  // 2. API 返回的 enddate 已经是北京时间，直接解析
+  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
+  
+  // 3. 获取当前北京时间
   const now = new Date()
   const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-  const beijingNow = new Date(
-    beijing.getFullYear(),
-    beijing.getMonth(),
-    beijing.getDate(),
-    beijing.getHours(),
-    beijing.getMinutes(),
-    beijing.getSeconds()
-  )
+  const beijingNow = new Date(beijing.getFullYear(), beijing.getMonth(), beijing.getDate(), beijing.getHours(), beijing.getMinutes(), beijing.getSeconds())
   const beijingFuture = new Date(beijingNow.getTime() + minutesAhead * 60 * 1000)
   
-  // 格式化为 SQL 可比较的字符串
-  const formatTime = (d: Date) => 
+  const formatBeijing = (d: Date) => 
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ` +
-    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`
+    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  console.log(`[SignalsRefresh] 时间窗口 (北京): ${formatBeijing(beijingNow)} ~ ${formatBeijing(beijingFuture)}`)
   
-  const nowStr = formatTime(beijingNow)
-  const futureStr = formatTime(beijingFuture)
+  // 4. 筛选时间窗口内的比赛
+  const upcoming = data.events.filter((event: any) => {
+    if (!event.enddate) return false
+    const eventTime = parseTime(event.enddate)
+    if (isNaN(eventTime.getTime())) return false
+    return eventTime > beijingNow && eventTime <= beijingFuture
+  })
   
-  // 查询时间窗口内的比赛
-  const stmt = db.prepare(`
-    SELECT DISTINCT tags FROM events
-    WHERE enddate > ? AND enddate <= ?
-      AND is_sports_game = 1
-  `)
-  const rows = stmt.all(nowStr, futureStr) as { tags: string }[]
+  console.log(`[SignalsRefresh] 筛选: ${upcoming.length}/${data.events.length} 场比赛`)
   
-  // 提取市场并去重
+  // 5. 提取市场并去重
   const markets = new Set<string>()
-  for (const row of rows) {
-    const market = identifyMarket(row.tags)
+  for (const event of upcoming) {
+    const market = identifyMarket(event.tags)
     if (market !== 'Other') {
       markets.add(market)
     }
@@ -108,7 +107,7 @@ export async function runSignalsRefresh(
   console.log(`[SignalsRefresh] 参数: minutesAhead=${minutesAhead}, minScore=${minScore}`)
   
   // Step 1: 获取未来时间窗口内有比赛的市场
-  const markets = getUpcomingMarkets(minutesAhead)
+  const markets = await getUpcomingMarkets(minutesAhead)
   console.log(`[SignalsRefresh] 未来 ${minutesAhead} 分钟内有比赛的市场: ${markets.length > 0 ? markets.join(', ') : '无'}`)
   
   if (markets.length === 0) {
