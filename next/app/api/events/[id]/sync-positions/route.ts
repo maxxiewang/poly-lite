@@ -64,7 +64,6 @@ async function fetchTrades(traderId: string, eventId: string) {
       try {
         const res = await fetch(url, { headers: { Accept: 'application/json' } })
         if (!res.ok) {
-          console.log(`[fetchTrades] trades接口返回错误状态码: ${res.status} (重试 ${retry + 1}/3)`)
           if (retry < 2) {
             await new Promise(resolve => setTimeout(resolve, 1000))
             continue
@@ -89,7 +88,6 @@ async function fetchTrades(traderId: string, eventId: string) {
     }
 
     allTrades.push(...data)
-    console.log(`[fetchTrades] 已获取 ${data.length} 条交易记录 (offset: ${offset})`)
 
     if (data.length < pageSize) {
       break
@@ -98,7 +96,6 @@ async function fetchTrades(traderId: string, eventId: string) {
     offset += pageSize
   }
 
-  console.log(`[fetchTrades] 总共获取 ${allTrades.length} 条交易记录`)
   return allTrades
 }
 

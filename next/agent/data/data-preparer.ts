@@ -88,7 +88,7 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
 }
 
 /**
- * 准备雷达数据（辅助数据源）
+ * 准备雷达数据
  * 聪明钱信号：score >= 55
  */
 async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
