@@ -86,7 +86,9 @@ export class EventTimeEnricher {
       }
     })
     stats.failed = positions.filter(p => !p.event_time).length
-    console.log(`    [time] c=${stats.fromCache} a=${stats.fromAPI} t=${stats.fromTitle} f=${stats.failed}`)
+    if (stats.failed > 0) {
+      console.log(`    [time] c=${stats.fromCache} a=${stats.fromAPI} t=${stats.fromTitle} f=${stats.failed}`)
+    }
     return positions
   }
 

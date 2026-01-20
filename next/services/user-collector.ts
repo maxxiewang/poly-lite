@@ -40,7 +40,9 @@ export async function collectAndCalculateSmartScore(
         total_positions: dashboard.total_positions || 0,
         event_ct: dashboard.event_ct || 1
       })
-      console.log(`[Collector:${shortId}] 使用旧方法检测套利: ${arbitrageResult.arbitrage_level}`)
+      if (arbitrageResult.arbitrage_level !== 'NORMAL') {
+        console.log(`[Collector:${shortId}] 使用旧方法检测套利: ${arbitrageResult.arbitrage_level}`)
+      }
     } else {
       throw new Error('Dashboard 数据为空')
     }
