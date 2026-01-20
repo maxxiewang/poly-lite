@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { RefreshCw, Radar, Clock, TrendingUp, User } from 'lucide-react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import { formatNumber } from '@/utils/formatters'
 import { identifyMarket, MARKETS } from '@/config/markets'
 
@@ -46,6 +47,24 @@ export function SignalsList() {
       return res.json()
     },
     staleTime: Infinity,
+  })
+
+  const refreshMarketMutation = useMutation({
+    mutationFn: async (marketToRefresh: string) => {
+      const params = new URLSearchParams({ market: marketToRefresh })
+      const res = await fetch(`/api/profiles/refresh?${params}`, {
+        method: 'POST',
+      })
+      if (!res.ok) throw new Error('刷新失败')
+      return res.json()
+    },
+    onSuccess: (data) => {
+      toast.success(`${data.message}，成功 ${data.success} 个用户`)
+      refetch()
+    },
+    onError: (error: any) => {
+      toast.error(error.message || '刷新失败')
+    },
   })
 
   const signals: Signal[] = data?.signals || []
@@ -185,14 +204,16 @@ export function SignalsList() {
             <h1 className="text-lg font-bold text-gray-900">持仓雷达</h1>
             <span className="text-xs text-gray-400">高分用户活跃持仓</span>
           </div>
-          <button
-            onClick={() => refetch()}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary-600 text-white rounded hover:bg-primary-700 disabled:bg-gray-300"
-          >
-            <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-            刷新
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => refreshMarketMutation.mutate(market)}
+              disabled={refreshMarketMutation.isPending || isLoading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-orange-600 text-white rounded hover:bg-orange-700 disabled:bg-gray-300 font-medium"
+            >
+              <RefreshCw className={`w-4 h-4 ${refreshMarketMutation.isPending ? 'animate-spin' : ''}`} />
+              手动采集
+            </button>
+          </div>
         </div>
         {/* 筛选器 */}
         <div className="flex flex-wrap items-center gap-3 text-xs">

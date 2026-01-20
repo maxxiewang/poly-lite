@@ -19,7 +19,7 @@ interface Profile {
 
 export function MobileProfilesList() {
   const [market, setMarket] = useState('')
-  const [minScore, setMinScore] = useState(65)
+  const [minScore, setMinScore] = useState(60)
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['profiles', minScore, market],
     queryFn: async () => {
@@ -111,7 +111,7 @@ export function MobileProfilesList() {
       </div>
       {/* 分数筛选 */}
       <div className="flex gap-2">
-        {[0, 50, 65, 75].map((score) => (
+        {[0, 50, 60, 75].map((score) => (
           <button
             key={score}
             onClick={() => setMinScore(score)}
