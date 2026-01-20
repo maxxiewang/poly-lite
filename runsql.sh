@@ -5,23 +5,7 @@
 # ==========================================
 
 sql="
-SELECT 
-  'Table Info' as type,
-  name,
-  type,
-  notnull,
-  dflt_value,
-  pk
-FROM pragma_table_info('official_leaderboard')
-UNION ALL
-SELECT 
-  'Index' as type,
-  name,
-  sql,
-  NULL,
-  NULL,
-  NULL
-FROM pragma_index_list('official_leaderboard');
+PRAGMA table_info(official_leaderboard);
 "
 
 # ==========================================
