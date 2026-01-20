@@ -22,9 +22,10 @@ interface Profile {
 
 interface ProfileCardProps {
   profile: Profile
+  index: number
 }
 
-export function ProfileCard({ profile }: ProfileCardProps) {
+export function ProfileCard({ profile, index }: ProfileCardProps) {
   const router = useRouter()
 
   const getLevelColor = (level: string) => {
@@ -61,8 +62,10 @@ export function ProfileCard({ profile }: ProfileCardProps) {
       className="border border-gray-200 rounded-md p-3 hover:shadow-sm transition-shadow cursor-pointer"
     >
       <div className="flex items-center justify-between">
-        {/* 左侧：用户信息 */}
-        <div className="flex-1 min-w-0">
+        <div className="w-8 text-center flex-shrink-0">
+          <span className="text-sm font-medium text-gray-900">{index}</span>
+        </div>
+        <div className="flex-1 min-w-0 ml-2">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-sm font-medium text-gray-900 truncate">{profile.trader_name || '匿名用户'}</span>
             <span className={`px-1.5 py-0.5 text-xs font-medium rounded ${getMarketStyle(profile.market)}`}>

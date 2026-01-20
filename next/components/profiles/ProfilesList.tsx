@@ -316,8 +316,8 @@ export function ProfilesList() {
           <div className="text-center py-8 text-gray-500">暂无数据</div>
         ) : (
           <div className="space-y-2">
-            {profiles.map((profile) => (
-              <ProfileCard key={`${profile.trader_id}-${profile.market}`} profile={profile} />
+            {profiles.map((profile, index) => (
+              <ProfileCard key={`${profile.trader_id}-${profile.market}`} profile={profile} index={index + 1} />
             ))}
           </div>
         )}
