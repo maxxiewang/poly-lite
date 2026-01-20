@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { RefreshCw, UserPlus } from 'lucide-react'
 import { ProfileCard } from './ProfileCard'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
@@ -25,12 +26,60 @@ interface Profile {
 }
 
 export function ProfilesList() {
-  const [minScore, setMinScore] = useState(0)
-  const [level, setLevel] = useState<string>('')
-  const [market, setMarket] = useState<string>('')
-  const [orderBy, setOrderBy] = useState('smart_score')
+  const router = useRouter()
+  const searchParams = useSearchParams()
+
+  const [minScore, setMinScore] = useState(Number(searchParams.get('minScore')) || 0)
+  const [level, setLevel] = useState(searchParams.get('level') || '')
+  const [market, setMarket] = useState(searchParams.get('market') || '')
+  const [orderBy, setOrderBy] = useState(searchParams.get('orderBy') || 'smart_score')
   const [traderId, setTraderId] = useState('')
   const [showRefreshConfirm, setShowRefreshConfirm] = useState(false)
+
+  const updateURL = (params: { minScore?: number; level?: string; market?: string; orderBy?: string }) => {
+    const newParams = new URLSearchParams(searchParams.toString())
+    if (params.minScore !== undefined) {
+      newParams.set('minScore', params.minScore.toString())
+    }
+    if (params.level !== undefined) {
+      if (params.level) {
+        newParams.set('level', params.level)
+      } else {
+        newParams.delete('level')
+      }
+    }
+    if (params.market !== undefined) {
+      if (params.market) {
+        newParams.set('market', params.market)
+      } else {
+        newParams.delete('market')
+      }
+    }
+    if (params.orderBy !== undefined) {
+      newParams.set('orderBy', params.orderBy)
+    }
+    router.push(`/profiles?${newParams.toString()}`, { scroll: false })
+  }
+
+  const handleMinScoreChange = (value: number) => {
+    setMinScore(value)
+    updateURL({ minScore: value })
+  }
+
+  const handleLevelChange = (value: string) => {
+    setLevel(value)
+    updateURL({ level: value })
+  }
+
+  const handleMarketChange = (value: string) => {
+    setMarket(value)
+    updateURL({ market: value })
+  }
+
+  const handleOrderByChange = (value: string) => {
+    setOrderBy(value)
+    updateURL({ orderBy: value })
+  }
 
   // 获取用户画像列表
   const { data, isLoading, refetch } = useQuery({
@@ -230,7 +279,7 @@ export function ProfilesList() {
         {/* 市场快捷选择 */}
         <div className="flex flex-wrap gap-1.5 mb-3">
           <button
-            onClick={() => setMarket('')}
+            onClick={() => handleMarketChange('')}
             className={`px-2 py-1 text-xs rounded transition-colors ${
               market === '' ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
@@ -240,7 +289,7 @@ export function ProfilesList() {
           {MARKETS.map((m) => (
             <button
               key={m.id}
-              onClick={() => setMarket(m.id)}
+              onClick={() => handleMarketChange(m.id)}
               className={`px-2 py-1 text-xs rounded transition-colors ${
                 market === m.id ? 'bg-primary-600 text-white' : `${m.color} hover:opacity-80`
               }`}
@@ -249,7 +298,7 @@ export function ProfilesList() {
             </button>
           ))}
           <button
-            onClick={() => setMarket('Other')}
+            onClick={() => handleMarketChange('Other')}
             className={`px-2 py-1 text-xs rounded transition-colors ${
               market === 'Other' ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
@@ -260,7 +309,7 @@ export function ProfilesList() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <select
             value={market}
-            onChange={(e) => setMarket(e.target.value)}
+            onChange={(e) => handleMarketChange(e.target.value)}
             className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
           >
             <option value="">全部市场</option>
@@ -274,7 +323,7 @@ export function ProfilesList() {
           <input
             type="number"
             value={minScore}
-            onChange={(e) => setMinScore(Number(e.target.value))}
+            onChange={(e) => handleMinScoreChange(Number(e.target.value))}
             className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
             placeholder="最低分"
             min="0"
@@ -282,7 +331,7 @@ export function ProfilesList() {
           />
           <select
             value={level}
-            onChange={(e) => setLevel(e.target.value)}
+            onChange={(e) => handleLevelChange(e.target.value)}
             className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
           >
             <option value="">全部等级</option>
@@ -295,7 +344,7 @@ export function ProfilesList() {
           </select>
           <select
             value={orderBy}
-            onChange={(e) => setOrderBy(e.target.value)}
+            onChange={(e) => handleOrderByChange(e.target.value)}
             className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
           >
             <option value="smart_score">Score排序</option>
