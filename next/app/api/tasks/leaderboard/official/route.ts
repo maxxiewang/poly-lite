@@ -80,9 +80,8 @@ export async function POST(request: Request) {
       await new Promise(resolve => setTimeout(resolve, 100))
     }
     console.log(`[Official] 获取到 ${allData.length} 条数据`)
-    // 直接插入（已清空旧数据）
     const stmt = db.prepare(`
-      INSERT INTO official_leaderboard
+      INSERT OR REPLACE INTO official_leaderboard
       (time_period, rank, proxy_wallet, user_name, x_username, verified_badge, vol, pnl, profile_image)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
