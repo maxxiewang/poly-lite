@@ -104,21 +104,31 @@ function calculateGiniFactor(gini: number): number {
 
 /**
  * 计算剥头皮因子（0.3-1.0）
- * 高胜率 + 低ROI = 剥头皮，需要惩罚
+ * 检测两种情况：
+ * 1. 套利检测：胜率 ≥ 60% 且 ROI < 20%（疑似套利账号）
+ * 2. 剥头皮检测：胜率 ≥ 75% 且 ROI < 25%（高频小利润交易）
  */
 function calculateScalpingFactor(positions: UserPosition[]): { factor: number, avgWinRoi: number } {
   const wins = positions.filter(p => p.overall_gain_usd > 0)
   if (wins.length < 5) return { factor: 1, avgWinRoi: 0 }
+  
   const winRate = wins.length / positions.length
-  // 低胜率不惩罚（PF 不会虚高）
-  if (winRate < 0.75) return { factor: 1, avgWinRoi: 0 }
-  // 计算平均盈利 ROI
   const totalWinInvested = wins.reduce((s, p) => s + p.invested_usd, 0)
   const totalWinGain = wins.reduce((s, p) => s + p.overall_gain_usd, 0)
-  const avgWinRoi = totalWinGain / totalWinInvested
+  const avgWinRoi = totalWinInvested > 0 ? totalWinGain / totalWinInvested : 0
+  
+  // ========== 套利检测：胜率 ≥ 60% 且 ROI < 20% ==========
+  if (winRate >= 0.6 && avgWinRoi < 0.20) {
+    const factor = Math.max(0.3, 0.3 + 0.7 * (avgWinRoi / 0.20))
+    return { factor: Math.round(factor * 1000) / 1000, avgWinRoi }
+  }
+  
+  // ========== 剥头皮检测：胜率 ≥ 75% 且 ROI < 25% ==========
+  // 低胜率不惩罚（PF 不会虚高）
+  if (winRate < 0.75) return { factor: 1, avgWinRoi }
   // ROI >= 25% 不惩罚
   if (avgWinRoi >= 0.25) return { factor: 1, avgWinRoi }
-  // 连续惩罚：0.3 + 0.7 * (roi / 0.25)
+  // 高胜率 + 低ROI 惩罚
   const factor = Math.max(0.3, 0.3 + 0.7 * (avgWinRoi / 0.25))
   return { factor: Math.round(factor * 1000) / 1000, avgWinRoi }
 }

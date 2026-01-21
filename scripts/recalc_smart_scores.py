@@ -94,22 +94,34 @@ def calculate_gini_factor(gini: float) -> float:
     return max(0.5, 1.0 - gini * 0.5)
 
 def calculate_scalping_factor(positions: list) -> tuple:
-    """计算剥头皮因子 (0.3-1.0)"""
+    """
+    计算剥头皮因子 (0.3-1.0)
+    检测两种情况：
+    1. 套利检测：胜率 ≥ 60% 且 ROI < 20%（疑似套利账号）
+    2. 剥头皮检测：胜率 ≥ 75% 且 ROI < 25%（高频小利润交易）
+    """
     wins = [p for p in positions if p['overall_gain_usd'] > 0]
     if len(wins) < 5:
         return 1.0, 0.0
+    
     win_rate = len(wins) / len(positions)
-    # 低胜率不惩罚
-    if win_rate < 0.75:
-        return 1.0, 0.0
-    # 计算平均盈利ROI
     total_win_invested = sum(p['invested_usd'] for p in wins)
     total_win_gain = sum(p['overall_gain_usd'] for p in wins)
     avg_win_roi = total_win_gain / total_win_invested if total_win_invested > 0 else 0
+    
+    # ========== 套利检测：胜率 ≥ 60% 且 ROI < 20% ==========
+    if win_rate >= 0.6 and avg_win_roi < 0.20:
+        factor = max(0.3, 0.3 + 0.7 * (avg_win_roi / 0.20))
+        return round(factor, 3), avg_win_roi
+    
+    # ========== 剥头皮检测：胜率 ≥ 75% 且 ROI < 25% ==========
+    # 低胜率不惩罚
+    if win_rate < 0.75:
+        return 1.0, avg_win_roi
     # ROI >= 25% 不惩罚
     if avg_win_roi >= 0.25:
         return 1.0, avg_win_roi
-    # 连续惩罚
+    # 高胜率 + 低ROI 惩罚
     factor = max(0.3, 0.3 + 0.7 * (avg_win_roi / 0.25))
     return round(factor, 3), avg_win_roi
 

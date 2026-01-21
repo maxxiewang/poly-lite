@@ -59,8 +59,8 @@ export default function AlphaScoringPage() {
                     <span className="text-orange-600 font-semibold">✂️ 剥头皮</span>
                   </td>
                   <td className="py-3 px-2 font-mono">0.3-1.0</td>
-                  <td className="py-3 px-2 text-gray-600">惩罚高胜率低ROI</td>
-                  <td className="py-3 px-2 text-gray-500">胜率≥75%时检测ROI</td>
+                  <td className="py-3 px-2 text-gray-600">惩罚套利/剥头皮</td>
+                  <td className="py-3 px-2 text-gray-500">双重检测：套利+剥头皮</td>
                 </tr>
               </tbody>
             </table>
@@ -155,11 +155,18 @@ export default function AlphaScoringPage() {
           {/* 剥头皮 */}
           <div className="border-l-4 border-orange-500 pl-4">
             <h3 className="font-semibold text-gray-900 mb-2">✂️ 剥头皮因子 (0.3-1.0)</h3>
-            <p className="text-sm text-gray-600 mb-2">惩罚高胜率+低ROI的套利策略，无真实预测alpha</p>
-            <div className="bg-gray-50 p-3 rounded text-xs">
-              <div className="font-semibold mb-1">触发条件：胜率 ≥ 75%</div>
-              <div className="text-gray-500">ROI≥25%→1.0 | ROI=15%→0.72 | ROI=5%→0.44 | ROI&lt;2%→0.3</div>
+            <p className="text-sm text-gray-600 mb-2">惩罚套利账号和高频小利润交易，无真实预测alpha</p>
+            <div className="bg-gray-50 p-3 rounded text-xs space-y-2">
+              <div>
+                <div className="font-semibold mb-1 text-red-600">🎯 套利检测（仅NBA）：胜率 ≥ 60% 且 ROI &lt; 20%</div>
+                <div className="text-gray-500">ROI=20%→1.0 | ROI=10%→0.65 | ROI=5%→0.475 | ROI≤2%→0.37</div>
+              </div>
+              <div>
+                <div className="font-semibold mb-1 text-orange-600">✂️ 剥头皮检测：胜率 ≥ 75% 且 ROI &lt; 25%</div>
+                <div className="text-gray-500">ROI=25%→1.0 | ROI=15%→0.72 | ROI=5%→0.44 | ROI≤2%→0.3</div>
+              </div>
             </div>
+            <div className="mt-2 text-xs text-gray-500">注：ROI = 盈利单总盈利 / 盈利单总投入</div>
           </div>
         </div>
 
