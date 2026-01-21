@@ -9,6 +9,7 @@ export interface Event {
   last_sync_at: string | null
   sync_count: number
   hours_since_sync: number | null
+  slug: string | null
 }
 
 export interface EventListResponse {
