@@ -46,6 +46,7 @@ export async function GET(
         ON up.trader_id = usp.trader_id
       WHERE up.event_id = ?
         AND usp.smart_score >= 70
+        AND up.current_value > 10
         AND up.invested_usd > 30
       ORDER BY usp.smart_score DESC, up.current_value DESC
     `)
