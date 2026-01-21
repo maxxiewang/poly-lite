@@ -201,11 +201,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
           {/* 左侧：图标 */}
           {event?.icon && (
             <a
-              href={`https://polymarketanalytics.com/markets/${eventId}#positions`}
+              href={event?.slug ? `https://polymarket.com/event/${event.slug}` : `https://polymarketanalytics.com/markets/${eventId}#positions`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden hover:opacity-80 transition-opacity border border-gray-200"
-              title="在 Polymarket Analytics 查看"
+              title={event?.slug ? "在 Polymarket 查看" : "在 Polymarket Analytics 查看"}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

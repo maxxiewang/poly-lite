@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { eventRepository } from '@/database/repositories/event-repository'
+import { eventInfoRepository } from '@/database/repositories/event-info-repository'
 import { utcToBeijing } from '@/utils/formatters'
 
 /**
@@ -21,6 +22,9 @@ export async function GET(
       )
     }
 
+    // 从 event_info 获取 slug
+    const eventInfo = eventInfoRepository.getById(eventId)
+
     return NextResponse.json({
       event_id: event.event_id,
       title: event.title,
@@ -30,7 +34,8 @@ export async function GET(
       volume: event.volume,
       sport_type: event.sport_type,
       last_sync_at: utcToBeijing(event.last_sync_at),
-      sync_count: event.sync_count
+      sync_count: event.sync_count,
+      slug: eventInfo?.slug || null
     })
   } catch (error) {
     console.error('获取比赛详情失败:', error)
