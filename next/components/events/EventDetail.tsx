@@ -201,11 +201,15 @@ export function EventDetail({ eventId }: EventDetailProps) {
           {/* 左侧：图标 */}
           {event?.icon && (
             <a
-              href={event?.slug ? `https://polymarket.com/event/${event.slug}` : `https://polymarketanalytics.com/markets/${eventId}#positions`}
+              href={
+                event?.slug
+                  ? `https://polymarket.com/event/${event.slug}`
+                  : `https://polymarketanalytics.com/markets/${eventId}#positions`
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden hover:opacity-80 transition-opacity border border-gray-200"
-              title={event?.slug ? "在 Polymarket 查看" : "在 Polymarket Analytics 查看"}
+              title={event?.slug ? '在 Polymarket 查看' : '在 Polymarket Analytics 查看'}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -397,7 +401,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       >
                         {pos.trader_name || `${pos.trader_id.slice(0, 6)}...${pos.trader_id.slice(-4)}`}
                       </span>
-                      <span className="text-xs text-gray-500">{pos.smart_label} · {pos.market}</span>
+                      <span className="text-xs text-gray-500">
+                        {pos.smart_label} · {pos.market}
+                      </span>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
@@ -426,9 +432,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         {pos.confidence_ratio.toFixed(1)}x
                       </span>
                     )}
-                    <span className="text-sm font-medium text-gray-900">
-                      ${formatAmountCompact(pos.current_value)}
-                    </span>
+                    <span className="text-sm font-medium text-gray-900">${formatAmountCompact(pos.current_value)}</span>
                   </div>
                 </div>
               )
