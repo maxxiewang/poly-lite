@@ -193,7 +193,11 @@ export default function MobileEventDetailPage() {
               <div className="flex items-center gap-3">
                 {event.icon && (
                   <a
-                    href={`https://polymarketanalytics.com/markets/${eventId}#positions`}
+                    href={
+                      event.slug
+                        ? `https://polymarket.com/event/${event.slug}`
+                        : `https://polymarketanalytics.com/markets/${eventId}#positions`
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-shrink-0"

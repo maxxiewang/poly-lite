@@ -31,7 +31,8 @@ export async function GET() {
         sport_type: event.sport_type,
         last_sync_at: utcToBeijing(event.last_sync_at),  // UTC → 北京时间
         sync_count: event.sync_count,
-        hours_since_sync: hoursSinceSync
+        hours_since_sync: hoursSinceSync,
+        slug: event.slug || null
       }
     })
 

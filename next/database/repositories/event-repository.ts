@@ -46,6 +46,7 @@ export interface Event {
   last_sync_at: string | null
   sync_count: number
   last_updated_at: string | null
+  slug: string | null
 }
 
 export interface EventFilters {
@@ -64,11 +65,13 @@ export class EventRepository {
     const db = getDatabase()
     const query = `
       SELECT 
-        event_id, title, enddate, event_date, icon, tags, volume,
-        sport_type, is_sports_game, last_sync_at, sync_count, last_updated_at
-      FROM events
-      WHERE is_sports_game = 1
-      ORDER BY enddate ASC, volume DESC
+        e.event_id, e.title, e.enddate, e.event_date, e.icon, e.tags, e.volume,
+        e.sport_type, e.is_sports_game, e.last_sync_at, e.sync_count, e.last_updated_at,
+        ei.slug
+      FROM events e
+      LEFT JOIN event_info ei ON e.event_id = ei.event_id
+      WHERE e.is_sports_game = 1
+      ORDER BY e.enddate ASC, e.volume DESC
     `
     const stmt = db.prepare(query)
     return stmt.all() as Event[]
@@ -116,11 +119,13 @@ export class EventRepository {
 
     const query = `
       SELECT 
-        event_id, title, enddate, event_date, icon, tags, volume,
-        sport_type, is_sports_game, last_sync_at, sync_count, last_updated_at
-      FROM events
+        e.event_id, e.title, e.enddate, e.event_date, e.icon, e.tags, e.volume,
+        e.sport_type, e.is_sports_game, e.last_sync_at, e.sync_count, e.last_updated_at,
+        ei.slug
+      FROM events e
+      LEFT JOIN event_info ei ON e.event_id = ei.event_id
       WHERE ${whereSQL}
-      ORDER BY enddate ASC, volume DESC
+      ORDER BY e.enddate ASC, e.volume DESC
       LIMIT ?
     `
 

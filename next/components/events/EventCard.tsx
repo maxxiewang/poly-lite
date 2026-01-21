@@ -30,10 +30,13 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
             <div
               onClick={(e) => {
                 e.preventDefault()
-                window.open(`https://polymarketanalytics.com/markets/${event.event_id}`, '_blank')
+                const url = event.slug
+                  ? `https://polymarket.com/event/${event.slug}`
+                  : `https://polymarketanalytics.com/markets/${event.event_id}`
+                window.open(url, '_blank')
               }}
               className="flex-shrink-0 w-12 h-12 relative hover:opacity-80 transition-opacity cursor-pointer"
-              title="在 Polymarket Analytics 查看"
+              title={event.slug ? '在 Polymarket 查看' : '在 Polymarket Analytics 查看'}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
