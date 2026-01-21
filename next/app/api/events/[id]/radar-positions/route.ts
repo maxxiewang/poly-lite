@@ -23,7 +23,24 @@ export async function GET(
     const eventId = params.id
     const db = getDatabase()
 
-    // 查询该场比赛中 smart_score >= 70 的用户持仓
+    // 先获取该比赛的 tags，识别市场
+    const eventStmt = db.prepare(`
+      SELECT tags FROM events WHERE event_id = ?
+    `)
+    const eventInfo = eventStmt.get(eventId) as { tags?: string } | undefined
+
+    if (!eventInfo?.tags) {
+      return NextResponse.json({
+        event_id: eventId,
+        count: 0,
+        positions: [],
+        updated_at: new Date().toISOString()
+      })
+    }
+
+    const eventMarket = identifyMarket(eventInfo.tags)
+
+    // 查询该比赛中，在当前市场 smart_score >= 70 的用户持仓
     const stmt = db.prepare(`
       SELECT 
         up.trader_id,
@@ -46,12 +63,13 @@ export async function GET(
         ON up.trader_id = usp.trader_id
       WHERE up.event_id = ?
         AND usp.smart_score >= 70
+        AND usp.market = ?
         AND up.current_value > 10
         AND up.invested_usd > 30
       ORDER BY usp.smart_score DESC, up.current_value DESC
     `)
 
-    const positions = stmt.all(eventId) as any[]
+    const positions = stmt.all(eventId, eventMarket) as any[]
 
     // 去重：同一个 trader_id 可能有多个市场的 profile，只保留与当前比赛匹配的
     const seen = new Set<string>()
