@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       LEFT JOIN event_info ei ON up.event_id = ei.event_id
       WHERE usp.smart_score >= ?
         AND up.current_value > 10
-        AND up.invested_usd >= 100
+        AND up.invested_usd >= 30
         AND (up.tags LIKE '%Sports%' OR up.tags LIKE '%Games%')
     `
     const params: (string | number)[] = [minScore]
@@ -77,15 +77,15 @@ export async function GET(request: NextRequest) {
     if (needEnrich.length > 0) {
       const eventIds = Array.from(new Set(needEnrich.map(p => p.event_id)))
       console.log(`[signals] 需要补充 ${eventIds.length} 个比赛的时间`)
-      
+
       // 调用 enricher 补充（会自动存入 event_info）
       await eventTimeEnricher.enrichPositions(
         eventIds.map(id => ({ event_id: id, trader_id: '', invested_usd: 0, overall_gain_usd: 0 }))
       )
-      
+
       // 重新查询补充后的时间
       const enrichedInfos = eventInfoRepository.batchGetByIds(eventIds)
-      
+
       // 更新 positions 中的 event_time
       for (const pos of positions) {
         if (!pos.event_time && pos.event_id) {

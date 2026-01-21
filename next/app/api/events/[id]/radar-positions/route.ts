@@ -46,6 +46,7 @@ export async function GET(
         ON up.trader_id = usp.trader_id
       WHERE up.event_id = ?
         AND usp.smart_score >= 70
+        AND up.invested_usd > 30
       ORDER BY usp.smart_score DESC, up.current_value DESC
     `)
 
@@ -57,7 +58,7 @@ export async function GET(
       const key = `${pos.trader_id}|${pos.question}`
       if (seen.has(key)) return false
       seen.add(key)
-      
+
       // 验证市场匹配
       const posMarket = identifyMarket(pos.tags)
       return pos.market === posMarket || pos.market === 'Other'
@@ -66,7 +67,7 @@ export async function GET(
     // 计算置信度：查询每个用户的历史持仓
     const traderIds = Array.from(new Set(filtered.map(p => p.trader_id)))
     const historyMap = new Map<string, number[]>()
-    
+
     if (traderIds.length > 0) {
       const placeholders = traderIds.map(() => '?').join(',')
       const historyStmt = db.prepare(`
@@ -77,7 +78,7 @@ export async function GET(
         ORDER BY trader_id, event_time DESC
       `)
       const historyRows = historyStmt.all(...traderIds) as any[]
-      
+
       for (const row of historyRows) {
         const rowMarket = identifyMarket(row.tags)
         const key = `${row.trader_id}|${rowMarket}`
@@ -92,13 +93,13 @@ export async function GET(
       const posMarket = identifyMarket(pos.tags)
       const historyKey = `${pos.trader_id}|${posMarket}`
       const history = historyMap.get(historyKey) || []
-      
+
       let confidenceRatio: number | null = null
       if (history.length >= 10) {
         const med = median(history)
         confidenceRatio = med > 0 ? pos.invested_usd / med : null
       }
-      
+
       return { ...pos, confidence_ratio: confidenceRatio }
     })
 
