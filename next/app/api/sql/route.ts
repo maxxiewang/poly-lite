@@ -13,10 +13,12 @@ export async function POST(request: NextRequest) {
     if (!sql || typeof sql !== 'string') {
       return NextResponse.json({ error: 'SQL 语句不能为空' }, { status: 400 })
     }
-    // 只允许 SELECT 语句
+    // 只允许只读语句（SELECT, PRAGMA, EXPLAIN）
     const trimmedSql = sql.trim().toUpperCase()
-    if (!trimmedSql.startsWith('SELECT')) {
-      return NextResponse.json({ error: '只允许 SELECT 查询' }, { status: 400 })
+    const allowedPrefixes = ['SELECT', 'PRAGMA', 'EXPLAIN']
+    const isAllowed = allowedPrefixes.some(prefix => trimmedSql.startsWith(prefix))
+    if (!isAllowed) {
+      return NextResponse.json({ error: '只允许只读查询（SELECT, PRAGMA, EXPLAIN）' }, { status: 400 })
     }
     const db = getDatabase()
     const startTime = Date.now()
