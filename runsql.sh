@@ -5,7 +5,7 @@
 # ==========================================
 
 sql="
-PRAGMA table_info(official_leaderboard);
+ALTER TABLE event_info ADD COLUMN slug TEXT DEFAULT '';
 "
 
 # ==========================================

@@ -9,6 +9,7 @@ import type { GammaEvent } from '@/services/polymarket-gamma'
 export interface EventInfo {
   event_id: string
   title: string
+  slug: string          // 事件 slug（用于构建 URL）
   end_date: string      // 市场关闭时间
   start_date: string    // Event 创建时间
   start_time?: string   // 比赛开始时间（Esports 用这个）
@@ -78,10 +79,11 @@ export class EventInfoRepository {
 
     const stmt = db.prepare(`
       INSERT INTO event_info 
-      (event_id, title, end_date, start_date, start_time, tags, volume, icon, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (event_id, title, slug, end_date, start_date, start_time, tags, volume, icon, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(event_id) DO UPDATE SET
         title = excluded.title,
+        slug = excluded.slug,
         end_date = excluded.end_date,
         start_date = excluded.start_date,
         start_time = excluded.start_time,
@@ -94,6 +96,7 @@ export class EventInfoRepository {
     stmt.run(
       event.id,
       event.title,
+      event.slug || '',
       event.endDate,
       event.startDate,
       event.startTime || null,
@@ -107,6 +110,7 @@ export class EventInfoRepository {
     return {
       event_id: event.id,
       title: event.title,
+      slug: event.slug || '',
       end_date: event.endDate,
       start_date: event.startDate,
       start_time: event.startTime,
@@ -134,10 +138,11 @@ export class EventInfoRepository {
     const saveAll = db.transaction(() => {
       const stmt = db.prepare(`
         INSERT INTO event_info 
-        (event_id, title, end_date, start_date, start_time, tags, volume, icon, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (event_id, title, slug, end_date, start_date, start_time, tags, volume, icon, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(event_id) DO UPDATE SET
           title = excluded.title,
+          slug = excluded.slug,
           end_date = excluded.end_date,
           start_date = excluded.start_date,
           start_time = excluded.start_time,
@@ -154,6 +159,7 @@ export class EventInfoRepository {
           stmt.run(
             event.id,
             event.title,
+            event.slug || '',
             event.endDate,
             event.startDate,
             event.startTime || null,

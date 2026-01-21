@@ -3,14 +3,16 @@
 CREATE TABLE event_info (
                 event_id TEXT PRIMARY KEY,
                 title TEXT,
+                slug TEXT DEFAULT '',
                 end_date TEXT,
                 start_date TEXT,
+                start_time TEXT,
                 tags TEXT,
                 volume REAL DEFAULT 0,
                 icon TEXT,
                 created_at TEXT,
                 updated_at TEXT
-            , start_time TEXT);
+            );
 
 CREATE INDEX idx_event_info_end_date ON event_info(end_date);
 
