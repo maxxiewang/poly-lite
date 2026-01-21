@@ -52,13 +52,16 @@ export async function GET(
 
     const positions = stmt.all(eventId) as any[]
 
-    // 去重：同一个 trader_id + question 只保留一条（取 smart_score 最高的，已按 score DESC 排序）
+    // 去重：同一个 trader_id 可能有多个市场的 profile，只保留与当前比赛匹配的
     const seen = new Set<string>()
     const filtered = positions.filter(pos => {
       const key = `${pos.trader_id}|${pos.question}`
       if (seen.has(key)) return false
       seen.add(key)
-      return true
+
+      // 验证市场匹配
+      const posMarket = identifyMarket(pos.tags)
+      return pos.market === posMarket || pos.market === 'Other'
     })
 
     // 计算置信度：查询每个用户的历史持仓
