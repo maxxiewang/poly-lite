@@ -211,6 +211,7 @@ export class EventInfoRepository {
 
     return stmt.get() as { total: number; future: number; past: number }
   }
+
 }
 
 // 导出单例

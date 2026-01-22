@@ -4,6 +4,7 @@ import { polymarketGamma } from '@/services/polymarket-gamma'
 import { eventRepository } from '@/database/repositories/event-repository'
 import { eventInfoRepository } from '@/database/repositories/event-info-repository'
 import { checkpoint } from '@/database/db'
+import { batchCorrectMatchTimes } from '@/services/tennis-time-corrector'
 
 /**
  * POST /api/events/sync
@@ -141,13 +142,13 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（3天前~后天）
+    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（5天前~后天）
     const today = new Date()
-    const threeDaysAgo = new Date(today)
-    threeDaysAgo.setUTCDate(threeDaysAgo.getUTCDate() - 3)
+    const fiveDaysAgo = new Date(today)
+    fiveDaysAgo.setUTCDate(fiveDaysAgo.getUTCDate() - 5)
     const dayAfterTomorrow = new Date(today)
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
-    const start_date_min = threeDaysAgo.toISOString().split('T')[0] + 'T00:00:00Z'
+    const start_date_min = fiveDaysAgo.toISOString().split('T')[0] + 'T00:00:00Z'
     const start_date_max = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
     // 并行拉取 Esports(64) 和 Tennis(864)，volume 阈值 5000
     const [esportsEvents, tennisEvents] = await Promise.all([
@@ -158,9 +159,28 @@ export async function POST(request: NextRequest) {
     console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场 Esports + Tennis 比赛`)
 
     let gammaSavedCount = 0
+    let tennisEspnCorrected = 0
     if (gammaEvents.length > 0) {
       const convertedEvents = gammaEvents.map(convertGammaToEvent)
       gammaSavedCount = eventRepository.batchCreateEvents(convertedEvents, true)
+    }
+
+    // 4.1 Tennis 比赛使用 ESPN 时间校正
+    if (tennisEvents.length > 0) {
+      const tennisMatches = tennisEvents.map(e => ({
+        eventId: e.id,
+        title: e.title,
+        polymarketTime: e.startTime || e.endDate || null,
+        eventDate: e.startTime || e.endDate || new Date().toISOString(),
+      }))
+      const correctionResults = await batchCorrectMatchTimes(tennisMatches)
+      for (const result of correctionResults) {
+        if (result.matched && result.espnTime) {
+          eventRepository.updateEventTime(result.eventId, result.espnTime)
+          tennisEspnCorrected++
+        }
+      }
+      console.log(`[ESPN] Tennis 时间校正: ${tennisEspnCorrected}/${tennisEvents.length} 场`)
     }
 
     // 强制 checkpoint，确保数据立即可读
@@ -178,6 +198,7 @@ export async function POST(request: NextRequest) {
         fetched: gammaEvents.length,
         esports: esportsEvents.length,
         tennis: tennisEvents.length,
+        tennisEspnCorrected,
         saved: gammaSavedCount,
       },
       total_saved: savedCount + gammaSavedCount,
