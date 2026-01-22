@@ -69,22 +69,14 @@ export function SignalsList() {
 
   const signals: Signal[] = data?.signals || []
 
-  // 接口返回的是北京时间字符串，直接解析即可
-  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
-  // 获取当前北京时间（与接口时间格式一致）
-  const getNow = () => {
-    const now = new Date()
-    const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-    // 返回一个"假装是本地时间"的 Date，这样和 parseTime 的结果可以直接比较
-    return new Date(
-      beijing.getFullYear(),
-      beijing.getMonth(),
-      beijing.getDate(),
-      beijing.getHours(),
-      beijing.getMinutes(),
-      beijing.getSeconds()
-    )
+  // API 返回 UTC 时间，直接解析为 Date 对象
+  const parseTime = (timeStr: string) => {
+    if (!timeStr) return new Date(NaN)
+    const normalized = timeStr.replace(' ', 'T').replace(/Z$/, '') + 'Z'
+    return new Date(normalized)
   }
+  // 直接用当前时间比较
+  const getNow = () => new Date()
   // 格式化比赛时间（即将开始/进行中/已结束）
   const formatEventTime = (timeStr: string) => {
     if (!timeStr) return { text: '未知', status: 'unknown' }

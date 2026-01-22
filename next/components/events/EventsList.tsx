@@ -11,14 +11,12 @@ import { EventFilters } from './EventFilters'
 import type { Event } from '@/types/event'
 import { MARKETS } from '@/config/markets'
 
-// 获取默认日期范围
+// 获取默认日期范围（基于用户本地时区）
 function getDefaultDateRange(): [string, string] {
   const now = new Date()
-  const beijingOffset = 8 * 60 * 60 * 1000
-  const beijingNow = new Date(now.getTime() + beijingOffset)
-  const today = beijingNow.toISOString().split('T')[0]
-  const future = new Date(beijingNow.getTime() + 7 * 24 * 60 * 60 * 1000)
-  const futureDate = future.toISOString().split('T')[0]
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+  const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(future.getDate()).padStart(2, '0')}`
   return [today, futureDate]
 }
 
@@ -109,21 +107,15 @@ export function EventsList() {
     }
   }
 
-  // 接口返回的是北京时间字符串，直接解析
-  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
-  // 获取当前北京时间（构造一个与 parseTime 结果可比较的 Date）
-  const getNow = () => {
-    const now = new Date()
-    const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-    return new Date(
-      beijing.getFullYear(),
-      beijing.getMonth(),
-      beijing.getDate(),
-      beijing.getHours(),
-      beijing.getMinutes(),
-      beijing.getSeconds()
-    )
+  // API 返回 UTC 时间，直接解析为 Date 对象（自动处理时区）
+  const parseTime = (timeStr: string) => {
+    if (!timeStr) return new Date(NaN)
+    // 确保有 Z 后缀表示 UTC
+    const normalized = timeStr.replace(' ', 'T').replace(/Z$/, '') + 'Z'
+    return new Date(normalized)
   }
+  // 直接用当前时间比较（Date 对象内部都是 UTC 时间戳）
+  const getNow = () => new Date()
   // 过滤赛事
   const filteredEvents = useMemo(() => {
     if (!data?.events) return []

@@ -115,18 +115,21 @@ async function syncEvents(log: ReturnType<typeof createLogger>) {
 async function getUpcomingEvents(minutesAhead: number, log: ReturnType<typeof createLogger>) {
   const res = await fetch(`${API_BASE}/events`)
   const data = await res.json()
-  // 接口返回的 enddate 已经是北京时间，直接解析
-  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
-  // 获取当前北京时间
+  // API 返回原始 UTC 时间，直接用 UTC 比较，无需时区转换
+  const parseTime = (timeStr: string) => {
+    if (!timeStr) return new Date(NaN)
+    // 统一格式：确保有 Z 后缀表示 UTC
+    const normalized = timeStr.replace(' ', 'T').replace(/Z$/, '') + 'Z'
+    return new Date(normalized)
+  }
+  // 直接用 UTC 时间比较
   const now = new Date()
-  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-  const beijingNow = new Date(beijing.getFullYear(), beijing.getMonth(), beijing.getDate(), beijing.getHours(), beijing.getMinutes(), beijing.getSeconds())
-  const beijingFuture = new Date(beijingNow.getTime() + minutesAhead * 60 * 1000)
+  const future = new Date(now.getTime() + minutesAhead * 60 * 1000)
   const upcoming = data.events.filter((event: any) => {
     if (!event.enddate) return false
     const eventTime = parseTime(event.enddate)
     if (isNaN(eventTime.getTime())) return false
-    return eventTime > beijingNow && eventTime <= beijingFuture
+    return eventTime > now && eventTime <= future
   })
   log.info('FILTER', `${upcoming.length}/${data.events.length} events in next ${minutesAhead}min`)
   return upcoming

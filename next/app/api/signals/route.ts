@@ -165,7 +165,8 @@ export async function GET(request: NextRequest) {
         groupedByEvent.set(key, {
           event_id: pos.event_id,
           event_title: pos.event_title,
-          event_time: utcToBeijing(pos.event_time),  // UTC → 北京时间
+          event_time: pos.event_time,  // 保留原始 UTC 时间
+          event_time_display: utcToBeijing(pos.event_time),  // 北京时间供展示
           tags: pos.tags,
           positions: []
         })

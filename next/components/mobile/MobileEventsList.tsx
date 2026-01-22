@@ -10,21 +10,14 @@ import { getKeyTags } from '@/utils/formatters'
 import { getSportColor } from '@/config/sports_filter'
 import { useMobileEventsStore } from '@/stores/mobile-events-store'
 
-// 接口返回的是北京时间字符串，直接解析
-const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
-// 获取当前北京时间（构造一个与 parseTime 结果可比较的 Date）
-const getNow = () => {
-  const now = new Date()
-  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-  return new Date(
-    beijing.getFullYear(),
-    beijing.getMonth(),
-    beijing.getDate(),
-    beijing.getHours(),
-    beijing.getMinutes(),
-    beijing.getSeconds()
-  )
+// API 返回 UTC 时间，直接解析为 Date 对象
+const parseTime = (timeStr: string) => {
+  if (!timeStr) return new Date(NaN)
+  const normalized = timeStr.replace(' ', 'T').replace(/Z$/, '') + 'Z'
+  return new Date(normalized)
 }
+// 直接用当前时间比较
+const getNow = () => new Date()
 
 function getDefaultDateRange(): [string, string] {
   const now = getNow()
@@ -223,7 +216,7 @@ export function MobileEventsList() {
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <div className="text-xs text-gray-500">{formatEventDate(event.enddate)}</div>
+                    <div className="text-xs text-gray-500">{formatEventDate(event.enddate_display || event.enddate)}</div>
                     <div className="text-xs font-medium text-primary-600">${Math.round(event.volume / 1000)}k</div>
                   </div>
                 </Link>

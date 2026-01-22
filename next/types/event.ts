@@ -1,12 +1,14 @@
 export interface Event {
   event_id: string
   title: string
-  enddate: string | null
+  enddate: string | null  // 原始 UTC 时间，用于逻辑判断
+  enddate_display?: string | null  // 北京时间，用于前端展示
   icon: string | null
   tags: string
   volume: number
   sport_type: string | null
-  last_sync_at: string | null
+  last_sync_at: string | null  // 原始 UTC 时间
+  last_sync_at_display?: string | null  // 北京时间展示
   sync_count: number
   hours_since_sync: number | null
   slug: string | null

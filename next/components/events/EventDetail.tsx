@@ -235,7 +235,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
               {event?.enddate && (
                 <span className="flex items-center gap-1">
                   <span className="text-gray-500">开始时间:</span>
-                  <span className="font-medium">{formatEndDate(event.enddate)}</span>
+                  <span className="font-medium">{formatEndDate(event.enddate_display || event.enddate)}</span>
                 </span>
               )}
               {event?.volume && (

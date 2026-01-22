@@ -14,12 +14,12 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
   const keyTags = getKeyTags(event.tags)
   const volumeWidth = getVolumeBarWidth(event.volume, maxVolume)
 
-  // 判断比赛状态
-  const isLive =
-    event.enddate &&
-    new Date(event.enddate) < new Date() &&
-    new Date(event.enddate) > new Date(Date.now() - 2 * 60 * 60 * 1000)
-  const isUpcoming = event.enddate && new Date(event.enddate) > new Date()
+  // 判断比赛状态（确保 UTC 时间正确解析）
+  const parseUtc = (s: string) => new Date(s.replace(' ', 'T').replace(/Z$/, '') + 'Z')
+  const eventTime = event.enddate ? parseUtc(event.enddate) : null
+  const now = new Date()
+  const isLive = eventTime && eventTime < now && eventTime > new Date(now.getTime() - 2 * 60 * 60 * 1000)
+  const isUpcoming = eventTime && eventTime > now
 
   return (
     <Link href={`/event/${event.event_id}`}>
@@ -81,7 +81,7 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
           {/* 右列：时间和交易量 */}
           <div className="flex-shrink-0 flex flex-col items-end justify-between text-right">
             <div>
-              <div className="text-sm font-medium text-gray-900">{formatEndDate(event.enddate)}</div>
+              <div className="text-sm font-medium text-gray-900">{formatEndDate(event.enddate_display || event.enddate)}</div>
             </div>
             <div className="mt-2">
               <div className="relative w-32 h-6 bg-gray-100 rounded-lg overflow-hidden">

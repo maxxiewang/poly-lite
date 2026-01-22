@@ -26,11 +26,10 @@ interface SignalPosition {
 export async function getCandidateEvents(): Promise<CandidateEvent[]> {
   const db = getDatabase()
   const { minScore, hoursBeforeStart, minInvested } = agentConfig.filter
-  // 计算时间范围（北京时间）
+  // 计算时间范围（UTC 时间，与数据库一致）
   const now = new Date()
-  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-  const today = `${beijing.getFullYear()}-${String(beijing.getMonth() + 1).padStart(2, '0')}-${String(beijing.getDate()).padStart(2, '0')}`
-  const futureLimit = new Date(beijing.getTime() + hoursBeforeStart * 60 * 60 * 1000)
+  const nowUtc = now.toISOString().replace('T', ' ').substring(0, 19)
+  const futureLimit = new Date(now.getTime() + hoursBeforeStart * 60 * 60 * 1000)
   const futureLimitStr = futureLimit.toISOString().replace('T', ' ').substring(0, 19)
   // 查询有高分信号的比赛
   const query = `
@@ -52,7 +51,7 @@ export async function getCandidateEvents(): Promise<CandidateEvent[]> {
     ORDER BY e.enddate ASC
   `
   const stmt = db.prepare(query)
-  const rows = stmt.all(today, futureLimitStr, minInvested, minScore) as CandidateEvent[]
+  const rows = stmt.all(nowUtc, futureLimitStr, minInvested, minScore) as CandidateEvent[]
   console.log(`[Agent] 候选比赛: ${rows.length} 场`)
   return rows
 }

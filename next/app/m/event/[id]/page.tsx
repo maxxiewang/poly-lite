@@ -217,7 +217,7 @@ export default function MobileEventDetailPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
-                    <span>{formatTime(event.enddate)}</span>
+                    <span>{formatTime(event.enddate_display || event.enddate)}</span>
                     <span>${formatNumber(event.volume)}</span>
                     {stats?.total_positions > 0 && <span>持仓 {stats.total_positions}</span>}
                   </div>

@@ -24,12 +24,14 @@ export async function GET() {
       return {
         event_id: event.event_id,
         title: event.title,
-        enddate: utcToBeijing(event.enddate),  // UTC → 北京时间
+        enddate: event.enddate,  // 保留原始 UTC 时间供后端使用
+        enddate_display: utcToBeijing(event.enddate),  // 北京时间供前端展示
         icon: event.icon,
         tags: event.tags,
         volume: event.volume,
         sport_type: event.sport_type,
-        last_sync_at: utcToBeijing(event.last_sync_at),  // UTC → 北京时间
+        last_sync_at: event.last_sync_at,  // 保留原始 UTC
+        last_sync_at_display: utcToBeijing(event.last_sync_at),  // 北京时间供展示
         sync_count: event.sync_count,
         hours_since_sync: hoursSinceSync,
         slug: event.slug || null

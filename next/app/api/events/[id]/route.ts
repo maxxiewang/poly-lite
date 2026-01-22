@@ -28,12 +28,14 @@ export async function GET(
     return NextResponse.json({
       event_id: event.event_id,
       title: event.title,
-      enddate: utcToBeijing(event.enddate),
+      enddate: event.enddate,  // 原始 UTC 时间
+      enddate_display: utcToBeijing(event.enddate),  // 北京时间展示
       icon: event.icon,
       tags: event.tags,
       volume: event.volume,
       sport_type: event.sport_type,
-      last_sync_at: utcToBeijing(event.last_sync_at),
+      last_sync_at: event.last_sync_at,  // 原始 UTC 时间
+      last_sync_at_display: utcToBeijing(event.last_sync_at),  // 北京时间展示
       sync_count: event.sync_count,
       slug: eventInfo?.slug || null
     })

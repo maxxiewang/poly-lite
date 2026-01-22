@@ -37,26 +37,24 @@ async function getUpcomingMarkets(minutesAhead: number): Promise<string[]> {
   const res = await fetch(`${API_BASE}/events`)
   const data = await res.json()
   
-  // 2. API 返回的 enddate 已经是北京时间，直接解析
-  const parseTime = (timeStr: string) => new Date(timeStr.replace(' ', 'T'))
+  // 2. API 返回原始 UTC 时间，直接用 UTC 比较
+  const parseTime = (timeStr: string) => {
+    if (!timeStr) return new Date(NaN)
+    const normalized = timeStr.replace(' ', 'T').replace(/Z$/, '') + 'Z'
+    return new Date(normalized)
+  }
   
-  // 3. 获取当前北京时间
+  // 3. 直接用 UTC 时间比较
   const now = new Date()
-  const beijing = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Shanghai' }))
-  const beijingNow = new Date(beijing.getFullYear(), beijing.getMonth(), beijing.getDate(), beijing.getHours(), beijing.getMinutes(), beijing.getSeconds())
-  const beijingFuture = new Date(beijingNow.getTime() + minutesAhead * 60 * 1000)
-  
-  const formatBeijing = (d: Date) => 
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ` +
-    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  console.log(`[SignalsRefresh] 时间窗口 (北京): ${formatBeijing(beijingNow)} ~ ${formatBeijing(beijingFuture)}`)
+  const future = new Date(now.getTime() + minutesAhead * 60 * 1000)
+  console.log(`[SignalsRefresh] 时间窗口 (UTC): ${now.toISOString()} ~ ${future.toISOString()}`)
   
   // 4. 筛选时间窗口内的比赛
   const upcoming = data.events.filter((event: any) => {
     if (!event.enddate) return false
     const eventTime = parseTime(event.enddate)
     if (isNaN(eventTime.getTime())) return false
-    return eventTime > beijingNow && eventTime <= beijingFuture
+    return eventTime > now && eventTime <= future
   })
   
   console.log(`[SignalsRefresh] 筛选: ${upcoming.length}/${data.events.length} 场比赛`)
