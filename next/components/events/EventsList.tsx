@@ -206,7 +206,14 @@ export function EventsList() {
                 <input
                   type="checkbox"
                   checked={hideStartedEvents}
-                  onChange={(e) => setHideStartedEvents(e.target.checked)}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      // 勾选 Hide Started 时，同时取消 Only Live
+                      updateParams({ hide: null, live: null })
+                    } else {
+                      updateParams({ hide: 'false' })
+                    }
+                  }}
                   className="w-3 h-3 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
                 />
                 Hide Started
@@ -215,7 +222,14 @@ export function EventsList() {
                 <input
                   type="checkbox"
                   checked={onlyLiveEvents}
-                  onChange={(e) => setOnlyLiveEvents(e.target.checked)}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      // 勾选 Only Live 时，同时取消 Hide Started
+                      updateParams({ live: 'true', hide: 'false' })
+                    } else {
+                      updateParams({ live: null })
+                    }
+                  }}
                   className="w-3 h-3 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
                 />
                 Only Live
