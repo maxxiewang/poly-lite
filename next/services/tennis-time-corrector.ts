@@ -244,10 +244,8 @@ export async function batchCorrectMatchTimes(
     const cacheKey = `${tour}-${dateStr}`
 
     if (!dateCache.has(cacheKey)) {
-      console.log(`[ESPN] 获取 ${tour.toUpperCase()} ${dateStr}...`)
       const espnMatches = await fetchESPNMatches(tour, dateStr)
       dateCache.set(cacheKey, espnMatches)
-      console.log(`[ESPN] 获取到 ${espnMatches.length} 场比赛`)
     }
 
     const espnMatches = dateCache.get(cacheKey) || []
