@@ -141,13 +141,13 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（昨天~后天）
+    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（3天前~后天）
     const today = new Date()
-    const yesterday = new Date(today)
-    yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+    const threeDaysAgo = new Date(today)
+    threeDaysAgo.setUTCDate(threeDaysAgo.getUTCDate() - 3)
     const dayAfterTomorrow = new Date(today)
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
-    const start_date_min = yesterday.toISOString().split('T')[0] + 'T00:00:00Z'
+    const start_date_min = threeDaysAgo.toISOString().split('T')[0] + 'T00:00:00Z'
     const start_date_max = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
     // 并行拉取 Esports(64) 和 Tennis(864)，volume 阈值 5000
     const [esportsEvents, tennisEvents] = await Promise.all([
