@@ -39,6 +39,9 @@ export function getDirection(question: string, eventTitle: string): string {
         const matchWinnerTeam = question.replace(/match winner\s*-\s*/i, '').trim()
         if (matchWinnerTeam.toLowerCase() === team1.toLowerCase()) return team1
         if (matchWinnerTeam.toLowerCase() === team2.toLowerCase()) return team2
+        // 模糊匹配：question 是选手姓氏（如 "Sinner" 匹配 "Jannik Sinner"）
+        if (fuzzyMatchTeam(matchWinnerTeam, team1)) return team1
+        if (fuzzyMatchTeam(matchWinnerTeam, team2)) return team2
       }
 
       // 处理 "Team A vs. Team B - Team X" 或 "Team A vs. Team B - Team X - Yes/No" 格式
@@ -70,6 +73,9 @@ export function getDirection(question: string, eventTitle: string): string {
       // 直接匹配球队名
       if (question.trim().toLowerCase() === team1.toLowerCase()) return team1
       if (question.trim().toLowerCase() === team2.toLowerCase()) return team2
+      // 模糊匹配：question 是选手姓氏（如 "Sinner" 匹配 "Jannik Sinner"）
+      if (fuzzyMatchTeam(question.trim(), team1)) return team1
+      if (fuzzyMatchTeam(question.trim(), team2)) return team2
     }
   }
 
@@ -103,6 +109,22 @@ export function getDirection(question: string, eventTitle: string): string {
   }
 
   return 'N/A'
+}
+
+/**
+ * 模糊匹配：判断 question 是否是 teamName 的一部分（如姓氏匹配全名）
+ */
+function fuzzyMatchTeam(question: string, teamName: string): boolean {
+  const lowerQ = question.toLowerCase()
+  const lowerTeam = teamName.toLowerCase()
+  // 精确匹配
+  if (lowerQ === lowerTeam) return true
+  // question 是 teamName 的后缀（姓氏匹配，如 "sinner" 在 "jannik sinner" 末尾）
+  if (lowerTeam.endsWith(' ' + lowerQ)) return true
+  // question 包含在 teamName 中（作为独立单词）
+  const teamWords = lowerTeam.split(/\s+/)
+  if (teamWords.includes(lowerQ)) return true
+  return false
 }
 
 /**
@@ -235,23 +257,25 @@ function determineTeamMatch(direction: string, team1: string, team2: string): 't
   const lowerDirection = direction.toLowerCase()
   const lowerTeam1 = team1.toLowerCase()
   const lowerTeam2 = team2.toLowerCase()
-
   // 完全匹配
   if (lowerDirection === lowerTeam1) return 'team1'
   if (lowerDirection === lowerTeam2) return 'team2'
-
   // 处理 "TeamName - Yes/No" 格式
   if (lowerDirection.includes(' - ')) {
     const parts = lowerDirection.split(' - ')
     const teamPart = parts[0].trim()
     if (teamPart === lowerTeam1) return 'team1'
     if (teamPart === lowerTeam2) return 'team2'
+    // 模糊匹配
+    if (fuzzyMatchTeam(teamPart, team1)) return 'team1'
+    if (fuzzyMatchTeam(teamPart, team2)) return 'team2'
   }
-
   // 精确包含匹配（避免部分匹配）
   if (lowerDirection === lowerTeam1 + ' - yes' || lowerDirection === lowerTeam1 + ' - no') return 'team1'
   if (lowerDirection === lowerTeam2 + ' - yes' || lowerDirection === lowerTeam2 + ' - no') return 'team2'
-
+  // 模糊匹配
+  if (fuzzyMatchTeam(direction, team1)) return 'team1'
+  if (fuzzyMatchTeam(direction, team2)) return 'team2'
   return null
 }
 

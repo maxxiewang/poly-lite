@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   description: 'Polylite',
   icons: {
     icon: '/icons/polyicon.svg',
+    apple: [
+      { url: '/icons/apple-touch-icon.svg', sizes: '180x180', type: 'image/svg+xml' },
+    ],
   },
 }
 
