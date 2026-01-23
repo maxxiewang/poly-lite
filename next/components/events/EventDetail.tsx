@@ -289,10 +289,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
           </div>
 
           {/* 右侧：价格条 */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col items-end gap-1">
             {priceData?.market &&
-              priceData.market.outcomes?.length === 2 &&
               (() => {
+                const question = priceData.market.question
                 const outcomes = priceData.market.outcomes
                 const prices = priceData.market.prices
                 const c1 = Math.round(parseFloat(prices[0] || '0') * 100)
@@ -302,21 +302,28 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   return name.split(' ')[0].slice(0, 8)
                 }
                 return (
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-md">
-                    {priceData.live && <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />}
-                    <span className="text-sm text-green-700 truncate max-w-20" title={outcomes[0]}>
-                      {shortName(outcomes[0])}
-                    </span>
-                    <span className="text-lg font-bold text-green-600">{c1}¢</span>
-                    <div className="w-32 h-3 bg-gray-200 rounded-full overflow-hidden flex">
-                      <div className="h-full bg-green-500" style={{ width: `${c1}%` }} />
-                      <div className="h-full bg-red-400" style={{ width: `${c2}%` }} />
+                  <>
+                    {question && (
+                      <div className="text-xs text-gray-600 text-right" title={question}>
+                        {question}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-md">
+                      {priceData.live && <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />}
+                      <span className="text-sm text-green-700 truncate max-w-20" title={outcomes[0]}>
+                        {shortName(outcomes[0])}
+                      </span>
+                      <span className="text-lg font-bold text-green-600">{c1}¢</span>
+                      <div className="w-32 h-3 bg-gray-200 rounded-full overflow-hidden flex">
+                        <div className="h-full bg-green-500" style={{ width: `${c1}%` }} />
+                        <div className="h-full bg-red-400" style={{ width: `${c2}%` }} />
+                      </div>
+                      <span className="text-lg font-bold text-red-500">{c2}¢</span>
+                      <span className="text-sm text-red-600 truncate max-w-20" title={outcomes[1]}>
+                        {shortName(outcomes[1])}
+                      </span>
                     </div>
-                    <span className="text-lg font-bold text-red-500">{c2}¢</span>
-                    <span className="text-sm text-red-600 truncate max-w-20" title={outcomes[1]}>
-                      {shortName(outcomes[1])}
-                    </span>
-                  </div>
+                  </>
                 )
               })()}
           </div>

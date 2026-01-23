@@ -74,6 +74,17 @@ export default function MobileEventDetailPage() {
     },
     staleTime: 5 * 60 * 1000,
   })
+  // 获取实时价格
+  const { data: priceData } = useQuery({
+    queryKey: ['event-prices', eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/events/${eventId}/prices`)
+      if (!res.ok) return null
+      return res.json()
+    },
+    staleTime: 30 * 1000,
+    refetchInterval: 60 * 1000,
+  })
   const event = eventData?.event || eventData
   const allPositions: Position[] = positionsData?.positions || []
   const stats = positionsData?.stats
@@ -229,21 +240,58 @@ export default function MobileEventDetailPage() {
                   </a>
                 )}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-sm font-medium text-gray-900">{event.title}</h2>
+                  <h2 className="text-sm font-medium text-gray-900">{event.title}</h2>
+                  <div className="flex items-center gap-2 mt-2 text-xs text-gray-500 flex-wrap">
                     {marketConfig && (
                       <span className={`px-1.5 py-0.5 text-xs font-medium rounded ${marketConfig.color}`}>
                         {marketConfig.id}
                       </span>
                     )}
-                  </div>
-                  <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
                     <span>{formatTime(event.enddate_display || event.enddate)}</span>
                     <span>${formatNumber(event.volume)}</span>
-                    {stats?.total_positions > 0 && <span>持仓 {stats.total_positions}</span>}
                   </div>
                 </div>
               </div>
+              {/* 价格条 */}
+              {priceData?.market && (
+                <div className="mt-3 pt-3 border-t">
+                  {(() => {
+                    const question = priceData.market.question
+                    const outcomes = priceData.market.outcomes
+                    const prices = priceData.market.prices
+                    const c1 = Math.round(parseFloat(prices[0] || '0') * 100)
+                    const c2 = Math.round(parseFloat(prices[1] || '0') * 100)
+                    const shortName = (name: string) => {
+                      if (name.length <= 6) return name
+                      return name.split(' ')[0].slice(0, 6)
+                    }
+                    return (
+                      <>
+                        {question && (
+                          <div className="text-xs text-gray-600 text-right mb-2" title={question}>
+                            {question}
+                          </div>
+                        )}
+                        <div className="flex items-center justify-center gap-2 px-3 py-2 rounded-md">
+                          {priceData.live && <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />}
+                          <span className="text-xs text-green-700 truncate max-w-16" title={outcomes[0]}>
+                            {shortName(outcomes[0])}
+                          </span>
+                          <span className="text-base font-bold text-green-600">{c1}¢</span>
+                          <div className="w-28 h-3 bg-gray-200 rounded-full overflow-hidden flex">
+                            <div className="h-full bg-green-500" style={{ width: `${c1}%` }} />
+                            <div className="h-full bg-red-400" style={{ width: `${c2}%` }} />
+                          </div>
+                          <span className="text-base font-bold text-red-500">{c2}¢</span>
+                          <span className="text-xs text-red-600 truncate max-w-16" title={outcomes[1]}>
+                            {shortName(outcomes[1])}
+                          </span>
+                        </div>
+                      </>
+                    )
+                  })()}
+                </div>
+              )}
               {/* 操作按钮 */}
               <div className="flex items-center gap-2 mt-3 pt-3 border-t">
                 <button
