@@ -58,9 +58,6 @@ function formatVolume(volume: number): string {
 function formatPriceInfo(priceInfo?: { question?: string; outcomes?: string[]; prices?: number[] }): string {
   if (!priceInfo || !priceInfo.outcomes || !priceInfo.prices) return ''
   const parts: string[] = []
-  if (priceInfo.question) {
-    parts.push(`${priceInfo.question}`)
-  }
   priceInfo.outcomes.forEach((outcome, idx) => {
     const price = priceInfo.prices?.[idx] || 0
     const priceCents = Math.round(price * 100)
