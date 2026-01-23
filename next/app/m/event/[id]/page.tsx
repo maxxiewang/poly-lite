@@ -482,11 +482,11 @@ export default function MobileEventDetailPage() {
                             ? pos.smart_score.toFixed(0)
                             : '--'}
                         </span>
-                        {/* 方向和名字 */}
+                        {/* 名字和方向 */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1">
                             <span className="text-sm font-medium text-gray-900 truncate">
-                              {getDirection(pos.question, event?.title || '') || pos.question}
+                              {pos.trader_name || pos.trader_id.slice(0, 8)}
                             </span>
                             {(pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH') && (
                               <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded flex-shrink-0">
@@ -494,7 +494,9 @@ export default function MobileEventDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500">{pos.trader_name || pos.trader_id.slice(0, 8)}</p>
+                          <p className="text-xs text-gray-500">
+                            {getDirection(pos.question, event?.title || '') || pos.question}
+                          </p>
                         </div>
                         {/* 数据 */}
                         <div className="text-right flex-shrink-0">

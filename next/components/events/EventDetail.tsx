@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { RefreshCw, Sparkles, Radio } from 'lucide-react'
+import { RefreshCw, Sparkles, Radio, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
 import { formatVolume, formatNumber, formatEndDate, formatAmountCompact } from '@/utils/formatters'
@@ -33,6 +33,17 @@ export function EventDetail({ eventId }: EventDetailProps) {
       return res.json()
     },
     staleTime: Infinity,
+  })
+  // 获取实时价格
+  const { data: priceData } = useQuery({
+    queryKey: ['event-prices', eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/events/${eventId}/prices`)
+      if (!res.ok) return null
+      return res.json()
+    },
+    staleTime: 30 * 1000, // 30秒缓存
+    refetchInterval: 60 * 1000, // 1分钟自动刷新
   })
 
   // 获取赛事详情
@@ -260,26 +271,54 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <span className="font-medium">{stats.total_positions}</span>
                 </span>
               )}
+              <button
+                onClick={handleSyncPositions}
+                disabled={isSyncing}
+                className="inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs font-medium"
+              >
+                刷新
+              </button>
+              <button
+                onClick={handleCollectTopHolders}
+                disabled={isCollecting}
+                className="inline-flex items-center justify-center gap-1 px-2 py-0.5 bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs font-medium"
+              >
+                采集
+              </button>
             </div>
           </div>
 
-          {/* 右侧：操作按钮 */}
-          <div className="flex flex-col gap-1.5">
-            <button
-              onClick={handleSyncPositions}
-              disabled={isSyncing}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs whitespace-nowrap"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              刷新数据
-            </button>
-            <button
-              onClick={handleCollectTopHolders}
-              disabled={isCollecting}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-xs whitespace-nowrap"
-            >
-              {isCollecting ? '采集中...' : '采集TOP30'}
-            </button>
+          {/* 右侧：价格条 */}
+          <div className="flex items-center gap-2">
+            {priceData?.market &&
+              priceData.market.outcomes?.length === 2 &&
+              (() => {
+                const outcomes = priceData.market.outcomes
+                const prices = priceData.market.prices
+                const c1 = Math.round(parseFloat(prices[0] || '0') * 100)
+                const c2 = Math.round(parseFloat(prices[1] || '0') * 100)
+                const shortName = (name: string) => {
+                  if (name.length <= 8) return name
+                  return name.split(' ')[0].slice(0, 8)
+                }
+                return (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-md">
+                    {priceData.live && <span className="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />}
+                    <span className="text-sm text-green-700 truncate max-w-20" title={outcomes[0]}>
+                      {shortName(outcomes[0])}
+                    </span>
+                    <span className="text-lg font-bold text-green-600">{c1}¢</span>
+                    <div className="w-32 h-3 bg-gray-200 rounded-full overflow-hidden flex">
+                      <div className="h-full bg-green-500" style={{ width: `${c1}%` }} />
+                      <div className="h-full bg-red-400" style={{ width: `${c2}%` }} />
+                    </div>
+                    <span className="text-lg font-bold text-red-500">{c2}¢</span>
+                    <span className="text-sm text-red-600 truncate max-w-20" title={outcomes[1]}>
+                      {shortName(outcomes[1])}
+                    </span>
+                  </div>
+                )
+              })()}
           </div>
         </div>
       </div>
