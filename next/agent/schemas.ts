@@ -89,7 +89,14 @@ export const analysisResultSchema = z.object({
 })
 export type AnalysisResult = z.infer<typeof analysisResultSchema>
 
-// 最终推荐结果（用于推送）
+export const priceInfoSchema = z.object({
+  question: z.string().optional(),
+  outcomes: z.array(z.string()).optional(),
+  prices: z.array(z.number()).optional(),
+})
+
+export type PriceInfo = z.infer<typeof priceInfoSchema>
+
 export const recommendationSchema = z.object({
   event_id: z.string(),
   event_title: z.string(),
@@ -100,5 +107,6 @@ export const recommendationSchema = z.object({
   confidence: z.number(),
   analysis_summary: z.string(),
   risk_warning: z.string().nullable(),
+  price_info: priceInfoSchema.optional(),
 })
 export type Recommendation = z.infer<typeof recommendationSchema>

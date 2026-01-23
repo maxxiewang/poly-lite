@@ -292,6 +292,23 @@ export async function runAutoCollect(): Promise<CollectResult> {
                       current_value: p.current_value,
                       smart_score: p.smart_score ?? null
                     }))
+                    // 获取价格信息
+                    let priceInfo = undefined
+                    try {
+                      const priceRes = await fetch(`${API_BASE}/events/${event.event_id}/prices`)
+                      if (priceRes.ok) {
+                        const priceData = await priceRes.json()
+                        if (priceData.market) {
+                          priceInfo = {
+                            question: priceData.market.question,
+                            outcomes: priceData.market.outcomes,
+                            prices: priceData.market.prices?.map((p: string) => parseFloat(p)) || []
+                          }
+                        }
+                      }
+                    } catch (priceErr) {
+                      console.warn(`[${index}]`, `${shortTitle} | 获取价格失败:`, priceErr)
+                    }
                     // 转换 POST 返回的 ProviderResult 为 pushToBark 需要的 ModelResult 格式
                     const convertedResults = modelResults.map(convertToModelResult)
                     const pushed = await pushToBark({
@@ -302,7 +319,8 @@ export async function runAutoCollect(): Promise<CollectResult> {
                       market_type: decision.market_type || '',
                       confidence: decision.confidence || 0,
                       analysis_summary: decision.analysis_summary || '',
-                      risk_warning: decision.risk_warning || null
+                      risk_warning: decision.risk_warning || null,
+                      price_info: priceInfo
                     }, convertedResults, top3Holders)
                     log.success(`[${index}]`, `${shortTitle} | AI: BET ${decision.direction} conf=${decision.confidence} bark=${pushed ? 'sent' : 'skip'}`)
                   } else {

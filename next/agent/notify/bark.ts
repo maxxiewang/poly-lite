@@ -55,13 +55,26 @@ function formatVolume(volume: number): string {
   return `$${volume.toLocaleString()}`
 }
 
+function formatPriceInfo(priceInfo?: { question?: string; outcomes?: string[]; prices?: number[] }): string {
+  if (!priceInfo || !priceInfo.outcomes || !priceInfo.prices) return ''
+  const parts: string[] = []
+  if (priceInfo.question) {
+    parts.push(`${priceInfo.question}`)
+  }
+  priceInfo.outcomes.forEach((outcome, idx) => {
+    const price = priceInfo.prices?.[idx] || 0
+    const priceCents = Math.round(price * 100)
+    parts.push(`${outcome}: ${priceCents}¢`)
+  })
+  return parts.join(' | ')
+}
+
 export async function pushToBark(recommendation: Recommendation, modelResults?: ModelResult[], top3Holders?: Top3Holder[]): Promise<boolean> {
   const { server, key } = agentConfig.bark
   if (!key) {
     console.warn('[Bark] 未配置 BARK_KEY，跳过推送')
     return false
   }
-  // 检查是否已推送过（去重）- 同一场比赛只推一次
   const cacheKey = recommendation.event_id
   const lastPushed = pushedCache.get(cacheKey)
   const now = Date.now()
@@ -69,12 +82,19 @@ export async function pushToBark(recommendation: Recommendation, modelResults?: 
     console.log(`[Bark] 跳过重复推送: ${recommendation.event_title}`)
     return false
   }
-  // 构建消息
   const strengthLabel = recommendation.confidence >= 70 ? 'Strong' : recommendation.confidence >= 55 ? 'Solid' : 'Weak'
   const emoji = recommendation.confidence >= 70 ? '🟢' : recommendation.confidence >= 55 ? '🔵' : '⚪'
   const title = `${emoji} ${recommendation.direction} | ${strengthLabel} ${recommendation.confidence}`
   const bodyParts: string[] = []
-  bodyParts.push(`${recommendation.event_title} 交易量: ${recommendation.volume ? formatVolume(recommendation.volume) : ''}`)
+  const volumeText = recommendation.volume ? formatVolume(recommendation.volume) : ''
+  const priceText = formatPriceInfo(recommendation.price_info)
+  if (volumeText && priceText) {
+    bodyParts.push(`${recommendation.event_title} 交易量: ${volumeText} | ${priceText}`)
+  } else if (volumeText) {
+    bodyParts.push(`${recommendation.event_title} 交易量: ${volumeText}`)
+  } else {
+    bodyParts.push(recommendation.event_title)
+  }
   bodyParts.push('')
   if (modelResults && modelResults.length > 0) {
     modelResults.forEach(model => {
@@ -119,9 +139,6 @@ export async function pushToBark(recommendation: Recommendation, modelResults?: 
   }
 }
 
-/**
- * 清理过期缓存
- */
 export function cleanupCache(): void {
   const now = Date.now()
   const expireMs = agentConfig.dedupeHours * 60 * 60 * 1000
