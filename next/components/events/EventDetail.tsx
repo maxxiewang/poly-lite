@@ -23,7 +23,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [hideMultilateralArbitrage, setHideMultilateralArbitrage] = useState(true)
   const [hideMultilateralNormal, setHideMultilateralNormal] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
-  const [radarEliteOnly, setRadarEliteOnly] = useState(true)
+  const [radarEliteOnly, setRadarEliteOnly] = useState(false)
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
@@ -428,7 +428,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       {pos.trader_name || pos.trader_id.slice(0, 8)}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 rounded text-xs font-medium ${
+                      className={`px-2 py-1 rounded text-sm font-medium ${
                         type === 'success'
                           ? 'bg-green-100 text-green-700'
                           : type === 'warning'
@@ -437,6 +437,17 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       }`}
                     >
                       {pos.question || 'N/A'}
+                    </span>
+                    <span
+                      className={`text-xs ${
+                        pos.confidence_ratio >= 2
+                          ? 'text-red-600 font-medium'
+                          : pos.confidence_ratio >= 0.7
+                          ? 'text-gray-600'
+                          : 'text-gray-400'
+                      }`}
+                    >
+                      {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : ''}
                     </span>
                     <span className="text-sm font-medium text-gray-900">${formatAmountCompact(pos.current_value)}</span>
                   </div>

@@ -32,7 +32,7 @@ export default function MobileEventDetailPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
-  const [radarEliteOnly, setRadarEliteOnly] = useState(true)
+  const [radarEliteOnly, setRadarEliteOnly] = useState(false)
   // 获取比赛详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
     queryKey: ['event', eventId],
