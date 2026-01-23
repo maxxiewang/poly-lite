@@ -32,6 +32,7 @@ export default function MobileEventDetailPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
+  const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   // 获取比赛详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
     queryKey: ['event', eventId],
@@ -154,6 +155,16 @@ export default function MobileEventDetailPage() {
       default:
         return 'bg-gray-100 text-gray-600'
     }
+  }
+  // 分数徽章颜色
+  const getScoreBadge = (score?: number | null) => {
+    if (score === null || score === undefined) return 'bg-gray-100 text-gray-400'
+    if (score >= 70) return 'bg-red-100 text-red-700' // ELITE
+    if (score >= 55) return 'bg-blue-100 text-blue-700' // SHARP
+    if (score >= 40) return 'bg-green-100 text-green-700' // SKILLED
+    if (score >= 25) return 'bg-yellow-100 text-yellow-700' // AVERAGE
+    if (score >= 10) return 'bg-orange-100 text-orange-700' // WEAK
+    return 'bg-gray-100 text-gray-400'
   }
   // 置信度颜色
   const getConfidenceColor = (ratio?: number) => {
@@ -353,46 +364,69 @@ export default function MobileEventDetailPage() {
             </div>
             {/* 雷达持仓 */}
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-              <div className="px-4 py-3 bg-red-50 border-b flex items-center gap-2">
-                <Radio className="w-4 h-4 text-red-600" />
-                <span className="text-sm font-medium text-red-900">雷达持仓</span>
-                {radarData?.positions?.length > 0 && (
-                  <span className="text-xs text-red-600">({radarData.positions.length})</span>
-                )}
+              <div className="px-4 py-3 bg-red-50 border-b flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Radio className="w-4 h-4 text-red-600" />
+                  <span className="text-sm font-medium text-red-900">雷达持仓</span>
+                </div>
+                <label className="flex items-center gap-1.5 text-xs text-red-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={radarEliteOnly}
+                    onChange={(e) => setRadarEliteOnly(e.target.checked)}
+                    className="w-4 h-4 rounded border-gray-300"
+                  />
+                  仅ELITE
+                  {radarData?.positions?.length > 0 && (
+                    <span className="text-red-600">
+                      (
+                      {radarEliteOnly
+                        ? radarData.positions.filter((p: any) => p.smart_score >= 70).length
+                        : radarData.positions.length}
+                      /{radarData.positions.length})
+                    </span>
+                  )}
+                </label>
               </div>
               {radarData?.positions?.length > 0 ? (
                 <div className="divide-y divide-gray-100">
-                  {radarData.positions.map((pos: any, idx: number) => {
-                    const direction = getDirection(pos.question, event?.title || '')
-                    return (
-                      <Link
-                        key={`radar-${pos.trader_id}-${idx}`}
-                        href={`/m/profiles/${pos.trader_id}`}
-                        className="flex items-center gap-2 px-4 py-3 active:bg-gray-50"
-                      >
-                        <span className="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-700 w-8 text-center">
-                          {pos.smart_score?.toFixed(0) || '--'}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1">
-                            <span className="text-sm font-medium text-gray-900 truncate">
-                              {pos.trader_name || pos.trader_id.slice(0, 8)}
-                            </span>
-                            <span className="px-1 py-0.5 text-[10px] bg-gray-100 text-gray-600 rounded flex-shrink-0">
-                              {pos.smart_label}
-                            </span>
+                  {radarData.positions
+                    .filter((p: any) => !radarEliteOnly || p.smart_score >= 70)
+                    .map((pos: any, idx: number) => {
+                      const direction = getDirection(pos.question, event?.title || '')
+                      return (
+                        <Link
+                          key={`radar-${pos.trader_id}-${idx}`}
+                          href={`/m/profiles/${pos.trader_id}`}
+                          className="flex items-center gap-2 px-4 py-3 active:bg-gray-50"
+                        >
+                          <span
+                            className={`px-2 py-1 text-xs font-bold rounded w-8 text-center ${getScoreBadge(
+                              pos.smart_score
+                            )}`}
+                          >
+                            {pos.smart_score?.toFixed(0) || '--'}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1">
+                              <span className="text-sm font-medium text-gray-900 truncate">
+                                {pos.trader_name || pos.trader_id.slice(0, 8)}
+                              </span>
+                              <span className="px-1 py-0.5 text-[10px] bg-gray-100 text-gray-600 rounded flex-shrink-0">
+                                {pos.smart_label}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-500">{direction || pos.question}</p>
                           </div>
-                          <p className="text-xs text-gray-500">{direction || pos.question}</p>
-                        </div>
-                        <div className="text-right flex-shrink-0">
-                          <div className="text-sm font-medium">${formatNumber(pos.current_value)}</div>
-                          <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
-                            {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
-                          </p>
-                        </div>
-                      </Link>
-                    )
-                  })}
+                          <div className="text-right flex-shrink-0">
+                            <div className="text-sm font-medium">${formatNumber(pos.current_value)}</div>
+                            <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
+                              {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
+                            </p>
+                          </div>
+                        </Link>
+                      )
+                    })}
                 </div>
               ) : (
                 <div className="p-4 text-center text-xs text-gray-500">暂无高分用户持仓</div>

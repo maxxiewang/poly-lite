@@ -23,6 +23,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [hideMultilateralArbitrage, setHideMultilateralArbitrage] = useState(true)
   const [hideMultilateralNormal, setHideMultilateralNormal] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [radarEliteOnly, setRadarEliteOnly] = useState(true)
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
@@ -70,6 +71,15 @@ export function EventDetail({ eventId }: EventDetailProps) {
     if (score >= 25) return 'text-yellow-600' // AVERAGE
     if (score >= 10) return 'text-orange-500' // WEAK
     return 'text-gray-400' // INVALID
+  }
+  const getScoreBadge = (score?: number | null) => {
+    if (score === null || score === undefined) return 'bg-gray-100 text-gray-400'
+    if (score >= 70) return 'bg-red-100 text-red-700' // ELITE
+    if (score >= 55) return 'bg-blue-100 text-blue-700' // SHARP
+    if (score >= 40) return 'bg-green-100 text-green-700' // SKILLED
+    if (score >= 25) return 'bg-yellow-100 text-yellow-700' // AVERAGE
+    if (score >= 10) return 'bg-orange-100 text-orange-700' // WEAK
+    return 'bg-gray-100 text-gray-400' // INVALID
   }
 
   // 同步持仓
@@ -371,75 +381,70 @@ export function EventDetail({ eventId }: EventDetailProps) {
       </div>
 
       {/* 雷达持仓（高分用户） */}
-      <div className="bg-white rounded-lg shadow-sm p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-red-600" />
-            雷达持仓
-            {radarData?.positions && radarData.positions.length > 0 && (
-              <span className="text-xs font-normal text-gray-500">
-                (Smart Score ≥70，共 {radarData.positions.length} 人)
+            <h3 className="text-base font-semibold text-gray-900">雷达持仓</h3>
+          </div>
+          <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={radarEliteOnly}
+              onChange={(e) => setRadarEliteOnly(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300"
+            />
+            仅ELITE
+            {radarData?.positions?.length > 0 && (
+              <span className="text-gray-500">
+                (
+                {radarEliteOnly
+                  ? radarData.positions.filter((p: any) => p.smart_score >= 70).length
+                  : radarData.positions.length}
+                /{radarData.positions.length})
               </span>
             )}
-          </h3>
+          </label>
         </div>
-        {radarData?.positions && radarData.positions.length > 0 ? (
-          <div className="space-y-2">
-            {radarData.positions.map((pos: any, idx: number) => {
-              const type = getDirectionType(pos.question, eventData?.title || '')
-              return (
-                <div
-                  key={`${pos.trader_id}-${idx}`}
-                  className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg font-bold text-red-600">{pos.smart_score?.toFixed(0)}</span>
-                    <div className="flex flex-col">
-                      <span
-                        className="text-sm font-medium text-gray-900 cursor-pointer hover:text-primary-600"
-                        onClick={() => router.push(`/profiles/${pos.trader_id}`)}
-                      >
-                        {pos.trader_name || `${pos.trader_id.slice(0, 6)}...${pos.trader_id.slice(-4)}`}
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        {pos.smart_label} · {pos.market}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
+        {radarData?.positions?.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2 p-3">
+            {radarData.positions
+              .filter((p: any) => !radarEliteOnly || p.smart_score >= 70)
+              .map((pos: any, idx: number) => {
+                const type = getDirectionType(pos.question, eventData?.title || '')
+                return (
+                  <div
+                    key={`${pos.trader_id}-${idx}`}
+                    className="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg hover:bg-gray-100"
+                  >
+                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
+                      {pos.smart_score?.toFixed(0)}
+                    </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                      className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 truncate flex-1"
+                      onClick={() => router.push(`/profiles/${pos.trader_id}`)}
+                      title={pos.trader_name || pos.trader_id}
+                    >
+                      {pos.trader_name || pos.trader_id.slice(0, 8)}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-xs font-medium ${
                         type === 'success'
-                          ? 'bg-green-600 text-white'
+                          ? 'bg-green-100 text-green-700'
                           : type === 'warning'
-                          ? 'bg-red-600 text-white'
-                          : 'bg-gray-100 text-gray-700'
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-gray-200 text-gray-600'
                       }`}
                     >
                       {pos.question || 'N/A'}
                     </span>
-                    {pos.confidence_ratio !== null && pos.confidence_ratio !== undefined && (
-                      <span
-                        className={`text-sm font-medium ${
-                          pos.confidence_ratio >= 2
-                            ? 'text-red-600'
-                            : pos.confidence_ratio >= 0.7
-                            ? 'text-gray-600'
-                            : 'text-gray-400'
-                        }`}
-                        title="置信度：当前投入/历史中位数"
-                      >
-                        {pos.confidence_ratio.toFixed(1)}x
-                      </span>
-                    )}
                     <span className="text-sm font-medium text-gray-900">${formatAmountCompact(pos.current_value)}</span>
                   </div>
-                </div>
-              )
-            })}
+                )
+              })}
           </div>
         ) : (
-          <div className="text-sm text-gray-500 text-center py-4">暂无高分用户持仓数据</div>
+          <div className="text-sm text-gray-500 text-center py-4">暂无高分用户持仓</div>
         )}
       </div>
 
