@@ -19,8 +19,8 @@ interface LLMProvider {
 // 初始化提供商列表
 function initProviders(): LLMProvider[] {
   const providers: LLMProvider[] = []
-  const { R1_V1, MIMO_V1, GLM, mimo } = agentConfig.llm
-  const configs = [R1_V1, MIMO_V1, GLM, mimo]
+  const { MIMO_V1, GLM, mimo } = agentConfig.llm
+  const configs = [MIMO_V1, GLM, mimo]
 
   for (const config of configs) {
     if (config.apiKey && config.model) {

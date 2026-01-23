@@ -5,13 +5,13 @@ export const agentConfig = {
   // LLM 配置
   llm: {
     temperature: 0.3,
-    R1_V1: {
-      name: 'R1_V1',
-      baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'Pro/deepseek-ai/DeepSeek-V3.2',
-      apiKey: process.env.SILICONFLOW_API_KEY,
-      reasoning: true,
-    },
+    // R1_V1: {
+    //   name: 'R1_V1',
+    //   baseURL: 'https://api.siliconflow.cn/v1',
+    //   model: 'Pro/deepseek-ai/DeepSeek-V3.2',
+    //   apiKey: process.env.SILICONFLOW_API_KEY,
+    //   reasoning: true,
+    // },
     MIMO_V1: {
       name: 'MiMo_V1',
       baseURL: 'https://openrouter.ai/api/v1',
