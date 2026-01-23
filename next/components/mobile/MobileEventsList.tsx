@@ -49,10 +49,11 @@ function formatEventTime(enddate: string): string {
   }
 }
 
+// 格式化显示时间（enddate_display 已是北京时间，不加 Z）
 function formatEventDate(enddate: string): string {
   if (!enddate) return ''
   try {
-    const t = parseTime(enddate)
+    const t = new Date(enddate.replace(' ', 'T'))
     if (isNaN(t.getTime())) return ''
     const m = String(t.getMonth() + 1).padStart(2, '0')
     const d = String(t.getDate()).padStart(2, '0')
@@ -216,7 +217,9 @@ export function MobileEventsList() {
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <div className="text-xs text-gray-500">{formatEventDate(event.enddate_display || event.enddate)}</div>
+                    <div className="text-xs text-gray-500">
+                      {formatEventDate(event.enddate_display || event.enddate)}
+                    </div>
                     <div className="text-xs font-medium text-primary-600">${Math.round(event.volume / 1000)}k</div>
                   </div>
                 </Link>

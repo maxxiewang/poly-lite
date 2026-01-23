@@ -62,7 +62,7 @@ export async function GET(
       INNER JOIN user_sports_profiles usp 
         ON up.trader_id = usp.trader_id
       WHERE up.event_id = ?
-        AND usp.smart_score >= 70
+        AND usp.smart_score >= 55
         AND usp.market = ?
         AND up.current_value > 10
         AND up.invested_usd > 30

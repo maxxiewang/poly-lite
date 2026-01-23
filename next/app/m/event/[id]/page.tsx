@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, RefreshCw, Users, Sparkles } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Users, Sparkles, Radio } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatNumber } from '@/utils/formatters'
@@ -62,6 +62,16 @@ export default function MobileEventDetailPage() {
       if (!res.ok) throw new Error('获取失败')
       return res.json()
     },
+  })
+  // 获取雷达持仓
+  const { data: radarData } = useQuery({
+    queryKey: ['event-radar-positions', eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/events/${eventId}/radar-positions`)
+      if (!res.ok) throw new Error('获取失败')
+      return res.json()
+    },
+    staleTime: 5 * 60 * 1000,
   })
   const event = eventData?.event || eventData
   const allPositions: Position[] = positionsData?.positions || []
@@ -341,6 +351,53 @@ export default function MobileEventDetailPage() {
                 )}
               </div>
             </div>
+            {/* 雷达持仓 */}
+            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+              <div className="px-4 py-3 bg-red-50 border-b flex items-center gap-2">
+                <Radio className="w-4 h-4 text-red-600" />
+                <span className="text-sm font-medium text-red-900">雷达持仓</span>
+                {radarData?.positions?.length > 0 && (
+                  <span className="text-xs text-red-600">({radarData.positions.length})</span>
+                )}
+              </div>
+              {radarData?.positions?.length > 0 ? (
+                <div className="divide-y divide-gray-100">
+                  {radarData.positions.map((pos: any, idx: number) => {
+                    const direction = getDirection(pos.question, event?.title || '')
+                    return (
+                      <Link
+                        key={`radar-${pos.trader_id}-${idx}`}
+                        href={`/m/profiles/${pos.trader_id}`}
+                        className="flex items-center gap-2 px-4 py-3 active:bg-gray-50"
+                      >
+                        <span className="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-700 w-8 text-center">
+                          {pos.smart_score?.toFixed(0) || '--'}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1">
+                            <span className="text-sm font-medium text-gray-900 truncate">
+                              {pos.trader_name || pos.trader_id.slice(0, 8)}
+                            </span>
+                            <span className="px-1 py-0.5 text-[10px] bg-gray-100 text-gray-600 rounded flex-shrink-0">
+                              {pos.smart_label}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500">{direction || pos.question}</p>
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <div className="text-sm font-medium">${formatNumber(pos.current_value)}</div>
+                          <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
+                            {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
+                          </p>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="p-4 text-center text-xs text-gray-500">暂无高分用户持仓</div>
+              )}
+            </div>
             {/* 持仓列表 */}
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
               <div className="px-4 py-3 bg-gray-50 border-b flex items-center justify-between">
@@ -391,11 +448,11 @@ export default function MobileEventDetailPage() {
                             ? pos.smart_score.toFixed(0)
                             : '--'}
                         </span>
-                        {/* 名字和方向 */}
+                        {/* 方向和名字 */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1">
                             <span className="text-sm font-medium text-gray-900 truncate">
-                              {pos.trader_name || pos.trader_id.slice(0, 8)}
+                              {getDirection(pos.question, event?.title || '') || pos.question}
                             </span>
                             {(pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH') && (
                               <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded flex-shrink-0">
@@ -403,9 +460,7 @@ export default function MobileEventDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500">
-                            {getDirection(pos.question, event?.title || '') || pos.question}
-                          </p>
+                          <p className="text-xs text-gray-500">{pos.trader_name || pos.trader_id.slice(0, 8)}</p>
                         </div>
                         {/* 数据 */}
                         <div className="text-right flex-shrink-0">
