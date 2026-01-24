@@ -217,27 +217,24 @@ export function MobileEventsList() {
                   className="flex items-center gap-3 bg-white rounded-xl p-3 active:bg-gray-50 shadow-sm"
                 >
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1 relative">
-                      {keyTag && (
-                        <div className="relative flex-shrink-0">
-                          <span
-                            className={`px-1.5 py-0.5 text-xs font-medium rounded ${getSportColor(keyTag)}`}
-                          >
-                            {keyTag}
-                          </span>
-                          {event.ai_recommended && (
-                            <svg
-                              className="absolute -top-2 -right-1 w-3.5 h-3.5 text-purple-600 bg-white rounded-full"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
-                            </svg>
-                          )}
-                        </div>
-                      )}
+                    <div className="flex items-center gap-2 mb-1">
                       <p className="text-sm font-medium text-gray-900 truncate flex-1">{event.title}</p>
+                      {event.ai_recommended && (
+                        <span className="flex-shrink-0 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 rounded-full border border-purple-200">
+                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
+                          </svg>
+                          AI 推荐
+                        </span>
+                      )}
                     </div>
+                    {keyTag && (
+                      <span
+                        className={`px-1.5 py-0.5 text-xs font-medium rounded ${getSportColor(keyTag)}`}
+                      >
+                        {keyTag}
+                      </span>
+                    )}
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="text-xs text-gray-500">

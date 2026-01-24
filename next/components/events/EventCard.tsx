@@ -67,16 +67,15 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
                     </span>
                   )}
                 </div>
-                {/* 状态标签 */}
-                {isLive && (
-                  <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
-                    <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
-                    Live
-                  </span>
-                )}
               </div>
             </div>
             <div className="flex items-center gap-1.5">
+              {isLive && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
+                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
+                  Live
+                </span>
+              )}
               {keyTags.map((tag) => (
                 <span
                   key={tag}
