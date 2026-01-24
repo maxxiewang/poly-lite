@@ -84,27 +84,14 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
                   >
                     {tag}
                   </span>
-                  {index === 0 && (
-                    <div className="absolute -top-1 -right-1 flex gap-0.5">
-                      {event.ai_recommended && (
-                        <svg
-                          className="w-3.5 h-3.5 text-purple-600 bg-white rounded-full"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
-                        </svg>
-                      )}
-                      {event.has_signals && (
-                        <svg
-                          className="w-3.5 h-3.5 text-blue-600 bg-white rounded-full"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm0 2a6 6 0 110 12 6 6 0 010-12zm0 2a4 4 0 100 8 4 4 0 000-8zm0 2a2 2 0 110 4 2 2 0 010-4z M10 10l4-4" />
-                        </svg>
-                      )}
-                    </div>
+                  {index === 0 && event.ai_recommended && (
+                    <svg
+                      className="absolute -top-1 -right-1 w-3.5 h-3.5 text-purple-600 bg-white rounded-full"
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
+                    </svg>
                   )}
                 </div>
               ))}
