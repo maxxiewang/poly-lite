@@ -32,7 +32,7 @@ export default function MobileEventDetailPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
-  const [radarEliteOnly, setRadarEliteOnly] = useState(false)
+  const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   // 获取比赛详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
     queryKey: ['event', eventId],
@@ -411,22 +411,22 @@ export default function MobileEventDetailPage() {
               </div>
             </div>
             {/* 雷达持仓 */}
-            <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-              <div className="px-4 py-3 bg-red-50 border-b flex items-center justify-between">
+            <div className="bg-red-50 rounded-xl shadow-sm overflow-hidden border border-red-100">
+              <div className="px-4 py-3 bg-red-100 border-b border-red-200 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Radio className="w-4 h-4 text-red-600" />
-                  <span className="text-sm font-medium text-red-900">雷达持仓</span>
+                  <span className="text-sm font-bold text-red-900">雷达持仓</span>
                 </div>
                 <label className="flex items-center gap-1.5 text-xs text-red-700 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={radarEliteOnly}
                     onChange={(e) => setRadarEliteOnly(e.target.checked)}
-                    className="w-4 h-4 rounded border-gray-300"
+                    className="w-4 h-4 rounded border-red-300 text-red-600 focus:ring-red-500"
                   />
                   仅ELITE
                   {radarData?.positions?.length > 0 && (
-                    <span className="text-red-600">
+                    <span className="text-red-600 font-medium">
                       (
                       {radarEliteOnly
                         ? radarData.positions.filter((p: any) => p.smart_score >= 70).length
@@ -437,7 +437,7 @@ export default function MobileEventDetailPage() {
                 </label>
               </div>
               {radarData?.positions?.length > 0 ? (
-                <div className="divide-y divide-gray-100">
+                <div className="divide-y divide-red-100">
                   {radarData.positions
                     .filter((p: any) => !radarEliteOnly || p.smart_score >= 70)
                     .map((pos: any, idx: number) => {
@@ -446,7 +446,7 @@ export default function MobileEventDetailPage() {
                         <Link
                           key={`radar-${pos.trader_id}-${idx}`}
                           href={`/m/profiles/${pos.trader_id}`}
-                          className="flex items-center gap-2 px-4 py-3 active:bg-gray-50"
+                          className="flex items-center gap-2 px-4 py-3 active:bg-red-100"
                         >
                           <span
                             className={`px-2 py-1 text-xs font-bold rounded w-8 text-center ${getScoreBadge(
@@ -467,8 +467,10 @@ export default function MobileEventDetailPage() {
                             <p className="text-xs text-gray-500">{direction || pos.question}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
-                            <div className="text-sm font-medium">${formatNumber(pos.current_value)}</div>
-                            <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
+                            <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-2.5 py-1 rounded-lg shadow-lg">
+                              <div className="text-sm font-bold">${formatNumber(pos.current_value)}</div>
+                            </div>
+                            <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)} mt-1`}>
                               {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                             </p>
                           </div>
@@ -477,7 +479,7 @@ export default function MobileEventDetailPage() {
                     })}
                 </div>
               ) : (
-                <div className="p-4 text-center text-xs text-gray-500">暂无高分用户持仓</div>
+                <div className="p-4 text-center text-xs text-red-400">暂无高分用户持仓</div>
               )}
             </div>
             {/* 持仓列表 */}

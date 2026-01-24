@@ -461,7 +461,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 return (
                   <div
                     key={`${pos.trader_id}-${idx}`}
-                    className="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg hover:bg-gray-100"
+                    className="flex items-center gap-2 px-3 py-2 bg-red-50 rounded-lg hover:bg-red-100"
                   >
                     <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
                       {pos.smart_score?.toFixed(0)}
@@ -495,7 +495,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     >
                       {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : ''}
                     </span>
-                    <span className="text-sm font-medium text-gray-900">${formatAmountCompact(pos.current_value)}</span>
+                    <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-2 py-1 rounded-lg shadow-lg">
+                      <span className="text-sm font-bold">${formatAmountCompact(pos.current_value)}</span>
+                    </div>
                   </div>
                 )
               })}

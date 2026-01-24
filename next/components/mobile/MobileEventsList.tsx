@@ -66,7 +66,7 @@ function formatEventDate(enddate: string): string {
 }
 
 export function MobileEventsList() {
-  const { hideStarted, setHideStarted, selectedSport, setSelectedSport } = useMobileEventsStore()
+  const { hideStarted, setHideStarted, onlyLive, setOnlyLive, selectedSport, setSelectedSport } = useMobileEventsStore()
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['events'],
     queryFn: () => eventService.getEvents(),
@@ -89,13 +89,19 @@ export function MobileEventsList() {
     if (!data?.events) return []
     let filtered = data.events
     const now = getNow()
-    if (hideStarted) {
+    if (onlyLive) {
+      filtered = filtered.filter((e: any) => {
+        if (!e.enddate) return false
+        const eventTime = parseTime(e.enddate)
+        const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000)
+        return eventTime <= now && eventTime > twoHoursAgo
+      })
+    } else if (hideStarted) {
       filtered = filtered.filter((e: any) => {
         if (!e.enddate) return false
         return parseTime(e.enddate) > now
       })
     }
-    // 日期范围：今天到7天后
     const [startDate, endDate] = getDefaultDateRange()
     filtered = filtered.filter((e: any) => {
       if (!e.enddate) return false
@@ -105,22 +111,19 @@ export function MobileEventsList() {
       ).padStart(2, '0')}`
       return eventDate >= startDate && eventDate <= endDate
     })
-    // 市场筛选
     if (selectedSport) {
       const marketConfig = MARKETS.find((m) => m.id === selectedSport)
       if (marketConfig) {
         filtered = filtered.filter((e: any) => e.tags && marketConfig.tags.some((tag: string) => e.tags.includes(tag)))
       }
     }
-    // 交易量 > 10000
     filtered = filtered.filter((e: any) => e.volume >= 10000)
-    // 按时间排序
     return filtered.sort((a: any, b: any) => {
       if (!a.enddate) return 1
       if (!b.enddate) return -1
       return parseTime(a.enddate).getTime() - parseTime(b.enddate).getTime()
     })
-  }, [data?.events, hideStarted, selectedSport])
+  }, [data?.events, hideStarted, onlyLive, selectedSport])
   return (
     <div className="flex flex-col h-full">
       {/* 顶部固定区域 */}
@@ -168,17 +171,26 @@ export function MobileEventsList() {
           ))}
         </div>
         {/* 过滤选项 */}
-        <div className="flex items-center justify-between text-sm">
-          <label className="flex items-center gap-2 text-gray-600">
+        <div className="flex items-center gap-3 text-sm">
+          <label className={`flex items-center gap-2 cursor-pointer ${hideStarted ? 'text-gray-600' : 'text-gray-400'}`}>
             <input
               type="checkbox"
               checked={hideStarted}
               onChange={(e) => setHideStarted(e.target.checked)}
               className="w-4 h-4 rounded border-gray-300"
             />
-            隐藏已开始
+            Hide
           </label>
-          <span className="text-gray-400">{filteredEvents.length} 场</span>
+          <label className={`flex items-center gap-2 cursor-pointer ${onlyLive ? 'text-green-600' : 'text-gray-600'}`}>
+            <input
+              type="checkbox"
+              checked={onlyLive}
+              onChange={(e) => setOnlyLive(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300"
+            />
+            Live
+          </label>
+          <span className="text-gray-400 ml-auto">{filteredEvents.length} 场</span>
         </div>
       </div>
       {/* 列表区域 */}
