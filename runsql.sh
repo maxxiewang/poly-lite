@@ -5,7 +5,11 @@
 # ==========================================
 
 sql="
-CREATE INDEX idx_llm_logs_model_recommend_created ON llm_logs(model_name, recommend, created_at);
+-- 为 user_positions 表添加 current_value 索引
+CREATE INDEX idx_user_pos_current_value ON user_positions(current_value);
+
+-- 为 user_sports_profiles 添加复合索引
+CREATE INDEX idx_sports_prof_score_trader ON user_sports_profiles(smart_score, trader_id);
 "
 
 # ==========================================
