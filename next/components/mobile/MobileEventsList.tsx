@@ -227,7 +227,7 @@ export function MobileEventsList() {
                           </span>
                           {event.ai_recommended && (
                             <svg
-                              className="absolute -top-1 -right-1 w-3.5 h-3.5 text-purple-600 bg-white rounded-full"
+                              className="absolute -top-2 -right-1 w-3.5 h-3.5 text-purple-600 bg-white rounded-full"
                               fill="currentColor"
                               viewBox="0 0 20 20"
                             >
