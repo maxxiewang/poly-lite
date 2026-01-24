@@ -9,16 +9,9 @@ import { pushToBark, type ModelResult, type Top3Holder } from '@/agent/notify/ba
 
 const API_BASE = 'http://localhost:3000/api'
 
-// 生成短 runId: 时间戳后6位 + 随机2位
-function generateRunId(): string {
-  const ts = Date.now().toString().slice(-6)
-  const rand = Math.random().toString(36).slice(-2)
-  return `${ts}${rand}`
-}
-
-// 统一日志格式: [AutoCollect:runId] TAG message
-function createLogger(runId: string) {
-  const prefix = `[AC:${runId}]`
+// 统一日志格式: [AC:eventId] TAG message
+function createLogger(eventId: string) {
+  const prefix = `[AC:${eventId}]`
   return {
     info: (tag: string, msg: string) => console.log(`${prefix} ${tag} ${msg}`),
     warn: (tag: string, msg: string) => console.log(`${prefix} ${tag} ⚠️ ${msg}`),
@@ -94,8 +87,7 @@ export interface CollectResult {
 /**
  * 步骤 1: 同步比赛列表
  */
-async function syncEvents(log: ReturnType<typeof createLogger>) {
-  log.info('SYNC', 'fetching events...')
+async function syncEvents() {
   const res = await fetch(`${API_BASE}/events/sync?event_type=endingSoon&min_volume=10000`, {
     method: 'POST'
   })
@@ -104,15 +96,13 @@ async function syncEvents(log: ReturnType<typeof createLogger>) {
     throw new Error(`sync failed: HTTP ${res.status}`)
   }
 
-  const data = await res.json()
-  log.success('SYNC', `saved=${data.total_saved}`)
-  return data
+  return await res.json()
 }
 
 /**
  * 步骤 2: 获取未来 N 分钟内开始的比赛
  */
-async function getUpcomingEvents(minutesAhead: number, log: ReturnType<typeof createLogger>) {
+async function getUpcomingEvents(minutesAhead: number) {
   const res = await fetch(`${API_BASE}/events`)
   const data = await res.json()
   // API 返回原始 UTC 时间，直接用 UTC 比较，无需时区转换
@@ -131,14 +121,14 @@ async function getUpcomingEvents(minutesAhead: number, log: ReturnType<typeof cr
     if (isNaN(eventTime.getTime())) return false
     return eventTime > now && eventTime <= future
   })
-  log.info('FILTER', `${upcoming.length}/${data.events.length} events in next ${minutesAhead}min`)
   return upcoming
 }
 
 /**
  * 步骤 3: 采集单场比赛数据
  */
-async function collectEvent(eventId: string, title: string, log: ReturnType<typeof createLogger>, index: string) {
+async function collectEvent(eventId: string, title: string, index: string) {
+  const log = createLogger(eventId)
   const shortTitle = title.length > 30 ? title.slice(0, 30) + '...' : title
   const tag = `[${index}]`
 
@@ -180,10 +170,8 @@ async function collectEvent(eventId: string, title: string, log: ReturnType<type
  * 返回详细的执行结果，用于记录到数据库
  */
 export async function runAutoCollect(): Promise<CollectResult> {
-  const runId = generateRunId()
-  const log = createLogger(runId)
-
-  log.info('START', `pid=${process.pid}`)
+  const runId = Date.now().toString().slice(-6)
+  console.log(`[AutoCollect:${runId}] START pid=${process.pid}`)
 
   const result: CollectResult = {
     runId,
@@ -208,15 +196,19 @@ export async function runAutoCollect(): Promise<CollectResult> {
 
   try {
     // 步骤 1: 同步比赛列表
-    const syncData = await syncEvents(log)
+    console.log(`[AutoCollect:${runId}] SYNC fetching events...`)
+    const syncData = await syncEvents()
     result.syncEvents = { saved: syncData.total_saved || 0 }
+    console.log(`[AutoCollect:${runId}] SYNC ✓ saved=${syncData.total_saved}`)
 
     // 步骤 2: 获取未来 35 分钟内的比赛
-    const upcomingEvents = await getUpcomingEvents(35, log)
+    console.log(`[AutoCollect:${runId}] FILTER fetching upcoming events...`)
+    const upcomingEvents = await getUpcomingEvents(35)
     result.upcomingCount = upcomingEvents.length
+    console.log(`[AutoCollect:${runId}] FILTER ${upcomingEvents.length}/${syncData.total_saved || 0} events in next 35min`)
 
     if (upcomingEvents.length === 0) {
-      log.info('END', 'no upcoming events')
+      console.log(`[AutoCollect:${runId}] END no upcoming events`)
       return result
     }
 
@@ -227,7 +219,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
       const event = upcomingEvents[i]
       const index = `${i + 1}/${upcomingEvents.length}`
       const shortTitle = event.title.length > 25 ? event.title.slice(0, 25) + '...' : event.title
-      const collectResult = await collectEvent(event.event_id, event.title, log, index)
+      const collectResult = await collectEvent(event.event_id, event.title, index)
 
       // 记录每场比赛的结果
       const eventResult: CollectResult['events'][0] = {
@@ -247,6 +239,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
         // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
         const usersSuccess = collectResult.usersSuccess || 0
         if (usersSuccess >= 10) {
+          const log = createLogger(event.event_id)
           // 先检查是否已有历史分析，避免重复推送
           try {
             const existingRes = await fetch(`${API_BASE}/events/${event.event_id}/analyze`)
@@ -342,6 +335,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
             result.summary.aiSkipped.analyze_failed++
           }
         } else {
+          const log = createLogger(event.event_id)
           log.info(`[${index}]`, `${shortTitle} | AI skip: users_insufficient (${usersSuccess}<10)`)
           eventResult.aiAnalysis = { skipReason: 'users_insufficient', success: false }
           result.summary.aiSkipped.users_insufficient++
@@ -366,12 +360,12 @@ export async function runAutoCollect(): Promise<CollectResult> {
       .map(([k, v]) => `${k}=${v}`)
       .join(' ')
 
-    log.info('END', `collect=${summary.success}/${summary.total} ai=${summary.aiSuccess} recommend=${summary.aiRecommend} | skip: ${skipSummary || 'none'}`)
+    console.log(`[AutoCollect:${runId}] END collect=${summary.success}/${summary.total} ai=${summary.aiSuccess} recommend=${summary.aiRecommend} | skip: ${skipSummary || 'none'}`)
 
     return result
 
   } catch (error) {
-    log.error('FATAL', `${error}`)
+    console.log(`[AutoCollect:${runId}] FATAL ${error}`)
     result.syncEvents.error = String(error)
     return result
   }

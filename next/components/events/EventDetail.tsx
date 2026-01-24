@@ -23,7 +23,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [hideMultilateralArbitrage, setHideMultilateralArbitrage] = useState(true)
   const [hideMultilateralNormal, setHideMultilateralNormal] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
-  const [radarEliteOnly, setRadarEliteOnly] = useState(false)
+  const [radarEliteOnly, setRadarEliteOnly] = useState(true)
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
