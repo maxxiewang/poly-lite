@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { eventRepository } from '@/database/repositories/event-repository'
+import { getDatabase } from '@/database/db'
 import { utcToBeijing } from '@/utils/formatters'
 
 // 禁用 Next.js 路由缓存，确保每次请求都读取最新数据
@@ -13,6 +14,15 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   try {
     const events = eventRepository.getAllSportsEvents()
+    // 获取最近 24 小时内 GLM 模型推荐的事件 ID
+    const db = getDatabase()
+    const recommendedEventIds = db.prepare(`
+      SELECT event_id FROM llm_logs 
+      WHERE recommend = 1 
+      AND model_name = 'GLM'
+      AND created_at >= datetime('now', '-24 hours')
+    `).all() as { event_id: string }[]
+    const recommendedSet = new Set(recommendedEventIds.map(r => r.event_id))
     // 转换时间字段为北京时间
     const eventsWithHours = events.map(event => {
       let hoursSinceSync = null
@@ -34,7 +44,8 @@ export async function GET() {
         last_sync_at_display: utcToBeijing(event.last_sync_at),  // 北京时间供展示
         sync_count: event.sync_count,
         hours_since_sync: hoursSinceSync,
-        slug: event.slug || null
+        slug: event.slug || null,
+        ai_recommended: recommendedSet.has(event.event_id)  // 是否被 AI 推荐（最近24小时）
       }
     })
 

@@ -5,7 +5,7 @@
 # ==========================================
 
 sql="
-ALTER TABLE event_info ADD COLUMN slug TEXT DEFAULT '';
+CREATE INDEX idx_llm_logs_model_recommend_created ON llm_logs(model_name, recommend, created_at);
 "
 
 # ==========================================

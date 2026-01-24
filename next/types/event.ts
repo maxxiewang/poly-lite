@@ -12,6 +12,7 @@ export interface Event {
   sync_count: number
   hours_since_sync: number | null
   slug: string | null
+  ai_recommended?: boolean  // 是否被 AI 推荐（Bark 推送）
 }
 
 export interface EventListResponse {
