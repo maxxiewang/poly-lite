@@ -446,7 +446,9 @@ export default function MobileEventDetailPage() {
                         <Link
                           key={`radar-${pos.trader_id}-${idx}`}
                           href={`/m/profiles/${pos.trader_id}`}
-                          className="flex items-center gap-2 px-4 py-3 active:bg-red-100"
+                          className={`flex items-center gap-2 px-4 py-3 ${
+                            pos.smart_score >= 70 ? 'bg-red-50' : 'bg-white'
+                          } active:bg-red-100`}
                         >
                           <span
                             className={`px-2 py-1 text-xs font-bold rounded w-8 text-center ${getScoreBadge(
@@ -467,9 +469,9 @@ export default function MobileEventDetailPage() {
                             <p className="text-xs text-gray-500">{direction || pos.question}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
-                            <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-2.5 py-1 rounded-lg shadow-lg">
-                              <div className="text-sm font-bold">${formatNumber(pos.current_value)}</div>
-                            </div>
+                            <div className={pos.smart_score >= 70 ? 'bg-gradient-to-r from-primary-500 to-neo-blue px-2.5 py-1 rounded-lg shadow-neo-sm' : ''}>
+                            <div className={`text-sm font-bold ${pos.smart_score >= 70 ? 'text-white' : 'text-gray-900'}`}>${formatNumber(pos.current_value)}</div>
+                          </div>
                             <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)} mt-1`}>
                               {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                             </p>

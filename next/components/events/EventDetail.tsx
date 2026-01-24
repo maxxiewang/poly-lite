@@ -442,12 +442,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
             />
             仅ELITE
             {radarData?.positions?.length > 0 && (
-              <span className="text-gray-500">
-                (
-                {radarEliteOnly
-                  ? radarData.positions.filter((p: any) => p.smart_score >= 70).length
-                  : radarData.positions.length}
-                /{radarData.positions.length})
+              <span className="ml-1 text-sm font-bold text-red-600">
+                {radarEliteOnly ? radarData.positions.filter((p: any) => p.smart_score >= 70).length : radarData.positions.length}
+                <span className="text-gray-400 font-normal mx-0.5">/</span>
+                {radarData.positions.length}
               </span>
             )}
           </label>
@@ -461,7 +459,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 return (
                   <div
                     key={`${pos.trader_id}-${idx}`}
-                    className="flex items-center gap-2 px-3 py-2 bg-red-50 rounded-lg hover:bg-red-100"
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg ${
+                      pos.smart_score >= 70 ? 'bg-red-50 hover:bg-red-100' : 'bg-gray-50 hover:bg-gray-100'
+                    }`}
                   >
                     <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
                       {pos.smart_score?.toFixed(0)}
@@ -495,8 +495,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     >
                       {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : ''}
                     </span>
-                    <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-2 py-1 rounded-lg shadow-lg">
-                      <span className="text-sm font-bold">${formatAmountCompact(pos.current_value)}</span>
+                    <div className={pos.smart_score >= 70 ? 'bg-gradient-to-r from-primary-500 to-neo-blue px-2 py-1 rounded-lg shadow-neo-sm' : ''}>
+                      <span className={`text-sm font-bold ${pos.smart_score >= 70 ? 'text-white' : 'text-gray-900'}`}>${formatAmountCompact(pos.current_value)}</span>
                     </div>
                   </div>
                 )
