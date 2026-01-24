@@ -23,6 +23,14 @@ export async function GET() {
       AND created_at >= datetime('now', '-24 hours')
     `).all() as { event_id: string }[]
     const recommendedSet = new Set(recommendedEventIds.map(r => r.event_id))
+    // 获取有持仓雷达的事件 ID（smart_score >= 70 且 current_value > 50）
+    const signalEventIds = db.prepare(`
+      SELECT DISTINCT up.event_id FROM user_positions up
+      INNER JOIN user_sports_profiles usp ON up.trader_id = usp.trader_id
+      WHERE usp.smart_score >= 70
+        AND up.current_value > 50
+    `).all() as { event_id: string }[]
+    const signalSet = new Set(signalEventIds.map(r => r.event_id))
     // 转换时间字段为北京时间
     const eventsWithHours = events.map(event => {
       let hoursSinceSync = null
@@ -45,7 +53,8 @@ export async function GET() {
         sync_count: event.sync_count,
         hours_since_sync: hoursSinceSync,
         slug: event.slug || null,
-        ai_recommended: recommendedSet.has(event.event_id)  // 是否被 AI 推荐（最近24小时）
+        ai_recommended: recommendedSet.has(event.event_id),  // 是否被 AI 推荐（最近24小时）
+        has_signals: signalSet.has(event.event_id)  // 是否有持仓雷达
       }
     })
 

@@ -217,23 +217,37 @@ export function MobileEventsList() {
                   className="flex items-center gap-3 bg-white rounded-xl p-3 active:bg-gray-50 shadow-sm"
                 >
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex items-center gap-2 mb-1 relative">
                       {keyTag && (
-                        <span
-                          className={`px-1.5 py-0.5 text-xs font-medium rounded flex-shrink-0 ${getSportColor(keyTag)}`}
-                        >
-                          {keyTag}
-                        </span>
+                        <div className="relative flex-shrink-0">
+                          <span
+                            className={`px-1.5 py-0.5 text-xs font-medium rounded ${getSportColor(keyTag)}`}
+                          >
+                            {keyTag}
+                          </span>
+                          <div className="absolute -top-1 -right-1 flex gap-0.5">
+                            {event.ai_recommended && (
+                              <svg
+                                className="w-3.5 h-3.5 text-purple-600 bg-white rounded-full"
+                                fill="currentColor"
+                                viewBox="0 0 20 20"
+                              >
+                                <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
+                              </svg>
+                            )}
+                            {event.has_signals && (
+                              <svg
+                                className="w-3.5 h-3.5 text-blue-600 bg-white rounded-full"
+                                fill="currentColor"
+                                viewBox="0 0 20 20"
+                              >
+                                <path d="M10 2a8 8 0 100 16 8 8 0 000-16zm0 2a6 6 0 110 12 6 6 0 010-12zm0 2a4 4 0 100 8 4 4 0 000-8zm0 2a2 2 0 110 4 2 2 0 010-4z M10 10l4-4" />
+                              </svg>
+                            )}
+                          </div>
+                        </div>
                       )}
                       <p className="text-sm font-medium text-gray-900 truncate flex-1">{event.title}</p>
-                      {event.ai_recommended && (
-                        <span className="flex-shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-gradient-to-r from-purple-100 to-pink-100 text-purple-700 rounded-full border border-purple-200">
-                          <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" />
-                          </svg>
-                          AI
-                        </span>
-                      )}
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
