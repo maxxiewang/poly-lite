@@ -18,7 +18,7 @@ async function main() {
   }
   
   // 2. 获取聪明钱用户
-  const smartUsers = smartMoneyService.getSmartUsers(55)
+  const smartUsers = smartMoneyService.getSmartUsers(65)
   console.log(`\n👥 聪明钱用户: ${smartUsers.length} 人`)
   
   if (smartUsers.length > 0) {

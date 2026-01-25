@@ -69,7 +69,7 @@ export class SmartMoneyService {
   /**
    * 获取聪明钱用户列表（按市场过滤）
    */
-  getSmartUsers(minScore: number = 70, markets?: string[]): SmartUser[] {
+  getSmartUsers(minScore: number = 65, markets?: string[]): SmartUser[] {
     const profiles = userSportsProfileRepository.getAllSportsProfiles({
       minScore
     })
@@ -247,7 +247,7 @@ export class SmartMoneyService {
     console.log(`[SmartMoney] 需要同步 ${eventsToSync.length} 场比赛，市场: ${targetMarkets.join(', ') || '未知'}`)
     
     // 4. 获取对应市场的聪明钱用户（已按 trader_id 去重）
-    const smartUsers = this.getSmartUsers(70, targetMarkets.length > 0 ? targetMarkets : undefined)
+    const smartUsers = this.getSmartUsers(65, targetMarkets.length > 0 ? targetMarkets : undefined)
     // 二次确认去重
     const uniqueTraderIds = new Set<string>()
     const dedupedUsers = smartUsers.filter(u => {
