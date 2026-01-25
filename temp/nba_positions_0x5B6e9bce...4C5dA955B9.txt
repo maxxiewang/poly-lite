@@ -1,0 +1,60 @@
+🏀 用户活跃仓位统计报告
+================================================================================
+
+👤 用户地址: 0x5B6e9bce6D8a533017E7f16987C9854C5dA955B9
+📅 生成时间: 2026-01-25 09:29:03
+
+📈 仓位统计:
+--------------------------------------------------
+总仓位数: 36
+盈利仓位: 0
+亏损仓位: 36
+持平仓位: 0
+胜率: 0.0%
+总盈亏: -101.35 USDC
+总投资额: 101.35 USDC
+当前价值: 0.00 USDC
+
+📋 仓位详情:
+--------------------------------------------------------------------------------------------------------------------------------------------
+序号   比赛                             结果           盈亏(USDC)     投资额          当前价值         代币数        结束日期        
+--------------------------------------------------------------------------------------------------------------------------------------------
+1    Maple Leafs vs. Sabres         Maple Leafs  🔴    -5.00       5.00       0.00       18 2025-10-24  
+2    Islanders vs. Penguins         Islanders    🔴    -5.00       5.00       0.00        9 2025-10-09  
+3    Penguins vs. Wild              Wild         🔴    -5.00       5.00       0.00        8 2025-10-31  
+4    Flames vs. Blackhawks          Flames       🔴    -3.00       3.00       0.00        8 2025-11-18  
+5    Devils vs. Oilers: O/U 6.5     Over         🔴    -3.85       3.85       0.00        8 2026-01-21  
+6    Islanders vs. Bruins           Islanders    🔴    -3.00       3.00       0.00        7 2025-10-28  
+7    Blues vs. Maple Leafs          Blues        🔴    -4.00       4.00       0.00        7 2025-11-18  
+8    Utah vs. Ducks                 Utah         🔴    -4.00       4.00       0.00        7 2025-11-17  
+9    Utah vs. Sharks                Utah         🔴    -4.00       4.00       0.00        7 2025-11-18  
+10   Flyers vs. Senators            Flyers       🔴    -3.00       3.00       0.00        6 2025-10-23  
+11   Red Wings vs. Ducks            Red Wings    🔴    -3.00       3.00       0.00        6 2025-11-01  
+12   Devils vs. Maple Leafs         Maple Leafs  🔴    -2.00       2.00       0.00        6 2025-10-21  
+13   Blackhawks vs. Hurricanes      Hurricanes   🔴    -4.00       4.00       0.00        6 2026-01-23  
+14   Golden Knights vs. Jets        Jets         🔴    -3.00       3.00       0.00        6 2026-01-07  
+15   Islanders vs. Capitals         Capitals     🔴    -4.00       4.00       0.00        5 2025-10-31  
+16   Rangers vs. Flames             Rangers      🔴    -2.00       2.00       0.00        5 2025-10-27  
+17   Sabres vs. Predators           Predators    🔴    -3.00       3.00       0.00        5 2026-01-21  
+18   Wild vs. Rangers               Rangers      🔴    -3.00       3.00       0.00        5 2025-10-20  
+19   Sharks vs. Ducks               Ducks        🔴    -3.00       3.00       0.00        5 2025-12-30  
+20   Predators vs. Wild             Wild         🔴    -3.00       3.00       0.00        4 2025-12-24  
+21   Bruins vs. Kings               Kings        🔴    -3.00       3.00       0.00        4 2025-11-21  
+22   Sharks vs. Maple Leafs         Maple Leafs  🔴    -3.00       3.00       0.00        4 2025-12-12  
+23   Lightning vs. Capitals         Capitals     🔴    -1.00       1.00       0.00        4 2025-11-22  
+24   Maple Leafs vs. Avalanche      Avalanche    🔴    -3.00       3.00       0.00        4 2026-01-13  
+25   Canucks vs. Rangers            Rangers      🔴    -2.00       2.00       0.00        3 2025-12-17  
+26   Jets vs. Blackhawks: O/U 5.5   Over         🔴    -2.00       2.00       0.00        3 2026-01-20  
+27   Spread: Avalanche (-1.5)       Avalanche    🔴    -2.00       2.00       0.00        3 2026-01-24  
+28   Flyers vs. Avalanche           Avalanche    🔴    -2.00       2.00       0.00        3 2026-01-24  
+29   Islanders vs. Devils           Devils       🔴    -2.00       2.00       0.00        3 2025-11-10  
+30   Blue Jackets vs. Kings         Kings        🔴    -2.00       2.00       0.00        3 2025-12-23  
+31   Flames vs. Kings               Kings        🔴    -2.00       2.00       0.00        3 2025-12-14  
+32   Kraken vs. Ducks               Ducks        🔴    -2.00       2.00       0.00        3 2025-12-23  
+33   Utah vs. Sharks                Utah         🔴    -2.00       2.00       0.00        3 2025-12-01  
+34   Hurricanes vs. Golden Knights  Hurricanes   🔴    -1.50       1.50       0.00        2 2025-10-21  
+35   Lightning vs. Predators        Predators    🔴    -1.00       1.00       0.00        2 2025-10-28  
+36   Golden Knights vs. Flyers: O/U Over         🔴    -1.00       1.00       0.00        2 2025-12-12  
+
+================================================================================
+📝 数据来源: Polymarket Data API - /positions

@@ -1,0 +1,227 @@
+import getDatabase from '../db'
+
+export interface SmartMoneyPosition {
+  event_id: string
+  trader_id: string
+  asset: string
+  condition_id?: string
+  outcome?: string
+  outcome_index?: number
+  size: number
+  current_value: number
+  initial_value: number
+  cash_pnl: number
+  smart_score?: number
+  market_type?: string
+  first_seen_at?: string
+  updated_at?: string
+}
+
+export interface SmartMoneySummary {
+  event_id: string
+  smart_count: number
+  total_value: number
+  total_size: number
+  directions: string
+}
+
+export class SmartMoneyPositionRepository {
+  /**
+   * 初始化表结构
+   */
+  initTable(): void {
+    const db = getDatabase()
+    
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS smart_money_positions (
+        event_id TEXT NOT NULL,
+        trader_id TEXT NOT NULL,
+        asset TEXT NOT NULL,
+        condition_id TEXT,
+        outcome TEXT,
+        outcome_index INTEGER,
+        size REAL DEFAULT 0,
+        current_value REAL DEFAULT 0,
+        initial_value REAL DEFAULT 0,
+        cash_pnl REAL DEFAULT 0,
+        smart_score INTEGER,
+        market_type TEXT,
+        first_seen_at TEXT,
+        updated_at TEXT,
+        PRIMARY KEY (event_id, trader_id, asset)
+      );
+      
+      CREATE INDEX IF NOT EXISTS idx_smp_event ON smart_money_positions(event_id);
+      CREATE INDEX IF NOT EXISTS idx_smp_trader ON smart_money_positions(trader_id);
+      CREATE INDEX IF NOT EXISTS idx_smp_updated ON smart_money_positions(updated_at);
+    `)
+  }
+
+  /**
+   * 批量插入或更新持仓数据
+   */
+  batchUpsert(positions: SmartMoneyPosition[]): number {
+    if (positions.length === 0) return 0
+
+    const db = getDatabase()
+    const now = new Date().toISOString()
+    let savedCount = 0
+
+    const upsertAll = db.transaction(() => {
+      const stmt = db.prepare(`
+        INSERT INTO smart_money_positions 
+        (event_id, trader_id, asset, condition_id, outcome, outcome_index,
+         size, current_value, initial_value, cash_pnl, smart_score, market_type,
+         first_seen_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 
+          COALESCE((SELECT first_seen_at FROM smart_money_positions 
+                    WHERE event_id = ? AND trader_id = ? AND asset = ?), ?),
+          ?)
+        ON CONFLICT(event_id, trader_id, asset) DO UPDATE SET
+          condition_id = excluded.condition_id,
+          outcome = excluded.outcome,
+          outcome_index = excluded.outcome_index,
+          size = excluded.size,
+          current_value = excluded.current_value,
+          initial_value = excluded.initial_value,
+          cash_pnl = excluded.cash_pnl,
+          smart_score = excluded.smart_score,
+          market_type = excluded.market_type,
+          updated_at = excluded.updated_at
+      `)
+
+      for (const pos of positions) {
+        try {
+          stmt.run(
+            pos.event_id,
+            pos.trader_id,
+            pos.asset,
+            pos.condition_id || null,
+            pos.outcome || null,
+            pos.outcome_index ?? null,
+            pos.size || 0,
+            pos.current_value || 0,
+            pos.initial_value || 0,
+            pos.cash_pnl || 0,
+            pos.smart_score || null,
+            pos.market_type || null,
+            pos.event_id, pos.trader_id, pos.asset, now,
+            now
+          )
+          savedCount++
+        } catch (error) {
+          console.error(`保存聪明钱持仓失败:`, error)
+        }
+      }
+    })
+
+    upsertAll()
+    return savedCount
+  }
+
+  /**
+   * 获取某个比赛的聪明钱持仓
+   */
+  getByEventId(eventId: string): SmartMoneyPosition[] {
+    const db = getDatabase()
+    const stmt = db.prepare(`
+      SELECT * FROM smart_money_positions
+      WHERE event_id = ? AND current_value > 0
+      ORDER BY current_value DESC
+    `)
+    return stmt.all(eventId) as SmartMoneyPosition[]
+  }
+
+  /**
+   * 获取多个比赛的聪明钱汇总
+   */
+  getSummaryByEventIds(eventIds: string[]): SmartMoneySummary[] {
+    if (eventIds.length === 0) return []
+
+    const db = getDatabase()
+    const placeholders = eventIds.map(() => '?').join(',')
+    
+    const stmt = db.prepare(`
+      SELECT 
+        event_id,
+        COUNT(DISTINCT trader_id) as smart_count,
+        SUM(current_value) as total_value,
+        SUM(size) as total_size,
+        GROUP_CONCAT(DISTINCT outcome) as directions
+      FROM smart_money_positions
+      WHERE event_id IN (${placeholders}) AND current_value > 0
+      GROUP BY event_id
+    `)
+
+    return stmt.all(...eventIds) as SmartMoneySummary[]
+  }
+
+  /**
+   * 获取所有活跃比赛的聪明钱汇总
+   */
+  getAllActiveSummary(): SmartMoneySummary[] {
+    const db = getDatabase()
+    
+    const stmt = db.prepare(`
+      SELECT 
+        event_id,
+        COUNT(DISTINCT trader_id) as smart_count,
+        SUM(current_value) as total_value,
+        SUM(size) as total_size,
+        GROUP_CONCAT(DISTINCT outcome) as directions
+      FROM smart_money_positions
+      WHERE current_value > 0
+      GROUP BY event_id
+    `)
+
+    return stmt.all() as SmartMoneySummary[]
+  }
+
+  /**
+   * 删除某个比赛的所有聪明钱持仓
+   */
+  deleteByEventId(eventId: string): number {
+    const db = getDatabase()
+    const stmt = db.prepare(`DELETE FROM smart_money_positions WHERE event_id = ?`)
+    const result = stmt.run(eventId)
+    return result.changes
+  }
+
+  /**
+   * 清理已结束比赛的持仓数据（current_value = 0 且超过指定天数）
+   */
+  cleanupOldPositions(daysOld: number = 7): number {
+    const db = getDatabase()
+    const cutoffDate = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000).toISOString()
+    
+    const stmt = db.prepare(`
+      DELETE FROM smart_money_positions 
+      WHERE current_value = 0 AND updated_at < ?
+    `)
+    const result = stmt.run(cutoffDate)
+    return result.changes
+  }
+
+  /**
+   * 获取统计信息
+   */
+  getStats(): { total: number; activeEvents: number; activeTraders: number } {
+    const db = getDatabase()
+    
+    const total = db.prepare(`SELECT COUNT(*) as cnt FROM smart_money_positions`).get() as { cnt: number }
+    const activeEvents = db.prepare(`
+      SELECT COUNT(DISTINCT event_id) as cnt FROM smart_money_positions WHERE current_value > 0
+    `).get() as { cnt: number }
+    const activeTraders = db.prepare(`
+      SELECT COUNT(DISTINCT trader_id) as cnt FROM smart_money_positions WHERE current_value > 0
+    `).get() as { cnt: number }
+
+    return {
+      total: total.cnt,
+      activeEvents: activeEvents.cnt,
+      activeTraders: activeTraders.cnt
+    }
+  }
+}
+
+export const smartMoneyPositionRepository = new SmartMoneyPositionRepository()

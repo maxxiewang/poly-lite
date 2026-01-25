@@ -7,11 +7,13 @@
 import cron from 'node-cron'
 import { runAutoCollect } from './auto-collect'
 import { runSignalsRefresh } from './signals-refresh'
+import { smartMoneyService } from '@/services/smart-money-service'
 import { schedulerRepository, SchedulerType } from '@/database/repositories/scheduler-repository'
 import { checkpoint } from '@/database/db'
 
 const TYPE_AUTO_COLLECT = 'auto_collect' as const
 const TYPE_SIGNALS_REFRESH = 'signals_refresh' as const
+const TYPE_SMART_MONEY = 'smart_money' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -114,10 +116,39 @@ async function runSignalsRefreshTask() {
   }
 }
 
+/**
+ * Smart Money 同步任务
+ * 同步聪明钱用户在即将开赛/进行中比赛的持仓
+ */
+async function runSmartMoneyTask() {
+  log(TYPE_SMART_MONEY, 'running', '开始执行')
+  schedulerRepository.updateStatus(TYPE_SMART_MONEY, true, toBeijingTimeString())
+
+  try {
+    const r = await smartMoneyService.syncSmartMoneyPositions()
+    
+    if (r.eventsCount === 0) {
+      log(TYPE_SMART_MONEY, 'success', '无需要同步的比赛')
+    } else if (r.positionsCount === 0) {
+      log(TYPE_SMART_MONEY, 'success', `${r.eventsCount}场比赛，${r.usersCount}用户，无持仓数据`)
+    } else {
+      log(TYPE_SMART_MONEY, 'success', `${r.eventsCount}场比赛，${r.usersCount}用户，${r.positionsCount}条持仓，耗时${r.duration}ms`, {
+        eventsCount: r.eventsCount,
+        usersCount: r.usersCount,
+        positionsCount: r.positionsCount,
+        duration: r.duration
+      })
+    }
+  } catch (e) {
+    log(TYPE_SMART_MONEY, 'error', '异常', { error: String(e) })
+  }
+}
+
 // 初始化
 console.log('[Scheduler] started')
 console.log('[Scheduler] cron: auto_collect */30 * * * * (every 30min)')
 console.log('[Scheduler] cron: signals_refresh */45 * * * * (every 45min)')
+console.log('[Scheduler] cron: smart_money */5 * * * * (every 5min)')
 console.log('[Scheduler] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -125,8 +156,10 @@ schedulerRepository.ensureTables()
 // 标记为运行中
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, true)
+schedulerRepository.updateStatus(TYPE_SMART_MONEY, true)
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_SIGNALS_REFRESH, 'success', '已启动，每 45 分钟执行')
+log(TYPE_SMART_MONEY, 'success', '已启动，每 5 分钟执行')
 
 // auto_collect: 每 30 分钟执行一次
 cron.schedule('*/30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
@@ -134,10 +167,14 @@ cron.schedule('*/30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
 // signals_refresh: 每 45 分钟执行一次
 cron.schedule('*/45 * * * *', runSignalsRefreshTask, { timezone: 'Asia/Shanghai' })
 
+// smart_money: 每 5 分钟执行一次
+cron.schedule('*/5 * * * *', runSmartMoneyTask, { timezone: 'Asia/Shanghai' })
+
 // 启动时立即执行一次
 console.log('[Scheduler] running initial tasks...')
 runAutoCollectTask()
 runSignalsRefreshTask()
+runSmartMoneyTask()
 
 console.log('[Scheduler] running, press Ctrl+C to exit')
 
@@ -146,8 +183,10 @@ process.on('SIGINT', () => {
   console.log('\n[Scheduler] 收到退出信号，正在关闭...')
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, false)
+  schedulerRepository.updateStatus(TYPE_SMART_MONEY, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_SIGNALS_REFRESH, 'success', '已停止')
+  log(TYPE_SMART_MONEY, 'success', '已停止')
   process.exit(0)
 })
 
@@ -155,7 +194,9 @@ process.on('SIGTERM', () => {
   console.log('\n[Scheduler] 收到终止信号，正在关闭...')
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, false)
+  schedulerRepository.updateStatus(TYPE_SMART_MONEY, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_SIGNALS_REFRESH, 'success', '已停止')
+  log(TYPE_SMART_MONEY, 'success', '已停止')
   process.exit(0)
 })

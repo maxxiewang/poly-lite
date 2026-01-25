@@ -3,13 +3,21 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { RefreshCw, Calendar, Radio } from 'lucide-react'
+import { RefreshCw, Calendar, Radio, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
 import { EventCard } from './EventCard'
 import { EventFilters } from './EventFilters'
 import type { Event } from '@/types/event'
 import { MARKETS } from '@/config/markets'
+
+interface SmartMoneySummary {
+  event_id: string
+  smart_count: number
+  total_value: number
+  total_size: number
+  directions: string
+}
 
 // 获取默认日期范围（基于用户本地时区）
 function getDefaultDateRange(): [string, string] {
@@ -72,6 +80,29 @@ export function EventsList() {
     queryFn: () => eventService.getEvents(),
     staleTime: Infinity, // 纯缓存，只有手动刷新才会重新请求
   })
+
+  // 获取聪明钱汇总数据
+  const { data: smartMoneyData } = useQuery({
+    queryKey: ['smart-money-summary'],
+    queryFn: async () => {
+      const res = await fetch('/api/smart-money')
+      const json = await res.json()
+      return json.success ? json.data as SmartMoneySummary[] : []
+    },
+    staleTime: 60 * 1000, // 1分钟缓存
+    refetchInterval: 5 * 60 * 1000, // 每5分钟自动刷新
+  })
+
+  // 构建聪明钱数据映射
+  const smartMoneyMap = useMemo(() => {
+    const map = new Map<string, SmartMoneySummary>()
+    if (smartMoneyData) {
+      for (const item of smartMoneyData) {
+        map.set(item.event_id, item)
+      }
+    }
+    return map
+  }, [smartMoneyData])
 
   // 同步赛事（调用网络API更新数据库）
   const handleSync = async () => {
@@ -268,7 +299,11 @@ export function EventsList() {
         ) : (
           <div className="grid gap-3">
             {filteredEvents.map((event) => (
-              <EventCard key={event.event_id} event={event} />
+              <EventCard 
+                key={event.event_id} 
+                event={event} 
+                smartMoney={smartMoneyMap.get(event.event_id)}
+              />
             ))}
           </div>
         )}

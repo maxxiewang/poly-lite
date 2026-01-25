@@ -1,16 +1,26 @@
 'use client'
 
 import Link from 'next/link'
+import { Zap } from 'lucide-react'
 import type { Event } from '@/types/event'
 import { formatEndDate, formatVolume, getKeyTags, getVolumeBarWidth } from '@/utils/formatters'
 import { cn } from '@/utils/cn'
 
+interface SmartMoneySummary {
+  event_id: string
+  smart_count: number
+  total_value: number
+  total_size: number
+  directions: string
+}
+
 interface EventCardProps {
   event: Event
   maxVolume?: number
+  smartMoney?: SmartMoneySummary
 }
 
-export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
+export function EventCard({ event, maxVolume = 1000000, smartMoney }: EventCardProps) {
   const keyTags = getKeyTags(event.tags)
   const volumeWidth = getVolumeBarWidth(event.volume, maxVolume)
 
@@ -74,6 +84,12 @@ export function EventCard({ event, maxVolume = 1000000 }: EventCardProps) {
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
                   <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
                   Live
+                </span>
+              )}
+              {smartMoney && smartMoney.smart_count > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full" title={`聪明钱: ${smartMoney.smart_count}人, $${Math.round(smartMoney.total_value)}, 方向: ${smartMoney.directions || '-'}`}>
+                  <Zap className="w-3 h-3" />
+                  {smartMoney.smart_count}
                 </span>
               )}
               {keyTags.map((tag) => (
