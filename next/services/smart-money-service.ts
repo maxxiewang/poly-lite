@@ -67,16 +67,21 @@ export class SmartMoneyService {
   }
 
   /**
-   * 获取聪明钱用户列表
+   * 获取聪明钱用户列表（按市场过滤）
    */
-  getSmartUsers(minScore: number = 70): SmartUser[] {
+  getSmartUsers(minScore: number = 70, markets?: string[]): SmartUser[] {
     const profiles = userSportsProfileRepository.getAllSportsProfiles({
       minScore
     })
     
+    // 如果指定了市场，只保留这些市场的用户
+    const filteredProfiles = markets && markets.length > 0
+      ? profiles.filter(p => markets.includes(p.market))
+      : profiles
+    
     // 去重，同一个 trader_id 可能在多个市场有记录
     const userMap = new Map<string, SmartUser>()
-    for (const p of profiles) {
+    for (const p of filteredProfiles) {
       const existing = userMap.get(p.trader_id)
       if (!existing || p.smart_score > existing.smart_score) {
         userMap.set(p.trader_id, {
@@ -88,6 +93,37 @@ export class SmartMoneyService {
     }
     
     return Array.from(userMap.values())
+  }
+
+  /**
+   * 从比赛列表中提取市场类型
+   */
+  extractMarketsFromEvents(events: Event[]): string[] {
+    const markets = new Set<string>()
+    
+    for (const event of events) {
+      // 从 tags 识别市场
+      const tags = event.tags || ''
+      if (tags.includes('NBA')) markets.add('NBA')
+      if (tags.includes('NFL')) markets.add('NFL')
+      if (tags.includes('NHL')) markets.add('NHL')
+      if (tags.includes('MLB')) markets.add('MLB')
+      if (tags.includes('CFB')) markets.add('CFB')
+      if (tags.includes('MMA') || tags.includes('UFC')) markets.add('MMA')
+      if (tags.includes('Soccer') || tags.includes('Football')) markets.add('Soccer')
+      
+      // 从 slug 识别市场
+      if (event.slug) {
+        const prefix = event.slug.split('-')[0]?.toLowerCase()
+        const marketMap: Record<string, string> = {
+          'nba': 'NBA', 'nfl': 'NFL', 'nhl': 'NHL', 'mlb': 'MLB',
+          'cfb': 'CFB', 'mma': 'MMA', 'ufc': 'MMA', 'soccer': 'Soccer'
+        }
+        if (marketMap[prefix]) markets.add(marketMap[prefix])
+      }
+    }
+    
+    return Array.from(markets)
   }
 
   /**
@@ -206,22 +242,31 @@ export class SmartMoneyService {
       return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0 }
     }
     
-    console.log(`[SmartMoney] 需要同步 ${eventsToSync.length} 场比赛`)
+    // 3. 从比赛中提取市场类型
+    const targetMarkets = this.extractMarketsFromEvents(eventsToSync)
+    console.log(`[SmartMoney] 需要同步 ${eventsToSync.length} 场比赛，市场: ${targetMarkets.join(', ') || '未知'}`)
     
-    // 3. 获取聪明钱用户
-    const smartUsers = this.getSmartUsers(55)
-    console.log(`[SmartMoney] 聪明钱用户 ${smartUsers.length} 人`)
+    // 4. 获取对应市场的聪明钱用户（已按 trader_id 去重）
+    const smartUsers = this.getSmartUsers(70, targetMarkets.length > 0 ? targetMarkets : undefined)
+    // 二次确认去重
+    const uniqueTraderIds = new Set<string>()
+    const dedupedUsers = smartUsers.filter(u => {
+      if (uniqueTraderIds.has(u.trader_id)) return false
+      uniqueTraderIds.add(u.trader_id)
+      return true
+    })
+    console.log(`[SmartMoney] 聪明钱用户 ${dedupedUsers.length} 人（去重后）`)
     
-    if (smartUsers.length === 0) {
+    if (dedupedUsers.length === 0) {
       console.log('[SmartMoney] 没有聪明钱用户')
       return { eventsCount: eventsToSync.length, usersCount: 0, positionsCount: 0, duration: 0 }
     }
     
-    // 4. 遍历用户，获取持仓
+    // 5. 遍历用户，获取持仓
     const allSmartPositions: SmartMoneyPosition[] = []
     let processedUsers = 0
     
-    for (const user of smartUsers) {
+    for (const user of dedupedUsers) {
       try {
         const positions = await this.fetchUserPositions(user.trader_id)
         const targetPositions = this.filterPositionsForEvents(positions, eventsToSync)
@@ -249,7 +294,7 @@ export class SmartMoneyService {
         
         // 每处理 20 个用户打印一次进度
         if (processedUsers % 20 === 0) {
-          console.log(`[SmartMoney] 已处理 ${processedUsers}/${smartUsers.length} 用户，收集 ${allSmartPositions.length} 条持仓`)
+          console.log(`[SmartMoney] 已处理 ${processedUsers}/${dedupedUsers.length} 用户，收集 ${allSmartPositions.length} 条持仓`)
         }
         
         // 添加小延迟避免请求过快
@@ -272,11 +317,11 @@ export class SmartMoneyService {
     
     const duration = Date.now() - startTime
     
-    console.log(`[SmartMoney] 同步完成: ${eventsToSync.length} 场比赛, ${smartUsers.length} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
+    console.log(`[SmartMoney] 同步完成: ${eventsToSync.length} 场比赛, ${dedupedUsers.length} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
     
     return {
       eventsCount: eventsToSync.length,
-      usersCount: smartUsers.length,
+      usersCount: dedupedUsers.length,
       positionsCount: savedCount,
       duration
     }
