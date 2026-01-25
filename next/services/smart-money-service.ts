@@ -278,6 +278,7 @@ export class SmartMoneyService {
               trader_id: pos.proxyWallet,
               asset: pos.asset,
               condition_id: pos.conditionId,
+              title: pos.title,  // 具体选项标题，如 "Manchester United to win"
               outcome: pos.outcome,
               outcome_index: pos.outcomeIndex,
               size: pos.size,

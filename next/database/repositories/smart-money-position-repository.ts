@@ -5,7 +5,8 @@ export interface SmartMoneyPosition {
   trader_id: string
   asset: string
   condition_id?: string
-  outcome?: string
+  title?: string           // 具体选项标题，如 "Manchester United to win"
+  outcome?: string         // Yes/No
   outcome_index?: number
   size: number
   current_value: number
@@ -38,6 +39,7 @@ export class SmartMoneyPositionRepository {
         trader_id TEXT NOT NULL,
         asset TEXT NOT NULL,
         condition_id TEXT,
+        title TEXT,
         outcome TEXT,
         outcome_index INTEGER,
         size REAL DEFAULT 0,
@@ -70,15 +72,16 @@ export class SmartMoneyPositionRepository {
     const upsertAll = db.transaction(() => {
       const stmt = db.prepare(`
         INSERT INTO smart_money_positions 
-        (event_id, trader_id, asset, condition_id, outcome, outcome_index,
+        (event_id, trader_id, asset, condition_id, title, outcome, outcome_index,
          size, current_value, initial_value, cash_pnl, smart_score, market_type,
          first_seen_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 
           COALESCE((SELECT first_seen_at FROM smart_money_positions 
                     WHERE event_id = ? AND trader_id = ? AND asset = ?), ?),
           ?)
         ON CONFLICT(event_id, trader_id, asset) DO UPDATE SET
           condition_id = excluded.condition_id,
+          title = excluded.title,
           outcome = excluded.outcome,
           outcome_index = excluded.outcome_index,
           size = excluded.size,
@@ -97,6 +100,7 @@ export class SmartMoneyPositionRepository {
             pos.trader_id,
             pos.asset,
             pos.condition_id || null,
+            pos.title || null,
             pos.outcome || null,
             pos.outcome_index ?? null,
             pos.size || 0,

@@ -549,18 +549,16 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   {pos.trader_id.slice(0, 8)}...
                 </span>
                 <span
-                  className={`px-2 py-1 rounded text-sm font-medium flex-shrink-0 ${
+                  className={`px-2 py-1 rounded text-sm font-medium flex-shrink-0 max-w-48 truncate ${
                     pos.outcome === 'Yes'
                       ? 'bg-green-100 text-green-700'
                       : pos.outcome === 'No'
                       ? 'bg-red-100 text-red-700'
                       : 'bg-gray-100 text-gray-600'
                   }`}
+                  title={pos.title || pos.outcome}
                 >
-                  {pos.outcome || 'N/A'}
-                </span>
-                <span className="text-xs text-gray-500 flex-1 truncate" title={pos.condition_id}>
-                  {pos.market_type || 'Sports'}
+                  {pos.title || pos.outcome || 'N/A'}
                 </span>
                 <div className="text-right flex-shrink-0">
                   <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
