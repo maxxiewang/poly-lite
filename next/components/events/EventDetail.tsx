@@ -74,6 +74,17 @@ export function EventDetail({ eventId }: EventDetailProps) {
     staleTime: 5 * 60 * 1000, // 5分钟缓存
   })
 
+  // 获取聪明钱持仓（从 smart_money_positions 表）
+  const { data: smartMoneyData } = useQuery({
+    queryKey: ['event-smart-money', eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/smart-money/${eventId}`)
+      return res.json()
+    },
+    staleTime: 1 * 60 * 1000, // 1分钟缓存
+    refetchInterval: 5 * 60 * 1000, // 5分钟自动刷新
+  })
+
   const getScoreColor = (score?: number | null) => {
     if (score === null || score === undefined) return 'text-gray-400'
     if (score >= 70) return 'text-red-600' // ELITE
@@ -504,6 +515,64 @@ export function EventDetail({ eventId }: EventDetailProps) {
           </div>
         ) : (
           <div className="text-sm text-gray-500 text-center py-4">暂无高分用户持仓</div>
+        )}
+      </div>
+
+      {/* 聪明钱持仓（实时采集） */}
+      <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-yellow-500">⚡</span>
+            <h3 className="text-base font-semibold text-gray-900">聪明钱持仓</h3>
+            {smartMoneyData?.summary && (
+              <span className="text-xs text-gray-500">
+                ({smartMoneyData.summary.smart_count}人 · ${formatAmountCompact(smartMoneyData.summary.total_value)})
+              </span>
+            )}
+          </div>
+        </div>
+        {smartMoneyData?.positions?.length > 0 ? (
+          <div className="divide-y divide-gray-100">
+            {smartMoneyData.positions.map((pos: any, idx: number) => (
+              <div
+                key={`sm-${pos.trader_id}-${pos.asset}-${idx}`}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50"
+              >
+                <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
+                  {pos.smart_score?.toFixed(0)}
+                </span>
+                <span
+                  className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 truncate w-24"
+                  onClick={() => router.push(`/profiles/${pos.trader_id}`)}
+                  title={pos.trader_id}
+                >
+                  {pos.trader_id.slice(0, 8)}...
+                </span>
+                <span
+                  className={`px-2 py-1 rounded text-sm font-medium flex-shrink-0 ${
+                    pos.outcome === 'Yes'
+                      ? 'bg-green-100 text-green-700'
+                      : pos.outcome === 'No'
+                      ? 'bg-red-100 text-red-700'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {pos.outcome || 'N/A'}
+                </span>
+                <span className="text-xs text-gray-500 flex-1 truncate" title={pos.condition_id}>
+                  {pos.market_type || 'Sports'}
+                </span>
+                <div className="text-right flex-shrink-0">
+                  <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
+                  <div className={`text-xs ${pos.cash_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {pos.cash_pnl >= 0 ? '+' : ''}{formatAmountCompact(pos.cash_pnl)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-sm text-gray-500 text-center py-4">暂无聪明钱持仓数据</div>
         )}
       </div>
 
