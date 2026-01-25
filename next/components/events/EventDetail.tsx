@@ -536,33 +536,37 @@ export function EventDetail({ eventId }: EventDetailProps) {
             {smartMoneyData.positions.map((pos: any, idx: number) => (
               <div
                 key={`sm-${pos.trader_id}-${pos.asset}-${idx}`}
-                className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50"
+                className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 w-full"
               >
-                <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
-                  {pos.smart_score?.toFixed(0)}
-                </span>
-                <span
-                  className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 truncate w-24"
-                  onClick={() => router.push(`/profiles/${pos.trader_id}`)}
-                  title={pos.trader_id}
-                >
-                  {pos.trader_id.slice(0, 8)}...
-                </span>
-                <span
-                  className={`px-2 py-1 rounded text-sm font-medium flex-shrink-0 max-w-48 truncate ${
-                    pos.outcome === 'Yes'
-                      ? 'bg-green-100 text-green-700'
-                      : pos.outcome === 'No'
-                      ? 'bg-red-100 text-red-700'
-                      : 'bg-gray-100 text-gray-600'
-                  }`}
-                  title={pos.title || pos.outcome}
-                >
-                  {pos.title || pos.outcome || 'N/A'}
-                </span>
-                <div className="text-right flex-shrink-0">
-                  <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
-                  <div className={`text-xs ${pos.cash_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <span className={`text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${getScoreBadge(pos.smart_score)}`}>
+                    {pos.smart_score?.toFixed(0)}
+                  </span>
+                  <span
+                    className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 flex-shrink-0"
+                    onClick={() => router.push(`/profiles/${pos.trader_id}`)}
+                    title={pos.trader_id}
+                  >
+                    {pos.trader_id.slice(0, 8)}...
+                  </span>
+                  <span
+                    className={`px-2 py-1 rounded text-sm font-medium truncate ${
+                      pos.outcome === 'Yes'
+                        ? 'bg-green-100 text-green-700'
+                        : pos.outcome === 'No'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-gray-100 text-gray-600'
+                    }`}
+                    title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}
+                  >
+                    {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-4 flex-shrink-0 ml-4">
+                  <div className="text-right">
+                    <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
+                  </div>
+                  <div className={`text-sm font-medium w-16 text-right ${pos.cash_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {pos.cash_pnl >= 0 ? '+' : ''}{formatAmountCompact(pos.cash_pnl)}
                   </div>
                 </div>
