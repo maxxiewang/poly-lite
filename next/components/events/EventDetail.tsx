@@ -24,6 +24,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [hideMultilateralNormal, setHideMultilateralNormal] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
+  const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
@@ -454,7 +455,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
             仅ELITE
             {radarData?.positions?.length > 0 && (
               <span className="ml-1 text-sm font-bold text-red-600">
-                {radarEliteOnly ? radarData.positions.filter((p: any) => p.smart_score >= 70).length : radarData.positions.length}
+                {radarEliteOnly
+                  ? radarData.positions.filter((p: any) => p.smart_score >= 70).length
+                  : radarData.positions.length}
                 <span className="text-gray-400 font-normal mx-0.5">/</span>
                 {radarData.positions.length}
               </span>
@@ -506,8 +509,16 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     >
                       {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : ''}
                     </span>
-                    <div className={pos.smart_score >= 70 ? 'bg-gradient-to-r from-primary-500 to-neo-blue px-2 py-1 rounded-lg shadow-neo-sm' : ''}>
-                      <span className={`text-sm font-bold ${pos.smart_score >= 70 ? 'text-white' : 'text-gray-900'}`}>${formatAmountCompact(pos.current_value)}</span>
+                    <div
+                      className={
+                        pos.smart_score >= 70
+                          ? 'bg-gradient-to-r from-primary-500 to-neo-blue px-2 py-1 rounded-lg shadow-neo-sm'
+                          : ''
+                      }
+                    >
+                      <span className={`text-sm font-bold ${pos.smart_score >= 70 ? 'text-white' : 'text-gray-900'}`}>
+                        ${formatAmountCompact(pos.current_value)}
+                      </span>
                     </div>
                   </div>
                 )
@@ -524,54 +535,86 @@ export function EventDetail({ eventId }: EventDetailProps) {
           <div className="flex items-center gap-2">
             <span className="text-yellow-500">⚡</span>
             <h3 className="text-base font-semibold text-gray-900">聪明钱持仓</h3>
-            {smartMoneyData?.summary && (
-              <span className="text-xs text-gray-500">
-                ({smartMoneyData.summary.smart_count}人 · ${formatAmountCompact(smartMoneyData.summary.total_value)})
-              </span>
-            )}
+            <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hideSmallSmartMoney}
+                onChange={(e) => setHideSmallSmartMoney(e.target.checked)}
+                className="w-4 h-4 rounded border-gray-300"
+              />
+              隐藏小额(&lt;$50)
+            </label>
           </div>
         </div>
         {smartMoneyData?.positions?.length > 0 ? (
           <div className="divide-y divide-gray-100">
-            {smartMoneyData.positions.map((pos: any, idx: number) => (
-              <div
-                key={`sm-${pos.trader_id}-${pos.asset}-${idx}`}
-                className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 w-full"
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <span className={`text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${getScoreBadge(pos.smart_score)}`}>
-                    {pos.smart_score?.toFixed(0)}
-                  </span>
-                  <span
-                    className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 flex-shrink-0"
-                    onClick={() => router.push(`/profiles/${pos.trader_id}`)}
-                    title={pos.trader_id}
+            {smartMoneyData.positions
+              .filter((pos: any) => (hideSmallSmartMoney ? pos.current_value >= 50 : true))
+              .map((pos: any, idx: number) => {
+                const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
+                const valueHistory = pos.value_history ? pos.value_history.split(';').map(Number) : []
+                const sizeChanged = sizeHistory.length > 1
+                const valueChanged = valueHistory.length > 1
+                const lastSize = sizeHistory[sizeHistory.length - 1] || pos.size
+                const lastValue = valueHistory[valueHistory.length - 1] || pos.current_value
+                const sizeChange = sizeChanged ? lastSize - sizeHistory[sizeHistory.length - 2] : 0
+                const valueChange = valueChanged ? lastValue - valueHistory[valueHistory.length - 2] : 0
+
+                return (
+                  <div
+                    key={`sm-${pos.trader_id}-${pos.asset}-${idx}`}
+                    className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 w-full"
                   >
-                    {pos.trader_id.slice(0, 8)}...
-                  </span>
-                  <span
-                    className={`px-2 py-1 rounded text-sm font-medium truncate ${
-                      pos.outcome === 'Yes'
-                        ? 'bg-green-100 text-green-700'
-                        : pos.outcome === 'No'
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-gray-100 text-gray-600'
-                    }`}
-                    title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}
-                  >
-                    {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-4 flex-shrink-0 ml-4">
-                  <div className="text-right">
-                    <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span
+                        className={`text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${getScoreBadge(
+                          pos.smart_score
+                        )}`}
+                      >
+                        {pos.smart_score?.toFixed(0)}
+                      </span>
+                      <span
+                        className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 flex-shrink-0"
+                        onClick={() => router.push(`/profiles/${pos.trader_id}`)}
+                        title={pos.trader_id}
+                      >
+                        {pos.trader_id.slice(0, 8)}...
+                      </span>
+                      <span
+                        className={`px-2 py-1 rounded text-sm font-medium truncate ${
+                          pos.outcome === 'Yes'
+                            ? 'bg-green-100 text-green-700'
+                            : pos.outcome === 'No'
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                        title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}
+                      >
+                        {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4 flex-shrink-0 ml-4">
+                      <div className="text-right">
+                        <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
+                        {valueChanged && (
+                          <div className={`text-xs ${valueChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            {valueChange >= 0 ? '+' : ''}
+                            {formatAmountCompact(valueChange)}
+                          </div>
+                        )}
+                      </div>
+                      <div
+                        className={`text-sm font-medium w-16 text-right ${
+                          pos.cash_pnl >= 0 ? 'text-green-600' : 'text-red-600'
+                        }`}
+                      >
+                        {pos.cash_pnl >= 0 ? '+' : ''}
+                        {formatAmountCompact(pos.cash_pnl)}
+                      </div>
+                    </div>
                   </div>
-                  <div className={`text-sm font-medium w-16 text-right ${pos.cash_pnl >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                    {pos.cash_pnl >= 0 ? '+' : ''}{formatAmountCompact(pos.cash_pnl)}
-                  </div>
-                </div>
-              </div>
-            ))}
+                )
+              })}
           </div>
         ) : (
           <div className="text-sm text-gray-500 text-center py-4">暂无聪明钱持仓数据</div>

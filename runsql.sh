@@ -5,8 +5,11 @@
 # ==========================================
 
 sql="
--- 如果表已存在，添加 title 字段
-ALTER TABLE smart_money_positions ADD COLUMN title TEXT;
+-- 添加 size_history 字段
+ALTER TABLE smart_money_positions ADD COLUMN size_history TEXT;
+
+-- 添加 value_history 字段
+ALTER TABLE smart_money_positions ADD COLUMN value_history TEXT;
 "
 
 # ==========================================

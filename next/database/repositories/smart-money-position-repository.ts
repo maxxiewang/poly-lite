@@ -16,6 +16,8 @@ export interface SmartMoneyPosition {
   market_type?: string
   first_seen_at?: string
   updated_at?: string
+  size_history?: string    // 历史size，用分号连接
+  value_history?: string    // 历史current_value，用分号连接
 }
 
 export interface SmartMoneySummary {
@@ -27,6 +29,42 @@ export interface SmartMoneySummary {
 }
 
 export class SmartMoneyPositionRepository {
+  initTable() {
+    const db = getDatabase()
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS smart_money_positions (
+        event_id TEXT NOT NULL,
+        trader_id TEXT NOT NULL,
+        asset TEXT NOT NULL,
+        condition_id TEXT,
+        title TEXT,
+        outcome TEXT,
+        outcome_index INTEGER,
+        size INTEGER DEFAULT 0,
+        current_value INTEGER DEFAULT 0,
+        initial_value REAL DEFAULT 0,
+        cash_pnl REAL DEFAULT 0,
+        smart_score REAL,
+        market_type TEXT,
+        first_seen_at TEXT,
+        updated_at TEXT,
+        size_history TEXT,
+        value_history TEXT,
+        PRIMARY KEY (event_id, trader_id, asset)
+      )
+    `)
+
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_smart_money_positions_event_id 
+      ON smart_money_positions(event_id)
+    `)
+
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_smart_money_positions_trader_id 
+      ON smart_money_positions(trader_id)
+    `)
+  }
+
   /**
    * 批量插入或更新持仓数据
    */
@@ -42,11 +80,11 @@ export class SmartMoneyPositionRepository {
         INSERT INTO smart_money_positions 
         (event_id, trader_id, asset, condition_id, title, outcome, outcome_index,
          size, current_value, initial_value, cash_pnl, smart_score, market_type,
-         first_seen_at, updated_at)
+         first_seen_at, updated_at, size_history, value_history)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 
           COALESCE((SELECT first_seen_at FROM smart_money_positions 
                     WHERE event_id = ? AND trader_id = ? AND asset = ?), ?),
-          ?)
+          ?, ?, ?)
         ON CONFLICT(event_id, trader_id, asset) DO UPDATE SET
           condition_id = excluded.condition_id,
           title = excluded.title,
@@ -58,7 +96,17 @@ export class SmartMoneyPositionRepository {
           cash_pnl = excluded.cash_pnl,
           smart_score = excluded.smart_score,
           market_type = excluded.market_type,
-          updated_at = excluded.updated_at
+          updated_at = excluded.updated_at,
+          size_history = CASE 
+            WHEN smart_money_positions.size != excluded.size 
+            THEN COALESCE(smart_money_positions.size_history || ';', '') || CAST(excluded.size AS INTEGER)
+            ELSE smart_money_positions.size_history
+          END,
+          value_history = CASE 
+            WHEN smart_money_positions.current_value != excluded.current_value 
+            THEN COALESCE(smart_money_positions.value_history || ';', '') || CAST(excluded.current_value AS INTEGER)
+            ELSE smart_money_positions.value_history
+          END
       `)
 
       for (const pos of positions) {
@@ -71,14 +119,16 @@ export class SmartMoneyPositionRepository {
             pos.title || null,
             pos.outcome || null,
             pos.outcome_index ?? null,
-            pos.size || 0,
-            pos.current_value || 0,
+            Math.floor(pos.size || 0),
+            Math.floor(pos.current_value || 0),
             pos.initial_value || 0,
             pos.cash_pnl || 0,
             pos.smart_score || null,
             pos.market_type || null,
             pos.event_id, pos.trader_id, pos.asset, now,
-            now
+            now,
+            Math.floor(pos.size || 0).toString(),
+            Math.floor(pos.current_value || 0).toString()
           )
           savedCount++
         } catch (error) {
@@ -112,7 +162,7 @@ export class SmartMoneyPositionRepository {
 
     const db = getDatabase()
     const placeholders = eventIds.map(() => '?').join(',')
-    
+
     const stmt = db.prepare(`
       SELECT 
         event_id,
@@ -133,7 +183,7 @@ export class SmartMoneyPositionRepository {
    */
   getAllActiveSummary(): SmartMoneySummary[] {
     const db = getDatabase()
-    
+
     const stmt = db.prepare(`
       SELECT 
         event_id,
@@ -165,7 +215,7 @@ export class SmartMoneyPositionRepository {
   cleanupOldPositions(daysOld: number = 7): number {
     const db = getDatabase()
     const cutoffDate = new Date(Date.now() - daysOld * 24 * 60 * 60 * 1000).toISOString()
-    
+
     const stmt = db.prepare(`
       DELETE FROM smart_money_positions 
       WHERE current_value = 0 AND updated_at < ?
@@ -179,7 +229,7 @@ export class SmartMoneyPositionRepository {
    */
   getStats(): { total: number; activeEvents: number; activeTraders: number } {
     const db = getDatabase()
-    
+
     const total = db.prepare(`SELECT COUNT(*) as cnt FROM smart_money_positions`).get() as { cnt: number }
     const activeEvents = db.prepare(`
       SELECT COUNT(DISTINCT event_id) as cnt FROM smart_money_positions WHERE current_value > 0
