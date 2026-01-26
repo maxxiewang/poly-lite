@@ -553,14 +553,14 @@ export function EventDetail({ eventId }: EventDetailProps) {
               .filter((pos: any) => (hideSmallSmartMoney ? pos.current_value >= 50 : true))
               .map((pos: any, idx: number) => {
                 const rowKey = `sm-${pos.trader_id}-${pos.asset}-${idx}`
-                const valueHistory = pos.value_history ? pos.value_history.split(';').map(Number) : []
-                const valueChanged = valueHistory.length > 1
-                const lastValue = valueHistory[valueHistory.length - 1] || pos.current_value
-                const firstValue = valueHistory.length > 0 ? valueHistory[0] : lastValue
-                const valueChange = lastValue - firstValue
-                const changePercent = firstValue > 0 ? ((valueChange / firstValue) * 100).toFixed(0) : 0
-                const chartData = valueHistory.map((val: number, i: number) => ({ idx: i, value: val }))
-                const trendUp = valueHistory.length > 1 && lastValue >= valueHistory[0]
+                const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
+                const sizeChanged = sizeHistory.length > 1
+                const lastSize = sizeHistory[sizeHistory.length - 1] || pos.current_size
+                const firstSize = sizeHistory.length > 0 ? sizeHistory[0] : lastSize
+                const sizeChange = lastSize - firstSize
+                const changePercent = firstSize > 0 ? ((sizeChange / firstSize) * 100).toFixed(0) : 0
+                const chartData = sizeHistory.map((val: number, i: number) => ({ idx: i, value: val }))
+                const trendUp = sizeHistory.length > 1 && lastSize >= sizeHistory[0]
                 return (
                   <div key={rowKey} className="flex items-center gap-2 px-3 py-2">
                     <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
@@ -587,12 +587,12 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
                     </span>
                     <div className="flex items-center gap-2 ml-auto flex-shrink-0">
-                      {valueHistory.length > 1 && (
+                      {sizeHistory.length > 1 && (
                         <div style={{ width: '60px', height: '24px' }}>
                           <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={chartData}>
                               <Tooltip
-                                formatter={(value: number) => [`$${formatAmountCompact(value)}`, '']}
+                                formatter={(value: number) => [`${formatAmountCompact(value)} shares`, '']}
                                 labelFormatter={() => ''}
                                 contentStyle={{ fontSize: '10px', padding: '2px 6px' }}
                                 position={{ x: -60, y: -10 }}
@@ -610,12 +610,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         </div>
                       )}
                       <div className="text-right" style={{ minWidth: '55px' }}>
-                        <span className="text-sm font-bold text-gray-900">
-                          ${formatAmountCompact(pos.current_value)}
-                        </span>
-                        {valueChanged && valueChange !== 0 && (
-                          <span className={`text-xs ml-0.5 ${valueChange > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {valueChange > 0 ? '↑' : '↓'}
+                        <span className="text-sm font-bold text-gray-900">{formatAmountCompact(pos.current_size)}</span>
+                        {sizeChanged && sizeChange !== 0 && (
+                          <span className={`text-xs ml-0.5 ${sizeChange > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            {sizeChange > 0 ? '↑' : '↓'}
                             {changePercent}%
                           </span>
                         )}

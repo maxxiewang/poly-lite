@@ -68,8 +68,10 @@ export async function POST(request: Request) {
         sortColumn: 'overall_gain',
         sortDirection: 'DESC',
         tag: task.tag,
-        minPnL: '0',
-        // minActivePositions: 1,
+        minTotalPositions: 30,
+        minActivePositions: 1,
+        minPnL: 1000,
+        minWinRate: 30,
       }),
     })
     if (!response.ok) {

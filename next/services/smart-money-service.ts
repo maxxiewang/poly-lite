@@ -67,7 +67,7 @@ export class SmartMoneyService {
     })
   }
 
-  getSmartUsers(minScore: number = 65, markets?: string[]): SmartUser[] {
+  getSmartUsers(minScore: number = 60, markets?: string[]): SmartUser[] {
     const profiles = userSportsProfileRepository.getAllSportsProfiles({
       minScore
     })
@@ -157,7 +157,7 @@ export class SmartMoneyService {
     // 按市场逐个处理
     for (const [market, events] of Array.from(marketEventsMap.entries())) {
       const eventIds = new Set(events.map((e: Event) => e.event_id))
-      const smartUsers = this.getSmartUsers(65, [market])
+      const smartUsers = this.getSmartUsers(60, [market])
       if (smartUsers.length === 0) continue
       console.log(`[SmartMoney] ${market}: ${events.length} 场比赛, ${smartUsers.length} 聪明钱用户`)
       for (const user of smartUsers) {
