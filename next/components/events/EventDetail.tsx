@@ -618,6 +618,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           </span>
                         )}
                       </div>
+                      <div className="text-right" style={{ minWidth: '50px' }}>
+                        <span className="text-sm font-bold text-green-600">
+                          ${formatAmountCompact(pos.current_value)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )

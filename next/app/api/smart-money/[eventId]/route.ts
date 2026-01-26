@@ -11,21 +11,21 @@ export async function GET(
 ) {
   try {
     const eventId = params.eventId
-    
+
     if (!eventId) {
       return NextResponse.json(
         { success: false, error: '缺少 eventId 参数' },
         { status: 400 }
       )
     }
-    
+
     const positions = smartMoneyService.getEventSmartMoneyDetails(eventId)
-    
+
     // 计算汇总信息
     const traderIds = new Set(positions.map(p => p.trader_id))
     const totalValue = positions.reduce((sum, p) => sum + (p.current_value || 0), 0)
     const totalSize = positions.reduce((sum, p) => sum + (p.size || 0), 0)
-    
+
     // 按 outcome 分组统计
     const outcomeStats: Record<string, { count: number; value: number; size: number }> = {}
     for (const pos of positions) {
@@ -37,7 +37,7 @@ export async function GET(
       outcomeStats[outcome].value += pos.current_value || 0
       outcomeStats[outcome].size += pos.size || 0
     }
-    
+
     return NextResponse.json({
       success: true,
       eventId,
@@ -49,6 +49,7 @@ export async function GET(
       },
       positions: positions.map(p => ({
         ...p,
+        current_size: p.size || 0,
         current_value: Math.round((p.current_value || 0) * 100) / 100,
         initial_value: Math.round((p.initial_value || 0) * 100) / 100,
         cash_pnl: Math.round((p.cash_pnl || 0) * 100) / 100
