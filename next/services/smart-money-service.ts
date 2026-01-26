@@ -84,37 +84,6 @@ export class SmartMoneyService {
   }
 
   /**
-   * 从比赛列表中提取市场类型
-   */
-  extractMarketsFromEvents(events: Event[]): string[] {
-    const markets = new Set<string>()
-
-    for (const event of events) {
-      // 从 tags 识别市场
-      const tags = event.tags || ''
-      if (tags.includes('NBA')) markets.add('NBA')
-      if (tags.includes('NFL')) markets.add('NFL')
-      if (tags.includes('NHL')) markets.add('NHL')
-      if (tags.includes('MLB')) markets.add('MLB')
-      if (tags.includes('CFB')) markets.add('CFB')
-      if (tags.includes('MMA') || tags.includes('UFC')) markets.add('MMA')
-      if (tags.includes('Soccer') || tags.includes('Football')) markets.add('Soccer')
-
-      // 从 slug 识别市场
-      if (event.slug) {
-        const prefix = event.slug.split('-')[0]?.toLowerCase()
-        const marketMap: Record<string, string> = {
-          'nba': 'NBA', 'nfl': 'NFL', 'nhl': 'NHL', 'mlb': 'MLB',
-          'cfb': 'CFB', 'mma': 'MMA', 'ufc': 'MMA', 'soccer': 'Soccer'
-        }
-        if (marketMap[prefix]) markets.add(marketMap[prefix])
-      }
-    }
-
-    return Array.from(markets)
-  }
-
-  /**
    * 获取用户的所有持仓
    */
   async fetchUserPositions(userAddress: string): Promise<ApiPosition[]> {
@@ -160,38 +129,7 @@ export class SmartMoneyService {
   }
 
   /**
-   * 过滤出目标比赛的持仓
-   */
-  filterPositionsForEvents(positions: ApiPosition[], events: Event[]): ApiPosition[] {
-    const eventIds = new Set(events.map(e => e.event_id))
-    const slugPrefixes = events
-      .filter(e => e.slug)
-      .map(e => {
-        // 从 slug 提取前缀，如 nba-lal-bos-2026-01-25 → nba-lal-bos
-        const parts = e.slug!.split('-')
-        if (parts.length >= 3) {
-          return parts.slice(0, 3).join('-')
-        }
-        return e.slug!
-      })
-
-    return positions.filter(pos => {
-      // 优先匹配 eventId
-      if (eventIds.has(pos.eventId)) return true
-
-      // 其次匹配 slug 前缀
-      if (pos.slug) {
-        for (const prefix of slugPrefixes) {
-          if (pos.slug.startsWith(prefix)) return true
-        }
-      }
-
-      return false
-    })
-  }
-
-  /**
-   * 执行同步任务
+   * 执行同步任务（按市场分组处理，同一市场的比赛统一处理）
    */
   async syncSmartMoneyPositions(): Promise<{
     eventsCount: number
@@ -200,102 +138,68 @@ export class SmartMoneyService {
     duration: number
   }> {
     const startTime = Date.now()
-
-    // 2. 获取需要同步的比赛
     const eventsToSync = this.getEventsToSync()
     if (eventsToSync.length === 0) {
       console.log('[SmartMoney] 没有需要同步的比赛')
       return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0 }
     }
-
-    // 3. 从比赛中提取市场类型
-    const targetMarkets = this.extractMarketsFromEvents(eventsToSync)
-    console.log(`[SmartMoney] 需要同步 ${eventsToSync.length} 场比赛，市场: ${targetMarkets.join(', ') || '未知'}`)
-
-    // 4. 获取对应市场的聪明钱用户
-    const smartUsers = this.getSmartUsers(65, targetMarkets.length > 0 ? targetMarkets : undefined)
-    console.log(`[SmartMoney] 聪明钱用户 ${smartUsers.length} 人`)
-
-    if (smartUsers.length === 0) {
-      console.log('[SmartMoney] 没有聪明钱用户')
-      return { eventsCount: eventsToSync.length, usersCount: 0, positionsCount: 0, duration: 0 }
-    }
-
-    // 5. 遍历用户，获取持仓
-    const allSmartPositions: SmartMoneyPosition[] = []
-    let processedUsers = 0
-
-    // 预先获取所有需要同步的比赛的 tags
-    const eventTagsMap = new Map<string, string>()
+    // 按市场分组
+    const marketEventsMap = new Map<string, Event[]>()
     for (const event of eventsToSync) {
-      eventTagsMap.set(event.event_id, event.tags || '')
+      const market = identifyMarket(event.tags || '')
+      if (!market || market === 'Unknown') continue
+      if (!marketEventsMap.has(market)) marketEventsMap.set(market, [])
+      marketEventsMap.get(market)!.push(event)
     }
-
-    for (const user of smartUsers) {
-      try {
-        const positions = await this.fetchUserPositions(user.trader_id)
-        const targetPositions = this.filterPositionsForEvents(positions, eventsToSync)
-
-        for (const pos of targetPositions) {
-          if (pos.currentValue > 0) {  // 只保存有价值的持仓
-            // 根据 event_id 获取比赛的 tags，然后识别市场
-            const eventTags = eventTagsMap.get(pos.eventId) || ''
-            const marketType = identifyMarket(eventTags)
-
-            // 从 user_sports_profiles 获取该用户在该市场的 smart_score
-            const profile = userSportsProfileRepository.getSportsProfile(user.trader_id, marketType)
-            const marketScore = profile?.smart_score || 0
-
+    console.log(`[SmartMoney] 需要同步 ${eventsToSync.length} 场比赛，${marketEventsMap.size} 个市场`)
+    const allSmartPositions: SmartMoneyPosition[] = []
+    const processedUserIds = new Set<string>()
+    // 按市场逐个处理
+    for (const [market, events] of Array.from(marketEventsMap.entries())) {
+      const eventIds = new Set(events.map((e: Event) => e.event_id))
+      const smartUsers = this.getSmartUsers(65, [market])
+      if (smartUsers.length === 0) continue
+      console.log(`[SmartMoney] ${market}: ${events.length} 场比赛, ${smartUsers.length} 聪明钱用户`)
+      for (const user of smartUsers) {
+        try {
+          const positions = await this.fetchUserPositions(user.trader_id)
+          // 筛选该市场所有比赛的持仓
+          const marketPositions = positions.filter(p => eventIds.has(p.eventId) && p.currentValue > 0)
+          for (const pos of marketPositions) {
             allSmartPositions.push({
               event_id: pos.eventId,
               trader_id: pos.proxyWallet,
               asset: pos.asset,
               condition_id: pos.conditionId,
-              title: pos.title,  // 具体选项标题，如 "Manchester United to win"
+              title: pos.title,
               outcome: pos.outcome,
               outcome_index: pos.outcomeIndex,
               size: pos.size,
               current_value: pos.currentValue,
               initial_value: pos.initialValue,
               cash_pnl: pos.cashPnl,
-              smart_score: marketScore,  // 使用对应市场的分数
-              market_type: marketType
+              smart_score: user.smart_score,
+              market_type: market
             })
           }
+          processedUserIds.add(user.trader_id)
+          await new Promise(resolve => setTimeout(resolve, 50))
+        } catch (error) {
+          console.error(`[SmartMoney] 处理用户 ${user.trader_id} 失败:`, error)
         }
-
-        processedUsers++
-
-        // 每处理 20 个用户打印一次进度
-        if (processedUsers % 20 === 0) {
-          console.log(`[SmartMoney] 已处理 ${processedUsers}/${smartUsers.length} 用户，收集 ${allSmartPositions.length} 条持仓`)
-        }
-
-        // 添加小延迟避免请求过快
-        await new Promise(resolve => setTimeout(resolve, 100))
-
-      } catch (error) {
-        console.error(`[SmartMoney] 处理用户 ${user.trader_id} 失败:`, error)
+      }
+      // 更新该市场所有比赛的同步时间
+      for (const event of events) {
+        eventRepository.updateSyncTime(event.event_id)
       }
     }
-
-    // 5. 写入数据库
     const savedCount = smartMoneyPositionRepository.batchUpsert(allSmartPositions)
     checkpoint()
-
-    // 6. 更新比赛的同步时间
-    const now = new Date().toISOString()
-    for (const event of eventsToSync) {
-      eventRepository.updateSyncTime(event.event_id)
-    }
-
     const duration = Date.now() - startTime
-
-    console.log(`[SmartMoney] 同步完成: ${eventsToSync.length} 场比赛, ${smartUsers.length} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
-
+    console.log(`[SmartMoney] 同步完成: ${eventsToSync.length} 场比赛, ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
     return {
       eventsCount: eventsToSync.length,
-      usersCount: smartUsers.length,
+      usersCount: processedUserIds.size,
       positionsCount: savedCount,
       duration
     }
