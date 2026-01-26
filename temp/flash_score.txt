@@ -1,0 +1,12 @@
+<div id="19y7o8yrzx3" style="z-index: 2147483600;"><a href="https://z.cdn.ftd.agency/go?z=1223890003&amp;m=1717840611&amp;c=1663556109&amp;p0=1499827494&amp;u=30d4225b44775500&amp;up=84b4132aed5f535c&amp;t=1769393340&amp;n=2504432367693103632&amp;h=2067376328&amp;iab1=1700" target="_blank" rel="nofollow" class="c82271" style="display: block; margin: auto; outline: none; text-align: center; line-height: 0; max-width: none;"><img src="https://f8.cdn.ftd.agency/uploads/media/2/4/118442/v1/SportBetting-Hors-Rassing_300600.gif" width="300" style="position: static; width: 300px; height: auto;"></a></div>
+
+
+
+<div id="exzoay0977k" style="z-index: 2147483600;"><a href="https://z.cdn.ftd.agency/go?z=1618679502&amp;m=1490297808&amp;c=1200564720&amp;p0=1196607386&amp;u=30d4225b44775500&amp;up=53e1752ae85b6534&amp;t=1769393337&amp;n=2403200123207935324&amp;h=1534052115&amp;iab1=1700" target="_blank" rel="nofollow" class="c82271" style="display: block; margin: auto; outline: none; text-align: center; line-height: 0; max-width: none;"><img src="https://f8.cdn.ftd.agency/uploads/media/2/6/116762/v1/JA_-Table-tennis_120240.gif" width="120" style="position: static; width: 120px; height: auto;"></a></div>
+
+
+<div id="google_ads_iframe_/69017827/flashscore.com/flashscore.com_under_480x480_desktop_banner_wd_v00__0__container__" style="border: 0pt none; margin: auto; text-align: center;"><iframe id="google_ads_iframe_/69017827/flashscore.com/flashscore.com_under_480x480_desktop_banner_wd_v00__0" name="google_ads_iframe_/69017827/flashscore.com/flashscore.com_under_480x480_desktop_banner_wd_v00__0" title="3rd party ad content" width="435" height="300" scrolling="no" marginwidth="0" marginheight="0" frameborder="0" aria-label="Advertisement" tabindex="0" allow="private-state-token-redemption;attribution-reporting" data-google-container-id="bkxm1ud4dx8k" style="border: 0px; vertical-align: bottom;" data-load-complete="true"></iframe></div>
+
+
+-- 这个是头部去掉
+<div id="zoneContainer-top" data-zone-group="top" class="zone zone__top zone--skeletonEnabled zone--placeholderEnabled zone--labelPositionRight zone--empty" style="--bannerMaxWidth: 970px; --bannerMaxHeight: 90px; --bannerAspectRatio: 970 / 90; --bannerWidth: 970px; --bannerHeight: 90px;"><div class="zone__container" data-zone-id="" data-banner-id=""><div class="zone__inner" data-event-bind="true"><iframe class="zone__content" scrolling="no" width="970px" height="90px" style="width: 970px; height: 90px;"></iframe></div><div class="zone__label">Advertisement</div></div></div>
