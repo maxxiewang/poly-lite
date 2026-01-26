@@ -26,7 +26,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
-  const [expandedHistoryRows, setExpandedHistoryRows] = useState<Set<string>>(new Set())
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
@@ -562,7 +561,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 const sizeChange = sizeChanged ? lastSize - sizeHistory[sizeHistory.length - 2] : 0
                 const valueChange = valueChanged ? lastValue - valueHistory[valueHistory.length - 2] : 0
                 const rowKey = `sm-${pos.trader_id}-${pos.asset}-${idx}`
-                const isExpanded = expandedHistoryRows.has(rowKey)
 
                 const chartData = valueHistory.map((val: number, i: number) => ({
                   index: i,
@@ -571,19 +569,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 }))
 
                 return (
-                  <div key={rowKey} className="border-b border-gray-100 last:border-0">
-                    <div
-                      className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 w-full cursor-pointer"
-                      onClick={() => {
-                        const newExpanded = new Set(expandedHistoryRows)
-                        if (isExpanded) {
-                          newExpanded.delete(rowKey)
-                        } else {
-                          newExpanded.add(rowKey)
-                        }
-                        setExpandedHistoryRows(newExpanded)
-                      }}
-                    >
+                  <div key={rowKey} className="px-4 py-3 border-b border-gray-100 last:border-0">
+                    <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <span
                           className={`text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${getScoreBadge(
@@ -594,10 +581,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         </span>
                         <span
                           className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 flex-shrink-0"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            router.push(`/profiles/${pos.trader_id}`)
-                          }}
+                          onClick={() => router.push(`/profiles/${pos.trader_id}`)}
                           title={pos.trader_id}
                         >
                           {pos.trader_id.slice(0, 8)}...
@@ -615,79 +599,45 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
                         </span>
                       </div>
-                      <div className="flex items-center gap-4 flex-shrink-0 ml-4">
-                        <div className="text-right">
-                          <div className="text-sm font-bold text-gray-900">
-                            ${formatAmountCompact(pos.current_value)}
+                      <div className="text-right">
+                        <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
+                        {valueChanged && (
+                          <div className={`text-xs ${valueChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            {valueChange >= 0 ? '+' : ''}
+                            {formatAmountCompact(valueChange)}
                           </div>
-                          {valueChanged && (
-                            <div className={`text-xs ${valueChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                              {valueChange >= 0 ? '+' : ''}
-                              {formatAmountCompact(valueChange)}
-                            </div>
-                          )}
-                        </div>
-                        <div className="text-gray-400">
-                          {isExpanded ? (
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-                            </svg>
-                          ) : (
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                          )}
-                        </div>
+                        )}
                       </div>
                     </div>
-                    {isExpanded && (sizeHistory.length > 0 || valueHistory.length > 0) && (
-                      <div className="px-4 pb-4 bg-gray-50">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div>
-                            <div className="text-xs text-gray-500 mb-2">持仓数量历史</div>
-                            <div className="text-sm font-medium text-gray-900 mb-1">
-                              当前: {lastSize.toFixed(2)}{' '}
-                              {sizeChanged && (
-                                <span className={`ml-2 ${sizeChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                  {sizeChange >= 0 ? '+' : ''}
-                                  {sizeChange.toFixed(2)}
-                                </span>
-                              )}
-                            </div>
-                            {sizeHistory.length > 1 && (
-                              <ResponsiveContainer width="100%" height={80}>
-                                <LineChart data={chartData}>
-                                  <Tooltip
-                                    formatter={(value: number) => [value.toFixed(2), '持仓数量']}
-                                    contentStyle={{ fontSize: '12px' }}
-                                  />
-                                  <Line type="monotone" dataKey="size" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                                </LineChart>
-                              </ResponsiveContainer>
-                            )}
-                          </div>
-                          <div>
-                            <div className="text-xs text-gray-500 mb-2">持仓价值历史</div>
-                            <div className="text-sm font-medium text-gray-900 mb-1">
-                              当前: ${formatAmountCompact(lastValue)}{' '}
-                              {valueChanged && (
-                                <span className={`ml-2 ${valueChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                  {valueChange >= 0 ? '+' : ''}${formatAmountCompact(valueChange)}
-                                </span>
-                              )}
-                            </div>
-                            {valueHistory.length > 1 && (
-                              <ResponsiveContainer width="100%" height={80}>
-                                <LineChart data={chartData}>
-                                  <Tooltip
-                                    formatter={(value: number) => [`$${formatAmountCompact(value)}`, '持仓价值']}
-                                    contentStyle={{ fontSize: '12px' }}
-                                  />
-                                  <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={false} />
-                                </LineChart>
-                              </ResponsiveContainer>
-                            )}
-                          </div>
+                    {(sizeHistory.length > 0 || valueHistory.length > 0) && (
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <div className="text-xs text-gray-500 mb-1">持仓数量: {lastSize.toFixed(2)}</div>
+                          {sizeHistory.length > 1 && (
+                            <ResponsiveContainer width="100%" height={50}>
+                              <LineChart data={chartData}>
+                                <Tooltip
+                                  formatter={(value: number) => [value.toFixed(2), '持仓数量']}
+                                  contentStyle={{ fontSize: '12px' }}
+                                />
+                                <Line type="monotone" dataKey="size" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                              </LineChart>
+                            </ResponsiveContainer>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-xs text-gray-500 mb-1">持仓价值: ${formatAmountCompact(lastValue)}</div>
+                          {valueHistory.length > 1 && (
+                            <ResponsiveContainer width="100%" height={50}>
+                              <LineChart data={chartData}>
+                                <Tooltip
+                                  formatter={(value: number) => [`$${formatAmountCompact(value)}`, '持仓价值']}
+                                  contentStyle={{ fontSize: '12px' }}
+                                />
+                                <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={false} />
+                              </LineChart>
+                            </ResponsiveContainer>
+                          )}
                         </div>
                       </div>
                     )}
