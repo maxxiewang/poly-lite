@@ -548,99 +548,79 @@ export function EventDetail({ eventId }: EventDetailProps) {
           </div>
         </div>
         {smartMoneyData?.positions?.length > 0 ? (
-          <div className="divide-y divide-gray-100">
+          <div className="flex flex-col gap-2 p-3">
             {smartMoneyData.positions
               .filter((pos: any) => (hideSmallSmartMoney ? pos.current_value >= 50 : true))
               .map((pos: any, idx: number) => {
-                const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
-                const valueHistory = pos.value_history ? pos.value_history.split(';').map(Number) : []
-                const sizeChanged = sizeHistory.length > 1
-                const valueChanged = valueHistory.length > 1
-                const lastSize = sizeHistory[sizeHistory.length - 1] || pos.size
-                const lastValue = valueHistory[valueHistory.length - 1] || pos.current_value
-                const sizeChange = sizeChanged ? lastSize - sizeHistory[sizeHistory.length - 2] : 0
-                const valueChange = valueChanged ? lastValue - valueHistory[valueHistory.length - 2] : 0
                 const rowKey = `sm-${pos.trader_id}-${pos.asset}-${idx}`
-
-                const chartData = valueHistory.map((val: number, i: number) => ({
-                  index: i,
-                  value: val,
-                  size: sizeHistory[i] || 0,
-                }))
-
+                const valueHistory = pos.value_history ? pos.value_history.split(';').map(Number) : []
+                const valueChanged = valueHistory.length > 1
+                const lastValue = valueHistory[valueHistory.length - 1] || pos.current_value
+                const firstValue = valueHistory.length > 0 ? valueHistory[0] : lastValue
+                const valueChange = lastValue - firstValue
+                const changePercent = firstValue > 0 ? ((valueChange / firstValue) * 100).toFixed(0) : 0
+                const chartData = valueHistory.map((val: number, i: number) => ({ idx: i, value: val }))
+                const trendUp = valueHistory.length > 1 && lastValue >= valueHistory[0]
                 return (
-                  <div key={rowKey} className="px-4 py-3 border-b border-gray-100 last:border-0">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <span
-                          className={`text-xs font-bold px-1.5 py-0.5 rounded flex-shrink-0 ${getScoreBadge(
-                            pos.smart_score
-                          )}`}
-                        >
-                          {pos.smart_score?.toFixed(0)}
+                  <div key={rowKey} className="flex items-center gap-2 px-3 py-2">
+                    <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
+                      {pos.smart_score?.toFixed(0)}
+                    </span>
+                    <span
+                      className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 truncate"
+                      onClick={() => router.push(`/profiles/${pos.trader_id}`)}
+                      title={pos.trader_id}
+                      style={{ minWidth: '70px', maxWidth: '70px' }}
+                    >
+                      {pos.trader_id.slice(0, 6)}...
+                    </span>
+                    <span
+                      className={`px-2 py-1 rounded text-sm font-medium ${
+                        pos.outcome === 'Yes'
+                          ? 'bg-green-100 text-green-700'
+                          : pos.outcome === 'No'
+                          ? 'bg-red-100 text-red-700'
+                          : 'bg-gray-200 text-gray-600'
+                      }`}
+                      title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}
+                    >
+                      {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
+                    </span>
+                    <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+                      {valueHistory.length > 1 && (
+                        <div style={{ width: '60px', height: '24px' }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <LineChart data={chartData}>
+                              <Tooltip
+                                formatter={(value: number) => [`$${formatAmountCompact(value)}`, '']}
+                                labelFormatter={() => ''}
+                                contentStyle={{ fontSize: '10px', padding: '2px 6px' }}
+                                position={{ x: -60, y: -10 }}
+                                allowEscapeViewBox={{ x: true, y: true }}
+                              />
+                              <Line
+                                type="monotone"
+                                dataKey="value"
+                                stroke={trendUp ? '#10b981' : '#ef4444'}
+                                strokeWidth={1.5}
+                                dot={false}
+                              />
+                            </LineChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                      <div className="text-right" style={{ minWidth: '55px' }}>
+                        <span className="text-sm font-bold text-gray-900">
+                          ${formatAmountCompact(pos.current_value)}
                         </span>
-                        <span
-                          className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 flex-shrink-0"
-                          onClick={() => router.push(`/profiles/${pos.trader_id}`)}
-                          title={pos.trader_id}
-                        >
-                          {pos.trader_id.slice(0, 8)}...
-                        </span>
-                        <span
-                          className={`px-2 py-1 rounded text-sm font-medium truncate ${
-                            pos.outcome === 'Yes'
-                              ? 'bg-green-100 text-green-700'
-                              : pos.outcome === 'No'
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-gray-100 text-gray-600'
-                          }`}
-                          title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}
-                        >
-                          {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
-                        </span>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm font-bold text-gray-900">${formatAmountCompact(pos.current_value)}</div>
-                        {valueChanged && (
-                          <div className={`text-xs ${valueChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                            {valueChange >= 0 ? '+' : ''}
-                            {formatAmountCompact(valueChange)}
-                          </div>
+                        {valueChanged && valueChange !== 0 && (
+                          <span className={`text-xs ml-0.5 ${valueChange > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                            {valueChange > 0 ? '↑' : '↓'}
+                            {changePercent}%
+                          </span>
                         )}
                       </div>
                     </div>
-                    {(sizeHistory.length > 0 || valueHistory.length > 0) && (
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">持仓数量: {lastSize.toFixed(2)}</div>
-                          {sizeHistory.length > 1 && (
-                            <ResponsiveContainer width="100%" height={50}>
-                              <LineChart data={chartData}>
-                                <Tooltip
-                                  formatter={(value: number) => [value.toFixed(2), '持仓数量']}
-                                  contentStyle={{ fontSize: '12px' }}
-                                />
-                                <Line type="monotone" dataKey="size" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                              </LineChart>
-                            </ResponsiveContainer>
-                          )}
-                        </div>
-                        <div>
-                          <div className="text-xs text-gray-500 mb-1">持仓价值: ${formatAmountCompact(lastValue)}</div>
-                          {valueHistory.length > 1 && (
-                            <ResponsiveContainer width="100%" height={50}>
-                              <LineChart data={chartData}>
-                                <Tooltip
-                                  formatter={(value: number) => [`$${formatAmountCompact(value)}`, '持仓价值']}
-                                  contentStyle={{ fontSize: '12px' }}
-                                />
-                                <Line type="monotone" dataKey="value" stroke="#10b981" strokeWidth={2} dot={false} />
-                              </LineChart>
-                            </ResponsiveContainer>
-                          )}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )
               })}
