@@ -5,34 +5,34 @@ export const agentConfig = {
   // LLM 配置
   llm: {
     temperature: 0.3,
-    // R1_V1: {
-    //   name: 'R1_V1',
+    // DeepSeek_V3: {
+    //   name: 'DeepSeek_V3',
     //   baseURL: 'https://api.siliconflow.cn/v1',
     //   model: 'Pro/deepseek-ai/DeepSeek-V3.2',
     //   apiKey: process.env.SILICONFLOW_API_KEY,
     //   reasoning: true,
     // },
-    MIMO_V1: {
-      name: 'MiMo_V1',
-      baseURL: 'https://openrouter.ai/api/v1',
-      model: 'xiaomi/mimo-v2-flash:free',
-      apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
-      reasoning: true,
-    },
-    GLM: {
-      name: 'GLM',
+    // MIMO_V1: {
+    //   name: 'MiMo_V1',
+    //   baseURL: 'https://openrouter.ai/api/v1',
+    //   model: 'xiaomi/mimo-v2-flash:free',
+    //   apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
+    //   reasoning: true,
+    // },
+    MINIMAX: {
+      name: 'MINIMAX',
       baseURL: 'https://api.siliconflow.cn/v1',
       model: 'MiniMaxAI/MiniMax-M2',
       apiKey: process.env.SILICONFLOW_API_KEY,
       reasoning: true,
     },
-    mimo: {
-      name: 'MiMo',
-      baseURL: 'https://openrouter.ai/api/v1',
-      model: 'xiaomi/mimo-v2-flash:free',
-      apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
-      reasoning: true,
-    },
+    // mimo: {
+    //   name: 'MiMo',
+    //   baseURL: 'https://openrouter.ai/api/v1',
+    //   model: 'xiaomi/mimo-v2-flash:free',
+    //   apiKey: process.env.OPENROUTER_API_KEY,  // 复用 OpenRouter API Key
+    //   reasoning: true,
+    // },
   },
   // 候选过滤条件
   filter: {

@@ -19,8 +19,8 @@ interface LLMProvider {
 // 初始化提供商列表
 function initProviders(): LLMProvider[] {
   const providers: LLMProvider[] = []
-  const { MIMO_V1, GLM, mimo } = agentConfig.llm
-  const configs = [MIMO_V1, GLM, mimo]
+  const { MINIMAX } = agentConfig.llm
+  const configs = [MINIMAX]
 
   for (const config of configs) {
     if (config.apiKey && config.model) {
@@ -169,8 +169,8 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
   const results = await Promise.all(
     providers.map(async (provider): Promise<ProviderResult> => {
       const startTime = Date.now()
-      // GLM 和 mimo 使用 SYSTEM_PROMPT_V2（更精细的方向语义分析）
-      const useV2Prompt = provider.name === 'GLM' || provider.name === 'MiMo'
+      // SYSTEM_PROMPT_V2  需要的
+      const useV2Prompt = provider.name === 'MINIMAX' || provider.name === 'MiMo'
       const systemPrompt = useV2Prompt ? SYSTEM_PROMPT_V2 : SYSTEM_PROMPT_V1
       const userPrompt = useV2Prompt ? buildV2Prompt(data) : prompt
       const { response, result, success, reasoning } = await callProvider(provider, userPrompt, systemPrompt)

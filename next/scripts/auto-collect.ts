@@ -267,7 +267,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                   const analyze = aiData.result
                   const modelResults = analyze?.results || []
                   // Bark是否推送的判断逻辑，注意这后面是转为小写了
-                  const R1Main = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('glm'))
+                  const R1Main = modelResults.find((r: any) => String(r?.modelName || '').toLowerCase().includes('minimax'))
                   const decision = R1Main?.result || analyze?.primary
                   eventResult.aiAnalysis = {
                     success: true,

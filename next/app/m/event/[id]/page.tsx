@@ -348,7 +348,7 @@ export default function MobileEventDetailPage() {
                         const modelColors: Record<string, string> = {
                           claude: 'bg-orange-100 text-orange-700',
                           mimo: 'bg-cyan-100 text-cyan-700',
-                          glm: 'bg-blue-100 text-blue-700',
+                          minimax: 'bg-blue-100 text-blue-700',
                         }
                         const modelKey = Object.keys(modelColors).find((k) => r.model_name?.toLowerCase().includes(k))
                         const colorClass = modelKey ? modelColors[modelKey] : 'bg-purple-100 text-purple-700'
@@ -469,9 +469,21 @@ export default function MobileEventDetailPage() {
                             <p className="text-xs text-gray-500">{direction || pos.question}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
-                            <div className={pos.smart_score >= 70 ? 'bg-gradient-to-r from-primary-500 to-neo-blue px-2.5 py-1 rounded-lg shadow-neo-sm' : ''}>
-                            <div className={`text-sm font-bold ${pos.smart_score >= 70 ? 'text-white' : 'text-gray-900'}`}>${formatNumber(pos.current_value)}</div>
-                          </div>
+                            <div
+                              className={
+                                pos.smart_score >= 70
+                                  ? 'bg-gradient-to-r from-primary-500 to-neo-blue px-2.5 py-1 rounded-lg shadow-neo-sm'
+                                  : ''
+                              }
+                            >
+                              <div
+                                className={`text-sm font-bold ${
+                                  pos.smart_score >= 70 ? 'text-white' : 'text-gray-900'
+                                }`}
+                              >
+                                ${formatNumber(pos.current_value)}
+                              </div>
+                            </div>
                             <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)} mt-1`}>
                               {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                             </p>

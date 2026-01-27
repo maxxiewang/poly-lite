@@ -14,12 +14,12 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   try {
     const events = eventRepository.getAllSportsEvents()
-    // 获取最近 24 小时内 GLM 模型推荐的事件 ID
+    // 获取最近 24 小时内 MINIMAX 模型推荐的事件 ID
     const db = getDatabase()
     const recommendedEventIds = db.prepare(`
       SELECT event_id FROM llm_logs 
       WHERE recommend = 1 
-      AND model_name = 'GLM'
+      AND model_name = 'MINIMAX'
       AND created_at >= datetime('now', '-24 hours')
     `).all() as { event_id: string }[]
     const recommendedSet = new Set(recommendedEventIds.map(r => r.event_id))
