@@ -227,24 +227,45 @@ export class SmartMoneyService {
   }
 
   /**
-   * 单场比赛聪明钱采集（供 EventDetail 页面调用）
-   * @param eventId 比赛ID
+   * 按市场批量采集聪明钱持仓（供 EventDetail 页面调用）
+   * 采集该市场所有即将开赛/进行中的比赛
    * @param market 市场类型（如 Soccer, NBA 等）
    */
-  async syncSingleEvent(eventId: string, market: string): Promise<{
+  async syncMarketEvents(market: string): Promise<{
+    eventsCount: number
     usersCount: number
     positionsCount: number
     duration: number
   }> {
     const startTime = Date.now()
+    const now = Date.now()
+
+    // 获取该市场所有即将开赛/进行中的比赛
+    const allEvents = eventRepository.getAllSportsEvents()
+    const marketEvents = allEvents.filter(event => {
+      if (!event.enddate) return false
+      const eventMarket = identifyMarket(event.tags || '')
+      if (eventMarket !== market) return false
+
+      const startTime = new Date(event.enddate).getTime()
+      // 赛前 24 小时内 或 开赛后 3 小时内
+      return now >= startTime - 24 * 60 * 60 * 1000 && now <= startTime + 3 * 60 * 60 * 1000
+    })
+
+    if (marketEvents.length === 0) {
+      console.log(`[SmartMoney] ${market} 市场没有即将开赛的比赛`)
+      return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0 }
+    }
+
+    const eventIds = new Set(marketEvents.map(e => e.event_id))
     
     const smartUsers = this.getSmartUsers(65, [market])
     if (smartUsers.length === 0) {
       console.log(`[SmartMoney] ${market} 市场没有聪明钱用户`)
-      return { usersCount: 0, positionsCount: 0, duration: 0 }
+      return { eventsCount: marketEvents.length, usersCount: 0, positionsCount: 0, duration: 0 }
     }
 
-    console.log(`[SmartMoney] 单场采集: eventId=${eventId}, market=${market}, ${smartUsers.length} 聪明钱用户`)
+    console.log(`[SmartMoney] 批量采集: market=${market}, ${marketEvents.length} 场比赛, ${smartUsers.length} 聪明钱用户`)
 
     const allSmartPositions: SmartMoneyPosition[] = []
     const processedUserIds = new Set<string>()
@@ -253,9 +274,10 @@ export class SmartMoneyService {
       try {
         const positions = await this.fetchUserPositions(user.trader_id)
         
-        const eventPositions = positions.filter(p => p.eventId === eventId && p.currentValue > 0)
+        // 筛选该市场所有比赛的持仓
+        const marketPositions = positions.filter(p => eventIds.has(p.eventId) && p.currentValue > 0)
         
-        for (const pos of eventPositions) {
+        for (const pos of marketPositions) {
           allSmartPositions.push({
             event_id: pos.eventId,
             trader_id: pos.proxyWallet,
@@ -283,9 +305,10 @@ export class SmartMoneyService {
     checkpoint()
 
     const duration = Date.now() - startTime
-    console.log(`[SmartMoney] 单场采集完成: ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
+    console.log(`[SmartMoney] 批量采集完成: ${marketEvents.length} 场比赛, ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
 
     return {
+      eventsCount: marketEvents.length,
       usersCount: processedUserIds.size,
       positionsCount: savedCount,
       duration

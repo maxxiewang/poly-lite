@@ -3,7 +3,7 @@ import { smartMoneyService } from '@/services/smart-money-service'
 
 /**
  * POST /api/events/[id]/sync-smart-money
- * 单场比赛聪明钱采集
+ * 按市场批量采集聪明钱持仓（该市场所有即将开赛/进行中的比赛）
  * 
  * Body: { market: string }  // 市场类型，如 "Soccer"
  */
@@ -12,7 +12,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id: eventId } = await params
+    await params // eventId 不再使用，但保留路由结构
     const body = await request.json()
     const { market } = body
 
@@ -23,9 +23,9 @@ export async function POST(
       )
     }
 
-    console.log(`[API] 单场聪明钱采集: eventId=${eventId}, market=${market}`)
+    console.log(`[API] 批量聪明钱采集: market=${market}`)
 
-    const result = await smartMoneyService.syncSingleEvent(eventId, market)
+    const result = await smartMoneyService.syncMarketEvents(market)
 
     return NextResponse.json({
       success: true,
@@ -33,7 +33,7 @@ export async function POST(
       ...result
     })
   } catch (error) {
-    console.error('[API] 单场聪明钱采集失败:', error)
+    console.error('[API] 批量聪明钱采集失败:', error)
     return NextResponse.json(
       { success: false, error: '采集失败', details: String(error) },
       { status: 500 }

@@ -146,7 +146,7 @@ export default function MobileEventDetailPage() {
       setIsAnalyzing(false)
     }
   }
-  // 聪明钱采集
+  // 聪明钱采集（批量采集该市场所有即将开赛的比赛）
   const handleSyncSmartMoney = async () => {
     const market = identifyMarket(event?.tags || '')
     if (!market || market === 'Unknown') {
@@ -165,7 +165,7 @@ export default function MobileEventDetailPage() {
         toast.error(result.error || '采集失败')
         return
       }
-      toast.success(`采集完成: ${result.usersCount} 用户, ${result.positionsCount} 条持仓`)
+      toast.success(`${market} 采集完成: ${result.eventsCount} 场比赛, ${result.usersCount} 用户, ${result.positionsCount} 条持仓`)
       refetchSmartMoney()
     } catch {
       toast.error('聪明钱采集失败')

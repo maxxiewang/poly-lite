@@ -171,7 +171,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
     }
   }
 
-  // 聪明钱采集
+  // 聪明钱采集（批量采集该市场所有即将开赛的比赛）
   const handleSyncSmartMoney = async () => {
     const { identifyMarket } = await import('@/config/markets')
     const market = identifyMarket(event?.tags || '')
@@ -191,7 +191,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
         toast.error(result.error || '采集失败')
         return
       }
-      toast.success(`采集完成: ${result.usersCount} 用户, ${result.positionsCount} 条持仓`)
+      toast.success(`${market} 采集完成: ${result.eventsCount} 场比赛, ${result.usersCount} 用户, ${result.positionsCount} 条持仓`)
       refetchSmartMoney()
     } catch {
       toast.error('聪明钱采集失败')
