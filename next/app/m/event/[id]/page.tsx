@@ -33,7 +33,7 @@ export default function MobileEventDetailPage() {
   const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
-  const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(false)
+  const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
   // 获取比赛详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
     queryKey: ['event', eventId],
@@ -553,7 +553,15 @@ export default function MobileEventDetailPage() {
                               </span>
                             </div>
                             <p className="text-xs text-gray-500 truncate">
-                              {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
+                              {(() => {
+                                // 如果是 VS 类型的比赛，直接显示 outcome
+                                const isVsMatch = event?.title?.toLowerCase().includes(' vs')
+                                if (isVsMatch) {
+                                  return pos.outcome || 'N/A'
+                                }
+                                // 否则显示 title + outcome
+                                return pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'
+                              })()}
                             </p>
                           </div>
                           <div className="text-right flex-shrink-0">

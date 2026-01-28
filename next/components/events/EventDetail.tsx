@@ -561,6 +561,14 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 const changePercent = firstSize > 0 ? ((sizeChange / firstSize) * 100).toFixed(0) : 0
                 const chartData = sizeHistory.map((val: number, i: number) => ({ idx: i, value: val }))
                 const trendUp = sizeHistory.length > 1 && lastSize >= sizeHistory[0]
+                // 判断是否是 VS 类型比赛
+                const isVsMatch = event?.title?.toLowerCase().includes(' vs')
+                // 构造 question 用于 getDirectionType（使用 outcome 作为方向）
+                const questionForDirection = pos.outcome || ''
+                const directionType = getDirectionType(questionForDirection, event?.title || '')
+                // 显示文本：VS 类型只显示 outcome，否则显示 title + outcome
+                const displayText = isVsMatch ? (pos.outcome || 'N/A') : (pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A')
+                const titleText = pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome
                 return (
                   <div key={rowKey} className="flex items-center gap-2 px-3 py-2">
                     <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
@@ -576,15 +584,23 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     </span>
                     <span
                       className={`px-2 py-1 rounded text-sm font-medium ${
-                        pos.outcome === 'Yes'
-                          ? 'bg-green-100 text-green-700'
-                          : pos.outcome === 'No'
+                        directionType === 'success'
+                          ? 'bg-green-600 text-white'
+                          : directionType === 'warning'
+                          ? 'bg-red-600 text-white'
+                          : directionType === 'danger'
                           ? 'bg-red-100 text-red-700'
+                          : directionType === 'neutral'
+                          ? 'bg-gray-100 text-gray-700'
+                          : directionType === 'purple'
+                          ? 'bg-purple-600 text-white'
+                          : directionType === 'purple-light'
+                          ? 'bg-purple-100 text-purple-700'
                           : 'bg-gray-200 text-gray-600'
                       }`}
-                      title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}
+                      title={titleText}
                     >
-                      {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
+                      {displayText}
                     </span>
                     <div className="flex items-center gap-2 ml-auto flex-shrink-0">
                       {sizeHistory.length > 1 && (
