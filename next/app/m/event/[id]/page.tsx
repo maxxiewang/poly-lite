@@ -2,10 +2,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, RefreshCw, Users, Sparkles, Radio } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Users, Sparkles, Radio, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { formatNumber } from '@/utils/formatters'
+import { formatNumber, formatAmountCompact } from '@/utils/formatters'
 import { identifyMarket, getMarketConfig } from '@/config/markets'
 import { getDirection } from '@/utils/direction-parser'
 
@@ -33,6 +33,7 @@ export default function MobileEventDetailPage() {
   const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
+  const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(false)
   // 获取比赛详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
     queryKey: ['event', eventId],
@@ -73,6 +74,17 @@ export default function MobileEventDetailPage() {
       return res.json()
     },
     staleTime: 5 * 60 * 1000,
+  })
+  // 获取聪明钱持仓
+  const { data: smartMoneyData } = useQuery({
+    queryKey: ['event-smart-money', eventId],
+    queryFn: async () => {
+      const res = await fetch(`/api/smart-money/${eventId}`)
+      if (!res.ok) throw new Error('获取失败')
+      return res.json()
+    },
+    staleTime: 1 * 60 * 1000,
+    refetchInterval: 5 * 60 * 1000,
   })
   // 获取实时价格
   const { data: priceData } = useQuery({
@@ -494,6 +506,76 @@ export default function MobileEventDetailPage() {
                 </div>
               ) : (
                 <div className="p-4 text-center text-xs text-red-400">暂无高分用户持仓</div>
+              )}
+            </div>
+            {/* 聪明钱持仓 */}
+            <div className="bg-amber-50 rounded-xl shadow-sm overflow-hidden border border-amber-100">
+              <div className="px-4 py-3 bg-amber-100 border-b border-amber-200 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-amber-600" />
+                  <span className="text-sm font-bold text-amber-900">聪明钱持仓</span>
+                </div>
+                <label className="flex items-center gap-1.5 text-xs text-amber-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hideSmallSmartMoney}
+                    onChange={(e) => setHideSmallSmartMoney(e.target.checked)}
+                    className="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
+                  />
+                  隐藏小额(&lt;$50)
+                </label>
+              </div>
+              {smartMoneyData?.positions?.length > 0 ? (
+                <div className="divide-y divide-amber-100">
+                  {smartMoneyData.positions
+                    .filter((pos: any) => (hideSmallSmartMoney ? pos.current_value >= 50 : true))
+                    .map((pos: any, idx: number) => {
+                      const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
+                      const sizeChanged = sizeHistory.length > 1
+                      const lastSize = sizeHistory[sizeHistory.length - 1] || pos.size
+                      const firstSize = sizeHistory.length > 0 ? sizeHistory[0] : lastSize
+                      const sizeChange = lastSize - firstSize
+                      const changePercent = firstSize > 0 ? ((sizeChange / firstSize) * 100).toFixed(0) : 0
+                      const trendUp = sizeHistory.length > 1 && lastSize >= sizeHistory[0]
+                      return (
+                        <Link
+                          key={`sm-${pos.trader_id}-${pos.asset}-${idx}`}
+                          href={`/m/profiles/${pos.trader_id}`}
+                          className="flex items-center gap-2 px-4 py-3 bg-white active:bg-amber-50"
+                        >
+                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
+                            {pos.smart_score?.toFixed(0)}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1">
+                              <span className="text-sm font-medium text-gray-900 truncate">
+                                {pos.trader_id.slice(0, 8)}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-500 truncate">
+                              {pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'}
+                            </p>
+                          </div>
+                          <div className="text-right flex-shrink-0">
+                            <div className="flex items-center justify-end gap-1">
+                              <span className="text-sm font-bold text-gray-900">{formatAmountCompact(pos.size)}</span>
+                              {sizeChanged && sizeChange !== 0 && (
+                                <span className={`text-xs ${sizeChange > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                  {sizeChange > 0 ? '↑' : '↓'}
+                                  {changePercent}%
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-sm font-bold text-green-600 mt-1">
+                              ${formatAmountCompact(pos.current_value)}
+                            </p>
+                          </div>
+                        </Link>
+                      )
+                    })}
+                </div>
+              ) : (
+                <div className="p-4 text-center text-xs text-amber-400">暂无聪明钱持仓数据</div>
               )}
             </div>
             {/* 持仓列表 */}

@@ -1,7 +1,7 @@
 'use client'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw, ChevronRight } from 'lucide-react'
+import { RefreshCw, ChevronRight, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { eventService } from '@/services/event-service'
@@ -9,6 +9,14 @@ import { MARKETS } from '@/config/markets'
 import { getKeyTags } from '@/utils/formatters'
 import { getSportColor } from '@/config/sports_filter'
 import { useMobileEventsStore } from '@/stores/mobile-events-store'
+
+interface SmartMoneySummary {
+  event_id: string
+  smart_count: number
+  total_value: number
+  total_size: number
+  directions: string
+}
 
 // API 返回 UTC 时间，直接解析为 Date 对象
 const parseTime = (timeStr: string) => {
@@ -72,6 +80,27 @@ export function MobileEventsList() {
     queryFn: () => eventService.getEvents(),
     staleTime: Infinity,
   })
+
+  const { data: smartMoneyData } = useQuery({
+    queryKey: ['smart-money-summary'],
+    queryFn: async () => {
+      const res = await fetch('/api/smart-money')
+      const json = await res.json()
+      return json.success ? (json.data as SmartMoneySummary[]) : []
+    },
+    staleTime: 60 * 1000,
+    refetchInterval: 5 * 60 * 1000,
+  })
+
+  const smartMoneyMap = useMemo(() => {
+    const map = new Map<string, SmartMoneySummary>()
+    if (smartMoneyData) {
+      for (const item of smartMoneyData) {
+        map.set(item.event_id, item)
+      }
+    }
+    return map
+  }, [smartMoneyData])
   const handleSync = async () => {
     try {
       await eventService.syncEvents('endingSoon', 10000)
@@ -172,7 +201,9 @@ export function MobileEventsList() {
         </div>
         {/* 过滤选项 */}
         <div className="flex items-center gap-3 text-sm">
-          <label className={`flex items-center gap-2 cursor-pointer ${hideStarted ? 'text-gray-600' : 'text-gray-400'}`}>
+          <label
+            className={`flex items-center gap-2 cursor-pointer ${hideStarted ? 'text-gray-600' : 'text-gray-400'}`}
+          >
             <input
               type="checkbox"
               checked={hideStarted}
@@ -210,6 +241,11 @@ export function MobileEventsList() {
           <div className="space-y-2">
             {filteredEvents.map((event: any) => {
               const keyTag = getKeyTags(event.tags)[0]
+              const smartMoney = smartMoneyMap.get(event.event_id)
+              const parseUtc = (s: string) => new Date(s.replace(' ', 'T').replace(/Z$/, '') + 'Z')
+              const eventTime = event.enddate ? parseUtc(event.enddate) : null
+              const now = new Date()
+              const isLive = eventTime && eventTime < now && eventTime > new Date(now.getTime() - 2 * 60 * 60 * 1000)
               return (
                 <Link
                   key={event.event_id}
@@ -228,13 +264,30 @@ export function MobileEventsList() {
                         </span>
                       )}
                     </div>
-                    {keyTag && (
-                      <span
-                        className={`px-1.5 py-0.5 text-xs font-medium rounded ${getSportColor(keyTag)}`}
-                      >
-                        {keyTag}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {isLive && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
+                          <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
+                          Live
+                        </span>
+                      )}
+                      {smartMoney && smartMoney.smart_count > 0 && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full"
+                          title={`聪明钱: ${smartMoney.smart_count}人, $${Math.round(smartMoney.total_value)}, 方向: ${
+                            smartMoney.directions || '-'
+                          }`}
+                        >
+                          <Zap className="w-3 h-3" />
+                          {smartMoney.smart_count}
+                        </span>
+                      )}
+                      {keyTag && (
+                        <span className={`px-1.5 py-0.5 text-xs font-medium rounded ${getSportColor(keyTag)}`}>
+                          {keyTag}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="text-xs text-gray-500">
