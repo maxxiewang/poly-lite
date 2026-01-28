@@ -29,19 +29,20 @@ export function getDirection(question: string, eventTitle: string): string {
 
   // 智能识别球队对战（根据比赛标题的 vs 或 vs.）
   if (eventTitle.toLowerCase().includes(' vs')) {
-    const teams = extractTeamsFromTitle(eventTitle)
-    if (teams.length === 2) {
-      const team1 = teams[0]
-      const team2 = teams[1]
+    const extracted = extractTeamsFromTitle(eventTitle)
+    if (extracted.length >= 2) {
+      const team1 = extracted[0]
+      const team2 = extracted[1]
+      const suffix = extracted[2] || '' // 如 "Game 2 Winner"
 
       // 处理电竞/网球格式："Match Winner - TeamName"
       if (lowerQ.includes('match winner')) {
         const matchWinnerTeam = question.replace(/match winner\s*-\s*/i, '').trim()
-        if (matchWinnerTeam.toLowerCase() === team1.toLowerCase()) return team1
-        if (matchWinnerTeam.toLowerCase() === team2.toLowerCase()) return team2
+        if (matchWinnerTeam.toLowerCase() === team1.toLowerCase()) return suffix ? `${team1} - ${suffix}` : team1
+        if (matchWinnerTeam.toLowerCase() === team2.toLowerCase()) return suffix ? `${team2} - ${suffix}` : team2
         // 模糊匹配：question 是选手姓氏（如 "Sinner" 匹配 "Jannik Sinner"）
-        if (fuzzyMatchTeam(matchWinnerTeam, team1)) return team1
-        if (fuzzyMatchTeam(matchWinnerTeam, team2)) return team2
+        if (fuzzyMatchTeam(matchWinnerTeam, team1)) return suffix ? `${team1} - ${suffix}` : team1
+        if (fuzzyMatchTeam(matchWinnerTeam, team2)) return suffix ? `${team2} - ${suffix}` : team2
       }
 
       // 处理 "Team A vs. Team B - Team X" 或 "Team A vs. Team B - Team X - Yes/No" 格式
@@ -52,18 +53,18 @@ export function getDirection(question: string, eventTitle: string): string {
         // 处理 "Team A vs. Team B - Team X - Yes/No" 格式
         if ((selectedPart.toLowerCase() === 'yes' || selectedPart.toLowerCase() === 'no') && parts.length >= 3) {
           const teamPart = parts[parts.length - 2].trim()
-          if (teamPart.toLowerCase() === team1.toLowerCase()) return `${team1} - ${selectedPart}`
-          if (teamPart.toLowerCase() === team2.toLowerCase()) return `${team2} - ${selectedPart}`
+          if (teamPart.toLowerCase() === team1.toLowerCase()) return suffix ? `${team1} - ${suffix} - ${selectedPart}` : `${team1} - ${selectedPart}`
+          if (teamPart.toLowerCase() === team2.toLowerCase()) return suffix ? `${team2} - ${suffix} - ${selectedPart}` : `${team2} - ${selectedPart}`
         }
 
         // 处理 "Team A vs. Team B - Team X" 格式
-        if (selectedPart.toLowerCase() === team1.toLowerCase()) return team1
-        if (selectedPart.toLowerCase() === team2.toLowerCase()) return team2
+        if (selectedPart.toLowerCase() === team1.toLowerCase()) return suffix ? `${team1} - ${suffix}` : team1
+        if (selectedPart.toLowerCase() === team2.toLowerCase()) return suffix ? `${team2} - ${suffix}` : team2
 
         // 处理 "Team A vs. Team B - Yes/No" 格式（没有球队名）
         if (selectedPart.toLowerCase() === 'yes' || selectedPart.toLowerCase() === 'no') {
-          if (parts[0].includes(team1)) return `${team1} - ${selectedPart}`
-          if (parts[0].includes(team2)) return `${team2} - ${selectedPart}`
+          if (parts[0].includes(team1)) return suffix ? `${team1} - ${suffix} - ${selectedPart}` : `${team1} - ${selectedPart}`
+          if (parts[0].includes(team2)) return suffix ? `${team2} - ${suffix} - ${selectedPart}` : `${team2} - ${selectedPart}`
           return selectedPart.toUpperCase()
         }
 
@@ -71,11 +72,11 @@ export function getDirection(question: string, eventTitle: string): string {
       }
 
       // 直接匹配球队名
-      if (question.trim().toLowerCase() === team1.toLowerCase()) return team1
-      if (question.trim().toLowerCase() === team2.toLowerCase()) return team2
+      if (question.trim().toLowerCase() === team1.toLowerCase()) return suffix ? `${team1} - ${suffix}` : team1
+      if (question.trim().toLowerCase() === team2.toLowerCase()) return suffix ? `${team2} - ${suffix}` : team2
       // 模糊匹配：question 是选手姓氏（如 "Sinner" 匹配 "Jannik Sinner"）
-      if (fuzzyMatchTeam(question.trim(), team1)) return team1
-      if (fuzzyMatchTeam(question.trim(), team2)) return team2
+      if (fuzzyMatchTeam(question.trim(), team1)) return suffix ? `${team1} - ${suffix}` : team1
+      if (fuzzyMatchTeam(question.trim(), team2)) return suffix ? `${team2} - ${suffix}` : team2
     }
   }
 
@@ -88,23 +89,24 @@ export function getDirection(question: string, eventTitle: string): string {
 
   // 球队对战的其他情况
   if (eventTitle.toLowerCase().includes(' vs')) {
-    const teams = extractTeamsFromTitle(eventTitle)
-    if (teams.length === 2) {
-      const team1 = teams[0]
-      const team2 = teams[1]
+    const extracted = extractTeamsFromTitle(eventTitle)
+    if (extracted.length >= 2) {
+      const team1 = extracted[0]
+      const team2 = extracted[1]
+      const suffix = extracted[2] || ''
 
       if (question.includes(' - ')) {
         const parts = question.split(' - ')
         const selectedTeam = parts[parts.length - 1].trim()
-        if (selectedTeam.toLowerCase() === team1.toLowerCase()) return team1
-        if (selectedTeam.toLowerCase() === team2.toLowerCase()) return team2
+        if (selectedTeam.toLowerCase() === team1.toLowerCase()) return suffix ? `${team1} - ${suffix}` : team1
+        if (selectedTeam.toLowerCase() === team2.toLowerCase()) return suffix ? `${team2} - ${suffix}` : team2
       }
 
-      if (question.endsWith(team2)) return team2
-      if (question.endsWith(team1)) return team1
+      if (question.endsWith(team2)) return suffix ? `${team2} - ${suffix}` : team2
+      if (question.endsWith(team1)) return suffix ? `${team1} - ${suffix}` : team1
 
-      if (question.includes(team2)) return team2
-      if (question.includes(team1)) return team1
+      if (question.includes(team2)) return suffix ? `${team2} - ${suffix}` : team2
+      if (question.includes(team1)) return suffix ? `${team1} - ${suffix}` : team1
     }
   }
 
@@ -128,8 +130,9 @@ function fuzzyMatchTeam(question: string, teamName: string): boolean {
 }
 
 /**
- * 从比赛标题中提取球队名称
+ * 从比赛标题中提取球队名称和后缀
  * 支持传统体育和电竞格式
+ * 返回 [team1, team2, suffix?]
  */
 function extractTeamsFromTitle(eventTitle: string): string[] {
   const teams = eventTitle.split(/\s+vs\.?\s+/i)
@@ -137,6 +140,7 @@ function extractTeamsFromTitle(eventTitle: string): string[] {
 
   let team1 = teams[0].trim()
   let team2 = teams[1].trim()
+  let suffix = ''
 
   // 移除电竞前缀（如 "LoL: "）
   team1 = team1.replace(/^[a-z]+:\s*/i, '')
@@ -146,7 +150,15 @@ function extractTeamsFromTitle(eventTitle: string): string[] {
   team1 = team1.replace(/\s*\([^)]*\)\s*$/, '')
   team2 = team2.replace(/\s*\([^)]*\)\s*$/, '')
 
-  return [team1, team2]
+  // 处理电竞格式后缀（如 "DRX - Game 2 Winner"）
+  // 检测 team2 中是否有 " - " 分隔的后缀
+  const dashMatch = team2.match(/^(.+?)\s+-\s+(.+)$/)
+  if (dashMatch) {
+    team2 = dashMatch[1].trim()
+    suffix = dashMatch[2].trim()
+  }
+
+  return suffix ? [team1, team2, suffix] : [team1, team2]
 }
 
 /**
@@ -224,10 +236,10 @@ export function getDirectionType(question: string, eventTitle: string): 'success
 
   // 球队对战：使用精确匹配判断颜色
   if (eventTitle.toLowerCase().includes(' vs')) {
-    const teams = extractTeamsFromTitle(eventTitle)
-    if (teams.length === 2) {
-      const team1 = teams[0]
-      const team2 = teams[1]
+    const extracted = extractTeamsFromTitle(eventTitle)
+    if (extracted.length >= 2) {
+      const team1 = extracted[0]
+      const team2 = extracted[1]
       const lowerDirection = direction.toLowerCase()
 
       const teamMatch = determineTeamMatch(direction, team1, team2)

@@ -24,6 +24,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [hideMultilateralArbitrage, setHideMultilateralArbitrage] = useState(true)
   const [hideMultilateralNormal, setHideMultilateralNormal] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [isSyncingSmartMoney, setIsSyncingSmartMoney] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
 
@@ -77,7 +78,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   })
 
   // 获取聪明钱持仓（从 smart_money_positions 表）
-  const { data: smartMoneyData } = useQuery({
+  const { data: smartMoneyData, refetch: refetchSmartMoney } = useQuery({
     queryKey: ['event-smart-money', eventId],
     queryFn: async () => {
       const res = await fetch(`/api/smart-money/${eventId}`)
@@ -167,6 +168,35 @@ export function EventDetail({ eventId }: EventDetailProps) {
       toast.error('采集失败，请重试')
     } finally {
       setIsCollecting(false)
+    }
+  }
+
+  // 聪明钱采集
+  const handleSyncSmartMoney = async () => {
+    const { identifyMarket } = await import('@/config/markets')
+    const market = identifyMarket(event?.tags || '')
+    if (!market || market === 'Unknown') {
+      toast.error('无法识别市场类型')
+      return
+    }
+    setIsSyncingSmartMoney(true)
+    try {
+      const res = await fetch(`/api/events/${eventId}/sync-smart-money`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ market })
+      })
+      const result = await res.json()
+      if (!res.ok) {
+        toast.error(result.error || '采集失败')
+        return
+      }
+      toast.success(`采集完成: ${result.usersCount} 用户, ${result.positionsCount} 条持仓`)
+      refetchSmartMoney()
+    } catch {
+      toast.error('聪明钱采集失败')
+    } finally {
+      setIsSyncingSmartMoney(false)
     }
   }
 
@@ -536,16 +566,29 @@ export function EventDetail({ eventId }: EventDetailProps) {
           <div className="flex items-center gap-2">
             <span className="text-yellow-500">⚡</span>
             <h3 className="text-base font-semibold text-gray-900">聪明钱持仓</h3>
-            <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={hideSmallSmartMoney}
-                onChange={(e) => setHideSmallSmartMoney(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300"
-              />
-              隐藏小额(&lt;$50)
-            </label>
+            <button
+              onClick={handleSyncSmartMoney}
+              disabled={isSyncingSmartMoney}
+              className="px-2 py-0.5 text-xs bg-yellow-500 text-white rounded hover:bg-yellow-600 disabled:opacity-50 flex items-center gap-1"
+            >
+              <RefreshCw className={`w-3 h-3 ${isSyncingSmartMoney ? 'animate-spin' : ''}`} />
+              {isSyncingSmartMoney ? '采集中...' : '采集'}
+            </button>
           </div>
+          <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hideSmallSmartMoney}
+              onChange={(e) => setHideSmallSmartMoney(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300"
+            />
+            隐藏小额(&lt;$50)
+            {smartMoneyData?.positions?.length > 0 && hideSmallSmartMoney && (
+              <span className="text-yellow-600 font-medium">
+                ({smartMoneyData.positions.filter((p: any) => p.current_value < 50).length})
+              </span>
+            )}
+          </label>
         </div>
         {smartMoneyData?.positions?.length > 0 ? (
           <div className="flex flex-col gap-2 p-3">

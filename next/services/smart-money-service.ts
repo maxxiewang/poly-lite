@@ -225,6 +225,72 @@ export class SmartMoneyService {
   getEventSmartMoneyDetails(eventId: string) {
     return smartMoneyPositionRepository.getByEventId(eventId)
   }
+
+  /**
+   * 单场比赛聪明钱采集（供 EventDetail 页面调用）
+   * @param eventId 比赛ID
+   * @param market 市场类型（如 Soccer, NBA 等）
+   */
+  async syncSingleEvent(eventId: string, market: string): Promise<{
+    usersCount: number
+    positionsCount: number
+    duration: number
+  }> {
+    const startTime = Date.now()
+    
+    const smartUsers = this.getSmartUsers(65, [market])
+    if (smartUsers.length === 0) {
+      console.log(`[SmartMoney] ${market} 市场没有聪明钱用户`)
+      return { usersCount: 0, positionsCount: 0, duration: 0 }
+    }
+
+    console.log(`[SmartMoney] 单场采集: eventId=${eventId}, market=${market}, ${smartUsers.length} 聪明钱用户`)
+
+    const allSmartPositions: SmartMoneyPosition[] = []
+    const processedUserIds = new Set<string>()
+
+    for (const user of smartUsers) {
+      try {
+        const positions = await this.fetchUserPositions(user.trader_id)
+        
+        const eventPositions = positions.filter(p => p.eventId === eventId && p.currentValue > 0)
+        
+        for (const pos of eventPositions) {
+          allSmartPositions.push({
+            event_id: pos.eventId,
+            trader_id: pos.proxyWallet,
+            asset: pos.asset,
+            condition_id: pos.conditionId,
+            title: pos.title,
+            outcome: pos.outcome,
+            outcome_index: pos.outcomeIndex,
+            size: pos.size,
+            current_value: pos.currentValue,
+            initial_value: pos.initialValue,
+            cash_pnl: pos.cashPnl,
+            smart_score: user.smart_score,
+            market_type: market
+          })
+        }
+        processedUserIds.add(user.trader_id)
+        await new Promise(resolve => setTimeout(resolve, 50))
+      } catch (error) {
+        console.error(`[SmartMoney] 处理用户 ${user.trader_id} 失败:`, error)
+      }
+    }
+
+    const savedCount = smartMoneyPositionRepository.batchUpsert(allSmartPositions)
+    checkpoint()
+
+    const duration = Date.now() - startTime
+    console.log(`[SmartMoney] 单场采集完成: ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
+
+    return {
+      usersCount: processedUserIds.size,
+      positionsCount: savedCount,
+      duration
+    }
+  }
 }
 
 export const smartMoneyService = new SmartMoneyService()

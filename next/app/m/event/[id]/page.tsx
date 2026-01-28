@@ -30,6 +30,7 @@ export default function MobileEventDetailPage() {
   const [isSyncing, setIsSyncing] = useState(false)
   const [isCollecting, setIsCollecting] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [isSyncingSmartMoney, setIsSyncingSmartMoney] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
@@ -76,7 +77,7 @@ export default function MobileEventDetailPage() {
     staleTime: 5 * 60 * 1000,
   })
   // 获取聪明钱持仓
-  const { data: smartMoneyData } = useQuery({
+  const { data: smartMoneyData, refetch: refetchSmartMoney } = useQuery({
     queryKey: ['event-smart-money', eventId],
     queryFn: async () => {
       const res = await fetch(`/api/smart-money/${eventId}`)
@@ -143,6 +144,33 @@ export default function MobileEventDetailPage() {
       toast.error('AI 分析失败')
     } finally {
       setIsAnalyzing(false)
+    }
+  }
+  // 聪明钱采集
+  const handleSyncSmartMoney = async () => {
+    const market = identifyMarket(event?.tags || '')
+    if (!market || market === 'Unknown') {
+      toast.error('无法识别市场类型')
+      return
+    }
+    setIsSyncingSmartMoney(true)
+    try {
+      const res = await fetch(`/api/events/${eventId}/sync-smart-money`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ market })
+      })
+      const result = await res.json()
+      if (!res.ok) {
+        toast.error(result.error || '采集失败')
+        return
+      }
+      toast.success(`采集完成: ${result.usersCount} 用户, ${result.positionsCount} 条持仓`)
+      refetchSmartMoney()
+    } catch {
+      toast.error('聪明钱采集失败')
+    } finally {
+      setIsSyncingSmartMoney(false)
     }
   }
   // 自动同步
@@ -514,6 +542,14 @@ export default function MobileEventDetailPage() {
                 <div className="flex items-center gap-2">
                   <Zap className="w-4 h-4 text-amber-600" />
                   <span className="text-sm font-bold text-amber-900">聪明钱持仓</span>
+                  <button
+                    onClick={handleSyncSmartMoney}
+                    disabled={isSyncingSmartMoney}
+                    className="px-2 py-0.5 text-xs bg-amber-600 text-white rounded hover:bg-amber-700 disabled:opacity-50 flex items-center gap-1"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${isSyncingSmartMoney ? 'animate-spin' : ''}`} />
+                    {isSyncingSmartMoney ? '采集中...' : '采集'}
+                  </button>
                 </div>
                 <label className="flex items-center gap-1.5 text-xs text-amber-700 cursor-pointer">
                   <input
@@ -523,6 +559,11 @@ export default function MobileEventDetailPage() {
                     className="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
                   />
                   隐藏小额(&lt;$50)
+                  {smartMoneyData?.positions?.length > 0 && hideSmallSmartMoney && (
+                    <span className="text-amber-600 font-medium">
+                      ({smartMoneyData.positions.filter((p: any) => p.current_value < 50).length})
+                    </span>
+                  )}
                 </label>
               </div>
               {smartMoneyData?.positions?.length > 0 ? (
