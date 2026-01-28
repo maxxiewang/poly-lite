@@ -22,6 +22,10 @@ export interface CollectResult {
 /**
  * 采集用户画像并计算 Smart Score
  * 核心流程：获取 Dashboard → 套利检测 → 获取持仓 → 补充时间 → 计算评分
+ * 
+ * 容错机制：外部 API 失败时不阻塞流程
+ * - 有旧的 Smart Score → 使用旧值
+ * - 没有旧值 → 返回空，继续流程
  */
 export async function collectAndCalculateSmartScore(
   traderId: string,
@@ -29,6 +33,43 @@ export async function collectAndCalculateSmartScore(
 ): Promise<CollectResult> {
   const { traderName = '', rank = 0, tag = '' } = options || {}
   const shortId = traderId.slice(0, 10)
+
+  // 辅助函数：尝试使用旧数据返回
+  const tryUseOldData = (reason: string): CollectResult | null => {
+    const oldProfiles = userSportsProfileRepository.getAllMarketsForTrader(traderId)
+    if (oldProfiles.length > 0) {
+      const topProfile = oldProfiles.sort((a, b) => b.smart_score - a.smart_score)[0]
+      console.log(`[Collector:${shortId}] ${reason}，使用旧数据: ${oldProfiles.length} 个市场画像`)
+      return {
+        trader_id: traderId,
+        status: 'success',
+        trader_name: traderName,
+        markets_count: oldProfiles.length,
+        top_market: topProfile?.market,
+        smart_score: topProfile?.smart_score,
+        smart_level: topProfile?.smart_level,
+        smart_label: topProfile?.smart_label,
+        is_arbitrage: false,
+        from_cache: true,
+        message: `${reason}，使用旧数据`
+      }
+    }
+    return null
+  }
+
+  // 辅助函数：返回空数据（不阻塞流程）
+  const returnEmpty = (reason: string): CollectResult => {
+    console.log(`[Collector:${shortId}] ${reason}，返回空数据`)
+    return {
+      trader_id: traderId,
+      status: 'success',
+      trader_name: traderName,
+      markets_count: 0,
+      is_arbitrage: false,
+      message: `${reason}，暂无数据`
+    }
+  }
+
   let arbitrageResult
   let dashboard
   // 1. 先尝试使用旧方法（通过 Dashboard 数据）
@@ -49,7 +90,15 @@ export async function collectAndCalculateSmartScore(
   } catch (err: any) {
     console.log(`[Collector:${shortId}] 旧方法失败，使用新方法: ${err?.message}`)
     // 2. 旧方法失败，使用新方法（官方 API）
-    arbitrageResult = await detectArbitrage(traderId)
+    try {
+      arbitrageResult = await detectArbitrage(traderId)
+    } catch (detectErr: any) {
+      // 套利检测也失败，尝试使用旧数据或返回空
+      console.error(`[Collector:${shortId}] 套利检测失败: ${detectErr?.message}`)
+      const oldResult = tryUseOldData('套利检测失败')
+      if (oldResult) return oldResult
+      return returnEmpty('套利检测失败')
+    }
   }
   // 3. 保存 Dashboard 数据到 user_profiles（现已只存 arbitrage_level, arbitrage_score）
   userProfileRepository.saveUserProfile({
@@ -89,41 +138,17 @@ export async function collectAndCalculateSmartScore(
     positions = await polymarketAnalytics.getTraderPositions(traderId)
   } catch (err: any) {
     console.error(`[Collector:${shortId}] 持仓请求异常: ${err?.message}`)
-
-    // 尝试使用旧数据兜底
-    const oldProfiles = userSportsProfileRepository.getAllMarketsForTrader(traderId)
-    if (oldProfiles.length > 0) {
-      console.log(`[Collector:${shortId}] 网络失败，使用旧数据: ${oldProfiles.length} 个市场画像`)
-      const topProfile = oldProfiles.sort((a, b) => b.smart_score - a.smart_score)[0]
-      return {
-        trader_id: traderId,
-        status: 'success',
-        trader_name: traderName,
-        markets_count: oldProfiles.length,
-        top_market: topProfile?.market,
-        smart_score: topProfile?.smart_score,
-        smart_level: topProfile?.smart_level,
-        smart_label: topProfile?.smart_label,
-        arbitrage_level: arbitrageResult.arbitrage_level,
-        arbitrage_score: arbitrageResult.arbitrage_score,
-        is_arbitrage: false,
-        from_cache: true,
-        message: '网络异常，使用旧数据'
-      }
+    // 尝试使用旧数据兜底，或返回空数据（不阻塞流程）
+    const oldResult = tryUseOldData('持仓请求异常')
+    if (oldResult) {
+      oldResult.arbitrage_level = arbitrageResult.arbitrage_level
+      oldResult.arbitrage_score = arbitrageResult.arbitrage_score
+      return oldResult
     }
-
-    // 没有旧数据，返回空的成功状态
-    console.log(`[Collector:${shortId}] 网络失败且无旧数据，返回空数据`)
-    return {
-      trader_id: traderId,
-      status: 'success',
-      trader_name: traderName,
-      markets_count: 0,
-      arbitrage_level: arbitrageResult.arbitrage_level,
-      arbitrage_score: arbitrageResult.arbitrage_score,
-      is_arbitrage: false,
-      message: '网络异常，暂无数据'
-    }
+    const emptyResult = returnEmpty('持仓请求异常')
+    emptyResult.arbitrage_level = arbitrageResult.arbitrage_level
+    emptyResult.arbitrage_score = arbitrageResult.arbitrage_score
+    return emptyResult
   }
   if (!positions || positions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无历史持仓' }
