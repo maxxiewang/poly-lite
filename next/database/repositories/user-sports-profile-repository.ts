@@ -236,10 +236,6 @@ export class UserSportsProfileRepository {
       })
       results.push(profile)
     }
-    const topScore = results.length > 0 ? Math.max(...results.map(r => r.smart_score)) : 0
-    if (topScore > 50) {
-      console.log(`    [mkt] ${results.map(r => `${r.market}(${r.smart_score})`).join(' ')} top=${topScore}`)
-    }
 
     return results
   }

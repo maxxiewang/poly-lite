@@ -221,10 +221,8 @@ class PolymarketAnalyticsService {
       }
       const result = await response.json()
       if (result && result.data && Array.isArray(result.data) && result.data.length > 0) {
-        console.log(`[API:Dashboard:${shortId}] OK (${duration}ms)`)
         return result.data[0]
       }
-      console.log(`[API:Dashboard:${shortId}] 无数据 (${duration}ms)`)
       return null
     } catch (error: any) {
       const duration = Date.now() - startTime
@@ -265,7 +263,6 @@ class PolymarketAnalyticsService {
       }
       const data = await response.json()
       const positions = data.data || []
-      console.log(`[API:Positions:${shortId}] OK: ${positions.length} 条 (${duration}ms)`)
       return positions
     } catch (error: any) {
       const duration = Date.now() - startTime

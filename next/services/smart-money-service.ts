@@ -140,7 +140,6 @@ export class SmartMoneyService {
     const startTime = Date.now()
     const eventsToSync = this.getEventsToSync()
     if (eventsToSync.length === 0) {
-      console.log('[SmartMoney] 没有需要同步的比赛')
       return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0 }
     }
     // 按市场分组
@@ -159,7 +158,6 @@ export class SmartMoneyService {
       const eventIds = new Set(events.map((e: Event) => e.event_id))
       const smartUsers = this.getSmartUsers(65, [market])
       if (smartUsers.length === 0) continue
-      console.log(`[SmartMoney] ${market}: ${events.length} 场比赛, ${smartUsers.length} 聪明钱用户`)
       for (const user of smartUsers) {
         try {
           const positions = await this.fetchUserPositions(user.trader_id)
@@ -253,7 +251,6 @@ export class SmartMoneyService {
     })
 
     if (marketEvents.length === 0) {
-      console.log(`[SmartMoney] ${market} 市场没有即将开赛的比赛`)
       return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0 }
     }
 
@@ -261,11 +258,8 @@ export class SmartMoneyService {
     
     const smartUsers = this.getSmartUsers(65, [market])
     if (smartUsers.length === 0) {
-      console.log(`[SmartMoney] ${market} 市场没有聪明钱用户`)
       return { eventsCount: marketEvents.length, usersCount: 0, positionsCount: 0, duration: 0 }
     }
-
-    console.log(`[SmartMoney] 批量采集: market=${market}, ${marketEvents.length} 场比赛, ${smartUsers.length} 聪明钱用户`)
 
     const allSmartPositions: SmartMoneyPosition[] = []
     const processedUserIds = new Set<string>()

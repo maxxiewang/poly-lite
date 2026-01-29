@@ -50,10 +50,8 @@ export async function POST(
         // 改造：只要不是真正的异常，都算成功
         if (result.status === 'success' || result.status === 'skipped') {
           successCount++
-          console.log(`[TopHolders] 采集成功: ${traderId.substring(0, 10)}... status=${result.status} message=${result.message}`)
         } else {
           failCount++
-          console.log(`[TopHolders] 采集失败: ${traderId.substring(0, 10)}... message=${result.message}`)
         }
         
         results.push(result)
