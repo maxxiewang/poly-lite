@@ -582,30 +582,23 @@ export default function MobileEventDetailPage() {
                         <Link
                           key={`sm-${pos.trader_id}-${pos.asset}-${idx}`}
                           href={`/m/profiles/${pos.trader_id}`}
-                          className="flex items-center gap-2 px-4 py-3 bg-white active:bg-amber-50"
+                          className="flex gap-2 px-4 py-3 bg-white active:bg-amber-50"
                         >
-                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
+                          <span className={`text-xs font-bold px-1.5 py-0.5 rounded h-fit ${getScoreBadge(pos.smart_score)}`}>
                             {pos.smart_score?.toFixed(0)}
                           </span>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1">
-                              <span className="text-sm font-medium text-gray-900 truncate">
+                              <span className="text-sm font-medium text-gray-900">
                                 {pos.trader_id.slice(0, 8)}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500 truncate">
-                              {(() => {
-                                // 如果是 VS 类型的比赛，直接显示 outcome
-                                const isVsMatch = event?.title?.toLowerCase().includes(' vs')
-                                if (isVsMatch) {
-                                  return pos.outcome || 'N/A'
-                                }
-                                // 否则显示 title + outcome
-                                return pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome || 'N/A'
-                              })()}
+                            <p className="text-xs text-gray-500 leading-relaxed">
+                              {pos.title && <span className="text-gray-600">{pos.title} </span>}
+                              <span className="font-medium text-amber-700">({pos.outcome || 'N/A'})</span>
                             </p>
                           </div>
-                          <div className="text-right flex-shrink-0">
+                          <div className="text-right flex-shrink-0 ml-2">
                             <div className="flex items-center justify-end gap-1">
                               <span className="text-sm font-bold text-gray-900">{formatAmountCompact(pos.size)}</span>
                               {sizeChanged && sizeChange !== 0 && (
