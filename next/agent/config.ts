@@ -21,9 +21,9 @@ export const agentConfig = {
     // },
     MINIMAX: {
       name: 'MINIMAX',
-      baseURL: 'https://api.siliconflow.cn/v1',
-      model: 'MiniMaxAI/MiniMax-M2',
-      apiKey: process.env.SILICONFLOW_API_KEY,
+      baseURL: 'https://openrouter.ai/api/v1',
+      model: 'tngtech/deepseek-r1t2-chimera:free',
+      apiKey: process.env.OPENROUTER_API_KEY,
       reasoning: true,
     },
     // mimo: {
