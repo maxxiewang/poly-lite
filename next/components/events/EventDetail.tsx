@@ -27,6 +27,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isSyncingSmartMoney, setIsSyncingSmartMoney] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
+  const [expandedSmartMoneyTraders, setExpandedSmartMoneyTraders] = useState<Set<string>>(new Set())
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
@@ -592,9 +593,38 @@ export function EventDetail({ eventId }: EventDetailProps) {
         </div>
         {smartMoneyData?.positions?.length > 0 ? (
           <div className="flex flex-col gap-2 p-3">
-            {smartMoneyData.positions
-              .filter((pos: any) => (hideSmallSmartMoney ? pos.current_value >= 50 : true))
-              .map((pos: any, idx: number) => {
+            {(() => {
+              // 1. 过滤小额
+              const filteredPositions = smartMoneyData.positions.filter((pos: any) => 
+                hideSmallSmartMoney ? pos.current_value >= 50 : true
+              )
+              
+              // 2. 按 trader_id 分组
+              const groupedByTrader = new Map<string, any[]>()
+              filteredPositions.forEach((pos: any) => {
+                const traderId = pos.trader_id
+                if (!groupedByTrader.has(traderId)) {
+                  groupedByTrader.set(traderId, [])
+                }
+                groupedByTrader.get(traderId)!.push(pos)
+              })
+              
+              // 3. 每组按金额排序，取最大的作为主仓位
+              const traderGroups = Array.from(groupedByTrader.entries()).map(([traderId, positions]) => {
+                const sorted = positions.sort((a: any, b: any) => b.current_value - a.current_value)
+                return {
+                  traderId,
+                  mainPosition: sorted[0],
+                  otherPositions: sorted.slice(1),
+                  totalValue: positions.reduce((sum: number, p: any) => sum + p.current_value, 0)
+                }
+              })
+              
+              // 4. 按主仓位金额排序（保持原有排序逻辑）
+              traderGroups.sort((a, b) => b.mainPosition.current_value - a.mainPosition.current_value)
+              
+              // 渲染单个仓位行
+              const renderPositionRow = (pos: any, idx: number, isSubPosition: boolean = false) => {
                 const rowKey = `sm-${pos.trader_id}-${pos.asset}-${idx}`
                 const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
                 const sizeChanged = sizeHistory.length > 1
@@ -604,10 +634,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 const changePercent = firstSize > 0 ? ((sizeChange / firstSize) * 100).toFixed(0) : 0
                 const chartData = sizeHistory.map((val: number, i: number) => ({ idx: i, value: val }))
                 const trendUp = sizeHistory.length > 1 && lastSize >= sizeHistory[0]
-                // 构造 question 用于 getDirectionType（使用 outcome 作为方向）
                 const questionForDirection = pos.outcome || ''
                 const directionType = getDirectionType(questionForDirection, event?.title || '')
-                // outcome 颜色
                 const outcomeColorClass = 
                   directionType === 'success' ? 'text-green-600 font-semibold'
                   : directionType === 'warning' ? 'text-red-600 font-semibold'
@@ -616,19 +644,24 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   : directionType === 'purple' ? 'text-purple-600 font-semibold'
                   : directionType === 'purple-light' ? 'text-purple-400'
                   : 'text-gray-600'
+                
                 return (
-                  <div key={rowKey} className="flex items-center gap-2 px-3 py-2">
+                  <div key={rowKey} className={`flex items-center gap-2 px-3 py-2 ${isSubPosition ? 'bg-amber-50/50 ml-6 border-l-2 border-amber-200' : ''}`}>
                     <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
                       {pos.smart_score?.toFixed(0)}
                     </span>
-                    <span
-                      className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 truncate"
-                      onClick={() => router.push(`/profiles/${pos.trader_id}`)}
-                      title={pos.trader_id}
-                      style={{ minWidth: '80px', maxWidth: '80px' }}
-                    >
-                      {pos.trader_id.slice(0, 8)}...
-                    </span>
+                    {!isSubPosition ? (
+                      <span
+                        className="text-sm text-gray-900 cursor-pointer hover:text-primary-600 truncate"
+                        onClick={() => router.push(`/profiles/${pos.trader_id}`)}
+                        title={pos.trader_id}
+                        style={{ minWidth: '80px', maxWidth: '80px' }}
+                      >
+                        {pos.trader_id.slice(0, 8)}...
+                      </span>
+                    ) : (
+                      <span style={{ minWidth: '80px', maxWidth: '80px' }} />
+                    )}
                     <span className="text-sm" title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}>
                       {pos.title && <span className="text-gray-700">{pos.title} </span>}
                       <span className={outcomeColorClass}>({pos.outcome || 'N/A'})</span>
@@ -674,7 +707,51 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     </div>
                   </div>
                 )
-              })}
+              }
+              
+              return traderGroups.map((group, groupIdx) => {
+                const isExpanded = expandedSmartMoneyTraders.has(group.traderId)
+                const hasMultiple = group.otherPositions.length > 0
+                
+                return (
+                  <div key={`group-${group.traderId}`}>
+                    {/* 主仓位行 */}
+                    <div className="flex items-center">
+                      <div className="flex-1">
+                        {renderPositionRow(group.mainPosition, groupIdx, false)}
+                      </div>
+                      {/* 多仓位展开按钮 */}
+                      {hasMultiple && (
+                        <button
+                          onClick={() => {
+                            setExpandedSmartMoneyTraders(prev => {
+                              const next = new Set(prev)
+                              if (next.has(group.traderId)) {
+                                next.delete(group.traderId)
+                              } else {
+                                next.add(group.traderId)
+                              }
+                              return next
+                            })
+                          }}
+                          className="px-2 py-1 text-xs text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded flex items-center gap-1 mr-2"
+                          title={`该用户有 ${group.otherPositions.length + 1} 个仓位`}
+                        >
+                          <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold">
+                            +{group.otherPositions.length}
+                          </span>
+                          <span>{isExpanded ? '收起' : '展开'}</span>
+                        </button>
+                      )}
+                    </div>
+                    {/* 其他仓位（展开时显示） */}
+                    {isExpanded && group.otherPositions.map((pos: any, subIdx: number) => 
+                      renderPositionRow(pos, groupIdx * 100 + subIdx + 1, true)
+                    )}
+                  </div>
+                )
+              })
+            })()}
           </div>
         ) : (
           <div className="text-sm text-gray-500 text-center py-4">暂无聪明钱持仓数据</div>
