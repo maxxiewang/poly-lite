@@ -213,6 +213,58 @@ export class PositionRepository {
   }
 
   /**
+   * 为聪明钱持仓计算 confidence_ratio
+   * confidence_ratio = 当前价值 / 历史投入中位数
+   * @param positions 聪明钱持仓列表，需要包含 trader_id 和 current_value
+   * @param market 市场类型（如 Soccer, NBA 等）
+   */
+  calculateSmartMoneyConfidenceRatios(
+    positions: { trader_id: string; current_value: number }[],
+    market: string
+  ): Map<string, number | null> {
+    const ratioMap = new Map<string, number | null>()
+    if (!market || market === 'Other' || positions.length === 0) return ratioMap
+
+    const db = getDatabase()
+    const traderIds = Array.from(new Set(positions.map(p => p.trader_id)))
+    if (traderIds.length === 0) return ratioMap
+
+    // 批量查询用户在该市场的历史持仓
+    const historyQuery = db.prepare(`
+      SELECT trader_id, invested_usd
+      FROM user_positions
+      WHERE trader_id IN (${traderIds.map(() => '?').join(',')})
+        AND tags LIKE ?
+        AND invested_usd > 0
+      ORDER BY created_at DESC
+    `)
+    const historyRows = historyQuery.all(...traderIds, `%${market}%`) as any[]
+
+    // 按用户分组，每人取最近50单
+    const historyMap = new Map<string, number[]>()
+    for (const row of historyRows) {
+      if (!historyMap.has(row.trader_id)) historyMap.set(row.trader_id, [])
+      const arr = historyMap.get(row.trader_id)!
+      if (arr.length < 50) arr.push(row.invested_usd)
+    }
+
+    // 计算每个用户的 confidence_ratio
+    for (const pos of positions) {
+      const history = historyMap.get(pos.trader_id) || []
+      if (history.length >= 10) {
+        const sorted = [...history].sort((a, b) => a - b)
+        const mid = Math.floor(sorted.length / 2)
+        const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+        ratioMap.set(pos.trader_id, med > 0 ? pos.current_value / med : null)
+      } else {
+        ratioMap.set(pos.trader_id, null)
+      }
+    }
+
+    return ratioMap
+  }
+
+  /**
    * 为持仓列表计算 confidence_ratio
    * confidence_ratio = 当前价值 / 历史中位数
    * 需要做一个判断，如果是雷达信号的计算，采用invested_usd，那个是老analytics 的数据格式

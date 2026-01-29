@@ -575,6 +575,36 @@ export function EventDetail({ eventId }: EventDetailProps) {
               <RefreshCw className={`w-3 h-3 ${isSyncingSmartMoney ? 'animate-spin' : ''}`} />
               {isSyncingSmartMoney ? '采集中...' : '采集'}
             </button>
+            <button
+              onClick={() => {
+                // 获取所有有多仓位的 trader_id
+                if (!smartMoneyData?.positions) return
+                const filteredPositions = smartMoneyData.positions.filter((pos: any) => 
+                  hideSmallSmartMoney ? pos.current_value >= 50 : true
+                )
+                const groupedByTrader = new Map<string, any[]>()
+                filteredPositions.forEach((pos: any) => {
+                  if (!groupedByTrader.has(pos.trader_id)) {
+                    groupedByTrader.set(pos.trader_id, [])
+                  }
+                  groupedByTrader.get(pos.trader_id)!.push(pos)
+                })
+                const multiTraderIds = Array.from(groupedByTrader.entries())
+                  .filter(([, positions]) => positions.length > 1)
+                  .map(([traderId]) => traderId)
+                
+                // 判断是全部展开还是全部收起
+                const allExpanded = multiTraderIds.every(id => expandedSmartMoneyTraders.has(id))
+                if (allExpanded) {
+                  setExpandedSmartMoneyTraders(new Set())
+                } else {
+                  setExpandedSmartMoneyTraders(new Set(multiTraderIds))
+                }
+              }}
+              className="px-2 py-0.5 text-xs bg-amber-100 text-amber-700 rounded hover:bg-amber-200 flex items-center gap-1"
+            >
+              {expandedSmartMoneyTraders.size > 0 ? '收起全部' : '展开全部'}
+            </button>
           </div>
           <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
             <input
@@ -624,7 +654,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
               traderGroups.sort((a, b) => b.mainPosition.current_value - a.mainPosition.current_value)
               
               // 渲染单个仓位行
-              const renderPositionRow = (pos: any, idx: number, isSubPosition: boolean = false) => {
+              const renderPositionRow = (pos: any, idx: number, isSubPosition: boolean = false, hasMultiple: boolean = false, onToggle?: () => void) => {
                 const rowKey = `sm-${pos.trader_id}-${pos.asset}-${idx}`
                 const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
                 const sizeChanged = sizeHistory.length > 1
@@ -662,10 +692,21 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     ) : (
                       <span style={{ minWidth: '80px', maxWidth: '80px' }} />
                     )}
-                    <span className="text-sm" title={pos.title ? `${pos.title} (${pos.outcome})` : pos.outcome}>
+                    {/* title + position + 展开 整合为一个可点击区域 */}
+                    <div 
+                      className={`flex items-center gap-1.5 text-sm ${!isSubPosition && hasMultiple ? 'cursor-pointer hover:bg-amber-50 px-1 -mx-1 rounded' : ''}`}
+                      onClick={!isSubPosition && hasMultiple && onToggle ? onToggle : undefined}
+                      title={pos.title ? `${pos.title} (${pos.outcome})${hasMultiple ? ' - 点击展开/收起' : ''}` : pos.outcome}
+                    >
                       {pos.title && <span className="text-gray-700">{pos.title} </span>}
                       <span className={outcomeColorClass}>({pos.outcome || 'N/A'})</span>
-                    </span>
+                      {/* 多仓位徽章 */}
+                      {!isSubPosition && hasMultiple && (
+                        <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0">
+                          +{pos._otherCount} 展开
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2 ml-auto flex-shrink-0">
                       {sizeHistory.length > 1 && (
                         <div style={{ width: '60px', height: '24px' }}>
@@ -704,6 +745,18 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           ${formatAmountCompact(pos.current_value)}
                         </span>
                       </div>
+                      {/* 置信度 */}
+                      <div className="text-right" style={{ minWidth: '40px' }}>
+                        <span className={`text-xs font-medium ${
+                          pos.confidence_ratio >= 2
+                            ? 'text-red-600'
+                            : pos.confidence_ratio >= 0.7
+                            ? 'text-gray-600'
+                            : 'text-gray-400'
+                        }`}>
+                          {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )
@@ -712,38 +765,24 @@ export function EventDetail({ eventId }: EventDetailProps) {
               return traderGroups.map((group, groupIdx) => {
                 const isExpanded = expandedSmartMoneyTraders.has(group.traderId)
                 const hasMultiple = group.otherPositions.length > 0
+                const toggleExpand = () => {
+                  setExpandedSmartMoneyTraders(prev => {
+                    const next = new Set(prev)
+                    if (next.has(group.traderId)) {
+                      next.delete(group.traderId)
+                    } else {
+                      next.add(group.traderId)
+                    }
+                    return next
+                  })
+                }
+                // 给主仓位添加其他仓位数量信息
+                const mainPosWithCount = { ...group.mainPosition, _otherCount: group.otherPositions.length }
                 
                 return (
                   <div key={`group-${group.traderId}`}>
                     {/* 主仓位行 */}
-                    <div className="flex items-center">
-                      <div className="flex-1">
-                        {renderPositionRow(group.mainPosition, groupIdx, false)}
-                      </div>
-                      {/* 多仓位展开按钮 */}
-                      {hasMultiple && (
-                        <button
-                          onClick={() => {
-                            setExpandedSmartMoneyTraders(prev => {
-                              const next = new Set(prev)
-                              if (next.has(group.traderId)) {
-                                next.delete(group.traderId)
-                              } else {
-                                next.add(group.traderId)
-                              }
-                              return next
-                            })
-                          }}
-                          className="px-2 py-1 text-xs text-amber-600 hover:text-amber-700 hover:bg-amber-50 rounded flex items-center gap-1 mr-2"
-                          title={`该用户有 ${group.otherPositions.length + 1} 个仓位`}
-                        >
-                          <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[10px] font-bold">
-                            +{group.otherPositions.length}
-                          </span>
-                          <span>{isExpanded ? '收起' : '展开'}</span>
-                        </button>
-                      )}
-                    </div>
+                    {renderPositionRow(mainPosWithCount, groupIdx, false, hasMultiple, toggleExpand)}
                     {/* 其他仓位（展开时显示） */}
                     {isExpanded && group.otherPositions.map((pos: any, subIdx: number) => 
                       renderPositionRow(pos, groupIdx * 100 + subIdx + 1, true)

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { smartMoneyService } from '@/services/smart-money-service'
+import { positionRepository } from '@/database/repositories/position-repository'
 
 /**
  * GET /api/smart-money/[eventId]
@@ -20,6 +21,12 @@ export async function GET(
     }
 
     const positions = smartMoneyService.getEventSmartMoneyDetails(eventId)
+
+    // 计算 confidence_ratio
+    const market = positions.length > 0 ? positions[0].market_type : null
+    const ratioMap = market
+      ? positionRepository.calculateSmartMoneyConfidenceRatios(positions, market)
+      : new Map()
 
     // 计算汇总信息
     const traderIds = new Set(positions.map(p => p.trader_id))
@@ -52,7 +59,8 @@ export async function GET(
         current_size: p.size || 0,
         current_value: Math.round((p.current_value || 0) * 100) / 100,
         initial_value: Math.round((p.initial_value || 0) * 100) / 100,
-        cash_pnl: Math.round((p.cash_pnl || 0) * 100) / 100
+        cash_pnl: Math.round((p.cash_pnl || 0) * 100) / 100,
+        confidence_ratio: ratioMap.get(p.trader_id) ?? null
       }))
     })
   } catch (error) {
