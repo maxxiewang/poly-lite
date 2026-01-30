@@ -149,7 +149,7 @@ async function syncEvents(): Promise<{ success: boolean; data?: any; error?: str
     const res = await fetchWithRetry(
       `${API_BASE}/events/sync?event_type=endingSoon&min_volume=10000`,
       { method: 'POST' },
-      { label: 'sync-events' }
+      { timeout: 60000, label: 'sync-events' }
     )
 
     if (!res.ok) {
@@ -212,7 +212,7 @@ async function collectEvent(eventId: string, title: string, index: string) {
     const syncRes = await fetchWithRetry(
       `${API_BASE}/events/${eventId}/sync-positions`,
       { method: 'POST' },
-      { label: `${eventId}/sync-positions` }
+      { timeout: 45000, label: `${eventId}/sync-positions` }
     )
 
     if (!syncRes.ok) {
@@ -226,7 +226,7 @@ async function collectEvent(eventId: string, title: string, index: string) {
     const collectRes = await fetchWithRetry(
       `${API_BASE}/events/${eventId}/collect-top-holders?limit=30`,
       { method: 'POST' },
-      { label: `${eventId}/collect-holders` }
+      { timeout: 60000, label: `${eventId}/collect-holders` }
     )
 
     if (!collectRes.ok) {
@@ -251,11 +251,11 @@ async function collectEvent(eventId: string, title: string, index: string) {
 export async function runAutoCollect(): Promise<CollectResult> {
   const runId = Date.now().toString().slice(-6)
   _runId = runId
-  
+
   const cst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
   console.log(`=`.repeat(50))
   console.log(`========== 开始执行 AutoCollect [${runId}] | 北京时间: ${cst} ==========`)
-  
+
   log('INIT', 'INFO', `START`)
 
   const result: CollectResult = {
@@ -313,7 +313,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     const event = upcomingEvents[i]
     const index = `${i + 1}/${upcomingEvents.length}`
     const shortTitle = event.title?.length > 25 ? event.title.slice(0, 25) + '...' : (event.title || 'Unknown')
-    
+
     // 为每个事件的处理添加外层 try-catch，确保单个事件异常不会中断整个循环
     try {
       const collectResult = await collectEvent(event.event_id, event.title || '', index)
@@ -343,7 +343,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
             const existingRes = await fetchWithRetry(
               `${API_BASE}/events/${event.event_id}/analyze`,
               {},
-              { label: `${event.event_id}/analyze-check` }
+              { timeout: 15000, label: `${event.event_id}/analyze-check` }
             )
             if (!existingRes.ok) {
               log('AI', 'WARN', label, { skip: 'check_failed', http: existingRes.status })
@@ -397,7 +397,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                       const priceRes = await fetchWithRetry(
                         `${API_BASE}/events/${event.event_id}/prices`,
                         {},
-                        { maxRetries: 1, label: `${event.event_id}/prices` }
+                        { timeout: 15000, maxRetries: 1, label: `${event.event_id}/prices` }
                       )
                       if (priceRes.ok) {
                         const priceData = await priceRes.json()
@@ -490,7 +490,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     skip_cached: summary.aiSkipped.already_analyzed || undefined,
     skip_fail: (summary.aiSkipped.check_failed + summary.aiSkipped.analyze_failed + summary.aiSkipped.collect_failed) || undefined
   })
-  
+
   // 打印结束标识
   const endCst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
   console.log(`=`.repeat(50))
