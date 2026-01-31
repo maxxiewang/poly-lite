@@ -1,15 +1,12 @@
 #!/bin/bash
 
 # ==========================================
-# ↓↓↓↓↓ 在下面引号里写 SQL，随便改 ↓↓↓↓↓
+# ↓↓↓↓↓ 在下面引号里写 SQL ↓↓↓↓↓
 # ==========================================
 
 sql="
--- 添加 size_history 字段
-ALTER TABLE smart_money_positions ADD COLUMN size_history TEXT;
-
--- 添加 value_history 字段
-ALTER TABLE smart_money_positions ADD COLUMN value_history TEXT;
+-- 重命名 total_pnl 为 overall_pnl
+ALTER TABLE user_profiles RENAME COLUMN total_pnl TO overall_pnl;
 "
 
 # ==========================================
