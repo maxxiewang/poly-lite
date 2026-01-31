@@ -1043,7 +1043,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                   {sign}${integer}
                                 </span>
                                 {(decimal || unit) && (
-                                  <span className="text-xs text-gray-400">
+                                  <span className="text-xs font-semibold text-gray-900">
                                     {decimal}
                                     {unit}
                                   </span>
@@ -1092,7 +1092,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                 <>
                                   {match[1]}
                                   {match[2]}
-                                  <span className="text-purple-500 font-normal text-xs">{match[3]}</span>
+                                  <span className="font-semibold text-xs">{match[3]}</span>
                                 </>
                               )
                             }
@@ -1116,7 +1116,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                                 <>
                                   {match[1]}
                                   {match[2]}
-                                  <span className="text-purple-500 font-normal text-xs">{match[3]}</span>
+                                  <span className="font-semibold text-xs">{match[3]}</span>
                                 </>
                               )
                             }
