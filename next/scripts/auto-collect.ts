@@ -250,15 +250,13 @@ async function collectEvent(eventId: string, title: string, index: string) {
  */
 export async function runAutoCollect(): Promise<CollectResult> {
   const runId = Date.now().toString().slice(-6)
-  _runId = runId  // 设置全局 runId 供日志使用
+  _runId = runId
   
-  // 打印明显的执行开始标识
   const cst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-  console.log(`\n========== 开始执行 AutoCollect [${runId}] ==========`)
-  console.log(`北京时间: ${cst}  |  pid=${process.pid}`)
   console.log(`=`.repeat(50))
+  console.log(`========== 开始执行 AutoCollect [${runId}] | 北京时间: ${cst} ==========`)
   
-  log('INIT', 'INFO', `START pid=${process.pid}`)
+  log('INIT', 'INFO', `START`)
 
   const result: CollectResult = {
     runId,
@@ -496,8 +494,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
   // 打印结束标识
   const endCst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
   console.log(`=`.repeat(50))
-  console.log(`========== 执行完毕 AutoCollect [${runId}] ==========`)
-  console.log(`北京时间: ${endCst}`)
+  console.log(`========== 执行完毕 AutoCollect [${runId}] | 北京时间: ${endCst} ==========`)
 
   return result
 }
