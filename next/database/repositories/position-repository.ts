@@ -42,7 +42,7 @@ export class PositionRepository {
     const validOrderFields = ['invested_usd', 'current_value', 'overall_gain_usd', 'unrealized_gain_usd', 'current_shares']
     const orderField = validOrderFields.includes(orderBy) ? orderBy : 'invested_usd'
 
-    // 获取 event 的 tags，识别市场（优先从 events 表读取） 1
+    // 获取 event 的 tags，识别市场（优先从 events 表读取） 
     let eventTags: string | undefined
 
     // 先尝试从 events 表获取
