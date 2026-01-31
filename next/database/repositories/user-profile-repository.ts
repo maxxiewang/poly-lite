@@ -19,6 +19,8 @@ export interface UserProfile {
   arbitrage_level?: string
   arbitrage_score?: number
   arbitrage_reason?: string
+  sports_pnl?: number
+  overall_pnl?: number
 
   created_at?: string
   last_updated_at?: string
@@ -167,8 +169,9 @@ export class UserProfileRepository {
        total_current_value, win_amount, loss_amount, overall_gain,
        win_count, win_rate, rank, tag, tags,
        arbitrage_level, arbitrage_score, arbitrage_reason,
+       sports_pnl, overall_pnl,
        last_updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
 
     stmt.run(
@@ -189,6 +192,8 @@ export class UserProfileRepository {
       profile.arbitrage_level || 'NORMAL',
       profile.arbitrage_score || 0,
       profile.arbitrage_reason || '',
+      profile.sports_pnl || 0,
+      profile.overall_pnl || 0,
       now
     )
   }

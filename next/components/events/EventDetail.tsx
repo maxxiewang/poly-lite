@@ -894,8 +894,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
                     置信度
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
-                    总盈亏
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                    Sports PNL
+                  </th>
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                    Overall PNL
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     套利强度
@@ -1076,12 +1079,37 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       <td className="px-4 py-2 text-center text-sm">
                         <span
                           className={`cursor-help font-medium ${
-                            position.overall_gain_usd >= 0 ? 'text-green-600' : 'text-red-600'
+                            (position as any).sports_pnl >= 0 ? 'text-green-600' : 'text-red-600'
                           }`}
-                          title={`完整金额: $${formatNumber(Math.abs(position.overall_gain_usd))}`}
+                          title={`完整金额: $${formatNumber(Math.abs((position as any).sports_pnl || 0))}`}
                         >
                           {(() => {
-                            const formatted = formatAmountCompact(position.overall_gain_usd)
+                            const value = (position as any).sports_pnl || 0
+                            const formatted = formatAmountCompact(value)
+                            const match = formatted.match(/^([+\-$]?)(.*?)([KMB])$/)
+                            if (match) {
+                              return (
+                                <>
+                                  {match[1]}
+                                  {match[2]}
+                                  <span className="text-purple-500 font-normal text-xs">{match[3]}</span>
+                                </>
+                              )
+                            }
+                            return formatted
+                          })()}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 text-center text-sm">
+                        <span
+                          className={`cursor-help font-medium ${
+                            (position as any).overall_pnl >= 0 ? 'text-green-600' : 'text-red-600'
+                          }`}
+                          title={`完整金额: $${formatNumber(Math.abs((position as any).overall_pnl || 0))}`}
+                        >
+                          {(() => {
+                            const value = (position as any).overall_pnl || 0
+                            const formatted = formatAmountCompact(value)
                             const match = formatted.match(/^([+\-$]?)(.*?)([KMB])$/)
                             if (match) {
                               return (

@@ -3,6 +3,17 @@ import { userSportsProfileRepository } from '@/database/repositories/user-sports
 import { userProfileRepository } from '@/database/repositories/user-profile-repository'
 import { detectArbitrage, detectOldArbitrage } from '@/utils/arbitrage-detector'
 
+interface LeaderboardData {
+  rank: string
+  proxyWallet: string
+  userName: string
+  xUsername: string
+  verifiedBadge: boolean
+  vol: number
+  pnl: number
+  profileImage: string
+}
+
 export interface CollectResult {
   trader_id: string
   status: 'success' | 'failed' | 'skipped'
@@ -17,6 +28,61 @@ export interface CollectResult {
   arbitrage_score?: number
   is_arbitrage?: boolean
   from_cache?: boolean
+}
+
+/**
+ * 获取用户的 Leaderboard 数据（sports_pnl 和 overall_pnl）
+ * 返回整数值（去掉小数点）
+ */
+async function getLeaderboardPnl(traderId: string): Promise<{ sports_pnl: number; overall_pnl: number }> {
+  const defaultResult = { sports_pnl: 0, overall_pnl: 0 }
+
+  try {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10000)
+
+    const sportsUrl = `https://data-api.polymarket.com/v1/leaderboard?category=SPORTS&timePeriod=ALL&orderBy=PNL&limit=25&user=${traderId}`
+    const overallUrl = `https://data-api.polymarket.com/v1/leaderboard?category=OVERALL&timePeriod=ALL&orderBy=PNL&limit=25&user=${traderId}`
+
+    const [sportsResponse, overallResponse] = await Promise.all([
+      fetch(sportsUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+          'Accept': 'application/json',
+        },
+        signal: controller.signal,
+      }),
+      fetch(overallUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+          'Accept': 'application/json',
+        },
+        signal: controller.signal,
+      }),
+    ])
+
+    clearTimeout(timeoutId)
+
+    let sportsPnl = 0
+    let overallPnl = 0
+
+    if (sportsResponse.ok) {
+      const sportsData = await sportsResponse.json()
+      if (Array.isArray(sportsData) && sportsData.length > 0) {
+        sportsPnl = Math.floor(sportsData[0].pnl || 0)
+      }
+    }
+
+    if (overallResponse.ok) {
+      const overallData = await overallResponse.json()
+      if (Array.isArray(overallData) && overallData.length > 0) {
+        overallPnl = Math.floor(overallData[0].pnl || 0)
+      }
+    }
+    return { sports_pnl: sportsPnl, overall_pnl: overallPnl }
+  } catch (error: any) {
+    return defaultResult
+  }
 }
 
 /**
@@ -97,7 +163,10 @@ export async function collectAndCalculateSmartScore(
       return returnEmpty('套利检测失败')
     }
   }
-  // 3. 保存 Dashboard 数据到 user_profiles（现已只存 arbitrage_level, arbitrage_score）
+  // 3. 获取 Leaderboard PNL 数据（sports_pnl 和 overall_pnl）
+  const { sports_pnl, overall_pnl } = await getLeaderboardPnl(traderId)
+
+  // 4. 保存 Dashboard 数据到 user_profiles（现已只存 arbitrage_level, arbitrage_score, sports_pnl, overall_pnl）
   userProfileRepository.saveUserProfile({
     trader_id: traderId,
     trader_name: traderName,
@@ -115,9 +184,11 @@ export async function collectAndCalculateSmartScore(
     tags: '',
     arbitrage_level: arbitrageResult.arbitrage_level,
     arbitrage_score: arbitrageResult.arbitrage_score,
-    arbitrage_reason: arbitrageResult.arbitrage_reason
+    arbitrage_reason: arbitrageResult.arbitrage_reason,
+    sports_pnl: sports_pnl,
+    overall_pnl: overall_pnl
   })
-  // 4. 高套利账号跳过持仓采集
+  // 5. 高套利账号跳过持仓采集
   if (arbitrageResult.arbitrage_level === 'EXTREME' || arbitrageResult.arbitrage_level === 'HIGH') {
     return {
       trader_id: traderId,
@@ -129,7 +200,7 @@ export async function collectAndCalculateSmartScore(
       is_arbitrage: true
     }
   }
-  // 5. 获取历史持仓，网络API，analytics的/traders-positions 接口
+  // 6. 获取历史持仓，网络API，analytics的/traders-positions 接口
   let positions
   try {
     positions = await polymarketAnalytics.getTraderPositions(traderId)
@@ -150,7 +221,7 @@ export async function collectAndCalculateSmartScore(
   if (!positions || positions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无历史持仓' }
   }
-  // 6. 筛选 Sports/Games 持仓
+  // 7. 筛选 Sports/Games 持仓
   const sportsPositions = positions.filter(p => {
     const tags = p.tags || ''
     return tags.includes('Sports') || tags.includes('Games')
@@ -158,7 +229,7 @@ export async function collectAndCalculateSmartScore(
   if (sportsPositions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无 Sports/Games 持仓' }
   }
-  // 7. 补充 event_time，换了新接口后，这个还有必要么，当初好像是为了算具体最近时间来用的
+  // 8. 补充 event_time，换了新接口后，这个还有必要么，当初好像是为了算具体最近时间来用的
   const { eventTimeEnricher } = await import('@/services/event-time-enricher')
   const enrichedPositions = await eventTimeEnricher.enrichPositions(
     sportsPositions.map(p => ({
@@ -174,16 +245,16 @@ export async function collectAndCalculateSmartScore(
       updated_at: p.updated_at
     }))
   )
-  // 8. 保存持仓，这一步是基础，先把所有持仓保存到 user_positions 表，然后再进行后续的分析
+  // 9. 保存持仓，这一步是基础，先把所有持仓保存到 user_positions 表，然后再进行后续的分析
   const savedCount = userSportsProfileRepository.batchSavePositions(enrichedPositions)
-  // 9. 计算并保存 Sports 画像
+  // 10. 计算并保存 Sports 画像
   const dbSportsPositions = userSportsProfileRepository.getSportsPositions(traderId)
   const profiles = userSportsProfileRepository.analyzeAndSaveSportsProfiles(
     traderId,
     traderName,
     dbSportsPositions
   )
-  // 10. 返回结果
+  // 11. 返回结果
   const topProfile = profiles.sort((a, b) => b.smart_score - a.smart_score)[0]
   return {
     trader_id: traderId,

@@ -103,3 +103,15 @@
 
 如果你愿意，我可以帮你做一个
 **「Polymarket 进出场速算表（50 / 55 / 60 成本）」**，看一眼就知道 **抛不抛值不值**。
+
+
+  https://data-api.polymarket.com/v1/leaderboard?
+  category=SPORTS&timePeriod=ALL&orderBy=PNL&limit=25&user=0x4300248dc92036cd36d1ff3341f2c14e1eae5c69
+
+  https://data-api.polymarket.com/v1/leaderboard
+  ?category=OVERALL&timePeriod=ALL&orderBy=PNL&limit=25&user=0x4300248dc92036cd36d1ff3341f2c14e1eae5c69
+
+  curl --request GET \
+  --url 'https://data-api.polymarket.com/v1/leaderboard?category=OVERALL&timePeriod=ALL&orderBy=PNL&limit=25&user=0x4300248dc92036cd36d1ff3341f2c14e1eae5c69'
+
+[{"rank":"17067","proxyWallet":"0x4300248dc92036cd36d1ff3341f2c14e1eae5c69","userName":"firearnold","xUsername":"","verifiedBadge":false,"vol":58335.42887599999,"pnl":4032.9571557121744,"profileImage":""}]
