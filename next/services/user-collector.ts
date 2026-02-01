@@ -138,6 +138,7 @@ export async function collectAndCalculateSmartScore(
 
   let arbitrageResult
   let dashboard
+  let useNewMethod = false
   // 1. 先尝试使用旧方法（通过 Dashboard 数据）
   try {
     dashboard = await polymarketAnalytics.getTraderDashboard(traderId)
@@ -152,6 +153,7 @@ export async function collectAndCalculateSmartScore(
     }
   } catch (err: any) {
     console.log(`[Collector:${shortId}] 旧方法失败，使用新方法: ${err?.message}`)
+    useNewMethod = true
     // 2. 旧方法失败，使用新方法（官方 API）
     try {
       arbitrageResult = await detectArbitrage(traderId)
@@ -166,37 +168,66 @@ export async function collectAndCalculateSmartScore(
   // 3. 获取 Leaderboard PNL 数据（sports_pnl 和 overall_pnl）
   const { sports_pnl, overall_pnl } = await getLeaderboardPnl(traderId)
 
-  // 4. 保存 Dashboard 数据到 user_profiles（现已只存 arbitrage_level, arbitrage_score, sports_pnl, overall_pnl）
+  // 4. 保存 Dashboard 数据到 user_profiles
+  // 当使用新方法时，保留数据库中已有的 active_positions, total_positions, event_ct 等字段
+  let existingProfile = null
+  if (useNewMethod) {
+    existingProfile = userProfileRepository.getUserProfile(traderId)
+  }
+
+  // 5. 套利等级保护：如果数据库中已有更高的套利等级，保留原有判定，防止误降级
+  const arbitrageLevelOrder: Record<string, number> = {
+    'EXTREME': 4,
+    'HIGH': 3,
+    'MEDIUM': 2,
+    'LOW': 1,
+    'NORMAL': 0
+  }
+  let finalArbitrageLevel = arbitrageResult.arbitrage_level
+  let finalArbitrageScore = arbitrageResult.arbitrage_score
+  let finalArbitrageReason = arbitrageResult.arbitrage_reason
+
+  if (useNewMethod && existingProfile?.arbitrage_level) {
+    const existingOrder = arbitrageLevelOrder[existingProfile.arbitrage_level] || 0
+    const newOrder = arbitrageLevelOrder[arbitrageResult.arbitrage_level] || 0
+    if (existingOrder > newOrder) {
+      finalArbitrageLevel = existingProfile.arbitrage_level as typeof arbitrageResult.arbitrage_level
+      finalArbitrageScore = existingProfile.arbitrage_score || arbitrageResult.arbitrage_score
+      finalArbitrageReason = existingProfile.arbitrage_reason || arbitrageResult.arbitrage_reason
+      console.log(`[Collector:${shortId}] 保留原有套利等级: ${finalArbitrageLevel}(${finalArbitrageScore})`)
+    }
+  }
+
   userProfileRepository.saveUserProfile({
     trader_id: traderId,
     trader_name: traderName,
-    active_positions: dashboard?.active_positions || 0,
-    total_positions: dashboard?.total_positions || 0,
-    event_ct: dashboard?.event_ct || 1,
-    total_current_value: 0,
-    win_amount: 0,
-    loss_amount: 0,
-    overall_gain: dashboard?.total_pnl || 0,
-    win_count: 0,
-    win_rate: dashboard?.win_rate || 0,
-    rank: rank,
-    tag: tag,
-    tags: '',
-    arbitrage_level: arbitrageResult.arbitrage_level,
-    arbitrage_score: arbitrageResult.arbitrage_score,
-    arbitrage_reason: arbitrageResult.arbitrage_reason,
+    active_positions: dashboard?.active_positions ?? existingProfile?.active_positions ?? 0,
+    total_positions: dashboard?.total_positions ?? existingProfile?.total_positions ?? 0,
+    event_ct: dashboard?.event_ct ?? existingProfile?.event_ct ?? 1,
+    total_current_value: existingProfile?.total_current_value ?? 0,
+    win_amount: existingProfile?.win_amount ?? 0,
+    loss_amount: existingProfile?.loss_amount ?? 0,
+    overall_gain: dashboard?.total_pnl ?? existingProfile?.overall_gain ?? 0,
+    win_count: existingProfile?.win_count ?? 0,
+    win_rate: dashboard?.win_rate ?? existingProfile?.win_rate ?? 0,
+    rank: rank || existingProfile?.rank || 0,
+    tag: tag || existingProfile?.tag || '',
+    tags: existingProfile?.tags || '',
+    arbitrage_level: finalArbitrageLevel,
+    arbitrage_score: finalArbitrageScore,
+    arbitrage_reason: finalArbitrageReason,
     sports_pnl: sports_pnl,
     overall_pnl: overall_pnl
   })
-  // 5. 高套利账号跳过持仓采集
-  if (arbitrageResult.arbitrage_level === 'EXTREME' || arbitrageResult.arbitrage_level === 'HIGH') {
+  // 6. 高套利账号跳过持仓采集
+  if (finalArbitrageLevel === 'EXTREME' || finalArbitrageLevel === 'HIGH') {
     return {
       trader_id: traderId,
       status: 'skipped',
-      message: `${arbitrageResult.arbitrage_level}套利账号`,
+      message: `${finalArbitrageLevel}套利账号`,
       trader_name: traderName,
-      arbitrage_level: arbitrageResult.arbitrage_level,
-      arbitrage_score: arbitrageResult.arbitrage_score,
+      arbitrage_level: finalArbitrageLevel,
+      arbitrage_score: finalArbitrageScore,
       is_arbitrage: true
     }
   }
@@ -209,13 +240,13 @@ export async function collectAndCalculateSmartScore(
     // 尝试使用旧数据兜底，或返回空数据（不阻塞流程）
     const oldResult = tryUseOldData('持仓请求异常')
     if (oldResult) {
-      oldResult.arbitrage_level = arbitrageResult.arbitrage_level
-      oldResult.arbitrage_score = arbitrageResult.arbitrage_score
+      oldResult.arbitrage_level = finalArbitrageLevel
+      oldResult.arbitrage_score = finalArbitrageScore
       return oldResult
     }
     const emptyResult = returnEmpty('持仓请求异常')
-    emptyResult.arbitrage_level = arbitrageResult.arbitrage_level
-    emptyResult.arbitrage_score = arbitrageResult.arbitrage_score
+    emptyResult.arbitrage_level = finalArbitrageLevel
+    emptyResult.arbitrage_score = finalArbitrageScore
     return emptyResult
   }
   if (!positions || positions.length === 0) {
@@ -265,8 +296,8 @@ export async function collectAndCalculateSmartScore(
     smart_score: topProfile?.smart_score,
     smart_level: topProfile?.smart_level,
     smart_label: topProfile?.smart_label,
-    arbitrage_level: arbitrageResult.arbitrage_level,
-    arbitrage_score: arbitrageResult.arbitrage_score,
+    arbitrage_level: finalArbitrageLevel,
+    arbitrage_score: finalArbitrageScore,
     is_arbitrage: false
   }
 }
