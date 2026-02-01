@@ -34,7 +34,7 @@ export interface CollectResult {
  * 获取用户的 Leaderboard 数据（sports_pnl 和 overall_pnl）
  * 返回整数值（去掉小数点）
  */
-async function getLeaderboardPnl(traderId: string): Promise<{ sports_pnl: number; overall_pnl: number }> {
+export async function getLeaderboardPnl(traderId: string): Promise<{ sports_pnl: number; overall_pnl: number }> {
   const defaultResult = { sports_pnl: 0, overall_pnl: 0 }
 
   try {
