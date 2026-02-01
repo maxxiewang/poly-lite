@@ -28,6 +28,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
   const [expandedSmartMoneyTraders, setExpandedSmartMoneyTraders] = useState<Set<string>>(new Set())
+  const [sportsPnlSort, setSportsPnlSort] = useState<'asc' | 'desc' | null>(null)
+  const [overallPnlSort, setOverallPnlSort] = useState<'asc' | 'desc' | null>(null)
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
@@ -242,6 +244,21 @@ export function EventDetail({ eventId }: EventDetailProps) {
     }
 
     return true
+  })
+
+  // 排序逻辑
+  const sortedPositions = [...positions].sort((a, b) => {
+    if (sportsPnlSort) {
+      const aPnl = (a as any).sports_pnl || 0
+      const bPnl = (b as any).sports_pnl || 0
+      return sportsPnlSort === 'asc' ? aPnl - bPnl : bPnl - aPnl
+    }
+    if (overallPnlSort) {
+      const aPnl = (a as any).overall_pnl || 0
+      const bPnl = (b as any).overall_pnl || 0
+      return overallPnlSort === 'asc' ? aPnl - bPnl : bPnl - aPnl
+    }
+    return a.originalIndex - b.originalIndex
   })
 
   // 统计套利账号数量
@@ -894,11 +911,41 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
                     置信度
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                  <th
+                    className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28 cursor-pointer hover:bg-gray-100 select-none"
+                    onClick={() => {
+                      if (sportsPnlSort === null) {
+                        setSportsPnlSort('desc')
+                        setOverallPnlSort(null)
+                      } else if (sportsPnlSort === 'desc') {
+                        setSportsPnlSort('asc')
+                      } else {
+                        setSportsPnlSort(null)
+                      }
+                    }}
+                  >
                     Sports PNL
+                    {sportsPnlSort && (
+                      <span className="ml-1">{sportsPnlSort === 'asc' ? '↑' : '↓'}</span>
+                    )}
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                  <th
+                    className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28 cursor-pointer hover:bg-gray-100 select-none"
+                    onClick={() => {
+                      if (overallPnlSort === null) {
+                        setOverallPnlSort('desc')
+                        setSportsPnlSort(null)
+                      } else if (overallPnlSort === 'desc') {
+                        setOverallPnlSort('asc')
+                      } else {
+                        setOverallPnlSort(null)
+                      }
+                    }}
+                  >
                     Overall PNL
+                    {overallPnlSort && (
+                      <span className="ml-1">{overallPnlSort === 'asc' ? '↑' : '↓'}</span>
+                    )}
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     套利强度
@@ -909,7 +956,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {positions.map((position) => {
+                {sortedPositions.map((position) => {
                   return (
                     <tr key={`${position.trader_id}-${position.originalIndex}`} className="hover:bg-gray-50">
                       <td className="px-4 py-2 text-center">
