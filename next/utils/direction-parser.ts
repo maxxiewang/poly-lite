@@ -142,9 +142,10 @@ function extractTeamsFromTitle(eventTitle: string): string[] {
   let team2 = teams[1].trim()
   let suffix = ''
 
-  // 移除电竞前缀（如 "LoL: "）
-  team1 = team1.replace(/^[a-z]+:\s*/i, '')
-  team2 = team2.replace(/^[a-z]+:\s*/i, '')
+  // 移除赛事前缀（如 "LoL: "、"Mubadala Abu Dhabi Open: "）
+  // 匹配 "任意字符: " 格式的前缀
+  team1 = team1.replace(/^.+?:\s*/, '')
+  team2 = team2.replace(/^.+?:\s*/, '')
 
   // 移除后缀（如 "(BO5)"）
   team1 = team1.replace(/\s*\([^)]*\)\s*$/, '')

@@ -30,6 +30,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [expandedSmartMoneyTraders, setExpandedSmartMoneyTraders] = useState<Set<string>>(new Set())
   const [sportsPnlSort, setSportsPnlSort] = useState<'asc' | 'desc' | null>(null)
   const [overallPnlSort, setOverallPnlSort] = useState<'asc' | 'desc' | null>(null)
+  const [smartScoreSort, setSmartScoreSort] = useState<'asc' | 'desc' | null>(null)
 
   // 获取历史 AI 分析结果
   const { data: analysisData, refetch: refetchAnalysis } = useQuery({
@@ -257,6 +258,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
       const aPnl = (a as any).overall_pnl || 0
       const bPnl = (b as any).overall_pnl || 0
       return overallPnlSort === 'asc' ? aPnl - bPnl : bPnl - aPnl
+    }
+    if (smartScoreSort) {
+      const aScore = a.smart_score ?? -Infinity
+      const bScore = b.smart_score ?? -Infinity
+      return smartScoreSort === 'asc' ? aScore - bScore : bScore - aScore
     }
     return a.originalIndex - b.originalIndex
   })
@@ -902,8 +908,24 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-44">
                     持仓方向
                   </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-36">
+                  <th
+                    className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-36 cursor-pointer hover:bg-gray-100 select-none"
+                    onClick={() => {
+                      if (smartScoreSort === null) {
+                        setSmartScoreSort('desc')
+                        setSportsPnlSort(null)
+                        setOverallPnlSort(null)
+                      } else if (smartScoreSort === 'desc') {
+                        setSmartScoreSort('asc')
+                      } else {
+                        setSmartScoreSort(null)
+                      }
+                    }}
+                  >
                     Smart Score
+                    {smartScoreSort && (
+                      <span className="ml-1">{smartScoreSort === 'asc' ? '↑' : '↓'}</span>
+                    )}
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     当前价值
@@ -917,6 +939,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       if (sportsPnlSort === null) {
                         setSportsPnlSort('desc')
                         setOverallPnlSort(null)
+                        setSmartScoreSort(null)
                       } else if (sportsPnlSort === 'desc') {
                         setSportsPnlSort('asc')
                       } else {
@@ -935,6 +958,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       if (overallPnlSort === null) {
                         setOverallPnlSort('desc')
                         setSportsPnlSort(null)
+                        setSmartScoreSort(null)
                       } else if (overallPnlSort === 'desc') {
                         setOverallPnlSort('asc')
                       } else {

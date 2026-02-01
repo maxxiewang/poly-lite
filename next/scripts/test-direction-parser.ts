@@ -78,6 +78,36 @@ const testCases = [
     question: 'O/U 234.5 - Over',
     eventTitle: 'Thunder vs. Clippers (2025-11-15)',
     expected: 'Over'
+  },
+  {
+    name: '网球比赛 - 带赛事名称前缀 - Tomljanovic',
+    question: 'Ajla Tomljanovic',
+    eventTitle: 'Mubadala Abu Dhabi Open: Ajla Tomljanovic vs Leylah Fernandez',
+    expected: 'Ajla Tomljanovic'
+  },
+  {
+    name: '网球比赛 - 带赛事名称前缀 - Fernandez',
+    question: 'Leylah Fernandez',
+    eventTitle: 'Mubadala Abu Dhabi Open: Ajla Tomljanovic vs Leylah Fernandez',
+    expected: 'Leylah Fernandez'
+  },
+  {
+    name: '网球比赛 - 带赛事名称前缀 - Match Winner格式',
+    question: 'Match Winner - Ajla Tomljanovic',
+    eventTitle: 'Mubadala Abu Dhabi Open: Ajla Tomljanovic vs Leylah Fernandez',
+    expected: 'Ajla Tomljanovic'
+  },
+  {
+    name: '网球比赛 - 姓氏模糊匹配 - Tomljanovic',
+    question: 'Tomljanovic',
+    eventTitle: 'Mubadala Abu Dhabi Open: Ajla Tomljanovic vs Leylah Fernandez',
+    expected: 'Ajla Tomljanovic'
+  },
+  {
+    name: '网球比赛 - 带赛事名称前缀 - Yes/No格式',
+    question: 'Mubadala Abu Dhabi Open: Ajla Tomljanovic vs Leylah Fernandez - Ajla Tomljanovic - Yes',
+    eventTitle: 'Mubadala Abu Dhabi Open: Ajla Tomljanovic vs Leylah Fernandez',
+    expected: 'Ajla Tomljanovic - Yes'
   }
 ]
 
