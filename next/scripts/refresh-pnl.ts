@@ -100,16 +100,18 @@ async function getLeaderboardPnlWithRetry(
 }
 
 /**
- * 执行批量刷新（全量更新）
+ * 执行批量刷新（全量更新，支持并发）
  * 
+ * @param concurrency 并发数，默认 10
  * @param onProgress 进度回调
  */
 export async function runPnlRefresh(
+  concurrency: number = 10,
   onProgress?: (progress: { current: number; total: number; success: number; failed: number; currentUser?: string }) => void
 ): Promise<RefreshPnlResult> {
   const startTime = Date.now()
   console.log(`[PNL Refresh] ========== 开始执行 ==========`)
-  console.log(`[PNL Refresh] 全量更新所有用户`)
+  console.log(`[PNL Refresh] 全量更新所有用户，并发数: ${concurrency}`)
 
   const db = getDatabase()
 
@@ -124,26 +126,13 @@ export async function runPnlRefresh(
   let failCount = 0
   const errors: Array<{ trader_id: string; error: string }> = []
 
-  const DELAY_MS = 800
   const RETRY_CONFIG = { maxRetries: 3, baseDelay: 2000, maxDelay: 15000 }
 
-  for (let i = 0; i < users.length; i++) {
-    const { trader_id } = users[i]
+  const processUser = async (user: { trader_id: string }, index: number): Promise<void> => {
+    const { trader_id } = user
     const shortId = trader_id.slice(0, 10)
-    const progress = `[${i + 1}/${users.length}]`
+    const progress = `[${index + 1}/${users.length}]`
     const userStartTime = Date.now()
-
-    onProgress?.({
-      current: i + 1,
-      total: users.length,
-      success: successCount,
-      failed: failCount,
-      currentUser: trader_id
-    })
-
-    if (i > 0) {
-      await new Promise(resolve => setTimeout(resolve, DELAY_MS))
-    }
 
     const result = await getLeaderboardPnlWithRetry(trader_id, RETRY_CONFIG)
     const userDuration = Date.now() - userStartTime
@@ -160,6 +149,30 @@ export async function runPnlRefresh(
       failCount++
       errors.push({ trader_id: trader_id, error: result.error || 'unknown error' })
       console.log(`${progress} ✗ ${shortId}... ERROR: ${result.error} (${userDuration}ms)`)
+    }
+
+    onProgress?.({
+      current: index + 1,
+      total: users.length,
+      success: successCount,
+      failed: failCount,
+      currentUser: trader_id
+    })
+  }
+
+  const processBatch = async (batch: { trader_id: string }[], startIndex: number): Promise<void> => {
+    await Promise.all(
+      batch.map((user, i) => processUser(user, startIndex + i))
+    )
+  }
+
+  const batchSize = concurrency
+  for (let i = 0; i < users.length; i += batchSize) {
+    const batch = users.slice(i, i + batchSize)
+    await processBatch(batch, i)
+    
+    if (i + batchSize < users.length) {
+      await new Promise(resolve => setTimeout(resolve, 100))
     }
   }
 
@@ -180,10 +193,11 @@ export async function runPnlRefresh(
 }
 
 if (require.main === module) {
-  console.log(`[PNL Refresh] 全量更新模式`)
+  const concurrency = parseInt(process.argv[2] || '10')
+  console.log(`[PNL Refresh] 全量更新模式，并发数: ${concurrency}`)
 
-  runPnlRefresh((p) => {
-    if (p.current % 50 === 0 || p.current === p.total) {
+  runPnlRefresh(concurrency, (p) => {
+    if (p.current % 100 === 0 || p.current === p.total) {
       console.log(`[PNL Refresh] 进度: ${p.current}/${p.total} | 成功: ${p.success} | 失败: ${p.failed}`)
     }
   }).then(result => {
