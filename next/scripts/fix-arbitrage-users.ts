@@ -12,7 +12,63 @@
  */
 import getDatabase from '@/database/db'
 import { userProfileRepository } from '@/database/repositories/user-profile-repository'
-import { detectArbitrage } from '@/utils/arbitrage-detector'
+
+/**
+ * 轻量版套利检测 - 只请求第一页，快速判断
+ * 如果第一页活跃持仓 > 80，直接判定为 HIGH
+ */
+async function detectArbitrageFast(traderId: string): Promise<{
+  arbitrage_level: 'EXTREME' | 'HIGH' | 'MEDIUM' | 'LOW' | 'NORMAL'
+  arbitrage_score: number
+  arbitrage_reason: string
+}> {
+  const url = 'https://data-api.polymarket.com/positions'
+  const params = {
+    user: traderId,
+    limit: '500',
+    offset: '0',
+  }
+
+  const queryString = new URLSearchParams(params).toString()
+  const fullUrl = `${url}?${queryString}`
+  const response = await fetch(fullUrl, { signal: AbortSignal.timeout(10000) })
+  const data = await response.json()
+
+  let positions: any[] = []
+  if (Array.isArray(data)) {
+    positions = data
+  } else if (typeof data === 'object' && data !== null) {
+    positions = data.positions || []
+  }
+
+  // 统计活跃持仓（currentValue !== 0）
+  const activePositions = positions.filter((p: any) => p.currentValue !== 0).length
+
+  let arbitrageLevel: 'EXTREME' | 'HIGH' | 'MEDIUM' | 'LOW' | 'NORMAL'
+  let arbitrageScore: number
+
+  // 第一页就有超过 80 个活跃持仓，判定为 HIGH
+  // 如果第一页满 500 条且活跃 > 40，也判定为 HIGH（因为后面还有更多）
+  if (activePositions > 80) {
+    arbitrageLevel = 'HIGH'
+    arbitrageScore = 60
+  } else if (positions.length === 500 && activePositions > 40) {
+    arbitrageLevel = 'HIGH'
+    arbitrageScore = 60
+  } else if (activePositions > 40) {
+    arbitrageLevel = 'LOW'
+    arbitrageScore = 20
+  } else {
+    arbitrageLevel = 'NORMAL'
+    arbitrageScore = 0
+  }
+
+  return {
+    arbitrage_level: arbitrageLevel,
+    arbitrage_score: arbitrageScore,
+    arbitrage_reason: `活跃持仓${activePositions}(首页${positions.length}条)`
+  }
+}
 
 interface FixResult {
   total_checked: number
@@ -48,7 +104,7 @@ async function detectArbitrageWithRetry(
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const result = await detectArbitrage(traderId)
+      const result = await detectArbitrageFast(traderId)
       return {
         success: true,
         level: result.arbitrage_level,
@@ -78,12 +134,12 @@ async function detectArbitrageWithRetry(
 /**
  * 执行修复
  * 
- * @param concurrency 并发数，默认 5（比 PNL 刷新少，因为这个 API 更重）
+ * @param concurrency 并发数，默认 20（轻量版只请求一次 API）
  * @param dryRun 是否只检测不修改，默认 false
  * @param onProgress 进度回调
  */
 export async function runArbitrageFix(
-  concurrency: number = 5,
+  concurrency: number = 20,
   dryRun: boolean = false,
   onProgress?: (progress: { current: number; total: number; fixed: number; failed: number }) => void
 ): Promise<FixResult> {
