@@ -162,7 +162,7 @@ log(TYPE_SIGNALS_REFRESH, 'success', '已启动，每 45 分钟执行')
 log(TYPE_SMART_MONEY, 'success', '已启动，每 5 分钟执行')
 
 // auto_collect: 每 30 分钟执行一次
-cron.schedule('*/30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
+cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
 
 // signals_refresh: 每 45 分钟执行一次
 cron.schedule('*/45 * * * *', runSignalsRefreshTask, { timezone: 'Asia/Shanghai' })
