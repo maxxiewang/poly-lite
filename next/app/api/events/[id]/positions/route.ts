@@ -27,21 +27,13 @@ export async function GET(
       const needPnlPositions = positions.filter(
         p => p.sports_pnl == null || p.sports_pnl === 0 || p.overall_pnl == null || p.overall_pnl === 0
       )
-      console.log(`[PNL补全] 总持仓: ${positions.length}, 需补全: ${needPnlPositions.length}`)
       if (needPnlPositions.length > 0) {
-        console.log(`[PNL补全] 需补全的用户:`, needPnlPositions.map(p => ({
-          trader_id: p.trader_id,
-          sports_pnl: p.sports_pnl,
-          overall_pnl: p.overall_pnl
-        })))
         const pnlResults = await Promise.all(
           needPnlPositions.map(async p => {
             try {
               const pnl = await getLeaderboardPnl(p.trader_id)
-              console.log(`[PNL补全] API返回 ${p.trader_id.slice(0, 10)}...: sports=${pnl.sports_pnl}, overall=${pnl.overall_pnl}`)
               return { trader_id: p.trader_id, ...pnl, success: true }
             } catch (err) {
-              console.error(`[PNL补全] API失败 ${p.trader_id.slice(0, 10)}...:`, err)
               return { trader_id: p.trader_id, sports_pnl: 0, overall_pnl: 0, success: false }
             }
           })
@@ -50,7 +42,6 @@ export async function GET(
         const pnlMap = new Map<string, { sports_pnl: number; overall_pnl: number }>()
         for (const result of pnlResults) {
           if (result.success) {
-            console.log(`[PNL补全] 存入DB ${result.trader_id.slice(0, 10)}...: sports=${result.sports_pnl}, overall=${result.overall_pnl}`)
             userProfileRepository.saveUserProfile({
               trader_id: result.trader_id,
               sports_pnl: result.sports_pnl,
@@ -63,7 +54,6 @@ export async function GET(
         for (const pos of positions) {
           const pnl = pnlMap.get(pos.trader_id)
           if (pnl) {
-            console.log(`[PNL补全] 补全列表 ${pos.trader_id.slice(0, 10)}...: sports=${pnl.sports_pnl}, overall=${pnl.overall_pnl}`)
             pos.sports_pnl = pnl.sports_pnl
             pos.overall_pnl = pnl.overall_pnl
           }
