@@ -193,7 +193,11 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
 
       {/* 各市场 Smart Score 画像表格 */}
       <div className="bg-white rounded-lg shadow-sm p-6">
-        <h3 className="font-semibold text-gray-900 mb-4">各市场 Smart Score 画像</h3>
+        <h3 className="font-semibold text-gray-900 mb-2">各市场 Smart Score 画像</h3>
+        <p className="text-xs text-red-600 mb-4">
+          ⚠️ 注意：此表格的&quot;盈亏&quot;仅反映 TOP80% 重仓单的表现，用于计算 Smart Score；与下方 Historical PnL
+          的全部持仓累计盈亏不同，两者数据不一致是正常的设计行为。
+        </p>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
