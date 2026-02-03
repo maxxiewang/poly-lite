@@ -276,7 +276,7 @@ export function getTraderPersonaV14(score: number): {
       description: '近期和历史PF都很高，盈利均匀分布，是真正的聪明钱。',
       action: '🔥 重点跟单'
     }
-  } else if (score >= 55) {
+  } else if (score >= 60) {
     return {
       level: 'SHARP',
       label: '聪明钱',

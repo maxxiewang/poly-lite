@@ -1,5 +1,4 @@
 import getDatabase from '../db'
-import { analyzeSportsTrader, getTraderPersona } from '@/utils/sports-trader-analyzer'
 
 export interface UserProfile {
   trader_id: string

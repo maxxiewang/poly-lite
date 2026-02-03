@@ -280,17 +280,17 @@ function buildPrompt(data: EventAnalysisData): string {
 ### TOP3 详情
 ${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
-### 大师级玩家 (Score ≥60, ${top20.masterCount}人)
+### 大师级玩家 (Score ≥70, ${top20.masterCount}人)
 ${top20.masterHolders.length > 0
       ? top20.masterHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
-### 职业群体 (40 ≤ Score < 60, ${top20.proCount}人)
+### 职业群体 (60 ≤ Score < 70, ${top20.proCount}人)
 ${top20.proHolders.length > 0
       ? top20.proHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
-### 普通玩家 (Score < 40, ${top20.normalCount}人)
+### 普通玩家 (Score < 60, ${top20.normalCount}人)
 ${top20.normalHolders.length > 0
       ? top20.normalHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)}`).join('\n')
       : '无'}
@@ -313,7 +313,7 @@ ${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.s
 }
 
 /**
- * Claude 专用 prompt：只包含比赛信息、TOP3、职业群体(Score>=40)
+ * Claude 专用 prompt：只包含比赛信息、TOP3、职业群体(Score>=60)
  * 不做方向预处理，让 LLM 自行理解语义
  */
 function buildV2Prompt(data: EventAnalysisData): string {
@@ -330,7 +330,7 @@ function buildV2Prompt(data: EventAnalysisData): string {
 ## 头部持仓榜 TOP3（按持仓价值排名）
 ${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
-## 职业群体 (Score ≥ 40, 共${proCount}人)
+## 职业群体 (Score ≥ 60, 共${proCount}人)
 ${proPlayers.length > 0
       ? proPlayers.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
       : '无'}

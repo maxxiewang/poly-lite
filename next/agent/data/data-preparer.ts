@@ -65,15 +65,15 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
   const top3AvgRoi = top3.length > 0
     ? top3.reduce((sum, h) => sum + h.roi, 0) / top3.length
     : 0
-  // 大师级玩家（score >= 60）
-  const masterHolders = holders.filter(h => (h.smart_score ?? 0) >= 60)
-  // 职业群体（40 <= score < 60）
+  // 大师级玩家（score >= 70）
+  const masterHolders = holders.filter(h => (h.smart_score ?? 0) >= 70)
+  // 职业群体（60 <= score < 70）
   const proHolders = holders.filter(h => {
     const score = h.smart_score ?? 0
-    return score >= 40 && score < 60
+    return score >= 60 && score < 70
   })
-  // 普通玩家（score < 40）
-  const normalHolders = holders.filter(h => (h.smart_score ?? 0) < 40)
+  // 普通玩家（score < 60）
+  const normalHolders = holders.filter(h => (h.smart_score ?? 0) < 60)
   return {
     holders,
     top3,
@@ -89,15 +89,15 @@ async function prepareTop20Data(event: CandidateEvent): Promise<Top20Data> {
 
 /**
  * 准备雷达数据
- * 聪明钱信号：score >= 55
+ * 聪明钱信号：score >= 60
  */
 async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
   const positions = positionRepository.getEventPositions(event.event_id, 'current_value', 50)
   // 计算 confidence_ratio（复用 repository 方法）
   const ratioMap = positionRepository.calculateConfidenceRatios(positions, event.tags)
-  // 过滤出聪明钱（score >= 55，非套利，非套利强度30/20）
+  // 过滤出聪明钱（score >= 60，非套利，非套利强度30/20）
   const signals = positions
-    .filter(p => (p.smart_score ?? 0) >= 55)
+    .filter(p => (p.smart_score ?? 0) >= 60)
     .filter(p => {
       const level = p.arbitrage_level
       const intensity = p.arbitrage_intensity
