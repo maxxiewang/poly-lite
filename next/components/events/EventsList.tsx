@@ -22,9 +22,14 @@ interface SmartMoneySummary {
 // 获取默认日期范围（基于用户本地时区）
 function getDefaultDateRange(): [string, string] {
   const now = new Date()
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(
+    2,
+    '0'
+  )}`
   const future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
-  const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(future.getDate()).padStart(2, '0')}`
+  const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(
+    future.getDate()
+  ).padStart(2, '0')}`
   return [today, futureDate]
 }
 
@@ -87,7 +92,7 @@ export function EventsList() {
     queryFn: async () => {
       const res = await fetch('/api/smart-money')
       const json = await res.json()
-      return json.success ? json.data as SmartMoneySummary[] : []
+      return json.success ? (json.data as SmartMoneySummary[]) : []
     },
     staleTime: 60 * 1000, // 1分钟缓存
     refetchInterval: 5 * 60 * 1000, // 每5分钟自动刷新
@@ -199,10 +204,10 @@ export function EventsList() {
   }, [data?.events, hideStartedEvents, onlyLiveEvents, dateRange, selectedSport, minVolume])
 
   return (
-    <div className="flex flex-col gap-4 lg:flex-row">
-      {/* 左侧面板：筛选 */}
-      <div className="w-full lg:w-64 flex-shrink-0 space-y-4 order-1 lg:order-1 lg:sticky top-20 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent">
-        <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100 hover:shadow-sm transition-all duration-300">
+    <div className="relative">
+      {/* 左侧面板：筛选 - 使用 fixed 定位 */}
+      <div className="hidden lg:block fixed top-[88px] w-64 z-10">
+        <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100">
           <EventFilters
             selectedSport={selectedSport}
             onSportChange={setSelectedSport}
@@ -215,9 +220,23 @@ export function EventsList() {
           />
         </div>
       </div>
-
-      {/* 中间主内容区 */}
-      <div className="flex-1 space-y-4 order-2 lg:order-2">
+      {/* 移动端筛选 */}
+      <div className="lg:hidden mb-4">
+        <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100">
+          <EventFilters
+            selectedSport={selectedSport}
+            onSportChange={setSelectedSport}
+            minVolume={minVolume}
+            onMinVolumeChange={setMinVolume}
+            hideStartedEvents={hideStartedEvents}
+            onHideStartedEventsChange={setHideStartedEvents}
+            dateRange={dateRange}
+            onDateRangeChange={setDateRange}
+          />
+        </div>
+      </div>
+      {/* 主内容区 - 左侧留出筛选栏的空间 */}
+      <div className="lg:ml-[272px] space-y-4">
         {/* 头部 */}
         <div className="bg-white rounded-xl shadow-md p-4 border border-gray-100 hover:shadow-sm transition-all duration-300">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -299,11 +318,7 @@ export function EventsList() {
         ) : (
           <div className="grid gap-3">
             {filteredEvents.map((event) => (
-              <EventCard 
-                key={event.event_id} 
-                event={event} 
-                smartMoney={smartMoneyMap.get(event.event_id)}
-              />
+              <EventCard key={event.event_id} event={event} smartMoney={smartMoneyMap.get(event.event_id)} />
             ))}
           </div>
         )}
