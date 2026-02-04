@@ -73,7 +73,7 @@ export default function SQLConsolePage() {
 
   return (
     <PCLayout>
-      <div className="space-y-4">
+      <div className="space-y-4 pt-20 px-4 max-w-7xl mx-auto">
         <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
           <div className="p-4">
             <textarea

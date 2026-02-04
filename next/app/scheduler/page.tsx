@@ -90,7 +90,7 @@ export default function SchedulerPage() {
 
   return (
     <PCLayout>
-      <div className="container mx-auto p-6 max-w-6xl">
+      <div className="container mx-auto p-6 max-w-6xl pt-24">
         {/* Tab 切换 */}
         <div className="flex gap-2 mb-6">
           {(Object.keys(TASK_CONFIG) as TaskType[]).map((type) => {

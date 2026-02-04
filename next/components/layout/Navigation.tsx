@@ -20,38 +20,48 @@ export function Navigation() {
   ]
 
   return (
-    <nav className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-8">
-            <Link href="/" className="group flex items-center gap-2 transition-all duration-300">
-              <Image src="/icons/polyicon.svg" alt="Polylite" width={28} height={28} className="group-hover:drop-shadow-[0_0_10px_rgba(20,184,166,0.7)] transition-all duration-300" />
-              <span className="text-[22px] font-extrabold tracking-tight bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-500 bg-clip-text text-transparent group-hover:from-teal-400 group-hover:via-emerald-400 group-hover:to-cyan-400 transition-all duration-300">
-                Polylite
-              </span>
-            </Link>
+    <nav className="fixed top-4 left-4 right-4 z-50">
+      <div className="mx-auto max-w-7xl bg-white/80 backdrop-blur-lg border border-white/20 shadow-lg rounded-2xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-8">
+              <Link href="/" className="group flex items-center gap-2 transition-all duration-300">
+                <Image
+                  src="/icons/polyicon.svg"
+                  alt="Polylite"
+                  width={28}
+                  height={28}
+                  className="group-hover:drop-shadow-[0_0_10px_rgba(20,184,166,0.7)] transition-all duration-300"
+                />
+                <span className="text-[22px] font-extrabold tracking-tight bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-500 bg-clip-text text-transparent group-hover:from-teal-400 group-hover:via-emerald-400 group-hover:to-cyan-400 transition-all duration-300">
+                  Polylite
+                </span>
+              </Link>
 
-            <div className="flex gap-4">
-              {links.map((link) => {
-                const Icon = link.icon
-                const isActive = pathname === link.href
+              <div className="flex gap-2">
+                {links.map((link) => {
+                  const Icon = link.icon
+                  const isActive = pathname === link.href
 
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 relative overflow-hidden ${
-                      isActive ? 'text-primary-700' : 'text-gray-600 hover:text-gray-900'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {link.label}
-                    {isActive && (
-                      <span className="absolute bottom-0 left-0 w-full h-0.5 bg-primary-500 transition-all duration-300" />
-                    )}
-                  </Link>
-                )
-              })}
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 relative overflow-hidden cursor-pointer ${
+                        isActive
+                          ? 'bg-gradient-to-r from-teal-500/10 to-cyan-500/10 text-teal-700 shadow-sm'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/50'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {link.label}
+                      {isActive && (
+                        <span className="absolute inset-0 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 rounded-xl" />
+                      )}
+                    </Link>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>

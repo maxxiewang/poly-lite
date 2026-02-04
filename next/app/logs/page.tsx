@@ -129,7 +129,7 @@ export default function LogsPage() {
 
   return (
     <PCLayout>
-      <div className="h-[calc(100vh-64px)] flex flex-col bg-gray-50">
+      <div className="h-[calc(100vh-64px)] flex flex-col bg-gray-50 pt-20">
         {error && (
           <div className="p-4 bg-red-50 border-b border-red-200 flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />

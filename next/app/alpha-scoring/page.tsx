@@ -5,7 +5,7 @@ import { PCLayout } from '@/components/layout/PCLayout'
 export default function AlphaScoringPage() {
   return (
     <PCLayout>
-      <div className="max-w-5xl mx-auto px-4 py-6 space-y-4">
+      <div className="max-w-5xl mx-auto px-4 py-6 pt-24 space-y-4">
         {/* 标题 + 核心公式 */}
         <div className="bg-white rounded-lg shadow-sm p-6">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Sports Smart Score V14</h1>
