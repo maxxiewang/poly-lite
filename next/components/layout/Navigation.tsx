@@ -3,20 +3,19 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { Home, Users, Radar, BookOpen, Clock, Timer, Database, FileText } from 'lucide-react'
 
 export function Navigation() {
   const pathname = usePathname()
 
   const links = [
-    { href: '/', label: '比赛列表', icon: Home },
-    { href: '/profiles', label: '用户画像', icon: Users },
-    { href: '/signals', label: '持仓雷达', icon: Radar },
-    { href: '/alpha-scoring', label: '算法说明', icon: BookOpen },
-    { href: '/tasks', label: '采集任务', icon: Clock },
-    { href: '/scheduler', label: '定时调度', icon: Timer },
-    { href: '/sql', label: 'SQL操作台', icon: Database },
-    { href: '/logs', label: '日志查看', icon: FileText },
+    { href: '/', label: '比赛列表' },
+    { href: '/profiles', label: '用户画像' },
+    { href: '/signals', label: '持仓雷达' },
+    { href: '/alpha-scoring', label: '算法说明' },
+    { href: '/tasks', label: '采集任务' },
+    { href: '/scheduler', label: '定时调度' },
+    { href: '/sql', label: 'SQL操作台' },
+    { href: '/logs', label: '日志查看' },
   ]
 
   return (
@@ -24,7 +23,6 @@ export function Navigation() {
       <div className="mx-auto max-w-7xl bg-white/0 backdrop-blur-lg border border-white/20 shadow-lg rounded-2xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-8">
             <Link href="/" className="group flex items-center gap-2 transition-all duration-300">
               <Image
                 src="/icons/polyicon.svg"
@@ -38,29 +36,28 @@ export function Navigation() {
               </span>
             </Link>
 
-            <div className="flex gap-2">
-              {links.map((link) => {
-                const Icon = link.icon
-                const isActive = pathname === link.href
+            <div className="flex-1 flex justify-center">
+              <div className="flex gap-6">
+                {links.map((link) => {
+                  const isActive = pathname === link.href
 
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 relative overflow-hidden cursor-pointer ${
-                      isActive
-                        ? 'bg-gradient-to-r from-teal-500/10 to-cyan-500/10 text-teal-700 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {link.label}
-                    {isActive && (
-                      <span className="absolute inset-0 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 rounded-xl" />
-                    )}
-                  </Link>
-                )
-              })}
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 relative overflow-hidden cursor-pointer ${
+                        isActive
+                          ? 'bg-gradient-to-r from-teal-500/10 to-cyan-500/10 text-teal-700 shadow-sm'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/50'
+                      }`}
+                    >
+                      {link.label}
+                      {isActive && (
+                        <span className="absolute inset-0 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 rounded-xl" />
+                      )}
+                    </Link>
+                  )
+                })}
               </div>
             </div>
           </div>
