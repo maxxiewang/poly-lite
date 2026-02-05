@@ -603,6 +603,7 @@ export default function MobileEventDetailPage() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-1">
                               <span className="text-sm font-medium text-gray-900">{pos.trader_id.slice(0, 8)}</span>
+                              {pos.remark && <span className="text-sm font-bold text-red-600">{pos.remark}</span>}
                             </div>
                             <p className="text-xs text-gray-500 leading-relaxed">
                               {pos.title && <span className="text-gray-600">{pos.title} </span>}
