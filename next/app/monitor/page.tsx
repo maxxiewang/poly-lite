@@ -41,11 +41,14 @@ interface EventInfo {
 
 const SCORE_OPTIONS = [65, 70, 75, 80, 85, 90]
 
+const DISPLAY_SCORE_OPTIONS = [0, 65, 70, 75, 80, 85]
+
 export default function MonitorPage() {
   const queryClient = useQueryClient()
   const [countdown, setCountdown] = useState(30)
   const [localConfigs, setLocalConfigs] = useState<Record<string, { enabled: boolean; minScore: number }>>({})
   const [configDirty, setConfigDirty] = useState(false)
+  const [displayMinScore, setDisplayMinScore] = useState(0) // 前端显示筛选
 
   // 获取配置
   const { data: configData } = useQuery({
@@ -162,24 +165,34 @@ export default function MonitorPage() {
     positionsByEvent.get(pos.event_id)!.push(pos)
   }
 
-  // 过滤：只显示有聘明钱持仓的比赛
+  // 解析 UTC 时间（统一处理）
+  const parseUtcTime = (s: string) => {
+    if (!s) return 0
+    const normalized = s.replace(' ', 'T').replace(/Z$/, '') + 'Z'
+    return new Date(normalized).getTime()
+  }
+
+  // 过滤：只显示有聪明钱持仓的比赛
   const eventsWithPositions = rawEvents.filter(
     (e) => positionsByEvent.has(e.event_id) && (positionsByEvent.get(e.event_id)?.length || 0) > 0
   )
-  // 排序：进行中和即将开始在前（按时间正序），已结束在后（最近结束的在前）
+
+  // 排序：未结束在前（按时间正序），已结束在后（按时间倒序，最近结束的在前）
   const now = Date.now()
   const events = [...eventsWithPositions].sort((a, b) => {
-    const timeA = new Date(a.enddate?.replace(' ', 'T') + 'Z').getTime()
-    const timeB = new Date(b.enddate?.replace(' ', 'T') + 'Z').getTime()
+    const timeA = parseUtcTime(a.enddate)
+    const timeB = parseUtcTime(b.enddate)
     const elapsedA = now - timeA
     const elapsedB = now - timeB
+    // 开赛后超过 3 小时视为已结束
     const isFinishedA = elapsedA > 3 * 60 * 60 * 1000
     const isFinishedB = elapsedB > 3 * 60 * 60 * 1000
     // 已结束的排后面
     if (isFinishedA && !isFinishedB) return 1
     if (!isFinishedA && isFinishedB) return -1
-    // 未结束的按时间正序，已结束的按时间倒序（最近结束在前）
+    // 已结束区：按时间倒序（最近结束的在前）
     if (isFinishedA && isFinishedB) return timeB - timeA
+    // 未结束区：按时间正序（即将开始的在前）
     return timeA - timeB
   })
 
@@ -294,11 +307,28 @@ export default function MonitorPage() {
         <div className="bg-white rounded-lg shadow-sm">
           <div className="p-4 border-b flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">📅 比赛 ({events.length}场)</h2>
-            {monitorData?.count && (
-              <span className="text-xs text-gray-500">
-                {monitorData.count.traders}人 · {monitorData.count.positions}条持仓
-              </span>
-            )}
+            <div className="flex items-center gap-3">
+              {/* 显示分数筛选 */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-gray-500">显示</span>
+                <select
+                  value={displayMinScore}
+                  onChange={(e) => setDisplayMinScore(parseInt(e.target.value))}
+                  className="text-xs border rounded px-2 py-1 bg-white"
+                >
+                  {DISPLAY_SCORE_OPTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s === 0 ? '全部' : `≥${s}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {monitorData?.count && (
+                <span className="text-xs text-gray-500">
+                  {monitorData.count.traders}人 · {monitorData.count.positions}条持仓
+                </span>
+              )}
+            </div>
           </div>
 
           {events.length === 0 ? (
@@ -308,7 +338,14 @@ export default function MonitorPage() {
           ) : (
             <div className="divide-y">
               {events.map((event) => {
-                const eventPositions = positionsByEvent.get(event.event_id) || []
+                const allPositions = positionsByEvent.get(event.event_id) || []
+                // 应用前端分数筛选
+                const eventPositions =
+                  displayMinScore > 0
+                    ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+                    : allPositions
+                // 如果筛选后没有持仓，跳过该比赛
+                if (eventPositions.length === 0) return null
                 const totalValue = eventPositions.reduce((sum, p) => sum + p.current_value, 0)
                 const traderCount = new Set(eventPositions.map((p) => p.trader_id)).size
 
@@ -380,34 +417,37 @@ export default function MonitorPage() {
                             >
                               {pos.trader_id.slice(0, 8)}...
                             </Link>
+                            {/* 标题+方向 */}
+                            <div className="flex items-center gap-1 text-sm">
+                              {pos.title && <span className="text-gray-700 truncate">{pos.title}</span>}
+                              <span className="text-gray-600">({pos.outcome || 'N/A'})</span>
+                            </div>
                             {/* 备注 */}
                             {pos.remark && (
                               <span className="text-sm font-bold text-red-600" title={pos.remark}>
                                 {pos.remark}
                               </span>
                             )}
-                            {/* 标题+方向 */}
-                            <div className="flex items-center gap-1 text-sm flex-1 min-w-0">
-                              {pos.title && <span className="text-gray-700 truncate">{pos.title}</span>}
-                              <span className="text-gray-600">({pos.outcome || 'N/A'})</span>
+                            {/* 右侧：股数 + 价值 + 变化图标 */}
+                            <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+                              {/* 股数 */}
+                              <div className="text-right" style={{ minWidth: '55px' }}>
+                                <span className="text-sm font-bold text-gray-900">
+                                  {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
+                                </span>
+                              </div>
+                              {/* 价值 */}
+                              <div className="text-right" style={{ minWidth: '50px' }}>
+                                <span className="text-sm font-bold text-green-600">
+                                  $
+                                  {pos.current_value >= 1000
+                                    ? `${(pos.current_value / 1000).toFixed(1)}K`
+                                    : Math.round(pos.current_value)}
+                                </span>
+                              </div>
+                              {/* 变化图标 */}
+                              {getChangeIcon(pos.changeType)}
                             </div>
-                            {/* 股数 */}
-                            <div className="text-right" style={{ minWidth: '55px' }}>
-                              <span className="text-sm font-bold text-gray-900">
-                                {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
-                              </span>
-                            </div>
-                            {/* 价值 */}
-                            <div className="text-right" style={{ minWidth: '50px' }}>
-                              <span className="text-sm font-bold text-green-600">
-                                $
-                                {pos.current_value >= 1000
-                                  ? `${(pos.current_value / 1000).toFixed(1)}K`
-                                  : Math.round(pos.current_value)}
-                              </span>
-                            </div>
-                            {/* 变化图标 */}
-                            {getChangeIcon(pos.changeType)}
                           </div>
                         ))}
                       </div>
