@@ -161,9 +161,13 @@ export default function MonitorPage() {
     positionsByEvent.get(pos.event_id)!.push(pos)
   }
 
-  // 排序：进行中和即将开始在前，已结束3小时后在后
+  // 过滤：只显示有聘明钱持仓的比赛
+  const eventsWithPositions = rawEvents.filter(
+    (e) => positionsByEvent.has(e.event_id) && (positionsByEvent.get(e.event_id)?.length || 0) > 0
+  )
+  // 排序：进行中和即将开始在前（按时间正序），已结束在后（最近结束的在前）
   const now = Date.now()
-  const events = [...rawEvents].sort((a, b) => {
+  const events = [...eventsWithPositions].sort((a, b) => {
     const timeA = new Date(a.enddate?.replace(' ', 'T') + 'Z').getTime()
     const timeB = new Date(b.enddate?.replace(' ', 'T') + 'Z').getTime()
     const elapsedA = now - timeA
@@ -173,7 +177,8 @@ export default function MonitorPage() {
     // 已结束的排后面
     if (isFinishedA && !isFinishedB) return 1
     if (!isFinishedA && isFinishedB) return -1
-    // 同类按时间排序
+    // 未结束的按时间正序，已结束的按时间倒序（最近结束在前）
+    if (isFinishedA && isFinishedB) return timeB - timeA
     return timeA - timeB
   })
 
@@ -316,21 +321,41 @@ export default function MonitorPage() {
                 const traderCount = new Set(eventPositions.map((p) => p.trader_id)).size
 
                 return (
-                  <div key={event.event_id} className="p-4">
+                  <div key={event.event_id} className="p-3">
                     {/* 比赛标题 */}
-                    <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <Link
-                          href={`/event/${event.event_id}`}
-                          className="font-medium text-gray-900 hover:text-blue-600"
-                        >
+                        {/* 联赛TAG */}
+                        <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">
+                          {event.tags?.split(',')[0] || 'Sports'}
+                        </span>
+                        <Link href={`/event/${event.event_id}`} className="text-sm text-gray-900 hover:text-blue-600">
                           {event.title}
                         </Link>
-                        <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                        {/* 比赛时间 */}
+                        <span className="text-xs text-gray-400">
+                          {event.enddate
+                            ? new Date(event.enddate.replace(' ', 'T') + 'Z').toLocaleString('zh-CN', {
+                                month: 'numeric',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : ''}
+                        </span>
+                        <span
+                          className={`text-xs px-1.5 py-0.5 rounded ${
+                            formatEventTime(event.enddate) === '进行中'
+                              ? 'bg-green-100 text-green-700'
+                              : formatEventTime(event.enddate) === '已结束'
+                              ? 'bg-gray-100 text-gray-500'
+                              : 'bg-yellow-100 text-yellow-700'
+                          }`}
+                        >
                           {formatEventTime(event.enddate)}
                         </span>
                       </div>
-                      <div className="text-sm text-gray-500">
+                      <div className="text-xs text-gray-500">
                         {traderCount}人 · ${Math.round(totalValue).toLocaleString()}
                       </div>
                     </div>

@@ -3,6 +3,8 @@ import { eventRepository } from '@/database/repositories/event-repository'
 import { smartMoneyPositionRepository } from '@/database/repositories/smart-money-position-repository'
 import { userSportsProfileRepository } from '@/database/repositories/user-sports-profile-repository'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/smart-money/monitor
  * 获取监控数据：时间窗口内的比赛及其聪明钱持仓

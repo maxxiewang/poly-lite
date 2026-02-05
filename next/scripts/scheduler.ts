@@ -152,6 +152,7 @@ async function runSmartMoneyTask() {
  */
 let isMonitorRunning = false
 async function runMonitorTask() {
+  console.log(`[Monitor] ${toBeijingTimeString()} 定时任务触发`)
   // 防止任务重叠
   if (isMonitorRunning) {
     console.log('[Monitor] 上一次任务未完成，跳过')
@@ -162,11 +163,13 @@ async function runMonitorTask() {
   try {
     // 读取启用的配置
     const configs = monitorConfigRepository.getEnabled()
+    console.log(`[Monitor] 读取配置: ${configs.length} 个启用的联赛`)
     if (configs.length === 0) {
-      // 无启用的配置，静默跳过
+      console.log('[Monitor] 无启用的配置，跳过')
       return
     }
 
+    console.log(`[Monitor] 开始采集: ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
     log(TYPE_MONITOR, 'running', `开始执行: ${configs.map(c => c.market).join(',')}`)
     schedulerRepository.updateStatus(TYPE_MONITOR, true, toBeijingTimeString())
 
@@ -175,8 +178,10 @@ async function runMonitorTask() {
     )
 
     if (r.eventsCount === 0) {
+      console.log(`[Monitor] 采集完成: 无比赛, 耗时 ${r.duration}ms`)
       log(TYPE_MONITOR, 'success', `${r.markets.join(',')} 无比赛`)
     } else {
+      console.log(`[Monitor] 采集完成: ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条持仓, 耗时 ${r.duration}ms`)
       log(TYPE_MONITOR, 'success', `${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${r.duration}ms`, {
         markets: r.markets,
         eventsCount: r.eventsCount,
@@ -186,9 +191,11 @@ async function runMonitorTask() {
       })
     }
   } catch (e) {
+    console.error(`[Monitor] 采集异常:`, e)
     log(TYPE_MONITOR, 'error', '异常', { error: String(e) })
   } finally {
     isMonitorRunning = false
+    console.log(`[Monitor] 任务结束`)
   }
 }
 

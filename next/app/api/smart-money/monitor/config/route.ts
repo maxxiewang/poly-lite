@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { monitorConfigRepository } from '@/database/repositories/monitor-config-repository'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * GET /api/smart-money/monitor/config
  * 获取监控配置
