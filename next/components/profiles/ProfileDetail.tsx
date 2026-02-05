@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useState, useMemo } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Edit2, Check, X } from 'lucide-react'
 import HistoricalPnLChart from '@/components/charts/HistoricalPnLChart'
 import ROIDistributionChart from '@/components/charts/ROIDistributionChart'
 import { MARKETS, getMarketEmoji, getMarketColor } from '@/config/markets'
@@ -23,6 +23,9 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
   const router = useRouter()
   const [selectedMarket, setSelectedMarket] = useState<string>('all')
   const [selectedProfileMarket, setSelectedProfileMarket] = useState<string>('') // 新增：选中的画像市场
+  const [editingRemark, setEditingRemark] = useState<string | null>(null) // 正在编辑备注的市场
+  const [remarkValue, setRemarkValue] = useState<string>('') // 备注输入值
+  const [remarkLoading, setRemarkLoading] = useState(false)
 
   // 获取用户画像详情
   const { data, isLoading } = useQuery({
@@ -34,7 +37,17 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
     },
   })
 
-  const profiles = useMemo(() => data?.profiles || [], [data?.profiles])
+  const [localProfiles, setLocalProfiles] = useState<any[]>([])
+  const profiles = useMemo(() => {
+    if (localProfiles.length > 0) return localProfiles
+    return data?.profiles || []
+  }, [data?.profiles, localProfiles])
+  // 同步远程数据到本地
+  useMemo(() => {
+    if (data?.profiles && localProfiles.length === 0) {
+      setLocalProfiles(data.profiles)
+    }
+  }, [data?.profiles, localProfiles.length])
   const topProfile = data?.top_profile // 最高分市场的画像
   const allPositions = useMemo(() => data?.positions || [], [data?.positions])
 
@@ -90,6 +103,26 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
       return matchesMarket(tags, pnlMarket)
     })
   }, [allPositions, pnlMarket])
+
+  // 保存备注
+  const handleSaveRemark = async (market: string) => {
+    setRemarkLoading(true)
+    try {
+      const res = await fetch(`/api/profiles/${traderId}/remark`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ market, remark: remarkValue }),
+      })
+      if (res.ok) {
+        setLocalProfiles((prev) => prev.map((p) => (p.market === market ? { ...p, remark: remarkValue } : p)))
+        setEditingRemark(null)
+      }
+    } catch (error) {
+      console.error('保存备注失败:', error)
+    } finally {
+      setRemarkLoading(false)
+    }
+  }
 
   if (isLoading) {
     return (
@@ -203,6 +236,7 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">市场</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">备注</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Smart Score</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">等级</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">盈亏比</th>
@@ -223,6 +257,57 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                         <span className="text-lg">{getMarketEmoji(p.market)}</span>
                         <span className="font-medium text-gray-900">{p.market}</span>
                       </div>
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      {editingRemark === p.market ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={remarkValue}
+                            onChange={(e) => setRemarkValue(e.target.value)}
+                            className="w-32 px-2 py-1 text-xs border border-primary-400 rounded focus:outline-none focus:ring-2 focus:ring-primary-500 bg-primary-50"
+                            placeholder="输入备注"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleSaveRemark(p.market)
+                              } else if (e.key === 'Escape') {
+                                setEditingRemark(null)
+                              }
+                            }}
+                          />
+                          <button
+                            onClick={() => handleSaveRemark(p.market)}
+                            disabled={remarkLoading}
+                            className="p-1 text-green-600 hover:bg-green-50 rounded"
+                          >
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setEditingRemark(null)}
+                            className="p-1 text-gray-400 hover:bg-gray-100 rounded"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          {p.remark ? (
+                            <span className="text-sm font-bold text-red-600" title={p.remark}>
+                              {p.remark}
+                            </span>
+                          ) : null}
+                          <button
+                            onClick={() => {
+                              setEditingRemark(p.market)
+                              setRemarkValue(p.remark || '')
+                            }}
+                            className="p-1 text-gray-400 hover:text-primary-600 hover:bg-gray-100 rounded"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-sm text-right">
                       <span className={`text-lg font-bold ${getScoreColor(p.smart_score)}`}>

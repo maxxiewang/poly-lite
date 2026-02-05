@@ -34,6 +34,7 @@ export interface UserSportsProfile {
   market_gain: number
   market_win_rate: number
 
+  remark?: string  // 用户备注（手动填写）
   created_at?: string
   last_updated_at?: string
 }
@@ -281,6 +282,20 @@ export class UserSportsProfileRepository {
       now
     )
     return profile as UserSportsProfile
+  }
+
+  /**
+   * 更新用户备注
+   */
+  updateRemark(traderId: string, market: string, remark: string): boolean {
+    const db = getDatabase()
+    const stmt = db.prepare(`
+      UPDATE user_sports_profiles
+      SET remark = ?
+      WHERE trader_id = ? AND market = ?
+    `)
+    const result = stmt.run(remark, traderId, market)
+    return result.changes > 0
   }
 
   /**

@@ -5,8 +5,8 @@
 # ==========================================
 
 sql="
--- 重命名 total_pnl 为 overall_pnl
-ALTER TABLE user_profiles RENAME COLUMN total_pnl TO overall_pnl;
+-- 在 user_sports_profiles 表添加 remark 字段
+ALTER TABLE user_sports_profiles ADD COLUMN remark TEXT DEFAULT '';
 "
 
 # ==========================================
