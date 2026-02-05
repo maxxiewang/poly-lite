@@ -2,12 +2,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, RefreshCw, Users, Sparkles, Radio, Zap } from 'lucide-react'
+import { ArrowLeft, RefreshCw, Users, Sparkles, Radio, Zap, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatNumber, formatAmountCompact } from '@/utils/formatters'
 import { identifyMarket, getMarketConfig } from '@/config/markets'
-import { getDirection } from '@/utils/direction-parser'
 
 interface Position {
   trader_id: string
@@ -35,6 +34,7 @@ export default function MobileEventDetailPage() {
   const [autoSynced, setAutoSynced] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
+  const [smartScoreSort, setSmartScoreSort] = useState<'asc' | 'desc' | null>(null)
   // 获取比赛详情
   const { data: eventData, isLoading: eventLoading } = useQuery({
     queryKey: ['event', eventId],
@@ -190,6 +190,14 @@ export default function MobileEventDetailPage() {
   const positions = hideArbitrage
     ? positionsWithIndex.filter((p) => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
     : positionsWithIndex
+
+  const sortedPositions = smartScoreSort
+    ? [...positions].sort((a, b) => {
+        const aScore = a.smart_score ?? -1
+        const bScore = b.smart_score ?? -1
+        return smartScoreSort === 'asc' ? aScore - bScore : bScore - aScore
+      })
+    : positions
   const arbitrageCount = allPositions.filter(
     (p) => p.arbitrage_level === 'EXTREME' || p.arbitrage_level === 'HIGH'
   ).length
@@ -483,7 +491,6 @@ export default function MobileEventDetailPage() {
                   {radarData.positions
                     .filter((p: any) => !radarEliteOnly || p.smart_score >= 70)
                     .map((pos: any, idx: number) => {
-                      const direction = getDirection(pos.question, event?.title || '')
                       return (
                         <Link
                           key={`radar-${pos.trader_id}-${idx}`}
@@ -508,7 +515,7 @@ export default function MobileEventDetailPage() {
                                 {pos.smart_label}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500">{direction || pos.question}</p>
+                            <p className="text-xs text-gray-500 truncate">{pos.question}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
                             <div
@@ -632,9 +639,32 @@ export default function MobileEventDetailPage() {
             {/* 持仓列表 */}
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
               <div className="px-4 py-3 bg-gray-50 border-b flex items-center justify-between">
-                <span className="text-sm font-medium">
-                  TOP 持仓者 ({positions.length}/{allPositions.length})
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">
+                    TOP 持仓者 ({positions.length}/{allPositions.length})
+                  </span>
+                  <button
+                    onClick={() => {
+                      if (smartScoreSort === null) {
+                        setSmartScoreSort('desc')
+                      } else if (smartScoreSort === 'desc') {
+                        setSmartScoreSort('asc')
+                      } else {
+                        setSmartScoreSort(null)
+                      }
+                    }}
+                    className={`flex items-center justify-center w-7 h-7 rounded hover:bg-gray-200 active:bg-gray-300 ${
+                      smartScoreSort ? 'text-primary-600' : 'text-gray-400'
+                    }`}
+                    title="按 Smart Score 排序"
+                  >
+                    {smartScoreSort === 'asc' ? (
+                      <TrendingUp className="w-4 h-4 rotate-180" />
+                    ) : (
+                      <TrendingUp className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
                 <label className="flex items-center gap-1.5 text-xs text-gray-600">
                   <input
                     type="checkbox"
@@ -649,11 +679,11 @@ export default function MobileEventDetailPage() {
                 <div className="flex items-center justify-center h-32">
                   <RefreshCw className="w-5 h-5 animate-spin text-primary-600" />
                 </div>
-              ) : positions.length === 0 ? (
+              ) : sortedPositions.length === 0 ? (
                 <div className="p-6 text-center text-gray-500 text-sm">暂无持仓数据</div>
               ) : (
                 <div className="divide-y divide-gray-100">
-                  {positions.map((pos) => {
+                  {sortedPositions.map((pos) => {
                     const roi = pos.invested_usd > 0 ? (pos.overall_gain_usd / pos.invested_usd) * 100 : 0
                     return (
                       <Link
@@ -670,7 +700,7 @@ export default function MobileEventDetailPage() {
                             pos.arbitrage_level === 'EXTREME' ||
                             pos.arbitrage_level === 'HIGH'
                               ? 'bg-gray-100 text-gray-400'
-                              : getLevelColor(pos.smart_level)
+                              : getScoreBadge(pos.smart_score)
                           }`}
                         >
                           {pos.smart_score != null &&
@@ -691,9 +721,7 @@ export default function MobileEventDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500">
-                            {getDirection(pos.question, event?.title || '') || pos.question}
-                          </p>
+                          <p className="text-xs text-gray-500 truncate">{pos.question}</p>
                         </div>
                         {/* 数据 */}
                         <div className="text-right flex-shrink-0">
