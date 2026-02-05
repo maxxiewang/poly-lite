@@ -14,19 +14,19 @@ export interface MarketConfig {
 
 // 市场配置列表
 export const MARKETS: MarketConfig[] = [
+  { id: 'Soccer', name: 'Soccer', tags: ['Soccer', 'Football'], priority: 20, emoji: '⚽', color: 'bg-green-100 text-green-700' },
+  { id: 'NHL', name: 'NHL', tags: ['NHL'], priority: 10, emoji: '🏒', color: 'bg-blue-100 text-blue-700' },
   { id: 'NBA', name: 'NBA', tags: ['NBA'], priority: 10, emoji: '🏀', color: 'bg-purple-100 text-purple-700' },
   { id: 'NFL', name: 'NFL', tags: ['NFL'], priority: 10, emoji: '🏈', color: 'bg-orange-100 text-orange-700' },
+  { id: 'Esports', name: 'Esports', tags: ['Esports', 'Gaming'], priority: 10, emoji: '🎮', color: 'bg-indigo-100 text-indigo-700' },
+  { id: 'Tennis', name: 'Tennis', tags: ['Tennis'], priority: 10, emoji: '🎾', color: 'bg-yellow-100 text-yellow-700' },
   { id: 'CFB', name: 'CFB', tags: ['CFB'], priority: 10, emoji: '🏈', color: 'bg-amber-100 text-amber-700' },
   { id: 'NCAAB', name: 'NCAAB', tags: ['NCAA Basketball', 'NCAAB'], priority: 5, emoji: '🏀', color: 'bg-violet-100 text-violet-700' },
-  { id: 'NHL', name: 'NHL', tags: ['NHL'], priority: 10, emoji: '🏒', color: 'bg-blue-100 text-blue-700' },
   { id: 'MLB', name: 'MLB', tags: ['MLB'], priority: 10, emoji: '⚾', color: 'bg-red-100 text-red-700' },
-  { id: 'Soccer', name: 'Soccer', tags: ['Soccer', 'Football'], priority: 20, emoji: '⚽', color: 'bg-green-100 text-green-700' },
   { id: 'MMA', name: 'MMA', tags: ['MMA', 'UFC'], priority: 10, emoji: '🥊', color: 'bg-rose-100 text-rose-700' },
   { id: 'Boxing', name: 'Boxing', tags: ['Boxing'], priority: 10, emoji: '🥊', color: 'bg-rose-100 text-rose-700' },
-  { id: 'Tennis', name: 'Tennis', tags: ['Tennis'], priority: 10, emoji: '🎾', color: 'bg-yellow-100 text-yellow-700' },
-  { id: 'Golf', name: 'Golf', tags: ['Golf'], priority: 10, emoji: '⛳', color: 'bg-emerald-100 text-emerald-700' },
+  // { id: 'Golf', name: 'Golf', tags: ['Golf'], priority: 10, emoji: '⛳', color: 'bg-emerald-100 text-emerald-700' },
   { id: 'F1', name: 'F1', tags: ['F1', 'Formula 1'], priority: 10, emoji: '🏎️', color: 'bg-red-100 text-red-700' },
-  { id: 'Esports', name: 'Esports', tags: ['Esports', 'Gaming'], priority: 10, emoji: '🎮', color: 'bg-indigo-100 text-indigo-700' },
 ]
 
 // 按优先级排序
