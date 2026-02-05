@@ -5,8 +5,6 @@
 # ==========================================
 
 sql="
--- 在 user_sports_profiles 表添加 remark 字段
-ALTER TABLE user_sports_profiles ADD COLUMN remark TEXT DEFAULT '';
 
 -- 创建 monitor_config 表
 CREATE TABLE IF NOT EXISTS monitor_config (
