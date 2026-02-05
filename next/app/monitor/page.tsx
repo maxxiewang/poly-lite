@@ -29,6 +29,7 @@ interface Position {
   updated_at: string
   changeType: 'new' | 'increase' | 'decrease' | null
   remark: string | null
+  confidence_ratio?: number
 }
 
 interface EventInfo {
@@ -428,16 +429,18 @@ export default function MonitorPage() {
                                 {pos.remark}
                               </span>
                             )}
-                            {/* 右侧：股数 + 价值 + 变化图标 */}
+                            {/* 右侧：变化图标 + 股数 + 价值 + 置信度 */}
                             <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+                              {/* 变化图标 */}
+                              {getChangeIcon(pos.changeType)}
                               {/* 股数 */}
-                              <div className="text-right" style={{ minWidth: '55px' }}>
+                              <div className="text-right" style={{ minWidth: '50px' }}>
                                 <span className="text-sm font-bold text-gray-900">
                                   {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
                                 </span>
                               </div>
                               {/* 价值 */}
-                              <div className="text-right" style={{ minWidth: '50px' }}>
+                              <div className="text-right" style={{ minWidth: '45px' }}>
                                 <span className="text-sm font-bold text-green-600">
                                   $
                                   {pos.current_value >= 1000
@@ -445,8 +448,22 @@ export default function MonitorPage() {
                                     : Math.round(pos.current_value)}
                                 </span>
                               </div>
-                              {/* 变化图标 */}
-                              {getChangeIcon(pos.changeType)}
+                              {/* 置信度 */}
+                              {pos.confidence_ratio !== undefined && pos.confidence_ratio !== null && (
+                                <div className="text-right" style={{ minWidth: '35px' }}>
+                                  <span
+                                    className={`text-xs font-medium ${
+                                      pos.confidence_ratio >= 2
+                                        ? 'text-red-600'
+                                        : pos.confidence_ratio >= 0.7
+                                        ? 'text-gray-600'
+                                        : 'text-gray-400'
+                                    }`}
+                                  >
+                                    {pos.confidence_ratio.toFixed(1)}x
+                                  </span>
+                                </div>
+                              )}
                             </div>
                           </div>
                         ))}

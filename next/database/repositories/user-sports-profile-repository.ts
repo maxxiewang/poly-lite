@@ -33,6 +33,7 @@ export interface UserSportsProfile {
   market_invested: number
   market_gain: number
   market_win_rate: number
+  median_invested: number     // 历史投入中位数（用于计算置信度）
 
   remark?: string  // 用户备注（手动填写）
   created_at?: string
@@ -198,6 +199,13 @@ export class UserSportsProfileRepository {
       const totalGain = settledPositions.reduce((sum: number, p: SportsPosition) => sum + p.overall_gain_usd, 0)
       const totalWins = settledPositions.filter((p: SportsPosition) => p.overall_gain_usd > 0).length
       const totalWinRate = settledPositions.length > 0 ? Math.round((totalWins / settledPositions.length) * 1000) / 10 : 0
+      // 计算历史投入中位数（用于置信度计算）
+      const investedValues = recent50.map((p: SportsPosition) => p.invested_usd).filter(v => v > 0).sort((a, b) => a - b)
+      const medianInvested = investedValues.length > 0
+        ? (investedValues.length % 2 === 1
+          ? investedValues[Math.floor(investedValues.length / 2)]
+          : (investedValues[investedValues.length / 2 - 1] + investedValues[investedValues.length / 2]) / 2)
+        : 0
       // V14 算法分析（基于本市场数据）
       const analysis = analyzeSportsTrader(
         {},  // userStats 不再使用
@@ -233,7 +241,8 @@ export class UserSportsProfileRepository {
         market_positions_count: positions.length,
         market_invested: analysis.market_invested,
         market_gain: analysis.market_gain,
-        market_win_rate: analysis.market_win_rate
+        market_win_rate: analysis.market_win_rate,
+        median_invested: medianInvested
       })
       results.push(profile)
     }
@@ -253,8 +262,8 @@ export class UserSportsProfileRepository {
        recent_pf, history_pf, recent_pf_score, history_pf_score, base_score,
        credibility_factor, gini, gini_factor, scalping_factor, avg_win_roi,
        sample_count, heavy_trades_count, market_positions_count, market_invested, market_gain, market_win_rate,
-       last_updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       median_invested, last_updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     stmt.run(
       profile.trader_id,
@@ -279,6 +288,7 @@ export class UserSportsProfileRepository {
       profile.market_invested || 0,
       profile.market_gain || 0,
       profile.market_win_rate || 0,
+      profile.median_invested || 0,
       now
     )
     return profile as UserSportsProfile

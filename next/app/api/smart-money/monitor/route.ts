@@ -73,8 +73,9 @@ export async function GET(request: NextRequest) {
       return { ...pos, changeType }
     })
 
-    // Step 4: 获取 remark
+    // Step 4: 获取 remark 和 median_invested（用于计算 confidence_ratio）
     const remarkMap = new Map<string, string>()
+    const medianMap = new Map<string, number>()
     const uniqueTraders = Array.from(new Set(positions.map(p => p.trader_id)))
     for (const traderId of uniqueTraders) {
       const pos = positions.find(p => p.trader_id === traderId)
@@ -83,14 +84,22 @@ export async function GET(request: NextRequest) {
         if (profile?.remark) {
           remarkMap.set(traderId, profile.remark)
         }
+        if (profile?.median_invested && profile.median_invested > 0) {
+          medianMap.set(traderId, profile.median_invested)
+        }
       }
     }
 
-    // 添加 remark 到 positions
-    const finalPositions = positionsWithChanges.map(pos => ({
-      ...pos,
-      remark: remarkMap.get(pos.trader_id) || null
-    }))
+    // 添加 remark 和 confidence_ratio 到 positions
+    const finalPositions = positionsWithChanges.map(pos => {
+      const median = medianMap.get(pos.trader_id)
+      const confidenceRatio = median && median > 0 ? pos.current_value / median : null
+      return {
+        ...pos,
+        remark: remarkMap.get(pos.trader_id) || null,
+        confidence_ratio: confidenceRatio ? Math.round(confidenceRatio * 10) / 10 : null
+      }
+    })
 
     return NextResponse.json({
       success: true,
