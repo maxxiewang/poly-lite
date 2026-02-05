@@ -371,7 +371,7 @@ export default function MonitorPage() {
                       <div className="flex items-center gap-2">
                         {/* 联赛TAG */}
                         <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${marketColor}`}>{marketId}</span>
-                        <Link href={`/event/${event.event_id}`} className="text-sm text-gray-900 hover:text-blue-600">
+                        <Link href={`/event/${event.event_id}`} target="_blank" rel="noopener noreferrer" className="text-sm text-gray-900 hover:text-blue-600">
                           {event.title}
                         </Link>
                         {/* 比赛时间 */}

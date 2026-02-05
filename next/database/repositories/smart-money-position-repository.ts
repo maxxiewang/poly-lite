@@ -163,7 +163,7 @@ export class SmartMoneyPositionRepository {
     const placeholders = eventIds.map(() => '?').join(',')
     const stmt = db.prepare(`
       SELECT * FROM smart_money_positions
-      WHERE event_id IN (${placeholders}) AND current_value > 0
+      WHERE event_id IN (${placeholders})
       ORDER BY smart_score DESC, current_value DESC
     `)
     return stmt.all(...eventIds) as SmartMoneyPosition[]
