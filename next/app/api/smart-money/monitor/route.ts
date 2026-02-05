@@ -34,8 +34,8 @@ export async function GET(request: NextRequest) {
       })
     }
 
-    // Step 1: 获取时间窗口内的比赛
-    const events = eventRepository.getEventsByTimeWindow(markets, 12)
+    // Step 1: 获取时间窗口内的比赛（前后24小时）
+    const events = eventRepository.getEventsByTimeWindow(markets, 24)
     if (events.length === 0) {
       return NextResponse.json({
         success: true,

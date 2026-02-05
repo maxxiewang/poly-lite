@@ -6,7 +6,8 @@ import { RefreshCw, Clock, TrendingUp, TrendingDown, Sparkles } from 'lucide-rea
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { PCLayout } from '@/components/layout/PCLayout'
-import { MARKETS } from '@/config/markets'
+import { MARKETS, identifyMarket, getMarketColor } from '@/config/markets'
+import { formatEndDate } from '@/utils/formatters'
 
 interface MonitorConfig {
   market: string
@@ -182,31 +183,19 @@ export default function MonitorPage() {
     return timeA - timeB
   })
 
-  // 格式化比赛时间
-  const formatEventTime = (enddate: string) => {
-    if (!enddate) return '未知'
-    // 处理不同格式的日期字符串
-    let eventTime: Date
-    if (enddate.includes('T')) {
-      eventTime = new Date(enddate)
-    } else if (enddate.includes(' ')) {
-      eventTime = new Date(enddate.replace(' ', 'T') + 'Z')
-    } else {
-      eventTime = new Date(enddate)
-    }
-    if (isNaN(eventTime.getTime())) return '未知'
+  // 解析 UTC 时间（与 EventCard 一致）
+  const parseUtc = (s: string) => new Date(s.replace(' ', 'T').replace(/Z$/, '') + 'Z')
+
+  // 获取比赛状态
+  const getEventStatus = (enddate: string) => {
+    if (!enddate) return { isLive: false, isUpcoming: false, isFinished: false }
+    const eventTime = parseUtc(enddate)
+    if (isNaN(eventTime.getTime())) return { isLive: false, isUpcoming: false, isFinished: false }
     const now = new Date()
-    const diffMs = eventTime.getTime() - now.getTime()
-    if (diffMs < 0) {
-      const elapsed = Math.abs(diffMs)
-      if (elapsed < 3 * 60 * 60 * 1000) return '进行中'
-      return '已结束'
-    }
-    const hours = Math.floor(diffMs / (1000 * 60 * 60))
-    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
-    if (hours > 0) return `${hours}小时后`
-    if (mins > 0) return `${mins}分钟后`
-    return '即将开始'
+    const isLive = eventTime < now && eventTime > new Date(now.getTime() - 2 * 60 * 60 * 1000)
+    const isUpcoming = eventTime > now
+    const isFinished = eventTime < new Date(now.getTime() - 2 * 60 * 60 * 1000)
+    return { isLive, isUpcoming, isFinished }
   }
 
   // 获取变化图标
@@ -320,40 +309,38 @@ export default function MonitorPage() {
                 const totalValue = eventPositions.reduce((sum, p) => sum + p.current_value, 0)
                 const traderCount = new Set(eventPositions.map((p) => p.trader_id)).size
 
+                const marketId = identifyMarket(event.tags || '')
+                const marketColor = getMarketColor(marketId)
                 return (
                   <div key={event.event_id} className="p-3">
                     {/* 比赛标题 */}
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
                         {/* 联赛TAG */}
-                        <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">
-                          {event.tags?.split(',')[0] || 'Sports'}
-                        </span>
+                        <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${marketColor}`}>{marketId}</span>
                         <Link href={`/event/${event.event_id}`} className="text-sm text-gray-900 hover:text-blue-600">
                           {event.title}
                         </Link>
                         {/* 比赛时间 */}
-                        <span className="text-xs text-gray-400">
-                          {event.enddate
-                            ? new Date(event.enddate.replace(' ', 'T') + 'Z').toLocaleString('zh-CN', {
-                                month: 'numeric',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })
-                            : ''}
-                        </span>
-                        <span
-                          className={`text-xs px-1.5 py-0.5 rounded ${
-                            formatEventTime(event.enddate) === '进行中'
-                              ? 'bg-green-100 text-green-700'
-                              : formatEventTime(event.enddate) === '已结束'
-                              ? 'bg-gray-100 text-gray-500'
-                              : 'bg-yellow-100 text-yellow-700'
-                          }`}
-                        >
-                          {formatEventTime(event.enddate)}
-                        </span>
+                        <span className="text-xs text-gray-400">{formatEndDate(event.enddate)}</span>
+                        {/* 状态标签 */}
+                        {(() => {
+                          const status = getEventStatus(event.enddate)
+                          if (status.isLive) {
+                            return (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
+                                <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
+                                Live
+                              </span>
+                            )
+                          }
+                          if (status.isFinished) {
+                            return (
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
+                            )
+                          }
+                          return null
+                        })()}
                       </div>
                       <div className="text-xs text-gray-500">
                         {traderCount}人 · ${Math.round(totalValue).toLocaleString()}
@@ -387,6 +374,7 @@ export default function MonitorPage() {
                             </Link>
                             {pos.remark && <span className="text-sm font-bold text-red-600">{pos.remark}</span>}
                             <span className="text-sm text-gray-600">{pos.title || pos.outcome}</span>
+                            <span className="text-xs text-gray-500">{Math.round(pos.size).toLocaleString()} 股</span>
                             <span className="text-sm font-medium text-gray-800">
                               ${Math.round(pos.current_value).toLocaleString()}
                             </span>
