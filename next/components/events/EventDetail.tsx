@@ -188,14 +188,16 @@ export function EventDetail({ eventId }: EventDetailProps) {
       const res = await fetch(`/api/events/${eventId}/sync-smart-money`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ market })
+        body: JSON.stringify({ market }),
       })
       const result = await res.json()
       if (!res.ok) {
         toast.error(result.error || '采集失败')
         return
       }
-      toast.success(`${market} 采集完成: ${result.eventsCount} 场比赛, ${result.usersCount} 用户, ${result.positionsCount} 条持仓`)
+      toast.success(
+        `${market} 采集完成: ${result.eventsCount} 场比赛, ${result.usersCount} 用户, ${result.positionsCount} 条持仓`
+      )
       refetchSmartMoney()
     } catch {
       toast.error('聪明钱采集失败')
@@ -602,7 +604,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
               onClick={() => {
                 // 获取所有有多仓位的 trader_id
                 if (!smartMoneyData?.positions) return
-                const filteredPositions = smartMoneyData.positions.filter((pos: any) => 
+                const filteredPositions = smartMoneyData.positions.filter((pos: any) =>
                   hideSmallSmartMoney ? pos.current_value >= 50 : true
                 )
                 const groupedByTrader = new Map<string, any[]>()
@@ -615,9 +617,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 const multiTraderIds = Array.from(groupedByTrader.entries())
                   .filter(([, positions]) => positions.length > 1)
                   .map(([traderId]) => traderId)
-                
+
                 // 判断是全部展开还是全部收起
-                const allExpanded = multiTraderIds.every(id => expandedSmartMoneyTraders.has(id))
+                const allExpanded = multiTraderIds.every((id) => expandedSmartMoneyTraders.has(id))
                 if (allExpanded) {
                   setExpandedSmartMoneyTraders(new Set())
                 } else {
@@ -648,10 +650,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
           <div className="flex flex-col gap-2 p-3">
             {(() => {
               // 1. 过滤小额
-              const filteredPositions = smartMoneyData.positions.filter((pos: any) => 
+              const filteredPositions = smartMoneyData.positions.filter((pos: any) =>
                 hideSmallSmartMoney ? pos.current_value >= 50 : true
               )
-              
+
               // 2. 按 trader_id 分组
               const groupedByTrader = new Map<string, any[]>()
               filteredPositions.forEach((pos: any) => {
@@ -661,7 +663,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 }
                 groupedByTrader.get(traderId)!.push(pos)
               })
-              
+
               // 3. 每组按金额排序，取最大的作为主仓位
               const traderGroups = Array.from(groupedByTrader.entries()).map(([traderId, positions]) => {
                 const sorted = positions.sort((a: any, b: any) => b.current_value - a.current_value)
@@ -669,15 +671,21 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   traderId,
                   mainPosition: sorted[0],
                   otherPositions: sorted.slice(1),
-                  totalValue: positions.reduce((sum: number, p: any) => sum + p.current_value, 0)
+                  totalValue: positions.reduce((sum: number, p: any) => sum + p.current_value, 0),
                 }
               })
-              
+
               // 4. 按主仓位金额排序（保持原有排序逻辑）
               traderGroups.sort((a, b) => b.mainPosition.current_value - a.mainPosition.current_value)
-              
+
               // 渲染单个仓位行
-              const renderPositionRow = (pos: any, idx: number, isSubPosition: boolean = false, hasMultiple: boolean = false, onToggle?: () => void) => {
+              const renderPositionRow = (
+                pos: any,
+                idx: number,
+                isSubPosition: boolean = false,
+                hasMultiple: boolean = false,
+                onToggle?: () => void
+              ) => {
                 const rowKey = `sm-${pos.trader_id}-${pos.asset}-${idx}`
                 const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
                 const sizeChanged = sizeHistory.length > 1
@@ -689,17 +697,28 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 const trendUp = sizeHistory.length > 1 && lastSize >= sizeHistory[0]
                 const questionForDirection = pos.outcome || ''
                 const directionType = getDirectionType(questionForDirection, event?.title || '')
-                const outcomeColorClass = 
-                  directionType === 'success' ? 'text-green-600 font-semibold'
-                  : directionType === 'warning' ? 'text-red-600 font-semibold'
-                  : directionType === 'danger' ? 'text-red-400'
-                  : directionType === 'neutral' ? 'text-gray-600'
-                  : directionType === 'purple' ? 'text-purple-600 font-semibold'
-                  : directionType === 'purple-light' ? 'text-purple-400'
-                  : 'text-gray-600'
-                
+                const outcomeColorClass =
+                  directionType === 'success'
+                    ? 'text-green-600 font-semibold'
+                    : directionType === 'warning'
+                    ? 'text-red-600 font-semibold'
+                    : directionType === 'danger'
+                    ? 'text-red-400'
+                    : directionType === 'neutral'
+                    ? 'text-gray-600'
+                    : directionType === 'purple'
+                    ? 'text-purple-600 font-semibold'
+                    : directionType === 'purple-light'
+                    ? 'text-purple-400'
+                    : 'text-gray-600'
+
                 return (
-                  <div key={rowKey} className={`flex items-center gap-2 px-3 py-2 ${isSubPosition ? 'bg-amber-50/50 ml-6 border-l-2 border-amber-200' : ''}`}>
+                  <div
+                    key={rowKey}
+                    className={`flex items-center gap-2 px-3 py-2 ${
+                      isSubPosition ? 'bg-amber-50/50 ml-6 border-l-2 border-amber-200' : ''
+                    }`}
+                  >
                     <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreBadge(pos.smart_score)}`}>
                       {pos.smart_score?.toFixed(0)}
                     </span>
@@ -716,10 +735,16 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       <span style={{ minWidth: '80px', maxWidth: '80px' }} />
                     )}
                     {/* title + position + 展开 整合为一个可点击区域 */}
-                    <div 
-                      className={`flex items-center gap-1.5 text-sm ${!isSubPosition && hasMultiple ? 'cursor-pointer hover:bg-amber-50 px-1 -mx-1 rounded' : ''}`}
+                    <div
+                      className={`flex items-center gap-1.5 text-sm ${
+                        !isSubPosition && hasMultiple ? 'cursor-pointer hover:bg-amber-50 px-1 -mx-1 rounded' : ''
+                      }`}
                       onClick={!isSubPosition && hasMultiple && onToggle ? onToggle : undefined}
-                      title={pos.title ? `${pos.title} (${pos.outcome})${hasMultiple ? ' - 点击展开/收起' : ''}` : pos.outcome}
+                      title={
+                        pos.title
+                          ? `${pos.title} (${pos.outcome})${hasMultiple ? ' - 点击展开/收起' : ''}`
+                          : pos.outcome
+                      }
                     >
                       {pos.title && <span className="text-gray-700">{pos.title} </span>}
                       <span className={outcomeColorClass}>({pos.outcome || 'N/A'})</span>
@@ -731,6 +756,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       )}
                     </div>
                     <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+                      {!isSubPosition && pos.remark && (
+                        <span className="text-sm font-bold text-red-600" title={pos.remark}>
+                          {pos.remark}
+                        </span>
+                      )}
                       {sizeHistory.length > 1 && (
                         <div style={{ width: '60px', height: '24px' }}>
                           <ResponsiveContainer width="100%" height="100%">
@@ -770,13 +800,15 @@ export function EventDetail({ eventId }: EventDetailProps) {
                       </div>
                       {/* 置信度 */}
                       <div className="text-right" style={{ minWidth: '40px' }}>
-                        <span className={`text-xs font-medium ${
-                          pos.confidence_ratio >= 2
-                            ? 'text-red-600'
-                            : pos.confidence_ratio >= 0.7
-                            ? 'text-gray-600'
-                            : 'text-gray-400'
-                        }`}>
+                        <span
+                          className={`text-xs font-medium ${
+                            pos.confidence_ratio >= 2
+                              ? 'text-red-600'
+                              : pos.confidence_ratio >= 0.7
+                              ? 'text-gray-600'
+                              : 'text-gray-400'
+                          }`}
+                        >
                           {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                         </span>
                       </div>
@@ -784,12 +816,12 @@ export function EventDetail({ eventId }: EventDetailProps) {
                   </div>
                 )
               }
-              
+
               return traderGroups.map((group, groupIdx) => {
                 const isExpanded = expandedSmartMoneyTraders.has(group.traderId)
                 const hasMultiple = group.otherPositions.length > 0
                 const toggleExpand = () => {
-                  setExpandedSmartMoneyTraders(prev => {
+                  setExpandedSmartMoneyTraders((prev) => {
                     const next = new Set(prev)
                     if (next.has(group.traderId)) {
                       next.delete(group.traderId)
@@ -801,15 +833,16 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 }
                 // 给主仓位添加其他仓位数量信息
                 const mainPosWithCount = { ...group.mainPosition, _otherCount: group.otherPositions.length }
-                
+
                 return (
                   <div key={`group-${group.traderId}`}>
                     {/* 主仓位行 */}
                     {renderPositionRow(mainPosWithCount, groupIdx, false, hasMultiple, toggleExpand)}
                     {/* 其他仓位（展开时显示） */}
-                    {isExpanded && group.otherPositions.map((pos: any, subIdx: number) => 
-                      renderPositionRow(pos, groupIdx * 100 + subIdx + 1, true)
-                    )}
+                    {isExpanded &&
+                      group.otherPositions.map((pos: any, subIdx: number) =>
+                        renderPositionRow(pos, groupIdx * 100 + subIdx + 1, true)
+                      )}
                   </div>
                 )
               })
@@ -923,9 +956,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     }}
                   >
                     Smart Score
-                    {smartScoreSort && (
-                      <span className="ml-1">{smartScoreSort === 'asc' ? '↑' : '↓'}</span>
-                    )}
+                    {smartScoreSort && <span className="ml-1">{smartScoreSort === 'asc' ? '↑' : '↓'}</span>}
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     当前价值
@@ -948,9 +979,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     }}
                   >
                     Sports PNL
-                    {sportsPnlSort && (
-                      <span className="ml-1">{sportsPnlSort === 'asc' ? '↑' : '↓'}</span>
-                    )}
+                    {sportsPnlSort && <span className="ml-1">{sportsPnlSort === 'asc' ? '↑' : '↓'}</span>}
                   </th>
                   <th
                     className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28 cursor-pointer hover:bg-gray-100 select-none"
@@ -967,9 +996,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     }}
                   >
                     Overall PNL
-                    {overallPnlSort && (
-                      <span className="ml-1">{overallPnlSort === 'asc' ? '↑' : '↓'}</span>
-                    )}
+                    {overallPnlSort && <span className="ml-1">{overallPnlSort === 'asc' ? '↑' : '↓'}</span>}
                   </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     套利强度

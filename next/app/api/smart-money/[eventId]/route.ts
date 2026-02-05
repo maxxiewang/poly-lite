@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { smartMoneyService } from '@/services/smart-money-service'
 import { positionRepository } from '@/database/repositories/position-repository'
+import { userSportsProfileRepository } from '@/database/repositories/user-sports-profile-repository'
 
 /**
  * GET /api/smart-money/[eventId]
@@ -27,6 +28,18 @@ export async function GET(
     const ratioMap = market
       ? positionRepository.calculateSmartMoneyConfidenceRatios(positions, market)
       : new Map()
+
+    // 获取所有 trader 的 remark（根据 market）
+    const remarkMap = new Map<string, string>()
+    if (market) {
+      const uniqueTraderIds = Array.from(new Set(positions.map(p => p.trader_id)))
+      for (const traderId of uniqueTraderIds) {
+        const profile = userSportsProfileRepository.getSportsProfile(traderId, market)
+        if (profile?.remark) {
+          remarkMap.set(traderId, profile.remark)
+        }
+      }
+    }
 
     // 计算汇总信息
     const traderIds = new Set(positions.map(p => p.trader_id))
@@ -60,7 +73,8 @@ export async function GET(
         current_value: Math.round((p.current_value || 0) * 100) / 100,
         initial_value: Math.round((p.initial_value || 0) * 100) / 100,
         cash_pnl: Math.round((p.cash_pnl || 0) * 100) / 100,
-        confidence_ratio: ratioMap.get(p.trader_id) ?? null
+        confidence_ratio: ratioMap.get(p.trader_id) ?? null,
+        remark: remarkMap.get(p.trader_id) || null
       }))
     })
   } catch (error) {
