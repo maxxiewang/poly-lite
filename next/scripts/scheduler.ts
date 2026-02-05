@@ -178,11 +178,9 @@ async function runMonitorTask() {
     )
 
     if (r.eventsCount === 0) {
-      console.log(`[Monitor] 采集完成: 无比赛, 耗时 ${r.duration}ms`)
       log(TYPE_MONITOR, 'success', `${r.markets.join(',')} 无比赛`)
     } else {
-      console.log(`[Monitor] 采集完成: ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条持仓, 耗时 ${r.duration}ms`)
-      log(TYPE_MONITOR, 'success', `${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${r.duration}ms`, {
+      log(TYPE_MONITOR, 'success', `${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${(r.duration / 1000).toFixed(1)}s`, {
         markets: r.markets,
         eventsCount: r.eventsCount,
         usersCount: r.usersCount,
