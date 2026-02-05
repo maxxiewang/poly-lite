@@ -206,12 +206,14 @@ export default function MonitorPage() {
     return null
   }
 
-  // 获取分数颜色
+  // 获取分数颜色（与 ProfileCard 一致）
   const getScoreColor = (score: number) => {
-    if (score >= 85) return 'bg-purple-100 text-purple-700'
-    if (score >= 75) return 'bg-blue-100 text-blue-700'
-    if (score >= 65) return 'bg-green-100 text-green-700'
-    return 'bg-gray-100 text-gray-700'
+    if (score >= 70) return 'bg-red-100 text-red-600' // ELITE
+    if (score >= 55) return 'bg-blue-100 text-blue-600' // SHARP
+    if (score >= 40) return 'bg-green-100 text-green-600' // SKILLED
+    if (score >= 25) return 'bg-yellow-100 text-yellow-600' // AVERAGE
+    if (score >= 10) return 'bg-orange-100 text-orange-500' // WEAK
+    return 'bg-gray-100 text-gray-400' // INVALID
   }
 
   return (
