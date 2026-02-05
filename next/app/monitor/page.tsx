@@ -350,37 +350,63 @@ export default function MonitorPage() {
                       </div>
                     </div>
 
-                    {/* 持仓列表 */}
+                    {/* 持仓列表（参考 EventDetail 设计） */}
                     {eventPositions.length > 0 && (
-                      <div className="space-y-2 ml-4">
+                      <div className="flex flex-col gap-1">
                         {eventPositions.map((pos, idx) => (
                           <div
                             key={`${pos.trader_id}-${pos.asset}-${idx}`}
-                            className={`flex items-center gap-3 p-2 rounded-lg ${
+                            className={`flex items-center gap-2 px-3 py-2 ${
                               pos.changeType === 'new'
                                 ? 'bg-green-50'
                                 : pos.changeType === 'decrease'
                                 ? 'bg-red-50'
-                                : 'bg-gray-50'
+                                : ''
                             }`}
                           >
+                            {/* 分数 */}
                             <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded ${getScoreColor(pos.smart_score || 0)}`}
+                              className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreColor(
+                                pos.smart_score || 0
+                              )}`}
                             >
                               {pos.smart_score?.toFixed(0)}
                             </span>
+                            {/* 用户ID */}
                             <Link
                               href={`/profiles/${pos.trader_id}`}
-                              className="text-sm text-gray-700 hover:text-blue-600 font-mono"
+                              className="text-sm text-gray-900 hover:text-primary-600 truncate"
+                              style={{ minWidth: '70px', maxWidth: '70px' }}
                             >
-                              {pos.trader_id.slice(0, 8)}
+                              {pos.trader_id.slice(0, 8)}...
                             </Link>
-                            {pos.remark && <span className="text-sm font-bold text-red-600">{pos.remark}</span>}
-                            <span className="text-sm text-gray-600">{pos.title || pos.outcome}</span>
-                            <span className="text-xs text-gray-500">{Math.round(pos.size).toLocaleString()} 股</span>
-                            <span className="text-sm font-medium text-gray-800">
-                              ${Math.round(pos.current_value).toLocaleString()}
-                            </span>
+                            {/* 备注 */}
+                            {pos.remark && (
+                              <span className="text-sm font-bold text-red-600" title={pos.remark}>
+                                {pos.remark}
+                              </span>
+                            )}
+                            {/* 标题+方向 */}
+                            <div className="flex items-center gap-1 text-sm flex-1 min-w-0">
+                              {pos.title && <span className="text-gray-700 truncate">{pos.title}</span>}
+                              <span className="text-gray-600">({pos.outcome || 'N/A'})</span>
+                            </div>
+                            {/* 股数 */}
+                            <div className="text-right" style={{ minWidth: '55px' }}>
+                              <span className="text-sm font-bold text-gray-900">
+                                {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
+                              </span>
+                            </div>
+                            {/* 价值 */}
+                            <div className="text-right" style={{ minWidth: '50px' }}>
+                              <span className="text-sm font-bold text-green-600">
+                                $
+                                {pos.current_value >= 1000
+                                  ? `${(pos.current_value / 1000).toFixed(1)}K`
+                                  : Math.round(pos.current_value)}
+                              </span>
+                            </div>
+                            {/* 变化图标 */}
                             {getChangeIcon(pos.changeType)}
                           </div>
                         ))}
