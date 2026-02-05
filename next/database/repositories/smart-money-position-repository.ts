@@ -155,6 +155,21 @@ export class SmartMoneyPositionRepository {
   }
 
   /**
+   * 获取多个比赛的聪明钱持仓
+   */
+  getByEventIds(eventIds: string[]): SmartMoneyPosition[] {
+    if (eventIds.length === 0) return []
+    const db = getDatabase()
+    const placeholders = eventIds.map(() => '?').join(',')
+    const stmt = db.prepare(`
+      SELECT * FROM smart_money_positions
+      WHERE event_id IN (${placeholders}) AND current_value > 0
+      ORDER BY smart_score DESC, current_value DESC
+    `)
+    return stmt.all(...eventIds) as SmartMoneyPosition[]
+  }
+
+  /**
    * 获取多个比赛的聪明钱汇总
    */
   getSummaryByEventIds(eventIds: string[]): SmartMoneySummary[] {

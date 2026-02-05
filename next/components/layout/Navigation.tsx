@@ -9,6 +9,7 @@ export function Navigation() {
 
   const links = [
     { href: '/', label: '比赛列表' },
+    { href: '/monitor', label: '监控' },
     { href: '/profiles', label: '用户画像' },
     { href: '/signals', label: '持仓雷达' },
     { href: '/alpha-scoring', label: '算法说明' },

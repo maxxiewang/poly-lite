@@ -9,11 +9,13 @@ import { runAutoCollect } from './auto-collect'
 import { runSignalsRefresh } from './signals-refresh'
 import { smartMoneyService } from '@/services/smart-money-service'
 import { schedulerRepository, SchedulerType } from '@/database/repositories/scheduler-repository'
+import { monitorConfigRepository } from '@/database/repositories/monitor-config-repository'
 import { checkpoint } from '@/database/db'
 
 const TYPE_AUTO_COLLECT = 'auto_collect' as const
 const TYPE_SIGNALS_REFRESH = 'signals_refresh' as const
 const TYPE_SMART_MONEY = 'smart_money' as const
+const TYPE_MONITOR = 'monitor' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -41,7 +43,7 @@ async function runAutoCollectTask() {
   try {
     const r = await runAutoCollect()
     const failed = r.events.filter(e => !e.success)
-    
+
     // 构建 AI 跳过原因汇总
     const skipReasons = r.summary.aiSkipped
     const skipParts: string[] = []
@@ -50,7 +52,7 @@ async function runAutoCollectTask() {
     if (skipReasons.check_failed > 0) skipParts.push(`检查失败=${skipReasons.check_failed}`)
     if (skipReasons.analyze_failed > 0) skipParts.push(`分析失败=${skipReasons.analyze_failed}`)
     if (skipReasons.collect_failed > 0) skipParts.push(`采集失败=${skipReasons.collect_failed}`)
-    
+
     const aiInfo = r.summary.aiSuccess > 0 ? `，AI=${r.summary.aiSuccess}` : ''
     const recommendInfo = r.summary.aiRecommend > 0 ? `(推荐${r.summary.aiRecommend})` : ''
     const skipInfo = skipParts.length > 0 ? `，跳过: ${skipParts.join(', ')}` : ''
@@ -90,7 +92,7 @@ async function runSignalsRefreshTask() {
 
   try {
     const r = await runSignalsRefresh({ minutesAhead: 47, minScore: 70 })
-    
+
     if (r.markets.length === 0) {
       log(TYPE_SIGNALS_REFRESH, 'success', '无即将开赛的市场')
     } else if (r.traders_total === 0) {
@@ -126,7 +128,7 @@ async function runSmartMoneyTask() {
 
   try {
     const r = await smartMoneyService.syncSmartMoneyPositions()
-    
+
     if (r.eventsCount === 0) {
       log(TYPE_SMART_MONEY, 'success', '无需要同步的比赛')
     } else if (r.positionsCount === 0) {
@@ -144,11 +146,58 @@ async function runSmartMoneyTask() {
   }
 }
 
+/**
+ * Monitor 任务
+ * 根据 monitor_config 配置采集指定联赛的聪明钱持仓
+ */
+let isMonitorRunning = false
+async function runMonitorTask() {
+  // 防止任务重叠
+  if (isMonitorRunning) {
+    console.log('[Monitor] 上一次任务未完成，跳过')
+    return
+  }
+  isMonitorRunning = true
+
+  try {
+    // 读取启用的配置
+    const configs = monitorConfigRepository.getEnabled()
+    if (configs.length === 0) {
+      // 无启用的配置，静默跳过
+      return
+    }
+
+    log(TYPE_MONITOR, 'running', `开始执行: ${configs.map(c => c.market).join(',')}`)
+    schedulerRepository.updateStatus(TYPE_MONITOR, true, toBeijingTimeString())
+
+    const r = await smartMoneyService.syncMonitorMarkets(
+      configs.map(c => ({ market: c.market, minScore: c.min_score }))
+    )
+
+    if (r.eventsCount === 0) {
+      log(TYPE_MONITOR, 'success', `${r.markets.join(',')} 无比赛`)
+    } else {
+      log(TYPE_MONITOR, 'success', `${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${r.duration}ms`, {
+        markets: r.markets,
+        eventsCount: r.eventsCount,
+        usersCount: r.usersCount,
+        positionsCount: r.positionsCount,
+        duration: r.duration
+      })
+    }
+  } catch (e) {
+    log(TYPE_MONITOR, 'error', '异常', { error: String(e) })
+  } finally {
+    isMonitorRunning = false
+  }
+}
+
 // 初始化
 console.log('[Scheduler] started')
 console.log('[Scheduler] cron: auto_collect */30 * * * * (every 30min)')
 console.log('[Scheduler] cron: signals_refresh */45 * * * * (every 45min)')
 console.log('[Scheduler] cron: smart_money */5 * * * * (every 5min)')
+console.log('[Scheduler] cron: monitor * * * * * (every 1min)')
 console.log('[Scheduler] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -157,9 +206,11 @@ schedulerRepository.ensureTables()
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, true)
 schedulerRepository.updateStatus(TYPE_SMART_MONEY, true)
+schedulerRepository.updateStatus(TYPE_MONITOR, true)
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_SIGNALS_REFRESH, 'success', '已启动，每 45 分钟执行')
 log(TYPE_SMART_MONEY, 'success', '已启动，每 5 分钟执行')
+log(TYPE_MONITOR, 'success', '已启动，每 1 分钟执行')
 
 // auto_collect: 每 30 分钟执行一次
 cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
@@ -167,14 +218,17 @@ cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
 // signals_refresh: 每 45 分钟执行一次
 cron.schedule('*/45 * * * *', runSignalsRefreshTask, { timezone: 'Asia/Shanghai' })
 
-// smart_money: 每 5 分钟执行一次
-cron.schedule('*/5 * * * *', runSmartMoneyTask, { timezone: 'Asia/Shanghai' })
+// smart_money: 每 5 分钟执行一次 (暂停)
+// cron.schedule('*/5 * * * *', runSmartMoneyTask, { timezone: 'Asia/Shanghai' })
+
+// monitor: 每 1 分钟执行一次
+cron.schedule('* * * * *', runMonitorTask, { timezone: 'Asia/Shanghai' })
 
 // 启动时立即执行一次
 console.log('[Scheduler] running initial tasks...')
 runAutoCollectTask()
 runSignalsRefreshTask()
-runSmartMoneyTask()
+// runSmartMoneyTask() // 暂停
 
 console.log('[Scheduler] running, press Ctrl+C to exit')
 
@@ -184,9 +238,11 @@ process.on('SIGINT', () => {
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, false)
   schedulerRepository.updateStatus(TYPE_SMART_MONEY, false)
+  schedulerRepository.updateStatus(TYPE_MONITOR, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_SIGNALS_REFRESH, 'success', '已停止')
   log(TYPE_SMART_MONEY, 'success', '已停止')
+  log(TYPE_MONITOR, 'success', '已停止')
   process.exit(0)
 })
 
@@ -195,8 +251,10 @@ process.on('SIGTERM', () => {
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_SIGNALS_REFRESH, false)
   schedulerRepository.updateStatus(TYPE_SMART_MONEY, false)
+  schedulerRepository.updateStatus(TYPE_MONITOR, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_SIGNALS_REFRESH, 'success', '已停止')
   log(TYPE_SMART_MONEY, 'success', '已停止')
+  log(TYPE_MONITOR, 'success', '已停止')
   process.exit(0)
 })

@@ -322,6 +322,42 @@ export class EventRepository {
 
     return stmt.get()
   }
+
+  /**
+   * 获取时间窗口内的体育比赛
+   * @param markets 联赛列表，如 ['NBA', 'NFL']
+   * @param hoursRange 时间范围（小时），默认前后12小时
+   */
+  getEventsByTimeWindow(markets: string[], hoursRange: number = 12): Event[] {
+    if (markets.length === 0) return []
+
+    const db = getDatabase()
+    const now = new Date()
+    const startTime = new Date(now.getTime() - hoursRange * 60 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 19)
+    const endTime = new Date(now.getTime() + hoursRange * 60 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 19)
+
+    const query = `
+      SELECT 
+        e.event_id, e.title, e.enddate, e.event_date, e.icon, e.tags, e.volume,
+        e.sport_type, e.is_sports_game, e.last_sync_at, e.sync_count, e.last_updated_at,
+        ei.slug
+      FROM events e
+      LEFT JOIN event_info ei ON e.event_id = ei.event_id
+      WHERE e.is_sports_game = 1
+        AND e.enddate >= ?
+        AND e.enddate <= ?
+      ORDER BY e.enddate ASC
+    `
+    const stmt = db.prepare(query)
+    const allEvents = stmt.all(startTime, endTime) as Event[]
+
+    // 在应用层按 markets 筛选（因为 tags 是字符串，需要解析）
+    const { identifyMarket } = require('@/config/markets')
+    return allEvents.filter(event => {
+      const eventMarket = identifyMarket(event.tags || '')
+      return markets.includes(eventMarket)
+    })
+  }
 }
 
 // 导出单例

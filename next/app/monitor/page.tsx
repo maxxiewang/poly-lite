@@ -1,0 +1,382 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { RefreshCw, Clock, TrendingUp, TrendingDown, Sparkles } from 'lucide-react'
+import Link from 'next/link'
+import { toast } from 'sonner'
+import { PCLayout } from '@/components/layout/PCLayout'
+import { MARKETS } from '@/config/markets'
+
+interface MonitorConfig {
+  market: string
+  enabled: number
+  min_score: number
+}
+
+interface Position {
+  event_id: string
+  trader_id: string
+  asset: string
+  title: string
+  outcome: string
+  size: number
+  current_value: number
+  smart_score: number
+  market_type: string
+  first_seen_at: string
+  updated_at: string
+  changeType: 'new' | 'increase' | 'decrease' | null
+  remark: string | null
+}
+
+interface EventInfo {
+  event_id: string
+  title: string
+  enddate: string
+  tags: string
+  slug: string
+}
+
+const SCORE_OPTIONS = [65, 70, 75, 80, 85, 90]
+
+export default function MonitorPage() {
+  const queryClient = useQueryClient()
+  const [countdown, setCountdown] = useState(30)
+  const [localConfigs, setLocalConfigs] = useState<Record<string, { enabled: boolean; minScore: number }>>({})
+  const [configDirty, setConfigDirty] = useState(false)
+
+  // 获取配置
+  const { data: configData } = useQuery({
+    queryKey: ['monitor-config'],
+    queryFn: async () => {
+      const res = await fetch('/api/smart-money/monitor/config')
+      return res.json()
+    },
+  })
+
+  // 初始化本地配置
+  useEffect(() => {
+    if (configData?.configs) {
+      const configs: Record<string, { enabled: boolean; minScore: number }> = {}
+      for (const c of configData.configs as MonitorConfig[]) {
+        configs[c.market] = { enabled: c.enabled === 1, minScore: c.min_score }
+      }
+      // 补充未配置的联赛（MARKETS 是数组）
+      for (const m of MARKETS) {
+        if (!configs[m.id]) {
+          configs[m.id] = { enabled: false, minScore: 70 }
+        }
+      }
+      setLocalConfigs(configs)
+    } else {
+      // 首次加载，初始化所有联赛
+      const configs: Record<string, { enabled: boolean; minScore: number }> = {}
+      for (const m of MARKETS) {
+        configs[m.id] = { enabled: false, minScore: 70 }
+      }
+      setLocalConfigs(configs)
+    }
+  }, [configData])
+
+  // 获取启用的联赛
+  const enabledMarkets = Object.entries(localConfigs)
+    .filter(([, v]) => v.enabled)
+    .map(([k]) => k)
+
+  // 获取监控数据
+  const {
+    data: monitorData,
+    refetch,
+    isLoading,
+  } = useQuery({
+    queryKey: ['monitor-data', enabledMarkets.join(',')],
+    queryFn: async () => {
+      if (enabledMarkets.length === 0) return { events: [], positions: [] }
+      const res = await fetch(`/api/smart-money/monitor?markets=${enabledMarkets.join(',')}`)
+      return res.json()
+    },
+    refetchInterval: 30 * 1000,
+    enabled: enabledMarkets.length > 0,
+  })
+
+  // 倒计时
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((prev) => (prev <= 1 ? 30 : prev - 1))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  // 保存配置
+  const saveConfigMutation = useMutation({
+    mutationFn: async () => {
+      const configs = Object.entries(localConfigs).map(([market, v]) => ({
+        market,
+        enabled: v.enabled,
+        minScore: v.minScore,
+      }))
+      const res = await fetch('/api/smart-money/monitor/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ configs }),
+      })
+      return res.json()
+    },
+    onSuccess: () => {
+      toast.success('配置已保存')
+      setConfigDirty(false)
+      queryClient.invalidateQueries({ queryKey: ['monitor-config'] })
+      refetch()
+    },
+    onError: () => toast.error('保存失败'),
+  })
+
+  // 切换联赛启用状态
+  const toggleMarket = (market: string) => {
+    setLocalConfigs((prev) => ({
+      ...prev,
+      [market]: { ...prev[market], enabled: !prev[market]?.enabled },
+    }))
+    setConfigDirty(true)
+  }
+
+  // 修改分数阈值
+  const setMinScore = (market: string, score: number) => {
+    setLocalConfigs((prev) => ({
+      ...prev,
+      [market]: { ...prev[market], minScore: score },
+    }))
+    setConfigDirty(true)
+  }
+
+  // 按比赛分组持仓
+  const rawEvents: EventInfo[] = monitorData?.events || []
+  const positions: Position[] = monitorData?.positions || []
+  const positionsByEvent = new Map<string, Position[]>()
+  for (const pos of positions) {
+    if (!positionsByEvent.has(pos.event_id)) {
+      positionsByEvent.set(pos.event_id, [])
+    }
+    positionsByEvent.get(pos.event_id)!.push(pos)
+  }
+
+  // 排序：进行中和即将开始在前，已结束3小时后在后
+  const now = Date.now()
+  const events = [...rawEvents].sort((a, b) => {
+    const timeA = new Date(a.enddate?.replace(' ', 'T') + 'Z').getTime()
+    const timeB = new Date(b.enddate?.replace(' ', 'T') + 'Z').getTime()
+    const elapsedA = now - timeA
+    const elapsedB = now - timeB
+    const isFinishedA = elapsedA > 3 * 60 * 60 * 1000
+    const isFinishedB = elapsedB > 3 * 60 * 60 * 1000
+    // 已结束的排后面
+    if (isFinishedA && !isFinishedB) return 1
+    if (!isFinishedA && isFinishedB) return -1
+    // 同类按时间排序
+    return timeA - timeB
+  })
+
+  // 格式化比赛时间
+  const formatEventTime = (enddate: string) => {
+    if (!enddate) return '未知'
+    // 处理不同格式的日期字符串
+    let eventTime: Date
+    if (enddate.includes('T')) {
+      eventTime = new Date(enddate)
+    } else if (enddate.includes(' ')) {
+      eventTime = new Date(enddate.replace(' ', 'T') + 'Z')
+    } else {
+      eventTime = new Date(enddate)
+    }
+    if (isNaN(eventTime.getTime())) return '未知'
+    const now = new Date()
+    const diffMs = eventTime.getTime() - now.getTime()
+    if (diffMs < 0) {
+      const elapsed = Math.abs(diffMs)
+      if (elapsed < 3 * 60 * 60 * 1000) return '进行中'
+      return '已结束'
+    }
+    const hours = Math.floor(diffMs / (1000 * 60 * 60))
+    const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
+    if (hours > 0) return `${hours}小时后`
+    if (mins > 0) return `${mins}分钟后`
+    return '即将开始'
+  }
+
+  // 获取变化图标
+  const getChangeIcon = (changeType: string | null) => {
+    if (changeType === 'new') return <Sparkles className="w-4 h-4 text-green-500" />
+    if (changeType === 'increase') return <TrendingUp className="w-4 h-4 text-blue-500" />
+    if (changeType === 'decrease') return <TrendingDown className="w-4 h-4 text-red-500" />
+    return null
+  }
+
+  // 获取分数颜色
+  const getScoreColor = (score: number) => {
+    if (score >= 85) return 'bg-purple-100 text-purple-700'
+    if (score >= 75) return 'bg-blue-100 text-blue-700'
+    if (score >= 65) return 'bg-green-100 text-green-700'
+    return 'bg-gray-100 text-gray-700'
+  }
+
+  return (
+    <PCLayout>
+      <div className="container mx-auto p-6 max-w-6xl pt-24">
+        {/* 标题栏 */}
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">🎯 聪明钱监控中心</h1>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <Clock className="w-4 h-4" />
+              <span>{countdown}s</span>
+            </div>
+            <button
+              onClick={() => refetch()}
+              disabled={isLoading}
+              className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg"
+            >
+              <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* 联赛配置 */}
+        <div className="bg-white rounded-lg shadow-sm p-3 mb-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-gray-500">联赛配置</span>
+            {configDirty && (
+              <button
+                onClick={() => saveConfigMutation.mutate()}
+                disabled={saveConfigMutation.isPending}
+                className="px-2 py-0.5 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+              >
+                {saveConfigMutation.isPending ? '保存...' : '保存'}
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-1.5">
+            {MARKETS.map((market) => {
+              const config = localConfigs[market.id] || { enabled: false, minScore: 70 }
+              return (
+                <button
+                  key={market.id}
+                  onClick={() => toggleMarket(market.id)}
+                  className={`px-2 py-1.5 text-xs font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-1 ${
+                    config.enabled
+                      ? 'bg-primary-600 text-white shadow-md'
+                      : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
+                  }`}
+                >
+                  {market.emoji}
+                  <span>{market.name}</span>
+                  {config.enabled && (
+                    <select
+                      value={config.minScore}
+                      onChange={(e) => {
+                        e.stopPropagation()
+                        setMinScore(market.id, parseInt(e.target.value))
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                      className="ml-1 text-xs bg-white/20 border-0 rounded px-1 py-0 text-white"
+                    >
+                      {SCORE_OPTIONS.map((s) => (
+                        <option key={s} value={s} className="text-gray-800">
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* 比赛列表 */}
+        <div className="bg-white rounded-lg shadow-sm">
+          <div className="p-4 border-b flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-gray-700">📅 比赛 ({events.length}场)</h2>
+            {monitorData?.count && (
+              <span className="text-xs text-gray-500">
+                {monitorData.count.traders}人 · {monitorData.count.positions}条持仓
+              </span>
+            )}
+          </div>
+
+          {events.length === 0 ? (
+            <div className="p-8 text-center text-gray-400">
+              {enabledMarkets.length === 0 ? '请选择要监控的联赛' : '暂无比赛数据'}
+            </div>
+          ) : (
+            <div className="divide-y">
+              {events.map((event) => {
+                const eventPositions = positionsByEvent.get(event.event_id) || []
+                const totalValue = eventPositions.reduce((sum, p) => sum + p.current_value, 0)
+                const traderCount = new Set(eventPositions.map((p) => p.trader_id)).size
+
+                return (
+                  <div key={event.event_id} className="p-4">
+                    {/* 比赛标题 */}
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/event/${event.event_id}`}
+                          className="font-medium text-gray-900 hover:text-blue-600"
+                        >
+                          {event.title}
+                        </Link>
+                        <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                          {formatEventTime(event.enddate)}
+                        </span>
+                      </div>
+                      <div className="text-sm text-gray-500">
+                        {traderCount}人 · ${Math.round(totalValue).toLocaleString()}
+                      </div>
+                    </div>
+
+                    {/* 持仓列表 */}
+                    {eventPositions.length > 0 && (
+                      <div className="space-y-2 ml-4">
+                        {eventPositions.map((pos, idx) => (
+                          <div
+                            key={`${pos.trader_id}-${pos.asset}-${idx}`}
+                            className={`flex items-center gap-3 p-2 rounded-lg ${
+                              pos.changeType === 'new'
+                                ? 'bg-green-50'
+                                : pos.changeType === 'decrease'
+                                ? 'bg-red-50'
+                                : 'bg-gray-50'
+                            }`}
+                          >
+                            <span
+                              className={`text-xs font-bold px-2 py-0.5 rounded ${getScoreColor(pos.smart_score || 0)}`}
+                            >
+                              {pos.smart_score?.toFixed(0)}
+                            </span>
+                            <Link
+                              href={`/profiles/${pos.trader_id}`}
+                              className="text-sm text-gray-700 hover:text-blue-600 font-mono"
+                            >
+                              {pos.trader_id.slice(0, 8)}
+                            </Link>
+                            {pos.remark && <span className="text-sm font-bold text-red-600">{pos.remark}</span>}
+                            <span className="text-sm text-gray-600">{pos.title || pos.outcome}</span>
+                            <span className="text-sm font-medium text-gray-800">
+                              ${Math.round(pos.current_value).toLocaleString()}
+                            </span>
+                            {getChangeIcon(pos.changeType)}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </PCLayout>
+  )
+}
