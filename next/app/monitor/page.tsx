@@ -43,7 +43,7 @@ interface EventInfo {
 
 const SCORE_OPTIONS = [65, 70, 75, 80, 85, 90]
 
-const DISPLAY_SCORE_OPTIONS = [0, 65, 70, 75, 80, 85]
+const DISPLAY_SCORE_OPTIONS = [0, 65, 69, 75, 80, 85]
 
 export default function MonitorPage() {
   const queryClient = useQueryClient()
@@ -330,11 +330,6 @@ export default function MonitorPage() {
                   ))}
                 </select>
               </div>
-              {monitorData?.count && (
-                <span className="text-xs text-gray-500">
-                  {monitorData.count.traders}人 · {monitorData.count.positions}条持仓
-                </span>
-              )}
             </div>
           </div>
 
