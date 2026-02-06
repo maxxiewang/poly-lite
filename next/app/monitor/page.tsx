@@ -499,7 +499,7 @@ export default function MonitorPage() {
           </div>
         </div>
         {status.isLive && (
-          <div className="absolute bottom-0 right-0 w-8 h-8 bg-gradient-to-tl from-red-500 to-red-400 rounded-tl-lg shadow-sm" />
+          <div className="absolute bottom-0 right-0 w-4 h-4 bg-gradient-to-tl from-purple-500 to-purple-400 rounded-tl-xl rounded-br-lg shadow-sm" />
         )}
         <div className="flex flex-col gap-1">
           {traderGroups.map((group) => {
