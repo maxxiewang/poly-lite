@@ -30,6 +30,7 @@ interface Position {
   changeType: 'new' | 'increase' | 'decrease' | null
   remark: string | null
   confidence_ratio?: number
+  size_history?: string
 }
 
 interface EventInfo {
@@ -402,10 +403,47 @@ export default function MonitorPage() {
           )}
           <div className="flex items-center gap-2 ml-auto flex-shrink-0">
             {getChangeIcon(pos.changeType)}
-            <div className="text-right" style={{ minWidth: '50px' }}>
-              <span className="text-sm font-bold text-gray-900">
+            <div className="text-right relative group/size" style={{ minWidth: '50px' }}>
+              <span className="text-sm font-bold text-gray-900 cursor-default">
                 {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
               </span>
+              {pos.size_history && pos.size_history.includes(';') && (
+                <div className="absolute bottom-full right-0 mb-1 hidden group-hover/size:block z-20">
+                  <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 shadow-lg whitespace-nowrap">
+                    <div className="flex items-end gap-1 h-12">
+                      {(() => {
+                        const sizes = pos.size_history.split(';').map(s => parseInt(s)).filter(s => !isNaN(s))
+                        const maxSize = Math.max(...sizes)
+                        return sizes.map((s, i) => {
+                          const height = maxSize > 0 ? Math.max((s / maxSize) * 100, 8) : 8
+                          const isLast = i === sizes.length - 1
+                          const isIncrease = i > 0 && s > sizes[i - 1]
+                          const isDecrease = i > 0 && s < sizes[i - 1]
+                          return (
+                            <div
+                              key={i}
+                              className={`w-3 rounded-t transition-all ${
+                                isLast ? 'bg-blue-500' : isIncrease ? 'bg-green-500' : isDecrease ? 'bg-red-500' : 'bg-gray-400'
+                              }`}
+                              style={{ height: `${height}%` }}
+                              title={s >= 1000 ? `${(s / 1000).toFixed(1)}K` : String(s)}
+                            />
+                          )
+                        })
+                      })()}
+                    </div>
+                    <div className="flex justify-between text-xs text-gray-500 mt-1.5 gap-2">
+                      <span>{(() => {
+                        const sizes = pos.size_history.split(';').map(s => parseInt(s)).filter(s => !isNaN(s))
+                        const first = sizes[0]
+                        return first >= 1000 ? `${(first / 1000).toFixed(1)}K` : first
+                      })()}</span>
+                      <span>→</span>
+                      <span className="font-medium text-gray-700">{pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="text-right" style={{ minWidth: '45px' }}>
               <span className="text-sm font-bold text-green-600">
