@@ -275,12 +275,18 @@ export default function MonitorPage() {
 
   const renderEventCard = (event: EventInfo) => {
     const allPositions = positionsByEvent.get(event.event_id) || []
+    // 点击"全部"时显示全量数据，否则按分数过滤
+    const isEventExpanded = expandedEvents.has(event.event_id)
     const eventPositions =
-      displayMinScore > 0 ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore) : allPositions
+      isEventExpanded || displayMinScore === 0
+        ? allPositions
+        : allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
     if (eventPositions.length === 0) return null
 
-    // 计算低分一致性
-    const lowScoreConsensus = getLowScoreConsensus(allPositions, displayMinScore)
+    // 计算低分一致性（仅在非展开时显示）
+    const lowScoreConsensus = isEventExpanded ? null : getLowScoreConsensus(allPositions, displayMinScore)
+    // 判断是否有被过滤掉的数据（用于决定是否显示"全部"按钮）
+    const hasHiddenPositions = displayMinScore > 0 && allPositions.length > eventPositions.length
 
     const marketId = identifyMarket(event.tags || '')
     const marketColor = getMarketColor(marketId)
@@ -434,6 +440,26 @@ export default function MonitorPage() {
               {event.title}
             </Link>
             <span className="text-xs text-gray-400">{formatEndDate(event.enddate)}</span>
+            {(hasHiddenPositions || isEventExpanded) && (
+              <button
+                onClick={() => {
+                  setExpandedEvents((prev) => {
+                    const next = new Set(prev)
+                    if (next.has(event.event_id)) {
+                      next.delete(event.event_id)
+                    } else {
+                      next.add(event.event_id)
+                    }
+                    return next
+                  })
+                }}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                  isEventExpanded ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                }`}
+              >
+                {isEventExpanded ? '收起' : '全部'}
+              </button>
+            )}
             {status.isFinished && (
               <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
             )}
@@ -453,26 +479,6 @@ export default function MonitorPage() {
           <div className="flex items-center gap-2 text-xs text-gray-500">
             {status.isLive && <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>}
             <span>${(event.volume / 1000).toFixed(1)}K</span>
-            <button
-              onClick={() => {
-                setExpandedEvents((prev) => {
-                  const next = new Set(prev)
-                  if (next.has(event.event_id)) {
-                    next.delete(event.event_id)
-                  } else {
-                    next.add(event.event_id)
-                  }
-                  return next
-                })
-              }}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                expandedEvents.has(event.event_id)
-                  ? 'bg-blue-100 text-blue-700'
-                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-              }`}
-            >
-              {expandedEvents.has(event.event_id) ? '收起' : '全部'}
-            </button>
           </div>
         </div>
         <div className="flex flex-col gap-1">
