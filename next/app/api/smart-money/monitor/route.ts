@@ -109,7 +109,8 @@ export async function GET(request: NextRequest) {
         enddate: e.enddate,
         tags: e.tags,
         slug: e.slug,
-        volume: e.volume
+        volume: e.volume,
+        icon: e.icon
       })),
       positions: finalPositions,
       count: {
