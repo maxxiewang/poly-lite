@@ -354,11 +354,20 @@ export default function MonitorPage() {
             {(() => {
               if (!pos.title) return null
               if (pos.title === event.title) return null
-              if (pos.title.includes(event.title)) {
+              // 找共同前缀，如果超过一半长度则只显示差异部分
+              const minLen = Math.min(pos.title.length, event.title.length)
+              let commonLen = 0
+              for (let i = 0; i < minLen; i++) {
+                if (pos.title[i] === event.title[i]) commonLen++
+                else break
+              }
+              // 共同前缀超过 pos.title 一半，只显示差异部分
+              if (commonLen > pos.title.length * 0.5) {
                 const suffix = pos.title
-                  .slice(event.title.length)
+                  .slice(commonLen)
                   .trim()
-                  .replace(/^[:\s]+/, '')
+                  .replace(/^[:\s-]+/, '')
+                if (!suffix) return null
                 return <span className="text-gray-700">{suffix}</span>
               }
               return <span className="text-gray-700">{pos.title}</span>
@@ -367,7 +376,14 @@ export default function MonitorPage() {
               {(() => {
                 if (!pos.title) return pos.outcome || 'N/A'
                 if (pos.title === event.title) return pos.outcome || 'N/A'
-                if (pos.title.includes(event.title)) return `(${pos.outcome || 'N/A'})`
+                // 找共同前缀判断是否需要加括号
+                const minLen = Math.min(pos.title.length, event.title.length)
+                let commonLen = 0
+                for (let i = 0; i < minLen; i++) {
+                  if (pos.title[i] === event.title[i]) commonLen++
+                  else break
+                }
+                if (commonLen > pos.title.length * 0.5) return `(${pos.outcome || 'N/A'})`
                 return `(${pos.outcome || 'N/A'})`
               })()}
             </span>
