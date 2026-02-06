@@ -56,6 +56,7 @@ export default function MonitorPage() {
   const [showConfigPanel, setShowConfigPanel] = useState(false)
   const [expandedTraders, setExpandedTraders] = useState<Set<string>>(new Set())
   const [expandAll, setExpandAll] = useState(false)
+  const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set())
 
   // 获取配置
   const { data: configData } = useQuery({
@@ -237,11 +238,49 @@ export default function MonitorPage() {
     return 'bg-gray-100 text-gray-400'
   }
 
+  // 计算低分聪明钱的一致性方向
+  const getLowScoreConsensus = (positions: Position[], minScore: number) => {
+    if (minScore === 0) return null // 显示全部时不需要提示
+    const lowScorePositions = positions.filter((p) => (p.smart_score || 0) < minScore && (p.smart_score || 0) >= 40)
+    if (lowScorePositions.length < 2) return null // 至少2人才有意义
+    // 按 outcome 分组统计
+    const outcomeStats = new Map<string, { count: number; value: number }>()
+    for (const pos of lowScorePositions) {
+      const outcome = pos.outcome || 'Unknown'
+      const stats = outcomeStats.get(outcome) || { count: 0, value: 0 }
+      stats.count++
+      stats.value += pos.current_value || 0
+      outcomeStats.set(outcome, stats)
+    }
+    // 找出占比最高的方向
+    let maxOutcome = ''
+    let maxStats = { count: 0, value: 0 }
+    let totalCount = 0
+    let totalValue = 0
+    for (const [outcome, stats] of Array.from(outcomeStats.entries())) {
+      totalCount += stats.count
+      totalValue += stats.value
+      if (stats.count > maxStats.count || (stats.count === maxStats.count && stats.value > maxStats.value)) {
+        maxOutcome = outcome
+        maxStats = stats
+      }
+    }
+    // 判断是否强烈一致：占比 >= 70% 且人数 >= 2
+    const ratio = totalCount > 0 ? maxStats.count / totalCount : 0
+    if (ratio >= 0.7 && maxStats.count >= 2) {
+      return { outcome: maxOutcome, count: maxStats.count, value: maxStats.value, total: totalCount }
+    }
+    return null
+  }
+
   const renderEventCard = (event: EventInfo) => {
     const allPositions = positionsByEvent.get(event.event_id) || []
     const eventPositions =
       displayMinScore > 0 ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore) : allPositions
     if (eventPositions.length === 0) return null
+
+    // 计算低分一致性
+    const lowScoreConsensus = getLowScoreConsensus(allPositions, displayMinScore)
 
     const marketId = identifyMarket(event.tags || '')
     const marketColor = getMarketColor(marketId)
@@ -398,16 +437,48 @@ export default function MonitorPage() {
             {status.isFinished && (
               <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
             )}
+            {lowScoreConsensus && (
+              <span
+                className="text-xs px-1.5 py-0.5 rounded bg-purple-100 text-purple-700"
+                title={`低分一致: ${lowScoreConsensus.count}/${lowScoreConsensus.total}人 $${
+                  lowScoreConsensus.value >= 1000
+                    ? (lowScoreConsensus.value / 1000).toFixed(1) + 'K'
+                    : Math.round(lowScoreConsensus.value)
+                }`}
+              >
+                ⭐ {lowScoreConsensus.outcome}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 text-xs text-gray-500">
             {status.isLive && <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>}
             <span>${(event.volume / 1000).toFixed(1)}K</span>
+            <button
+              onClick={() => {
+                setExpandedEvents((prev) => {
+                  const next = new Set(prev)
+                  if (next.has(event.event_id)) {
+                    next.delete(event.event_id)
+                  } else {
+                    next.add(event.event_id)
+                  }
+                  return next
+                })
+              }}
+              className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                expandedEvents.has(event.event_id)
+                  ? 'bg-blue-100 text-blue-700'
+                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+              }`}
+            >
+              {expandedEvents.has(event.event_id) ? '收起' : '全部'}
+            </button>
           </div>
         </div>
         <div className="flex flex-col gap-1">
           {traderGroups.map((group) => {
             const expandKey = `${event.event_id}-${group.traderId}`
-            const isExpanded = expandAll || expandedTraders.has(expandKey)
+            const isExpanded = expandAll || expandedEvents.has(event.event_id) || expandedTraders.has(expandKey)
             const hasMultiple = group.otherPositions.length > 0
             const toggleExpand = () => {
               setExpandedTraders((prev) => {
@@ -437,64 +508,10 @@ export default function MonitorPage() {
 
   return (
     <PCLayout>
-      <div className="container mx-auto p-6 max-w-6xl pt-24">
-        {/* 联赛配置 */}
-        {showConfigPanel && (
-          <div className="bg-white rounded-lg shadow-sm p-3 mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700">联赛配置</span>
-              {configDirty && (
-                <button
-                  onClick={() => saveConfigMutation.mutate()}
-                  disabled={saveConfigMutation.isPending}
-                  className="px-2 py-0.5 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {saveConfigMutation.isPending ? '保存...' : '保存'}
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-3 md:grid-cols-6 gap-1.5">
-              {MARKETS.map((market) => {
-                const config = localConfigs[market.id] || { enabled: false, minScore: 70 }
-                return (
-                  <button
-                    key={market.id}
-                    onClick={() => toggleMarket(market.id)}
-                    className={`px-2 py-1.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-1 ${
-                      config.enabled
-                        ? 'bg-primary-600 text-white shadow-md'
-                        : 'bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-200'
-                    }`}
-                  >
-                    {market.emoji}
-                    <span>{market.name}</span>
-                    {config.enabled && (
-                      <select
-                        value={config.minScore}
-                        onChange={(e) => {
-                          e.stopPropagation()
-                          setMinScore(market.id, parseInt(e.target.value))
-                        }}
-                        onClick={(e) => e.stopPropagation()}
-                        className="ml-1 text-sm bg-white/20 border-0 rounded px-1 py-0 text-white"
-                      >
-                        {SCORE_OPTIONS.map((s) => (
-                          <option key={s} value={s} className="text-gray-800">
-                            {s}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* 比赛列表 - 铺满屏幕 */}
-        <div className="fixed inset-x-0 top-16 bottom-0 bg-white overflow-y-auto" style={{ margin: '0 8px 8px 8px' }}>
-          <div className="p-4 border-b flex items-center justify-between">
+      <div className="fixed inset-x-0 top-20 bottom-0 bg-white overflow-y-auto" style={{ margin: '0 8px 8px 8px' }}>
+        {/* 工具栏 */}
+        <div className="sticky top-0 z-10 bg-white border-b">
+          <div className="p-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
               比赛 (
               {
@@ -561,87 +578,113 @@ export default function MonitorPage() {
               </div>
             </div>
           </div>
-
-          {events.length === 0 ? (
-            <div className="p-8 text-center text-gray-400">
-              {enabledMarkets.length === 0 ? '请选择要监控的联赛' : '暂无比赛数据'}
+          {/* 配置面板 - 下拉式 */}
+          {showConfigPanel && (
+            <div className="p-3 bg-gray-50 border-b">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-medium text-gray-600">联赛配置</span>
+                {configDirty && (
+                  <button
+                    onClick={() => saveConfigMutation.mutate()}
+                    disabled={saveConfigMutation.isPending}
+                    className="px-2 py-0.5 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {saveConfigMutation.isPending ? '保存...' : '保存'}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-4 md:grid-cols-8 gap-1.5">
+                {MARKETS.map((market) => {
+                  const config = localConfigs[market.id] || { enabled: false, minScore: 70 }
+                  return (
+                    <button
+                      key={market.id}
+                      onClick={() => toggleMarket(market.id)}
+                      className={`px-2 py-1 text-xs font-medium rounded transition-all flex items-center justify-center gap-1 ${
+                        config.enabled
+                          ? 'bg-primary-600 text-white'
+                          : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                      }`}
+                    >
+                      {market.emoji}
+                      <span>{market.name}</span>
+                      {config.enabled && (
+                        <select
+                          value={config.minScore}
+                          onChange={(e) => {
+                            e.stopPropagation()
+                            setMinScore(market.id, parseInt(e.target.value))
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                          className="ml-0.5 text-xs bg-white/20 border-0 rounded px-0.5 py-0 text-white"
+                        >
+                          {SCORE_OPTIONS.map((s) => (
+                            <option key={s} value={s} className="text-gray-800">
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-          ) : (
-            <div>
-              {/* 未结束的比赛 */}
-              {(() => {
-                const unfinishedEvents = events
-                  .filter((event) => {
-                    const status = getEventStatus(event.enddate)
-                    return !status.isFinished
-                  })
-                  .filter((event) => {
-                    const allPositions = positionsByEvent.get(event.event_id) || []
-                    const eventPositions =
-                      displayMinScore > 0
-                        ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
-                        : allPositions
-                    return eventPositions.length > 0
-                  })
+          )}
+        </div>
 
-                if (unfinishedEvents.length === 0) return null
+        {/* 比赛列表 */}
+        {events.length === 0 ? (
+          <div className="p-8 text-center text-gray-400">
+            {enabledMarkets.length === 0 ? '请选择要监控的联赛' : '暂无比赛数据'}
+          </div>
+        ) : (
+          <div>
+            {/* 未结束的比赛 */}
+            {(() => {
+              const unfinishedEvents = events
+                .filter((event) => {
+                  const status = getEventStatus(event.enddate)
+                  return !status.isFinished
+                })
+                .filter((event) => {
+                  const allPositions = positionsByEvent.get(event.event_id) || []
+                  const eventPositions =
+                    displayMinScore > 0
+                      ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+                      : allPositions
+                  return eventPositions.length > 0
+                })
 
-                return (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
-                    {unfinishedEvents.map((event) => renderEventCard(event))}
-                  </div>
-                )
-              })()}
+              if (unfinishedEvents.length === 0) return null
 
-              {/* 分隔线 */}
-              {showFinished &&
-                (() => {
-                  const hasUnfinished =
-                    events
-                      .filter((event) => {
-                        const status = getEventStatus(event.enddate)
-                        return !status.isFinished
-                      })
-                      .filter((event) => {
-                        const allPositions = positionsByEvent.get(event.event_id) || []
-                        const eventPositions =
-                          displayMinScore > 0
-                            ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
-                            : allPositions
-                        return eventPositions.length > 0
-                      }).length > 0
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
+                  {unfinishedEvents.map((event) => renderEventCard(event))}
+                </div>
+              )
+            })()}
 
-                  const hasFinished =
-                    events
-                      .filter((event) => {
-                        const status = getEventStatus(event.enddate)
-                        return status.isFinished
-                      })
-                      .filter((event) => {
-                        const allPositions = positionsByEvent.get(event.event_id) || []
-                        const eventPositions =
-                          displayMinScore > 0
-                            ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
-                            : allPositions
-                        return eventPositions.length > 0
-                      }).length > 0
+            {/* 分隔线 */}
+            {showFinished &&
+              (() => {
+                const hasUnfinished =
+                  events
+                    .filter((event) => {
+                      const status = getEventStatus(event.enddate)
+                      return !status.isFinished
+                    })
+                    .filter((event) => {
+                      const allPositions = positionsByEvent.get(event.event_id) || []
+                      const eventPositions =
+                        displayMinScore > 0
+                          ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+                          : allPositions
+                      return eventPositions.length > 0
+                    }).length > 0
 
-                  if (hasUnfinished && hasFinished) {
-                    return (
-                      <div className="flex items-center gap-2 px-3 py-2">
-                        <div className="flex-1 h-px bg-gray-200"></div>
-                        <span className="text-xs text-gray-400">已结束</span>
-                        <div className="flex-1 h-px bg-gray-200"></div>
-                      </div>
-                    )
-                  }
-                  return null
-                })()}
-
-              {/* 已结束的比赛 */}
-              {showFinished &&
-                (() => {
-                  const finishedEvents = events
+                const hasFinished =
+                  events
                     .filter((event) => {
                       const status = getEventStatus(event.enddate)
                       return status.isFinished
@@ -653,19 +696,47 @@ export default function MonitorPage() {
                           ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
                           : allPositions
                       return eventPositions.length > 0
-                    })
+                    }).length > 0
 
-                  if (finishedEvents.length === 0) return null
-
+                if (hasUnfinished && hasFinished) {
                   return (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
-                      {finishedEvents.map((event) => renderEventCard(event))}
+                    <div className="flex items-center gap-2 px-3 py-2">
+                      <div className="flex-1 h-px bg-gray-200"></div>
+                      <span className="text-xs text-gray-400">已结束</span>
+                      <div className="flex-1 h-px bg-gray-200"></div>
                     </div>
                   )
-                })()}
-            </div>
-          )}
-        </div>
+                }
+                return null
+              })()}
+
+            {/* 已结束的比赛 */}
+            {showFinished &&
+              (() => {
+                const finishedEvents = events
+                  .filter((event) => {
+                    const status = getEventStatus(event.enddate)
+                    return status.isFinished
+                  })
+                  .filter((event) => {
+                    const allPositions = positionsByEvent.get(event.event_id) || []
+                    const eventPositions =
+                      displayMinScore > 0
+                        ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+                        : allPositions
+                    return eventPositions.length > 0
+                  })
+
+                if (finishedEvents.length === 0) return null
+
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
+                    {finishedEvents.map((event) => renderEventCard(event))}
+                  </div>
+                )
+              })()}
+          </div>
+        )}
       </div>
     </PCLayout>
   )
