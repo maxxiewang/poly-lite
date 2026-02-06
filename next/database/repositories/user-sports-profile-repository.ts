@@ -256,14 +256,38 @@ export class UserSportsProfileRepository {
   private saveMarketProfile(profile: Partial<UserSportsProfile>): UserSportsProfile {
     const db = getDatabase()
     const now = new Date().toISOString()
+    // 使用 ON CONFLICT DO UPDATE 保留 remark 字段
     const stmt = db.prepare(`
-      INSERT OR REPLACE INTO user_sports_profiles
+      INSERT INTO user_sports_profiles
       (trader_id, market, trader_name, smart_score, smart_level, smart_label,
        recent_pf, history_pf, recent_pf_score, history_pf_score, base_score,
        credibility_factor, gini, gini_factor, scalping_factor, avg_win_roi,
        sample_count, heavy_trades_count, market_positions_count, market_invested, market_gain, market_win_rate,
        median_invested, last_updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(trader_id, market) DO UPDATE SET
+        trader_name = excluded.trader_name,
+        smart_score = excluded.smart_score,
+        smart_level = excluded.smart_level,
+        smart_label = excluded.smart_label,
+        recent_pf = excluded.recent_pf,
+        history_pf = excluded.history_pf,
+        recent_pf_score = excluded.recent_pf_score,
+        history_pf_score = excluded.history_pf_score,
+        base_score = excluded.base_score,
+        credibility_factor = excluded.credibility_factor,
+        gini = excluded.gini,
+        gini_factor = excluded.gini_factor,
+        scalping_factor = excluded.scalping_factor,
+        avg_win_roi = excluded.avg_win_roi,
+        sample_count = excluded.sample_count,
+        heavy_trades_count = excluded.heavy_trades_count,
+        market_positions_count = excluded.market_positions_count,
+        market_invested = excluded.market_invested,
+        market_gain = excluded.market_gain,
+        market_win_rate = excluded.market_win_rate,
+        median_invested = excluded.median_invested,
+        last_updated_at = excluded.last_updated_at
     `)
     stmt.run(
       profile.trader_id,

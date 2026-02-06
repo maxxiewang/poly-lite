@@ -385,12 +385,14 @@ export default function MonitorPage() {
               {event.title}
             </Link>
             <span className="text-xs text-gray-400">{formatEndDate(event.enddate)}</span>
-            {status.isLive && <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>}
             {status.isFinished && (
               <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
             )}
           </div>
-          <div className="text-xs text-gray-500">${(event.volume / 1000).toFixed(1)}K</div>
+          <div className="flex items-center gap-2 text-xs text-gray-500">
+            {status.isLive && <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>}
+            <span>${(event.volume / 1000).toFixed(1)}K</span>
+          </div>
         </div>
         <div className="flex flex-col gap-1">
           {traderGroups.map((group) => {
@@ -479,72 +481,77 @@ export default function MonitorPage() {
           </div>
         )}
 
-        {/* 比赛列表 */}
-        <div className="bg-white -mx-6 px-6">
-          <div className="p-4 border-b flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-700">
-              比赛 (
-              {
-                events.filter((event) => {
-                  if (!showFinished) {
-                    const status = getEventStatus(event.enddate)
-                    return !status.isFinished
+        {/* 比赛列表 - 铺满屏幕 */}
+        <div className="fixed inset-x-0 top-16 bottom-0 overflow-y-auto" style={{ margin: '0 8px 8px 8px' }}>
+          {/* 标题栏 - 与 navbar 宽度一致 */}
+          <div className="sticky top-0 z-10 bg-white pt-2">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="p-4 border-b flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-gray-700">
+                  比赛 (
+                  {
+                    events.filter((event) => {
+                      if (!showFinished) {
+                        const status = getEventStatus(event.enddate)
+                        return !status.isFinished
+                      }
+                      return true
+                    }).length
                   }
-                  return true
-                }).length
-              }
-              场)
-            </h2>
-            <div className="flex items-center gap-3">
-              {/* 配置面板开关 */}
-              <button
-                onClick={() => setShowConfigPanel(!showConfigPanel)}
-                className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
-                  showConfigPanel ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                <span className={showConfigPanel ? 'text-blue-600' : 'text-gray-400'}>
-                  {showConfigPanel ? '✓' : '○'}
-                </span>
-                <span>配置</span>
-              </button>
-              {/* 展开全部/收起全部 */}
-              <button
-                onClick={() => {
-                  setExpandAll(!expandAll)
-                  setExpandedTraders(new Set())
-                }}
-                className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
-                  expandAll ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                <span className={expandAll ? 'text-blue-600' : 'text-gray-400'}>{expandAll ? '✓' : '○'}</span>
-                <span>{expandAll ? '收起' : '展开'}</span>
-              </button>
-              {/* 显示已结束比赛开关 */}
-              <button
-                onClick={() => setShowFinished(!showFinished)}
-                className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
-                  showFinished ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                <span className={showFinished ? 'text-blue-600' : 'text-gray-400'}>{showFinished ? '✓' : '○'}</span>
-                <span>已结束</span>
-              </button>
-              {/* 显示分数筛选 */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-gray-500">显示</span>
-                <select
-                  value={displayMinScore}
-                  onChange={(e) => setDisplayMinScore(parseInt(e.target.value))}
-                  className="text-xs border rounded px-2 py-1 bg-white"
-                >
-                  {DISPLAY_SCORE_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s === 0 ? '全部' : `≥${s}`}
-                    </option>
-                  ))}
-                </select>
+                  场)
+                </h2>
+                <div className="flex items-center gap-3">
+                  {/* 配置面板开关 */}
+                  <button
+                    onClick={() => setShowConfigPanel(!showConfigPanel)}
+                    className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
+                      showConfigPanel ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    <span className={showConfigPanel ? 'text-blue-600' : 'text-gray-400'}>
+                      {showConfigPanel ? '✓' : '○'}
+                    </span>
+                    <span>配置</span>
+                  </button>
+                  {/* 展开全部/收起全部 */}
+                  <button
+                    onClick={() => {
+                      setExpandAll(!expandAll)
+                      setExpandedTraders(new Set())
+                    }}
+                    className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
+                      expandAll ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    <span className={expandAll ? 'text-blue-600' : 'text-gray-400'}>{expandAll ? '✓' : '○'}</span>
+                    <span>{expandAll ? '收起' : '展开'}</span>
+                  </button>
+                  {/* 显示已结束比赛开关 */}
+                  <button
+                    onClick={() => setShowFinished(!showFinished)}
+                    className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
+                      showFinished ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    }`}
+                  >
+                    <span className={showFinished ? 'text-blue-600' : 'text-gray-400'}>{showFinished ? '✓' : '○'}</span>
+                    <span>已结束</span>
+                  </button>
+                  {/* 显示分数筛选 */}
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-gray-500">显示</span>
+                    <select
+                      value={displayMinScore}
+                      onChange={(e) => setDisplayMinScore(parseInt(e.target.value))}
+                      className="text-xs border rounded px-2 py-1 bg-white"
+                    >
+                      {DISPLAY_SCORE_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s === 0 ? '全部' : `≥${s}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
