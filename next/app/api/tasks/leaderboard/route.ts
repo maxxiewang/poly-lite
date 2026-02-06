@@ -68,7 +68,7 @@ export async function POST(request: Request) {
         sortColumn: 'overall_gain',
         sortDirection: 'DESC',
         tag: task.tag,
-        minTotalPositions: 30,
+        minTotalPositions: 20,
         minActivePositions: 1,
         minPnL: 1000,
         minWinRate: 30,

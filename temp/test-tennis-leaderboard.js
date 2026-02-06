@@ -10,7 +10,7 @@ const MARKET_TYPES = [
   'NBA', // 美国职业篮球联赛
   'NFL', // 美国职业橄榄球联赛
   'CFB', // 美国大学橄榄球
-  'NCAAB', // 美国大学篮球
+  'NCAA', // 美国大学篮球
   'NHL', // 美国国家冰球联盟
   'MLB', // 美国职业棒球大联盟
   'Soccer', // 足球
@@ -31,7 +31,7 @@ async function testLeaderboardAPI(marketType, retryCount = 0) {
     sortColumn: 'overall_gain',
     sortDirection: 'DESC',
     tag: marketType,
-    minTotalPositions: 30,
+    minTotalPositions: 20,
     minActivePositions: 0,
     minPnL: 1000,
     minWinRate: 30,
