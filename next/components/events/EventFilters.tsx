@@ -83,6 +83,7 @@ export function EventFilters({
           onChange={(e) => onMinVolumeChange(Number(e.target.value))}
           className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 bg-white"
         >
+          <option value={5000}>&gt;$5K</option>
           <option value={10000}>&gt;$10K</option>
           <option value={50000}>&gt;$50K</option>
           <option value={100000}>&gt;$100K</option>

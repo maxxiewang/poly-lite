@@ -103,7 +103,7 @@ export function MobileEventsList() {
   }, [smartMoneyData])
   const handleSync = async () => {
     try {
-      await eventService.syncEvents('endingSoon', 10000)
+      await eventService.syncEvents('endingSoon', 5000)
       await refetch()
       toast.success('同步成功')
     } catch {
@@ -146,7 +146,7 @@ export function MobileEventsList() {
         filtered = filtered.filter((e: any) => e.tags && marketConfig.tags.some((tag: string) => e.tags.includes(tag)))
       }
     }
-    filtered = filtered.filter((e: any) => e.volume >= 10000)
+    filtered = filtered.filter((e: any) => e.volume >= 5000)
     return filtered.sort((a: any, b: any) => {
       if (!a.enddate) return 1
       if (!b.enddate) return -1

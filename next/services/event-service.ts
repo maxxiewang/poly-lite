@@ -12,7 +12,7 @@ export const eventService = {
   /**
    * 同步赛事数据
    */
-  async syncEvents(eventType: string = 'endingSoon', minVolume: number = 10000): Promise<SyncEventsResponse> {
+  async syncEvents(eventType: string = 'endingSoon', minVolume: number = 5000): Promise<SyncEventsResponse> {
     return apiClient.post('/events/sync', null, {
       params: {
         event_type: eventType,

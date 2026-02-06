@@ -113,7 +113,7 @@ class PolymarketAnalyticsService {
    * 1. tags 包含 "Sports" 或 "Games"（有一个即可）
    * 2. volume > minVolume
    */
-  filterSportsEvents(events: PolymarketEvent[], minVolume: number = 10000): PolymarketEvent[] {
+  filterSportsEvents(events: PolymarketEvent[], minVolume: number = 5000): PolymarketEvent[] {
     const filtered = events.filter(event => {
       const tags = event.tags || ''
       const volume = event.volume || 0

@@ -40,7 +40,7 @@ export function EventsList() {
 
   // 从 URL 读取筛选状态
   const selectedSport = searchParams.get('sport') || ''
-  const minVolume = parseInt(searchParams.get('minVol') || '10000')
+  const minVolume = parseInt(searchParams.get('minVol') || '5000')
   const hideStartedEvents = searchParams.get('hide') !== 'false'
   const onlyLiveEvents = searchParams.get('live') === 'true'
   const fromParam = searchParams.get('from')
