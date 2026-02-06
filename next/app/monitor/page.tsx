@@ -436,7 +436,7 @@ export default function MonitorPage() {
     }
 
     return (
-      <div key={event.event_id} className="bg-gray-50 rounded-lg p-3 relative">
+      <div key={event.event_id} className="bg-gray-100 rounded-lg p-3 relative">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             {event.icon ? (
@@ -534,9 +534,9 @@ export default function MonitorPage() {
 
   return (
     <PCLayout>
-      <div className="fixed inset-x-0 top-20 bottom-0 bg-white overflow-y-auto" style={{ margin: '0 8px 8px 8px' }}>
+      <div className="fixed inset-x-0 top-20 bottom-0 overflow-y-auto" style={{ margin: '0 8px 8px 8px' }}>
         {/* 工具栏 */}
-        <div className="sticky top-0 z-10 bg-white border-b">
+        <div className="sticky top-0 z-10 border-b">
           <div className="p-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
               比赛 (
