@@ -294,7 +294,7 @@ export default function MonitorPage() {
               className="text-sm text-gray-900 hover:text-primary-600"
               style={{ minWidth: '70px', maxWidth: '70px' }}
             >
-              {pos.trader_id.slice(0, 8)}...
+              {pos.trader_id.slice(-4)}
             </Link>
           ) : (
             <span style={{ minWidth: '70px', maxWidth: '70px' }} />
@@ -385,12 +385,7 @@ export default function MonitorPage() {
               {event.title}
             </Link>
             <span className="text-xs text-gray-400">{formatEndDate(event.enddate)}</span>
-            {status.isLive && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
-                <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
-                Live
-              </span>
-            )}
+            {status.isLive && <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>}
             {status.isFinished && (
               <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
             )}
@@ -485,7 +480,7 @@ export default function MonitorPage() {
         )}
 
         {/* 比赛列表 */}
-        <div className="bg-white">
+        <div className="bg-white -mx-6 px-6">
           <div className="p-4 border-b flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
               比赛 (
@@ -586,24 +581,54 @@ export default function MonitorPage() {
               })()}
 
               {/* 分隔线 */}
-              {(() => {
-                const hasUnfinished =
-                  events
-                    .filter((event) => {
-                      const status = getEventStatus(event.enddate)
-                      return !status.isFinished
-                    })
-                    .filter((event) => {
-                      const allPositions = positionsByEvent.get(event.event_id) || []
-                      const eventPositions =
-                        displayMinScore > 0
-                          ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
-                          : allPositions
-                      return eventPositions.length > 0
-                    }).length > 0
+              {showFinished &&
+                (() => {
+                  const hasUnfinished =
+                    events
+                      .filter((event) => {
+                        const status = getEventStatus(event.enddate)
+                        return !status.isFinished
+                      })
+                      .filter((event) => {
+                        const allPositions = positionsByEvent.get(event.event_id) || []
+                        const eventPositions =
+                          displayMinScore > 0
+                            ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+                            : allPositions
+                        return eventPositions.length > 0
+                      }).length > 0
 
-                const hasFinished =
-                  events
+                  const hasFinished =
+                    events
+                      .filter((event) => {
+                        const status = getEventStatus(event.enddate)
+                        return status.isFinished
+                      })
+                      .filter((event) => {
+                        const allPositions = positionsByEvent.get(event.event_id) || []
+                        const eventPositions =
+                          displayMinScore > 0
+                            ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+                            : allPositions
+                        return eventPositions.length > 0
+                      }).length > 0
+
+                  if (hasUnfinished && hasFinished) {
+                    return (
+                      <div className="flex items-center gap-2 px-3 py-2">
+                        <div className="flex-1 h-px bg-gray-200"></div>
+                        <span className="text-xs text-gray-400">已结束</span>
+                        <div className="flex-1 h-px bg-gray-200"></div>
+                      </div>
+                    )
+                  }
+                  return null
+                })()}
+
+              {/* 已结束的比赛 */}
+              {showFinished &&
+                (() => {
+                  const finishedEvents = events
                     .filter((event) => {
                       const status = getEventStatus(event.enddate)
                       return status.isFinished
@@ -615,44 +640,16 @@ export default function MonitorPage() {
                           ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
                           : allPositions
                       return eventPositions.length > 0
-                    }).length > 0
+                    })
 
-                if (hasUnfinished && hasFinished) {
+                  if (finishedEvents.length === 0) return null
+
                   return (
-                    <div className="flex items-center gap-2 px-3 py-2">
-                      <div className="flex-1 h-px bg-gray-200"></div>
-                      <span className="text-xs text-gray-400">已结束</span>
-                      <div className="flex-1 h-px bg-gray-200"></div>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
+                      {finishedEvents.map((event) => renderEventCard(event))}
                     </div>
                   )
-                }
-                return null
-              })()}
-
-              {/* 已结束的比赛 */}
-              {(() => {
-                const finishedEvents = events
-                  .filter((event) => {
-                    const status = getEventStatus(event.enddate)
-                    return status.isFinished
-                  })
-                  .filter((event) => {
-                    const allPositions = positionsByEvent.get(event.event_id) || []
-                    const eventPositions =
-                      displayMinScore > 0
-                        ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
-                        : allPositions
-                    return eventPositions.length > 0
-                  })
-
-                if (finishedEvents.length === 0) return null
-
-                return (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
-                    {finishedEvents.map((event) => renderEventCard(event))}
-                  </div>
-                )
-              })()}
+                })()}
             </div>
           )}
         </div>
