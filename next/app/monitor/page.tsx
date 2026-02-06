@@ -207,16 +207,16 @@ export default function MonitorPage() {
   // 解析 UTC 时间（与 EventCard 一致）
   const parseUtc = (s: string) => new Date(s.replace(' ', 'T').replace(/Z$/, '') + 'Z')
 
-  // 获取比赛状态（3小时后视为已结束）
+  // 获取比赛状态（4小时后视为已结束）
   const getEventStatus = (enddate: string) => {
     if (!enddate) return { isLive: false, isUpcoming: false, isFinished: false }
     const eventTime = parseUtc(enddate)
     if (isNaN(eventTime.getTime())) return { isLive: false, isUpcoming: false, isFinished: false }
     const now = new Date()
     const elapsed = now.getTime() - eventTime.getTime()
-    const isLive = elapsed > 0 && elapsed < 3 * 60 * 60 * 1000 // 开赛后 3 小时内
-    const isUpcoming = elapsed < 0 // 未开赛
-    const isFinished = elapsed >= 3 * 60 * 60 * 1000 // 开赛后超过 3 小时
+    const isLive = elapsed > -30 * 60 * 1000 && elapsed < 4 * 60 * 60 * 1000 // 赛前 30 分钟 ~ 开赛后 4 小时
+    const isUpcoming = elapsed < -30 * 60 * 1000 // 赛前超过 30 分钟
+    const isFinished = elapsed >= 4 * 60 * 60 * 1000 // 开赛后超过 4 小时
     return { isLive, isUpcoming, isFinished }
   }
 
