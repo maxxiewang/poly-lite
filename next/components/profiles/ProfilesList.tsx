@@ -88,7 +88,7 @@ export function ProfilesList() {
       const params = new URLSearchParams({
         minScore: minScore.toString(),
         orderBy,
-        limit: '100',
+        limit: '500',
       })
       if (level) params.append('level', level)
       if (market) params.append('market', market) // 新增：市场参数

@@ -18,6 +18,7 @@ interface Profile {
   heavy_trades_count: number
   arbitrage_level?: string
   arbitrage_score?: number
+  remark?: string
 }
 
 interface ProfileCardProps {
@@ -74,6 +75,11 @@ export function ProfileCard({ profile, index }: ProfileCardProps) {
             <span className={`px-2 py-0.5 text-xs font-medium rounded ${getLevelColor(profile.smart_level)}`}>
               {profile.smart_label}
             </span>
+            {profile.remark && (
+              <span className="text-sm font-bold text-red-600" title={profile.remark}>
+                {profile.remark}
+              </span>
+            )}
           </div>
           <p className="font-mono text-xs text-gray-400 truncate">
             {profile.trader_id.substring(0, 8)}...{profile.trader_id.substring(profile.trader_id.length - 6)}
