@@ -291,7 +291,7 @@ export default function MonitorPage() {
           {!isSubPosition ? (
             <Link
               href={`/profiles/${pos.trader_id}`}
-              className="text-sm text-gray-900 hover:text-primary-600 truncate"
+              className="text-sm text-gray-900 hover:text-primary-600"
               style={{ minWidth: '70px', maxWidth: '70px' }}
             >
               {pos.trader_id.slice(0, 8)}...
@@ -313,9 +313,9 @@ export default function MonitorPage() {
                   .slice(event.title.length)
                   .trim()
                   .replace(/^[:\s]+/, '')
-                return <span className="text-gray-700 truncate">{suffix}</span>
+                return <span className="text-gray-700">{suffix}</span>
               }
-              return <span className="text-gray-700 truncate">{pos.title}</span>
+              return <span className="text-gray-700">{pos.title}</span>
             })()}
             <span className="text-gray-600">
               {(() => {
@@ -380,7 +380,7 @@ export default function MonitorPage() {
               href={`/event/${event.event_id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm text-gray-900 hover:text-blue-600 truncate"
+              className="text-sm text-gray-900 hover:text-blue-600"
             >
               {event.title}
             </Link>
@@ -485,7 +485,7 @@ export default function MonitorPage() {
         )}
 
         {/* 比赛列表 */}
-        <div className="bg-white rounded-lg shadow-sm">
+        <div className="bg-white">
           <div className="p-4 border-b flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
               比赛 (
@@ -579,7 +579,7 @@ export default function MonitorPage() {
                 if (unfinishedEvents.length === 0) return null
 
                 return (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
                     {unfinishedEvents.map((event) => renderEventCard(event))}
                   </div>
                 )
@@ -648,7 +648,7 @@ export default function MonitorPage() {
                 if (finishedEvents.length === 0) return null
 
                 return (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-2 gap-3 p-3">
                     {finishedEvents.map((event) => renderEventCard(event))}
                   </div>
                 )
