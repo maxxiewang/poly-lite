@@ -32,7 +32,7 @@ async function testLeaderboardAPI(marketType, retryCount = 0) {
     sortDirection: 'DESC',
     tag: marketType,
     minTotalPositions: 20,
-    minActivePositions: 0,
+    minActivePositions: 1,
     minPnL: 1000,
     minWinRate: 30,
   }

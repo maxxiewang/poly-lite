@@ -275,8 +275,8 @@ export default function MonitorPage() {
 
   const renderEventCard = (event: EventInfo) => {
     const allPositions = positionsByEvent.get(event.event_id) || []
-    // 点击"全部"时显示全量数据，否则按分数过滤
-    const isEventExpanded = expandedEvents.has(event.event_id)
+    // 点击"全部"或全局展开时显示全量数据，否则按分数过滤
+    const isEventExpanded = expandAll || expandedEvents.has(event.event_id)
     const eventPositions =
       isEventExpanded || displayMinScore === 0
         ? allPositions
