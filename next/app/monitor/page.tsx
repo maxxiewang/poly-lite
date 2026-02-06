@@ -377,6 +377,7 @@ export default function MonitorPage() {
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             {event.icon ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={event.icon}
                 alt={marketId}
@@ -491,8 +492,8 @@ export default function MonitorPage() {
           </div>
         )}
 
-        {/* 比赛列表 */}
-        <div className="bg-white -mx-6 px-6">
+        {/* 比赛列表 - 铺满屏幕 */}
+        <div className="fixed inset-x-0 top-16 bottom-0 bg-white overflow-y-auto" style={{ margin: '0 8px 8px 8px' }}>
           <div className="p-4 border-b flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
               比赛 (
