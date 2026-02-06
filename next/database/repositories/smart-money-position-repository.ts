@@ -92,7 +92,11 @@ export class SmartMoneyPositionRepository {
           outcome_index = excluded.outcome_index,
           size = excluded.size,
           current_value = excluded.current_value,
-          initial_value = excluded.initial_value,
+          initial_value = CASE 
+            WHEN smart_money_positions.initial_value = 0 
+            THEN excluded.initial_value
+            ELSE smart_money_positions.initial_value
+          END,
           cash_pnl = excluded.cash_pnl,
           smart_score = excluded.smart_score,
           market_type = excluded.market_type,
@@ -237,6 +241,50 @@ export class SmartMoneyPositionRepository {
     `)
     const result = stmt.run(cutoffDate)
     return result.changes
+  }
+
+  /**
+   * 获取指定用户在指定比赛中的现有持仓（用于检测平仓）
+   */
+  getByTraderAndEventIds(traderId: string, eventIds: string[]): SmartMoneyPosition[] {
+    if (eventIds.length === 0) return []
+    const db = getDatabase()
+    const placeholders = eventIds.map(() => '?').join(',')
+    const stmt = db.prepare(`
+      SELECT * FROM smart_money_positions
+      WHERE trader_id = ? AND event_id IN (${placeholders}) AND current_value > 0
+    `)
+    return stmt.all(traderId, ...eventIds) as SmartMoneyPosition[]
+  }
+
+  /**
+   * 批量将持仓标记为已清仓（用户已平仓但 API 不再返回的情况）
+   */
+  markAsClosed(keys: Array<{ event_id: string; trader_id: string; asset: string }>): number {
+    if (keys.length === 0) return 0
+    const db = getDatabase()
+    const now = new Date().toISOString()
+    let closedCount = 0
+
+    const closeAll = db.transaction(() => {
+      const stmt = db.prepare(`
+        UPDATE smart_money_positions 
+        SET size = 0, 
+            current_value = 0, 
+            updated_at = ?,
+            size_history = COALESCE(size_history || ';', '') || '0',
+            value_history = COALESCE(value_history || ';', '') || '0'
+        WHERE event_id = ? AND trader_id = ? AND asset = ? AND current_value > 0
+      `)
+
+      for (const key of keys) {
+        const result = stmt.run(now, key.event_id, key.trader_id, key.asset)
+        closedCount += result.changes
+      }
+    })
+
+    closeAll()
+    return closedCount
   }
 
   /**

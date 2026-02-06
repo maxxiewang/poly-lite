@@ -47,12 +47,12 @@ export class SmartMoneyService {
       const lastSync = event.last_sync_at ? new Date(event.last_sync_at).getTime() : 0
       const timeSinceSync = now - lastSync
 
-      // 开赛超过 3 小时 → 停止抓取
-      if (now > startTime + 3 * 60 * 60 * 1000) {
+      // 开赛超过 4 小时 → 停止抓取
+      if (now > startTime + 4 * 60 * 60 * 1000) {
         return false
       }
 
-      // 比赛进行中（开赛后 3 小时内）→ 每 5 分钟
+      // 比赛进行中（开赛后 4 小时内）→ 每 5 分钟
       if (now >= startTime) {
         return timeSinceSync >= 5 * 60 * 1000
       }
@@ -272,9 +272,9 @@ export class SmartMoneyService {
       const eventMarket = identifyMarket(event.tags || '')
       if (eventMarket !== market) return false
 
-      const startTime = new Date(event.enddate).getTime()
-      // 赛前 24 小时内 或 开赛后 3 小时内
-      return now >= startTime - 24 * 60 * 60 * 1000 && now <= startTime + 3 * 60 * 60 * 1000
+      const eventTime = new Date(event.enddate).getTime()
+      // 赛前 24 小时内 或 开赛后 4 小时内
+      return now >= eventTime - 24 * 60 * 60 * 1000 && now <= eventTime + 4 * 60 * 60 * 1000
     })
 
     if (marketEvents.length === 0) {
@@ -359,13 +359,13 @@ export class SmartMoneyService {
 
     for (const config of configs) {
       const { market, minScore } = config
-      // 筛选该市场的比赛：赛前 12 小时内 或 开赛后 3 小时内
+      // 筛选该市场的比赛：赛前 12 小时内 或 开赛后 4 小时内
       const marketEvents = allEvents.filter(event => {
         if (!event.enddate) return false
         const eventMarket = identifyMarket(event.tags || '')
         if (eventMarket !== market) return false
         const eventTime = new Date(event.enddate).getTime()
-        return now >= eventTime - 12 * 60 * 60 * 1000 && now <= eventTime + 3 * 60 * 60 * 1000
+        return now >= eventTime - 12 * 60 * 60 * 1000 && now <= eventTime + 4 * 60 * 60 * 1000
       })
 
       if (marketEvents.length === 0) continue
@@ -375,10 +375,24 @@ export class SmartMoneyService {
       const smartUsers = this.getSmartUsers(minScore, [market])
       if (smartUsers.length === 0) continue
 
+      const eventIdArray = Array.from(eventIds)
       for (const user of smartUsers) {
         try {
           const positions = await this.fetchUserPositions(user.trader_id)
           const marketPositions = positions.filter(p => eventIds.has(p.eventId) && p.currentValue > 0)
+
+          // 获取该用户在目标比赛中的现有持仓（用于检测平仓）
+          const existingPositions = smartMoneyPositionRepository.getByTraderAndEventIds(user.trader_id, eventIdArray)
+          const returnedAssets = new Set(marketPositions.map(p => `${p.eventId}|${p.asset}`))
+          
+          // 找出数据库有但 API 未返回的持仓（已平仓）
+          const closedPositions = existingPositions
+            .filter(p => !returnedAssets.has(`${p.event_id}|${p.asset}`))
+            .map(p => ({ event_id: p.event_id, trader_id: p.trader_id, asset: p.asset }))
+          
+          if (closedPositions.length > 0) {
+            smartMoneyPositionRepository.markAsClosed(closedPositions)
+          }
 
           for (const pos of marketPositions) {
             allSmartPositions.push({
