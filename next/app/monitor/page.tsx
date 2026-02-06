@@ -50,7 +50,7 @@ export default function MonitorPage() {
   const [countdown, setCountdown] = useState(30)
   const [localConfigs, setLocalConfigs] = useState<Record<string, { enabled: boolean; minScore: number }>>({})
   const [configDirty, setConfigDirty] = useState(false)
-  const [displayMinScore, setDisplayMinScore] = useState(0)
+  const [displayMinScore, setDisplayMinScore] = useState(69)
   const [showFinished, setShowFinished] = useState(false)
 
   // 获取配置
@@ -292,27 +292,27 @@ export default function MonitorPage() {
         <div className="bg-white rounded-lg shadow-sm">
           <div className="p-4 border-b flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
-              比赛 ({events.filter((event) => {
-                if (!showFinished) {
-                  const status = getEventStatus(event.enddate)
-                  return !status.isFinished
-                }
-                return true
-              }).length}场)
+              比赛 (
+              {
+                events.filter((event) => {
+                  if (!showFinished) {
+                    const status = getEventStatus(event.enddate)
+                    return !status.isFinished
+                  }
+                  return true
+                }).length
+              }
+              场)
             </h2>
             <div className="flex items-center gap-3">
               {/* 显示已结束比赛开关 */}
               <button
                 onClick={() => setShowFinished(!showFinished)}
                 className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
-                  showFinished
-                    ? 'bg-blue-100 text-blue-700'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  showFinished ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
-                <span className={showFinished ? 'text-blue-600' : 'text-gray-400'}>
-                  {showFinished ? '✓' : '○'}
-                </span>
+                <span className={showFinished ? 'text-blue-600' : 'text-gray-400'}>{showFinished ? '✓' : '○'}</span>
                 <span>已结束</span>
               </button>
               {/* 显示分数筛选 */}
@@ -348,141 +348,158 @@ export default function MonitorPage() {
                   return true
                 })
                 .map((event) => {
-                const allPositions = positionsByEvent.get(event.event_id) || []
-                // 应用前端分数筛选
-                const eventPositions =
-                  displayMinScore > 0
-                    ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
-                    : allPositions
-                // 如果筛选后没有持仓，跳过该比赛
-                if (eventPositions.length === 0) return null
+                  const allPositions = positionsByEvent.get(event.event_id) || []
+                  // 应用前端分数筛选
+                  const eventPositions =
+                    displayMinScore > 0
+                      ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+                      : allPositions
+                  // 如果筛选后没有持仓，跳过该比赛
+                  if (eventPositions.length === 0) return null
 
-                const marketId = identifyMarket(event.tags || '')
-                const marketColor = getMarketColor(marketId)
-                return (
-                  <div key={event.event_id} className="p-3">
-                    {/* 比赛标题 */}
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        {/* 联赛TAG */}
-                        <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${marketColor}`}>{marketId}</span>
-                        <Link href={`/event/${event.event_id}`} target="_blank" rel="noopener noreferrer" className="text-sm text-gray-900 hover:text-blue-600">
-                          {event.title}
-                        </Link>
-                        {/* 比赛时间 */}
-                        <span className="text-xs text-gray-400">{formatEndDate(event.enddate)}</span>
-                        {/* 状态标签 */}
-                        {(() => {
-                          const status = getEventStatus(event.enddate)
-                          if (status.isLive) {
-                            return (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
-                                <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
-                                Live
-                              </span>
-                            )
-                          }
-                          if (status.isFinished) {
-                            return (
-                              <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
-                            )
-                          }
-                          return null
-                        })()}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        ${(event.volume / 1000).toFixed(1)}K
-                      </div>
-                    </div>
-
-                    {/* 持仓列表（参考 EventDetail 设计） */}
-                    {eventPositions.length > 0 && (
-                      <div className="flex flex-col gap-1">
-                        {eventPositions.map((pos, idx) => (
-                          <div
-                            key={`${pos.trader_id}-${pos.asset}-${idx}`}
-                            className={`flex items-center gap-2 px-3 py-2 ${
-                              pos.changeType === 'new'
-                                ? 'bg-green-50'
-                                : pos.changeType === 'decrease'
-                                ? 'bg-red-50'
-                                : ''
-                            }`}
+                  const marketId = identifyMarket(event.tags || '')
+                  const marketColor = getMarketColor(marketId)
+                  return (
+                    <div key={event.event_id} className="p-3">
+                      {/* 比赛标题 */}
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          {/* 联赛TAG */}
+                          <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${marketColor}`}>{marketId}</span>
+                          <Link
+                            href={`/event/${event.event_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-gray-900 hover:text-blue-600"
                           >
-                            {/* 分数 */}
-                            <span
-                              className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreColor(
-                                pos.smart_score || 0
-                              )}`}
+                            {event.title}
+                          </Link>
+                          {/* 比赛时间 */}
+                          <span className="text-xs text-gray-400">{formatEndDate(event.enddate)}</span>
+                          {/* 状态标签 */}
+                          {(() => {
+                            const status = getEventStatus(event.enddate)
+                            if (status.isLive) {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full">
+                                  <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse"></span>
+                                  Live
+                                </span>
+                              )
+                            }
+                            if (status.isFinished) {
+                              return (
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
+                              )
+                            }
+                            return null
+                          })()}
+                        </div>
+                        <div className="text-xs text-gray-500">${(event.volume / 1000).toFixed(1)}K</div>
+                      </div>
+
+                      {/* 持仓列表（参考 EventDetail 设计） */}
+                      {eventPositions.length > 0 && (
+                        <div className="flex flex-col gap-1">
+                          {eventPositions.map((pos, idx) => (
+                            <div
+                              key={`${pos.trader_id}-${pos.asset}-${idx}`}
+                              className={`flex items-center gap-2 px-3 py-2 ${
+                                pos.changeType === 'new'
+                                  ? 'bg-green-50'
+                                  : pos.changeType === 'decrease'
+                                  ? 'bg-red-50'
+                                  : ''
+                              }`}
                             >
-                              {pos.smart_score?.toFixed(0)}
-                            </span>
-                            {/* 用户ID */}
-                            <Link
-                              href={`/profiles/${pos.trader_id}`}
-                              className="text-sm text-gray-900 hover:text-primary-600 truncate"
-                              style={{ minWidth: '70px', maxWidth: '70px' }}
-                            >
-                              {pos.trader_id.slice(0, 8)}...
-                            </Link>
-                            {/* 标题+方向 */}
-                            <div className="flex items-center gap-1 text-sm">
-                              {pos.title && pos.title !== event.title && (
-                                <span className="text-gray-700 truncate">{pos.title}</span>
+                              {/* 分数 */}
+                              <span
+                                className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreColor(
+                                  pos.smart_score || 0
+                                )}`}
+                              >
+                                {pos.smart_score?.toFixed(0)}
+                              </span>
+                              {/* 用户ID */}
+                              <Link
+                                href={`/profiles/${pos.trader_id}`}
+                                className="text-sm text-gray-900 hover:text-primary-600 truncate"
+                                style={{ minWidth: '70px', maxWidth: '70px' }}
+                              >
+                                {pos.trader_id.slice(0, 8)}...
+                              </Link>
+                              {/* 标题+方向 */}
+                              <div className="flex items-center gap-1 text-sm">
+                                {(() => {
+                                  if (!pos.title) return null
+                                  if (pos.title === event.title) return null
+                                  if (pos.title.includes(event.title)) {
+                                    const suffix = pos.title
+                                      .slice(event.title.length)
+                                      .trim()
+                                      .replace(/^[:\s]+/, '')
+                                    return <span className="text-gray-700 truncate">{suffix}</span>
+                                  }
+                                  return <span className="text-gray-700 truncate">{pos.title}</span>
+                                })()}
+                                <span className="text-gray-600">
+                                  {(() => {
+                                    if (!pos.title) return pos.outcome || 'N/A'
+                                    if (pos.title === event.title) return pos.outcome || 'N/A'
+                                    if (pos.title.includes(event.title)) return `(${pos.outcome || 'N/A'})`
+                                    return `(${pos.outcome || 'N/A'})`
+                                  })()}
+                                </span>
+                              </div>
+                              {/* 备注 */}
+                              {pos.remark && (
+                                <span className="text-sm font-bold text-red-600" title={pos.remark}>
+                                  {pos.remark}
+                                </span>
                               )}
-                              <span className="text-gray-600">
-                                {pos.title && pos.title !== event.title ? `(${pos.outcome || 'N/A'})` : pos.outcome || 'N/A'}
-                              </span>
-                            </div>
-                            {/* 备注 */}
-                            {pos.remark && (
-                              <span className="text-sm font-bold text-red-600" title={pos.remark}>
-                                {pos.remark}
-                              </span>
-                            )}
-                            {/* 右侧：变化图标 + 股数 + 价值 + 置信度 */}
-                            <div className="flex items-center gap-2 ml-auto flex-shrink-0">
-                              {/* 变化图标 */}
-                              {getChangeIcon(pos.changeType)}
-                              {/* 股数 */}
-                              <div className="text-right" style={{ minWidth: '50px' }}>
-                                <span className="text-sm font-bold text-gray-900">
-                                  {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
-                                </span>
-                              </div>
-                              {/* 价值 */}
-                              <div className="text-right" style={{ minWidth: '45px' }}>
-                                <span className="text-sm font-bold text-green-600">
-                                  $
-                                  {pos.current_value >= 1000
-                                    ? `${(pos.current_value / 1000).toFixed(1)}K`
-                                    : Math.round(pos.current_value)}
-                                </span>
-                              </div>
-                              {/* 置信度 */}
-                              {pos.confidence_ratio !== undefined && pos.confidence_ratio !== null && (
-                                <div className="text-right" style={{ minWidth: '35px' }}>
-                                  <span
-                                    className={`text-xs font-medium ${
-                                      pos.confidence_ratio >= 2
-                                        ? 'text-red-600'
-                                        : pos.confidence_ratio >= 0.7
-                                        ? 'text-gray-600'
-                                        : 'text-gray-400'
-                                    }`}
-                                  >
-                                    {pos.confidence_ratio.toFixed(1)}x
+                              {/* 右侧：变化图标 + 股数 + 价值 + 置信度 */}
+                              <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+                                {/* 变化图标 */}
+                                {getChangeIcon(pos.changeType)}
+                                {/* 股数 */}
+                                <div className="text-right" style={{ minWidth: '50px' }}>
+                                  <span className="text-sm font-bold text-gray-900">
+                                    {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
                                   </span>
                                 </div>
-                              )}
+                                {/* 价值 */}
+                                <div className="text-right" style={{ minWidth: '45px' }}>
+                                  <span className="text-sm font-bold text-green-600">
+                                    $
+                                    {pos.current_value >= 1000
+                                      ? `${(pos.current_value / 1000).toFixed(1)}K`
+                                      : Math.round(pos.current_value)}
+                                  </span>
+                                </div>
+                                {/* 置信度 */}
+                                {pos.confidence_ratio !== undefined && pos.confidence_ratio !== null && (
+                                  <div className="text-right" style={{ minWidth: '35px' }}>
+                                    <span
+                                      className={`text-xs font-medium ${
+                                        pos.confidence_ratio >= 2
+                                          ? 'text-red-600'
+                                          : pos.confidence_ratio >= 0.7
+                                          ? 'text-gray-600'
+                                          : 'text-gray-400'
+                                      }`}
+                                    >
+                                      {pos.confidence_ratio.toFixed(1)}x
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
             </div>
           )}
         </div>
