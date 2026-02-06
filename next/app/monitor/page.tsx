@@ -436,7 +436,7 @@ export default function MonitorPage() {
     }
 
     return (
-      <div key={event.event_id} className="bg-gray-50 rounded-lg p-3">
+      <div key={event.event_id} className="bg-gray-50 rounded-lg p-3 relative">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             {event.icon ? (
@@ -457,7 +457,7 @@ export default function MonitorPage() {
             >
               {event.title}
             </Link>
-            <span className="text-xs text-gray-400">{formatEndDate(event.enddate)}</span>
+            <span className="text-xs text-gray-700">{formatEndDate(event.enddate)}</span>
             {(hasHiddenPositions || isEventExpanded) && (
               <button
                 onClick={() => {
@@ -495,10 +495,12 @@ export default function MonitorPage() {
             )}
           </div>
           <div className="flex items-center gap-2 text-xs text-gray-500">
-            {status.isLive && <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>}
             <span>${(event.volume / 1000).toFixed(1)}K</span>
           </div>
         </div>
+        {status.isLive && (
+          <div className="absolute bottom-0 right-0 w-8 h-8 bg-gradient-to-tl from-red-500 to-red-400 rounded-tl-lg shadow-sm" />
+        )}
         <div className="flex flex-col gap-1">
           {traderGroups.map((group) => {
             const expandKey = `${event.event_id}-${group.traderId}`
