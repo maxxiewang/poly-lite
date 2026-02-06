@@ -337,6 +337,8 @@ export default function MonitorPage() {
           {!isSubPosition ? (
             <Link
               href={`/profiles/${pos.trader_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-sm text-gray-900 hover:text-primary-600"
               style={{ minWidth: '70px', maxWidth: '70px' }}
             >

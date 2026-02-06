@@ -193,7 +193,6 @@ async function runMonitorTask() {
     log(TYPE_MONITOR, 'error', '异常', { error: String(e) })
   } finally {
     isMonitorRunning = false
-    console.log(`[Monitor] 任务结束`)
   }
 }
 
