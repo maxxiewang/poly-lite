@@ -1,0 +1,447 @@
+'use client'
+
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { RefreshCw, Play, CheckCircle, AlertCircle, Search, Settings } from 'lucide-react'
+
+interface Task {
+  id: string
+  name: string
+  tag: string
+  timePeriod?: string
+  lastSnapshot: string | null
+  traderCount: number
+}
+
+interface TaskParams {
+  minTotalPositions: number
+  minActivePositions: number
+  minPnL: number
+  minWinRate: number
+}
+
+interface Toast {
+  type: 'success' | 'error'
+  message: string
+}
+
+export function MobileTasksList() {
+  const queryClient = useQueryClient()
+  const [runningTask, setRunningTask] = useState<string | null>(null)
+  const [scanningTask, setScanningTask] = useState<string | null>(null)
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [showParams, setShowParams] = useState(false)
+  const [globalParams, setGlobalParams] = useState<TaskParams>({
+    minTotalPositions: 20,
+    minActivePositions: 0,
+    minPnL: 1000,
+    minWinRate: 30,
+  })
+
+  const showToast = (type: Toast['type'], message: string) => {
+    setToast({ type, message })
+    setTimeout(() => setToast(null), 5000)
+  }
+
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['tasks'],
+    queryFn: async () => {
+      const res = await fetch('/api/tasks/leaderboard')
+      if (!res.ok) throw new Error('获取失败')
+      return res.json()
+    },
+  })
+
+  const {
+    data: officialData,
+    isLoading: officialLoading,
+    refetch: refetchOfficial,
+  } = useQuery({
+    queryKey: ['official-tasks'],
+    queryFn: async () => {
+      const res = await fetch('/api/tasks/leaderboard/official')
+      if (!res.ok) throw new Error('获取失败')
+      return res.json()
+    },
+  })
+
+  const officialMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      const res = await fetch('/api/tasks/leaderboard/official', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ taskId }),
+      })
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || '执行失败')
+      }
+      return res.json()
+    },
+    onMutate: (taskId) => {
+      setRunningTask(taskId)
+    },
+    onSuccess: (data) => {
+      showToast('success', `采集完成: ${data.count} 条`)
+      queryClient.invalidateQueries({ queryKey: ['official-tasks'] })
+    },
+    onError: (error) => {
+      showToast('error', `采集失败: ${error.message}`)
+    },
+    onSettled: () => {
+      setRunningTask(null)
+    },
+  })
+
+  const officialScanMutation = useMutation({
+    mutationFn: async ({ timePeriod, limit }: { timePeriod: string; limit: number }) => {
+      const res = await fetch('/api/tasks/leaderboard/official/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timePeriod, limit }),
+      })
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || '扫描失败')
+      }
+      return res.json()
+    },
+    onMutate: ({ timePeriod }) => {
+      setScanningTask(timePeriod)
+    },
+    onSuccess: (data) => {
+      showToast('success', `扫描完成: 成功 ${data.success}, 跳过 ${data.skipped}, 失败 ${data.error}`)
+    },
+    onError: (error) => {
+      showToast('error', `扫描失败: ${error.message}`)
+    },
+    onSettled: () => {
+      setScanningTask(null)
+    },
+  })
+
+  const runMutation = useMutation({
+    mutationFn: async (taskId: string) => {
+      const res = await fetch('/api/tasks/leaderboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ taskId, ...globalParams }),
+      })
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || '执行失败')
+      }
+      return res.json()
+    },
+    onMutate: (taskId) => {
+      setRunningTask(taskId)
+    },
+    onSuccess: (data) => {
+      showToast('success', `采集完成: ${data.count} 条数据`)
+      queryClient.invalidateQueries({ queryKey: ['tasks'] })
+    },
+    onError: (error) => {
+      showToast('error', `采集失败: ${error.message}`)
+    },
+    onSettled: () => {
+      setRunningTask(null)
+    },
+  })
+
+  const scanMutation = useMutation({
+    mutationFn: async ({ category, limit }: { category: string; limit: number }) => {
+      const res = await fetch('/api/tasks/leaderboard/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, limit }),
+      })
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || '扫描失败')
+      }
+      return res.json()
+    },
+    onMutate: ({ category }) => {
+      setScanningTask(category)
+    },
+    onSuccess: (data) => {
+      showToast('success', `扫描完成: 成功 ${data.success}, 跳过 ${data.skipped}, 失败 ${data.error}`)
+    },
+    onError: (error) => {
+      showToast('error', `扫描失败: ${error.message}`)
+    },
+    onSettled: () => {
+      setScanningTask(null)
+    },
+  })
+
+  const tasks: Task[] = data?.tasks || []
+  const officialTasks: Task[] = officialData?.tasks || []
+
+  return (
+    <div className="p-3 space-y-4 pb-20">
+      {/* Toast 通知 */}
+      {toast && (
+        <div
+          className={`fixed top-4 left-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg ${
+            toast.type === 'success'
+              ? 'bg-green-50 text-green-800 border border-green-200'
+              : 'bg-red-50 text-red-800 border border-red-200'
+          }`}
+        >
+          {toast.type === 'success' ? <CheckCircle className="w-5 h-5" /> : <AlertCircle className="w-5 h-5" />}
+          <span className="text-sm font-medium">{toast.message}</span>
+        </div>
+      )}
+
+      {/* 头部 */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-bold">排行榜采集</h1>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowParams(!showParams)}
+            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-gray-100 text-gray-700 rounded-lg"
+          >
+            <Settings className="w-4 h-4" />
+            参数
+          </button>
+          <button
+            onClick={() => {
+              refetch()
+              refetchOfficial()
+            }}
+            disabled={isLoading || officialLoading}
+            className="flex items-center gap-1 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading || officialLoading ? 'animate-spin' : ''}`} />
+            刷新
+          </button>
+        </div>
+      </div>
+
+      {/* 全局参数配置 */}
+      {showParams && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <h3 className="text-sm font-semibold text-gray-900 mb-3">全局采集参数</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">最小总交易数</label>
+              <input
+                type="number"
+                value={globalParams.minTotalPositions}
+                onChange={(e) => setGlobalParams(prev => ({ ...prev, minTotalPositions: parseInt(e.target.value) || 0 }))}
+                className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">最小活跃持仓</label>
+              <input
+                type="number"
+                value={globalParams.minActivePositions}
+                onChange={(e) => setGlobalParams(prev => ({ ...prev, minActivePositions: parseInt(e.target.value) || 0 }))}
+                className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">最小盈亏($)</label>
+              <input
+                type="number"
+                value={globalParams.minPnL}
+                onChange={(e) => setGlobalParams(prev => ({ ...prev, minPnL: parseInt(e.target.value) || 0 }))}
+                className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-600 mb-1">最小胜率(%)</label>
+              <input
+                type="number"
+                value={globalParams.minWinRate}
+                onChange={(e) => setGlobalParams(prev => ({ ...prev, minWinRate: parseInt(e.target.value) || 0 }))}
+                className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Analytics 排行榜 */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-semibold text-gray-700">Analytics 排行榜</h2>
+        {isLoading ? (
+          <div className="text-center py-8">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto text-primary-600" />
+          </div>
+        ) : tasks.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">暂无任务</div>
+        ) : (
+          <div className="space-y-3">
+            {tasks.map((task) => (
+              <div key={task.id} className="bg-white rounded-lg border p-3">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="font-medium text-gray-900 text-sm">{task.name}</span>
+                  <div className="flex items-center gap-2 text-xs text-gray-500">
+                    {task.lastSnapshot ? (
+                      <>
+                        <span className="flex items-center gap-1 text-green-600">
+                          <CheckCircle className="w-3 h-3" />
+                          {task.lastSnapshot}
+                        </span>
+                        <span>{task.traderCount} 用户</span>
+                      </>
+                    ) : (
+                      <span className="flex items-center gap-1 text-gray-400">
+                        <AlertCircle className="w-3 h-3" />
+                        从未执行
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => runMutation.mutate(task.id)}
+                    disabled={runningTask !== null || scanningTask !== null}
+                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
+                      runningTask === task.id
+                        ? 'bg-gray-100 text-gray-400'
+                        : 'bg-primary-600 text-white'
+                    }`}
+                  >
+                    {runningTask === task.id ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        采集中...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4" />
+                        采集
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => scanMutation.mutate({ category: task.tag, limit: 1000 })}
+                    disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
+                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
+                      scanningTask === task.tag
+                        ? 'bg-gray-100 text-gray-400'
+                        : !task.lastSnapshot
+                        ? 'bg-gray-100 text-gray-400'
+                        : 'bg-blue-600 text-white'
+                    }`}
+                  >
+                    {scanningTask === task.tag ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        扫描中...
+                      </>
+                    ) : (
+                      <>
+                        <Search className="w-4 h-4" />
+                        全量扫描
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 官方 API 排行榜 */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-semibold text-gray-700">官方 API 排行榜</h2>
+        {officialLoading ? (
+          <div className="text-center py-8">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto text-primary-600" />
+          </div>
+        ) : officialTasks.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">暂无任务</div>
+        ) : (
+          <div className="space-y-3">
+            {officialTasks.map((task) => (
+              <div key={task.id} className="bg-white rounded-lg border p-3">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="font-medium text-gray-900 text-sm">{task.name}</span>
+                  <div className="flex items-center gap-2 text-xs text-gray-500">
+                    {task.lastSnapshot ? (
+                      <>
+                        <span className="flex items-center gap-1 text-green-600">
+                          <CheckCircle className="w-3 h-3" />
+                          {task.lastSnapshot}
+                        </span>
+                        <span>{task.traderCount} 用户</span>
+                      </>
+                    ) : (
+                      <span className="flex items-center gap-1 text-gray-400">
+                        <AlertCircle className="w-3 h-3" />
+                        从未执行
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => officialMutation.mutate(task.id)}
+                    disabled={runningTask !== null || scanningTask !== null}
+                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
+                      runningTask === task.id
+                        ? 'bg-gray-100 text-gray-400'
+                        : 'bg-blue-600 text-white'
+                    }`}
+                  >
+                    {runningTask === task.id ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        采集中...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4" />
+                        采集
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => officialScanMutation.mutate({ timePeriod: task.timePeriod!, limit: 1000 })}
+                    disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
+                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
+                      scanningTask === task.timePeriod
+                        ? 'bg-gray-100 text-gray-400'
+                        : !task.lastSnapshot
+                        ? 'bg-gray-100 text-gray-400'
+                        : 'bg-green-600 text-white'
+                    }`}
+                  >
+                    {scanningTask === task.timePeriod ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        扫描中...
+                      </>
+                    ) : (
+                      <>
+                        <Search className="w-4 h-4" />
+                        全量扫描
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 说明 */}
+      <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600">
+        <h3 className="font-medium text-gray-900 mb-2">📋 说明</h3>
+        <ul className="space-y-1 text-xs">
+          <li>• <strong>采集</strong>：拉取排行榜数据，按天快照存储</li>
+          <li>• <strong>全量扫描</strong>：对排行榜全部用户执行持仓采集和 Smart Score 计算</li>
+          <li>• 扫描会自动跳过套利账号和无 Sports 持仓的用户</li>
+          <li>• 官方 API 排行榜每次采集 1000 个用户（分 20 次请求）</li>
+        </ul>
+      </div>
+    </div>
+  )
+}
