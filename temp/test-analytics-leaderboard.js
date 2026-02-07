@@ -17,7 +17,6 @@ const MARKET_TYPES = [
   'MMA', // 综合格斗
   'Boxing', // 拳击
   'Tennis', // 网球
-  'Golf', // 高尔夫
   'F1', // 一级方程式赛车
   'Esports', // 电子竞技
   'Sports',

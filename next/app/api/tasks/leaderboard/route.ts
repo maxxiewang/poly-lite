@@ -4,11 +4,22 @@ import { getDatabase } from '@/database/db'
 // 采集任务配置
 const API_URL = 'https://polymarketanalytics.com/api/traders-tag-performance'
 const TASKS = [
+  { id: 'sports', name: 'Sports 排行榜', tag: 'Sports' },
+  { id: 'esports', name: 'Esports 排行榜', tag: 'Esports' },
   { id: 'soccer', name: 'Soccer 排行榜', tag: 'Soccer' },
+  { id: 'premier-league', name: 'Premier League 排行榜', tag: 'Premier League' },
+  { id: 'league-of-legends', name: 'League of Legends 排行榜', tag: 'league of legends' },
+  { id: 'epl', name: 'EPL 排行榜', tag: 'EPL' },
+  { id: 'tennis', name: 'Tennis 排行榜', tag: 'Tennis' },
   { id: 'nba', name: 'NBA 排行榜', tag: 'NBA' },
   { id: 'nhl', name: 'NHL 排行榜', tag: 'NHL' },
   { id: 'mlb', name: 'MLB 排行榜', tag: 'MLB' },
   { id: 'nfl', name: 'NFL 排行榜', tag: 'NFL' },
+  { id: 'cfb', name: 'CFB 排行榜', tag: 'CFB' },
+  { id: 'ncaa', name: 'NCAA 排行榜', tag: 'NCAA' },
+  { id: 'mma', name: 'MMA 排行榜', tag: 'MMA' },
+  { id: 'boxing', name: 'Boxing 排行榜', tag: 'Boxing' },
+  { id: 'f1', name: 'F1 排行榜', tag: 'F1' },
 ]
 
 interface LeaderboardItem {
@@ -50,13 +61,14 @@ export async function GET() {
 
 // POST: 执行采集任务
 export async function POST(request: Request) {
-  const { taskId } = await request.json()
+  const { taskId, minTotalPositions, minActivePositions, minPnL, minWinRate } = await request.json()
   const task = TASKS.find(t => t.id === taskId)
   if (!task) {
     return NextResponse.json({ error: '任务不存在' }, { status: 400 })
   }
   try {
     console.log(`[Leaderboard] 开始采集: ${task.name}`)
+    console.log(`[Leaderboard] 参数: minTotalPositions=${minTotalPositions}, minActivePositions=${minActivePositions}, minPnL=${minPnL}, minWinRate=${minWinRate}`)
     // 调用外部 API (POST)
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -68,10 +80,10 @@ export async function POST(request: Request) {
         sortColumn: 'overall_gain',
         sortDirection: 'DESC',
         tag: task.tag,
-        minTotalPositions: 20,
-        minActivePositions: 1,
-        minPnL: 1000,
-        minWinRate: 30,
+        minTotalPositions: minTotalPositions ?? 20,
+        minActivePositions: minActivePositions ?? 0,
+        minPnL: minPnL ?? 1000,
+        minWinRate: minWinRate ?? 30,
       }),
     })
     if (!response.ok) {

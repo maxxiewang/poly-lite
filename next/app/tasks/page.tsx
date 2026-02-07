@@ -14,6 +14,13 @@ interface Task {
   traderCount: number
 }
 
+interface TaskParams {
+  minTotalPositions: number
+  minActivePositions: number
+  minPnL: number
+  minWinRate: number
+}
+
 interface Toast {
   type: 'success' | 'error'
   message: string
@@ -24,6 +31,13 @@ export default function TasksPage() {
   const [runningTask, setRunningTask] = useState<string | null>(null)
   const [scanningTask, setScanningTask] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
+  const [globalParams, setGlobalParams] = useState<TaskParams>({
+    minTotalPositions: 20,
+    minActivePositions: 0,
+    minPnL: 1000,
+    minWinRate: 30,
+  })
+
   const showToast = (type: Toast['type'], message: string) => {
     setToast({ type, message })
     setTimeout(() => setToast(null), 5000)
@@ -114,7 +128,7 @@ export default function TasksPage() {
       const res = await fetch('/api/tasks/leaderboard', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ taskId }),
+        body: JSON.stringify({ taskId, ...globalParams }),
       })
       if (!res.ok) {
         const err = await res.json()
@@ -194,7 +208,7 @@ export default function TasksPage() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <Clock className="w-6 h-6 text-primary-600" />
-                <h1 className="text-xl font-bold text-gray-900">采集任务</h1>
+                <h1 className="text-xl font-bold text-gray-900">Analytics任务</h1>
                 <span className="text-sm text-gray-400">排行榜数据采集</span>
               </div>
               <button
@@ -205,6 +219,49 @@ export default function TasksPage() {
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
                 刷新
               </button>
+            </div>
+
+            {/* 全局参数配置 */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+              <h3 className="text-sm font-semibold text-gray-900 mb-3">全局采集参数</h3>
+              <div className="grid grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">最小总交易数</label>
+                  <input
+                    type="number"
+                    value={globalParams.minTotalPositions}
+                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minTotalPositions: parseInt(e.target.value) || 0 }))}
+                    className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">最小活跃持仓</label>
+                  <input
+                    type="number"
+                    value={globalParams.minActivePositions}
+                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minActivePositions: parseInt(e.target.value) || 0 }))}
+                    className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">最小盈亏($)</label>
+                  <input
+                    type="number"
+                    value={globalParams.minPnL}
+                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minPnL: parseInt(e.target.value) || 0 }))}
+                    className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-gray-600 mb-1">最小胜率(%)</label>
+                  <input
+                    type="number"
+                    value={globalParams.minWinRate}
+                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minWinRate: parseInt(e.target.value) || 0 }))}
+                    className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* 任务列表 */}
@@ -220,10 +277,7 @@ export default function TasksPage() {
                 tasks.map((task) => (
                   <div key={task.id} className="border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-gray-900">{task.name}</span>
-                        <span className="px-2 py-0.5 bg-primary-100 text-primary-700 text-xs rounded">{task.tag}</span>
-                      </div>
+                      <span className="font-medium text-gray-900">{task.name}</span>
                       <div className="flex items-center gap-4 text-xs text-gray-500">
                         {task.lastSnapshot ? (
                           <>
