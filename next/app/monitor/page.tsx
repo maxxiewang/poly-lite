@@ -478,12 +478,22 @@ export default function MonitorPage() {
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             {event.icon ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={event.icon}
-                alt={marketId}
-                className="w-5 h-5 min-w-[20px] min-h-[20px] rounded object-cover flex-shrink-0"
-              />
+              <div
+                onClick={() => {
+                  const url = event.slug
+                    ? `https://polymarket.com/event/${event.slug}`
+                    : `https://polymarketanalytics.com/markets/${event.event_id}`
+                  window.open(url, '_blank')
+                }}
+                className="w-5 h-5 min-w-[20px] min-h-[20px] rounded object-cover flex-shrink-0 hover:opacity-80 transition-opacity cursor-pointer"
+                title={event.slug ? '在 Polymarket 查看' : '在 Polymarket Analytics 查看'}
+              >
+                <img
+                  src={event.icon}
+                  alt={marketId}
+                  className="w-full h-full rounded object-cover"
+                />
+              </div>
             ) : (
               <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${marketColor}`}>{marketId}</span>
             )}

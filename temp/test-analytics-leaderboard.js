@@ -20,6 +20,11 @@ const MARKET_TYPES = [
   'Golf', // 高尔夫
   'F1', // 一级方程式赛车
   'Esports', // 电子竞技
+  'Sports',
+  'Premier League',
+  'league of legends',
+  'EPL',
+  'Tennis'
 ]
 
 // 重试配置
@@ -32,7 +37,7 @@ async function testLeaderboardAPI(marketType, retryCount = 0) {
     sortDirection: 'DESC',
     tag: marketType,
     minTotalPositions: 20,
-    minActivePositions: 1,
+    minActivePositions: 0,
     minPnL: 1000,
     minWinRate: 30,
   }
