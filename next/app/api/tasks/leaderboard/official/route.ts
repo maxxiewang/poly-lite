@@ -4,12 +4,13 @@ import { getDatabase } from '@/database/db'
 // 官方 API 配置
 const API_URL = 'https://data-api.polymarket.com/v1/leaderboard'
 const PAGE_SIZE = 50
-const MAX_USERS = 1000
+const MAX_USERS = 10000
 
 // 任务配置
 const OFFICIAL_TASKS = [
   { id: 'sports-daily', name: 'Sports 日榜', timePeriod: 'day', category: 'sports' },
   { id: 'sports-weekly', name: 'Sports 周榜', timePeriod: 'week', category: 'sports' },
+  { id: 'sports-monthly', name: 'Sports 月榜', timePeriod: 'month', category: 'sports' },
 ]
 
 interface OfficialLeaderboardItem {
