@@ -4,6 +4,17 @@
 
 ---
 
+分段统计SQL
+SELECT 
+  market,
+  COUNT(DISTINCT CASE WHEN smart_score >= 70 THEN trader_id END) as elite_70plus,
+  COUNT(DISTINCT CASE WHEN smart_score >= 65 AND smart_score < 70 THEN trader_id END) as sharp_65_69,
+  COUNT(DISTINCT CASE WHEN smart_score >= 65 THEN trader_id END) as total_65plus,
+  AVG(smart_score) as avg_score
+FROM user_sports_profiles
+GROUP BY market
+ORDER BY total_65plus DESC;
+
 ## 核心需求
 
 | 需求 | 方案 |
