@@ -4,12 +4,12 @@
  * 公式：Smart Score = 基础分 × 可信度因子 × Gini因子
  * 
  * - 基础分(0-100) = 近期PF分(60) + 历史PF分(40)
- *   - 近期PF：limit50的TOP80%重仓单
- *   - 历史PF：全量的TOP80%
+ *   - 近期PF：limit50全量持仓
+ *   - 历史PF：全量持仓
  * 
- * - 可信度因子(0.95-1.05) = f(样本数, 总投入)
+ * - 可信度因子(0.3-1.0) = f(样本数, 总投入)
  * 
- * - Gini因子(0.85-1.05) = f(盈利分布均匀度)
+ * - Gini因子(0.5-1.0) = f(盈利分布均匀度)
  */
 
 interface UserPosition {
@@ -42,7 +42,7 @@ interface AnalysisResultV14 {
 
   // 统计数据
   sample_count: number        // 该市场样本数（limit50）
-  heavy_trades_count: number  // 重仓单数（TOP80%）
+  heavy_trades_count: number  // 交易笔数
   market_invested: number     // 该市场总投入
   market_gain: number         // 该市场总盈利
   market_win_rate: number     // 该市场胜率
@@ -134,7 +134,7 @@ function calculateScalpingFactor(positions: UserPosition[]): { factor: number, a
 }
 
 /**
- * 从持仓中计算PF（使用TOP80%）
+ * 从持仓中计算PF（全量计算）
  * @param positions - 持仓列表
  */
 function calculatePfFromPositions(positions: UserPosition[]): { pf: number, heavyCount: number, invested: number, gain: number, winRate: number } {
@@ -142,30 +142,19 @@ function calculatePfFromPositions(positions: UserPosition[]): { pf: number, heav
     return { pf: 1, heavyCount: 0, invested: 0, gain: 0, winRate: 0 }
   }
 
-  // 按投入金额排序
-  const sorted = [...positions].sort((a, b) => a.invested_usd - b.invested_usd)
-
-  // 计算20%分位数（取TOP80%）
-  const percentile20Index = Math.floor(sorted.length * 0.2)
-  const threshold = sorted[percentile20Index]?.invested_usd || 0
-
-  // 筛选TOP80%的重仓单
-  const heavyTrades = positions.filter(p => p.invested_usd >= threshold)
-  const heavyCount = heavyTrades.length
+  const heavyCount = positions.length
 
   if (heavyCount === 0) {
     return { pf: 1, heavyCount: 0, invested: 0, gain: 0, winRate: 0 }
   }
 
-  // 计算盈亏
-  const profit = heavyTrades.filter(p => p.overall_gain_usd > 0).reduce((s, p) => s + p.overall_gain_usd, 0)
-  const loss = Math.abs(heavyTrades.filter(p => p.overall_gain_usd < 0).reduce((s, p) => s + p.overall_gain_usd, 0))
+  const profit = positions.filter(p => p.overall_gain_usd > 0).reduce((s, p) => s + p.overall_gain_usd, 0)
+  const loss = Math.abs(positions.filter(p => p.overall_gain_usd < 0).reduce((s, p) => s + p.overall_gain_usd, 0))
   const pf = (profit + 1) / (loss + 1)
 
-  // 统计
-  const invested = heavyTrades.reduce((s, p) => s + p.invested_usd, 0)
+  const invested = positions.reduce((s, p) => s + p.invested_usd, 0)
   const gain = profit - loss
-  const wins = heavyTrades.filter(p => p.overall_gain_usd > 0).length
+  const wins = positions.filter(p => p.overall_gain_usd > 0).length
   const winRate = wins / heavyCount
 
   return { pf, heavyCount, invested, gain, winRate }
@@ -200,7 +189,7 @@ export function analyzeSportsTraderV14(
   const limit50 = validRecent.slice(0, 50)
   const sampleCount = limit50.length
 
-  // ========== 1. 计算近期PF（limit50 TOP80%）==========
+  // ========== 1. 计算近期PF（limit50全量）==========
   const recentStats = calculatePfFromPositions(limit50)
   const recentPf = recentStats.pf
   const heavyCount = recentStats.heavyCount
@@ -209,7 +198,7 @@ export function analyzeSportsTraderV14(
     return { ...emptyResult, sample_count: sampleCount }
   }
 
-  // ========== 2. 计算历史PF（全量 TOP80%）==========
+  // ========== 2. 计算历史PF（全量）==========
   let historyPf = recentPf // 默认使用近期PF
   if (historyPositions.length > 0) {
     const validHistory = historyPositions.filter(p => (p.invested_usd || 0) >= 10)
@@ -226,7 +215,7 @@ export function analyzeSportsTraderV14(
   // 基于本市场数据，样本太少时惩罚
   const credibilityFactor = calculateCredibilityFactor(sampleCount, recentStats.invested)
 
-  // ========== 5. 计算Gini因子（0.85-1.05）==========
+  // ========== 5. 计算Gini因子（0.5-1.0）==========
   const profits = limit50.map(p => p.overall_gain_usd)
   const gini = calculateGini(profits)
   const giniFactor = calculateGiniFactor(gini)
