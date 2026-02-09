@@ -19,6 +19,7 @@ interface Profile {
   arbitrage_level?: string
   arbitrage_score?: number
   remark?: string
+  last_event_time?: string
 }
 
 interface ProfileCardProps {
@@ -131,6 +132,24 @@ export function ProfileCard({ profile, index }: ProfileCardProps) {
           <div className="text-center">
             <p className="text-gray-400">持仓</p>
             <p className="font-medium text-gray-900">{profile.market_positions_count}</p>
+          </div>
+          <div className="text-center">
+            <p className="text-gray-400">活跃</p>
+            <p
+              className={`font-medium ${(() => {
+                if (!profile.last_event_time) return 'text-gray-400'
+                const days = Math.floor(
+                  (Date.now() - new Date(profile.last_event_time).getTime()) / (1000 * 60 * 60 * 24)
+                )
+                if (days <= 7) return 'text-green-600'
+                if (days <= 30) return 'text-yellow-600'
+                return 'text-red-600'
+              })()}`}
+            >
+              {profile.last_event_time
+                ? `${Math.floor((Date.now() - new Date(profile.last_event_time).getTime()) / (1000 * 60 * 60 * 24))}天`
+                : '-'}
+            </p>
           </div>
         </div>
 
