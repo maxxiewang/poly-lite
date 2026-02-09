@@ -35,7 +35,7 @@ export default function TasksPage() {
     minTotalPositions: 20,
     minActivePositions: 0,
     minPnL: 1000,
-    minWinRate: 30,
+    minWinRate: 65,
   })
 
   const showToast = (type: Toast['type'], message: string) => {
@@ -230,7 +230,9 @@ export default function TasksPage() {
                   <input
                     type="number"
                     value={globalParams.minTotalPositions}
-                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minTotalPositions: parseInt(e.target.value) || 0 }))}
+                    onChange={(e) =>
+                      setGlobalParams((prev) => ({ ...prev, minTotalPositions: parseInt(e.target.value) || 0 }))
+                    }
                     className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
@@ -239,16 +241,18 @@ export default function TasksPage() {
                   <input
                     type="number"
                     value={globalParams.minActivePositions}
-                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minActivePositions: parseInt(e.target.value) || 0 }))}
+                    onChange={(e) =>
+                      setGlobalParams((prev) => ({ ...prev, minActivePositions: parseInt(e.target.value) || 0 }))
+                    }
                     className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-gray-600 mb-1">最小盈亏($)</label>
+                  <label className="block text-xs text-gray-600 mb-1">最小总盈利($)</label>
                   <input
                     type="number"
                     value={globalParams.minPnL}
-                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minPnL: parseInt(e.target.value) || 0 }))}
+                    onChange={(e) => setGlobalParams((prev) => ({ ...prev, minPnL: parseInt(e.target.value) || 0 }))}
                     className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
@@ -257,7 +261,9 @@ export default function TasksPage() {
                   <input
                     type="number"
                     value={globalParams.minWinRate}
-                    onChange={(e) => setGlobalParams(prev => ({ ...prev, minWinRate: parseInt(e.target.value) || 0 }))}
+                    onChange={(e) =>
+                      setGlobalParams((prev) => ({ ...prev, minWinRate: parseInt(e.target.value) || 0 }))
+                    }
                     className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
