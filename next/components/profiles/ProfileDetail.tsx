@@ -1,9 +1,9 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useState, useMemo } from 'react'
-import { RefreshCw, Edit2, Check, X } from 'lucide-react'
+import { RefreshCw, Edit2, Check, X, Download } from 'lucide-react'
 import HistoricalPnLChart from '@/components/charts/HistoricalPnLChart'
 import ROIDistributionChart from '@/components/charts/ROIDistributionChart'
 import { MARKETS, getMarketEmoji, getMarketColor } from '@/config/markets'
@@ -21,11 +21,29 @@ const matchesMarket = (tags: string, market: string): boolean => {
 
 export function ProfileDetail({ traderId }: ProfileDetailProps) {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const [selectedMarket, setSelectedMarket] = useState<string>('all')
   const [selectedProfileMarket, setSelectedProfileMarket] = useState<string>('') // 新增：选中的画像市场
   const [editingRemark, setEditingRemark] = useState<string | null>(null) // 正在编辑备注的市场
   const [remarkValue, setRemarkValue] = useState<string>('') // 备注输入值
   const [remarkLoading, setRemarkLoading] = useState(false)
+
+  // 采集用户数据
+  const collectMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/profiles/collect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ traderId }),
+      })
+      if (!response.ok) throw new Error('采集失败')
+      return response.json()
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['profile', traderId] })
+      queryClient.invalidateQueries({ queryKey: ['pnl-history', traderId] })
+    },
+  })
 
   // 获取用户画像详情
   const { data, isLoading } = useQuery({
@@ -42,12 +60,16 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
     if (localProfiles.length > 0) return localProfiles
     return data?.profiles || []
   }, [data?.profiles, localProfiles])
-  // 同步远程数据到本地
+  // 同步远程数据到本地，并设置默认市场为最佳市场
   useMemo(() => {
     if (data?.profiles && localProfiles.length === 0) {
       setLocalProfiles(data.profiles)
     }
-  }, [data?.profiles, localProfiles.length])
+    if (data?.top_profile?.market && selectedMarket === 'all') {
+      setSelectedMarket(data.top_profile.market)
+      setPnlMarket(data.top_profile.market)
+    }
+  }, [data?.profiles, data?.top_profile, localProfiles.length, selectedMarket])
   const topProfile = data?.top_profile // 最高分市场的画像
   const allPositions = useMemo(() => data?.positions || [], [data?.positions])
 
@@ -204,6 +226,18 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/icons/polymarket-anaytics.png" alt="Analytics" className="w-full h-full object-cover" />
                 </a>
+                <button
+                  onClick={() => collectMutation.mutate()}
+                  disabled={collectMutation.isPending}
+                  className="p-1 rounded hover:bg-gray-100 transition-colors disabled:opacity-50"
+                  title="重新采集数据"
+                >
+                  {collectMutation.isPending ? (
+                    <RefreshCw className="w-4 h-4 text-gray-500 animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4 text-gray-500" />
+                  )}
+                </button>
               </div>
             </div>
             <span className="text-sm font-mono text-gray-500">{topProfile.trader_id}</span>
