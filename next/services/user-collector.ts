@@ -291,10 +291,11 @@ export async function collectAndCalculateSmartScore(
     traderName,
     dbSportsPositions
   )
-  // 11. 计算并更新 last_event_time
+  // 11. 计算并更新 last_event_time（只取小于等于今天的日期）
+  const today = new Date().toISOString().slice(0, 10)
   const lastEventTime = dbSportsPositions
     .map(p => p.event_time)
-    .filter(t => t)
+    .filter(t => t && t.slice(0, 10) <= today)
     .sort((a, b) => (b || '').localeCompare(a || ''))[0] || null
   if (lastEventTime) {
     userProfileRepository.updateLastEventTime(traderId, lastEventTime)

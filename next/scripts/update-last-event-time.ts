@@ -7,7 +7,7 @@ import getDatabase from '@/database/db'
 function updateLastEventTime() {
   const db = getDatabase()
   const startTime = Date.now()
-  
+
   // 获取所有需要更新的用户
   const stmt = db.prepare(`
     SELECT DISTINCT trader_id FROM user_profiles
@@ -15,7 +15,8 @@ function updateLastEventTime() {
   const traders = stmt.all() as { trader_id: string }[]
   console.log(`找到 ${traders.length} 个用户需要更新`)
 
-  // 批量更新
+  // 批量更新（只取小于等于今天的日期）
+  const today = new Date().toISOString().slice(0, 10)
   const updateStmt = db.prepare(`
     UPDATE user_profiles 
     SET last_event_time = (
@@ -23,16 +24,17 @@ function updateLastEventTime() {
       FROM user_positions 
       WHERE user_positions.trader_id = ?
         AND event_time IS NOT NULL
+        AND DATE(event_time) <= ?
     )
     WHERE trader_id = ?
   `)
 
   let updated = 0
   const batchSize = 1000
-  
+
   const updateBatch = db.transaction((batch: { trader_id: string }[]) => {
     for (const trader of batch) {
-      updateStmt.run(trader.trader_id, trader.trader_id)
+      updateStmt.run(trader.trader_id, today, trader.trader_id)
       updated++
     }
   })
