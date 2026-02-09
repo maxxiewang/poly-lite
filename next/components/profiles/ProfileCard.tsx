@@ -123,7 +123,9 @@ export function ProfileCard({ profile, index }: ProfileCardProps) {
             <p className="text-gray-400">盈亏</p>
             <p className={`font-medium ${profile.market_gain >= 0 ? 'text-green-600' : 'text-red-600'}`}>
               {profile.market_gain >= 0 ? '+' : ''}
-              {Math.round(profile.market_gain / 1000)}K
+              {Math.abs(profile.market_gain) >= 1000
+                ? `${Math.round(profile.market_gain / 1000)}K`
+                : `$${Math.round(profile.market_gain)}`}
             </p>
           </div>
           <div className="text-center">
