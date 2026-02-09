@@ -338,6 +338,9 @@ export class UserSportsProfileRepository {
   getAllSportsProfiles(options?: {
     market?: string
     minScore?: number
+    minPf?: number
+    minWinRate?: number
+    minGain?: number
     level?: string
     orderBy?: string
     limit?: number
@@ -352,9 +355,24 @@ export class UserSportsProfileRepository {
       params.push(options.market)
     }
 
-    if (options?.minScore !== undefined) {
+    if (options?.minScore) {
       query += ' AND smart_score >= ?'
       params.push(options.minScore)
+    }
+
+    if (options?.minPf) {
+      query += ' AND recent_pf >= ?'
+      params.push(options.minPf)
+    }
+
+    if (options?.minWinRate) {
+      query += ' AND market_win_rate >= ?'
+      params.push(options.minWinRate)
+    }
+
+    if (options?.minGain) {
+      query += ' AND market_gain >= ?'
+      params.push(options.minGain)
     }
 
     if (options?.level) {

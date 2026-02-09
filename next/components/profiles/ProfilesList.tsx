@@ -30,16 +30,36 @@ export function ProfilesList() {
   const searchParams = useSearchParams()
 
   const [minScore, setMinScore] = useState(Number(searchParams.get('minScore')) || 0)
+  const [minPf, setMinPf] = useState(Number(searchParams.get('minPf')) || 0)
+  const [minWinRate, setMinWinRate] = useState(Number(searchParams.get('minWinRate')) || 0)
+  const [minGain, setMinGain] = useState(Number(searchParams.get('minGain')) || 0)
   const [level, setLevel] = useState(searchParams.get('level') || '')
   const [market, setMarket] = useState(searchParams.get('market') || '')
   const [orderBy, setOrderBy] = useState(searchParams.get('orderBy') || 'smart_score')
   const [traderId, setTraderId] = useState('')
   const [showRefreshConfirm, setShowRefreshConfirm] = useState(false)
 
-  const updateURL = (params: { minScore?: number; level?: string; market?: string; orderBy?: string }) => {
+  const updateURL = (params: {
+    minScore?: number
+    minPf?: number
+    minWinRate?: number
+    minGain?: number
+    level?: string
+    market?: string
+    orderBy?: string
+  }) => {
     const newParams = new URLSearchParams(searchParams.toString())
     if (params.minScore !== undefined) {
       newParams.set('minScore', params.minScore.toString())
+    }
+    if (params.minPf !== undefined) {
+      newParams.set('minPf', params.minPf.toString())
+    }
+    if (params.minWinRate !== undefined) {
+      newParams.set('minWinRate', params.minWinRate.toString())
+    }
+    if (params.minGain !== undefined) {
+      newParams.set('minGain', params.minGain.toString())
     }
     if (params.level !== undefined) {
       if (params.level) {
@@ -66,6 +86,21 @@ export function ProfilesList() {
     updateURL({ minScore: value })
   }
 
+  const handleMinPfChange = (value: number) => {
+    setMinPf(value)
+    updateURL({ minPf: value })
+  }
+
+  const handleMinWinRateChange = (value: number) => {
+    setMinWinRate(value)
+    updateURL({ minWinRate: value })
+  }
+
+  const handleMinGainChange = (value: number) => {
+    setMinGain(value)
+    updateURL({ minGain: value })
+  }
+
   const handleLevelChange = (value: string) => {
     setLevel(value)
     updateURL({ level: value })
@@ -83,15 +118,18 @@ export function ProfilesList() {
 
   // 获取用户画像列表
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['profiles', minScore, level, market, orderBy],
+    queryKey: ['profiles', minScore, minPf, minWinRate, minGain, level, market, orderBy],
     queryFn: async () => {
       const params = new URLSearchParams({
         minScore: minScore.toString(),
+        minPf: minPf.toString(),
+        minWinRate: minWinRate.toString(),
+        minGain: minGain.toString(),
         orderBy,
         limit: '500',
       })
       if (level) params.append('level', level)
-      if (market) params.append('market', market) // 新增：市场参数
+      if (market) params.append('market', market)
 
       const response = await fetch(`/api/profiles?${params}`)
       if (!response.ok) throw new Error('获取失败')
@@ -306,7 +344,7 @@ export function ProfilesList() {
             Other
           </button>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
           <select
             value={market}
             onChange={(e) => handleMarketChange(e.target.value)}
@@ -322,12 +360,37 @@ export function ProfilesList() {
           </select>
           <input
             type="number"
-            value={minScore}
-            onChange={(e) => handleMinScoreChange(Number(e.target.value))}
+            value={minScore || ''}
+            onChange={(e) => handleMinScoreChange(Number(e.target.value) || 0)}
             className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
-            placeholder="最低分"
+            placeholder="最低Score"
             min="0"
             max="100"
+          />
+          <input
+            type="number"
+            value={minPf || ''}
+            onChange={(e) => handleMinPfChange(Number(e.target.value) || 0)}
+            className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
+            placeholder="最低PF"
+            min="0"
+            step="0.1"
+          />
+          <input
+            type="number"
+            value={minWinRate || ''}
+            onChange={(e) => handleMinWinRateChange(Number(e.target.value) || 0)}
+            className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
+            placeholder="最低胜率%"
+            min="0"
+            max="100"
+          />
+          <input
+            type="number"
+            value={minGain || ''}
+            onChange={(e) => handleMinGainChange(Number(e.target.value) || 0)}
+            className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
+            placeholder="最低盈亏$"
           />
           <select
             value={level}

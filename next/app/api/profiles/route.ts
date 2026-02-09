@@ -10,7 +10,10 @@ export const dynamic = 'force-dynamic'
  * 查询参数：
  * - market: 市场筛选（NFL, NBA, MLB, etc.）
  * - minScore: 最低分数（默认 0）
- * - level: 画像等级（ALPHA_GOD, SMART_MONEY, PRO_PLAYER, CASUAL_WHALE, NOISE）
+ * - minPf: 最低PF（默认 0）
+ * - minWinRate: 最低胜率（默认 0）
+ * - minGain: 最低盈亏（默认 0）
+ * - level: 画像等级
  * - orderBy: 排序字段（smart_score, market_gain, market_win_rate, market_invested）
  * - limit: 返回数量（默认 50）
  */
@@ -20,6 +23,9 @@ export async function GET(request: NextRequest) {
 
     const market = searchParams.get('market') || undefined
     const minScore = parseFloat(searchParams.get('minScore') || '0')
+    const minPf = parseFloat(searchParams.get('minPf') || '0')
+    const minWinRate = parseFloat(searchParams.get('minWinRate') || '0')
+    const minGain = parseFloat(searchParams.get('minGain') || '0')
     const level = searchParams.get('level') || undefined
     const orderBy = searchParams.get('orderBy') || 'smart_score'
     const limit = parseInt(searchParams.get('limit') || '50')
@@ -27,6 +33,9 @@ export async function GET(request: NextRequest) {
     const profiles = userSportsProfileRepository.getAllSportsProfiles({
       market,
       minScore,
+      minPf,
+      minWinRate,
+      minGain,
       level,
       orderBy,
       limit
