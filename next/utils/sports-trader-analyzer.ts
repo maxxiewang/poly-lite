@@ -124,10 +124,10 @@ function calculateScalpingFactor(positions: UserPosition[]): { factor: number, a
   const avgWinRoi = totalWinInvested > 0 ? totalWinGain / totalWinInvested : 0
   // 低胜率不惩罚
   if (winRate < 0.40) return { factor: 1, avgWinRoi, medianInvested }
-  // 中位数 ROI >= 10% 不惩罚
-  if (medianRoi >= 0.10) return { factor: 1, avgWinRoi, medianInvested }
+  // 中位数 ROI >= 25% 不惩罚
+  if (medianRoi >= 0.25) return { factor: 1, avgWinRoi, medianInvested }
   // 高胜率 + 低中位数ROI = 剥头皮，惩罚因子 0.3-1.0
-  const factor = Math.max(0.3, 0.3 + 0.7 * (medianRoi / 0.10))
+  const factor = Math.max(0.3, 0.3 + 0.7 * (medianRoi / 0.25))
   return { factor: Math.round(factor * 1000) / 1000, avgWinRoi, medianInvested }
 }
 
