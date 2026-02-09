@@ -6,8 +6,8 @@
 
 sql="
 
--- 在 user_sports_profiles 表添加 median_invested 字段
-ALTER TABLE user_sports_profiles ADD COLUMN median_invested REAL DEFAULT 0;
+-- 在 user_profiles 表添加 last_event_time 字段
+ALTER TABLE user_profiles ADD COLUMN last_event_time TEXT;
 "
 
 # ==========================================

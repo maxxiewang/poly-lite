@@ -20,6 +20,7 @@ export interface UserProfile {
   arbitrage_reason?: string
   sports_pnl?: number
   overall_pnl?: number
+  last_event_time?: string
 
   created_at?: string
   last_updated_at?: string
@@ -275,6 +276,20 @@ export class UserProfileRepository {
 
     const stmt = db.prepare(query)
     return stmt.all(...params) as UserProfile[]
+  }
+
+  /**
+   * 更新用户的最后交易时间
+   */
+  updateLastEventTime(traderId: string, lastEventTime: string): boolean {
+    const db = getDatabase()
+    const stmt = db.prepare(`
+      UPDATE user_profiles 
+      SET last_event_time = ?
+      WHERE trader_id = ?
+    `)
+    const result = stmt.run(lastEventTime, traderId)
+    return result.changes > 0
   }
 }
 

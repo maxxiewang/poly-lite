@@ -49,6 +49,7 @@ export interface SportsPosition {
   invested_usd: number
   overall_gain_usd: number
   current_value?: number
+  event_time?: string
   created_at?: string
   updated_at?: string
 }
@@ -333,7 +334,7 @@ export class UserSportsProfileRepository {
   }
 
   /**
-   * 获取所有 Sports 画像（支持筛选和排序）
+   * 获取所有 Sports 画像（支持筛选和排序，JOIN user_profiles 获取 last_event_time）
    */
   getAllSportsProfiles(options?: {
     market?: string
@@ -344,46 +345,51 @@ export class UserSportsProfileRepository {
     level?: string
     orderBy?: string
     limit?: number
-  }): UserSportsProfile[] {
+  }): (UserSportsProfile & { last_event_time?: string })[] {
     const db = getDatabase()
 
-    let query = 'SELECT * FROM user_sports_profiles WHERE 1=1'
+    let query = `
+      SELECT sp.*, up.last_event_time 
+      FROM user_sports_profiles sp
+      LEFT JOIN user_profiles up ON sp.trader_id = up.trader_id
+      WHERE 1=1
+    `
     const params: any[] = []
 
     if (options?.market) {
-      query += ' AND market = ?'
+      query += ' AND sp.market = ?'
       params.push(options.market)
     }
 
     if (options?.minScore) {
-      query += ' AND smart_score >= ?'
+      query += ' AND sp.smart_score >= ?'
       params.push(options.minScore)
     }
 
     if (options?.minPf) {
-      query += ' AND recent_pf >= ?'
+      query += ' AND sp.recent_pf >= ?'
       params.push(options.minPf)
     }
 
     if (options?.minWinRate) {
-      query += ' AND market_win_rate >= ?'
+      query += ' AND sp.market_win_rate >= ?'
       params.push(options.minWinRate)
     }
 
     if (options?.minGain) {
-      query += ' AND market_gain >= ?'
+      query += ' AND sp.market_gain >= ?'
       params.push(options.minGain)
     }
 
     if (options?.level) {
-      query += ' AND smart_level = ?'
+      query += ' AND sp.smart_level = ?'
       params.push(options.level)
     }
 
     const validOrderFields = ['smart_score', 'recent_pf', 'market_gain', 'market_win_rate', 'market_invested']
     const orderField = options?.orderBy && validOrderFields.includes(options.orderBy)
-      ? options.orderBy
-      : 'smart_score'
+      ? `sp.${options.orderBy}`
+      : 'sp.smart_score'
 
     query += ` ORDER BY ${orderField} DESC`
 
@@ -393,7 +399,7 @@ export class UserSportsProfileRepository {
     }
 
     const stmt = db.prepare(query)
-    return stmt.all(...params) as UserSportsProfile[]
+    return stmt.all(...params) as (UserSportsProfile & { last_event_time?: string })[]
   }
 
   /**

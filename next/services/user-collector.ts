@@ -291,6 +291,14 @@ export async function collectAndCalculateSmartScore(
     traderName,
     dbSportsPositions
   )
+  // 11. 计算并更新 last_event_time
+  const lastEventTime = dbSportsPositions
+    .map(p => p.event_time)
+    .filter(t => t)
+    .sort((a, b) => (b || '').localeCompare(a || ''))[0] || null
+  if (lastEventTime) {
+    userProfileRepository.updateLastEventTime(traderId, lastEventTime)
+  }
   // 11. 返回结果
   const topProfile = profiles.sort((a, b) => b.smart_score - a.smart_score)[0]
   return {
