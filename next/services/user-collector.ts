@@ -165,8 +165,13 @@ export async function collectAndCalculateSmartScore(
       return returnEmpty('套利检测失败')
     }
   }
-  // 3. 获取 Leaderboard PNL 数据（sports_pnl 和 overall_pnl）
-  const { sports_pnl, overall_pnl } = await getLeaderboardPnl(traderId)
+  // 3. 获取 Leaderboard PNL 数据（sports_pnl 和 overall_pnl），本地模式跳过
+  let sports_pnl = 0, overall_pnl = 0
+  if (process.env.NODE_ENV !== 'development') {
+    const pnlResult = await getLeaderboardPnl(traderId)
+    sports_pnl = pnlResult.sports_pnl
+    overall_pnl = pnlResult.overall_pnl
+  }
 
   // 4. 保存 Dashboard 数据到 user_profiles
   // 当使用新方法时，保留数据库中已有的 active_positions, total_positions, event_ct 等字段
@@ -260,24 +265,25 @@ export async function collectAndCalculateSmartScore(
   if (sportsPositions.length === 0) {
     return { trader_id: traderId, status: 'failed', message: '无 Sports/Games 持仓' }
   }
-  // 8. 补充 event_time，换了新接口后，这个还有必要么，当初好像是为了算具体最近时间来用的
-  const { eventTimeEnricher } = await import('@/services/event-time-enricher')
-  const enrichedPositions = await eventTimeEnricher.enrichPositions(
-    sportsPositions.map(p => ({
-      trader_id: traderId,
-      event_id: p.event_id || '',
-      event_title: p.event_title || '',
-      question: p.question || '',
-      tags: p.tags || '',
-      invested_usd: p.invested_usd || 0,
-      overall_gain_usd: p.overall_gain_usd || 0,
-      current_value: p.current_value || 0,
-      created_at: p.created_at,
-      updated_at: p.updated_at
-    }))
-  )
-  // 9. 保存持仓，这一步是基础，先把所有持仓保存到 user_positions 表，然后再进行后续的分析
-  const savedCount = userSportsProfileRepository.batchSavePositions(enrichedPositions)
+  // 8. 补充 event_time，本地模式跳过（直接用原始数据）
+  let enrichedPositions = sportsPositions.map(p => ({
+    trader_id: traderId,
+    event_id: p.event_id || '',
+    event_title: p.event_title || '',
+    question: p.question || '',
+    tags: p.tags || '',
+    invested_usd: p.invested_usd || 0,
+    overall_gain_usd: p.overall_gain_usd || 0,
+    current_value: p.current_value || 0,
+    created_at: p.created_at,
+    updated_at: p.updated_at
+  }))
+  if (process.env.NODE_ENV !== 'development') {
+    const { eventTimeEnricher } = await import('@/services/event-time-enricher')
+    enrichedPositions = await eventTimeEnricher.enrichPositions(enrichedPositions) as typeof enrichedPositions
+  }
+  // 9. 保存持仓
+  userSportsProfileRepository.batchSavePositions(enrichedPositions)
   // 10. 计算并保存 Sports 画像
   const dbSportsPositions = userSportsProfileRepository.getSportsPositions(traderId)
   const profiles = userSportsProfileRepository.analyzeAndSaveSportsProfiles(

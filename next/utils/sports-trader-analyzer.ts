@@ -46,6 +46,7 @@ interface AnalysisResultV14 {
   market_invested: number     // 该市场总投入
   market_gain: number         // 该市场总盈利
   market_win_rate: number     // 该市场胜率
+  median_invested: number     // 中位数投入金额
 }
 
 /**
@@ -104,33 +105,30 @@ function calculateGiniFactor(gini: number): number {
 
 /**
  * 计算剥头皮因子（0.3-1.0）
- * 检测两种情况：
- * 1. 套利检测：胜率 ≥ 60% 且 ROI < 20%（疑似套利账号）
- * 2. 剥头皮检测：胜率 ≥ 75% 且 ROI < 25%（高频小利润交易）
+ * 使用中位数 ROI 检测，避免极端值干扰
+ * 检测条件：胜率 ≥ 75% 且 中位数ROI < 10%
  */
-function calculateScalpingFactor(positions: UserPosition[]): { factor: number, avgWinRoi: number } {
-  const wins = positions.filter(p => p.overall_gain_usd > 0)
-  if (wins.length < 5) return { factor: 1, avgWinRoi: 0 }
-  
+function calculateScalpingFactor(positions: UserPosition[]): { factor: number, avgWinRoi: number, medianInvested: number } {
+  const wins = positions.filter(p => p.overall_gain_usd > 0 && p.invested_usd > 0)
+  if (wins.length < 5) return { factor: 1, avgWinRoi: 0, medianInvested: 0 }
   const winRate = wins.length / positions.length
+  // 计算每笔盈利单的 ROI
+  const winRois = wins.map(p => p.overall_gain_usd / p.invested_usd).sort((a, b) => a - b)
+  const medianRoi = winRois[Math.floor(winRois.length / 2)]
+  // 计算中位数投入金额
+  const investedAmounts = wins.map(p => p.invested_usd).sort((a, b) => a - b)
+  const medianInvested = investedAmounts[Math.floor(investedAmounts.length / 2)]
+  // 平均 ROI（用于展示）
   const totalWinInvested = wins.reduce((s, p) => s + p.invested_usd, 0)
   const totalWinGain = wins.reduce((s, p) => s + p.overall_gain_usd, 0)
   const avgWinRoi = totalWinInvested > 0 ? totalWinGain / totalWinInvested : 0
-  
-  // ========== 套利检测：胜率 ≥ 60% 且 ROI < 20% ==========
-  if (winRate >= 0.6 && avgWinRoi < 0.20) {
-    const factor = Math.max(0.3, 0.3 + 0.7 * (avgWinRoi / 0.20))
-    return { factor: Math.round(factor * 1000) / 1000, avgWinRoi }
-  }
-  
-  // ========== 剥头皮检测：胜率 ≥ 75% 且 ROI < 25% ==========
-  // 低胜率不惩罚（PF 不会虚高）
-  if (winRate < 0.75) return { factor: 1, avgWinRoi }
-  // ROI >= 25% 不惩罚
-  if (avgWinRoi >= 0.25) return { factor: 1, avgWinRoi }
-  // 高胜率 + 低ROI 惩罚
-  const factor = Math.max(0.3, 0.3 + 0.7 * (avgWinRoi / 0.25))
-  return { factor: Math.round(factor * 1000) / 1000, avgWinRoi }
+  // 低胜率不惩罚
+  if (winRate < 0.40) return { factor: 1, avgWinRoi, medianInvested }
+  // 中位数 ROI >= 10% 不惩罚
+  if (medianRoi >= 0.10) return { factor: 1, avgWinRoi, medianInvested }
+  // 高胜率 + 低中位数ROI = 剥头皮，惩罚因子 0.3-1.0
+  const factor = Math.max(0.3, 0.3 + 0.7 * (medianRoi / 0.10))
+  return { factor: Math.round(factor * 1000) / 1000, avgWinRoi, medianInvested }
 }
 
 /**
@@ -176,7 +174,8 @@ export function analyzeSportsTraderV14(
     credibility_factor: 1, gini: 0, gini_factor: 1,
     scalping_factor: 1, avg_win_roi: 0,
     sample_count: 0, heavy_trades_count: 0,
-    market_invested: 0, market_gain: 0, market_win_rate: 0
+    market_invested: 0, market_gain: 0, market_win_rate: 0,
+    median_invested: 0
   }
 
   // 过滤小于 $10 的单子
@@ -221,7 +220,7 @@ export function analyzeSportsTraderV14(
   const giniFactor = calculateGiniFactor(gini)
 
   // ========== 6. 计算剥头皮因子（0.3-1.0）==========
-  const { factor: scalpingFactor, avgWinRoi } = calculateScalpingFactor(limit50)
+  const { factor: scalpingFactor, avgWinRoi, medianInvested } = calculateScalpingFactor(limit50)
 
   // ========== 7. 最终得分（cap 100）==========
   const finalScore = Math.min(100, baseScore * credibilityFactor * giniFactor * scalpingFactor)
@@ -245,7 +244,8 @@ export function analyzeSportsTraderV14(
     heavy_trades_count: heavyCount,
     market_invested: Math.round(recentStats.invested * 100) / 100,
     market_gain: Math.round(recentStats.gain * 100) / 100,
-    market_win_rate: Math.round(recentStats.winRate * 1000) / 10
+    market_win_rate: Math.round(recentStats.winRate * 1000) / 10,
+    median_invested: medianInvested
   }
 }
 
