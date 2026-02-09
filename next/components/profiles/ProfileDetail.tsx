@@ -56,6 +56,9 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
   })
 
   const [localProfiles, setLocalProfiles] = useState<any[]>([])
+  const [pnlMarket, setPnlMarket] = useState<string>('all')
+  const [hasSetDefaultMarket, setHasSetDefaultMarket] = useState(false)
+
   const profiles = useMemo(() => {
     if (localProfiles.length > 0) return localProfiles
     return data?.profiles || []
@@ -65,16 +68,14 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
     if (data?.profiles && localProfiles.length === 0) {
       setLocalProfiles(data.profiles)
     }
-    if (data?.top_profile?.market && selectedMarket === 'all') {
+    if (data?.top_profile?.market && !hasSetDefaultMarket) {
       setSelectedMarket(data.top_profile.market)
       setPnlMarket(data.top_profile.market)
+      setHasSetDefaultMarket(true)
     }
-  }, [data?.profiles, data?.top_profile, localProfiles.length, selectedMarket])
+  }, [data?.profiles, data?.top_profile, localProfiles.length, hasSetDefaultMarket])
   const topProfile = data?.top_profile // 最高分市场的画像
   const allPositions = useMemo(() => data?.positions || [], [data?.positions])
-
-  // PnL 图表市场选择
-  const [pnlMarket, setPnlMarket] = useState<string>('all')
 
   // 获取 PnL 历史数据
   const { data: pnlData, isLoading: pnlLoading } = useQuery({
