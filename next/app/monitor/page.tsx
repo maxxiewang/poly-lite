@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, Clock, TrendingUp, TrendingDown, Sparkles } from 'lucide-react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { toast } from 'sonner'
 import { PCLayout } from '@/components/layout/PCLayout'
 import { MARKETS, identifyMarket, getMarketColor } from '@/config/markets'
@@ -412,7 +413,10 @@ export default function MonitorPage() {
                   <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 shadow-lg whitespace-nowrap">
                     <div className="flex items-end gap-1 h-12">
                       {(() => {
-                        const sizes = pos.size_history.split(';').map(s => parseInt(s)).filter(s => !isNaN(s))
+                        const sizes = pos.size_history
+                          .split(';')
+                          .map((s) => parseInt(s))
+                          .filter((s) => !isNaN(s))
                         const maxSize = Math.max(...sizes)
                         return sizes.map((s, i) => {
                           const height = maxSize > 0 ? Math.max((s / maxSize) * 100, 8) : 8
@@ -423,7 +427,13 @@ export default function MonitorPage() {
                             <div
                               key={i}
                               className={`w-3 rounded-t transition-all ${
-                                isLast ? 'bg-blue-500' : isIncrease ? 'bg-green-500' : isDecrease ? 'bg-red-500' : 'bg-gray-400'
+                                isLast
+                                  ? 'bg-blue-500'
+                                  : isIncrease
+                                  ? 'bg-green-500'
+                                  : isDecrease
+                                  ? 'bg-red-500'
+                                  : 'bg-gray-400'
                               }`}
                               style={{ height: `${height}%` }}
                               title={s >= 1000 ? `${(s / 1000).toFixed(1)}K` : String(s)}
@@ -433,13 +443,20 @@ export default function MonitorPage() {
                       })()}
                     </div>
                     <div className="flex justify-between text-xs text-gray-500 mt-1.5 gap-2">
-                      <span>{(() => {
-                        const sizes = pos.size_history.split(';').map(s => parseInt(s)).filter(s => !isNaN(s))
-                        const first = sizes[0]
-                        return first >= 1000 ? `${(first / 1000).toFixed(1)}K` : first
-                      })()}</span>
+                      <span>
+                        {(() => {
+                          const sizes = pos.size_history
+                            .split(';')
+                            .map((s) => parseInt(s))
+                            .filter((s) => !isNaN(s))
+                          const first = sizes[0]
+                          return first >= 1000 ? `${(first / 1000).toFixed(1)}K` : first
+                        })()}
+                      </span>
                       <span>→</span>
-                      <span className="font-medium text-gray-700">{pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}</span>
+                      <span className="font-medium text-gray-700">
+                        {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -488,10 +505,13 @@ export default function MonitorPage() {
                 className="w-5 h-5 min-w-[20px] min-h-[20px] rounded object-cover flex-shrink-0 hover:opacity-80 transition-opacity cursor-pointer"
                 title={event.slug ? '在 Polymarket 查看' : '在 Polymarket Analytics 查看'}
               >
-                <img
+                <Image
                   src={event.icon}
                   alt={marketId}
+                  width={20}
+                  height={20}
                   className="w-full h-full rounded object-cover"
+                  unoptimized
                 />
               </div>
             ) : (
