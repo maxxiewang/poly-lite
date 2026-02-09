@@ -58,22 +58,41 @@ export function ProfileCard({ profile, index }: ProfileCardProps) {
   const getMarketStyle = (market: string) => getMarketColor(market)
 
   return (
-    <div
-      onClick={() => router.push(`/profiles/${profile.trader_id}`)}
-      className="border border-gray-200 rounded-md p-3 hover:shadow-sm transition-shadow cursor-pointer"
-    >
+    <div className="border border-gray-200 rounded-md p-3 hover:shadow-sm transition-shadow">
       <div className="flex items-center justify-between">
         <div className="w-8 text-center flex-shrink-0">
           <span className="text-sm font-medium text-gray-900">{index}</span>
         </div>
         <div className="flex-1 min-w-0 ml-2">
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-sm font-medium text-gray-900 truncate">{profile.trader_name || '匿名用户'}</span>
+            <span
+              onClick={() => router.push(`/profiles/${profile.trader_id}`)}
+              className="text-sm font-medium text-gray-900 truncate cursor-pointer hover:text-primary-600"
+            >
+              {profile.trader_name || '匿名用户'}
+            </span>
+            <a
+              href={`https://polymarket.com/profile/${profile.trader_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity flex-shrink-0"
+              title="在 Polymarket 查看"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icons/polymarket.jpeg" alt="Polymarket" className="w-full h-full object-cover" />
+            </a>
+            <a
+              href={`https://polymarketanalytics.com/traders/${profile.trader_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity flex-shrink-0"
+              title="在 Polymarket Analytics 查看"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icons/polymarket-anaytics.png" alt="Analytics" className="w-full h-full object-cover" />
+            </a>
             <span className={`px-1.5 py-0.5 text-xs font-medium rounded ${getMarketStyle(profile.market)}`}>
               {profile.market}
-            </span>
-            <span className={`px-2 py-0.5 text-xs font-medium rounded ${getLevelColor(profile.smart_level)}`}>
-              {profile.smart_label}
             </span>
             {profile.remark && (
               <span className="text-sm font-bold text-red-600" title={profile.remark}>
@@ -114,11 +133,13 @@ export function ProfileCard({ profile, index }: ProfileCardProps) {
         </div>
 
         {/* 右侧：分数 */}
-        <div className="text-right ml-4">
+        <div
+          onClick={() => window.open(`/profiles/${profile.trader_id}`, '_blank')}
+          className="text-right ml-4 cursor-pointer hover:opacity-70"
+        >
           <span className={`text-2xl font-bold ${getScoreColor(profile.smart_score)}`}>
             {profile.smart_score.toFixed(1)}
           </span>
-          <span className="text-xs text-gray-400 ml-1">/ 100</span>
         </div>
       </div>
     </div>

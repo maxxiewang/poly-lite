@@ -348,6 +348,7 @@ export function ProfilesList() {
             className="px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-primary-500"
           >
             <option value="smart_score">Score排序</option>
+            <option value="recent_pf">PF排序</option>
             <option value="market_gain">盈亏排序</option>
             <option value="market_win_rate">胜率排序</option>
             <option value="market_invested">投入排序</option>

@@ -362,7 +362,7 @@ export class UserSportsProfileRepository {
       params.push(options.level)
     }
 
-    const validOrderFields = ['smart_score', 'market_gain', 'market_win_rate', 'market_invested']
+    const validOrderFields = ['smart_score', 'recent_pf', 'market_gain', 'market_win_rate', 'market_invested']
     const orderField = options?.orderBy && validOrderFields.includes(options.orderBy)
       ? options.orderBy
       : 'smart_score'

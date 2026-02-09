@@ -133,20 +133,48 @@ export function MobileProfilesList() {
       ) : (
         <div className="space-y-2">
           {profiles.map((p) => (
-            <Link
-              key={`${p.trader_id}-${p.market}`}
-              href={`/m/profiles/${p.trader_id}`}
-              className="block bg-white rounded-lg p-3 active:bg-gray-50"
-            >
+            <div key={`${p.trader_id}-${p.market}`} className="block bg-white rounded-lg p-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className={`px-2 py-0.5 text-xs font-bold rounded ${getLevelColor(p.smart_level)}`}>
+                    <a
+                      href={`/m/profiles/${p.trader_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`px-2 py-0.5 text-xs font-bold rounded ${getLevelColor(p.smart_level)}`}
+                    >
                       {p.smart_score.toFixed(0)}
-                    </span>
-                    <span className="text-sm font-medium text-gray-900 truncate">
+                    </a>
+                    <Link
+                      href={`/m/profiles/${p.trader_id}`}
+                      className="text-sm font-medium text-gray-900 truncate hover:text-primary-600"
+                    >
                       {p.trader_name || p.trader_id.slice(0, 10)}
-                    </span>
+                    </Link>
+                    <a
+                      href={`https://polymarket.com/profile/${p.trader_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity flex-shrink-0"
+                      title="在 Polymarket 查看"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/icons/polymarket.jpeg" alt="Polymarket" className="w-full h-full object-cover" />
+                    </a>
+                    <a
+                      href={`https://polymarketanalytics.com/traders/${p.trader_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block w-4 h-4 rounded overflow-hidden hover:opacity-80 transition-opacity flex-shrink-0"
+                      title="在 Polymarket Analytics 查看"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/icons/polymarket-anaytics.png"
+                        alt="Analytics"
+                        className="w-full h-full object-cover"
+                      />
+                    </a>
                   </div>
                   <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                     <span>{p.market}</span>
@@ -158,7 +186,7 @@ export function MobileProfilesList() {
                 </div>
                 <ChevronRight className="w-5 h-5 text-gray-400 flex-shrink-0" />
               </div>
-            </Link>
+            </div>
           ))}
         </div>
       )}
