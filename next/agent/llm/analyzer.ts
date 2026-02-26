@@ -313,11 +313,11 @@ ${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.s
 }
 
 /**
- * Claude 专用 prompt：只包含比赛信息、TOP3、职业群体(Score>=50)
+ * Claude 专用 prompt：包含比赛信息、TOP3、职业群体、聪明钱持仓
  * 不做方向预处理，让 LLM 自行理解语义
  */
 function buildV2Prompt(data: EventAnalysisData): string {
-  const { event, top20 } = data
+  const { event, top20, smartMoney } = data
   // 合并大师级和职业群体
   const proPlayers = [...top20.masterHolders, ...top20.proHolders]
   const proCount = proPlayers.length
@@ -335,5 +335,10 @@ ${proPlayers.length > 0
       ? proPlayers.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
       : '无'}
 
-请分析上述持仓方向，统计职业群体的方向共识，并判断是否推荐下注。`
+## 聪明钱持仓 (Score ≥ 65, 共${smartMoney.count}人)
+${smartMoney.positions.length > 0
+      ? smartMoney.positions.map(p => `- ${formatName(p.trader_name)} [Score: ${p.smart_score}] → ${p.direction} | $${formatAmount(p.current_value)} | 置信度: ${p.confidence_ratio ? p.confidence_ratio.toFixed(1) + 'x' : '-'}`).join('\n')
+      : '无'}
+
+请分析上述持仓方向，统计职业群体的方向共识，并结合聪明钱持仓验证，判断是否推荐下注。`
 }

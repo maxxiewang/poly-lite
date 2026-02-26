@@ -65,6 +65,22 @@ export const radarDataSchema = z.object({
 })
 export type RadarData = z.infer<typeof radarDataSchema>
 
+// 聪明钱持仓数据（V2 Prompt 专用）
+export const smartMoneyPositionSchema = z.object({
+  trader_name: z.string(),
+  direction: z.string(),
+  current_value: z.number(),
+  smart_score: z.number(),
+  confidence_ratio: z.number().nullable(),
+})
+export type SmartMoneyPosition = z.infer<typeof smartMoneyPositionSchema>
+
+export const smartMoneyDataSchema = z.object({
+  positions: z.array(smartMoneyPositionSchema),
+  count: z.number(),
+})
+export type SmartMoneyData = z.infer<typeof smartMoneyDataSchema>
+
 // 比赛分析数据（喂给 LLM）
 export const eventAnalysisDataSchema = z.object({
   event: z.object({
@@ -75,6 +91,7 @@ export const eventAnalysisDataSchema = z.object({
   }),
   top20: top20DataSchema,
   radar: radarDataSchema,
+  smartMoney: smartMoneyDataSchema,
 })
 export type EventAnalysisData = z.infer<typeof eventAnalysisDataSchema>
 

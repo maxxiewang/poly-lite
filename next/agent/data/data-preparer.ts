@@ -1,18 +1,20 @@
 /**
  * 数据准备器
- * 新架构：TOP20 为主 + 雷达辅助
+ * 新架构：TOP20 为主 + 雷达辅助 + 聪明钱验证
  * 直接使用原始question字段，让LLM自行理解方向语义
  */
 import { positionRepository } from '@/database/repositories/position-repository'
+import { smartMoneyPositionRepository } from '@/database/repositories/smart-money-position-repository'
 import { agentConfig } from '../config'
-import type { CandidateEvent, EventAnalysisData, Top20Data, RadarData, Top20Holder } from '../schemas'
+import type { CandidateEvent, EventAnalysisData, Top20Data, RadarData, SmartMoneyData, Top20Holder } from '../schemas'
 
 /**
- * 准备比赛分析数据（TOP20 + 雷达）
+ * 准备比赛分析数据（TOP20 + 雷达 + 聪明钱）
  */
 export async function prepareEventData(event: CandidateEvent): Promise<EventAnalysisData> {
   const top20 = await prepareTop20Data(event)
   const radar = await prepareRadarData(event)
+  const smartMoney = await prepareSmartMoneyData(event)
   return {
     event: {
       event_id: event.event_id,
@@ -22,6 +24,7 @@ export async function prepareEventData(event: CandidateEvent): Promise<EventAnal
     },
     top20,
     radar,
+    smartMoney,
   }
 }
 
@@ -124,5 +127,49 @@ async function prepareRadarData(event: CandidateEvent): Promise<RadarData> {
     hasSignal: signals.length > 0,
     signals,
     signalCount: signals.length,
+  }
+}
+
+/**
+ * 准备聪明钱数据（Score ≥ 65）
+ */
+async function prepareSmartMoneyData(event: CandidateEvent): Promise<SmartMoneyData> {
+  const positions = smartMoneyPositionRepository.getByEventId(event.event_id)
+  // 过滤 Score ≥ 65 的聪明钱
+  const filtered = positions.filter(p => (p.smart_score ?? 0) >= 65)
+  // 计算 confidence_ratio（复用 positionRepository 方法）
+  const ratioMap = positionRepository.calculateConfidenceRatios(
+    positions.map(p => ({
+      event_id: p.event_id,
+      trader_id: p.trader_id,
+      trader_name: p.trader_id.slice(0, 8),
+      trader_tags: '',
+      question: p.title || p.outcome || 'N/A',
+      current_shares: p.size || 0,
+      current_value: p.current_value || 0,
+      invested_usd: p.initial_value || 0,
+      unrealized_gain_usd: p.cash_pnl || 0,
+      realized_gain_usd: 0,
+      overall_gain_usd: p.cash_pnl || 0,
+      created_at: p.first_seen_at,
+      updated_at: p.updated_at,
+      smart_score: p.smart_score ?? 0,
+      smart_level: '',
+      arbitrage_level: '',
+      arbitrage_intensity: 0,
+    })),
+    event.tags
+  )
+  // 转换为 SmartMoneyPosition 格式
+  const smartMoneyPositions = filtered.map(p => ({
+    trader_name: p.trader_id.slice(0, 8),
+    direction: p.title || p.outcome || 'N/A',
+    current_value: p.current_value || 0,
+    smart_score: p.smart_score ?? 0,
+    confidence_ratio: ratioMap.get(p.trader_id) ?? null,
+  }))
+  return {
+    positions: smartMoneyPositions,
+    count: smartMoneyPositions.length,
   }
 }
