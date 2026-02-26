@@ -163,7 +163,7 @@ async function prepareSmartMoneyData(event: CandidateEvent): Promise<SmartMoneyD
   // 转换为 SmartMoneyPosition 格式
   const smartMoneyPositions = filtered.map(p => ({
     trader_name: p.trader_id.slice(0, 8),
-    direction: p.title || p.outcome || 'N/A',
+    direction: p.title && p.outcome ? `${p.title} (${p.outcome})` : (p.outcome || p.title || 'N/A'),
     current_value: p.current_value || 0,
     smart_score: p.smart_score ?? 0,
     confidence_ratio: ratioMap.get(p.trader_id) ?? null,
