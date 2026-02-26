@@ -34,8 +34,8 @@ export const SYSTEM_PROMPT_V1 = `你是Polymarket体育博彩资金流向分析�
 
 ## 二、Smart Score理解
 代表长期盈利能力：
-- Score≥40：有效Smart玩家
-- Score≥55：高分Smart玩家，观点更值得关注
+- Score≥50：有效Smart玩家
+- Score≥65：高分Smart玩家，观点更值得关注
 - 高分玩家不具备一票否决权，只是参考价值更高
 
 ## 三、Step1 头部大户方向(主信号)
@@ -84,7 +84,7 @@ export const SYSTEM_PROMPT_V2 = `你是Polymarket体育博彩资金流向分析�
 
 ## 数据说明
 1. TOP3：按当前持仓价值排名的前3位持仓者，代表资金主力
-2. 职业群体：Smart Score ≥ 40 的玩家，代表长期盈利的专业玩家
+2. 职业群体：Smart Score ≥ 50 的玩家，代表长期盈利的专业玩家
 3. 方向语义理解(重要)：
    原始question字段格式多样，需正确解析：
    **Moneyline（胜负市场）**：

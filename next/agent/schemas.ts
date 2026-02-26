@@ -34,13 +34,13 @@ export const top20DataSchema = z.object({
   // TOP3 统计
   top3: z.array(top20HolderSchema),
   top3AvgRoi: z.number(),
-  // 大师级玩家（score >= 60）
+  // 大师级玩家（score >= 65）
   masterHolders: z.array(top20HolderSchema),
   masterCount: z.number(),
-  // 职业群体（40 <= score < 60）
+  // 职业群体（50 <= score < 65）
   proHolders: z.array(top20HolderSchema),
   proCount: z.number(),
-  // 普通玩家（score < 40）
+  // 普通玩家（score < 50）
   normalHolders: z.array(top20HolderSchema),
   normalCount: z.number(),
 })

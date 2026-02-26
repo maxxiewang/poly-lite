@@ -22,7 +22,7 @@ export const agentConfig = {
     MINIMAX: {
       name: 'MINIMAX',
       baseURL: 'https://openrouter.ai/api/v1',
-      model: 'tngtech/deepseek-r1t2-chimera:free',
+      model: 'arcee-ai/trinity-large-preview:free',
       apiKey: process.env.OPENROUTER_API_KEY,
       reasoning: true,
     },
