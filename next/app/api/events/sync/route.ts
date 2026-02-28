@@ -103,15 +103,6 @@ export async function POST(request: NextRequest) {
     // 2.1 修补缺失的 tags
     const eventsWithPatchedTags = patchMissingTags(filteredEvents)
 
-    if (eventsWithPatchedTags.length === 0) {
-      return NextResponse.json({
-        message: `筛选后无符合条件的比赛（volume > ${minVolume}）`,
-        fetched: events.length,
-        filtered: 0,
-        saved: 0
-      })
-    }
-
     // 3. 保存到数据库
     console.log(`💾 保存到数据库...`)
     const savedCount = eventRepository.batchCreateEvents(eventsWithPatchedTags)
@@ -142,7 +133,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // 4. 调用 Gamma API 获取 Esports + Tennis 比赛（5天前~后天）
+    // 4. 调用 Gamma API 获取 Esports + Tennis + 主流比赛（5天前~后天）
     const today = new Date()
     const fiveDaysAgo = new Date(today)
     fiveDaysAgo.setUTCDate(fiveDaysAgo.getUTCDate() - 5)
@@ -150,13 +141,15 @@ export async function POST(request: NextRequest) {
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
     const start_date_min = fiveDaysAgo.toISOString().split('T')[0] + 'T00:00:00Z'
     const start_date_max = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
-    // 并行拉取 Esports(64) 和 Tennis(864)，volume 阈值 5000
-    const [esportsEvents, tennisEvents] = await Promise.all([
+    // 并行拉取 Esports(64)、Tennis(864) 和 主流比赛(100639)，volume 阈值 5000
+    const [esportsEvents, tennisEvents, mainstreamEvents] = await Promise.all([
       polymarketGamma.getEventsByTag(64, start_date_min, start_date_max, 5000),
       polymarketGamma.getEventsByTag(864, start_date_min, start_date_max, 5000),
+      polymarketGamma.getEventsByTag(100639, start_date_min, start_date_max, 5000),
     ])
-    const gammaEvents = [...esportsEvents, ...tennisEvents]
-    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场 Esports + Tennis 比赛`)
+    console.log('mainstreamEvents>>>>>>', mainstreamEvents)
+    const gammaEvents = [...esportsEvents, ...tennisEvents, ...mainstreamEvents]
+    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Mainstream:${mainstreamEvents.length})`)
 
     let gammaSavedCount = 0
     let tennisEspnCorrected = 0
@@ -198,6 +191,7 @@ export async function POST(request: NextRequest) {
         fetched: gammaEvents.length,
         esports: esportsEvents.length,
         tennis: tennisEvents.length,
+        mainstream: mainstreamEvents.length,
         tennisEspnCorrected,
         saved: gammaSavedCount,
       },

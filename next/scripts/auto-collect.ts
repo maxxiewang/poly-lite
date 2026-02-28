@@ -147,7 +147,7 @@ export interface CollectResult {
 async function syncEvents(): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
     const res = await fetchWithRetry(
-      `${API_BASE}/events/sync?event_type=endingSoon&min_volume=10000`,
+      `${API_BASE}/events/sync?event_type=endingSoon&min_volume=5000`,
       { method: 'POST' },
       { timeout: 60000, label: 'sync-events' }
     )
