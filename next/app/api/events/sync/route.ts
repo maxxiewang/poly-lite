@@ -141,14 +141,17 @@ export async function POST(request: NextRequest) {
     dayAfterTomorrow.setUTCDate(dayAfterTomorrow.getUTCDate() + 2)
     const start_date_min = fiveDaysAgo.toISOString().split('T')[0] + 'T00:00:00Z'
     const start_date_max = dayAfterTomorrow.toISOString().split('T')[0] + 'T00:00:00Z'
-    // 并行拉取 Esports(64)、Tennis(864) 和 主流比赛(100639)，volume 阈值 5000
-    const [esportsEvents, tennisEvents, mainstreamEvents] = await Promise.all([
+    // 并行拉取 Esports(64)、Tennis(864)、主流比赛(100639)、100350、82、101962，volume 阈值 5000
+    const [esportsEvents, tennisEvents, mainstreamEvents, tag100350Events, tag82Events, tag101962Events] = await Promise.all([
       polymarketGamma.getEventsByTag(64, start_date_min, start_date_max, 5000),
       polymarketGamma.getEventsByTag(864, start_date_min, start_date_max, 5000),
       polymarketGamma.getEventsByTag(100639, start_date_min, start_date_max, 5000),
+      polymarketGamma.getEventsByTag(100350, start_date_min, start_date_max, 5000),
+      polymarketGamma.getEventsByTag(82, start_date_min, start_date_max, 5000),
+      polymarketGamma.getEventsByTag(101962, start_date_min, start_date_max, 5000),
     ])
-    const gammaEvents = [...esportsEvents, ...tennisEvents, ...mainstreamEvents]
-    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛,Mainstream:${mainstreamEvents.length} (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, )`)
+    const gammaEvents = [...esportsEvents, ...tennisEvents, ...mainstreamEvents, ...tag100350Events, ...tag82Events, ...tag101962Events]
+    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛,Mainstream:${mainstreamEvents.length} (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, 100350:${tag100350Events.length}, 82:${tag82Events.length}, 101962:${tag101962Events.length})`)
 
     let gammaSavedCount = 0
     let tennisEspnCorrected = 0
