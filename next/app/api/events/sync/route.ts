@@ -147,9 +147,8 @@ export async function POST(request: NextRequest) {
       polymarketGamma.getEventsByTag(864, start_date_min, start_date_max, 5000),
       polymarketGamma.getEventsByTag(100639, start_date_min, start_date_max, 5000),
     ])
-    console.log('mainstreamEvents>>>>>>', mainstreamEvents)
     const gammaEvents = [...esportsEvents, ...tennisEvents, ...mainstreamEvents]
-    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Mainstream:${mainstreamEvents.length})`)
+    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛,Mainstream:${mainstreamEvents.length} (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, )`)
 
     let gammaSavedCount = 0
     let tennisEspnCorrected = 0
