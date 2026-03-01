@@ -109,18 +109,28 @@ class PolymarketGammaService {
 
   /**
    * 按 tag_id 获取比赛列表（分页拉取）
-   * @param tagId 标签ID (64=Esports, 864=Tennis)
-   * @param start_date_min 开始日期最小值 (UTC ISO 格式)
-   * @param start_date_max 开始日期最大值 (UTC ISO 格式)
-   * @param volumeMin 最小交易量，默认 10000
+   * @param tagId 标签ID (64=Esports, 864=Tennis, 745=NBA)
+   * @param options 可选参数
+   *   - end_date_min: 市场关闭时间最小值 (UTC ISO 格式)，默认当前时间-12小时
+   *   - end_date_max: 市场关闭时间最大值 (UTC ISO 格式)，默认当前时间+12小时
+   *   - volumeMin: 最小交易量，默认 5000
    * @returns GammaEvent[]
    */
   async getEventsByTag(
     tagId: number,
-    start_date_min: string,
-    start_date_max: string,
-    volumeMin: number = 10000
+    options?: {
+      end_date_min?: string
+      end_date_max?: string
+      volumeMin?: number
+    }
   ): Promise<GammaEvent[]> {
+    const now = new Date()
+    const HOURS_12 = 12 * 60 * 60 * 1000
+    const HOURS_24 = 24 * 60 * 60 * 1000
+    const end_date_min = options?.end_date_min ?? new Date(now.getTime() - HOURS_12).toISOString()
+    const end_date_max = options?.end_date_max ?? new Date(now.getTime() + HOURS_24).toISOString()
+    const volumeMin = options?.volumeMin ?? 5000
+
     const allEvents: GammaEvent[] = []
     const limit = 100
     let offset = 0
@@ -132,8 +142,8 @@ class PolymarketGammaService {
         offset: String(offset),
         active: 'true',
         closed: 'false',
-        start_date_min: start_date_min,
-        start_date_max: start_date_max,
+        end_date_min: end_date_min,
+        end_date_max: end_date_max,
         volume_min: String(volumeMin),
       })
       const url = `${this.baseURL}/events?${params.toString()}`
