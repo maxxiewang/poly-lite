@@ -135,9 +135,14 @@ export async function POST(request: NextRequest) {
 
     // 4. 调用 Gamma API 获取 Esports + Tennis + 主流比赛
     // 并行拉取 Esports(64)、Tennis(864)、主流比赛(100639)、100350、82、101962、306
+    // Tennis 使用更大的日期范围（7天），因为网球比赛可能在一周后
+    const now = new Date()
+    const DAYS_7 = 7 * 24 * 60 * 60 * 1000
+    const tennisEndDateMax = new Date(now.getTime() + DAYS_7).toISOString()
+
     const [esportsEvents, tennisEvents, mainstreamEvents, tag100350Events, tag82Events, tag101962Events, tag306Events] = await Promise.all([
       polymarketGamma.getEventsByTag(64, { volumeMin: 5000 }),
-      polymarketGamma.getEventsByTag(864, { volumeMin: 5000 }),
+      polymarketGamma.getEventsByTag(864, { volumeMin: 5000, end_date_max: tennisEndDateMax }),
       polymarketGamma.getEventsByTag(100639, { volumeMin: 5000 }),
       polymarketGamma.getEventsByTag(100350, { volumeMin: 5000 }),
       polymarketGamma.getEventsByTag(82, { volumeMin: 5000 }),
