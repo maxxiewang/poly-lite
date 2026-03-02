@@ -5,6 +5,28 @@
  * 速率限制: 100 requests / 10s
  */
 
+import axios from 'axios'
+
+// 仅在本地开发环境且设置了代理时才使用 axios
+const isDev = process.env.NODE_ENV === 'development'
+const hasProxy = !!(process.env.http_proxy || process.env.https_proxy)
+const useProxy = isDev && hasProxy
+
+async function fetchWithProxy(url: string, options: RequestInit = {}): Promise<Response> {
+  if (useProxy) {
+    const response = await axios.get(url, {
+      responseType: 'text',
+      headers: options.headers as Record<string, string>,
+    })
+    return new Response(response.data, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: new Headers(response.headers as Record<string, string>),
+    })
+  }
+  return fetch(url, options)
+}
+
 export interface GammaEvent {
   id: string
   title: string
@@ -66,7 +88,7 @@ class PolymarketGammaService {
     const url = `${this.baseURL}/events/${eventId}`
 
     try {
-      const response = await fetch(url, {
+      const response = await fetchWithProxy(url, {
         headers: { 'Accept': 'application/json' },
       })
       if (!response.ok) {
@@ -148,7 +170,7 @@ class PolymarketGammaService {
       })
       const url = `${this.baseURL}/events?${params.toString()}`
       try {
-        const response = await fetch(url, {
+        const response = await fetchWithProxy(url, {
           headers: { 'Accept': 'application/json' },
         })
         if (!response.ok) {
