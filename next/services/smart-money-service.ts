@@ -384,12 +384,12 @@ export class SmartMoneyService {
           // 获取该用户在目标比赛中的现有持仓（用于检测平仓）
           const existingPositions = smartMoneyPositionRepository.getByTraderAndEventIds(user.trader_id, eventIdArray)
           const returnedAssets = new Set(marketPositions.map(p => `${p.eventId}|${p.asset}`))
-          
+
           // 找出数据库有但 API 未返回的持仓（已平仓）
           const closedPositions = existingPositions
             .filter(p => !returnedAssets.has(`${p.event_id}|${p.asset}`))
             .map(p => ({ event_id: p.event_id, trader_id: p.trader_id, asset: p.asset }))
-          
+
           if (closedPositions.length > 0) {
             smartMoneyPositionRepository.markAsClosed(closedPositions)
           }
