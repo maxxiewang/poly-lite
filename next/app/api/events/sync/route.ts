@@ -12,9 +12,15 @@ import { batchCorrectMatchTimes } from '@/services/tennis-time-corrector'
  * 
  * 步骤:
  * 1. 调用 Analytics home-events API，筛选体育比赛
- * 2. 调用 Gamma API 获取 Esports 比赛（今天+明天）
+ * 2. 调用 Gamma API 获取各个体育赛事
+ *    - Esports(64): 电竞比赛
+ *    - Tennis(864): 网球比赛 (使用7天日期范围)
+ *    - Games(100639): 主流体育比赛 (NBA、NHL、足球等混合)
+ *    - Soccer(100350): 足球比赛 (全面覆盖各大足球联赛)
+ *    - Premier League(82): 英超联赛
+ *    - Serie A(101962): 意甲联赛
  * 3. 保存到数据库
- * 4. 修正 Esports 比赛时间
+ * 4. 修正 Tennis 比赛时间 (使用 ESPN 数据)
  */
 
 // 比赛名称关键词 → 需要补充的 tags 映射
@@ -133,24 +139,28 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    // 4. 调用 Gamma API 获取 Esports + Tennis + 主流比赛
-    // 并行拉取 Esports(64)、Tennis(864)、主流比赛(100639)、100350、82、101962、306
-    // Tennis 使用更大的日期范围（7天），因为网球比赛可能在一周后
+    // 4. 调用 Gamma API 获取各个体育赛事
+    // 并行拉取以下标签:
+    // - Esports(64): 电竞比赛
+    // - Tennis(864): 网球比赛 (使用7天日期范围，因为网球比赛可能在一周后)
+    // - Games(100639): 主流体育比赛 (NBA、NHL、足球等混合)
+    // - Soccer(100350): 足球比赛 (全面覆盖各大足球联赛)
+    // - Premier League(82): 英超联赛
+    // - Serie A(101962): 意甲联赛
     const now = new Date()
     const DAYS_7 = 7 * 24 * 60 * 60 * 1000
     const tennisEndDateMax = new Date(now.getTime() + DAYS_7).toISOString()
 
-    const [esportsEvents, tennisEvents, mainstreamEvents, tag100350Events, tag82Events, tag101962Events, tag306Events] = await Promise.all([
-      polymarketGamma.getEventsByTag(64, { volumeMin: 5000 }),
-      polymarketGamma.getEventsByTag(864, { volumeMin: 5000, end_date_max: tennisEndDateMax }),
+    const [esportsEvents, tennisEvents, gamesEvents, soccerEvents, premierLeagueEvents, serieAEvents] = await Promise.all([
+      polymarketGamma.getEventsByTag(64, { volumeMin: 10000 }),
+      polymarketGamma.getEventsByTag(864, { volumeMin: 10000, end_date_max: tennisEndDateMax }),
       polymarketGamma.getEventsByTag(100639, { volumeMin: 5000 }),
       polymarketGamma.getEventsByTag(100350, { volumeMin: 5000 }),
       polymarketGamma.getEventsByTag(82, { volumeMin: 5000 }),
       polymarketGamma.getEventsByTag(101962, { volumeMin: 5000 }),
-      polymarketGamma.getEventsByTag(306, { volumeMin: 5000 }),
     ])
-    const gammaEvents = [...esportsEvents, ...tennisEvents, ...mainstreamEvents, ...tag100350Events, ...tag82Events, ...tag101962Events, ...tag306Events]
-    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛,Mainstream:${mainstreamEvents.length} (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, 100350:${tag100350Events.length}, 82:${tag82Events.length}, 101962:${tag101962Events.length}, 306:${tag306Events.length})`)
+    const gammaEvents = [...esportsEvents, ...tennisEvents, ...gamesEvents, ...soccerEvents, ...premierLeagueEvents, ...serieAEvents]
+    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Games:${gamesEvents.length}, Soccer:${soccerEvents.length}, Premier League:${premierLeagueEvents.length}, Serie A:${serieAEvents.length})`)
 
     let gammaSavedCount = 0
     let tennisEspnCorrected = 0
@@ -192,7 +202,10 @@ export async function POST(request: NextRequest) {
         fetched: gammaEvents.length,
         esports: esportsEvents.length,
         tennis: tennisEvents.length,
-        mainstream: mainstreamEvents.length,
+        games: gamesEvents.length,
+        soccer: soccerEvents.length,
+        premierLeague: premierLeagueEvents.length,
+        serieA: serieAEvents.length,
         tennisEspnCorrected,
         saved: gammaSavedCount,
       },
