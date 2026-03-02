@@ -223,10 +223,6 @@ function calculateArbitrageScore(analysis: any, isSoccerEvent: boolean): number 
     }
   }
 
-  if (totalTradesCount > 50) {
-    return 20
-  }
-
   return 10
 }
 
@@ -344,7 +340,9 @@ export async function POST(
     const now = new Date().toISOString()
 
     const event = eventRepository.getEventById(eventId)
-    const isSoccerEvent = event?.tags?.toLowerCase().includes('soccer') || false
+    const isSoccerEvent = event?.tags
+      ? event.tags.split(';').map(tag => tag.trim().toLowerCase()).includes('soccer')
+      : false
 
     const markets = await fetchMarkets(eventId)
     if (!Array.isArray(markets) || markets.length === 0) {

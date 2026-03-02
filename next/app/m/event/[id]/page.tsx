@@ -31,6 +31,7 @@ export default function MobileEventDetailPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [isSyncingSmartMoney, setIsSyncingSmartMoney] = useState(false)
   const [hideArbitrage, setHideArbitrage] = useState(true)
+  const [hideBilateral, setHideBilateral] = useState(true)
   const [autoSynced, setAutoSynced] = useState(false)
   const [radarEliteOnly, setRadarEliteOnly] = useState(true)
   const [hideSmallSmartMoney, setHideSmallSmartMoney] = useState(true)
@@ -187,9 +188,15 @@ export default function MobileEventDetailPage() {
     originalIndex: index + 1,
   }))
 
-  const positions = hideArbitrage
-    ? positionsWithIndex.filter((p) => p.arbitrage_level !== 'EXTREME' && p.arbitrage_level !== 'HIGH')
-    : positionsWithIndex
+  const positions = positionsWithIndex.filter((pos) => {
+    if (hideArbitrage && (pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH')) {
+      return false
+    }
+    if (hideBilateral && (pos as any).arbitrage_intensity === 30) {
+      return false
+    }
+    return true
+  })
 
   const sortedPositions = smartScoreSort
     ? [...positions].sort((a, b) => {
@@ -201,6 +208,7 @@ export default function MobileEventDetailPage() {
   const arbitrageCount = allPositions.filter(
     (p) => p.arbitrage_level === 'EXTREME' || p.arbitrage_level === 'HIGH'
   ).length
+  const bilateralCount = allPositions.filter((pos) => (pos as any).arbitrage_intensity === 30).length
   // 市场类型
   const marketId = event?.tags ? identifyMarket(event.tags) : null
   const marketConfig = marketId ? getMarketConfig(marketId) : null
@@ -666,15 +674,26 @@ export default function MobileEventDetailPage() {
                     )}
                   </button>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs text-gray-600">
-                  <input
-                    type="checkbox"
-                    checked={hideArbitrage}
-                    onChange={(e) => setHideArbitrage(e.target.checked)}
-                    className="w-4 h-4 rounded border-gray-300"
-                  />
-                  隐藏套利{arbitrageCount > 0 && <span className="text-red-600">({arbitrageCount})</span>}
-                </label>
+                <div className="flex items-center gap-3">
+                  <label className="flex items-center gap-1.5 text-xs text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={hideArbitrage}
+                      onChange={(e) => setHideArbitrage(e.target.checked)}
+                      className="w-4 h-4 rounded border-gray-300"
+                    />
+                    隐藏套利{arbitrageCount > 0 && <span className="text-red-600">({arbitrageCount})</span>}
+                  </label>
+                  <label className="flex items-center gap-1.5 text-xs text-gray-600">
+                    <input
+                      type="checkbox"
+                      checked={hideBilateral}
+                      onChange={(e) => setHideBilateral(e.target.checked)}
+                      className="w-4 h-4 rounded border-gray-300"
+                    />
+                    隐藏双边{bilateralCount > 0 && <span className="text-red-600">({bilateralCount})</span>}
+                  </label>
+                </div>
               </div>
               {positionsLoading ? (
                 <div className="flex items-center justify-center h-32">
