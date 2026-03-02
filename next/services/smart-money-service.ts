@@ -365,7 +365,7 @@ export class SmartMoneyService {
         const eventMarket = identifyMarket(event.tags || '')
         if (eventMarket !== market) return false
         const eventTime = new Date(event.enddate).getTime()
-        return now >= eventTime - 12 * 60 * 60 * 1000 && now <= eventTime + 4 * 60 * 60 * 1000
+        return now >= eventTime - 6 * 60 * 60 * 1000 && now <= eventTime + 4 * 60 * 60 * 1000
       })
 
       if (marketEvents.length === 0) continue
