@@ -335,9 +335,11 @@ export async function runAutoCollect(): Promise<CollectResult> {
 
       if (collectResult.success) {
         result.summary.success++
-        // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
         const usersSuccess = collectResult.usersSuccess || 0
-        if (usersSuccess >= 10) {
+        if (usersSuccess >= 0) {
+          // 步骤 4: AI 分析（条件：采集成功且用户画像 >= 10）
+          // 临时改为 >= 0：因为 polymarket-analytics API 不稳定，导致用户画像采集经常失败
+          // 为了保证 AI 分析能够继续进行，暂时移除用户画像数量限制
           // 先检查是否已有历史分析，避免重复推送
           try {
             const existingRes = await fetchWithRetry(
