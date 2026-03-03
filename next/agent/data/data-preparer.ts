@@ -1,6 +1,6 @@
 import { positionRepository } from '@/database/repositories/position-repository'
 import { smartMoneyPositionRepository } from '@/database/repositories/smart-money-position-repository'
-import { calculateSmartMoneySignal, calculateBigPlayerSentiment, calculateTopValidation } from './utils/consensus-calculator'
+import { calculateSmartMoneySignal, calculateBigPlayerSentiment, calculateTopValidation } from '../utils/consensus-calculator'
 import type { CandidateEvent, EventAnalysisData } from '../schemas'
 
 export async function prepareEventData(event: CandidateEvent): Promise<EventAnalysisData> {
