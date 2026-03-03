@@ -4,7 +4,7 @@
 import OpenAI from 'openai'
 import { agentConfig } from '../config'
 import { SYSTEM_PROMPT_V1, SYSTEM_PROMPT_V2 } from '../prompts'
-import { analysisResultSchema, type EventAnalysisData, type AnalysisResult, type Top20Holder } from '../schemas'
+import { analysisResultSchema, type EventAnalysisData, type AnalysisResult } from '../schemas'
 import { llmLogRepository } from '@/database/repositories/llm-log-repository'
 
 // LLM 提供商配置
@@ -58,7 +58,7 @@ export interface ProviderResult {
 export interface AnalyzeEventResult {
   primary: AnalysisResult      // 主结果（兼容旧逻辑）
   results: ProviderResult[]    // 所有模型结果
-  top3: Top20Holder[]          // TOP3持仓数据（用于Bark推送）
+  top3: any[]                 // TOP3持仓数据（用于Bark推送）
 }
 
 /**
@@ -162,7 +162,7 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
       analysis_summary: '没有配置 LLM 提供商',
       risk_warning: null,
     }
-    return { primary: emptyResult, results: [], top3: data.top20.top3 }
+    return { primary: emptyResult, results: [], top3: [] }
   }
   console.log(`[Analyzer] 分析: ${event.title} (${providers.length} 个提供商)`)
   // 并行调用所有提供商
@@ -207,7 +207,7 @@ export async function analyzeEvent(data: EventAnalysisData): Promise<AnalyzeEven
   const successResult = results.find(r => r.success)
   const primary = successResult?.result || results[0].result
   console.log(`[Analyzer] 主结果: recommend=${primary.recommend}`)
-  return { primary, results, top3: data.top20.top3 }
+  return { primary, results, top3: data.bigPlayerSentiment.top10.slice(0, 3) }
 }
 
 /**
@@ -269,76 +269,70 @@ function formatAmount(amount: number): string {
  * 构建 LLM 输入 prompt
  */
 function buildPrompt(data: EventAnalysisData): string {
-  const { event, top20, radar } = data
+  const { event, smartMoneySignal, bigPlayerSentiment, topValidation } = data
   let prompt = `## 比赛信息
 - 比赛: ${event.title}
 - 时间: ${event.time}
 - 类型: ${event.sport_type}
 
-## 头部持仓榜
+## 聪明钱信号（第一层验证）
+- 信号强度: ${smartMoneySignal.signalStrength.toUpperCase()}
+- 主导方向: ${smartMoneySignal.dominantDirection || '无'}
+- 共识度: ${(smartMoneySignal.consensusRatio * 100).toFixed(0)}%
+- 持仓数量: ${smartMoneySignal.count}人
+- 市场类型: ${smartMoneySignal.marketType}
 
-### TOP3 详情
-${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
+## 大户情绪（第二层验证）
+- 情绪强度: ${bigPlayerSentiment.hasSentiment ? '有情绪' : '无情绪'}
+- 主导方向: ${bigPlayerSentiment.dominantDirection || '无'}
+- 共识度: ${(bigPlayerSentiment.consensusRatio * 100).toFixed(0)}%
+- 持仓数量: ${bigPlayerSentiment.count}人（前10名）
+- 市场类型: ${bigPlayerSentiment.marketType}
 
-### 大师级玩家 (Score ≥65, ${top20.masterCount}人)
-${top20.masterHolders.length > 0
-      ? top20.masterHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
-      : '无'}
+### 大户情绪TOP10详情
+${bigPlayerSentiment.top10.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
-### 职业群体 (50 ≤ Score < 65, ${top20.proCount}人)
-${top20.proHolders.length > 0
-      ? top20.proHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
-      : '无'}
+## TOP认定（第三层验证）
+- 认定结果: ${topValidation.hasValidation ? '有认定' : '无认定'}
+- 一致票数: ${topValidation.consistentCount}票
+- 目标方向: ${topValidation.direction || '无'}
 
-### 普通玩家 (Score < 50, ${top20.normalCount}人)
-${top20.normalHolders.length > 0
-      ? top20.normalHolders.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)}`).join('\n')
-      : '无'}
-`
-  // 雷达信号（如果有）
-  if (radar.hasSignal) {
-    prompt += `
-## 雷达信号 (${radar.signalCount}个聪明钱)
-${radar.signals.map(s => `- ${formatName(s.trader_name)} [${s.smart_level}/${s.smart_score}] → ${s.direction} | $${formatAmount(s.current_value)} | 置信度: ${s.confidence_ratio ? s.confidence_ratio.toFixed(1) + 'x' : '-'}`).join('\n')}
-`
-  } else {
-    prompt += `
-## 雷达信号
-无聪明钱信号
-`
-  }
-  prompt += `
 请分析以上数据，判断是否有值得下注的机会。`
   return prompt
 }
 
 /**
- * Claude 专用 prompt：包含比赛信息、TOP3、职业群体、聪明钱持仓
- * 不做方向预处理，让 LLM 自行理解语义
+ * V2 专用 prompt：包含三层验证数据
  */
 function buildV2Prompt(data: EventAnalysisData): string {
-  const { event, top20, smartMoney } = data
-  // 合并大师级和职业群体
-  const proPlayers = [...top20.masterHolders, ...top20.proHolders]
-  const proCount = proPlayers.length
+  const { event, smartMoneySignal, bigPlayerSentiment, topValidation } = data
 
   return `## 比赛信息
 - 比赛: ${event.title}
 - 时间: ${event.time}
 - 类型: ${event.sport_type}
 
-## 头部持仓榜 TOP3（按持仓价值排名）
-${top20.top3.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | ROI: ${h.roi > 0 ? '+' : ''}${h.roi}% | Score: ${h.smart_score ?? '-'}`).join('\n')}
+## 聪明钱信号（第一层验证）
+- 信号强度: ${smartMoneySignal.signalStrength.toUpperCase()}
+- 主导方向: ${smartMoneySignal.dominantDirection || '无'}
+- 共识度: ${(smartMoneySignal.consensusRatio * 100).toFixed(0)}%
+- 持仓数量: ${smartMoneySignal.count}人
+- 市场类型: ${smartMoneySignal.marketType}
 
-## 职业群体 (Score ≥ 50, 共${proCount}人)
-${proPlayers.length > 0
-      ? proPlayers.map(h => `- ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score}`).join('\n')
-      : '无'}
+## 大户情绪（第二层验证）
+- 情绪强度: ${bigPlayerSentiment.hasSentiment ? '有情绪' : '无情绪'}
+- 主导方向: ${bigPlayerSentiment.dominantDirection || '无'}
+- 共识度: ${(bigPlayerSentiment.consensusRatio * 100).toFixed(0)}%
+- 持仓数量: ${bigPlayerSentiment.count}人（前10名）
+- 市场类型: ${bigPlayerSentiment.marketType}
 
-## 聪明钱持仓 (Score ≥ 65, 共${smartMoney.count}人)
-${smartMoney.positions.length > 0
-      ? smartMoney.positions.map(p => `- ${formatName(p.trader_name)} [Score: ${p.smart_score}] → ${p.direction} | $${formatAmount(p.current_value)} | 置信度: ${p.confidence_ratio ? p.confidence_ratio.toFixed(1) + 'x' : '-'}`).join('\n')
-      : '无'}
+### 大户情绪TOP10详情
+${bigPlayerSentiment.top10.map(h => `${h.rank}. ${formatName(h.trader_name)} → ${h.direction} | $${formatAmount(h.current_value)} | Score: ${h.smart_score ?? '-'}`).join('\n')}
 
-请分析上述持仓方向，统计职业群体的方向共识，并结合聪明钱持仓验证，判断是否推荐下注。`
+## TOP认定（第三层验证）
+- 认定结果: ${topValidation.hasValidation ? '有认定' : '无认定'}
+- 一致票数: ${topValidation.consistentCount}票
+- 目标方向: ${topValidation.direction || '无'}
+
+请分析上述三层验证数据，判断是否推荐下注。`
 }

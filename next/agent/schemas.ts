@@ -81,6 +81,36 @@ export const smartMoneyDataSchema = z.object({
 })
 export type SmartMoneyData = z.infer<typeof smartMoneyDataSchema>
 
+// 聪明钱信号（第一层验证）
+export const smartMoneySignalSchema = z.object({
+  hasSignal: z.boolean(),
+  signalStrength: z.enum(['strong', 'medium', 'weak', 'none']),
+  dominantDirection: z.string().nullable(),
+  consensusRatio: z.number(),
+  count: z.number(),
+  marketType: z.enum(['Moneyline', 'Total', 'Spread', 'Mixed']),
+})
+export type SmartMoneySignal = z.infer<typeof smartMoneySignalSchema>
+
+// 大户情绪（第二层验证）
+export const bigPlayerSentimentSchema = z.object({
+  hasSentiment: z.boolean(),
+  dominantDirection: z.string().nullable(),
+  consensusRatio: z.number(),
+  count: z.number(),
+  marketType: z.enum(['Moneyline', 'Total', 'Spread', 'Mixed']),
+  top10: z.array(top20HolderSchema),
+})
+export type BigPlayerSentiment = z.infer<typeof bigPlayerSentimentSchema>
+
+// TOP认定（第三层验证）
+export const topValidationSchema = z.object({
+  hasValidation: z.boolean(),
+  consistentCount: z.number(),
+  direction: z.string().nullable(),
+})
+export type TopValidation = z.infer<typeof topValidationSchema>
+
 // 比赛分析数据（喂给 LLM）
 export const eventAnalysisDataSchema = z.object({
   event: z.object({
@@ -89,9 +119,9 @@ export const eventAnalysisDataSchema = z.object({
     time: z.string(),
     sport_type: z.string(),
   }),
-  top20: top20DataSchema,
-  radar: radarDataSchema,
-  smartMoney: smartMoneyDataSchema,
+  smartMoneySignal: smartMoneySignalSchema,
+  bigPlayerSentiment: bigPlayerSentimentSchema,
+  topValidation: topValidationSchema,
 })
 export type EventAnalysisData = z.infer<typeof eventAnalysisDataSchema>
 
