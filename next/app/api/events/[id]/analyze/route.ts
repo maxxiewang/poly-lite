@@ -90,10 +90,10 @@ export async function POST(
       }
       // 准备数据并分析
       const data = await prepareEventData(candidateEvent)
-      if (data.top20.holders.length < 10) {
+      if (data.bigPlayerSentiment.top10.length < 10) {
         return NextResponse.json({
           error: '持仓数据不足，请先同步数据',
-          holdersCount: data.top20.holders.length
+          holdersCount: data.bigPlayerSentiment.top10.length
         }, { status: 400 })
       }
       const result = await analyzeEvent(data)
@@ -102,28 +102,35 @@ export async function POST(
         result,
         input: {
           event: data.event,
-          top20Summary: {
-            total: data.top20.holders.length,
-            top3: data.top20.top3.map(h => ({
-              name: h.trader_name,
-              direction: h.direction,
-              invested: h.invested_usd,
-              roi: h.roi,
-              score: h.smart_score,
-            })),
-            masterCount: data.top20.masterCount,
-            proCount: data.top20.proCount,
+          smartMoneySignal: {
+            hasSignal: data.smartMoneySignal.hasSignal,
+            signalStrength: data.smartMoneySignal.signalStrength,
+            dominantDirection: data.smartMoneySignal.dominantDirection,
+            consensusRatio: data.smartMoneySignal.consensusRatio,
+            count: data.smartMoneySignal.count,
+            marketType: data.smartMoneySignal.marketType,
           },
-          radarSignals: data.radar.signalCount,
+          bigPlayerSentiment: {
+            hasSentiment: data.bigPlayerSentiment.hasSentiment,
+            dominantDirection: data.bigPlayerSentiment.dominantDirection,
+            consensusRatio: data.bigPlayerSentiment.consensusRatio,
+            count: data.bigPlayerSentiment.count,
+            marketType: data.bigPlayerSentiment.marketType,
+          },
+          topValidation: {
+            hasValidation: data.topValidation.hasValidation,
+            consistentCount: data.topValidation.consistentCount,
+            direction: data.topValidation.direction,
+          },
         }
       })
     }
     // 准备数据
     const data = await prepareEventData(event)
-    if (data.top20.holders.length < 3) {
+    if (data.bigPlayerSentiment.top10.length < 3) {
       return NextResponse.json({
         error: '持仓数据不足，请先同步数据',
-        holdersCount: data.top20.holders.length
+        holdersCount: data.bigPlayerSentiment.top10.length
       }, { status: 400 })
     }
     // 调用 LLM 分析
@@ -133,19 +140,26 @@ export async function POST(
       result,
       input: {
         event: data.event,
-        top20Summary: {
-          total: data.top20.holders.length,
-          top3: data.top20.top3.map(h => ({
-            name: h.trader_name,
-            direction: h.direction,
-            invested: h.invested_usd,
-            roi: h.roi,
-            score: h.smart_score,
-          })),
-          masterCount: data.top20.masterCount,
-          proCount: data.top20.proCount,
+        smartMoneySignal: {
+          hasSignal: data.smartMoneySignal.hasSignal,
+          signalStrength: data.smartMoneySignal.signalStrength,
+          dominantDirection: data.smartMoneySignal.dominantDirection,
+          consensusRatio: data.smartMoneySignal.consensusRatio,
+          count: data.smartMoneySignal.count,
+          marketType: data.smartMoneySignal.marketType,
         },
-        radarSignals: data.radar.signalCount,
+        bigPlayerSentiment: {
+          hasSentiment: data.bigPlayerSentiment.hasSentiment,
+          dominantDirection: data.bigPlayerSentiment.dominantDirection,
+          consensusRatio: data.bigPlayerSentiment.consensusRatio,
+          count: data.bigPlayerSentiment.count,
+          marketType: data.bigPlayerSentiment.marketType,
+        },
+        topValidation: {
+          hasValidation: data.topValidation.hasValidation,
+          consistentCount: data.topValidation.consistentCount,
+          direction: data.topValidation.direction,
+        },
       }
     })
   } catch (error) {
