@@ -1,5 +1,5 @@
 import type { SmartMoneySignal, BigPlayerSentiment, TopValidation } from '../schemas'
-import { calculateDirectionStats, calculateConsensus, areDirectionsSame, parseDirection } from './direction-analyzer'
+import { calculateDirectionStats, calculateConsensus, areDirectionsSame, parseDirection, groupDirectionsByMarketType } from './direction-analyzer'
 
 export interface SmartMoneyPosition {
   trader_id: string
@@ -31,26 +31,46 @@ export function calculateSmartMoneySignal(
   }
 
   const directions = positions.map(p => p.direction)
-  const stats = calculateDirectionStats(directions, eventTitle)
-  const consensus = calculateConsensus(stats)
 
-  let signalStrength: 'strong' | 'medium' | 'weak' | 'none'
-  if (consensus.consensusRatio >= 0.7) {
-    signalStrength = 'strong'
-  } else if (consensus.consensusRatio >= 0.5) {
-    signalStrength = 'medium'
-  } else {
-    signalStrength = 'weak'
+  const marketGroups = groupDirectionsByMarketType(directions, eventTitle)
+
+  let bestSignal: SmartMoneySignal = {
+    hasSignal: false,
+    signalStrength: 'none',
+    dominantDirection: null,
+    consensusRatio: 0,
+    count: 0,
+    marketType: 'Mixed',
   }
 
-  return {
-    hasSignal: true,
-    signalStrength,
-    dominantDirection: consensus.dominantDirection,
-    consensusRatio: consensus.consensusRatio,
-    count: stats.total,
-    marketType: stats.marketType,
-  }
+  Array.from(marketGroups.entries()).forEach(([marketType, marketDirections]) => {
+    if (marketDirections.length === 0) return
+
+    const stats = calculateDirectionStats(marketDirections, eventTitle)
+    const consensus = calculateConsensus(stats)
+
+    if (consensus.consensusRatio > bestSignal.consensusRatio) {
+      let signalStrength: 'strong' | 'medium' | 'weak' | 'none'
+      if (consensus.consensusRatio >= 0.7) {
+        signalStrength = 'strong'
+      } else if (consensus.consensusRatio >= 0.5) {
+        signalStrength = 'medium'
+      } else {
+        signalStrength = 'weak'
+      }
+
+      bestSignal = {
+        hasSignal: true,
+        signalStrength,
+        dominantDirection: consensus.dominantDirection,
+        consensusRatio: consensus.consensusRatio,
+        count: consensus.count,
+        marketType,
+      }
+    }
+  })
+
+  return bestSignal
 }
 
 export function calculateBigPlayerSentiment(
@@ -71,17 +91,15 @@ export function calculateBigPlayerSentiment(
 
   const topNPositions = positions.slice(0, Math.min(topN, positions.length))
   const directions = topNPositions.map(p => p.direction)
-  const stats = calculateDirectionStats(directions, eventTitle)
-  const consensus = calculateConsensus(stats)
 
-  const hasSentiment = consensus.consensusRatio >= 0.6
+  const marketGroups = groupDirectionsByMarketType(directions, eventTitle)
 
-  return {
-    hasSentiment,
-    dominantDirection: consensus.dominantDirection,
-    consensusRatio: consensus.consensusRatio,
-    count: stats.total,
-    marketType: stats.marketType,
+  let bestSentiment: BigPlayerSentiment = {
+    hasSentiment: false,
+    dominantDirection: null,
+    consensusRatio: 0,
+    count: 0,
+    marketType: 'Mixed',
     top10: topNPositions.map((p, idx) => ({
       rank: idx + 1,
       trader_name: p.trader_id.slice(0, 8),
@@ -93,6 +111,37 @@ export function calculateBigPlayerSentiment(
       smart_level: null,
     })),
   }
+
+  Array.from(marketGroups.entries()).forEach(([marketType, marketDirections]) => {
+    if (marketDirections.length === 0) return
+
+    const stats = calculateDirectionStats(marketDirections, eventTitle)
+    const consensus = calculateConsensus(stats)
+
+    if (consensus.consensusRatio > bestSentiment.consensusRatio) {
+      const hasSentiment = consensus.consensusRatio >= 0.6
+
+      bestSentiment = {
+        hasSentiment,
+        dominantDirection: consensus.dominantDirection,
+        consensusRatio: consensus.consensusRatio,
+        count: consensus.count,
+        marketType,
+        top10: topNPositions.map((p, idx) => ({
+          rank: idx + 1,
+          trader_name: p.trader_id.slice(0, 8),
+          direction: p.direction,
+          invested_usd: 0,
+          current_value: p.current_value,
+          roi: 0,
+          smart_score: p.smart_score,
+          smart_level: null,
+        })),
+      }
+    }
+  })
+
+  return bestSentiment
 }
 
 export function calculateTopValidation(
