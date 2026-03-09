@@ -6,3 +6,14 @@
 
 https://polymarketanalytics.com/api/traders-dashboard?trader_id=0xac44cb78be973ec7d91b69678c4bdfa7009afbd7
 https://polymarketanalytics.com/api/traders-positions?trader_id=0xac44cb78be973ec7d91b69678c4bdfa7009afbd7
+
+
+-- polymarketanalytics 官方查询接口的入参条件
+https://polymarketanalytics.com/api/traders-tag-performance?
+tag=Overall&sortDirection=ASC&limit=100&offset=100
+&sortColumn=rank&minPnL=-11184175.630824488&
+maxPnL=22053933.752321757&minActivePositions=0&
+maxActivePositions=109074&minWinAmount=0&
+maxWinAmount=75746660.65893699&minLossAmount=-86930836.28976153&
+maxLossAmount=0&minWinRate=0&maxWinRate=100&minCurrentValue=0&
+maxCurrentValue=1000000000000&minTotalPositions=1&maxTotalPositions=111826

@@ -69,32 +69,48 @@ export async function POST(request: Request) {
   try {
     console.log(`[Leaderboard] 开始采集: ${task.name}`)
     console.log(`[Leaderboard] 参数: minTotalPositions=${minTotalPositions}, minActivePositions=${minActivePositions}, minPnL=${minPnL}, minWinRate=${minWinRate}`)
-    const params = new URLSearchParams({
-      sortColumn: 'overall_gain',
-      sortDirection: 'DESC',
-      tag: task.tag,
-      minTotalPositions: String(minTotalPositions ?? 20),
-      minActivePositions: String(minActivePositions ?? 0),
-      minPnL: String(minPnL ?? 1000),
-      minWinRate: String(minWinRate ?? 30),
-    })
-    const url = `${API_URL}?${params.toString()}`
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
-        'Accept': 'application/json',
-      },
-    })
-    if (!response.ok) {
-      throw new Error(`API 返回 ${response.status}`)
-    }
-    const result = await response.json()
-    const data: LeaderboardItem[] = result.data || []
-    console.log(`[Leaderboard] 获取到 ${data.length} 条数据`)
-    // 存入数据库
     const db = getDatabase()
-    const snapshotAt = new Date().toISOString().slice(0, 10) // 按天快照
+    const snapshotAt = new Date().toISOString().slice(0, 10)
+    const PAGE_SIZE = 1000
+    const MAX_USERS = 10000
+    const totalPages = Math.ceil(MAX_USERS / PAGE_SIZE)
+    const allData: LeaderboardItem[] = []
+    for (let page = 0; page < totalPages; page++) {
+      const offset = page * PAGE_SIZE
+      const params = new URLSearchParams({
+        sortColumn: 'overall_gain',
+        sortDirection: 'DESC',
+        tag: task.tag,
+        minTotalPositions: String(minTotalPositions ?? 20),
+        minActivePositions: String(minActivePositions ?? 0),
+        minPnL: String(minPnL ?? 1000),
+        minWinRate: String(minWinRate ?? 30),
+        limit: String(PAGE_SIZE),
+        offset: String(offset),
+      })
+      const url = `${API_URL}?${params.toString()}`
+      console.log(`[Leaderboard] 请求第 ${page + 1}/${totalPages} 页 (offset=${offset})`)
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+          'Accept': 'application/json',
+        },
+      })
+      if (!response.ok) {
+        throw new Error(`API 返回 ${response.status}`)
+      }
+      const result = await response.json()
+      const data: LeaderboardItem[] = result.data || []
+      console.log(`[Leaderboard] 第 ${page + 1} 页获取到 ${data.length} 条数据`)
+      allData.push(...data)
+      if (data.length < PAGE_SIZE) {
+        console.log(`[Leaderboard] 第 ${page + 1} 页数据不足 ${PAGE_SIZE} 条，停止采集`)
+        break
+      }
+      await new Promise(resolve => setTimeout(resolve, 200))
+    }
+    console.log(`[Leaderboard] 总共获取到 ${allData.length} 条数据`)
     const stmt = db.prepare(`
       INSERT OR REPLACE INTO leaderboard_snapshots
       (category, trader_id, trader_name, rank, tag, trader_tags,
@@ -103,7 +119,7 @@ export async function POST(request: Request) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     let insertCount = 0
-    for (const item of data) {
+    for (const item of allData) {
       stmt.run(
         task.tag,
         item.trader,
