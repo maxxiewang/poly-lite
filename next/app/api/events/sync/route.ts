@@ -154,10 +154,10 @@ export async function POST(request: NextRequest) {
     const [esportsEvents, tennisEvents, gamesEvents, soccerEvents, premierLeagueEvents, serieAEvents] = await Promise.all([
       polymarketGamma.getEventsByTag(64, { volumeMin: 10000 }),
       polymarketGamma.getEventsByTag(864, { volumeMin: 10000, end_date_max: tennisEndDateMax }),
-      polymarketGamma.getEventsByTag(100639, { volumeMin: 5000 }),
-      polymarketGamma.getEventsByTag(100350, { volumeMin: 5000 }),
-      polymarketGamma.getEventsByTag(82, { volumeMin: 5000 }),
-      polymarketGamma.getEventsByTag(101962, { volumeMin: 5000 }),
+      polymarketGamma.getEventsByTag(100639, { volumeMin: 10000 }),
+      polymarketGamma.getEventsByTag(100350, { volumeMin: 10000 }),
+      polymarketGamma.getEventsByTag(82, { volumeMin: 10000 }),
+      polymarketGamma.getEventsByTag(101962, { volumeMin: 10000 }),
     ])
     const gammaEvents = [...esportsEvents, ...tennisEvents, ...gamesEvents, ...soccerEvents, ...premierLeagueEvents, ...serieAEvents]
     console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Games:${gamesEvents.length}, Soccer:${soccerEvents.length}, Premier League:${premierLeagueEvents.length}, Serie A:${serieAEvents.length})`)
