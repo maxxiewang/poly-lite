@@ -196,21 +196,18 @@ class PolymarketAnalyticsService {
    */
   async getTraderDashboard(trader: string): Promise<TraderDashboard | null> {
     await this.waitIfNeeded()
-    const url = `${this.baseURL}/traders-dashboard`
-    const payload = { trader_id: trader }
+    const url = `${this.baseURL}/traders-dashboard?trader_id=${trader}`
     const startTime = Date.now()
     const shortId = trader.slice(0, 10)
     try {
       const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 50000) // 30秒超时
+      const timeoutId = setTimeout(() => controller.abort(), 50000)
       const response = await fetch(url, {
-        method: 'POST',
+        method: 'GET',
         headers: {
-          'Content-Type': 'application/json',
           'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
           'Accept': 'application/json',
         },
-        body: JSON.stringify(payload),
         signal: controller.signal,
       })
       clearTimeout(timeoutId)
@@ -229,7 +226,7 @@ class PolymarketAnalyticsService {
       const errName = error?.name || 'Error'
       const errMsg = error?.message || String(error)
       console.error(`[API:Dashboard:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
-      throw error // 向上抛出，让调用方处理
+      throw error
     }
   }
 
@@ -238,21 +235,18 @@ class PolymarketAnalyticsService {
    */
   async getTraderPositions(trader: string): Promise<PolymarketPosition[]> {
     await this.waitIfNeeded()
-    const url = `${this.baseURL}/traders-positions`
-    const payload = { trader_id: trader }
+    const url = `${this.baseURL}/traders-positions?trader_id=${trader}`
     const startTime = Date.now()
     const shortId = trader.slice(0, 10)
     try {
       const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 50000) // 30秒超时
+      const timeoutId = setTimeout(() => controller.abort(), 50000)
       const response = await fetch(url, {
-        method: 'POST',
+        method: 'GET',
         headers: {
-          'Content-Type': 'application/json',
           'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
           'Accept': 'application/json',
         },
-        body: JSON.stringify(payload),
         signal: controller.signal,
       })
       clearTimeout(timeoutId)
@@ -269,7 +263,7 @@ class PolymarketAnalyticsService {
       const errName = error?.name || 'Error'
       const errMsg = error?.message || String(error)
       console.error(`[API:Positions:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
-      throw error // 向上抛出
+      throw error
     }
   }
 }
