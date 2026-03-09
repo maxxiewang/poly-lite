@@ -69,22 +69,22 @@ export async function POST(request: Request) {
   try {
     console.log(`[Leaderboard] 开始采集: ${task.name}`)
     console.log(`[Leaderboard] 参数: minTotalPositions=${minTotalPositions}, minActivePositions=${minActivePositions}, minPnL=${minPnL}, minWinRate=${minWinRate}`)
-    // 调用外部 API (POST)
-    const response = await fetch(API_URL, {
-      method: 'POST',
+    const params = new URLSearchParams({
+      sortColumn: 'overall_gain',
+      sortDirection: 'DESC',
+      tag: task.tag,
+      minTotalPositions: String(minTotalPositions ?? 20),
+      minActivePositions: String(minActivePositions ?? 0),
+      minPnL: String(minPnL ?? 1000),
+      minWinRate: String(minWinRate ?? 30),
+    })
+    const url = `${API_URL}?${params.toString()}`
+    const response = await fetch(url, {
+      method: 'GET',
       headers: {
-        'Content-Type': 'application/json',
         'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+        'Accept': 'application/json',
       },
-      body: JSON.stringify({
-        sortColumn: 'overall_gain',
-        sortDirection: 'DESC',
-        tag: task.tag,
-        minTotalPositions: minTotalPositions ?? 20,
-        minActivePositions: minActivePositions ?? 0,
-        minPnL: minPnL ?? 1000,
-        minWinRate: minWinRate ?? 30,
-      }),
     })
     if (!response.ok) {
       throw new Error(`API 返回 ${response.status}`)
