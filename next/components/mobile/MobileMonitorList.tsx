@@ -41,6 +41,11 @@ interface EventInfo {
 
 const SCORE_OPTIONS = [60, 65, 69, 70]
 
+const DISPLAY_SCORE_OPTIONS = [
+  { value: 0, label: '全部' },
+  { value: 69, label: '>69' },
+]
+
 export function MobileMonitorList() {
   const queryClient = useQueryClient()
   const [countdown, setCountdown] = useState(30)
@@ -49,6 +54,8 @@ export function MobileMonitorList() {
   const [showConfig, setShowConfig] = useState(false)
   const [showFinished, setShowFinished] = useState(false)
   const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set())
+  const [displayMinScore, setDisplayMinScore] = useState(69)
+  const [expandAll, setExpandAll] = useState(false)
 
   const { data: configData } = useQuery({
     queryKey: ['monitor-config'],
@@ -217,9 +224,19 @@ export function MobileMonitorList() {
     })
   }
 
+  const toggleExpandAll = () => {
+    setExpandAll(!expandAll)
+    setExpandedEvents(new Set())
+  }
+
   const renderEventCard = (event: EventInfo) => {
     const allPositions = positionsByEvent.get(event.event_id) || []
-    if (allPositions.length === 0) return null
+    const isEventExpanded = expandAll || expandedEvents.has(event.event_id)
+    const eventPositions =
+      isEventExpanded || displayMinScore === 0
+        ? allPositions
+        : allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
+    if (eventPositions.length === 0) return null
 
     const marketId = identifyMarket(event.tags || '')
     const marketColor = getMarketColor(marketId)
@@ -227,7 +244,7 @@ export function MobileMonitorList() {
     const isExpanded = expandedEvents.has(event.event_id)
 
     const groupedByTrader = new Map<string, Position[]>()
-    for (const pos of allPositions) {
+    for (const pos of eventPositions) {
       const traderId = pos.trader_id
       if (!groupedByTrader.has(traderId)) {
         groupedByTrader.set(traderId, [])
@@ -247,10 +264,7 @@ export function MobileMonitorList() {
 
     return (
       <div key={event.event_id} className="bg-white rounded-xl p-3 shadow-sm">
-        <div
-          className="flex items-start justify-between mb-2 cursor-pointer"
-          onClick={() => toggleEvent(event.event_id)}
-        >
+        <div className="flex items-start justify-between cursor-pointer" onClick={() => toggleEvent(event.event_id)}>
           <div className="flex-1 min-w-0 pr-2">
             <div className="flex items-center gap-1.5 mb-1">
               {status.isLive && (
@@ -259,20 +273,20 @@ export function MobileMonitorList() {
                   Live
                 </span>
               )}
-              {marketId && (
-                <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${marketColor}`}>
-                  {marketId}
-                </span>
-              )}
+              <p className="text-sm font-medium text-gray-900 line-clamp-2 flex-1">{event.title}</p>
             </div>
-            <p className="text-sm font-medium text-gray-900 line-clamp-2">{event.title}</p>
-            <p className="text-xs text-gray-500 mt-0.5">{formatEndDate(event.enddate)}</p>
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <span>{formatEndDate(event.enddate)}</span>
+              {marketId && (
+                <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${marketColor}`}>{marketId}</span>
+              )}
+              <div className="flex items-center gap-1 text-gray-600">
+                <Zap className="w-3 h-3 text-amber-500" />
+                <span className="font-medium">{traderGroups.length}人</span>
+              </div>
+            </div>
           </div>
           <div className="flex flex-col items-end flex-shrink-0">
-            <div className="flex items-center gap-1 text-xs text-gray-600">
-              <Zap className="w-3 h-3 text-amber-500" />
-              <span className="font-medium">{traderGroups.length}人</span>
-            </div>
             <div className="text-xs text-gray-500">
               ${totalValue >= 1000 ? (totalValue / 1000).toFixed(1) + 'K' : Math.round(totalValue)}
             </div>
@@ -289,14 +303,21 @@ export function MobileMonitorList() {
             {traderGroups.map((group) => (
               <div key={group.traderId} className="bg-gray-50 rounded-lg p-2">
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreColor(group.positions[0].smart_score || 0)}`}>
+                  <span
+                    className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreColor(
+                      group.positions[0].smart_score || 0
+                    )}`}
+                  >
                     {group.positions[0].smart_score?.toFixed(0)}
                   </span>
                   <span className="text-xs text-gray-600">{group.traderId.slice(-4)}</span>
                   <div className="flex-1" />
                   {getChangeIcon(group.positions[0].changeType)}
                   <span className="text-xs font-bold text-green-600">
-                    ${group.positions[0].current_value >= 1000 ? (group.positions[0].current_value / 1000).toFixed(1) + 'K' : Math.round(group.positions[0].current_value)}
+                    $
+                    {group.positions[0].current_value >= 1000
+                      ? (group.positions[0].current_value / 1000).toFixed(1) + 'K'
+                      : Math.round(group.positions[0].current_value)}
                   </span>
                 </div>
                 <div className="space-y-1">
@@ -317,15 +338,29 @@ export function MobileMonitorList() {
     )
   }
 
-  const unfinishedEvents = events.filter((event) => {
-    const status = getEventStatus(event.enddate)
-    return !status.isFinished
-  })
+  const unfinishedEvents = events
+    .filter((event) => {
+      const status = getEventStatus(event.enddate)
+      return !status.isFinished
+    })
+    .filter((event) => {
+      const allPositions = positionsByEvent.get(event.event_id) || []
+      const eventPositions =
+        displayMinScore > 0 ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore) : allPositions
+      return eventPositions.length > 0
+    })
 
-  const finishedEvents = events.filter((event) => {
-    const status = getEventStatus(event.enddate)
-    return status.isFinished
-  })
+  const finishedEvents = events
+    .filter((event) => {
+      const status = getEventStatus(event.enddate)
+      return status.isFinished
+    })
+    .filter((event) => {
+      const allPositions = positionsByEvent.get(event.event_id) || []
+      const eventPositions =
+        displayMinScore > 0 ? allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore) : allPositions
+      return eventPositions.length > 0
+    })
 
   return (
     <div className="flex flex-col h-full">
@@ -343,7 +378,9 @@ export function MobileMonitorList() {
             </button>
             <button
               onClick={() => setShowConfig(!showConfig)}
-              className={`p-2 rounded-full ${showConfig ? 'bg-blue-100 text-blue-600' : 'text-gray-500 active:bg-gray-100'}`}
+              className={`p-2 rounded-full ${
+                showConfig ? 'bg-blue-100 text-blue-600' : 'text-gray-500 active:bg-gray-100'
+              }`}
             >
               <Settings className="w-5 h-5" />
             </button>
@@ -402,7 +439,9 @@ export function MobileMonitorList() {
         )}
 
         <div className="flex items-center gap-3 text-sm">
-          <label className={`flex items-center gap-2 cursor-pointer ${showFinished ? 'text-gray-600' : 'text-gray-400'}`}>
+          <label
+            className={`flex items-center gap-2 cursor-pointer ${showFinished ? 'text-gray-600' : 'text-gray-400'}`}
+          >
             <input
               type="checkbox"
               checked={showFinished}
@@ -411,6 +450,25 @@ export function MobileMonitorList() {
             />
             已结束
           </label>
+          <button
+            onClick={toggleExpandAll}
+            className={`flex items-center gap-1 px-2 py-1 text-xs rounded-lg transition-colors ${
+              expandAll ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'
+            }`}
+          >
+            {expandAll ? '收起' : '展开'}
+          </button>
+          <select
+            value={displayMinScore}
+            onChange={(e) => setDisplayMinScore(parseInt(e.target.value))}
+            className="text-xs border rounded px-2 py-1 bg-white"
+          >
+            {DISPLAY_SCORE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
           <span className="text-gray-400 ml-auto">{unfinishedEvents.length} 场</span>
         </div>
       </div>
