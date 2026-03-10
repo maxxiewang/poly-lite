@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw, Settings, ChevronDown, ChevronUp, TrendingUp, TrendingDown, Sparkles, Zap } from 'lucide-react'
+import { RefreshCw, Settings, TrendingUp, TrendingDown, Sparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { MARKETS, identifyMarket, getMarketColor } from '@/config/markets'
 import { formatEndDate } from '@/utils/formatters'
@@ -54,8 +54,8 @@ export function MobileMonitorList() {
   const [showConfig, setShowConfig] = useState(false)
   const [showFinished, setShowFinished] = useState(false)
   const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set())
+  const [expandedTraders, setExpandedTraders] = useState<Set<string>>(new Set())
   const [displayMinScore, setDisplayMinScore] = useState(69)
-  const [expandAll, setExpandAll] = useState(false)
 
   const { data: configData } = useQuery({
     queryKey: ['monitor-config'],
@@ -224,24 +224,20 @@ export function MobileMonitorList() {
     })
   }
 
-  const toggleExpandAll = () => {
-    setExpandAll(!expandAll)
-    setExpandedEvents(new Set())
-  }
-
   const renderEventCard = (event: EventInfo) => {
     const allPositions = positionsByEvent.get(event.event_id) || []
-    const isEventExpanded = expandAll || expandedEvents.has(event.event_id)
+    const isEventExpanded = expandedEvents.has(event.event_id)
     const eventPositions =
       isEventExpanded || displayMinScore === 0
         ? allPositions
         : allPositions.filter((p) => (p.smart_score || 0) >= displayMinScore)
     if (eventPositions.length === 0) return null
 
+    const hasHiddenPositions = displayMinScore > 0 && allPositions.length > eventPositions.length
+
     const marketId = identifyMarket(event.tags || '')
     const marketColor = getMarketColor(marketId)
     const status = getEventStatus(event.enddate)
-    const isExpanded = expandedEvents.has(event.event_id)
 
     const groupedByTrader = new Map<string, Position[]>()
     for (const pos of eventPositions) {
@@ -255,16 +251,29 @@ export function MobileMonitorList() {
     const traderGroups = Array.from(groupedByTrader.entries())
       .map(([traderId, positions]) => ({
         traderId,
-        positions: positions.sort((a, b) => b.current_value - a.current_value),
+        mainPosition: positions.sort((a, b) => b.current_value - a.current_value)[0],
+        otherPositions: positions.sort((a, b) => b.current_value - a.current_value).slice(1),
       }))
-      .sort((a, b) => b.positions[0].current_value - a.positions[0].current_value)
+      .sort((a, b) => b.mainPosition.current_value - a.mainPosition.current_value)
 
     const totalValue = allPositions.reduce((sum, p) => sum + p.current_value, 0)
-    const totalSize = allPositions.reduce((sum, p) => sum + p.size, 0)
+
+    const toggleTrader = (traderId: string) => {
+      setExpandedTraders((prev) => {
+        const next = new Set(prev)
+        const key = `${event.event_id}-${traderId}`
+        if (next.has(key)) {
+          next.delete(key)
+        } else {
+          next.add(key)
+        }
+        return next
+      })
+    }
 
     return (
       <div key={event.event_id} className="bg-white rounded-xl p-3 shadow-sm">
-        <div className="flex items-start justify-between cursor-pointer" onClick={() => toggleEvent(event.event_id)}>
+        <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0 pr-2">
             <div className="flex items-center gap-1.5 mb-1">
               {status.isLive && (
@@ -284,56 +293,86 @@ export function MobileMonitorList() {
                 <Zap className="w-3 h-3 text-amber-500" />
                 <span className="font-medium">{traderGroups.length}人</span>
               </div>
+              {hasHiddenPositions && (
+                <button
+                  onClick={() => toggleEvent(event.event_id)}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
+                    isEventExpanded ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'
+                  }`}
+                >
+                  {isEventExpanded ? '收起' : '全部'}
+                </button>
+              )}
             </div>
           </div>
           <div className="flex flex-col items-end flex-shrink-0">
             <div className="text-xs text-gray-500">
               ${totalValue >= 1000 ? (totalValue / 1000).toFixed(1) + 'K' : Math.round(totalValue)}
             </div>
-            {isExpanded ? (
-              <ChevronUp className="w-4 h-4 text-gray-400 mt-1" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-400 mt-1" />
-            )}
           </div>
         </div>
 
-        {isExpanded && (
-          <div className="mt-2 pt-2 border-t border-gray-100 space-y-2">
-            {traderGroups.map((group) => (
+        <div className="mt-2 pt-2 border-t border-gray-100 space-y-2">
+          {traderGroups.map((group) => {
+            const expandKey = `${event.event_id}-${group.traderId}`
+            const isTraderExpanded = expandedTraders.has(expandKey)
+            const hasMultiple = group.otherPositions.length > 0
+            return (
               <div key={group.traderId} className="bg-gray-50 rounded-lg p-2">
                 <div className="flex items-center gap-2 mb-1.5">
                   <span
                     className={`text-xs font-bold px-1.5 py-0.5 rounded ${getScoreColor(
-                      group.positions[0].smart_score || 0
+                      group.mainPosition.smart_score || 0
                     )}`}
                   >
-                    {group.positions[0].smart_score?.toFixed(0)}
+                    {group.mainPosition.smart_score?.toFixed(0)}
                   </span>
                   <span className="text-xs text-gray-600">{group.traderId.slice(-4)}</span>
                   <div className="flex-1" />
-                  {getChangeIcon(group.positions[0].changeType)}
+                  {getChangeIcon(group.mainPosition.changeType)}
                   <span className="text-xs font-bold text-green-600">
                     $
-                    {group.positions[0].current_value >= 1000
-                      ? (group.positions[0].current_value / 1000).toFixed(1) + 'K'
-                      : Math.round(group.positions[0].current_value)}
+                    {group.mainPosition.current_value >= 1000
+                      ? (group.mainPosition.current_value / 1000).toFixed(1) + 'K'
+                      : Math.round(group.mainPosition.current_value)}
                   </span>
                 </div>
                 <div className="space-y-1">
-                  {group.positions.map((pos, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-xs">
-                      <span className="text-gray-700 truncate flex-1">{pos.outcome || 'N/A'}</span>
-                      <span className="text-gray-500">
-                        ${pos.size >= 1000 ? (pos.size / 1000).toFixed(1) + 'K' : Math.round(pos.size)}
-                      </span>
-                    </div>
-                  ))}
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="text-gray-700 truncate flex-1">{group.mainPosition.outcome || 'N/A'}</span>
+                    <span className="text-gray-500">
+                      $
+                      {group.mainPosition.size >= 1000
+                        ? (group.mainPosition.size / 1000).toFixed(1) + 'K'
+                        : Math.round(group.mainPosition.size)}
+                    </span>
+                  </div>
+                  {hasMultiple && (
+                    <>
+                      {isTraderExpanded &&
+                        group.otherPositions.map((pos, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-xs">
+                            <span className="text-gray-700 truncate flex-1">{pos.outcome || 'N/A'}</span>
+                            <span className="text-gray-500">
+                              ${pos.size >= 1000 ? (pos.size / 1000).toFixed(1) + 'K' : Math.round(pos.size)}
+                            </span>
+                          </div>
+                        ))}
+                      <button
+                        onClick={() => toggleTrader(group.traderId)}
+                        className="w-full text-left text-[10px] text-amber-600 hover:text-amber-700 mt-1"
+                      >
+                        {isTraderExpanded
+                          ? `收起 +${group.otherPositions.length}`
+                          : `展开 +${group.otherPositions.length}`}
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+            )
+          })}
+        </div>
       </div>
     )
   }
@@ -450,14 +489,6 @@ export function MobileMonitorList() {
             />
             已结束
           </label>
-          <button
-            onClick={toggleExpandAll}
-            className={`flex items-center gap-1 px-2 py-1 text-xs rounded-lg transition-colors ${
-              expandAll ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'
-            }`}
-          >
-            {expandAll ? '收起' : '展开'}
-          </button>
           <select
             value={displayMinScore}
             onChange={(e) => setDisplayMinScore(parseInt(e.target.value))}
