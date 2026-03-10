@@ -27,6 +27,7 @@ interface Position {
   updated_at: string
   changeType: 'new' | 'increase' | 'decrease' | null
   remark: string | null
+  confidence_ratio?: number
 }
 
 interface EventInfo {
@@ -336,6 +337,20 @@ export function MobileMonitorList() {
                       ? (group.mainPosition.current_value / 1000).toFixed(1) + 'K'
                       : Math.round(group.mainPosition.current_value)}
                   </span>
+                  {group.mainPosition.confidence_ratio !== undefined &&
+                    group.mainPosition.confidence_ratio !== null && (
+                      <span
+                        className={`text-xs font-medium ${
+                          group.mainPosition.confidence_ratio >= 2
+                            ? 'text-red-600'
+                            : group.mainPosition.confidence_ratio >= 0.7
+                            ? 'text-gray-600'
+                            : 'text-gray-400'
+                        }`}
+                      >
+                        {group.mainPosition.confidence_ratio.toFixed(1)}x
+                      </span>
+                    )}
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs">
