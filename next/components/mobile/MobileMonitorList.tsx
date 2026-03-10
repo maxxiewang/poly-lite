@@ -356,7 +356,6 @@ export function MobileMonitorList() {
                   <div className="flex items-center gap-2 text-xs">
                     <span className="text-gray-700 truncate flex-1">{group.mainPosition.outcome || 'N/A'}</span>
                     <span className="text-gray-500">
-                      $
                       {group.mainPosition.size >= 1000
                         ? (group.mainPosition.size / 1000).toFixed(1) + 'K'
                         : Math.round(group.mainPosition.size)}
@@ -369,7 +368,7 @@ export function MobileMonitorList() {
                           <div key={idx} className="flex items-center gap-2 text-xs">
                             <span className="text-gray-700 truncate flex-1">{pos.outcome || 'N/A'}</span>
                             <span className="text-gray-500">
-                              ${pos.size >= 1000 ? (pos.size / 1000).toFixed(1) + 'K' : Math.round(pos.size)}
+                              {pos.size >= 1000 ? (pos.size / 1000).toFixed(1) + 'K' : Math.round(pos.size)}
                             </span>
                           </div>
                         ))}
