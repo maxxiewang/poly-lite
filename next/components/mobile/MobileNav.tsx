@@ -1,12 +1,12 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Users, Radar, ListTodo } from 'lucide-react'
+import { Home, Users, Eye, ListTodo } from 'lucide-react'
 
 const navItems = [
   { href: '/m', label: '比赛', icon: Home },
   { href: '/m/profiles', label: '画像', icon: Users },
-  { href: '/m/signals', label: '雷达', icon: Radar },
+  { href: '/m/monitor', label: '监控', icon: Eye },
   { href: '/m/tasks', label: '任务', icon: ListTodo },
 ]
 
