@@ -29,6 +29,9 @@ export interface EventPosition {
   // Leaderboard PNL 字段
   sports_pnl?: number
   overall_pnl?: number
+  // 钱包信息字段
+  wallet_created_at?: string | null
+  closed_positions_count?: number
 }
 
 export class PositionRepository {
@@ -69,7 +72,8 @@ export class PositionRepository {
         ep.created_at, ep.updated_at,
         ep.arbitrage_intensity, ep.arbitrage_description,
         usp.smart_score, usp.smart_level, usp.smart_label,
-        up.arbitrage_level, up.arbitrage_score, up.sports_pnl, up.overall_pnl
+        up.arbitrage_level, up.arbitrage_score, up.sports_pnl, up.overall_pnl,
+        up.wallet_created_at, up.closed_positions_count
       FROM event_positions ep
       LEFT JOIN user_sports_profiles usp 
         ON ep.trader_id = usp.trader_id AND usp.market = ?
@@ -86,7 +90,8 @@ export class PositionRepository {
         ep.created_at, ep.updated_at,
         ep.arbitrage_intensity, ep.arbitrage_description,
         NULL as smart_score, NULL as smart_level, NULL as smart_label,
-        up.arbitrage_level, up.arbitrage_score, up.sports_pnl, up.overall_pnl
+        up.arbitrage_level, up.arbitrage_score, up.sports_pnl, up.overall_pnl,
+        up.wallet_created_at, up.closed_positions_count
       FROM event_positions ep
       LEFT JOIN user_profiles up
         ON ep.trader_id = up.trader_id

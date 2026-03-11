@@ -998,6 +998,12 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     Overall PNL
                     {overallPnlSort && <span className="ml-1">{overallPnlSort === 'asc' ? '↑' : '↓'}</span>}
                   </th>
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
+                    钱包创建时间
+                  </th>
+                  <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
+                    已结算仓位
+                  </th>
                   <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
                     套利强度
                   </th>
@@ -1220,6 +1226,21 @@ export function EventDetail({ eventId }: EventDetailProps) {
                             }
                             return formatted
                           })()}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 text-center text-sm text-gray-600">
+                        {(() => {
+                          const createdAt = (position as any).wallet_created_at
+                          if (!createdAt) return <span className="text-gray-400">--</span>
+                          const date = new Date(createdAt)
+                          const now = new Date()
+                          const daysDiff = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24))
+                          return <span title={createdAt}>{daysDiff}天前</span>
+                        })()}
+                      </td>
+                      <td className="px-4 py-2 text-center text-sm">
+                        <span className="font-medium text-gray-900">
+                          {(position as any).closed_positions_count || 0}
                         </span>
                       </td>
                       <td className="px-4 py-2 text-center text-sm">
