@@ -13,7 +13,7 @@ interface ScanResult {
 
 // POST: 扫描官方排行榜用户并采集画像（48小时缓存）
 export async function POST(request: Request) {
-  const { timePeriod, limit = 1000 } = await request.json()
+  const { timePeriod, limit } = await request.json()
   if (!timePeriod) {
     return NextResponse.json({ error: '缺少 timePeriod 参数' }, { status: 400 })
   }
@@ -24,8 +24,7 @@ export async function POST(request: Request) {
     FROM official_leaderboard
     WHERE time_period = ?
     ORDER BY rank ASC
-    LIMIT ?
-  `).all(timePeriod, limit) as {
+  `).all(timePeriod) as {
     proxy_wallet: string
     user_name: string
     rank: number
@@ -34,7 +33,7 @@ export async function POST(request: Request) {
   if (traders.length === 0) {
     return NextResponse.json({ error: `${timePeriod} 暂无排行榜数据，请先执行采集` }, { status: 400 })
   }
-  console.log(`[Official Scan] 开始扫描 ${timePeriod} TOP${limit}，共 ${traders.length} 个用户`)
+  console.log(`[Official Scan] 开始扫描 ${timePeriod}，共 ${traders.length} 个用户`)
   const results: ScanResult[] = []
   let successCount = 0
   let skipCount = 0

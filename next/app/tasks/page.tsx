@@ -97,7 +97,7 @@ export default function TasksPage() {
 
   // 官方 API 扫描
   const officialScanMutation = useMutation({
-    mutationFn: async ({ timePeriod, limit }: { timePeriod: string; limit: number }) => {
+    mutationFn: async ({ timePeriod, limit }: { timePeriod: string; limit?: number }) => {
       const res = await fetch('/api/tasks/leaderboard/official/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -151,9 +151,9 @@ export default function TasksPage() {
     },
   })
 
-  // 扫描 TOP1000
+  // 扫描全部用户
   const scanMutation = useMutation({
-    mutationFn: async ({ category, limit }: { category: string; limit: number }) => {
+    mutationFn: async ({ category, limit }: { category: string; limit?: number }) => {
       const res = await fetch('/api/tasks/leaderboard/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -324,7 +324,7 @@ export default function TasksPage() {
                         )}
                       </button>
                       <button
-                        onClick={() => scanMutation.mutate({ category: task.tag, limit: 1000 })}
+                        onClick={() => scanMutation.mutate({ category: task.tag })}
                         disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium ${
                           scanningTask === task.tag
@@ -426,7 +426,7 @@ export default function TasksPage() {
                         )}
                       </button>
                       <button
-                        onClick={() => officialScanMutation.mutate({ timePeriod: task.timePeriod!, limit: 1000 })}
+                        onClick={() => officialScanMutation.mutate({ timePeriod: task.timePeriod! })}
                         disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium ${
                           scanningTask === task.timePeriod

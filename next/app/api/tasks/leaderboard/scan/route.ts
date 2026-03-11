@@ -13,12 +13,12 @@ interface ScanResult {
 
 // POST: 扫描排行榜用户并采集（48小时缓存）
 export async function POST(request: Request) {
-  const { category, limit = 1000 } = await request.json()
+  const { category, limit } = await request.json()
   if (!category) {
     return NextResponse.json({ error: '缺少 category 参数' }, { status: 400 })
   }
   const db = getDatabase()
-  // 获取最新快照的 TOP N 用户
+  // 获取最新快照的所有用户
   const latestSnapshot = db.prepare(`
     SELECT snapshot_at FROM leaderboard_snapshots 
     WHERE category = ? ORDER BY snapshot_at DESC LIMIT 1
@@ -31,14 +31,13 @@ export async function POST(request: Request) {
     FROM leaderboard_snapshots
     WHERE category = ? AND snapshot_at = ?
     ORDER BY overall_gain DESC
-    LIMIT ?
-  `).all(category, latestSnapshot.snapshot_at, limit) as {
+  `).all(category, latestSnapshot.snapshot_at) as {
     trader_id: string
     trader_name: string
     rank: number
     overall_gain: number
   }[]
-  console.log(`[Scan] ${category} TOP${limit}: ${traders.length} 个用户`)
+  console.log(`[Scan] ${category} 共 ${traders.length} 个用户`)
   const results: ScanResult[] = []
   let successCount = 0
   let skipCount = 0

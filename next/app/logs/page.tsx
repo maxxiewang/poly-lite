@@ -248,20 +248,18 @@ export default function LogsPage() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-hidden">
+              <div className="flex-1 overflow-auto custom-scrollbar no-overscroll">
                 {loading ? (
-                  <div className="h-full flex items-center justify-center">
+                  <div className="min-h-full flex items-center justify-center">
                     <RefreshCw className="w-6 h-6 text-gray-400 animate-spin" />
                   </div>
                 ) : logContent ? (
-                  <div className="h-full overflow-auto custom-scrollbar no-overscroll">
-                    <pre
-                      className="text-xs text-gray-100 whitespace-pre font-mono p-4 leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: highlightLogLevels(logContent.content || '日志文件为空') }}
-                    />
-                  </div>
+                  <pre
+                    className="text-xs text-gray-100 whitespace-pre font-mono p-4 leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: highlightLogLevels(logContent.content || '日志文件为空') }}
+                  />
                 ) : (
-                  <div className="h-full flex items-center justify-center text-gray-400 text-sm">加载日志内容</div>
+                  <div className="min-h-full flex items-center justify-center text-gray-400 text-sm">加载日志内容</div>
                 )}
               </div>
             </div>

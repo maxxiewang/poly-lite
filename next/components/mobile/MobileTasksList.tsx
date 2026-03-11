@@ -94,7 +94,7 @@ export function MobileTasksList() {
   })
 
   const officialScanMutation = useMutation({
-    mutationFn: async ({ timePeriod, limit }: { timePeriod: string; limit: number }) => {
+    mutationFn: async ({ timePeriod, limit }: { timePeriod: string; limit?: number }) => {
       const res = await fetch('/api/tasks/leaderboard/official/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -149,7 +149,7 @@ export function MobileTasksList() {
   })
 
   const scanMutation = useMutation({
-    mutationFn: async ({ category, limit }: { category: string; limit: number }) => {
+    mutationFn: async ({ category, limit }: { category: string; limit?: number }) => {
       const res = await fetch('/api/tasks/leaderboard/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -229,7 +229,9 @@ export function MobileTasksList() {
               <input
                 type="number"
                 value={globalParams.minTotalPositions}
-                onChange={(e) => setGlobalParams(prev => ({ ...prev, minTotalPositions: parseInt(e.target.value) || 0 }))}
+                onChange={(e) =>
+                  setGlobalParams((prev) => ({ ...prev, minTotalPositions: parseInt(e.target.value) || 0 }))
+                }
                 className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
               />
             </div>
@@ -238,7 +240,9 @@ export function MobileTasksList() {
               <input
                 type="number"
                 value={globalParams.minActivePositions}
-                onChange={(e) => setGlobalParams(prev => ({ ...prev, minActivePositions: parseInt(e.target.value) || 0 }))}
+                onChange={(e) =>
+                  setGlobalParams((prev) => ({ ...prev, minActivePositions: parseInt(e.target.value) || 0 }))
+                }
                 className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
               />
             </div>
@@ -247,7 +251,7 @@ export function MobileTasksList() {
               <input
                 type="number"
                 value={globalParams.minPnL}
-                onChange={(e) => setGlobalParams(prev => ({ ...prev, minPnL: parseInt(e.target.value) || 0 }))}
+                onChange={(e) => setGlobalParams((prev) => ({ ...prev, minPnL: parseInt(e.target.value) || 0 }))}
                 className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
               />
             </div>
@@ -256,7 +260,7 @@ export function MobileTasksList() {
               <input
                 type="number"
                 value={globalParams.minWinRate}
-                onChange={(e) => setGlobalParams(prev => ({ ...prev, minWinRate: parseInt(e.target.value) || 0 }))}
+                onChange={(e) => setGlobalParams((prev) => ({ ...prev, minWinRate: parseInt(e.target.value) || 0 }))}
                 className="w-full px-2 py-1.5 text-sm border rounded focus:ring-1 focus:ring-blue-500"
               />
             </div>
@@ -301,9 +305,7 @@ export function MobileTasksList() {
                     onClick={() => runMutation.mutate(task.id)}
                     disabled={runningTask !== null || scanningTask !== null}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
-                      runningTask === task.id
-                        ? 'bg-gray-100 text-gray-400'
-                        : 'bg-primary-600 text-white'
+                      runningTask === task.id ? 'bg-gray-100 text-gray-400' : 'bg-primary-600 text-white'
                     }`}
                   >
                     {runningTask === task.id ? (
@@ -319,7 +321,7 @@ export function MobileTasksList() {
                     )}
                   </button>
                   <button
-                    onClick={() => scanMutation.mutate({ category: task.tag, limit: 1000 })}
+                    onClick={() => scanMutation.mutate({ category: task.tag })}
                     disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
                       scanningTask === task.tag
@@ -385,9 +387,7 @@ export function MobileTasksList() {
                     onClick={() => officialMutation.mutate(task.id)}
                     disabled={runningTask !== null || scanningTask !== null}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
-                      runningTask === task.id
-                        ? 'bg-gray-100 text-gray-400'
-                        : 'bg-blue-600 text-white'
+                      runningTask === task.id ? 'bg-gray-100 text-gray-400' : 'bg-blue-600 text-white'
                     }`}
                   >
                     {runningTask === task.id ? (
@@ -403,7 +403,7 @@ export function MobileTasksList() {
                     )}
                   </button>
                   <button
-                    onClick={() => officialScanMutation.mutate({ timePeriod: task.timePeriod!, limit: 1000 })}
+                    onClick={() => officialScanMutation.mutate({ timePeriod: task.timePeriod! })}
                     disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
                     className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium ${
                       scanningTask === task.timePeriod
@@ -436,8 +436,12 @@ export function MobileTasksList() {
       <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600">
         <h3 className="font-medium text-gray-900 mb-2">📋 说明</h3>
         <ul className="space-y-1 text-xs">
-          <li>• <strong>采集</strong>：拉取排行榜数据，按天快照存储</li>
-          <li>• <strong>全量扫描</strong>：对排行榜全部用户执行持仓采集和 Smart Score 计算</li>
+          <li>
+            • <strong>采集</strong>：拉取排行榜数据，按天快照存储
+          </li>
+          <li>
+            • <strong>全量扫描</strong>：对排行榜全部用户执行持仓采集和 Smart Score 计算
+          </li>
           <li>• 扫描会自动跳过套利账号和无 Sports 持仓的用户</li>
           <li>• 官方 API 排行榜每次采集 1000 个用户（分 20 次请求）</li>
         </ul>
