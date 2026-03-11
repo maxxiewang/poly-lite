@@ -173,6 +173,36 @@ export async function collectAndCalculateSmartScore(
     overall_pnl = pnlResult.overall_pnl
   }
 
+  // 3.1 获取钱包创建时间和已结算仓位数量
+  let wallet_created_at: string | null = null
+  let closed_positions_count = 0
+  try {
+    const profileUrl = `https://gamma-api.polymarket.com/public-profile?address=${traderId}`
+    const profileRes = await fetch(profileUrl, { headers: { Accept: 'application/json' } })
+    if (profileRes.ok) {
+      const profileData = await profileRes.json()
+      wallet_created_at = profileData.createdAt || null
+
+      if (wallet_created_at) {
+        const createdDate = new Date(wallet_created_at)
+        const now = new Date()
+        const daysDiff = (now.getTime() - createdDate.getTime()) / (1000 * 60 * 60 * 24)
+
+        if (daysDiff <= 45) {
+          const closedUrl = `https://data-api.polymarket.com/closed-positions?user=${traderId}&limit=50`
+          const closedRes = await fetch(closedUrl, { headers: { Accept: 'application/json' } })
+          if (closedRes.ok) {
+            const closedData = await closedRes.json()
+            const closedPositions = Array.isArray(closedData) ? closedData : (closedData.positions || [])
+            closed_positions_count = closedPositions.length >= 50 ? 50 : closedPositions.length
+          }
+        }
+      }
+    }
+  } catch (error) {
+    console.error(`[Collector:${shortId}] 获取钱包信息失败:`, error)
+  }
+
   // 4. 保存 Dashboard 数据到 user_profiles
   // 当使用新方法时，保留数据库中已有的 active_positions, total_positions, event_ct 等字段
   let existingProfile = null
@@ -222,7 +252,9 @@ export async function collectAndCalculateSmartScore(
     arbitrage_score: finalArbitrageScore,
     arbitrage_reason: finalArbitrageReason,
     sports_pnl: sports_pnl,
-    overall_pnl: overall_pnl
+    overall_pnl: overall_pnl,
+    wallet_created_at: wallet_created_at,
+    closed_positions_count: closed_positions_count
   })
   // 6. 高套利账号跳过持仓采集
   if (finalArbitrageLevel === 'EXTREME' || finalArbitrageLevel === 'HIGH') {

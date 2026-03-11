@@ -20,7 +20,9 @@ export interface UserProfile {
   arbitrage_reason?: string
   sports_pnl?: number
   overall_pnl?: number
-  last_event_time?: string
+  last_event_time?: string | null
+  wallet_created_at?: string | null
+  closed_positions_count?: number
 
   created_at?: string
   last_updated_at?: string
@@ -169,9 +171,10 @@ export class UserProfileRepository {
        total_current_value, win_amount, loss_amount, overall_gain,
        win_count, win_rate, rank, tag, tags,
        arbitrage_level, arbitrage_score, arbitrage_reason,
-       sports_pnl, overall_pnl,
+       sports_pnl, overall_pnl, last_event_time,
+       wallet_created_at, closed_positions_count,
        last_updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
 
     stmt.run(
@@ -194,6 +197,9 @@ export class UserProfileRepository {
       profile.arbitrage_reason || '',
       profile.sports_pnl || 0,
       profile.overall_pnl || 0,
+      profile.last_event_time || null,
+      profile.wallet_created_at || null,
+      profile.closed_positions_count || 0,
       now
     )
   }

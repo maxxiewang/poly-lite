@@ -6,8 +6,11 @@
 
 sql="
 
--- 在 user_profiles 表添加 last_event_time 字段
-ALTER TABLE user_profiles ADD COLUMN last_event_time TEXT;
+-- 在 user_profiles 表添加 wallet_created_at 字段（钱包创建时间）
+ALTER TABLE user_profiles ADD COLUMN wallet_created_at TEXT;
+
+-- 在 user_profiles 表添加 closed_positions_count 字段（已结算仓位数量）
+ALTER TABLE user_profiles ADD COLUMN closed_positions_count INTEGER DEFAULT 0;
 "
 
 # ==========================================
