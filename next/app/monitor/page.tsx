@@ -44,9 +44,9 @@ interface EventInfo {
   icon: string | null
 }
 
-const SCORE_OPTIONS = [60, 65, 69, 70]
+const SCORE_OPTIONS = [0, 65, 66, 67, 68, 69, 70]
 
-const DISPLAY_SCORE_OPTIONS = [0, 60, 64, 69, 75, 80, 85]
+const DISPLAY_SCORE_OPTIONS = [0, 65, 66, 67, 68, 69, 70]
 
 export default function MonitorPage() {
   const queryClient = useQueryClient()
