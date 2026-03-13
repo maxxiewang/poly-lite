@@ -270,7 +270,7 @@ export class UserSportsProfileRepository {
        credibility_factor, gini, gini_factor, scalping_factor, win_rate_factor, avg_win_roi,
        sample_count, heavy_trades_count, market_positions_count, market_invested, market_gain, market_win_rate, true_win_rate,
        median_invested, last_updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(trader_id, market) DO UPDATE SET
         trader_name = excluded.trader_name,
         smart_score = excluded.smart_score,
