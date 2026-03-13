@@ -275,7 +275,7 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Smart Score</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">等级</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">盈亏比</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">胜率</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">原始胜率</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">投入</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">盈亏</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">持仓数</th>
@@ -394,21 +394,22 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
         </div>
       </div>
 
-      {/* V14 算法详细指标 */}
+      {/* V15 算法详细指标 */}
       <div className="bg-white rounded-lg shadow-sm p-6">
-        <h3 className="font-semibold text-gray-900 mb-4">{currentProfile.market} 市场 V14 算法详情</h3>
+        <h3 className="font-semibold text-gray-900 mb-4">{currentProfile.market} 市场 V15 算法详情</h3>
         {/* 公式说明 */}
         <div className="mb-4 p-3 bg-gray-50 rounded-lg text-sm text-gray-600">
           <span className="font-medium">公式：</span>
-          Smart Score = 基础分 × 可信度 × Gini × 剥头皮
+          Smart Score = 基础分 × 可信度 × Gini × 剥头皮 × 胜率
           <span className="ml-4 text-gray-400">
             = {currentProfile.base_score?.toFixed(1) || 0} × {currentProfile.credibility_factor?.toFixed(3) || 1} ×{' '}
-            {currentProfile.gini_factor?.toFixed(3) || 1} × {(currentProfile as any).scalping_factor?.toFixed(3) || 1} ={' '}
+            {currentProfile.gini_factor?.toFixed(3) || 1} × {(currentProfile as any).scalping_factor?.toFixed(3) || 1} ×{' '}
+            {(currentProfile as any).win_rate_factor?.toFixed(3) || 1} ={' '}
             <span className="font-bold text-gray-900">{currentProfile.smart_score?.toFixed(1) || 0}</span>
           </span>
         </div>
-        {/* 四大模块 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* 五大模块 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* 基础分 */}
           <div className="border rounded-lg p-4">
             <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
@@ -520,9 +521,53 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
               </div>
             </div>
           </div>
+          {/* 胜率因子 */}
+          <div className="border rounded-lg p-4">
+            <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+              <span className="w-3 h-3 bg-red-500 rounded-full"></span>
+              胜率{' '}
+              <span
+                className={`font-bold ${
+                  ((currentProfile as any).win_rate_factor || 1) > 1.05
+                    ? 'text-green-600'
+                    : ((currentProfile as any).win_rate_factor || 1) < 0.9
+                    ? 'text-red-600'
+                    : 'text-red-600'
+                }`}
+              >
+                {(currentProfile as any).win_rate_factor?.toFixed(3) || 1}
+              </span>
+            </h4>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">原始胜率</span>
+                <span className="font-medium">{currentProfile.market_win_rate?.toFixed(1) || 0}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">真实胜率</span>
+                <span className="font-medium">{(currentProfile as any).true_win_rate?.toFixed(1) || 0}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">类型</span>
+                <span className="font-medium">
+                  {((currentProfile as any).win_rate_factor || 1) >= 1.05
+                    ? '优秀'
+                    : ((currentProfile as any).win_rate_factor || 1) >= 1.0
+                    ? '良好'
+                    : ((currentProfile as any).win_rate_factor || 1) >= 0.9
+                    ? '平庸'
+                    : '较差'}
+                </span>
+              </div>
+              <div className="flex justify-between text-gray-400 text-xs pt-1 border-t">
+                <span>范围</span>
+                <span>0.8 - 1.1</span>
+              </div>
+            </div>
+          </div>
         </div>
         {/* 补充统计 */}
-        <div className="mt-4 pt-4 border-t grid grid-cols-4 gap-4 text-sm">
+        <div className="mt-4 pt-4 border-t grid grid-cols-5 gap-4 text-sm">
           <div className="text-center">
             <p className="text-gray-500">重仓单数(TOP80%)</p>
             <p className="font-bold text-gray-900">{currentProfile.heavy_trades_count || 0}</p>
@@ -532,8 +577,12 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
             <p className="font-bold text-gray-900">{currentProfile.sample_count || 0}</p>
           </div>
           <div className="text-center">
-            <p className="text-gray-500">该市场胜率</p>
+            <p className="text-gray-500">原始胜率</p>
             <p className="font-bold text-gray-900">{currentProfile.market_win_rate?.toFixed(1) || 0}%</p>
+          </div>
+          <div className="text-center">
+            <p className="text-gray-500">真实胜率</p>
+            <p className="font-bold text-gray-900">{(currentProfile as any).true_win_rate?.toFixed(1) || 0}%</p>
           </div>
           <div className="text-center">
             <p className="text-gray-500">更新时间</p>

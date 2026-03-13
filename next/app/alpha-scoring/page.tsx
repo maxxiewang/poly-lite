@@ -8,17 +8,18 @@ export default function AlphaScoringPage() {
       <div className="max-w-5xl mx-auto px-4 py-6 pt-24 space-y-4">
         {/* 标题 + 核心公式 */}
         <div className="bg-white rounded-lg shadow-sm p-6">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">Sports Smart Score V14</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Sports Smart Score V15</h1>
           <div className="bg-purple-50 border border-purple-200 p-3 rounded-lg font-mono text-center text-sm">
             <span className="text-purple-700 font-semibold">Smart Score</span> ={' '}
             <span className="text-purple-600">基础分</span> × <span className="text-blue-600">可信度</span> ×{' '}
-            <span className="text-green-600">Gini</span> × <span className="text-orange-600">剥头皮</span>
+            <span className="text-green-600">Gini</span> × <span className="text-orange-600">剥头皮</span> ×{' '}
+            <span className="text-red-600">胜率</span>
           </div>
         </div>
 
-        {/* 四大因子一览表 */}
+        {/* 五大因子一览表 */}
         <div className="bg-white rounded-lg shadow-sm p-6">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">四大因子</h2>
+          <h2 className="text-lg font-bold text-gray-900 mb-4">五大因子</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -61,6 +62,14 @@ export default function AlphaScoringPage() {
                   <td className="py-3 px-2 font-mono">0.3-1.0</td>
                   <td className="py-3 px-2 text-gray-600">惩罚套利/剥头皮</td>
                   <td className="py-3 px-2 text-gray-500">双重检测：套利+剥头皮</td>
+                </tr>
+                <tr>
+                  <td className="py-3 px-2">
+                    <span className="text-red-600 font-semibold">🎯 胜率</span>
+                  </td>
+                  <td className="py-3 px-2 font-mono">0.8-1.1</td>
+                  <td className="py-3 px-2 text-gray-600">奖励高胜率，惩罚低胜率</td>
+                  <td className="py-3 px-2 text-gray-500">剔除小额测试单，平方根重赏+线性触底</td>
                 </tr>
               </tbody>
             </table>
@@ -168,6 +177,27 @@ export default function AlphaScoringPage() {
             </div>
             <div className="mt-2 text-xs text-gray-500">注：ROI = 盈利单总盈利 / 盈利单总投入</div>
           </div>
+
+          {/* 胜率 */}
+          <div className="border-l-4 border-red-500 pl-4">
+            <h3 className="font-semibold text-gray-900 mb-2">🎯 胜率因子 (0.8-1.1)</h3>
+            <p className="text-sm text-gray-600 mb-2">奖励高胜率，惩罚低胜率，剔除小额测试单</p>
+            <div className="bg-gray-50 p-3 rounded text-xs space-y-2">
+              <div>
+                <div className="font-semibold mb-1 text-green-600">👑 奖励区间（55%-100%）：平方根平滑</div>
+                <div className="text-gray-500">55%→1.0 | 60%→1.03 | 70%→1.06 | 80%→1.08 | 100%→1.10</div>
+              </div>
+              <div>
+                <div className="font-semibold mb-1 text-yellow-600">📉 平庸衰减区（40%-55%）：线性下降</div>
+                <div className="text-gray-500">40%→0.90 | 45%→0.93 | 50%→0.97 | 55%→1.00</div>
+              </div>
+              <div>
+                <div className="font-semibold mb-1 text-red-600">🗑️ 噪音触底区（0%-40%）：缓和触底</div>
+                <div className="text-gray-500">0%→0.80 | 10%→0.83 | 20%→0.85 | 30%→0.88 | 40%→0.90</div>
+              </div>
+            </div>
+            <div className="mt-2 text-xs text-gray-500">注：剔除小额测试单（&lt;中位数×0.5），基于真实胜率计算</div>
+          </div>
         </div>
 
         {/* 计算示例 */}
@@ -177,26 +207,26 @@ export default function AlphaScoringPage() {
             <div className="p-4 bg-green-50 rounded-lg border border-green-200">
               <div className="font-semibold text-green-700 mb-2">✅ 稳定巨鲸</div>
               <div className="text-xs text-gray-600 space-y-1">
-                <div>基础分=71, 可信度=1.0, Gini=0.88, 剥头皮=1.0</div>
-                <div className="font-bold text-green-700 mt-2">71 × 1.0 × 0.88 × 1.0 = 62分</div>
+                <div>基础分=71, 可信度=1.0, Gini=0.88, 剥头皮=1.0, 胜率=1.08</div>
+                <div className="font-bold text-green-700 mt-2">71 × 1.0 × 0.88 × 1.0 × 1.08 = 67分</div>
               </div>
             </div>
             <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
               <div className="font-semibold text-yellow-700 mb-2">⚠️ 小样本高PF</div>
               <div className="text-xs text-gray-600 space-y-1">
                 <div>
-                  基础分=100, 可信度=<span className="text-red-600">0.33</span>, Gini=0.85, 剥头皮=1.0
+                  基础分=100, 可信度=<span className="text-red-600">0.33</span>, Gini=0.85, 剥头皮=1.0, 胜率=1.0
                 </div>
-                <div className="font-bold text-yellow-700 mt-2">100 × 0.33 × 0.85 × 1.0 = 28分</div>
+                <div className="font-bold text-yellow-700 mt-2">100 × 0.33 × 0.85 × 1.0 × 1.0 = 28分</div>
               </div>
             </div>
             <div className="p-4 bg-red-50 rounded-lg border border-red-200">
               <div className="font-semibold text-red-700 mb-2">❌ 剥头皮套利</div>
               <div className="text-xs text-gray-600 space-y-1">
                 <div>
-                  基础分=100, 可信度=1.0, Gini=0.93, 剥头皮=<span className="text-red-600">0.31</span>
+                  基础分=100, 可信度=1.0, Gini=0.93, 剥头皮=<span className="text-red-600">0.31</span>, 胜率=1.0
                 </div>
-                <div className="font-bold text-red-700 mt-2">100 × 1.0 × 0.93 × 0.31 = 29分</div>
+                <div className="font-bold text-red-700 mt-2">100 × 1.0 × 0.93 × 0.31 × 1.0 = 29分</div>
               </div>
             </div>
           </div>
