@@ -7,23 +7,24 @@ export interface UserSportsProfile {
   market: string  // 市场名称：NFL, NBA, MLB, Soccer, etc.
   trader_name?: string
 
-  // V14 最终评分
+  // V15 最终评分
   smart_score: number
   smart_level: string
   smart_label: string
 
-  // V14 基础分组成
+  // V15 基础分组成
   recent_pf: number           // 近期PF（limit50 TOP80%）
   history_pf: number          // 历史PF（全量 TOP80%）
   recent_pf_score: number     // 近期PF得分（满分60）
   history_pf_score: number    // 历史PF得分（满分40）
   base_score: number          // 基础分（满分100）
 
-  // V14 因子
+  // V15 因子
   credibility_factor: number  // 可信度因子（0.3-1.0）
   gini: number                // Gini系数（0-1）
   gini_factor: number         // Gini因子（0.85-1.05）
   scalping_factor: number     // 剥头皮因子（0.3-1.0）
+  win_rate_factor: number     // 胜率因子（0.8-1.1）
   avg_win_roi: number         // 平均盈利ROI(%)
 
   // 该市场统计数据
@@ -33,6 +34,7 @@ export interface UserSportsProfile {
   market_invested: number
   market_gain: number
   market_win_rate: number
+  true_win_rate: number      // 真实胜率（已剔除小额测试单）
   median_invested: number     // 历史投入中位数（用于计算置信度）
 
   remark?: string  // 用户备注（手动填写）
@@ -167,7 +169,7 @@ export class UserSportsProfileRepository {
     // 2. 对每个市场分别计算
     for (const [market, positions] of Array.from(marketGroups.entries())) {
       const settledPositions = positions.filter((p: SportsPosition) => (p.current_value || 0) <= 2)
-      // V14：取已结算的最近 50 条用于算分
+      // V15：取已结算的最近 50 条用于算分
       const recent50 = settledPositions.slice(0, 50)
       if (recent50.length < 3) {
         const totalInvested = settledPositions.reduce((sum: number, p: SportsPosition) => sum + p.invested_usd, 0)
@@ -184,13 +186,14 @@ export class UserSportsProfileRepository {
           recent_pf: 0, history_pf: 0,
           recent_pf_score: 0, history_pf_score: 0, base_score: 0,
           credibility_factor: 1, gini: 0, gini_factor: 1,
-          scalping_factor: 1, avg_win_roi: 0,
+          scalping_factor: 1, win_rate_factor: 1, avg_win_roi: 0,
           sample_count: recent50.length,
           heavy_trades_count: 0,
           market_positions_count: positions.length,
           market_invested: totalInvested,
           market_gain: totalGain,
-          market_win_rate: totalWinRate
+          market_win_rate: totalWinRate,
+          true_win_rate: 0
         })
         results.push(profile)
         continue
@@ -207,7 +210,7 @@ export class UserSportsProfileRepository {
           ? investedValues[Math.floor(investedValues.length / 2)]
           : (investedValues[investedValues.length / 2 - 1] + investedValues[investedValues.length / 2]) / 2)
         : 0
-      // V14 算法分析（基于本市场数据）
+      // V15 算法分析（基于本市场数据）
       const analysis = analyzeSportsTrader(
         {},  // userStats 不再使用
         recent50.map((p: SportsPosition) => ({
@@ -236,6 +239,7 @@ export class UserSportsProfileRepository {
         gini: analysis.gini,
         gini_factor: analysis.gini_factor,
         scalping_factor: analysis.scalping_factor,
+        win_rate_factor: analysis.win_rate_factor,
         avg_win_roi: analysis.avg_win_roi,
         sample_count: analysis.sample_count,
         heavy_trades_count: analysis.heavy_trades_count,
@@ -243,6 +247,7 @@ export class UserSportsProfileRepository {
         market_invested: analysis.market_invested,
         market_gain: analysis.market_gain,
         market_win_rate: analysis.market_win_rate,
+        true_win_rate: analysis.true_win_rate,
         median_invested: medianInvested
       })
       results.push(profile)
@@ -262,10 +267,10 @@ export class UserSportsProfileRepository {
       INSERT INTO user_sports_profiles
       (trader_id, market, trader_name, smart_score, smart_level, smart_label,
        recent_pf, history_pf, recent_pf_score, history_pf_score, base_score,
-       credibility_factor, gini, gini_factor, scalping_factor, avg_win_roi,
-       sample_count, heavy_trades_count, market_positions_count, market_invested, market_gain, market_win_rate,
+       credibility_factor, gini, gini_factor, scalping_factor, win_rate_factor, avg_win_roi,
+       sample_count, heavy_trades_count, market_positions_count, market_invested, market_gain, market_win_rate, true_win_rate,
        median_invested, last_updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(trader_id, market) DO UPDATE SET
         trader_name = excluded.trader_name,
         smart_score = excluded.smart_score,
@@ -280,6 +285,7 @@ export class UserSportsProfileRepository {
         gini = excluded.gini,
         gini_factor = excluded.gini_factor,
         scalping_factor = excluded.scalping_factor,
+        win_rate_factor = excluded.win_rate_factor,
         avg_win_roi = excluded.avg_win_roi,
         sample_count = excluded.sample_count,
         heavy_trades_count = excluded.heavy_trades_count,
@@ -287,6 +293,7 @@ export class UserSportsProfileRepository {
         market_invested = excluded.market_invested,
         market_gain = excluded.market_gain,
         market_win_rate = excluded.market_win_rate,
+        true_win_rate = excluded.true_win_rate,
         median_invested = excluded.median_invested,
         last_updated_at = excluded.last_updated_at
     `)
@@ -306,6 +313,7 @@ export class UserSportsProfileRepository {
       profile.gini || 0,
       profile.gini_factor || 1,
       profile.scalping_factor || 1,
+      profile.win_rate_factor || 1,
       profile.avg_win_roi || 0,
       profile.sample_count || 0,
       profile.heavy_trades_count || 0,
@@ -313,6 +321,7 @@ export class UserSportsProfileRepository {
       profile.market_invested || 0,
       profile.market_gain || 0,
       profile.market_win_rate || 0,
+      profile.true_win_rate || 0,
       profile.median_invested || 0,
       now
     )

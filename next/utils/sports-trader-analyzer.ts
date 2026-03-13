@@ -1,7 +1,7 @@
 /**
- * Polymarket 体育博彩 Smart Money 分析模型 (V14 Sports Edition)
+ * Polymarket 体育博彩 Smart Money 分析模型 (V15 Sports Edition)
  * 
- * 公式：Smart Score = 基础分 × 可信度因子 × Gini因子
+ * 公式：Smart Score = 基础分 × 可信度因子 × Gini因子 × 剥头皮因子 × 胜率因子
  * 
  * - 基础分(0-100) = 近期PF分(60) + 历史PF分(40)
  *   - 近期PF：limit50全量持仓
@@ -10,6 +10,10 @@
  * - 可信度因子(0.3-1.0) = f(样本数, 总投入)
  * 
  * - Gini因子(0.5-1.0) = f(盈利分布均匀度)
+ * 
+ * - 剥头皮因子(0.3-1.0) = f(胜率, 中位数ROI)
+ * 
+ * - 胜率因子(0.8-1.1) = f(真实胜率，已剔除小额测试单)
  */
 
 interface UserPosition {
@@ -22,7 +26,7 @@ interface UserStats {
   total_invested?: number     // 全平台总投入
 }
 
-interface AnalysisResultV14 {
+interface AnalysisResultV15 {
   // 最终得分
   score: number
 
@@ -38,6 +42,7 @@ interface AnalysisResultV14 {
   gini: number                // Gini系数（0-1）
   gini_factor: number         // Gini因子（0.85-1.05）
   scalping_factor: number     // 剥头皮因子（0.3-1.0）
+  win_rate_factor: number     // 胜率因子（0.8-1.1）
   avg_win_roi: number         // 平均盈利ROI
 
   // 统计数据
@@ -46,7 +51,110 @@ interface AnalysisResultV14 {
   market_invested: number     // 该市场总投入
   market_gain: number         // 该市场总盈利
   market_win_rate: number     // 该市场胜率
+  true_win_rate: number       // 真实胜率（已剔除小额测试单）
   median_invested: number     // 中位数投入金额
+}
+
+/**
+ * 计算中位数
+ */
+function getMedian(values: number[]): number {
+  if (values.length === 0) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  if (sorted.length % 2 === 0) {
+    return (sorted[mid - 1] + sorted[mid]) / 2
+  }
+  return sorted[mid]
+}
+
+/**
+ * 计算胜率因子（0.8-1.1）
+ * 基于真实胜率（已剔除小额测试单）
+ * @param winRate - 真实胜率，范围 0.0 ~ 1.0
+ * @returns 权重因子 Factor，范围 0.800 ~ 1.100
+ */
+function calculateWinRateFactor(winRate: number): number {
+  const w = Math.max(0, Math.min(winRate, 1.0))
+  let factor = 1.0
+
+  if (w >= 0.55) {
+    const normalized = (w - 0.55) / 0.45
+    factor = 1.0 + 0.10 * Math.sqrt(normalized)
+  } else if (w >= 0.40) {
+    factor = 1.0 - ((0.55 - w) / 0.15) * 0.10
+  } else {
+    factor = 0.80 + (w / 0.40) * 0.10
+  }
+
+  return Math.round(factor * 1000) / 1000
+}
+
+/**
+ * 计算真实胜率（已剔除小额测试单）
+ * @param positions - 持仓列表
+ * @returns { rawWinRate, trueWinRate, winRateFactor, medianInvested }
+ */
+function calculateTrueWinRate(positions: UserPosition[]): {
+  rawWinRate: number
+  trueWinRate: number
+  winRateFactor: number
+  medianInvested: number
+} {
+  const totalCount = positions.length
+
+  // 1. 如果总样本数为 0，返回默认值
+  if (totalCount === 0) {
+    return { rawWinRate: 0, trueWinRate: 0, winRateFactor: 1.0, medianInvested: 0 }
+  }
+
+  // 计算原始胜率
+  const rawWins = positions.filter(p => p.overall_gain_usd > 0 && p.invested_usd > 0).length
+  const rawWinRate = rawWins / totalCount
+
+  // 2. 如果【总交易笔数】太少（例如小于5笔），不具备统计学意义，直接按原始胜率计算惩罚/奖励
+  if (totalCount < 5) {
+    const winRateFactor = calculateWinRateFactor(rawWinRate)
+    return {
+      rawWinRate,
+      trueWinRate: rawWinRate,
+      winRateFactor,
+      medianInvested: 0
+    }
+  }
+
+  // 3. 正确调用 getMedian 计算仓位中位数
+  const investedAmounts = positions.map(p => p.invested_usd)
+  const medianInvested = getMedian(investedAmounts)
+
+  // 4. 剔除低于 M * 0.5 的小额试水单
+  const threshold = medianInvested * 0.5
+  const validPositions = positions.filter(p => p.invested_usd >= threshold)
+  const validCount = validPositions.length
+
+  // 5. 如果过滤后【有效交易笔数】太少，回退到使用原始胜率进行因子计算
+  if (validCount < 3) {
+    const winRateFactor = calculateWinRateFactor(rawWinRate)
+    return {
+      rawWinRate,
+      trueWinRate: rawWinRate,
+      winRateFactor,
+      medianInvested
+    }
+  }
+
+  // 6. 计算最终的真实胜率与因子
+  const validWins = validPositions.filter(p => p.overall_gain_usd > 0).length
+  const trueWinRate = validWins / validCount
+  const winRateFactor = calculateWinRateFactor(trueWinRate)
+
+  // 统一量纲：全部返回 0.0 ~ 1.0 之间的数值，保留 4 位小数
+  return {
+    rawWinRate: Math.round(rawWinRate * 10000) / 10000,
+    trueWinRate: Math.round(trueWinRate * 10000) / 10000,
+    winRateFactor,
+    medianInvested
+  }
 }
 
 /**
@@ -109,24 +217,36 @@ function calculateGiniFactor(gini: number): number {
  * 检测条件：胜率 ≥ 75% 且 中位数ROI < 10%
  */
 function calculateScalpingFactor(positions: UserPosition[]): { factor: number, avgWinRoi: number, medianInvested: number } {
+  const totalCount = positions.length
+
+  // 1. 如果总样本数太少，不惩罚
+  if (totalCount < 5) {
+    return { factor: 1, avgWinRoi: 0, medianInvested: 0 }
+  }
+
   const wins = positions.filter(p => p.overall_gain_usd > 0 && p.invested_usd > 0)
-  if (wins.length < 5) return { factor: 1, avgWinRoi: 0, medianInvested: 0 }
-  const winRate = wins.length / positions.length
-  // 计算每笔盈利单的 ROI
-  const winRois = wins.map(p => p.overall_gain_usd / p.invested_usd).sort((a, b) => a - b)
-  const medianRoi = winRois[Math.floor(winRois.length / 2)]
-  // 计算中位数投入金额
-  const investedAmounts = wins.map(p => p.invested_usd).sort((a, b) => a - b)
-  const medianInvested = investedAmounts[Math.floor(investedAmounts.length / 2)]
-  // 平均 ROI（用于展示）
+  const winRate = wins.length / totalCount
+
+  // 2. 计算每笔盈利单的 ROI（使用 getMedian）
+  const winRois = wins.map(p => p.overall_gain_usd / p.invested_usd)
+  const medianRoi = getMedian(winRois)
+
+  // 3. 计算中位数投入金额（使用 getMedian）
+  const investedAmounts = wins.map(p => p.invested_usd)
+  const medianInvested = getMedian(investedAmounts)
+
+  // 4. 平均 ROI（用于展示）
   const totalWinInvested = wins.reduce((s, p) => s + p.invested_usd, 0)
   const totalWinGain = wins.reduce((s, p) => s + p.overall_gain_usd, 0)
   const avgWinRoi = totalWinInvested > 0 ? totalWinGain / totalWinInvested : 0
-  // 低胜率不惩罚
+
+  // 5. 低胜率不惩罚
   if (winRate < 0.40) return { factor: 1, avgWinRoi, medianInvested }
-  // 中位数 ROI >= 25% 不惩罚
+
+  // 6. 中位数 ROI >= 25% 不惩罚
   if (medianRoi >= 0.25) return { factor: 1, avgWinRoi, medianInvested }
-  // 高胜率 + 低中位数ROI = 剥头皮，惩罚因子 0.3-1.0
+
+  // 7. 高胜率 + 低中位数ROI = 剥头皮，惩罚因子 0.3-1.0
   const factor = Math.max(0.3, 0.3 + 0.7 * (medianRoi / 0.25))
   return { factor: Math.round(factor * 1000) / 1000, avgWinRoi, medianInvested }
 }
@@ -142,10 +262,6 @@ function calculatePfFromPositions(positions: UserPosition[]): { pf: number, heav
 
   const heavyCount = positions.length
 
-  if (heavyCount === 0) {
-    return { pf: 1, heavyCount: 0, invested: 0, gain: 0, winRate: 0 }
-  }
-
   const profit = positions.filter(p => p.overall_gain_usd > 0).reduce((s, p) => s + p.overall_gain_usd, 0)
   const loss = Math.abs(positions.filter(p => p.overall_gain_usd < 0).reduce((s, p) => s + p.overall_gain_usd, 0))
   const pf = (profit + 1) / (loss + 1)
@@ -159,22 +275,22 @@ function calculatePfFromPositions(positions: UserPosition[]): { pf: number, heav
 }
 
 /**
- * V14 Smart Score 算法
- * Smart Score = 基础分 × 可信度因子 × Gini因子 × 剥头皮因子
+ * V15 Smart Score 算法
+ * Smart Score = 基础分 × 可信度因子 × Gini因子 × 剥头皮因子 × 胜率因子
  */
-export function analyzeSportsTraderV14(
+export function analyzeSportsTraderV15(
   userStats: UserStats,
   recentPositions: UserPosition[],      // 近期持仓（limit50）
   historyPositions: UserPosition[] = [] // 历史全量持仓（可选，用于计算历史PF）
-): AnalysisResultV14 {
-  const emptyResult: AnalysisResultV14 = {
+): AnalysisResultV15 {
+  const emptyResult: AnalysisResultV15 = {
     score: 0,
     recent_pf: 0, history_pf: 0,
     recent_pf_score: 0, history_pf_score: 0, base_score: 0,
     credibility_factor: 1, gini: 0, gini_factor: 1,
-    scalping_factor: 1, avg_win_roi: 0,
+    scalping_factor: 1, win_rate_factor: 1, avg_win_roi: 0,
     sample_count: 0, heavy_trades_count: 0,
-    market_invested: 0, market_gain: 0, market_win_rate: 0,
+    market_invested: 0, market_gain: 0, market_win_rate: 0, true_win_rate: 0,
     median_invested: 0
   }
 
@@ -220,10 +336,13 @@ export function analyzeSportsTraderV14(
   const giniFactor = calculateGiniFactor(gini)
 
   // ========== 6. 计算剥头皮因子（0.3-1.0）==========
-  const { factor: scalpingFactor, avgWinRoi, medianInvested } = calculateScalpingFactor(limit50)
+  const { factor: scalpingFactor, avgWinRoi } = calculateScalpingFactor(limit50)
 
-  // ========== 7. 最终得分（cap 100）==========
-  const finalScore = Math.min(100, baseScore * credibilityFactor * giniFactor * scalpingFactor)
+  // ========== 7. 计算胜率因子（0.8-1.1）==========
+  const { rawWinRate, trueWinRate, winRateFactor, medianInvested } = calculateTrueWinRate(limit50)
+
+  // ========== 8. 最终得分（cap 100）==========
+  const finalScore = Math.min(100, baseScore * credibilityFactor * giniFactor * scalpingFactor * winRateFactor)
 
   return {
     score: Math.round(finalScore * 10) / 10,
@@ -238,13 +357,15 @@ export function analyzeSportsTraderV14(
     gini: Math.round(gini * 100) / 100,
     gini_factor: Math.round(giniFactor * 1000) / 1000,
     scalping_factor: scalpingFactor,
-    avg_win_roi: Math.round(avgWinRoi * 10000) / 100,  // 转为百分比
+    win_rate_factor: winRateFactor,
+    avg_win_roi: Math.round(avgWinRoi * 10000) / 100,  // 转为百分比，保留2位小数
 
     sample_count: sampleCount,
     heavy_trades_count: heavyCount,
     market_invested: Math.round(recentStats.invested * 100) / 100,
     market_gain: Math.round(recentStats.gain * 100) / 100,
-    market_win_rate: Math.round(recentStats.winRate * 1000) / 10,
+    market_win_rate: Math.round(rawWinRate * 10000) / 100,  // 转为百分比，保留2位小数
+    true_win_rate: Math.round(trueWinRate * 10000) / 100,  // 转为百分比，保留2位小数
     median_invested: medianInvested
   }
 }
@@ -303,7 +424,7 @@ export function getTraderPersonaV14(score: number): {
   }
 }
 
-// 导出主函数（V14版本）
-export { analyzeSportsTraderV14 as analyzeSportsTrader }
+// 导出主函数（V15版本）
+export { analyzeSportsTraderV15 as analyzeSportsTrader }
 export { getTraderPersonaV14 as getTraderPersona }
-export type { AnalysisResultV14 as AnalysisResult }
+export type { AnalysisResultV15 as AnalysisResult }
