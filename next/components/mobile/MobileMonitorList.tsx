@@ -40,7 +40,7 @@ interface EventInfo {
   icon: string | null
 }
 
-const SCORE_OPTIONS = [0, 65, 66, 67, 68, 69, 70]
+const SCORE_OPTIONS = [0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]
 
 const DISPLAY_SCORE_OPTIONS = [
   { value: 0, label: '全部' },
@@ -50,6 +50,11 @@ const DISPLAY_SCORE_OPTIONS = [
   { value: 68, label: '≥68' },
   { value: 69, label: '≥69' },
   { value: 70, label: '≥70' },
+  { value: 71, label: '≥71' },
+  { value: 72, label: '≥72' },
+  { value: 73, label: '≥73' },
+  { value: 74, label: '≥74' },
+  { value: 75, label: '≥75' },
 ]
 
 export function MobileMonitorList() {
