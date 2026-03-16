@@ -53,7 +53,7 @@ export default function MonitorPage() {
   const [countdown, setCountdown] = useState(30)
   const [localConfigs, setLocalConfigs] = useState<Record<string, { enabled: boolean; minScore: number }>>({})
   const [configDirty, setConfigDirty] = useState(false)
-  const [displayMinScore, setDisplayMinScore] = useState(69)
+  const [displayMinScore, setDisplayMinScore] = useState(0)
   const [showFinished, setShowFinished] = useState(false)
   const [showConfigPanel, setShowConfigPanel] = useState(false)
   const [expandedTraders, setExpandedTraders] = useState<Set<string>>(new Set())
@@ -194,9 +194,9 @@ export default function MonitorPage() {
     const timeB = parseUtcTime(b.enddate)
     const elapsedA = now - timeA
     const elapsedB = now - timeB
-    // 开赛后超过 3 小时视为已结束
-    const isFinishedA = elapsedA > 3 * 60 * 60 * 1000
-    const isFinishedB = elapsedB > 3 * 60 * 60 * 1000
+    // 开赛后超过 3.5 小时视为已结束
+    const isFinishedA = elapsedA > 3.5 * 60 * 60 * 1000
+    const isFinishedB = elapsedB > 3.5 * 60 * 60 * 1000
     // 已结束的排后面
     if (isFinishedA && !isFinishedB) return 1
     if (!isFinishedA && isFinishedB) return -1
@@ -209,16 +209,16 @@ export default function MonitorPage() {
   // 解析 UTC 时间（与 EventCard 一致）
   const parseUtc = (s: string) => new Date(s.replace(' ', 'T').replace(/Z$/, '') + 'Z')
 
-  // 获取比赛状态（3小时后视为已结束）
+  // 获取比赛状态（3.5小时后视为已结束）
   const getEventStatus = (enddate: string) => {
     if (!enddate) return { isLive: false, isUpcoming: false, isFinished: false }
     const eventTime = parseUtc(enddate)
     if (isNaN(eventTime.getTime())) return { isLive: false, isUpcoming: false, isFinished: false }
     const now = new Date()
     const elapsed = now.getTime() - eventTime.getTime()
-    const isLive = elapsed > -30 * 60 * 1000 && elapsed < 3 * 60 * 60 * 1000 // 赛前 30 分钟 ~ 开赛后 3 小时
+    const isLive = elapsed > -30 * 60 * 1000 && elapsed < 3.5 * 60 * 60 * 1000 // 赛前 30 分钟 ~ 开赛后 3.5 小时
     const isUpcoming = elapsed < -30 * 60 * 1000 // 赛前超过 30 分钟
-    const isFinished = elapsed >= 3 * 60 * 60 * 1000 // 开赛后超过 3 小时
+    const isFinished = elapsed >= 3.5 * 60 * 60 * 1000 // 开赛后超过 3.5 小时
     return { isLive, isUpcoming, isFinished }
   }
 
@@ -547,7 +547,7 @@ export default function MonitorPage() {
               </button>
             )}
             {status.isFinished && (
-              <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">已结束</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-red-100 text-red-600 font-medium">已结束</span>
             )}
             {lowScoreConsensus && (
               <span
@@ -649,10 +649,10 @@ export default function MonitorPage() {
               <button
                 onClick={() => setShowFinished(!showFinished)}
                 className={`flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-lg transition-colors ${
-                  showFinished ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  showFinished ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               >
-                <span className={showFinished ? 'text-blue-600' : 'text-gray-400'}>{showFinished ? '✓' : '○'}</span>
+                <span className={showFinished ? 'text-red-600' : 'text-gray-400'}>{showFinished ? '✓' : '○'}</span>
                 <span>已结束</span>
               </button>
               {/* 显示分数筛选 */}
@@ -795,9 +795,9 @@ export default function MonitorPage() {
                 if (hasUnfinished && hasFinished) {
                   return (
                     <div className="flex items-center gap-2 px-3 py-2">
-                      <div className="flex-1 h-px bg-gray-200"></div>
-                      <span className="text-xs text-gray-400">已结束</span>
-                      <div className="flex-1 h-px bg-gray-200"></div>
+                      <div className="flex-1 h-px bg-red-300"></div>
+                      <span className="text-xs text-red-500 font-medium">已结束</span>
+                      <div className="flex-1 h-px bg-red-300"></div>
                     </div>
                   )
                 }

@@ -66,7 +66,7 @@ export function MobileMonitorList() {
   const [showFinished, setShowFinished] = useState(false)
   const [expandedEvents, setExpandedEvents] = useState<Set<string>>(new Set())
   const [expandedTraders, setExpandedTraders] = useState<Set<string>>(new Set())
-  const [displayMinScore, setDisplayMinScore] = useState(69)
+  const [displayMinScore, setDisplayMinScore] = useState(0)
 
   const { data: configData } = useQuery({
     queryKey: ['monitor-config'],
@@ -188,8 +188,8 @@ export function MobileMonitorList() {
     const timeB = parseUtcTime(b.enddate)
     const elapsedA = now - timeA
     const elapsedB = now - timeB
-    const isFinishedA = elapsedA > 3 * 60 * 60 * 1000
-    const isFinishedB = elapsedB > 3 * 60 * 60 * 1000
+    const isFinishedA = elapsedA > 3.5 * 60 * 60 * 1000
+    const isFinishedB = elapsedB > 3.5 * 60 * 60 * 1000
     if (isFinishedA && !isFinishedB) return 1
     if (!isFinishedA && isFinishedB) return -1
     if (isFinishedA && isFinishedB) return timeB - timeA
@@ -201,9 +201,9 @@ export function MobileMonitorList() {
     const eventTime = parseUtcTime(enddate)
     if (isNaN(eventTime)) return { isLive: false, isUpcoming: false, isFinished: false }
     const elapsed = now - eventTime
-    const isLive = elapsed > -30 * 60 * 1000 && elapsed < 3 * 60 * 60 * 1000
+    const isLive = elapsed > -30 * 60 * 1000 && elapsed < 3.5 * 60 * 60 * 1000
     const isUpcoming = elapsed < -30 * 60 * 1000
-    const isFinished = elapsed >= 3 * 60 * 60 * 1000
+    const isFinished = elapsed >= 3.5 * 60 * 60 * 1000
     return { isLive, isUpcoming, isFinished }
   }
 
@@ -291,6 +291,11 @@ export function MobileMonitorList() {
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-700 rounded-full">
                   <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span>
                   Live
+                </span>
+              )}
+              {status.isFinished && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-600 rounded-full">
+                  已结束
                 </span>
               )}
               <p className="text-sm font-medium text-gray-900 line-clamp-2 flex-1">{event.title}</p>
@@ -503,7 +508,7 @@ export function MobileMonitorList() {
 
         <div className="flex items-center gap-3 text-sm">
           <label
-            className={`flex items-center gap-2 cursor-pointer ${showFinished ? 'text-gray-600' : 'text-gray-400'}`}
+            className={`flex items-center gap-2 cursor-pointer ${showFinished ? 'text-red-600' : 'text-gray-400'}`}
           >
             <input
               type="checkbox"
@@ -548,9 +553,9 @@ export function MobileMonitorList() {
               <>
                 {unfinishedEvents.length > 0 && (
                   <div className="flex items-center gap-2 py-2">
-                    <div className="flex-1 h-px bg-gray-200"></div>
-                    <span className="text-xs text-gray-400">已结束</span>
-                    <div className="flex-1 h-px bg-gray-200"></div>
+                    <div className="flex-1 h-px bg-red-300"></div>
+                    <span className="text-xs text-red-500 font-medium">已结束</span>
+                    <div className="flex-1 h-px bg-red-300"></div>
                   </div>
                 )}
                 {finishedEvents.map((event) => renderEventCard(event))}
