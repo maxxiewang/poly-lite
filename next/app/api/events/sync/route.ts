@@ -93,50 +93,47 @@ export async function POST(request: NextRequest) {
     const events = await polymarketAnalytics.getHomeEvents(eventType)
     console.log(`[Analytics API] 获取到 ${events?.length || 0} 个事件`)
 
-    if (!events || events.length === 0) {
-      return NextResponse.json({
-        message: '未获取到任何事件',
-        fetched: 0,
-        filtered: 0,
-        saved: 0
-      })
-    }
+    let savedCount = 0
+    let filteredEvents: import('@/services/polymarket-analytics').PolymarketEvent[] = []
+    if (events && events.length > 0) {
+      // 2. 筛选体育比赛
+      filteredEvents = polymarketAnalytics.filterSportsEvents(events, minVolume)
+      console.log(`[Analytics] 筛选后 ${filteredEvents.length} 场体育比赛 (volume > ${minVolume})`)
 
-    // 2. 筛选体育比赛
-    const filteredEvents = polymarketAnalytics.filterSportsEvents(events, minVolume)
-    console.log(`[Analytics] 筛选后 ${filteredEvents.length} 场体育比赛 (volume > ${minVolume})`)
+      // 2.1 修补缺失的 tags
+      const eventsWithPatchedTags = patchMissingTags(filteredEvents)
 
-    // 2.1 修补缺失的 tags
-    const eventsWithPatchedTags = patchMissingTags(filteredEvents)
+      // 3. 保存到数据库
+      console.log(`💾 保存到数据库...`)
+      savedCount = eventRepository.batchCreateEvents(eventsWithPatchedTags)
 
-    // 3. 保存到数据库
-    console.log(`💾 保存到数据库...`)
-    const savedCount = eventRepository.batchCreateEvents(eventsWithPatchedTags)
-
-    // 3.1 全量修正比赛时间：从 event_info 缓存优先，不足则调用 Gamma API
-    const allEventIds = Array.from(new Set(eventsWithPatchedTags.map(e => e.event_id)))
-    const cached = eventInfoRepository.batchGetByIds(allEventIds)
-    const needGamma: string[] = []
-    for (const eventId of allEventIds) {
-      const info = cached.get(eventId)
-      const time = info?.start_time || info?.end_date
-      if (time) {
-        eventRepository.updateEventTime(eventId, time)
-      } else {
-        needGamma.push(eventId)
-      }
-    }
-    if (needGamma.length > 0) {
-      const eventsMap = await polymarketGamma.batchGetEvents(needGamma, 5)
-      if (eventsMap.size > 0) {
-        eventInfoRepository.batchSave(Array.from(eventsMap.values()))
-      }
-      eventsMap.forEach((event, eventId) => {
-        const time = event.startTime || event.endDate
+      // 3.1 全量修正比赛时间：从 event_info 缓存优先，不足则调用 Gamma API
+      const allEventIds = Array.from(new Set(eventsWithPatchedTags.map(e => e.event_id)))
+      const cached = eventInfoRepository.batchGetByIds(allEventIds)
+      const needGamma: string[] = []
+      for (const eventId of allEventIds) {
+        const info = cached.get(eventId)
+        const time = info?.start_time || info?.end_date
         if (time) {
           eventRepository.updateEventTime(eventId, time)
+        } else {
+          needGamma.push(eventId)
         }
-      })
+      }
+      if (needGamma.length > 0) {
+        const eventsMap = await polymarketGamma.batchGetEvents(needGamma, 5)
+        if (eventsMap.size > 0) {
+          eventInfoRepository.batchSave(Array.from(eventsMap.values()))
+        }
+        eventsMap.forEach((event, eventId) => {
+          const time = event.startTime || event.endDate
+          if (time) {
+            eventRepository.updateEventTime(eventId, time)
+          }
+        })
+      }
+    } else {
+      console.log('[Analytics] 未获取到事件，跳过 Analytics 数据处理，直接使用 Gamma API')
     }
 
     // 4. 调用 Gamma API 获取各个体育赛事
