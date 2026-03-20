@@ -575,10 +575,10 @@ export default function MobileEventDetailPage() {
                     onChange={(e) => setHideSmallSmartMoney(e.target.checked)}
                     className="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500"
                   />
-                  隐藏小额(&lt;$50)
+                  隐藏小额(&lt;$10)
                   {smartMoneyData?.positions?.length > 0 && hideSmallSmartMoney && (
                     <span className="text-amber-600 font-medium">
-                      ({smartMoneyData.positions.filter((p: any) => p.current_value < 50).length})
+                      ({smartMoneyData.positions.filter((p: any) => p.current_value < 10).length})
                     </span>
                   )}
                 </label>
@@ -586,7 +586,7 @@ export default function MobileEventDetailPage() {
               {smartMoneyData?.positions?.length > 0 ? (
                 <div className="divide-y divide-amber-100">
                   {smartMoneyData.positions
-                    .filter((pos: any) => (hideSmallSmartMoney ? pos.current_value >= 50 : true))
+                    .filter((pos: any) => (hideSmallSmartMoney ? pos.current_value >= 10 : true))
                     .map((pos: any, idx: number) => {
                       const sizeHistory = pos.size_history ? pos.size_history.split(';').map(Number) : []
                       const sizeChanged = sizeHistory.length > 1

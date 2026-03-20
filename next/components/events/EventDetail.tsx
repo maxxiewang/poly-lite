@@ -605,7 +605,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 // 获取所有有多仓位的 trader_id
                 if (!smartMoneyData?.positions) return
                 const filteredPositions = smartMoneyData.positions.filter((pos: any) =>
-                  hideSmallSmartMoney ? pos.current_value >= 50 : true
+                  hideSmallSmartMoney ? pos.current_value >= 10 : true
                 )
                 const groupedByTrader = new Map<string, any[]>()
                 filteredPositions.forEach((pos: any) => {
@@ -638,10 +638,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
               onChange={(e) => setHideSmallSmartMoney(e.target.checked)}
               className="w-4 h-4 rounded border-gray-300"
             />
-            隐藏小额(&lt;$50)
+            隐藏小额(&lt;$10)
             {smartMoneyData?.positions?.length > 0 && hideSmallSmartMoney && (
               <span className="text-yellow-600 font-medium">
-                ({smartMoneyData.positions.filter((p: any) => p.current_value < 50).length})
+                ({smartMoneyData.positions.filter((p: any) => p.current_value < 10).length})
               </span>
             )}
           </label>
@@ -651,7 +651,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
             {(() => {
               // 1. 过滤小额
               const filteredPositions = smartMoneyData.positions.filter((pos: any) =>
-                hideSmallSmartMoney ? pos.current_value >= 50 : true
+                hideSmallSmartMoney ? pos.current_value >= 10 : true
               )
 
               // 2. 按 trader_id 分组
