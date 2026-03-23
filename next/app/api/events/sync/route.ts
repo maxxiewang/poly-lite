@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { polymarketAnalytics } from '@/services/polymarket-analytics'
 import { polymarketGamma } from '@/services/polymarket-gamma'
 import { eventRepository } from '@/database/repositories/event-repository'
 import { eventInfoRepository } from '@/database/repositories/event-info-repository'
@@ -8,65 +7,19 @@ import { batchCorrectMatchTimes } from '@/services/tennis-time-corrector'
 
 /**
  * POST /api/events/sync
- * 从 Polymarket Analytics 和官方 Gamma API 同步事件
+ * 从官方 Gamma API 同步体育赛事
  * 
  * 步骤:
- * 1. 调用 Analytics home-events API，筛选体育比赛
- * 2. 调用 Gamma API 获取各个体育赛事
+ * 1. 调用 Gamma API 获取各个体育赛事
  *    - Esports(64): 电竞比赛
  *    - Tennis(864): 网球比赛 (使用7天日期范围)
  *    - Games(100639): 主流体育比赛 (NBA、NHL、足球等混合)
  *    - Soccer(100350): 足球比赛 (全面覆盖各大足球联赛)
  *    - Premier League(82): 英超联赛
  *    - Serie A(101962): 意甲联赛
- * 3. 保存到数据库
- * 4. 修正 Tennis 比赛时间 (使用 ESPN 数据)
+ * 2. 保存到数据库 (events 和 event_info)
+ * 3. 修正 Tennis 比赛时间 (使用 ESPN 数据)
  */
-
-// 比赛名称关键词 → 需要补充的 tags 映射
-type TagsPatchRule = { keywords: string[]; extraTag: string }
-const TAGS_PATCH_LIST: TagsPatchRule[] = [
-  { keywords: ['Africa Cup of Nations'], extraTag: 'Soccer' },
-]
-
-/**
- * 补充缺失的 tags
- */
-function patchMissingTags(events: import('@/services/polymarket-analytics').PolymarketEvent[]): import('@/services/polymarket-analytics').PolymarketEvent[] {
-  let patchedCount = 0
-
-  const patched = events.map(event => {
-    const title = event.title || ''
-    const currentTags = event.tags || ''
-    const tagsArray = currentTags.split(';').map(t => t.trim()).filter(t => t)
-
-    for (const rule of TAGS_PATCH_LIST) {
-      const hasKeywordTag = rule.keywords.some(kw =>
-        tagsArray.some(tag => tag.toLowerCase().includes(kw.toLowerCase()))
-      )
-
-      if (!hasKeywordTag) {
-        continue
-      }
-
-      const hasExtraTag = tagsArray.some(tag => tag.toLowerCase() === rule.extraTag.toLowerCase())
-
-      if (!hasExtraTag) {
-        tagsArray.push(rule.extraTag)
-        const newTags = tagsArray.join('; ')
-        patchedCount++
-        return { ...event, tags: newTags }
-      }
-    }
-
-    return event
-  })
-
-  if (patchedCount > 0) {
-    console.log(`[Tags Patch] 共修补 ${patchedCount} 场比赛的 tags`)
-  }
-  return patched
-}
 
 // Gamma API 数据转换为 events 表格式
 function convertGammaToEvent(gamma: import('@/services/polymarket-gamma').GammaEvent) {
@@ -84,59 +37,9 @@ function convertGammaToEvent(gamma: import('@/services/polymarket-gamma').GammaE
 export async function POST(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
-    const eventType = searchParams.get('event_type') || 'endingSoon'
     const minVolume = parseFloat(searchParams.get('min_volume') || '5000')
 
-    console.log(`[Sync] fetching from Analytics API (type=${eventType})...`)
-
-    // 1. 获取事件
-    const events = await polymarketAnalytics.getHomeEvents(eventType)
-    console.log(`[Analytics API] 获取到 ${events?.length || 0} 个事件`)
-
-    let savedCount = 0
-    let filteredEvents: import('@/services/polymarket-analytics').PolymarketEvent[] = []
-    if (events && events.length > 0) {
-      // 2. 筛选体育比赛
-      filteredEvents = polymarketAnalytics.filterSportsEvents(events, minVolume)
-      console.log(`[Analytics] 筛选后 ${filteredEvents.length} 场体育比赛 (volume > ${minVolume})`)
-
-      // 2.1 修补缺失的 tags
-      const eventsWithPatchedTags = patchMissingTags(filteredEvents)
-
-      // 3. 保存到数据库
-      console.log(`💾 保存到数据库...`)
-      savedCount = eventRepository.batchCreateEvents(eventsWithPatchedTags)
-
-      // 3.1 全量修正比赛时间：从 event_info 缓存优先，不足则调用 Gamma API
-      const allEventIds = Array.from(new Set(eventsWithPatchedTags.map(e => e.event_id)))
-      const cached = eventInfoRepository.batchGetByIds(allEventIds)
-      const needGamma: string[] = []
-      for (const eventId of allEventIds) {
-        const info = cached.get(eventId)
-        const time = info?.start_time || info?.end_date
-        if (time) {
-          eventRepository.updateEventTime(eventId, time)
-        } else {
-          needGamma.push(eventId)
-        }
-      }
-      if (needGamma.length > 0) {
-        const eventsMap = await polymarketGamma.batchGetEvents(needGamma, 5)
-        if (eventsMap.size > 0) {
-          eventInfoRepository.batchSave(Array.from(eventsMap.values()))
-        }
-        eventsMap.forEach((event, eventId) => {
-          const time = event.startTime || event.endDate
-          if (time) {
-            eventRepository.updateEventTime(eventId, time)
-          }
-        })
-      }
-    } else {
-      console.log('[Analytics] 未获取到事件，跳过 Analytics 数据处理，直接使用 Gamma API')
-    }
-
-    // 4. 调用 Gamma API 获取各个体育赛事
+    // 1. 调用 Gamma API 获取各个体育赛事
     // 并行拉取以下标签:
     // - Esports(64): 电竞比赛
     // - Tennis(864): 网球比赛 (使用7天日期范围，因为网球比赛可能在一周后)
@@ -159,14 +62,17 @@ export async function POST(request: NextRequest) {
     const gammaEvents = [...esportsEvents, ...tennisEvents, ...gamesEvents, ...soccerEvents, ...premierLeagueEvents, ...serieAEvents]
     console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Games:${gamesEvents.length}, Soccer:${soccerEvents.length}, Premier League:${premierLeagueEvents.length}, Serie A:${serieAEvents.length})`)
 
+    // 2. 保存到数据库 (events 和 event_info)
     let gammaSavedCount = 0
+    let gammaInfoSavedCount = 0
     let tennisEspnCorrected = 0
     if (gammaEvents.length > 0) {
       const convertedEvents = gammaEvents.map(convertGammaToEvent)
       gammaSavedCount = eventRepository.batchCreateEvents(convertedEvents, true)
+      gammaInfoSavedCount = eventInfoRepository.batchSave(gammaEvents)
     }
 
-    // 4.1 Tennis 比赛使用 ESPN 时间校正
+    // 3. Tennis 比赛使用 ESPN 时间校正
     if (tennisEvents.length > 0) {
       const tennisMatches = tennisEvents.map(e => ({
         eventId: e.id,
@@ -189,12 +95,7 @@ export async function POST(request: NextRequest) {
     console.log('[Sync] checkpoint done')
 
     return NextResponse.json({
-      message: `成功同步 ${savedCount + gammaSavedCount} 场比赛`,
-      analytics: {
-        fetched: events.length,
-        filtered: filteredEvents.length,
-        saved: savedCount,
-      },
+      message: `成功同步 ${gammaSavedCount} 场比赛`,
       gamma: {
         fetched: gammaEvents.length,
         esports: esportsEvents.length,
@@ -205,8 +106,9 @@ export async function POST(request: NextRequest) {
         serieA: serieAEvents.length,
         tennisEspnCorrected,
         saved: gammaSavedCount,
+        info_saved: gammaInfoSavedCount,
       },
-      total_saved: savedCount + gammaSavedCount,
+      total_saved: gammaSavedCount,
     })
   } catch (error) {
     console.error('同步失败:', error)
