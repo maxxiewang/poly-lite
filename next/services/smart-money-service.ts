@@ -7,6 +7,7 @@ import { identifyMarket } from '@/config/markets'
 const DATA_API_BASE = 'https://data-api.polymarket.com'
 const POSITIONS_PAGE_SIZE = 500
 const MAX_POSITIONS_LIMIT = 5000
+const CONCURRENT_LIMIT = 3 // 并发采集用户数
 
 interface ApiPosition {
   proxyWallet: string
@@ -376,45 +377,72 @@ export class SmartMoneyService {
       if (smartUsers.length === 0) continue
 
       const eventIdArray = Array.from(eventIds)
-      for (const user of smartUsers) {
-        try {
-          const positions = await this.fetchUserPositions(user.trader_id)
-          const marketPositions = positions.filter(p => eventIds.has(p.eventId) && p.currentValue > 0)
 
-          // 获取该用户在目标比赛中的现有持仓（用于检测平仓）
-          const existingPositions = smartMoneyPositionRepository.getByTraderAndEventIds(user.trader_id, eventIdArray)
-          const returnedAssets = new Set(marketPositions.map(p => `${p.eventId}|${p.asset}`))
+      // 分批并发采集用户持仓
+      for (let i = 0; i < smartUsers.length; i += CONCURRENT_LIMIT) {
+        const batch = smartUsers.slice(i, i + CONCURRENT_LIMIT)
+        const batchResults = await Promise.allSettled(
+          batch.map(async (user) => {
+            try {
+              const positions = await this.fetchUserPositions(user.trader_id)
+              const marketPositions = positions.filter(p => eventIds.has(p.eventId) && p.currentValue > 0)
 
-          // 找出数据库有但 API 未返回的持仓（已平仓）
-          const closedPositions = existingPositions
-            .filter(p => !returnedAssets.has(`${p.event_id}|${p.asset}`))
-            .map(p => ({ event_id: p.event_id, trader_id: p.trader_id, asset: p.asset }))
+              // 获取该用户在目标比赛中的现有持仓（用于检测平仓）
+              const existingPositions = smartMoneyPositionRepository.getByTraderAndEventIds(user.trader_id, eventIdArray)
+              const returnedAssets = new Set(marketPositions.map(p => `${p.eventId}|${p.asset}`))
 
-          if (closedPositions.length > 0) {
-            smartMoneyPositionRepository.markAsClosed(closedPositions)
+              // 找出数据库有但 API 未返回的持仓（已平仓）
+              const closedPositions = existingPositions
+                .filter(p => !returnedAssets.has(`${p.event_id}|${p.asset}`))
+                .map(p => ({ event_id: p.event_id, trader_id: p.trader_id, asset: p.asset }))
+
+              if (closedPositions.length > 0) {
+                smartMoneyPositionRepository.markAsClosed(closedPositions)
+              }
+
+              const userPositions: SmartMoneyPosition[] = []
+              for (const pos of marketPositions) {
+                userPositions.push({
+                  event_id: pos.eventId,
+                  trader_id: pos.proxyWallet,
+                  asset: pos.asset,
+                  condition_id: pos.conditionId,
+                  title: pos.title,
+                  outcome: pos.outcome,
+                  outcome_index: pos.outcomeIndex,
+                  size: pos.size,
+                  current_value: pos.currentValue,
+                  initial_value: pos.initialValue,
+                  cash_pnl: pos.cashPnl,
+                  smart_score: user.smart_score,
+                  market_type: market
+                })
+              }
+
+              return { userId: user.trader_id, positions: userPositions, success: true }
+            } catch (error) {
+              console.error(`[Monitor] 处理用户 ${user.trader_id} 失败:`, error)
+              return { userId: user.trader_id, positions: [] as SmartMoneyPosition[], success: false }
+            }
+          })
+        )
+
+        // 处理批次结果
+        for (const result of batchResults) {
+          if (result.status === 'fulfilled') {
+            const { userId, positions, success } = result.value
+            if (success && positions.length > 0) {
+              allSmartPositions.push(...positions)
+            }
+            if (success) {
+              processedUserIds.add(userId)
+            }
           }
+        }
 
-          for (const pos of marketPositions) {
-            allSmartPositions.push({
-              event_id: pos.eventId,
-              trader_id: pos.proxyWallet,
-              asset: pos.asset,
-              condition_id: pos.conditionId,
-              title: pos.title,
-              outcome: pos.outcome,
-              outcome_index: pos.outcomeIndex,
-              size: pos.size,
-              current_value: pos.currentValue,
-              initial_value: pos.initialValue,
-              cash_pnl: pos.cashPnl,
-              smart_score: user.smart_score,
-              market_type: market
-            })
-          }
-          processedUserIds.add(user.trader_id)
-          await new Promise(resolve => setTimeout(resolve, 50))
-        } catch (error) {
-          console.error(`[Monitor] 处理用户 ${user.trader_id} 失败:`, error)
+        // 批次间添加小延迟，避免限流
+        if (i + CONCURRENT_LIMIT < smartUsers.length) {
+          await new Promise(resolve => setTimeout(resolve, 100))
         }
       }
     }
