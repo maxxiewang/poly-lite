@@ -151,7 +151,8 @@ export class EventRepository {
     const stmt = db.prepare(`
       SELECT 
         event_id, title, enddate, icon, tags, volume,
-        sport_type, is_sports_game, last_sync_at, sync_count
+        sport_type, is_sports_game, last_sync_at, sync_count,
+        slug
       FROM events
       WHERE event_id = ?
     `)
