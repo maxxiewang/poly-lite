@@ -70,6 +70,8 @@ export class EventRepository {
         slug
       FROM events
       WHERE is_sports_game = 1
+        AND enddate >= datetime('now', '-1 days')
+        AND enddate < datetime('now', '+2 days')
       ORDER BY enddate ASC, volume DESC
     `
     const stmt = db.prepare(query)

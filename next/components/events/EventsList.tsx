@@ -20,17 +20,23 @@ interface SmartMoneySummary {
 }
 
 // 获取默认日期范围（基于用户本地时区）
+// 默认查询：昨天、今天、明天（共3天）
 function getDefaultDateRange(): [string, string] {
   const now = new Date()
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(
-    2,
-    '0'
-  )}`
-  const future = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
-  const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, '0')}-${String(
-    future.getDate()
+  
+  // 昨天
+  const yesterday = new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000)
+  const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(
+    yesterday.getDate()
   ).padStart(2, '0')}`
-  return [today, futureDate]
+  
+  // 明天
+  const tomorrow = new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000)
+  const tomorrowStr = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(
+    tomorrow.getDate()
+  ).padStart(2, '0')}`
+  
+  return [yesterdayStr, tomorrowStr]
 }
 
 export function EventsList() {

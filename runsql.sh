@@ -6,8 +6,7 @@
 
 sql="
 
--- 在 events 表添加 slug 字段
-ALTER TABLE events ADD COLUMN slug TEXT;
+CREATE INDEX idx_events_sports_enddate ON events(is_sports_game, enddate);
 "
 
 # ==========================================
