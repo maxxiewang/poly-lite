@@ -514,7 +514,7 @@ export default function MobileEventDetailPage() {
                           >
                             {pos.smart_score?.toFixed(0) || '--'}
                           </span>
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0 overflow-hidden">
                             <div className="flex items-center gap-1">
                               <span className="text-sm font-medium text-gray-900 truncate">
                                 {pos.trader_name || pos.trader_id.slice(0, 8)}
@@ -523,7 +523,7 @@ export default function MobileEventDetailPage() {
                                 {pos.smart_label}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500 truncate">{pos.question}</p>
+                            <p className="text-xs text-gray-500 truncate block">{pos.question}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
                             <div
@@ -608,12 +608,16 @@ export default function MobileEventDetailPage() {
                           >
                             {pos.smart_score?.toFixed(0)}
                           </span>
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0 overflow-hidden">
                             <div className="flex items-center gap-1">
-                              <span className="text-sm font-medium text-gray-900">{pos.trader_id.slice(0, 8)}</span>
-                              {pos.remark && <span className="text-sm font-bold text-red-600">{pos.remark}</span>}
+                              <span className="text-sm font-medium text-gray-900 truncate">
+                                {pos.trader_id.slice(0, 8)}
+                              </span>
+                              {pos.remark && (
+                                <span className="text-sm font-bold text-red-600 flex-shrink-0">{pos.remark}</span>
+                              )}
                             </div>
-                            <p className="text-xs text-gray-500 leading-relaxed">
+                            <p className="text-xs text-gray-500 truncate">
                               {pos.title && <span className="text-gray-600">{pos.title} </span>}
                               <span className="font-medium text-amber-700">({pos.outcome || 'N/A'})</span>
                             </p>
@@ -730,7 +734,7 @@ export default function MobileEventDetailPage() {
                             : '--'}
                         </span>
                         {/* 名字和方向 */}
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 overflow-hidden">
                           <div className="flex items-center gap-1">
                             <span className="text-sm font-medium text-gray-900 truncate">
                               {pos.trader_name || pos.trader_id.slice(0, 8)}
@@ -741,7 +745,7 @@ export default function MobileEventDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500 truncate">{pos.question}</p>
+                          <p className="text-xs text-gray-500 truncate block">{pos.question}</p>
                         </div>
                         {/* 数据 */}
                         <div className="text-right flex-shrink-0">
