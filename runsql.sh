@@ -6,7 +6,12 @@
 
 sql="
 
-CREATE INDEX idx_events_sports_enddate ON events(is_sports_game, enddate);
+-- 3. 删除3天前的数据（保留最近3天）
+DELETE FROM llm_logs 
+WHERE created_at < datetime('now', '-3 days');
+
+-- 5. 真正释放空间（必须执行）
+VACUUM;
 "
 
 # ==========================================
