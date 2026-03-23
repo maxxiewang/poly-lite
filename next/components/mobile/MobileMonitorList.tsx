@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, Settings, TrendingUp, TrendingDown, Sparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
+import Link from 'next/link'
 import { MARKETS, identifyMarket, getMarketColor } from '@/config/markets'
 import { formatEndDate } from '@/utils/formatters'
 
@@ -298,7 +299,12 @@ export function MobileMonitorList() {
                   已结束
                 </span>
               )}
-              <p className="text-sm font-medium text-gray-900 line-clamp-2 flex-1">{event.title}</p>
+              <Link
+                href={`/m/event/${event.event_id}`}
+                className="text-sm font-medium text-gray-900 line-clamp-2 flex-1 active:text-primary-600"
+              >
+                {event.title}
+              </Link>
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-500">
               <span>{formatEndDate(event.enddate)}</span>
