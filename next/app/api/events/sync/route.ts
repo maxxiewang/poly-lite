@@ -48,20 +48,22 @@ export async function POST(request: NextRequest) {
     // - Soccer(100350): 足球比赛 (全面覆盖各大足球联赛)
     // - Premier League(82): 英超联赛
     // - Serie A(101962): 意甲联赛
+    // - MLB(100381): 美国职业棒球大联盟
     const now = new Date()
     const DAYS_7 = 7 * 24 * 60 * 60 * 1000
     const tennisEndDateMax = new Date(now.getTime() + DAYS_7).toISOString()
 
-    const [esportsEvents, tennisEvents, gamesEvents, soccerEvents, premierLeagueEvents, serieAEvents] = await Promise.all([
+    const [esportsEvents, tennisEvents, gamesEvents, soccerEvents, premierLeagueEvents, serieAEvents, mlbEvents] = await Promise.all([
       polymarketGamma.getEventsByTag(64, { volumeMin: 10000 }),
       polymarketGamma.getEventsByTag(864, { volumeMin: 10000, end_date_max: tennisEndDateMax }),
       polymarketGamma.getEventsByTag(100639, { volumeMin: 10000 }),
       polymarketGamma.getEventsByTag(100350, { volumeMin: 10000 }),
       polymarketGamma.getEventsByTag(82, { volumeMin: 10000 }),
       polymarketGamma.getEventsByTag(101962, { volumeMin: 10000 }),
+      polymarketGamma.getEventsByTag(100381, { volumeMin: 10000 }),
     ])
-    const gammaEvents = [...esportsEvents, ...tennisEvents, ...gamesEvents, ...soccerEvents, ...premierLeagueEvents, ...serieAEvents]
-    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Games:${gamesEvents.length}, Soccer:${soccerEvents.length}, Premier League:${premierLeagueEvents.length}, Serie A:${serieAEvents.length})`)
+    const gammaEvents = [...esportsEvents, ...tennisEvents, ...gamesEvents, ...soccerEvents, ...premierLeagueEvents, ...serieAEvents, ...mlbEvents]
+    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Games:${gamesEvents.length}, Soccer:${soccerEvents.length}, Premier League:${premierLeagueEvents.length}, Serie A:${serieAEvents.length}, MLB:${mlbEvents.length})`)
 
     // 2. 保存到数据库 (events 和 event_info)
     let gammaSavedCount = 0
@@ -105,6 +107,7 @@ export async function POST(request: NextRequest) {
         soccer: soccerEvents.length,
         premierLeague: premierLeagueEvents.length,
         serieA: serieAEvents.length,
+        mlb: mlbEvents.length,
         tennisEspnCorrected,
         saved: gammaSavedCount,
         info_saved: gammaInfoSavedCount,
