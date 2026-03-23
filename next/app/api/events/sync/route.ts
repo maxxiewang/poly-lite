@@ -32,6 +32,7 @@ function convertGammaToEvent(gamma: import('@/services/polymarket-gamma').GammaE
     icon: gamma.icon || null,
     tags: tagsStr,
     volume: gamma.volume || 0,
+    slug: gamma.slug || null,
   }
 }
 export async function POST(request: NextRequest) {

@@ -65,13 +65,12 @@ export class EventRepository {
     const db = getDatabase()
     const query = `
       SELECT 
-        e.event_id, e.title, e.enddate, e.event_date, e.icon, e.tags, e.volume,
-        e.sport_type, e.is_sports_game, e.last_sync_at, e.sync_count, e.last_updated_at,
-        ei.slug
-      FROM events e
-      LEFT JOIN event_info ei ON e.event_id = ei.event_id
-      WHERE e.is_sports_game = 1
-      ORDER BY e.enddate ASC, e.volume DESC
+        event_id, title, enddate, event_date, icon, tags, volume,
+        sport_type, is_sports_game, last_sync_at, sync_count, last_updated_at,
+        slug
+      FROM events
+      WHERE is_sports_game = 1
+      ORDER BY enddate ASC, volume DESC
     `
     const stmt = db.prepare(query)
     return stmt.all() as Event[]
@@ -172,6 +171,7 @@ export class EventRepository {
       const sportType = this.parseSportType(tags)
       const enddate = eventData.enddate || null
       const eventDate = enddate && enddate.length >= 10 ? enddate.substring(0, 10) : null
+      const slug = eventData.slug || null
       // 先检查是否存在
       const existing = db.prepare('SELECT event_id FROM events WHERE event_id = ?').get(eventData.event_id)
       if (existing) {
@@ -179,25 +179,25 @@ export class EventRepository {
         if (forceUpdateEnddate && enddate) {
           const updateStmt = db.prepare(`
             UPDATE events SET title = ?, enddate = ?, event_date = ?, icon = ?, tags = ?, volume = ?, 
-              sport_type = ?, is_sports_game = ?, last_updated_at = ?
+              sport_type = ?, is_sports_game = ?, last_updated_at = ?, slug = ?
             WHERE event_id = ?
           `)
-          updateStmt.run(eventData.title, enddate, eventDate, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, eventData.event_id)
+          updateStmt.run(eventData.title, enddate, eventDate, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, slug, eventData.event_id)
         } else {
           const updateStmt = db.prepare(`
             UPDATE events SET title = ?, icon = ?, tags = ?, volume = ?, 
-              sport_type = ?, is_sports_game = ?, last_updated_at = ?
+              sport_type = ?, is_sports_game = ?, last_updated_at = ?, slug = ?
             WHERE event_id = ?
           `)
-          updateStmt.run(eventData.title, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, eventData.event_id)
+          updateStmt.run(eventData.title, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, slug, eventData.event_id)
         }
       } else {
         // 新记录：插入所有字段
         const insertStmt = db.prepare(`
-          INSERT INTO events (event_id, title, enddate, event_date, icon, tags, volume, sport_type, is_sports_game, last_updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO events (event_id, title, enddate, event_date, icon, tags, volume, sport_type, is_sports_game, last_updated_at, slug)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
-        insertStmt.run(eventData.event_id, eventData.title, enddate, eventDate, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now)
+        insertStmt.run(eventData.event_id, eventData.title, enddate, eventDate, eventData.icon, tags, eventData.volume || 0, sportType, isSportsGame, now, slug)
       }
       return true
     } catch (error) {
