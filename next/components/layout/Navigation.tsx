@@ -37,8 +37,8 @@ export function Navigation() {
               </span>
             </Link>
 
-            <div className="flex-1 flex justify-center">
-              <div className="flex gap-6">
+            <div className="flex-1 flex items-center justify-start pl-[30px]">
+              <div className="flex items-center gap-6">
                 {links.map((link) => {
                   const isActive = pathname === link.href
 
@@ -46,7 +46,7 @@ export function Navigation() {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 relative overflow-hidden cursor-pointer ${
+                      className={`inline-flex items-center justify-center px-4 py-2 rounded-xl text-[14px] font-medium transition-all duration-300 relative overflow-hidden cursor-pointer ${
                         isActive
                           ? 'bg-gradient-to-r from-teal-500/10 to-cyan-500/10 text-teal-700 shadow-sm'
                           : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/50'
