@@ -358,15 +358,38 @@ export class SmartMoneyService {
     const processedUserIds = new Set<string>()
     let totalEventsCount = 0
 
-    for (const config of configs) {
+    // 先筛选当前窗口内有比赛的活跃联赛（前4小时 ~ 后4小时）
+    const activeMarkets = new Set<string>()
+    for (const event of allEvents) {
+      if (!event.enddate) continue
+      const eventTime = new Date(event.enddate).getTime()
+      // 窗口：前4小时 ~ 后4小时
+      if (now >= eventTime - 4 * 60 * 60 * 1000 && now <= eventTime + 4 * 60 * 60 * 1000) {
+        const market = identifyMarket(event.tags || '')
+        if (market && market !== 'Unknown') {
+          activeMarkets.add(market)
+        }
+      }
+    }
+
+    // 只处理有比赛的活跃联赛配置
+    const activeConfigs = configs.filter(c => activeMarkets.has(c.market))
+    if (activeConfigs.length === 0) {
+      console.log(`[Monitor] 当前窗口内无活跃比赛，跳过采集`)
+      return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0, markets: [] }
+    }
+
+    console.log(`[Monitor] 活跃联赛: ${activeConfigs.map(c => c.market).join(',')}，共 ${activeConfigs.length} 个`)
+
+    for (const config of activeConfigs) {
       const { market, minScore } = config
-      // 筛选该市场的比赛：赛前 12 小时内 或 开赛后 4 小时内
+      // 筛选该市场的比赛：赛前 4 小时内 或 开赛后 4 小时内
       const marketEvents = allEvents.filter(event => {
         if (!event.enddate) return false
         const eventMarket = identifyMarket(event.tags || '')
         if (eventMarket !== market) return false
         const eventTime = new Date(event.enddate).getTime()
-        return now >= eventTime - 6 * 60 * 60 * 1000 && now <= eventTime + 4 * 60 * 60 * 1000
+        return now >= eventTime - 4 * 60 * 60 * 1000 && now <= eventTime + 4 * 60 * 60 * 1000
       })
 
       if (marketEvents.length === 0) continue
