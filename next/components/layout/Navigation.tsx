@@ -8,15 +8,15 @@ export function Navigation() {
   const pathname = usePathname()
 
   const links = [
-    { href: '/', label: '比赛列表' },
+    { href: '/', label: '比赛' },
     { href: '/monitor', label: '监控' },
-    { href: '/profiles', label: '用户画像' },
-    { href: '/signals', label: '持仓雷达' },
-    { href: '/alpha-scoring', label: '算法说明' },
+    { href: '/profiles', label: '用户' },
+    { href: '/signals', label: '雷达' },
+    { href: '/alpha-scoring', label: '算法' },
     { href: '/tasks', label: '采集任务' },
-    { href: '/scheduler', label: '定时调度' },
-    { href: '/sql', label: 'SQL操作台' },
-    { href: '/logs', label: '日志查看' },
+    { href: '/scheduler', label: '定时' },
+    { href: '/sql', label: 'SQL' },
+    { href: '/logs', label: '日志' },
   ]
 
   return (

@@ -1,7 +1,7 @@
 import getDatabase from '../db'
 
 // 任务类型
-export type SchedulerType = 'auto_collect' | 'profile_refresh' | 'smart_money' | 'monitor'
+export type SchedulerType = 'auto_collect' | 'profile_refresh' | 'smart_money' | 'monitor' | 'official_leaderboard'
 
 export interface SchedulerLog {
   id?: number

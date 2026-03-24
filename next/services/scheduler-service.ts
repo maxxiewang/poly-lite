@@ -43,8 +43,8 @@ function log(type: SchedulerType, status: 'running' | 'success' | 'error', msg: 
 function doStart(type: 'profile_refresh', writeLog: boolean) {
   if (tasks.profile_refresh) return false
 
-  // 每天 7:00 和 17:00 执行
-  tasks.profile_refresh = cron.schedule('0 7,17 * * *', async () => {
+  // 每天 4:00 执行一次
+  tasks.profile_refresh = cron.schedule('0 4 * * *', async () => {
     const startTime = Date.now()
     log(type, 'running', '开始刷新用户画像')
     schedulerRepository.updateStatus(type, true, toBeijingTimeString())
@@ -83,7 +83,7 @@ function doStart(type: 'profile_refresh', writeLog: boolean) {
 
   if (writeLog) {
     schedulerRepository.updateStatus(type, true)
-    log(type, 'success', `已启动，每天 7:00/17:00 执行`)
+    log(type, 'success', `已启动，每天 4:00 执行`)
   }
   return true
 }

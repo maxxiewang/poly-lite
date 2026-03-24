@@ -10,10 +10,16 @@ import { smartMoneyService } from '@/services/smart-money-service'
 import { schedulerRepository, SchedulerType } from '@/database/repositories/scheduler-repository'
 import { monitorConfigRepository } from '@/database/repositories/monitor-config-repository'
 import { checkpoint } from '@/database/db'
+import {
+  OFFICIAL_TASKS,
+  collectOfficialLeaderboard,
+  scanOfficialLeaderboard,
+} from '@/services/official-leaderboard-service'
 
 const TYPE_AUTO_COLLECT = 'auto_collect' as const
 const TYPE_MONITOR = 'monitor' as const
 const TYPE_PROFILE_REFRESH = 'profile_refresh' as const
+const TYPE_OFFICIAL_LEADERBOARD = 'official_leaderboard' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -121,7 +127,7 @@ async function runMonitorTask() {
 
 /**
  * 用户画像刷新任务
- * 每天 7:00 和 17:00 执行
+ * 每天 4:00 执行一次
  */
 async function runProfileRefreshTask() {
   log(TYPE_PROFILE_REFRESH, 'running', '开始刷新用户画像')
@@ -155,11 +161,74 @@ async function runProfileRefreshTask() {
   }
 }
 
+/**
+ * 官方排行榜定时任务
+ * 日榜: 每天 00:30
+ * 周榜: 每周一 01:00
+ * 月榜: 每月1日 02:00
+ */
+let isOfficialLeaderboardRunning = false
+async function runOfficialLeaderboardTask(taskType: 'daily' | 'weekly' | 'monthly') {
+  if (isOfficialLeaderboardRunning) {
+    console.log('[Official Leaderboard] 上一次任务未完成，跳过')
+    return
+  }
+  isOfficialLeaderboardRunning = true
+
+  const taskMap = {
+    daily: OFFICIAL_TASKS.find(t => t.timePeriod === 'day')!,
+    weekly: OFFICIAL_TASKS.find(t => t.timePeriod === 'week')!,
+    monthly: OFFICIAL_TASKS.find(t => t.timePeriod === 'month')!,
+  }
+  const task = taskMap[taskType]
+
+  log(TYPE_OFFICIAL_LEADERBOARD, 'running', `开始执行 ${task.name}`)
+  schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, true, toBeijingTimeString())
+
+  const startTime = Date.now()
+  try {
+    // 第一步：采集排行榜
+    console.log(`[Official Leaderboard] 开始采集 ${task.name}`)
+    const collectResult = await collectOfficialLeaderboard(task.timePeriod, task.category)
+
+    if (!collectResult.success) {
+      throw new Error(collectResult.error || '采集失败')
+    }
+
+    // 第二步：全量扫描
+    console.log(`[Official Leaderboard] 开始扫描 ${task.name}`)
+    const scanResult = await scanOfficialLeaderboard(task.timePeriod)
+
+    const duration = Date.now() - startTime
+    log(TYPE_OFFICIAL_LEADERBOARD, 'success', `${task.name} 完成: 采集${collectResult.count}条, 扫描${scanResult.success}/${scanResult.total}`, {
+      task: task.name,
+      collected: collectResult.count,
+      scan: scanResult,
+      duration_ms: duration
+    })
+  } catch (e: any) {
+    const duration = Date.now() - startTime
+    const errorInfo = {
+      name: e?.name,
+      message: e?.message,
+      stack: e?.stack?.split('\n').slice(0, 3).join('\n'),
+      duration_ms: duration
+    }
+    console.error(`[Scheduler:${TYPE_OFFICIAL_LEADERBOARD}] 异常详情:`, errorInfo)
+    log(TYPE_OFFICIAL_LEADERBOARD, 'error', `${task.name} 异常: ${e?.message || String(e)}`, errorInfo)
+  } finally {
+    isOfficialLeaderboardRunning = false
+  }
+}
+
 // 初始化
 console.log('[Scheduler] started')
 console.log('[Scheduler] cron: auto_collect */30 * * * * (every 30min)')
 console.log('[Scheduler] cron: monitor * * * * * (every 1min)')
-console.log('[Scheduler] cron: profile_refresh 0 7,17 * * * (7:00,17:00)')
+console.log('[Scheduler] cron: profile_refresh 0 4 * * * (4:00)')
+console.log('[Scheduler] cron: official_leaderboard_daily 0 2 * * * (02:00)')
+console.log('[Scheduler] cron: official_leaderboard_weekly 0 1 * * 1 (Mon 01:00)')
+console.log('[Scheduler] cron: official_leaderboard_monthly 0 2 1 * * (1st 02:00)')
 console.log('[Scheduler] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -168,7 +237,7 @@ schedulerRepository.ensureTables()
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true)
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
-log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 7:00/17:00 执行')
+log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
 
 // auto_collect: 每 30 分钟执行一次
 cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
@@ -176,8 +245,17 @@ cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
 // monitor: 每 1 分钟执行一次
 cron.schedule('* * * * *', runMonitorTask, { timezone: 'Asia/Shanghai' })
 
-// profile_refresh: 每天 7:00 和 17:00 执行
-cron.schedule('0 7,17 * * *', runProfileRefreshTask, { timezone: 'Asia/Shanghai' })
+// profile_refresh: 每天 4:00 执行一次
+cron.schedule('0 4 * * *', runProfileRefreshTask, { timezone: 'Asia/Shanghai' })
+
+// official_leaderboard 日榜: 每天 02:00 执行
+cron.schedule('0 2 * * *', () => runOfficialLeaderboardTask('daily'), { timezone: 'Asia/Shanghai' })
+
+// official_leaderboard 周榜: 每周一 01:00 执行
+cron.schedule('0 1 * * 1', () => runOfficialLeaderboardTask('weekly'), { timezone: 'Asia/Shanghai' })
+
+// official_leaderboard 月榜: 每月1日 02:00 执行
+cron.schedule('0 2 1 * *', () => runOfficialLeaderboardTask('monthly'), { timezone: 'Asia/Shanghai' })
 
 // 启动时立即执行一次
 console.log('[Scheduler] running initial tasks...')
