@@ -58,9 +58,9 @@ export class SchedulerRepository {
     `)
     db.exec(`CREATE INDEX idx_scheduler_logs_type_timestamp ON scheduler_logs(type, timestamp DESC)`)
     // 初始化状态记录
-    const types: SchedulerType[] = ['auto_collect', 'profile_refresh']
+    const types: SchedulerType[] = ['auto_collect', 'profile_refresh', 'official_leaderboard']
     for (const type of types) {
-      db.prepare('INSERT INTO scheduler_status (type, is_running) VALUES (?, 0)').run(type)
+      db.prepare('INSERT OR IGNORE INTO scheduler_status (type, is_running) VALUES (?, 0)').run(type)
     }
     console.log('[Scheduler] 数据库表已创建')
   }
@@ -73,6 +73,11 @@ export class SchedulerRepository {
 
   updateStatus(type: SchedulerType, isRunning: boolean, lastRunAt?: string) {
     const db = getDatabase()
+    // 确保记录存在，然后更新
+    db.prepare(`
+      INSERT OR IGNORE INTO scheduler_status (type, is_running, last_run_at, updated_at)
+      VALUES (?, 0, null, datetime('now'))
+    `).run(type)
     const stmt = db.prepare(`
       UPDATE scheduler_status 
       SET is_running = ?, last_run_at = COALESCE(?, last_run_at), updated_at = datetime('now')
