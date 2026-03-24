@@ -51,6 +51,9 @@ async function runAutoCollectTask() {
     // 构建 AI 跳过原因汇总
     const skipReasons = r.summary.aiSkipped
     const skipParts: string[] = []
+    if (skipReasons.no_smart_money > 0) skipParts.push(`无聪明钱=${skipReasons.no_smart_money}`)
+    if (skipReasons.no_consensus > 0) skipParts.push(`无共识=${skipReasons.no_consensus}`)
+    if (skipReasons.consensus_check_failed > 0) skipParts.push(`共识检查失败=${skipReasons.consensus_check_failed}`)
     if (skipReasons.users_insufficient > 0) skipParts.push(`用户不足=${skipReasons.users_insufficient}`)
     if (skipReasons.already_analyzed > 0) skipParts.push(`已分析=${skipReasons.already_analyzed}`)
     if (skipReasons.check_failed > 0) skipParts.push(`检查失败=${skipReasons.check_failed}`)
