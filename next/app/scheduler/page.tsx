@@ -6,7 +6,7 @@ import { RefreshCw, Play, Square, Clock, Users, Calendar } from 'lucide-react'
 import { toast } from 'sonner'
 import { PCLayout } from '@/components/layout/PCLayout'
 
-type TaskType = 'auto_collect' | 'profile_refresh'
+type TaskType = 'auto_collect' | 'profile_refresh' | 'official_leaderboard'
 
 interface SchedulerStatus {
   isRunning: boolean
@@ -28,7 +28,13 @@ const TASK_CONFIG = {
   },
   profile_refresh: {
     name: '用户画像刷新',
-    desc: '每天 7:00 和 17:00 强制刷新所有用户画像（由 PM2 独立进程管理）',
+    desc: '每天 4:00 强制刷新所有用户画像（由 PM2 独立进程管理）',
+    icon: Users,
+    pm2Managed: true,
+  },
+  official_leaderboard: {
+    name: '官方排行榜采集',
+    desc: '日榜 02:00 / 周榜 周一 01:00 / 月榜 1日 02:00（由 PM2 独立进程管理）',
     icon: Users,
     pm2Managed: true,
   },
