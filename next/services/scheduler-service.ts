@@ -109,9 +109,9 @@ export function getSchedulerStatus(type: SchedulerType) {
 export function startScheduler(type: SchedulerType) {
   ensureInitialized()
 
-  // auto_collect 由 PM2 独立进程管理，不允许在此启动
-  if (type === 'auto_collect') {
-    return { success: false, message: 'auto_collect 由 PM2 独立进程管理，请使用 PM2 控制' }
+  // auto_collect 和 profile_refresh 由 PM2 独立进程管理，不允许在此启动
+  if (type === 'auto_collect' || type === 'profile_refresh') {
+    return { success: false, message: `${type} 由 PM2 独立进程管理，请使用 PM2 控制` }
   }
 
   const s = schedulerRepository.getStatus(type)
@@ -131,9 +131,9 @@ export function startScheduler(type: SchedulerType) {
 export function stopScheduler(type: SchedulerType) {
   ensureInitialized()
 
-  // auto_collect 由 PM2 独立进程管理，不允许在此停止
-  if (type === 'auto_collect') {
-    return { success: false, message: 'auto_collect 由 PM2 独立进程管理，请使用 PM2 控制' }
+  // auto_collect 和 profile_refresh 由 PM2 独立进程管理，不允许在此停止
+  if (type === 'auto_collect' || type === 'profile_refresh') {
+    return { success: false, message: `${type} 由 PM2 独立进程管理，请使用 PM2 控制` }
   }
 
   const s = schedulerRepository.getStatus(type)

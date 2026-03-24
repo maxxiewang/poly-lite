@@ -34,9 +34,9 @@ const TASK_CONFIG = {
   },
   profile_refresh: {
     name: '用户画像刷新',
-    desc: '每天 7:00 和 17:00 强制刷新所有用户画像',
+    desc: '每天 7:00 和 17:00 强制刷新所有用户画像（由 PM2 独立进程管理）',
     icon: Users,
-    pm2Managed: false,
+    pm2Managed: true,
   },
 }
 

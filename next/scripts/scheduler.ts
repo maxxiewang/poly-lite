@@ -13,6 +13,7 @@ import { checkpoint } from '@/database/db'
 
 const TYPE_AUTO_COLLECT = 'auto_collect' as const
 const TYPE_MONITOR = 'monitor' as const
+const TYPE_PROFILE_REFRESH = 'profile_refresh' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -129,10 +130,47 @@ async function runMonitorTask() {
   }
 }
 
+/**
+ * 用户画像刷新任务
+ * 每天 7:00 和 17:00 执行
+ */
+async function runProfileRefreshTask() {
+  log(TYPE_PROFILE_REFRESH, 'running', '开始刷新用户画像')
+  schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true, toBeijingTimeString())
+
+  try {
+    const { runProfileRefresh } = await import('./profile-refresh')
+    const result = await runProfileRefresh()
+
+    if (result.failed > 0) {
+      log(TYPE_PROFILE_REFRESH, 'success', `刷新完成: ${result.success}/${result.total} 成功，${result.failed} 失败`, {
+        duration_ms: result.duration_ms,
+        success: result.success,
+        failed: result.failed,
+        errors: result.errors?.slice(0, 5)
+      })
+    } else {
+      log(TYPE_PROFILE_REFRESH, 'success', `刷新完成: ${result.success}/${result.total} 成功`, {
+        duration_ms: result.duration_ms,
+        success: result.success
+      })
+    }
+  } catch (e: any) {
+    const errorInfo = {
+      name: e?.name,
+      message: e?.message,
+      stack: e?.stack?.split('\n').slice(0, 3).join('\n')
+    }
+    console.error(`[Scheduler:${TYPE_PROFILE_REFRESH}] 异常详情:`, errorInfo)
+    log(TYPE_PROFILE_REFRESH, 'error', `异常: ${e?.message || String(e)}`, errorInfo)
+  }
+}
+
 // 初始化
 console.log('[Scheduler] started')
 console.log('[Scheduler] cron: auto_collect */30 * * * * (every 30min)')
 console.log('[Scheduler] cron: monitor * * * * * (every 1min)')
+console.log('[Scheduler] cron: profile_refresh 0 7,17 * * * (7:00,17:00)')
 console.log('[Scheduler] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -140,14 +178,19 @@ schedulerRepository.ensureTables()
 // 标记为运行中
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_MONITOR, true)
+schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true)
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_MONITOR, 'success', '已启动，每 1 分钟执行')
+log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 7:00/17:00 执行')
 
 // auto_collect: 每 30 分钟执行一次
 cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
 
 // monitor: 每 1 分钟执行一次
 cron.schedule('* * * * *', runMonitorTask, { timezone: 'Asia/Shanghai' })
+
+// profile_refresh: 每天 7:00 和 17:00 执行
+cron.schedule('0 7,17 * * *', runProfileRefreshTask, { timezone: 'Asia/Shanghai' })
 
 // 启动时立即执行一次
 console.log('[Scheduler] running initial tasks...')
@@ -169,7 +212,9 @@ process.on('SIGTERM', () => {
   console.log('\n[Scheduler] 收到终止信号，正在关闭...')
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_MONITOR, false)
+  schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_MONITOR, 'success', '已停止')
+  log(TYPE_PROFILE_REFRESH, 'success', '已停止')
   process.exit(0)
 })
