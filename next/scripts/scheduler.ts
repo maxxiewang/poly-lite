@@ -233,11 +233,13 @@ console.log('[Scheduler] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
 schedulerRepository.ensureTables()
-// 标记为运行中（仅 auto_collect 和 profile_refresh 写入数据库）
+// 标记为运行中（PM2 独立进程管理的任务）
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true)
+schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, true)
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
+log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜周一01:00/月榜1日02:00')
 
 // auto_collect: 每 30 分钟执行一次
 cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
@@ -267,7 +269,9 @@ console.log('[Scheduler] running, press Ctrl+C to exit')
 process.on('SIGINT', () => {
   console.log('\n[Scheduler] 收到退出信号，正在关闭...')
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
+  schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
+  log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')
   process.exit(0)
 })
 
@@ -275,7 +279,9 @@ process.on('SIGTERM', () => {
   console.log('\n[Scheduler] 收到终止信号，正在关闭...')
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, false)
+  schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_PROFILE_REFRESH, 'success', '已停止')
+  log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')
   process.exit(0)
 })
