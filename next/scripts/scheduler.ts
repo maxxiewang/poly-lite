@@ -87,7 +87,6 @@ async function runAutoCollectTask() {
 let isMonitorRunning = false
 async function runMonitorTask() {
   console.log(`[Monitor] ${toBeijingTimeString()} 定时任务触发`)
-  // 防止任务重叠
   if (isMonitorRunning) {
     console.log('[Monitor] 上一次任务未完成，跳过')
     return
@@ -95,7 +94,6 @@ async function runMonitorTask() {
   isMonitorRunning = true
 
   try {
-    // 读取启用的配置
     const configs = monitorConfigRepository.getEnabled()
     console.log(`[Monitor] 读取配置: ${configs.length} 个启用的联赛`)
     if (configs.length === 0) {
@@ -104,27 +102,18 @@ async function runMonitorTask() {
     }
 
     console.log(`[Monitor] 开始采集: ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
-    log(TYPE_MONITOR, 'running', `开始执行: ${configs.map(c => c.market).join(',')}`)
-    schedulerRepository.updateStatus(TYPE_MONITOR, true, toBeijingTimeString())
 
     const r = await smartMoneyService.syncMonitorMarkets(
       configs.map(c => ({ market: c.market, minScore: c.min_score }))
     )
 
     if (r.eventsCount === 0) {
-      log(TYPE_MONITOR, 'success', `${r.markets.join(',')} 无比赛`)
+      console.log(`[Monitor] ${r.markets.join(',')} 无比赛`)
     } else {
-      log(TYPE_MONITOR, 'success', `${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${(r.duration / 1000).toFixed(1)}s`, {
-        markets: r.markets,
-        eventsCount: r.eventsCount,
-        usersCount: r.usersCount,
-        positionsCount: r.positionsCount,
-        duration: r.duration
-      })
+      console.log(`[Monitor] ${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${(r.duration / 1000).toFixed(1)}s`)
     }
   } catch (e) {
     console.error(`[Monitor] 采集异常:`, e)
-    log(TYPE_MONITOR, 'error', '异常', { error: String(e) })
   } finally {
     isMonitorRunning = false
   }
@@ -175,12 +164,10 @@ console.log('[Scheduler] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
 schedulerRepository.ensureTables()
-// 标记为运行中
+// 标记为运行中（仅 auto_collect 和 profile_refresh 写入数据库）
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
-schedulerRepository.updateStatus(TYPE_MONITOR, true)
 schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true)
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
-log(TYPE_MONITOR, 'success', '已启动，每 1 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 7:00/17:00 执行')
 
 // auto_collect: 每 30 分钟执行一次
@@ -202,19 +189,15 @@ console.log('[Scheduler] running, press Ctrl+C to exit')
 process.on('SIGINT', () => {
   console.log('\n[Scheduler] 收到退出信号，正在关闭...')
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
-  schedulerRepository.updateStatus(TYPE_MONITOR, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
-  log(TYPE_MONITOR, 'success', '已停止')
   process.exit(0)
 })
 
 process.on('SIGTERM', () => {
   console.log('\n[Scheduler] 收到终止信号，正在关闭...')
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
-  schedulerRepository.updateStatus(TYPE_MONITOR, false)
   schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, false)
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
-  log(TYPE_MONITOR, 'success', '已停止')
   log(TYPE_PROFILE_REFRESH, 'success', '已停止')
   process.exit(0)
 })

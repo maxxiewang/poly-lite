@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { RefreshCw, Play, Square, Clock, Users, Calendar, Radio } from 'lucide-react'
+import { RefreshCw, Play, Square, Clock, Users, Calendar } from 'lucide-react'
 import { toast } from 'sonner'
 import { PCLayout } from '@/components/layout/PCLayout'
 
-type TaskType = 'auto_collect' | 'profile_refresh' | 'signals_refresh'
+type TaskType = 'auto_collect' | 'profile_refresh'
 
 interface SchedulerStatus {
   isRunning: boolean
@@ -24,12 +24,6 @@ const TASK_CONFIG = {
     name: '比赛数据采集',
     desc: '每 30 分钟自动采集未来 35 分钟内开始的比赛数据（由 PM2 独立进程管理）',
     icon: Calendar,
-    pm2Managed: true,
-  },
-  signals_refresh: {
-    name: '雷达数据采集',
-    desc: '每 45 分钟刷新未来 47 分钟内有比赛市场的高分用户持仓（由 PM2 独立进程管理）',
-    icon: Radio,
     pm2Managed: true,
   },
   profile_refresh: {
