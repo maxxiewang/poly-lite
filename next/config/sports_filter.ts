@@ -955,6 +955,7 @@ const SPORT_COLORS: Record<string, string> = {
   MLB: 'bg-red-100 text-red-700',
   KBO: 'bg-rose-100 text-rose-700',
   // 足球 - 绿色系
+  SOCCER: 'bg-green-100 text-green-700',
   EPL: 'bg-green-100 text-green-700',
   LAL: 'bg-emerald-100 text-emerald-700',
   BUN: 'bg-lime-100 text-lime-700',
