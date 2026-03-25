@@ -152,8 +152,8 @@ export class SmartMoneyPositionRepository {
     const db = getDatabase()
     const stmt = db.prepare(`
       SELECT * FROM smart_money_positions
-      WHERE event_id = ? AND current_value > 0
-      ORDER BY current_value DESC
+      WHERE event_id = ? AND (current_value > 0 OR size > 0)
+      ORDER BY current_value DESC, size DESC
     `)
     return stmt.all(eventId) as SmartMoneyPosition[]
   }
