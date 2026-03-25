@@ -279,9 +279,9 @@ export function EventsList() {
               <button
                 onClick={handleSync}
                 disabled={isFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-all duration-300 shadow-sm hover:shadow"
+                className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 transition-all duration-200"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3 h-3 ${isFetching ? 'animate-spin' : ''}`} />
                 Sync
               </button>
             </div>

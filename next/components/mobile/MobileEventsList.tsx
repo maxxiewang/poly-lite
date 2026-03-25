@@ -185,7 +185,7 @@ export function MobileEventsList() {
             <button
               onClick={handleSync}
               disabled={isFetching}
-              className="px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg active:bg-primary-700"
+              className="px-2 py-1 text-xs bg-primary-600 text-white rounded active:bg-primary-700"
             >
               同步
             </button>
