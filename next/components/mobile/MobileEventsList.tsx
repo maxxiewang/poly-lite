@@ -1,7 +1,7 @@
 'use client'
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { RefreshCw, ChevronRight, Zap } from 'lucide-react'
+import { RefreshCw, ChevronRight, Zap, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { eventService } from '@/services/event-service'
@@ -75,11 +75,21 @@ function formatEventDate(enddate: string): string {
 
 export function MobileEventsList() {
   const { hideStarted, setHideStarted, onlyLive, setOnlyLive, selectedSport, setSelectedSport } = useMobileEventsStore()
+  const [countdown, setCountdown] = useState(30)
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['events'],
     queryFn: () => eventService.getEvents(),
-    staleTime: Infinity,
+    staleTime: 30 * 1000, // 30秒内视为新鲜数据
+    refetchInterval: 30 * 1000, // 每30秒自动刷新（从本地DB读取）
   })
+
+  // 倒计时
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((prev) => (prev <= 1 ? 30 : prev - 1))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   const { data: smartMoneyData } = useQuery({
     queryKey: ['smart-money-summary'],
@@ -161,6 +171,10 @@ export function MobileEventsList() {
         <div className="flex items-center justify-between">
           <h1 className="text-lg font-semibold">比赛</h1>
           <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-400 flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              {countdown}s
+            </span>
             <button
               onClick={handleRefresh}
               disabled={isFetching}
