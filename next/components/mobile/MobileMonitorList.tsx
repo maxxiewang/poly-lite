@@ -288,17 +288,6 @@ export function MobileMonitorList() {
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0 pr-2">
             <div className="flex items-center gap-1.5 mb-1">
-              {status.isLive && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-700 rounded-full">
-                  <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span>
-                  Live
-                </span>
-              )}
-              {status.isFinished && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-600 rounded-full">
-                  已结束
-                </span>
-              )}
               <Link
                 href={`/m/event/${event.event_id}`}
                 className="text-sm font-medium text-gray-900 line-clamp-2 flex-1 active:text-primary-600"
@@ -324,6 +313,17 @@ export function MobileMonitorList() {
                 >
                   {isEventExpanded ? '收起' : '全部'}
                 </button>
+              )}
+              {status.isLive && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-700 rounded-full ml-auto">
+                  <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span>
+                  Live
+                </span>
+              )}
+              {status.isFinished && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 text-gray-500 rounded-full ml-auto">
+                  已结束
+                </span>
               )}
             </div>
           </div>

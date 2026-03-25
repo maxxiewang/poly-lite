@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { formatNumber, formatAmountCompact } from '@/utils/formatters'
 import { identifyMarket, getMarketConfig } from '@/config/markets'
+import { getDirectionDisplay, getDirectionType } from '@/utils/direction-parser'
 
 interface Position {
   trader_id: string
@@ -517,13 +518,32 @@ export default function MobileEventDetailPage() {
                           <div className="flex-1 min-w-0 overflow-hidden">
                             <div className="flex items-center gap-1">
                               <span className="text-sm font-medium text-gray-900 truncate">
-                                {pos.trader_name || pos.trader_id.slice(0, 8)}
+                                {pos.trader_name || `${pos.trader_id.slice(0, 6)}...${pos.trader_id.slice(-4)}`}
                               </span>
                               <span className="px-1 py-0.5 text-[10px] bg-gray-100 text-gray-600 rounded flex-shrink-0">
                                 {pos.smart_label}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500 break-words block">{pos.question}</p>
+                            <p className="text-xs text-gray-500 break-words block">
+                            {(() => {
+                              const direction = getDirectionDisplay(pos.question, event?.title || '')
+                              const type = getDirectionType(pos.question, event?.title || '')
+                              const colorClass = 
+                                type === 'success' ? 'bg-green-600 text-white' :
+                                type === 'warning' ? 'bg-red-600 text-white' :
+                                type === 'danger' ? 'bg-red-100 text-red-700 border border-red-300' :
+                                type === 'neutral' ? 'bg-gray-100 text-gray-700 border border-gray-300' :
+                                type === 'purple' ? 'bg-purple-600 text-white' :
+                                type === 'purple-light' ? 'bg-purple-100 text-purple-700 border border-purple-300' :
+                                'bg-green-100 text-green-700 border border-green-300'
+                              return (
+                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium mr-1 ${colorClass}`}>
+                                  {direction}
+                                </span>
+                              )
+                            })()}
+                            {pos.question}
+                          </p>
                           </div>
                           <div className="text-right flex-shrink-0">
                             <div
@@ -619,7 +639,23 @@ export default function MobileEventDetailPage() {
                             </div>
                             <p className="text-xs text-gray-500 break-words">
                               {pos.title && <span className="text-gray-600">{pos.title} </span>}
-                              <span className="font-medium text-amber-700">({pos.outcome || 'N/A'})</span>
+                              {(() => {
+                                const direction = getDirectionDisplay(pos.outcome || '', event?.title || '')
+                                const type = getDirectionType(pos.outcome || '', event?.title || '')
+                                const colorClass = 
+                                  type === 'success' ? 'bg-green-600 text-white' :
+                                  type === 'warning' ? 'bg-red-600 text-white' :
+                                  type === 'danger' ? 'bg-red-100 text-red-700 border border-red-300' :
+                                  type === 'neutral' ? 'bg-gray-100 text-gray-700 border border-gray-300' :
+                                  type === 'purple' ? 'bg-purple-600 text-white' :
+                                  type === 'purple-light' ? 'bg-purple-100 text-purple-700 border border-purple-300' :
+                                  'bg-green-100 text-green-700 border border-green-300'
+                                return (
+                                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${colorClass}`}>
+                                    {direction}
+                                  </span>
+                                )
+                              })()}
                             </p>
                           </div>
                           <div className="text-right flex-shrink-0 ml-2">
