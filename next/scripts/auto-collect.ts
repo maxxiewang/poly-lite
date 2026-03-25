@@ -3,13 +3,12 @@
  * 数据流程：
  * 1. 同步比赛列表 (POST /api/events/sync)
  * 2. 获取未来 35 分钟内的比赛
- * 3. 筛选有聪明钱持仓的比赛 (≥2人)
- * 4. 对每场比赛采集持仓和用户画像
+ * 3. 全量采集每场比赛的持仓和用户画像
+ * 4. 筛选有聪明钱持仓的比赛 (≥2人)
  * 5. LLM判断持仓方向是否一致
  * 6. 方向一致的进行AI分析和推送
  */
 import { pushToBark, type ModelResult, type Top3Holder } from '@/agent/notify/bark'
-import { smartMoneyPositionRepository } from '@/database/repositories/smart-money-position-repository'
 import { shouldAnalyzeEvent } from '@/agent/analyzer'
 
 const API_BASE = 'http://localhost:3000/api'
@@ -212,34 +211,6 @@ async function getUpcomingEvents(minutesAhead: number): Promise<{ success: boole
 }
 
 /**
- * 步骤 2.5: 筛选有聪明钱持仓的比赛
- * 返回有持仓的比赛列表，并记录无持仓的比赛
- */
-function filterEventsWithSmartMoney(
-  events: any[],
-  minCount: number = 2
-): { filtered: any[]; skipped: Array<{ eventId: string; title: string; count: number }> } {
-  const filtered: any[] = []
-  const skipped: Array<{ eventId: string; title: string; count: number }> = []
-
-  for (const event of events) {
-    const positions = smartMoneyPositionRepository.getByEventId(event.event_id)
-    
-    if (positions.length >= minCount) {
-      filtered.push(event)
-    } else {
-      skipped.push({
-        eventId: event.event_id,
-        title: event.title || 'Unknown',
-        count: positions.length
-      })
-    }
-  }
-
-  return { filtered, skipped }
-}
-
-/**
  * 步骤 3: 采集单场比赛数据
  */
 async function collectEvent(eventId: string, title: string, index: string) {
@@ -348,41 +319,14 @@ export async function runAutoCollect(): Promise<CollectResult> {
     return result
   }
 
-  // 步骤 2.5: 筛选有聪明钱持仓的比赛（≥2人）
-  const { filtered: eventsWithSmartMoney, skipped: noSmartMoneyEvents } = filterEventsWithSmartMoney(upcomingEvents, 2)
-  
-  if (noSmartMoneyEvents.length > 0) {
-    log('FILTER', 'SKIP', `${noSmartMoneyEvents.length} events without smart money`, { 
-      events: noSmartMoneyEvents.map(e => e.title.substring(0, 20)) 
-    })
-    // 记录到结果中
-    for (const skipped of noSmartMoneyEvents) {
-      result.events.push({
-        eventId: skipped.eventId,
-        title: skipped.title,
-        success: true,
-        aiAnalysis: { success: false, skipReason: 'no_smart_money' }
-      })
-      result.summary.aiSkipped.no_smart_money++
-    }
-  }
+  log('FILTER', 'OK', 'upcoming events to collect', { count: upcomingEvents.length })
 
-  if (eventsWithSmartMoney.length === 0) {
-    log('END', 'INFO', 'no events with smart money')
-    return result
-  }
+  // 步骤 3: 串行采集所有比赛
+  result.summary.total = upcomingEvents.length
 
-  log('FILTER', 'OK', `${eventsWithSmartMoney.length} events with smart money`, { 
-    total: upcomingEvents.length, 
-    withSmartMoney: eventsWithSmartMoney.length 
-  })
-
-  // 步骤 3: 串行采集有聪明钱持仓的比赛
-  result.summary.total = eventsWithSmartMoney.length
-
-  for (let i = 0; i < eventsWithSmartMoney.length; i++) {
-    const event = eventsWithSmartMoney[i]
-    const index = `${i + 1}/${eventsWithSmartMoney.length}`
+  for (let i = 0; i < upcomingEvents.length; i++) {
+    const event = upcomingEvents[i]
+    const index = `${i + 1}/${upcomingEvents.length}`
     const shortTitle = event.title?.length > 25 ? event.title.slice(0, 25) + '...' : (event.title || 'Unknown')
 
     // 为每个事件的处理添加外层 try-catch，确保单个事件异常不会中断整个循环
@@ -411,13 +355,13 @@ export async function runAutoCollect(): Promise<CollectResult> {
           // 步骤 3.5: 共识检查 - LLM判断持仓方向是否一致
           try {
             const analyzerResult = await shouldAnalyzeEvent(event.event_id, event.title || '')
-            
+
             if (!analyzerResult.shouldAnalyze) {
-              log('AI', 'SKIP', label, { 
+              log('AI', 'SKIP', label, {
                 reason: analyzerResult.reason,
                 smartMoneyCount: analyzerResult.smartMoneyCount
               })
-              
+
               // 判断跳过原因类型
               if (analyzerResult.reason.includes('持仓人数不足')) {
                 eventResult.aiAnalysis = { success: false, skipReason: 'no_smart_money' }
@@ -426,30 +370,30 @@ export async function runAutoCollect(): Promise<CollectResult> {
                 eventResult.aiAnalysis = { success: false, skipReason: 'consensus_check_failed' }
                 result.summary.aiSkipped.consensus_check_failed++
               } else {
-                eventResult.aiAnalysis = { 
-                  success: false, 
+                eventResult.aiAnalysis = {
+                  success: false,
                   skipReason: 'no_consensus',
                 }
                 result.summary.aiSkipped.no_consensus++
               }
-              
+
               result.events.push(eventResult)
               continue  // 跳过后续 AI 分析，处理下一场比赛
             }
-            
-            log('AI', 'INFO', label, { 
+
+            log('AI', 'INFO', label, {
               status: 'consensus_passed',
               direction: analyzerResult.consensusDirection,
               smartMoneyCount: analyzerResult.smartMoneyCount
             })
           } catch (analyzerError: any) {
-            log('AI', 'WARN', label, { 
-              step: 'consensus_check', 
-              err: analyzerError?.message 
+            log('AI', 'WARN', label, {
+              step: 'consensus_check',
+              err: analyzerError?.message
             })
             // 共识检查异常时，保守处理：继续进行AI分析
           }
-          
+
           // 步骤 4: AI 分析（条件：采集成功且通过共识检查）
           // 先检查是否已有历史分析，避免重复推送
           try {
@@ -588,7 +532,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     }
 
     // 避免请求过快
-    if (i < eventsWithSmartMoney.length - 1) {
+    if (i < upcomingEvents.length - 1) {
       await new Promise(resolve => setTimeout(resolve, 2000))
     }
   }
