@@ -523,7 +523,7 @@ export default function MobileEventDetailPage() {
                                 {pos.smart_label}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500 truncate block">{pos.question}</p>
+                            <p className="text-xs text-gray-500 break-words block">{pos.question}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
                             <div
@@ -617,7 +617,7 @@ export default function MobileEventDetailPage() {
                                 <span className="text-sm font-bold text-red-600 flex-shrink-0">{pos.remark}</span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-500 truncate">
+                            <p className="text-xs text-gray-500 break-words">
                               {pos.title && <span className="text-gray-600">{pos.title} </span>}
                               <span className="font-medium text-amber-700">({pos.outcome || 'N/A'})</span>
                             </p>
@@ -745,7 +745,7 @@ export default function MobileEventDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500 truncate block">{pos.question}</p>
+                          <p className="text-xs text-gray-500 break-words block">{pos.question}</p>
                         </div>
                         {/* 数据 */}
                         <div className="text-right flex-shrink-0">
