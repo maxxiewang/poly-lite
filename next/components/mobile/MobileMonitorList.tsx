@@ -375,7 +375,32 @@ export function MobileMonitorList() {
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-gray-700 truncate flex-1">{group.mainPosition.outcome || 'N/A'}</span>
+                    <span className="text-gray-700 truncate flex-1">
+                      {(() => {
+                        const pos = group.mainPosition
+                        if (!pos.title || pos.title === event.title) {
+                          return pos.outcome || 'N/A'
+                        }
+                        // 找共同前缀
+                        const minLen = Math.min(pos.title.length, event.title.length)
+                        let commonLen = 0
+                        for (let i = 0; i < minLen; i++) {
+                          if (pos.title[i] === event.title[i]) commonLen++
+                          else break
+                        }
+                        // 共同前缀超过一半，只显示差异部分
+                        if (commonLen > pos.title.length * 0.5) {
+                          const suffix = pos.title
+                            .slice(commonLen)
+                            .trim()
+                            .replace(/^[:\s-]+/, '')
+                          if (suffix) {
+                            return `${suffix} (${pos.outcome || 'N/A'})`
+                          }
+                        }
+                        return `${pos.title} (${pos.outcome || 'N/A'})`
+                      })()}
+                    </span>
                     <span className="text-gray-500">
                       {group.mainPosition.size >= 1000
                         ? (group.mainPosition.size / 1000).toFixed(1) + 'K'
@@ -387,7 +412,29 @@ export function MobileMonitorList() {
                       {isTraderExpanded &&
                         group.otherPositions.map((pos, idx) => (
                           <div key={idx} className="flex items-center gap-2 text-xs">
-                            <span className="text-gray-700 truncate flex-1">{pos.outcome || 'N/A'}</span>
+                            <span className="text-gray-700 truncate flex-1">
+                              {(() => {
+                                if (!pos.title || pos.title === event.title) {
+                                  return pos.outcome || 'N/A'
+                                }
+                                const minLen = Math.min(pos.title.length, event.title.length)
+                                let commonLen = 0
+                                for (let i = 0; i < minLen; i++) {
+                                  if (pos.title[i] === event.title[i]) commonLen++
+                                  else break
+                                }
+                                if (commonLen > pos.title.length * 0.5) {
+                                  const suffix = pos.title
+                                    .slice(commonLen)
+                                    .trim()
+                                    .replace(/^[:\s-]+/, '')
+                                  if (suffix) {
+                                    return `${suffix} (${pos.outcome || 'N/A'})`
+                                  }
+                                }
+                                return `${pos.title} (${pos.outcome || 'N/A'})`
+                              })()}
+                            </span>
                             <span className="text-gray-500">
                               {pos.size >= 1000 ? (pos.size / 1000).toFixed(1) + 'K' : Math.round(pos.size)}
                             </span>
