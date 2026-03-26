@@ -781,7 +781,32 @@ export default function MobileEventDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-gray-500 break-words block">{pos.question}</p>
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {(() => {
+                              const direction = getDirectionDisplay(pos.question, event?.title || '')
+                              const type = getDirectionType(pos.question, event?.title || '')
+                              const colorClass =
+                                type === 'success'
+                                  ? 'bg-green-600 text-white'
+                                  : type === 'warning'
+                                  ? 'bg-red-600 text-white'
+                                  : type === 'danger'
+                                  ? 'bg-red-100 text-red-700 border border-red-300'
+                                  : type === 'neutral'
+                                  ? 'bg-gray-100 text-gray-700 border border-gray-300'
+                                  : type === 'purple'
+                                  ? 'bg-purple-600 text-white'
+                                  : type === 'purple-light'
+                                  ? 'bg-purple-100 text-purple-700 border border-purple-300'
+                                  : 'bg-green-100 text-green-700 border border-green-300'
+                              return (
+                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${colorClass}`}>
+                                  {direction}
+                                </span>
+                              )
+                            })()}
+                            <span className="text-xs text-gray-500 truncate">{pos.question}</span>
+                          </div>
                         </div>
                         {/* 数据 */}
                         <div className="text-right flex-shrink-0">
