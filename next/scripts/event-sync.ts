@@ -119,9 +119,8 @@ export async function runEventSync(): Promise<SyncResult> {
   const startTime = Date.now()
   const runId = Date.now().toString().slice(-6)
 
-  const cst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-  console.log(`[EVENT-SYNC] ========== 开始同步 | ${cst} ==========`)
-  log('START', 'INFO', `BEGIN`)
+  const cst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  log('START', 'INFO', `BEGIN | 北京 ${cst}`)
 
   const result: SyncResult = {
     runId,
@@ -139,7 +138,6 @@ export async function runEventSync(): Promise<SyncResult> {
   if (!syncResult.success) {
     result.error = syncResult.error
     log('SYNC', 'FAIL', 'sync failed', { err: syncResult.error })
-    console.log(`[EVENT-SYNC] ========== 同步失败 ==========`)
     return result
   }
 
@@ -165,8 +163,7 @@ export async function runEventSync(): Promise<SyncResult> {
     log('SYNC', 'OK', `saved=${result.saved} updated=${result.updated}`, { new: 0 })
   }
 
-  log('END', 'OK', `completed in ${result.durationMs}ms`)
-  console.log(`[EVENT-SYNC] ========== 同步完成 ==========`)
+  log('END', 'OK', `completed | ${result.durationMs}ms`)
 
   return result
 }
@@ -174,7 +171,7 @@ export async function runEventSync(): Promise<SyncResult> {
 // 如果直接运行脚本
 if (require.main === module) {
   runEventSync().then(result => {
-    console.log(`\n=== RESULT ===`)
+    console.log(`\n[EVENT-SYNC] RESULT`)
     console.log(JSON.stringify(result, null, 2))
     process.exit(result.success ? 0 : 1)
   })

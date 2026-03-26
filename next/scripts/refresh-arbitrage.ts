@@ -56,7 +56,8 @@ async function getTraderDashboard(traderId: string): Promise<DashboardData | nul
  */
 export async function runArbitrageRefresh(concurrency: number = 20): Promise<void> {
   const startTime = Date.now()
-  console.log(`[Arbitrage Refresh] ========== 开始执行 ==========`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[ARBITRAGE-REFRESH] ${ts} ▶ START`)
   console.log(`[Arbitrage Refresh] 并发数: ${concurrency}`)
 
   const db = getDatabase()
@@ -141,7 +142,8 @@ export async function runArbitrageRefresh(concurrency: number = 20): Promise<voi
   }
 
   const duration = Date.now() - startTime
-  console.log(`[Arbitrage Refresh] ========== 完成 ==========`)
+  const ts2 = new Date().toISOString().slice(11, 19)
+  console.log(`[ARBITRAGE-REFRESH] ${ts2} ▶ DONE`)
   console.log(`[Arbitrage Refresh] 成功: ${successCount}, 失败: ${failCount}, 耗时: ${(duration / 1000 / 60).toFixed(1)}min`)
   console.log(`[Arbitrage Refresh] 套利分布: EXTREME=${arbitrageCount.EXTREME}, HIGH=${arbitrageCount.HIGH}, MEDIUM=${arbitrageCount.MEDIUM}, LOW=${arbitrageCount.LOW}, NORMAL=${arbitrageCount.NORMAL}`)
 }

@@ -54,7 +54,8 @@ export async function runSmartScoreRefresh(
   onProgress?: (progress: { current: number; total: number; success: number; skipped: number; failed: number }) => void
 ): Promise<RefreshResult> {
   const startTime = Date.now()
-  console.log(`[Smart Score Refresh] ========== 开始执行 ==========`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[SMART-SCORE-REFRESH] ${ts} ▶ START`)
   console.log(`[Smart Score Refresh] 纯本地计算模式，并发数: ${concurrency}`)
 
   const db = getDatabase()
@@ -120,7 +121,8 @@ export async function runSmartScoreRefresh(
   }
 
   const totalDuration = Date.now() - startTime
-  console.log(`[Smart Score Refresh] ========== 完成 ==========`)
+  const ts2 = new Date().toISOString().slice(11, 19)
+  console.log(`[SMART-SCORE-REFRESH] ${ts2} ▶ DONE`)
   console.log(`[Smart Score Refresh] 成功: ${successCount}, 失败: ${failCount}, 跳过套利: ${skippedArbitrage.count}`)
   console.log(`[Smart Score Refresh] 更新市场画像: ${totalMarkets} 个, 总耗时: ${totalDuration}ms`)
   
@@ -148,7 +150,7 @@ if (require.main === module) {
       console.log(`[Smart Score Refresh] 进度: ${p.current}/${p.total} | 成功: ${p.success} | 失败: ${p.failed}`)
     }
   }).then(result => {
-    console.log(`\n[Smart Score Refresh] ========== 最终结果 ==========`)
+    console.log(`\n[SMART-SCORE-REFRESH] SUMMARY`)
     console.log(JSON.stringify(result, null, 2))
   }).catch(error => {
     console.error(`[Smart Score Refresh] 脚本执行失败:`, error)

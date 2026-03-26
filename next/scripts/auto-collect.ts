@@ -228,10 +228,8 @@ export async function runAutoCollect(): Promise<CollectResult> {
   const runId = Date.now().toString().slice(-6)
   _runId = runId
 
-  const cst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-  console.log(`=`.repeat(50))
-  console.log(`========== 开始执行 AutoCollect [${runId}] | 北京时间: ${cst} ==========`)
-  log('INIT', 'INFO', `START`)
+  const cst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  log('INIT', 'INFO', `START | 北京 ${cst}`)
 
   const result: CollectResult = {
     runId,
@@ -462,16 +460,14 @@ export async function runAutoCollect(): Promise<CollectResult> {
     skip_fail: (skipReasons.check_failed + skipReasons.analyze_failed + skipReasons.collect_failed) || undefined
   })
 
-  const endCst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
-  console.log(`=`.repeat(50))
-  console.log(`========== 执行完毕 AutoCollect [${runId}] | 北京时间: ${endCst} ==========`)
+  log('END', 'INFO', `DONE | runId=${runId}`)
 
   return result
 }
 
 if (require.main === module) {
   runAutoCollect().then(result => {
-    console.log(`\n=== SUMMARY runId=${result.runId} ===`)
+    console.log(`\n[AUTO-COLLECT:${result.runId}] SUMMARY`)
     console.log(JSON.stringify(result.summary, null, 2))
   })
 }

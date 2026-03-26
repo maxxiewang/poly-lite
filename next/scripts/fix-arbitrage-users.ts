@@ -144,7 +144,8 @@ export async function runArbitrageFix(
   onProgress?: (progress: { current: number; total: number; fixed: number; failed: number }) => void
 ): Promise<FixResult> {
   const startTime = Date.now()
-  console.log(`[Arbitrage Fix] ========== 开始执行 ==========`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[ARBITRAGE-FIX] ${ts} ▶ START`)
   console.log(`[Arbitrage Fix] 模式: ${dryRun ? '检测模式（不修改）' : '修复模式'}, 并发数: ${concurrency}`)
 
   const db = getDatabase()
@@ -267,7 +268,8 @@ export async function runArbitrageFix(
   }
 
   const totalDuration = Date.now() - startTime
-  console.log(`[Arbitrage Fix] ========== 完成 ==========`)
+  const ts2 = new Date().toISOString().slice(11, 19)
+  console.log(`[ARBITRAGE-FIX] ${ts2} ▶ DONE`)
   console.log(`[Arbitrage Fix] 检查: ${suspiciousUsers.length}, 修复: ${fixedCount}, 仍为NORMAL: ${stillNormalCount}, 失败: ${failCount}`)
   console.log(`[Arbitrage Fix] 总耗时: ${totalDuration}ms`)
 
@@ -308,7 +310,7 @@ if (require.main === module) {
       console.log(`[Arbitrage Fix] 进度: ${p.current}/${p.total} | 修复: ${p.fixed} | 失败: ${p.failed}`)
     }
   }).then(result => {
-    console.log(`\n[Arbitrage Fix] ========== 最终结果 ==========`)
+    console.log(`\n[ARBITRAGE-FIX] SUMMARY`)
     console.log(JSON.stringify(result, null, 2))
     process.exit(0)
   }).catch(error => {

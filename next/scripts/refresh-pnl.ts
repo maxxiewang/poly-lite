@@ -110,7 +110,8 @@ export async function runPnlRefresh(
   onProgress?: (progress: { current: number; total: number; success: number; failed: number; currentUser?: string }) => void
 ): Promise<RefreshPnlResult> {
   const startTime = Date.now()
-  console.log(`[PNL Refresh] ========== 开始执行 ==========`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[PNL-REFRESH] ${ts} ▶ START | concurrency=${concurrency}`)
   console.log(`[PNL Refresh] 全量更新所有用户，并发数: ${concurrency}`)
 
   const db = getDatabase()
@@ -177,7 +178,8 @@ export async function runPnlRefresh(
   }
 
   const totalDuration = Date.now() - startTime
-  console.log(`[PNL Refresh] ========== 完成 ==========`)
+  const ts2 = new Date().toISOString().slice(11, 19)
+  console.log(`[PNL-REFRESH] ${ts2} ▶ DONE`)
   console.log(`[PNL Refresh] 成功: ${successCount}, 失败: ${failCount}, 总耗时: ${totalDuration}ms`)
   if (errors.length > 0) {
     console.log(`[PNL Refresh] 失败详情:`, errors.slice(0, 10))
@@ -201,7 +203,7 @@ if (require.main === module) {
       console.log(`[PNL Refresh] 进度: ${p.current}/${p.total} | 成功: ${p.success} | 失败: ${p.failed}`)
     }
   }).then(result => {
-    console.log(`\n[PNL Refresh] ========== 最终结果 ==========`)
+    console.log(`\n[PNL-REFRESH] SUMMARY`)
     console.log(JSON.stringify(result, null, 2))
   }).catch(error => {
     console.error(`[PNL Refresh] 脚本执行失败:`, error)
