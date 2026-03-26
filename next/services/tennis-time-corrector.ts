@@ -197,7 +197,7 @@ export async function correctMatchTime(
   // 1. 解析选手名
   const players = extractPlayers(title)
   if (players.length !== 2) {
-    console.log(`[Corrector] 无法解析选手名: ${title}`)
+    console.log(`[TENNIS-CORRECTOR] 无法解析选手名: ${title}`)
     return result
   }
 

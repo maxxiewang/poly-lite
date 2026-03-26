@@ -33,7 +33,7 @@ export async function collectAndCalculateSmartScore(
   try {
     dashboard = await polymarketAnalytics.getTraderDashboard(traderId)
   } catch (err: any) {
-    console.error(`[Collector:${shortId}] Dashboard 请求异常: ${err?.message}`)
+    console.error(`[USER-COLLECTOR:${shortId}] Dashboard 请求异常: ${err?.message}`)
     return { trader_id: traderId, status: 'failed', message: `Dashboard异常: ${err?.message}` }
   }
   if (!dashboard) {
@@ -82,7 +82,7 @@ export async function collectAndCalculateSmartScore(
   try {
     positions = await polymarketAnalytics.getTraderPositions(traderId)
   } catch (err: any) {
-    console.error(`[Collector:${shortId}] 持仓请求异常: ${err?.message}`)
+    console.error(`[USER-COLLECTOR:${shortId}] 持仓请求异常: ${err?.message}`)
     return { trader_id: traderId, status: 'failed', message: `持仓异常: ${err?.message}` }
   }
   if (!positions || positions.length === 0) {

@@ -174,7 +174,7 @@ class PolymarketGammaService {
           headers: { 'Accept': 'application/json' },
         })
         if (!response.ok) {
-          console.error(`[Gamma] HTTP ${response.status}`)
+          console.error(`[GAMMA] HTTP ${response.status}`)
           break
         }
         const batch = await response.json() as GammaEvent[]
@@ -183,7 +183,7 @@ class PolymarketGammaService {
         offset += limit
         if (batch.length < limit) break
       } catch (error) {
-        console.error('[Gamma] 请求失败:', error)
+        console.error('[GAMMA] 请求失败:', error)
         break
       }
     }

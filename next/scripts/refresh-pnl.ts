@@ -112,12 +112,12 @@ export async function runPnlRefresh(
   const startTime = Date.now()
   const ts = new Date().toISOString().slice(11, 19)
   console.log(`[PNL-REFRESH] ${ts} ▶ START | concurrency=${concurrency}`)
-  console.log(`[PNL Refresh] 全量更新所有用户，并发数: ${concurrency}`)
+  console.log(`[PNL-REFRESH] 全量更新所有用户，并发数: ${concurrency}`)
 
   const db = getDatabase()
 
   const users = db.prepare('SELECT DISTINCT trader_id FROM user_profiles').all() as { trader_id: string }[]
-  console.log(`[PNL Refresh] 总用户数: ${users.length}`)
+  console.log(`[PNL-REFRESH] 总用户数: ${users.length}`)
 
   if (users.length === 0) {
     return { total: 0, success: 0, failed: 0, duration_ms: 0 }
@@ -180,9 +180,9 @@ export async function runPnlRefresh(
   const totalDuration = Date.now() - startTime
   const ts2 = new Date().toISOString().slice(11, 19)
   console.log(`[PNL-REFRESH] ${ts2} ▶ DONE`)
-  console.log(`[PNL Refresh] 成功: ${successCount}, 失败: ${failCount}, 总耗时: ${totalDuration}ms`)
+  console.log(`[PNL-REFRESH] 成功: ${successCount}, 失败: ${failCount}, 总耗时: ${totalDuration}ms`)
   if (errors.length > 0) {
-    console.log(`[PNL Refresh] 失败详情:`, errors.slice(0, 10))
+    console.log(`[PNL-REFRESH] 失败详情:`, errors.slice(0, 10))
   }
 
   return {
@@ -196,17 +196,17 @@ export async function runPnlRefresh(
 
 if (require.main === module) {
   const concurrency = parseInt(process.argv[2] || '10')
-  console.log(`[PNL Refresh] 全量更新模式，并发数: ${concurrency}`)
+  console.log(`[PNL-REFRESH] 全量更新模式，并发数: ${concurrency}`)
 
   runPnlRefresh(concurrency, (p) => {
     if (p.current % 100 === 0 || p.current === p.total) {
-      console.log(`[PNL Refresh] 进度: ${p.current}/${p.total} | 成功: ${p.success} | 失败: ${p.failed}`)
+      console.log(`[PNL-REFRESH] 进度: ${p.current}/${p.total} | 成功: ${p.success} | 失败: ${p.failed}`)
     }
   }).then(result => {
     console.log(`\n[PNL-REFRESH] SUMMARY`)
     console.log(JSON.stringify(result, null, 2))
   }).catch(error => {
-    console.error(`[PNL Refresh] 脚本执行失败:`, error)
+    console.error(`[PNL-REFRESH] 脚本执行失败:`, error)
     process.exit(1)
   })
 }

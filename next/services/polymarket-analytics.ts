@@ -213,7 +213,7 @@ class PolymarketAnalyticsService {
       clearTimeout(timeoutId)
       const duration = Date.now() - startTime
       if (!response.ok) {
-        console.error(`[API:Dashboard:${shortId}] HTTP ${response.status} (${duration}ms)`)
+        console.error(`[API:DASHBOARD:${shortId}] HTTP ${response.status} (${duration}ms)`)
         throw new Error(`HTTP ${response.status}: ${response.statusText}`)
       }
       const result = await response.json()
@@ -225,7 +225,7 @@ class PolymarketAnalyticsService {
       const duration = Date.now() - startTime
       const errName = error?.name || 'Error'
       const errMsg = error?.message || String(error)
-      console.error(`[API:Dashboard:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
+      console.error(`[API:DASHBOARD:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
       throw error
     }
   }
@@ -252,7 +252,7 @@ class PolymarketAnalyticsService {
       clearTimeout(timeoutId)
       const duration = Date.now() - startTime
       if (!response.ok) {
-        console.error(`[API:Positions:${shortId}] HTTP ${response.status} (${duration}ms)`)
+        console.error(`[API:POSITIONS:${shortId}] HTTP ${response.status} (${duration}ms)`)
         throw new Error(`HTTP ${response.status}: ${response.statusText}`)
       }
       const data = await response.json()
@@ -262,7 +262,7 @@ class PolymarketAnalyticsService {
       const duration = Date.now() - startTime
       const errName = error?.name || 'Error'
       const errMsg = error?.message || String(error)
-      console.error(`[API:Positions:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
+      console.error(`[API:POSITIONS:${shortId}] ${errName}: ${errMsg} (${duration}ms)`)
       throw error
     }
   }

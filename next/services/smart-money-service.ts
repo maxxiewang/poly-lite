@@ -106,13 +106,13 @@ export class SmartMoneyService {
           // 限流处理：429 时等待后重试
           if (response.status === 429) {
             retries++
-            console.warn(`[SmartMoney] 限流 ${userAddress}，等待 2s 后重试 (${retries}/${maxRetries})`)
+            console.warn(`[SMART-MONEY] 限流 ${userAddress}，等待 2s 后重试 (${retries}/${maxRetries})`)
             await new Promise(r => setTimeout(r, 2000))
             continue
           }
 
           if (!response.ok) {
-            console.error(`[SmartMoney] 获取持仓失败 ${userAddress}: HTTP ${response.status}`)
+            console.error(`[SMART-MONEY] 获取持仓失败 ${userAddress}: HTTP ${response.status}`)
             break
           }
 
@@ -132,16 +132,16 @@ export class SmartMoneyService {
           offset += POSITIONS_PAGE_SIZE
 
           if (allPositions.length >= MAX_POSITIONS_LIMIT) {
-            console.warn(`[SmartMoney] 用户 ${userAddress} 持仓超过限制，停止获取`)
+            console.warn(`[SMART-MONEY] 用户 ${userAddress} 持仓超过限制，停止获取`)
             break
           }
         } catch (error) {
           retries++
           if (retries < maxRetries) {
-            console.warn(`[SmartMoney] 获取持仓异常 ${userAddress}，重试 (${retries}/${maxRetries})`)
+            console.warn(`[SMART-MONEY] 获取持仓异常 ${userAddress}，重试 (${retries}/${maxRetries})`)
             await new Promise(r => setTimeout(r, 1000))
           } else {
-            console.error(`[SmartMoney] 获取持仓异常 ${userAddress}:`, error)
+            console.error(`[SMART-MONEY] 获取持仓异常 ${userAddress}:`, error)
           }
         }
       }
@@ -178,7 +178,7 @@ export class SmartMoneyService {
       if (!marketEventsMap.has(market)) marketEventsMap.set(market, [])
       marketEventsMap.get(market)!.push(event)
     }
-    console.log(`[SmartMoney] 需要同步 ${eventsToSync.length} 场比赛，${marketEventsMap.size} 个市场`)
+    console.log(`[SMART-MONEY] 需要同步 ${eventsToSync.length} 场比赛，${marketEventsMap.size} 个市场`)
     const allSmartPositions: SmartMoneyPosition[] = []
     const processedUserIds = new Set<string>()
     // 按市场逐个处理
@@ -211,7 +211,7 @@ export class SmartMoneyService {
           processedUserIds.add(user.trader_id)
           await new Promise(resolve => setTimeout(resolve, 50))
         } catch (error) {
-          console.error(`[SmartMoney] 处理用户 ${user.trader_id} 失败:`, error)
+          console.error(`[SMART-MONEY] 处理用户 ${user.trader_id} 失败:`, error)
         }
       }
       // 更新该市场所有比赛的同步时间
@@ -222,7 +222,7 @@ export class SmartMoneyService {
     const savedCount = smartMoneyPositionRepository.batchUpsert(allSmartPositions)
     checkpoint()
     const duration = Date.now() - startTime
-    console.log(`[SmartMoney] 同步完成: ${eventsToSync.length} 场比赛, ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
+    console.log(`[SMART-MONEY] 同步完成: ${eventsToSync.length} 场比赛, ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
     return {
       eventsCount: eventsToSync.length,
       usersCount: processedUserIds.size,
@@ -319,7 +319,7 @@ export class SmartMoneyService {
         processedUserIds.add(user.trader_id)
         await new Promise(resolve => setTimeout(resolve, 50))
       } catch (error) {
-        console.error(`[SmartMoney] 处理用户 ${user.trader_id} 失败:`, error)
+        console.error(`[SMART-MONEY] 处理用户 ${user.trader_id} 失败:`, error)
       }
     }
 
@@ -327,7 +327,7 @@ export class SmartMoneyService {
     checkpoint()
 
     const duration = Date.now() - startTime
-    console.log(`[SmartMoney] 批量采集完成: ${marketEvents.length} 场比赛, ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
+    console.log(`[SMART-MONEY] 批量采集完成: ${marketEvents.length} 场比赛, ${processedUserIds.size} 用户, ${savedCount} 条持仓, 耗时 ${duration}ms`)
 
     return {
       eventsCount: marketEvents.length,
@@ -375,11 +375,11 @@ export class SmartMoneyService {
     // 只处理有比赛的活跃联赛配置
     const activeConfigs = configs.filter(c => activeMarkets.has(c.market))
     if (activeConfigs.length === 0) {
-      console.log(`[Monitor] 当前窗口内无活跃比赛，跳过采集`)
+      console.log(`[MONITOR] 当前窗口内无活跃比赛，跳过采集`)
       return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0, markets: [] }
     }
 
-    console.log(`[Monitor] 活跃联赛: ${activeConfigs.map(c => c.market).join(',')}，共 ${activeConfigs.length} 个`)
+    console.log(`[MONITOR] 活跃联赛: ${activeConfigs.map(c => c.market).join(',')}，共 ${activeConfigs.length} 个`)
 
     for (const config of activeConfigs) {
       const { market, minScore } = config
@@ -444,7 +444,7 @@ export class SmartMoneyService {
 
               return { userId: user.trader_id, positions: userPositions, success: true }
             } catch (error) {
-              console.error(`[Monitor] 处理用户 ${user.trader_id} 失败:`, error)
+              console.error(`[MONITOR] 处理用户 ${user.trader_id} 失败:`, error)
               return { userId: user.trader_id, positions: [] as SmartMoneyPosition[], success: false }
             }
           })
@@ -475,7 +475,7 @@ export class SmartMoneyService {
 
     const duration = Date.now() - startTime
     const markets = configs.map(c => c.market)
-    console.log(`[Monitor] 采集完成: ${markets.join(',')} ${totalEventsCount}场, ${processedUserIds.size}用户, ${savedCount}条持仓, ${duration}ms`)
+    console.log(`[MONITOR] 采集完成: ${markets.join(',')} ${totalEventsCount}场, ${processedUserIds.size}用户, ${savedCount}条持仓, ${duration}ms`)
 
     return {
       eventsCount: totalEventsCount,

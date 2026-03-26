@@ -119,7 +119,7 @@ async function detectArbitrageWithRetry(
       if (attempt < maxRetries && (isRateLimit || isTimeout || isNetworkError)) {
         const delay = Math.min(baseDelay * Math.pow(2, attempt), maxDelay)
         const delaySeconds = (delay / 1000).toFixed(1)
-        console.log(`[Fix:${shortId}] ${attempt + 1}/${maxRetries} 重试中... 等待 ${delaySeconds}s (${error?.message || 'error'})`)
+        console.log(`[ARBITRAGE-FIX:${shortId}] ${attempt + 1}/${maxRetries} 重试中... 等待 ${delaySeconds}s (${error?.message || 'error'})`)
         await new Promise(resolve => setTimeout(resolve, delay))
         continue
       }
@@ -146,7 +146,7 @@ export async function runArbitrageFix(
   const startTime = Date.now()
   const ts = new Date().toISOString().slice(11, 19)
   console.log(`[ARBITRAGE-FIX] ${ts} ▶ START`)
-  console.log(`[Arbitrage Fix] 模式: ${dryRun ? '检测模式（不修改）' : '修复模式'}, 并发数: ${concurrency}`)
+  console.log(`[ARBITRAGE-FIX] 模式: ${dryRun ? '检测模式（不修改）' : '修复模式'}, 并发数: ${concurrency}`)
 
   const db = getDatabase()
 
@@ -172,10 +172,10 @@ export async function runArbitrageFix(
     event_ct: number
   }>
 
-  console.log(`[Arbitrage Fix] 疑似被误判的用户数: ${suspiciousUsers.length}`)
+  console.log(`[ARBITRAGE-FIX] 疑似被误判的用户数: ${suspiciousUsers.length}`)
 
   if (suspiciousUsers.length === 0) {
-    console.log(`[Arbitrage Fix] 没有需要修复的用户`)
+    console.log(`[ARBITRAGE-FIX] 没有需要修复的用户`)
     return {
       total_checked: 0,
       fixed: 0,
@@ -270,18 +270,18 @@ export async function runArbitrageFix(
   const totalDuration = Date.now() - startTime
   const ts2 = new Date().toISOString().slice(11, 19)
   console.log(`[ARBITRAGE-FIX] ${ts2} ▶ DONE`)
-  console.log(`[Arbitrage Fix] 检查: ${suspiciousUsers.length}, 修复: ${fixedCount}, 仍为NORMAL: ${stillNormalCount}, 失败: ${failCount}`)
-  console.log(`[Arbitrage Fix] 总耗时: ${totalDuration}ms`)
+  console.log(`[ARBITRAGE-FIX] 检查: ${suspiciousUsers.length}, 修复: ${fixedCount}, 仍为NORMAL: ${stillNormalCount}, 失败: ${failCount}`)
+  console.log(`[ARBITRAGE-FIX] 总耗时: ${totalDuration}ms`)
 
   if (fixedUsers.length > 0) {
-    console.log(`[Arbitrage Fix] 修复的用户:`)
+    console.log(`[ARBITRAGE-FIX] 修复的用户:`)
     fixedUsers.forEach(u => {
       console.log(`  - ${u.trader_id.slice(0, 10)}... ${u.old_level} → ${u.new_level} (score=${u.new_score})`)
     })
   }
 
   if (errors.length > 0) {
-    console.log(`[Arbitrage Fix] 失败详情:`, errors.slice(0, 10))
+    console.log(`[ARBITRAGE-FIX] 失败详情:`, errors.slice(0, 10))
   }
 
   return {
@@ -302,19 +302,19 @@ if (require.main === module) {
   const concurrencyArg = args.find(a => a.startsWith('--concurrency='))
   const concurrency = concurrencyArg ? parseInt(concurrencyArg.split('=')[1]) : 5
 
-  console.log(`[Arbitrage Fix] 参数: concurrency=${concurrency}, dryRun=${dryRun}`)
-  console.log(`[Arbitrage Fix] 用法: npx tsx scripts/fix-arbitrage-users.ts [--dry-run] [--concurrency=N]`)
+  console.log(`[ARBITRAGE-FIX] 参数: concurrency=${concurrency}, dryRun=${dryRun}`)
+  console.log(`[ARBITRAGE-FIX] 用法: npx tsx scripts/fix-arbitrage-users.ts [--dry-run] [--concurrency=N]`)
 
   runArbitrageFix(concurrency, dryRun, (p) => {
     if (p.current % 50 === 0 || p.current === p.total) {
-      console.log(`[Arbitrage Fix] 进度: ${p.current}/${p.total} | 修复: ${p.fixed} | 失败: ${p.failed}`)
+      console.log(`[ARBITRAGE-FIX] 进度: ${p.current}/${p.total} | 修复: ${p.fixed} | 失败: ${p.failed}`)
     }
   }).then(result => {
     console.log(`\n[ARBITRAGE-FIX] SUMMARY`)
     console.log(JSON.stringify(result, null, 2))
     process.exit(0)
   }).catch(error => {
-    console.error(`[Arbitrage Fix] 脚本执行失败:`, error)
+    console.error(`[ARBITRAGE-FIX] 脚本执行失败:`, error)
     process.exit(1)
   })
 }

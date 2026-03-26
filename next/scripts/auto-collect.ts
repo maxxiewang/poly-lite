@@ -24,7 +24,7 @@ function log(phase: LogPhase, level: LogLevel, msg: string, extra?: Record<strin
   const ts = new Date().toISOString().slice(11, 23)
   const levelIcon = { OK: '✓', FAIL: '✗', WARN: '⚠', SKIP: '-', RETRY: '↻', INFO: '·' }[level]
   const extraStr = extra ? ' | ' + Object.entries(extra).map(([k, v]) => `${k}=${v}`).join(' ') : ''
-  console.log(`[AC:${_runId}] ${ts} ${phase.padEnd(7)} ${levelIcon} ${level.padEnd(4)} | ${msg}${extraStr}`)
+  console.log(`[AUTO-COLLECT:${_runId}] ${ts} ${phase.padEnd(7)} ${levelIcon} ${level.padEnd(4)} | ${msg}${extraStr}`)
 }
 
 // ============ 请求配置 ============
