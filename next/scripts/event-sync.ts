@@ -16,7 +16,8 @@ function log(phase: LogPhase, level: LogLevel, msg: string, extra?: Record<strin
   const ts = new Date().toISOString().slice(11, 23)
   const levelIcon = { OK: '✓', FAIL: '✗', WARN: '⚠', INFO: '·' }[level]
   const extraStr = extra ? ' | ' + Object.entries(extra).map(([k, v]) => `${k}=${v}`).join(' ') : ''
-  console.log(`[EVENT-SYNC] ${ts} ${phase.padEnd(6)} ${levelIcon} ${level.padEnd(4)} | ${msg}${extraStr}`)
+  const tsStr = phase === 'END' ? '       ' : ts
+  console.log(`[EVENT-SYNC] ${tsStr} ${phase.padEnd(6)} ${levelIcon} ${level.padEnd(4)} | ${msg}${extraStr}`)
 }
 
 // ============ 请求配置 ============
