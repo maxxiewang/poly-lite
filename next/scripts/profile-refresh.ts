@@ -30,12 +30,13 @@ export async function runProfileRefresh(
   onProgress?: (progress: RefreshProgress) => void
 ): Promise<RefreshResult> {
   const startTime = Date.now()
-  console.log(`[ProfileRefresh] ========== 开始执行 ==========`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[PROFILE-REFRESH] ${ts} ▶ START | minScore>=60`)
   // 1. 获取 SKILLED 及以上的用户（去重）
-  console.log(`[ProfileRefresh] 查询 minScore>=60 的用户...`)
+  console.log(`[PROFILE-REFRESH] querying users...`)
   const profiles = userSportsProfileRepository.getAllSportsProfiles({ minScore: 60 })
   const traderIds = Array.from(new Set(profiles.map(p => p.trader_id)))
-  console.log(`[ProfileRefresh] 待刷新用户数: ${traderIds.length}`)
+  console.log(`[PROFILE-REFRESH] pending | ${traderIds.length} users`)
   if (traderIds.length === 0) {
     return { total: 0, success: 0, failed: 0, duration_ms: Date.now() - startTime }
   }
@@ -80,11 +81,9 @@ export async function runProfileRefresh(
     }
   }
   const totalDuration = Date.now() - startTime
-  console.log(`[ProfileRefresh] ========== 完成 ==========`)
-  console.log(`[ProfileRefresh] 成功: ${successCount}, 失败: ${failCount}, 总耗时: ${totalDuration}ms`)
-  if (errors.length > 0) {
-    console.log(`[ProfileRefresh] 失败详情:`, errors.slice(0, 5))
-  }
+  const ts2 = new Date().toISOString().slice(11, 19)
+  console.log(`[PROFILE-REFRESH] ${ts2} ▶ DONE | success=${successCount} fail=${failCount} duration=${totalDuration}ms`)
+  if (errors.length > 0) console.log(`[PROFILE-REFRESH] errors:`, errors.slice(0, 5))
   return {
     total: traderIds.length,
     success: successCount,
@@ -104,20 +103,21 @@ export async function runProfileRefreshByMarket(
   onProgress?: (progress: RefreshProgress) => void
 ): Promise<RefreshResult> {
   const startTime = Date.now()
-  console.log(`[ProfileRefreshByMarket] ========== 开始执行 ==========`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[PROFILE-REFRESH] ${ts} ▶ START | market=${market || 'all'}`)
   
   // 1. 获取 SKILLED 及以上的用户（去重）
   const queryOptions: { minScore: number; market?: string } = { minScore: 60 }
   if (market) {
     queryOptions.market = market
-    console.log(`[ProfileRefreshByMarket] 查询市场: ${market}, minScore>=60`)
+    console.log(`[PROFILE-REFRESH] querying market=${market}`)
   } else {
-    console.log(`[ProfileRefreshByMarket] 查询所有市场, minScore>=60`)
+    console.log(`[PROFILE-REFRESH] querying all markets`)
   }
   
   const profiles = userSportsProfileRepository.getAllSportsProfiles(queryOptions)
   const traderIds = Array.from(new Set(profiles.map(p => p.trader_id)))
-  console.log(`[ProfileRefreshByMarket] 待刷新用户数: ${traderIds.length}`)
+  console.log(`[PROFILE-REFRESH] pending | ${traderIds.length} users`)
   
   if (traderIds.length === 0) {
     return { 
@@ -175,11 +175,9 @@ export async function runProfileRefreshByMarket(
   }
   
   const totalDuration = Date.now() - startTime
-  console.log(`[ProfileRefreshByMarket] ========== 完成 ==========`)
-  console.log(`[ProfileRefreshByMarket] 成功: ${successCount}, 失败: ${failCount}, 总耗时: ${totalDuration}ms`)
-  if (errors.length > 0) {
-    console.log(`[ProfileRefreshByMarket] 失败详情:`, errors.slice(0, 5))
-  }
+  const ts2 = new Date().toISOString().slice(11, 19)
+  console.log(`[PROFILE-REFRESH] ${ts2} ▶ DONE | success=${successCount} fail=${failCount} duration=${totalDuration}ms`)
+  if (errors.length > 0) console.log(`[PROFILE-REFRESH] errors:`, errors.slice(0, 5))
   
   return {
     total: traderIds.length,
@@ -194,10 +192,6 @@ export async function runProfileRefreshByMarket(
 // 如果直接运行脚本
 if (require.main === module) {
   runProfileRefresh((p) => {
-    if (p.current % 10 === 0) {
-      console.log(`进度: ${p.current}/${p.total}`)
-    }
-  }).then(result => {
-    console.log('结果:', result)
-  })
+    if (p.current % 10 === 0) console.log(`[PROFILE-REFRESH] progress | ${p.current}/${p.total}`)
+  }).then(result => console.log('[PROFILE-REFRESH] result:', result))
 }

@@ -111,7 +111,7 @@ export function getKeyTags(tags: string): string[] {
 
   const tagList = tags.split(';').map((t) => t.trim())
   const filtered = tagList.filter(
-    (tag) => !['Sports', 'Games', 'Basketball', 'Soccer', 'Hockey', 'Baseball', 'Football'].includes(tag)
+    (tag) => !['Sports', 'Games', 'Basketball', 'Hockey', 'Baseball', 'Football'].includes(tag)
   )
 
   const priority: Record<string, number> = {

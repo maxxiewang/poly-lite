@@ -56,12 +56,13 @@ async function getTraderDashboard(traderId: string): Promise<DashboardData | nul
  */
 export async function runArbitrageRefresh(concurrency: number = 20): Promise<void> {
   const startTime = Date.now()
-  console.log(`[Arbitrage Refresh] ========== 开始执行 ==========`)
-  console.log(`[Arbitrage Refresh] 并发数: ${concurrency}`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[ARBITRAGE-REFRESH] ${ts} ▶ START`)
+  console.log(`[ARBITRAGE-REFRESH] 并发数: ${concurrency}`)
 
   const db = getDatabase()
   const users = db.prepare('SELECT trader_id FROM user_profiles').all() as { trader_id: string }[]
-  console.log(`[Arbitrage Refresh] 总用户数: ${users.length}`)
+  console.log(`[ARBITRAGE-REFRESH] 总用户数: ${users.length}`)
 
   let successCount = 0
   let failCount = 0
@@ -132,7 +133,7 @@ export async function runArbitrageRefresh(concurrency: number = 20): Promise<voi
     
     // 每 100 个输出进度
     if (processed % 100 < concurrency || processed === users.length) {
-      console.log(`[Arbitrage Refresh] 进度: ${processed}/${users.length} (${(processed / users.length * 100).toFixed(1)}%) | 成功: ${successCount} | 失败: ${failCount} | 速度: ${speed.toFixed(1)}/s | 预计剩余: ${(remaining / 60).toFixed(1)}min`)
+      console.log(`[ARBITRAGE-REFRESH] 进度: ${processed}/${users.length} (${(processed / users.length * 100).toFixed(1)}%) | 成功: ${successCount} | 失败: ${failCount} | 速度: ${speed.toFixed(1)}/s | 预计剩余: ${(remaining / 60).toFixed(1)}min`)
     }
     
     if (i + concurrency < users.length) {
@@ -141,15 +142,16 @@ export async function runArbitrageRefresh(concurrency: number = 20): Promise<voi
   }
 
   const duration = Date.now() - startTime
-  console.log(`[Arbitrage Refresh] ========== 完成 ==========`)
-  console.log(`[Arbitrage Refresh] 成功: ${successCount}, 失败: ${failCount}, 耗时: ${(duration / 1000 / 60).toFixed(1)}min`)
-  console.log(`[Arbitrage Refresh] 套利分布: EXTREME=${arbitrageCount.EXTREME}, HIGH=${arbitrageCount.HIGH}, MEDIUM=${arbitrageCount.MEDIUM}, LOW=${arbitrageCount.LOW}, NORMAL=${arbitrageCount.NORMAL}`)
+  const ts2 = new Date().toISOString().slice(11, 19)
+  console.log(`[ARBITRAGE-REFRESH] ${ts2} ▶ DONE`)
+  console.log(`[ARBITRAGE-REFRESH] 成功: ${successCount}, 失败: ${failCount}, 耗时: ${(duration / 1000 / 60).toFixed(1)}min`)
+  console.log(`[ARBITRAGE-REFRESH] 套利分布: EXTREME=${arbitrageCount.EXTREME}, HIGH=${arbitrageCount.HIGH}, MEDIUM=${arbitrageCount.MEDIUM}, LOW=${arbitrageCount.LOW}, NORMAL=${arbitrageCount.NORMAL}`)
 }
 
 if (require.main === module) {
   const concurrency = parseInt(process.argv[2] || '20')
   runArbitrageRefresh(concurrency).catch(err => {
-    console.error(`[Arbitrage Refresh] 脚本执行失败:`, err)
+    console.error(`[ARBITRAGE-REFRESH] 脚本执行失败:`, err)
     process.exit(1)
   })
 }

@@ -105,7 +105,7 @@ export async function collectAndCalculateSmartScore(
     const oldProfiles = userSportsProfileRepository.getAllMarketsForTrader(traderId)
     if (oldProfiles.length > 0) {
       const topProfile = oldProfiles.sort((a, b) => b.smart_score - a.smart_score)[0]
-      console.log(`[Collector:${shortId}] ${reason}，使用旧数据: ${oldProfiles.length} 个市场画像`)
+      console.log(`[USER-COLLECTOR:${shortId}] ${reason}，使用旧数据: ${oldProfiles.length} 个市场画像`)
       return {
         trader_id: traderId,
         status: 'success',
@@ -125,7 +125,7 @@ export async function collectAndCalculateSmartScore(
 
   // 辅助函数：返回空数据（不阻塞流程）
   const returnEmpty = (reason: string): CollectResult => {
-    console.log(`[Collector:${shortId}] ${reason}，返回空数据`)
+    console.log(`[USER-COLLECTOR:${shortId}] ${reason}，返回空数据`)
     return {
       trader_id: traderId,
       status: 'success',
@@ -152,14 +152,14 @@ export async function collectAndCalculateSmartScore(
       throw new Error('Dashboard 数据为空')
     }
   } catch (err: any) {
-    console.log(`[Collector:${shortId}] 旧方法失败，使用新方法: ${err?.message}`)
+    console.log(`[USER-COLLECTOR:${shortId}] 旧方法失败，使用新方法: ${err?.message}`)
     useNewMethod = true
     // 2. 旧方法失败，使用新方法（官方 API）
     try {
       arbitrageResult = await detectArbitrage(traderId)
     } catch (detectErr: any) {
       // 套利检测也失败，尝试使用旧数据或返回空
-      console.error(`[Collector:${shortId}] 套利检测失败: ${detectErr?.message}`)
+      console.error(`[USER-COLLECTOR:${shortId}] 套利检测失败: ${detectErr?.message}`)
       const oldResult = tryUseOldData('套利检测失败')
       if (oldResult) return oldResult
       return returnEmpty('套利检测失败')
@@ -200,7 +200,7 @@ export async function collectAndCalculateSmartScore(
       }
     }
   } catch (error) {
-    console.error(`[Collector:${shortId}] 获取钱包信息失败:`, error)
+    console.error(`[USER-COLLECTOR:${shortId}] 获取钱包信息失败:`, error)
   }
 
   // 4. 保存 Dashboard 数据到 user_profiles
@@ -229,7 +229,7 @@ export async function collectAndCalculateSmartScore(
       finalArbitrageLevel = existingProfile.arbitrage_level as typeof arbitrageResult.arbitrage_level
       finalArbitrageScore = existingProfile.arbitrage_score || arbitrageResult.arbitrage_score
       finalArbitrageReason = existingProfile.arbitrage_reason || arbitrageResult.arbitrage_reason
-      console.log(`[Collector:${shortId}] 保留原有套利等级: ${finalArbitrageLevel}(${finalArbitrageScore})`)
+      console.log(`[USER-COLLECTOR:${shortId}] 保留原有套利等级: ${finalArbitrageLevel}(${finalArbitrageScore})`)
     }
   }
 
@@ -273,7 +273,7 @@ export async function collectAndCalculateSmartScore(
   try {
     positions = await polymarketAnalytics.getTraderPositions(traderId)
   } catch (err: any) {
-    console.error(`[Collector:${shortId}] 持仓请求异常: ${err?.message}`)
+    console.error(`[USER-COLLECTOR:${shortId}] 持仓请求异常: ${err?.message}`)
     // 尝试使用旧数据兜底，或返回空数据（不阻塞流程）
     const oldResult = tryUseOldData('持仓请求异常')
     if (oldResult) {

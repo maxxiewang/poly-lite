@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Zap } from 'lucide-react'
 import type { Event } from '@/types/event'
 import { formatEndDate, formatVolume, getKeyTags, getVolumeBarWidth } from '@/utils/formatters'
+import { getSportColor } from '@/config/sports_filter'
 import { cn } from '@/utils/cn'
 
 interface SmartMoneySummary {
@@ -86,27 +87,34 @@ export function EventCard({ event, maxVolume = 1000000, smartMoney }: EventCardP
                   Live
                 </span>
               )}
-              {smartMoney && smartMoney.smart_count > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full" title={`聪明钱: ${smartMoney.smart_count}人, $${Math.round(smartMoney.total_value)}, 方向: ${smartMoney.directions || '-'}`}>
-                  <Zap className="w-3 h-3" />
-                  {smartMoney.smart_count}
-                </span>
-              )}
               {keyTags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 rounded-full hover:bg-gray-200 transition-colors"
+                  className={`px-2 py-0.5 text-xs font-medium rounded-full transition-colors ${getSportColor(tag)}`}
                 >
                   {tag}
                 </span>
               ))}
+              {smartMoney && smartMoney.smart_count > 0 && (
+                <span
+                  className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-700 rounded-full"
+                  title={`聪明钱: ${smartMoney.smart_count}人, $${Math.round(smartMoney.total_value)}, 方向: ${
+                    smartMoney.directions || '-'
+                  }`}
+                >
+                  <Zap className="w-3 h-3" />
+                  {smartMoney.smart_count}
+                </span>
+              )}
             </div>
           </div>
 
           {/* 右列：时间和交易量 */}
           <div className="flex-shrink-0 flex flex-col items-end justify-between text-right">
             <div>
-              <div className="text-sm font-medium text-gray-900">{formatEndDate(event.enddate_display || event.enddate)}</div>
+              <div className="text-sm font-medium text-gray-900">
+                {formatEndDate(event.enddate_display || event.enddate)}
+              </div>
             </div>
             <div className="mt-2">
               <div className="relative w-32 h-6 bg-gray-100 rounded-lg overflow-hidden">

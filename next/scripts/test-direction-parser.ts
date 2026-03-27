@@ -3,7 +3,7 @@
  */
 import { getDirection, getDirectionDisplay } from '../utils/direction-parser'
 
-console.log('=== 持仓方向解析测试 ===\n')
+console.log('[TEST] 持仓方向解析测试\n')
 
 // 测试用例
 const testCases = [
@@ -133,6 +133,6 @@ for (const testCase of testCases) {
   console.log()
 }
 
-console.log(`=== 测试结果 ===`)
+console.log(`[TEST] 结果`)
 console.log(`通过: ${passCount}/${testCases.length}`)
 console.log(`失败: ${failCount}/${testCases.length}`)

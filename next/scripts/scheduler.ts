@@ -6,6 +6,7 @@
  */
 import cron from 'node-cron'
 import { runAutoCollect } from './auto-collect'
+import { runEventSync } from './event-sync'
 import { smartMoneyService } from '@/services/smart-money-service'
 import { schedulerRepository, SchedulerType } from '@/database/repositories/scheduler-repository'
 import { monitorConfigRepository } from '@/database/repositories/monitor-config-repository'
@@ -20,6 +21,7 @@ const TYPE_AUTO_COLLECT = 'auto_collect' as const
 const TYPE_MONITOR = 'monitor' as const
 const TYPE_PROFILE_REFRESH = 'profile_refresh' as const
 const TYPE_OFFICIAL_LEADERBOARD = 'official_leaderboard' as const
+const TYPE_EVENT_SYNC = 'event_sync' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -37,7 +39,39 @@ function toBeijingTimeString(): string {
 function log(type: SchedulerType, status: 'running' | 'success' | 'error', msg: string, details?: any) {
   schedulerRepository.addLog(type, status, msg, details)
   checkpoint()
-  console.log(`[Scheduler:${type}] ${status.toUpperCase()}: ${msg}`)
+  const ts = new Date().toISOString().slice(11, 19)
+  console.log(`[SCHEDULER:${type}] ${ts} ${status.toUpperCase()} | ${msg}`)
+}
+
+/**
+ * Event Sync 任务
+ * 每 2 分钟同步一次比赛列表，确保不遗漏高交易量比赛
+ */
+async function runEventSyncTask() {
+  log(TYPE_EVENT_SYNC, 'running', '开始同步比赛列表')
+  schedulerRepository.updateStatus(TYPE_EVENT_SYNC, true, toBeijingTimeString())
+
+  try {
+    const result = await runEventSync()
+
+    if (!result.success) {
+      log(TYPE_EVENT_SYNC, 'error', `[${result.runId}] 同步失败`, { error: result.error })
+    } else if (result.saved === 0) {
+      log(TYPE_EVENT_SYNC, 'success', `[${result.runId}] 无新比赛`)
+    } else {
+      const newInfo = result.newEvents.length > 0
+        ? `，新增 ${result.newEvents.length} 场: ${result.newEvents.map(e => e.title.substring(0, 15)).join(', ')}`
+        : ''
+      log(TYPE_EVENT_SYNC, 'success', `[${result.runId}] 保存 ${result.saved} 场${newInfo}`, {
+        saved: result.saved,
+        updated: result.updated,
+        new: result.newEvents.length,
+        duration_ms: result.durationMs
+      })
+    }
+  } catch (e: any) {
+    log(TYPE_EVENT_SYNC, 'error', '异常', { error: String(e) })
+  }
 }
 
 async function runAutoCollectTask() {
@@ -95,34 +129,25 @@ async function runAutoCollectTask() {
  */
 let isMonitorRunning = false
 async function runMonitorTask() {
-  console.log(`[Monitor] ${toBeijingTimeString()} 定时任务触发`)
   if (isMonitorRunning) {
-    console.log('[Monitor] 上一次任务未完成，跳过')
+    console.log('[MONITOR] 上一次任务未完成，跳过')
     return
   }
   isMonitorRunning = true
 
   try {
     const configs = monitorConfigRepository.getEnabled()
-    console.log(`[Monitor] 读取配置: ${configs.length} 个启用的联赛`)
     if (configs.length === 0) {
-      console.log('[Monitor] 无启用的配置，跳过')
       return
     }
-
-    console.log(`[Monitor] 开始采集: ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
-
-    const r = await smartMoneyService.syncMonitorMarkets(
+    const now = new Date()
+    const ts = now.toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+    console.log(`[MONITOR] ${ts} 触发，${configs.length} 个联赛 ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
+    await smartMoneyService.syncMonitorMarkets(
       configs.map(c => ({ market: c.market, minScore: c.min_score }))
     )
-
-    if (r.eventsCount === 0) {
-      console.log(`[Monitor] ${r.markets.join(',')} 无比赛`)
-    } else {
-      console.log(`[Monitor] ${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${(r.duration / 1000).toFixed(1)}s`)
-    }
   } catch (e) {
-    console.error(`[Monitor] 采集异常:`, e)
+    console.error(`[MONITOR] 采集异常:`, e)
   } finally {
     isMonitorRunning = false
   }
@@ -159,7 +184,7 @@ async function runProfileRefreshTask() {
       message: e?.message,
       stack: e?.stack?.split('\n').slice(0, 3).join('\n')
     }
-    console.error(`[Scheduler:${TYPE_PROFILE_REFRESH}] 异常详情:`, errorInfo)
+    console.error(`[SCHEDULER:${TYPE_PROFILE_REFRESH}] 异常详情:`, errorInfo)
     log(TYPE_PROFILE_REFRESH, 'error', `异常: ${e?.message || String(e)}`, errorInfo)
   }
 }
@@ -173,7 +198,7 @@ async function runProfileRefreshTask() {
 let isOfficialLeaderboardRunning = false
 async function runOfficialLeaderboardTask(taskType: 'daily' | 'weekly' | 'monthly') {
   if (isOfficialLeaderboardRunning) {
-    console.log('[Official Leaderboard] 上一次任务未完成，跳过')
+    console.log('[OFFICIAL-LEADERBOARD] 上一次任务未完成，跳过')
     return
   }
   isOfficialLeaderboardRunning = true
@@ -191,7 +216,7 @@ async function runOfficialLeaderboardTask(taskType: 'daily' | 'weekly' | 'monthl
   const startTime = Date.now()
   try {
     // 第一步：采集排行榜
-    console.log(`[Official Leaderboard] 开始采集 ${task.name}`)
+    console.log(`[OFFICIAL-LEADERBOARD] 开始采集 ${task.name}`)
     const collectResult = await collectOfficialLeaderboard(task.timePeriod, task.category)
 
     if (!collectResult.success) {
@@ -199,7 +224,7 @@ async function runOfficialLeaderboardTask(taskType: 'daily' | 'weekly' | 'monthl
     }
 
     // 第二步：全量扫描
-    console.log(`[Official Leaderboard] 开始扫描 ${task.name}`)
+    console.log(`[OFFICIAL-LEADERBOARD] 开始扫描 ${task.name}`)
     const scanResult = await scanOfficialLeaderboard(task.timePeriod)
 
     const duration = Date.now() - startTime
@@ -217,7 +242,7 @@ async function runOfficialLeaderboardTask(taskType: 'daily' | 'weekly' | 'monthl
       stack: e?.stack?.split('\n').slice(0, 3).join('\n'),
       duration_ms: duration
     }
-    console.error(`[Scheduler:${TYPE_OFFICIAL_LEADERBOARD}] 异常详情:`, errorInfo)
+    console.error(`[SCHEDULER:${TYPE_OFFICIAL_LEADERBOARD}] 异常详情:`, errorInfo)
     log(TYPE_OFFICIAL_LEADERBOARD, 'error', `${task.name} 异常: ${e?.message || String(e)}`, errorInfo)
   } finally {
     isOfficialLeaderboardRunning = false
@@ -225,24 +250,30 @@ async function runOfficialLeaderboardTask(taskType: 'daily' | 'weekly' | 'monthl
 }
 
 // 初始化
-console.log('[Scheduler] started')
-console.log('[Scheduler] cron: auto_collect */30 * * * * (every 30min)')
-console.log('[Scheduler] cron: monitor * * * * * (every 1min)')
-console.log('[Scheduler] cron: profile_refresh 0 4 * * * (4:00)')
-console.log('[Scheduler] cron: official_leaderboard_daily 0 2 * * * (02:00)')
-console.log('[Scheduler] cron: official_leaderboard_weekly 0 1 * * 1 (Mon 01:00)')
-console.log('[Scheduler] cron: official_leaderboard_monthly 0 2 1 * * (1st 02:00)')
-console.log('[Scheduler] timezone: Asia/Shanghai')
+console.log('[SCHEDULER] started')
+console.log('[SCHEDULER] cron: event_sync * * * * * (every 1min)')
+console.log('[SCHEDULER] cron: auto_collect */30 * * * * (every 30min)')
+console.log('[SCHEDULER] cron: monitor * * * * * (every 1min)')
+console.log('[SCHEDULER] cron: profile_refresh 0 4 * * * (4:00)')
+console.log('[SCHEDULER] cron: official_leaderboard_daily 0 2 * * * (02:00)')
+console.log('[SCHEDULER] cron: official_leaderboard_weekly 0 1 * * 1 (Mon 01:00)')
+console.log('[SCHEDULER] cron: official_leaderboard_monthly 0 2 1 * * (1st 02:00)')
+console.log('[SCHEDULER] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
 schedulerRepository.ensureTables()
 // 标记为运行中（PM2 独立进程管理的任务）
+schedulerRepository.updateStatus(TYPE_EVENT_SYNC, true)
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true)
 schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, true)
+log(TYPE_EVENT_SYNC, 'success', '已启动，每 1 分钟执行')
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
 log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜周一01:00/月榜1日02:00')
+
+// event_sync: 每 1 分钟执行一次
+cron.schedule('* * * * *', runEventSyncTask, { timezone: 'Asia/Shanghai' })
 
 // auto_collect: 每 30 分钟执行一次
 cron.schedule('0,30 * * * *', runAutoCollectTask, { timezone: 'Asia/Shanghai' })
@@ -263,26 +294,31 @@ cron.schedule('0 1 * * 1', () => runOfficialLeaderboardTask('weekly'), { timezon
 cron.schedule('0 2 1 * *', () => runOfficialLeaderboardTask('monthly'), { timezone: 'Asia/Shanghai' })
 
 // 启动时立即执行一次
-console.log('[Scheduler] running initial tasks...')
+console.log('[SCHEDULER] running initial tasks...')
+runEventSyncTask()
 runAutoCollectTask()
 
-console.log('[Scheduler] running, press Ctrl+C to exit')
+console.log('[SCHEDULER] running, press Ctrl+C to exit')
 
 // 进程退出时标记为停止
 process.on('SIGINT', () => {
-  console.log('\n[Scheduler] 收到退出信号，正在关闭...')
+  console.log('\n[SCHEDULER] 收到退出信号，正在关闭...')
+  schedulerRepository.updateStatus(TYPE_EVENT_SYNC, false)
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
+  log(TYPE_EVENT_SYNC, 'success', '已停止')
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')
   process.exit(0)
 })
 
 process.on('SIGTERM', () => {
-  console.log('\n[Scheduler] 收到终止信号，正在关闭...')
+  console.log('\n[SCHEDULER] 收到终止信号，正在关闭...')
+  schedulerRepository.updateStatus(TYPE_EVENT_SYNC, false)
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, false)
   schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
+  log(TYPE_EVENT_SYNC, 'success', '已停止')
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_PROFILE_REFRESH, 'success', '已停止')
   log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')

@@ -66,12 +66,12 @@ export async function collectOfficialLeaderboard(
   const taskName = task?.name || `${category} ${timePeriod}`
 
   try {
-    console.log(`[Official] 开始采集: ${taskName}`)
+    console.log(`[OFFICIAL-LEADERBOARD] 开始采集: ${taskName}`)
     const db = getDatabase()
 
     // 先清空该 time_period 的旧数据
     db.prepare(`DELETE FROM official_leaderboard WHERE time_period = ?`).run(timePeriod)
-    console.log(`[Official] 已清空 ${timePeriod} 旧数据`)
+    console.log(`[OFFICIAL-LEADERBOARD] 已清空 ${timePeriod} 旧数据`)
 
     const allData: OfficialLeaderboardItem[] = []
     const totalPages = Math.ceil(MAX_USERS / PAGE_SIZE)
@@ -80,7 +80,7 @@ export async function collectOfficialLeaderboard(
     for (let page = 0; page < totalPages; page++) {
       const offset = page * PAGE_SIZE
       const url = `${API_URL}?timePeriod=${timePeriod}&orderBy=PNL&limit=${PAGE_SIZE}&offset=${offset}&category=${category}`
-      console.log(`[Official] 请求第 ${page + 1}/${totalPages} 页 (offset=${offset})`)
+      console.log(`[OFFICIAL-LEADERBOARD] 请求第 ${page + 1}/${totalPages} 页 (offset=${offset})`)
 
       const response = await fetch(url, {
         headers: {
@@ -94,7 +94,7 @@ export async function collectOfficialLeaderboard(
 
       const data: OfficialLeaderboardItem[] = await response.json()
       if (data.length === 0) {
-        console.log(`[Official] 第 ${page + 1} 页无数据，停止采集`)
+        console.log(`[OFFICIAL-LEADERBOARD] 第 ${page + 1} 页无数据，停止采集`)
         break
       }
 
@@ -102,7 +102,7 @@ export async function collectOfficialLeaderboard(
       await new Promise(resolve => setTimeout(resolve, 100))
     }
 
-    console.log(`[Official] 获取到 ${allData.length} 条数据`)
+    console.log(`[OFFICIAL-LEADERBOARD] 获取到 ${allData.length} 条数据`)
 
     // 保存到数据库
     const stmt = db.prepare(`
@@ -125,7 +125,7 @@ export async function collectOfficialLeaderboard(
       )
     }
 
-    console.log(`[Official] 保存完成: ${allData.length} 条`)
+    console.log(`[OFFICIAL-LEADERBOARD] 保存完成: ${allData.length} 条`)
 
     return {
       success: true,
@@ -133,7 +133,7 @@ export async function collectOfficialLeaderboard(
       taskName,
     }
   } catch (error) {
-    console.error(`[Official] 采集失败:`, error)
+    console.error(`[OFFICIAL-LEADERBOARD] 采集失败:`, error)
     return {
       success: false,
       count: 0,
@@ -168,7 +168,7 @@ export async function scanOfficialLeaderboard(timePeriod: string): Promise<ScanR
     throw new Error(`${timePeriod} 暂无排行榜数据，请先执行采集`)
   }
 
-  console.log(`[Official Scan] 开始扫描 ${timePeriod}，共 ${traders.length} 个用户`)
+  console.log(`[OFFICIAL-SCAN] 开始扫描 ${timePeriod}，共 ${traders.length} 个用户`)
 
   let successCount = 0
   let skipCount = 0
@@ -183,7 +183,7 @@ export async function scanOfficialLeaderboard(timePeriod: string): Promise<ScanR
         continue
       }
 
-      console.log(`[Official Scan] ${trader.rank}. ${trader.user_name || trader.proxy_wallet.slice(0, 8)}`)
+      console.log(`[OFFICIAL-SCAN] ${trader.rank}. ${trader.user_name || trader.proxy_wallet.slice(0, 8)}`)
 
       // 采集并计算 Smart Score
       const result = await collectAndCalculateSmartScore(trader.proxy_wallet, {
@@ -200,7 +200,7 @@ export async function scanOfficialLeaderboard(timePeriod: string): Promise<ScanR
         errorCount++
       }
     } catch (error) {
-      console.error(`[Official Scan] 采集 ${trader.proxy_wallet} 失败:`, error)
+      console.error(`[OFFICIAL-SCAN] 采集 ${trader.proxy_wallet} 失败:`, error)
       errorCount++
     }
 
@@ -208,7 +208,7 @@ export async function scanOfficialLeaderboard(timePeriod: string): Promise<ScanR
     await new Promise(resolve => setTimeout(resolve, 200))
   }
 
-  console.log(`[Official Scan] 完成: 成功 ${successCount}, 跳过 ${skipCount}, 失败 ${errorCount}`)
+  console.log(`[OFFICIAL-SCAN] 完成: 成功 ${successCount}, 跳过 ${skipCount}, 失败 ${errorCount}`)
 
   return {
     success: successCount,

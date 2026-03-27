@@ -288,17 +288,6 @@ export function MobileMonitorList() {
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0 pr-2">
             <div className="flex items-center gap-1.5 mb-1">
-              {status.isLive && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-700 rounded-full">
-                  <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span>
-                  Live
-                </span>
-              )}
-              {status.isFinished && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-600 rounded-full">
-                  已结束
-                </span>
-              )}
               <Link
                 href={`/m/event/${event.event_id}`}
                 className="text-sm font-medium text-gray-900 line-clamp-2 flex-1 active:text-primary-600"
@@ -306,7 +295,7 @@ export function MobileMonitorList() {
                 {event.title}
               </Link>
             </div>
-            <div className="flex items-center gap-2 text-xs text-gray-500">
+            <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
               <span>{formatEndDate(event.enddate)}</span>
               {marketId && (
                 <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${marketColor}`}>{marketId}</span>
@@ -324,6 +313,17 @@ export function MobileMonitorList() {
                 >
                   {isEventExpanded ? '收起' : '全部'}
                 </button>
+              )}
+              {status.isLive && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-700 rounded-full">
+                  <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span>
+                  Live
+                </span>
+              )}
+              {status.isFinished && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 text-gray-500 rounded-full">
+                  已结束
+                </span>
               )}
             </div>
           </div>
@@ -375,7 +375,32 @@ export function MobileMonitorList() {
                 </div>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-gray-700 truncate flex-1">{group.mainPosition.outcome || 'N/A'}</span>
+                    <span className="text-gray-700 truncate flex-1">
+                      {(() => {
+                        const pos = group.mainPosition
+                        if (!pos.title || pos.title === event.title) {
+                          return pos.outcome || 'N/A'
+                        }
+                        // 找共同前缀
+                        const minLen = Math.min(pos.title.length, event.title.length)
+                        let commonLen = 0
+                        for (let i = 0; i < minLen; i++) {
+                          if (pos.title[i] === event.title[i]) commonLen++
+                          else break
+                        }
+                        // 共同前缀超过一半，只显示差异部分
+                        if (commonLen > pos.title.length * 0.5) {
+                          const suffix = pos.title
+                            .slice(commonLen)
+                            .trim()
+                            .replace(/^[:\s-]+/, '')
+                          if (suffix) {
+                            return `${suffix} (${pos.outcome || 'N/A'})`
+                          }
+                        }
+                        return `${pos.title} (${pos.outcome || 'N/A'})`
+                      })()}
+                    </span>
                     <span className="text-gray-500">
                       {group.mainPosition.size >= 1000
                         ? (group.mainPosition.size / 1000).toFixed(1) + 'K'
@@ -387,7 +412,29 @@ export function MobileMonitorList() {
                       {isTraderExpanded &&
                         group.otherPositions.map((pos, idx) => (
                           <div key={idx} className="flex items-center gap-2 text-xs">
-                            <span className="text-gray-700 truncate flex-1">{pos.outcome || 'N/A'}</span>
+                            <span className="text-gray-700 truncate flex-1">
+                              {(() => {
+                                if (!pos.title || pos.title === event.title) {
+                                  return pos.outcome || 'N/A'
+                                }
+                                const minLen = Math.min(pos.title.length, event.title.length)
+                                let commonLen = 0
+                                for (let i = 0; i < minLen; i++) {
+                                  if (pos.title[i] === event.title[i]) commonLen++
+                                  else break
+                                }
+                                if (commonLen > pos.title.length * 0.5) {
+                                  const suffix = pos.title
+                                    .slice(commonLen)
+                                    .trim()
+                                    .replace(/^[:\s-]+/, '')
+                                  if (suffix) {
+                                    return `${suffix} (${pos.outcome || 'N/A'})`
+                                  }
+                                }
+                                return `${pos.title} (${pos.outcome || 'N/A'})`
+                              })()}
+                            </span>
                             <span className="text-gray-500">
                               {pos.size >= 1000 ? (pos.size / 1000).toFixed(1) + 'K' : Math.round(pos.size)}
                             </span>

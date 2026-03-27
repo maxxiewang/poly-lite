@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams, useRouter, usePathname } from 'next/navigation'
-import { RefreshCw, Calendar, Zap } from 'lucide-react'
+import { RefreshCw, Calendar, Zap, Clock } from 'lucide-react'
 import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
 import { EventCard } from './EventCard'
@@ -43,6 +43,7 @@ export function EventsList() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const [countdown, setCountdown] = useState(30)
 
   // 从 URL 读取筛选状态
   const selectedSport = searchParams.get('sport') || ''
@@ -89,8 +90,17 @@ export function EventsList() {
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['events'],
     queryFn: () => eventService.getEvents(),
-    staleTime: Infinity, // 纯缓存，只有手动刷新才会重新请求
+    staleTime: 30 * 1000, // 30秒内视为新鲜数据
+    refetchInterval: 30 * 1000, // 每30秒自动刷新（从本地DB读取）
   })
+
+  // 倒计时
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown((prev) => (prev <= 1 ? 30 : prev - 1))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [])
 
   // 获取聪明钱汇总数据
   const { data: smartMoneyData } = useQuery({
@@ -262,12 +272,16 @@ export function EventsList() {
               </label>
             </div>
             <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400 flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {countdown}s
+              </span>
               <button
                 onClick={handleSync}
                 disabled={isFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 transition-all duration-300 shadow-sm hover:shadow"
+                className="inline-flex items-center gap-1 px-2 py-1 text-xs bg-primary-600 text-white rounded hover:bg-primary-700 disabled:opacity-50 transition-all duration-200"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3 h-3 ${isFetching ? 'animate-spin' : ''}`} />
                 Sync
               </button>
             </div>

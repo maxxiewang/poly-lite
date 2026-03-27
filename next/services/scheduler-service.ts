@@ -28,7 +28,7 @@ function ensureInitialized() {
   // 自动恢复 profile_refresh 任务（auto_collect 由 PM2 独立进程管理）
   const s = schedulerRepository.getStatus('profile_refresh')
   if (s.is_running === 1 && !tasks.profile_refresh) {
-    console.log(`[Scheduler:profile_refresh] 自动恢复`)
+    console.log(`[SCHEDULER:profile_refresh] 自动恢复`)
     doStart('profile_refresh', false)
   }
 }
@@ -36,7 +36,7 @@ function ensureInitialized() {
 function log(type: SchedulerType, status: 'running' | 'success' | 'error', msg: string, details?: any) {
   schedulerRepository.addLog(type, status, msg, details)
   checkpoint()
-  console.log(`[Scheduler:${type}] ${status.toUpperCase()}: ${msg}`)
+  console.log(`[SCHEDULER:${type}] ${status.toUpperCase()}: ${msg}`)
 }
 
 // ==================== 用户画像刷新任务 ====================
@@ -76,7 +76,7 @@ function doStart(type: 'profile_refresh', writeLog: boolean) {
         stack: e?.stack?.split('\n').slice(0, 3).join('\n'),
         duration_ms: duration
       }
-      console.error(`[Scheduler:${type}] 异常详情:`, errorInfo)
+      console.error(`[SCHEDULER:${type}] 异常详情:`, errorInfo)
       log(type, 'error', `异常: ${e?.message || String(e)}`, errorInfo)
     }
   }, { timezone: 'Asia/Shanghai' })
