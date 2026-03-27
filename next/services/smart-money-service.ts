@@ -106,7 +106,7 @@ export class SmartMoneyService {
           // 限流处理：429 时等待后重试
           if (response.status === 429) {
             retries++
-            console.warn(`[SMART-MONEY] 限流 ...${userAddress.slice(-4)}，等待 2s 后重试 (${retries}/${maxRetries})`)
+            console.warn(`[SMART-MONEY] 限流 ${userAddress.slice(-4)}，等待 2s 后重试 (${retries}/${maxRetries})`)
             await new Promise(r => setTimeout(r, 2000))
             continue
           }

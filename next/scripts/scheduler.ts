@@ -140,9 +140,9 @@ async function runMonitorTask() {
     if (configs.length === 0) {
       return
     }
-
-    console.log(`[MONITOR] ${toBeijingTimeString()} 触发，${configs.length} 个联赛 ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
-
+    const now = new Date()
+    const ts = now.toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+    console.log(`[MONITOR] ${ts} 触发，${configs.length} 个联赛 ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
     await smartMoneyService.syncMonitorMarkets(
       configs.map(c => ({ market: c.market, minScore: c.min_score }))
     )
