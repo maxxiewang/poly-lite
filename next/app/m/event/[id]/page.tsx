@@ -820,6 +820,7 @@ export default function MobileEventDetailPage() {
                       </Link>
                     )
                   })
+                }
                 </div>
               )}
             </div>
