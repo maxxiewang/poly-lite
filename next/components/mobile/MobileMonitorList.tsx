@@ -295,7 +295,7 @@ export function MobileMonitorList() {
                 {event.title}
               </Link>
             </div>
-            <div className="flex items-center gap-2 text-xs text-gray-500">
+            <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
               <span>{formatEndDate(event.enddate)}</span>
               {marketId && (
                 <span className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${marketColor}`}>{marketId}</span>
@@ -315,13 +315,13 @@ export function MobileMonitorList() {
                 </button>
               )}
               {status.isLive && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-700 rounded-full ml-auto">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-red-100 text-red-700 rounded-full">
                   <span className="w-1 h-1 bg-red-500 rounded-full animate-pulse"></span>
                   Live
                 </span>
               )}
               {status.isFinished && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 text-gray-500 rounded-full ml-auto">
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 text-gray-500 rounded-full">
                   已结束
                 </span>
               )}

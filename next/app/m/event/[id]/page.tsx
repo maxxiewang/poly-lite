@@ -749,39 +749,44 @@ export default function MobileEventDetailPage() {
                       <Link
                         key={`${pos.trader_id}-${pos.originalIndex}`}
                         href={`/m/profiles/${pos.trader_id}`}
-                        className="flex items-center gap-2 px-4 py-3 active:bg-gray-50"
+                        className="flex items-start gap-2 px-4 py-3 active:bg-gray-50"
                       >
-                        {/* 排名 */}
-                        <span className="text-xs text-gray-400 w-5 text-center">{pos.originalIndex}</span>
-                        {/* 分数 */}
-                        <span
-                          className={`px-2 py-1 text-xs font-bold rounded self-center w-8 text-center ${
-                            pos.smart_score == null ||
-                            pos.arbitrage_level === 'EXTREME' ||
-                            pos.arbitrage_level === 'HIGH'
-                              ? 'bg-gray-100 text-gray-400'
-                              : getScoreBadge(pos.smart_score)
-                          }`}
-                        >
-                          {pos.smart_score != null &&
-                          pos.arbitrage_level !== 'EXTREME' &&
-                          pos.arbitrage_level !== 'HIGH'
-                            ? pos.smart_score.toFixed(0)
-                            : '--'}
-                        </span>
-                        {/* 名字和方向 */}
-                        <div className="flex-1 min-w-0 overflow-hidden">
-                          <div className="flex items-center gap-1">
-                            <span className="text-sm font-medium text-gray-900 truncate">
+                        {/* 左侧：排名 + 分数 */}
+                        <div className="flex items-center gap-2 pt-0.5 shrink-0">
+                          <span className="text-xs text-gray-400 w-5 text-center">{pos.originalIndex}</span>
+                          <span
+                            className={`px-2 py-1 text-xs font-bold rounded w-8 text-center ${
+                              pos.smart_score == null ||
+                              pos.arbitrage_level === 'EXTREME' ||
+                              pos.arbitrage_level === 'HIGH'
+                                ? 'bg-gray-100 text-gray-400'
+                                : getScoreBadge(pos.smart_score)
+                            }`}
+                          >
+                            {pos.smart_score != null &&
+                            pos.arbitrage_level !== 'EXTREME' &&
+                            pos.arbitrage_level !== 'HIGH'
+                              ? pos.smart_score.toFixed(0)
+                              : '--'}
+                          </span>
+                        </div>
+
+                        {/* 右侧：垂直分层内容区 */}
+                        <div className="flex-1 min-w-0 flex flex-col gap-1">
+                          {/* 第1行：名字 + 套利标签 */}
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-medium text-gray-900 truncate max-w-[100px]">
                               {pos.trader_name || pos.trader_id.slice(0, 8)}
                             </span>
                             {(pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH') && (
-                              <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded flex-shrink-0">
+                              <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded shrink-0">
                                 套利
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-1 flex-wrap">
+
+                          {/* 第2行：方向标签 + 问题描述（完整显示） */}
+                          <div className="flex items-start gap-1.5">
                             {(() => {
                               const direction = getDirectionDisplay(pos.question, event?.title || '')
                               const type = getDirectionType(pos.question, event?.title || '')
@@ -800,26 +805,26 @@ export default function MobileEventDetailPage() {
                                   ? 'bg-purple-100 text-purple-700 border border-purple-300'
                                   : 'bg-green-100 text-green-700 border border-green-300'
                               return (
-                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${colorClass}`}>
+                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 mt-0.5 ${colorClass}`}>
                                   {direction}
                                 </span>
                               )
                             })()}
-                            <span className="text-xs text-gray-500 truncate">{pos.question}</span>
-                          </div>
-                        </div>
-                        {/* 数据 */}
-                        <div className="text-right flex-shrink-0">
-                          <div className="flex items-center justify-end gap-1">
-                            <span className="text-sm font-medium">${formatNumber(pos.current_value)}</span>
-                            <span className={`text-xs ${roi >= 0 ? 'text-emerald-600' : 'text-gray-600'}`}>
-                              {roi >= 0 ? '+' : ''}
-                              {roi.toFixed(0)}%
+                            <span className="text-xs text-gray-500 leading-relaxed break-words">
+                              {pos.question}
                             </span>
                           </div>
-                          <p className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
-                            {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
-                          </p>
+
+                          {/* 第3行：金额数据横向排列 */}
+                          <div className="flex items-center gap-3 text-xs mt-0.5">
+                            <span className="text-sm font-medium text-gray-900">${formatNumber(pos.current_value)}</span>
+                            <span className={`text-xs ${roi >= 0 ? 'text-emerald-600' : 'text-gray-600'}`}>
+                              {roi >= 0 ? '+' : ''}{roi.toFixed(0)}%
+                            </span>
+                            <span className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
+                              {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
+                            </span>
+                          </div>
                         </div>
                       </Link>
                     )
