@@ -106,7 +106,7 @@ export class SmartMoneyService {
           // 限流处理：429 时等待后重试
           if (response.status === 429) {
             retries++
-            console.warn(`[SMART-MONEY] 限流 ${userAddress}，等待 2s 后重试 (${retries}/${maxRetries})`)
+            console.warn(`[SMART-MONEY] 限流 ...${userAddress.slice(-4)}，等待 2s 后重试 (${retries}/${maxRetries})`)
             await new Promise(r => setTimeout(r, 2000))
             continue
           }
@@ -375,11 +375,8 @@ export class SmartMoneyService {
     // 只处理有比赛的活跃联赛配置
     const activeConfigs = configs.filter(c => activeMarkets.has(c.market))
     if (activeConfigs.length === 0) {
-      console.log(`[MONITOR] 当前窗口内无活跃比赛，跳过采集`)
       return { eventsCount: 0, usersCount: 0, positionsCount: 0, duration: 0, markets: [] }
     }
-
-    console.log(`[MONITOR] 活跃联赛: ${activeConfigs.map(c => c.market).join(',')}，共 ${activeConfigs.length} 个`)
 
     for (const config of activeConfigs) {
       const { market, minScore } = config

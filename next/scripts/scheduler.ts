@@ -129,7 +129,6 @@ async function runAutoCollectTask() {
  */
 let isMonitorRunning = false
 async function runMonitorTask() {
-  console.log(`[MONITOR] ${toBeijingTimeString()} 定时任务触发`)
   if (isMonitorRunning) {
     console.log('[MONITOR] 上一次任务未完成，跳过')
     return
@@ -138,23 +137,15 @@ async function runMonitorTask() {
 
   try {
     const configs = monitorConfigRepository.getEnabled()
-    console.log(`[MONITOR] 读取配置: ${configs.length} 个启用的联赛`)
     if (configs.length === 0) {
-      console.log('[MONITOR] 无启用的配置，跳过')
       return
     }
 
-    console.log(`[MONITOR] 开始采集: ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
+    console.log(`[MONITOR] ${toBeijingTimeString()} 触发，${configs.length} 个联赛 ${configs.map(c => `${c.market}(≥${c.min_score})`).join(', ')}`)
 
-    const r = await smartMoneyService.syncMonitorMarkets(
+    await smartMoneyService.syncMonitorMarkets(
       configs.map(c => ({ market: c.market, minScore: c.min_score }))
     )
-
-    if (r.eventsCount === 0) {
-      console.log(`[MONITOR] ${r.markets.join(',')} 无比赛`)
-    } else {
-      console.log(`[MONITOR] ${r.markets.join(',')} ${r.eventsCount}场, ${r.usersCount}用户, ${r.positionsCount}条, ${(r.duration / 1000).toFixed(1)}s`)
-    }
   } catch (e) {
     console.error(`[MONITOR] 采集异常:`, e)
   } finally {

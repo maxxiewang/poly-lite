@@ -90,12 +90,10 @@ export async function POST(request: NextRequest) {
           tennisEspnCorrected++
         }
       }
-      console.log(`[ESPN] Tennis 时间校正: ${tennisEspnCorrected}/${tennisEvents.length} 场`)
     }
 
     // 强制 checkpoint，确保数据立即可读
     checkpoint()
-    console.log('[Sync] checkpoint done')
 
     return NextResponse.json({
       message: `成功同步 ${gammaSavedCount} 场比赛`,
