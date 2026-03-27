@@ -196,7 +196,7 @@ export default function MobileEventDetailPage() {
       return false
     }
     return true
-  })
+  });
 
   const sortedPositions = smartScoreSort
     ? [...positions].sort((a, b) => {
