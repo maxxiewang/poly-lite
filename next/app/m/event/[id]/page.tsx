@@ -749,13 +749,12 @@ export default function MobileEventDetailPage() {
                       <Link
                         key={`${pos.trader_id}-${pos.originalIndex}`}
                         href={`/m/profiles/${pos.trader_id}`}
-                        className="flex items-start gap-2 px-4 py-3 active:bg-gray-50"
+                        className="block px-4 py-3 active:bg-gray-50"
                       >
-                        {/* 左侧：排名 + 分数 */}
-                        <div className="flex items-center gap-2 pt-0.5 shrink-0">
-                          <span className="text-xs text-gray-400 w-5 text-center">{pos.originalIndex}</span>
+                        {/* 第一行：Smart Score + Trader ID + 金额信息 */}
+                        <div className="flex items-center gap-2 mb-1.5">
                           <span
-                            className={`px-2 py-1 text-xs font-bold rounded w-8 text-center ${
+                            className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                               pos.smart_score == null ||
                               pos.arbitrage_level === 'EXTREME' ||
                               pos.arbitrage_level === 'HIGH'
@@ -769,66 +768,58 @@ export default function MobileEventDetailPage() {
                               ? pos.smart_score.toFixed(0)
                               : '--'}
                           </span>
+                          <span className="text-xs text-gray-600">
+                            {pos.trader_name || pos.trader_id.slice(-4)}
+                          </span>
+                          {(pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH') && (
+                            <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded shrink-0">
+                              套利
+                            </span>
+                          )}
+                          <div className="flex-1" />
+                          <span className="text-xs font-bold text-green-600">
+                            ${formatNumber(pos.current_value)}
+                          </span>
+                          <span className={`text-xs ${roi >= 0 ? 'text-emerald-600' : 'text-gray-600'}`}>
+                            {roi >= 0 ? '+' : ''}{roi.toFixed(0)}%
+                          </span>
+                          <span className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
+                            {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
+                          </span>
                         </div>
 
-                        {/* 右侧：垂直分层内容区 */}
-                        <div className="flex-1 min-w-0 flex flex-col gap-1">
-                          {/* 第1行：名字 + 套利标签 */}
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-medium text-gray-900 truncate max-w-[100px]">
-                              {pos.trader_name || pos.trader_id.slice(0, 8)}
-                            </span>
-                            {(pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH') && (
-                              <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded shrink-0">
-                                套利
+                        {/* 第二行：方向标签 + 问题描述（可以换行，不折叠） */}
+                        <div className="flex items-start gap-1.5">
+                          {(() => {
+                            const direction = getDirectionDisplay(pos.question, event?.title || '')
+                            const type = getDirectionType(pos.question, event?.title || '')
+                            const colorClass =
+                              type === 'success'
+                                ? 'bg-green-600 text-white'
+                                : type === 'warning'
+                                ? 'bg-red-600 text-white'
+                                : type === 'danger'
+                                ? 'bg-red-100 text-red-700 border border-red-300'
+                                : type === 'neutral'
+                                ? 'bg-gray-100 text-gray-700 border border-gray-300'
+                                : type === 'purple'
+                                ? 'bg-purple-600 text-white'
+                                : type === 'purple-light'
+                                ? 'bg-purple-100 text-purple-700 border border-purple-300'
+                                : 'bg-green-100 text-green-700 border border-green-300'
+                            return (
+                              <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 mt-0.5 ${colorClass}`}>
+                                {direction}
                               </span>
-                            )}
-                          </div>
-
-                          {/* 第2行：方向标签 + 问题描述（完整显示） */}
-                          <div className="flex items-start gap-1.5">
-                            {(() => {
-                              const direction = getDirectionDisplay(pos.question, event?.title || '')
-                              const type = getDirectionType(pos.question, event?.title || '')
-                              const colorClass =
-                                type === 'success'
-                                  ? 'bg-green-600 text-white'
-                                  : type === 'warning'
-                                  ? 'bg-red-600 text-white'
-                                  : type === 'danger'
-                                  ? 'bg-red-100 text-red-700 border border-red-300'
-                                  : type === 'neutral'
-                                  ? 'bg-gray-100 text-gray-700 border border-gray-300'
-                                  : type === 'purple'
-                                  ? 'bg-purple-600 text-white'
-                                  : type === 'purple-light'
-                                  ? 'bg-purple-100 text-purple-700 border border-purple-300'
-                                  : 'bg-green-100 text-green-700 border border-green-300'
-                              return (
-                                <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 mt-0.5 ${colorClass}`}>
-                                  {direction}
-                                </span>
-                              )
-                            })()}
-                            <span className="text-xs text-gray-500 leading-relaxed break-words">
-                              {pos.question}
-                            </span>
-                          </div>
-
-                          {/* 第3行：金额数据横向排列 */}
-                          <div className="flex items-center gap-3 text-xs mt-0.5">
-                            <span className="text-sm font-medium text-gray-900">${formatNumber(pos.current_value)}</span>
-                            <span className={`text-xs ${roi >= 0 ? 'text-emerald-600' : 'text-gray-600'}`}>
-                              {roi >= 0 ? '+' : ''}{roi.toFixed(0)}%
-                            </span>
-                            <span className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
-                              {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
-                            </span>
-                          </div>
+                            )
+                          })()}
+                          <span className="text-xs text-gray-500 leading-relaxed break-words flex-1">
+                            {pos.question}
+                          </span>
                         </div>
                       </Link>
                     )
-                  })}
+                  })
                 </div>
               )}
             </div>

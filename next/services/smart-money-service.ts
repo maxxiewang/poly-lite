@@ -471,7 +471,7 @@ export class SmartMoneyService {
     checkpoint()
 
     const duration = Date.now() - startTime
-    const markets = configs.map(c => c.market)
+    const markets = activeConfigs.map(c => c.market)
     console.log(`[MONITOR] 采集完成: ${markets.join(',')} ${totalEventsCount}场, ${processedUserIds.size}用户, ${savedCount}条持仓, ${duration}ms`)
 
     return {
