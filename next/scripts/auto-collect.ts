@@ -2,7 +2,7 @@
  * 自动采集脚本
  * 数据流程：
  * 1. 同步比赛列表 (POST /api/events/sync)
- * 2. 获取未来 35 分钟内的比赛
+ * 2. 获取未来 35 分钟内的比赛（直接从数据库读取）
  * 3. 全量同步每场比赛持仓
  * 4. 采集每场比赛 TOP 持仓者画像
  * 5. 筛选有聪明钱持仓的比赛 (≥2人)
@@ -11,6 +11,7 @@
  */
 import { pushToBark, type ModelResult, type Top3Holder } from '@/agent/notify/bark'
 import { shouldAnalyzeEvent } from '@/agent/analyzer'
+import { eventRepository } from '@/database/repositories/event-repository'
 
 const API_BASE = 'http://localhost:3000/api'
 
@@ -156,24 +157,43 @@ async function syncEvents(): Promise<{ success: boolean; data?: any; error?: str
   }
 }
 
-async function getUpcomingEvents(minutesAhead: number): Promise<{ success: boolean; events: any[]; error?: string }> {
+/**
+ * 获取未来指定分钟内即将开始的比赛
+ * @param minutesAhead 时间窗口（分钟），默认调用时传入35分钟
+ * @returns 成功返回比赛列表，失败返回错误信息
+ * 
+ * 时间过滤逻辑：
+ * - 直接从数据库读取比赛列表（不走 HTTP API，性能更好）
+ * - 筛选 enddate 在 (now, now + minutesAhead] 范围内的比赛
+ * - 注意：enddate 实际表示比赛开始时间（Poly Market 的字段命名）
+ */
+function getUpcomingEvents(minutesAhead: number): { success: boolean; events: any[]; error?: string } {
   try {
-    const res = await fetchWithRetry(`${API_BASE}/events`, {}, { label: 'get-events' })
-    if (!res.ok) return { success: false, events: [], error: `HTTP ${res.status}` }
-    const data = await res.json()
+    // 1. 直接从数据库获取所有比赛（无需 HTTP 调用）
+    const allEvents = eventRepository.getAllSportsEvents()
+
+    // 2. 时间解析函数：处理多种时间格式
+    // 支持格式: "2024-03-27 10:00:00" 或 "2024-03-27T10:00:00Z"
     const parseTime = (timeStr: string) => {
       if (!timeStr) return new Date(NaN)
+      // 统一转换为 ISO 格式: "2024-03-27T10:00:00Z"
       const normalized = timeStr.replace(' ', 'T').replace(/Z$/, '') + 'Z'
       return new Date(normalized)
     }
+
+    // 3. 计算时间窗口
     const now = new Date()
     const future = new Date(now.getTime() + minutesAhead * 60 * 1000)
-    const upcoming = data.events.filter((event: any) => {
+
+    // 4. 筛选未来 minutesAhead 分钟内的比赛
+    const upcoming = allEvents.filter((event: any) => {
       if (!event.enddate) return false
       const eventTime = parseTime(event.enddate)
       if (isNaN(eventTime.getTime())) return false
+      // 只保留: 当前时间 < 比赛时间 <= 未来时间
       return eventTime > now && eventTime <= future
     })
+
     return { success: true, events: upcoming }
   } catch (err: any) {
     return { success: false, events: [], error: err?.message || String(err) }
@@ -251,7 +271,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     log('SYNC', 'WARN', 'sync failed, using existing data', { err: syncResult.error })
   }
 
-  const upcomingResult = await getUpcomingEvents(35)
+  const upcomingResult = getUpcomingEvents(35)
   if (!upcomingResult.success) {
     log('FILTER', 'FAIL', 'get upcoming failed', { err: upcomingResult.error })
     result.syncEvents.error = (result.syncEvents.error ? result.syncEvents.error + '; ' : '') + `getUpcoming: ${upcomingResult.error}`
@@ -260,14 +280,14 @@ export async function runAutoCollect(): Promise<CollectResult> {
 
   const upcomingEvents = upcomingResult.events
   result.upcomingCount = upcomingEvents.length
-  log('FILTER', 'OK', 'upcoming events', { found: upcomingEvents.length, total: syncResult.data?.total_saved || '?' })
+  log('FILTER', 'OK', '即将开始的比赛', { found: upcomingEvents.length, total: syncResult.data?.total_saved || '?' })
 
   if (upcomingEvents.length === 0) {
-    log('END', 'INFO', 'no upcoming events')
+    log('END', 'INFO', 'no 即将开始的比赛')
     return result
   }
 
-  log('FILTER', 'OK', 'upcoming events to collect', { count: upcomingEvents.length })
+  log('FILTER', 'OK', '即将开始的比赛 to collect', { count: upcomingEvents.length })
   result.summary.total = upcomingEvents.length
 
   // 步骤 3: 串行同步所有比赛持仓

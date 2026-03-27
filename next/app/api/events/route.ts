@@ -10,12 +10,42 @@ export const dynamic = 'force-dynamic'
  * GET /api/events
  * 获取全部体育比赛（前端做筛选）
  * 时间字段已转换为北京时间
+ * 
+ * ============================================================
+ * 【接口局限性说明】
+ * ============================================================
+ * 
+ * 1. 时间范围限制：
+ *    - 只返回 enddate 在 [-1天, +2天] 范围内的比赛
+ *    - 超出此范围的比赛不会被返回
+ *    - 详见: eventRepository.getAllSportsEvents() 的 SQL 查询
+ * 
+ * 2. 数据来源：
+ *    - 数据来自本地 SQLite 数据库，非实时 API
+ *    - 需要先调用 POST /api/events/sync 同步数据
+ *    - 同步频率由 scheduler.ts 控制（每2分钟）
+ * 
+ * 3. AI 推荐标记：
+ *    - ai_recommended 字段仅标记最近24小时内 MINIMAX 模型推荐的比赛
+ *    - 其他模型的推荐不会被标记
+ *    - 超过24小时的推荐记录会被忽略
+ * 
+ * 4. 适用场景：
+ *    - ✅ 前端页面展示（EventsList, MobileEventsList）
+ *    - ❌ 后台脚本采集（请直接调用 eventRepository，不走 HTTP）
+ * 
+ * 5. 性能注意：
+ *    - 每次请求都会额外查询 llm_logs 表获取 AI 推荐
+ *    - 如不需要 ai_recommended 字段，可考虑优化
+ * 
+ * ============================================================
  */
 export async function GET() {
   try {
     const events = eventRepository.getAllSportsEvents()
     // 获取最近 24 小时内 MINIMAX 模型推荐的事件 ID
     const db = getDatabase()
+    //! 这个SQL有明显的问题，注意调用时的限制，不是调用即将开始的比赛
     const recommendedEventIds = db.prepare(`
       SELECT event_id FROM llm_logs 
       WHERE recommend = 1 
