@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       polymarketGamma.getEventsByTag(100350, { volumeMin: 10000 }),
       polymarketGamma.getEventsByTag(82, { volumeMin: 10000 }),
       polymarketGamma.getEventsByTag(101962, { volumeMin: 10000 }),
-      polymarketGamma.getEventsByTag(100381, { volumeMin: 10000 }),
+      polymarketGamma.getEventsByTag(100381, { volumeMin: 5000 }),
     ])
     const gammaEvents = [...esportsEvents, ...tennisEvents, ...gamesEvents, ...soccerEvents, ...premierLeagueEvents, ...serieAEvents, ...mlbEvents]
     console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Games:${gamesEvents.length}, Soccer:${soccerEvents.length}, Premier League:${premierLeagueEvents.length}, Serie A:${serieAEvents.length}, MLB:${mlbEvents.length})`)
