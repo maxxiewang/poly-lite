@@ -11,9 +11,9 @@ import { smartMoneyPositionRepository } from '@/database/repositories/smart-mone
 function getProvider() {
   const { MINIMAX } = agentConfig.llm
   if (!MINIMAX.apiKey || !MINIMAX.model) {
-    throw new Error('MiniMax LLM 未配置')
+    throw new Error('MiniMax LLM 未配置, >>>>请检查配置文件')
   }
-  
+
   return {
     name: MINIMAX.name,
     client: new OpenAI({ apiKey: MINIMAX.apiKey, baseURL: MINIMAX.baseURL }),
@@ -37,10 +37,10 @@ export async function checkConsensus(
   eventTitle: string
 ): Promise<ConsensusCheckResult> {
   const startTime = Date.now()
-  
+
   try {
     const positions = smartMoneyPositionRepository.getByEventId(eventId)
-    
+
     if (positions.length === 0) {
       return {
         hasConsensus: false,
@@ -49,10 +49,10 @@ export async function checkConsensus(
         reasoning: '无聪明钱持仓',
       }
     }
-    
+
     const prompt = buildConsensusPrompt(positions, eventTitle)
     const provider = getProvider()
-    
+
     const requestParams: any = {
       model: provider.model,
       temperature: 0.3,
@@ -61,17 +61,17 @@ export async function checkConsensus(
         { role: 'user', content: prompt },
       ],
     }
-    
+
     if (provider.reasoning) {
       requestParams.reasoning = { enabled: true }
     }
-    
+
     const completion = await provider.client.chat.completions.create(requestParams)
     const response = completion.choices[0]?.message?.content || ''
     const durationMs = Date.now() - startTime
-    
+
     const result = parseConsensusResult(response)
-    
+
     // 保存日志
     try {
       llmLogRepository.save({
@@ -93,19 +93,19 @@ export async function checkConsensus(
     } catch (logError) {
       console.error('[ConsensusChecker] 保存日志失败:', logError)
     }
-    
+
     return {
       ...result,
       success: true,
       durationMs,
     }
-    
+
   } catch (error) {
     const durationMs = Date.now() - startTime
     const errorMessage = error instanceof Error ? error.message : '未知错误'
-    
+
     console.error(`[ConsensusChecker] 检查失败 [${eventId}]:`, errorMessage)
-    
+
     try {
       llmLogRepository.save({
         event_id: eventId,
@@ -123,8 +123,8 @@ export async function checkConsensus(
         duration_ms: durationMs,
         model_name: 'MiniMax-consensus-error',
       })
-    } catch {}
-    
+    } catch { }
+
     return {
       hasConsensus: false,
       success: false,
@@ -170,27 +170,27 @@ function buildConsensusPrompt(
       return `${i + 1}. ${title} (${outcome}) - $${value.toLocaleString()}`
     })
     .join('\n')
-  
+
   return `Event: ${eventTitle}\n\nPositions (${positions.length} total):\n${positionsText}\n\nAnalyze: Do these positions have a consensus direction?\n\nRespond with JSON only.`
 }
 
 function parseConsensusResult(content: string): Omit<ConsensusCheckResult, 'success' | 'durationMs' | 'error'> {
   try {
     let jsonStr = content.trim()
-    
+
     const fenced = jsonStr.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
     if (fenced?.[1]) {
       jsonStr = fenced[1].trim()
     }
-    
+
     const firstBrace = jsonStr.indexOf('{')
     const lastBrace = jsonStr.lastIndexOf('}')
     if (firstBrace >= 0 && lastBrace > firstBrace) {
       jsonStr = jsonStr.slice(firstBrace, lastBrace + 1)
     }
-    
+
     const parsed = JSON.parse(jsonStr)
-    
+
     return {
       hasConsensus: parsed.hasConsensus === true,
       consensusDirection: parsed.consensusDirection || undefined,

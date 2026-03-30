@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "scheduler": "tsx scripts/scheduler.ts",
+    "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
+    "auto-collect": "tsx --env-file=.env.production scripts/auto-collect.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all"
