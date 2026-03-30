@@ -57,7 +57,7 @@ async function fetchWithRetry(
       clearTimeout(timeoutId)
 
       if (res.status >= 500 && attempt < maxRetries) {
-        log('FETCH', 'RETRY', label, { http: res.status, attempt: `${attempt + 1}/${maxRetries}` })
+        log('FETCH', 'RETRY', label, { http: res.status, 重试: `${attempt + 1}/${maxRetries}` })
         await new Promise(r => setTimeout(r, retryDelay * (attempt + 1)))
         continue
       }
@@ -69,7 +69,7 @@ async function fetchWithRetry(
       const isNetworkError = err.message?.includes('fetch') || err.code === 'ECONNREFUSED'
 
       if ((isTimeout || isNetworkError) && attempt < maxRetries) {
-        log('FETCH', 'RETRY', label, { reason: isTimeout ? 'timeout' : 'network', attempt: `${attempt + 1}/${maxRetries}` })
+        log('FETCH', 'RETRY', label, { 原因: isTimeout ? '超时' : '网络错误', 重试: `${attempt + 1}/${maxRetries}` })
         await new Promise(r => setTimeout(r, retryDelay * (attempt + 1)))
         continue
       }
@@ -210,14 +210,14 @@ async function syncEventPositions(eventId: string, title: string, index: string)
       { timeout: 45000, label: `${eventId}/sync-positions` }
     )
     if (!syncRes.ok) {
-      log('SYNC', 'FAIL', label, { step: 'sync-positions', http: syncRes.status })
+      log('SYNC', 'FAIL', label, { step: '同步持仓', http: syncRes.status })
       return { success: false, step: 'sync-positions' }
     }
     const syncData = await syncRes.json()
-    log('SYNC', 'OK', label, { saved: syncData.saved })
+    log('SYNC', 'OK', label, { 保存: syncData.saved })
     return { success: true, syncData }
   } catch (error: any) {
-    log('SYNC', 'FAIL', label, { err: error?.message || String(error) })
+    log('SYNC', 'FAIL', label, { 错误: error?.message || String(error) })
     return { success: false, error: String(error) }
   }
 }
@@ -232,14 +232,14 @@ async function collectEventHolders(eventId: string, title: string, index: string
       { timeout: 60000, label: `${eventId}/collect-holders` }
     )
     if (!collectRes.ok) {
-      log('COLLECT', 'FAIL', label, { step: 'collect-holders', http: collectRes.status })
+      log('COLLECT', 'FAIL', label, { step: '采集持仓者', http: collectRes.status })
       return { success: false, step: 'collect-holders' }
     }
     const collectData = await collectRes.json()
-    log('COLLECT', 'OK', label, { users: `${collectData.success_count}/${collectData.success_count + collectData.fail_count}` })
+    log('COLLECT', 'OK', label, { 用户: `${collectData.success_count}/${collectData.success_count + collectData.fail_count}` })
     return { success: true, collectData, usersSuccess: collectData.success_count }
   } catch (error: any) {
-    log('COLLECT', 'FAIL', label, { err: error?.message || String(error) })
+    log('COLLECT', 'FAIL', label, { 错误: error?.message || String(error) })
     return { success: false, error: String(error) }
   }
 }
@@ -265,33 +265,33 @@ export async function runAutoCollect(): Promise<CollectResult> {
   const syncResult = await syncEvents()
   if (syncResult.success) {
     result.syncEvents = { saved: syncResult.data?.total_saved || 0 }
-    log('SYNC', 'OK', 'events synced', { saved: syncResult.data?.total_saved })
+    log('SYNC', 'OK', '同步比赛列表', { 保存: syncResult.data?.total_saved })
   } else {
     result.syncEvents = { saved: 0, error: syncResult.error }
-    log('SYNC', 'WARN', 'sync failed, using existing data', { err: syncResult.error })
+    log('SYNC', 'WARN', '同步失败，使用已有数据', { 错误: syncResult.error })
   }
 
   const upcomingResult = getUpcomingEvents(35)
   if (!upcomingResult.success) {
-    log('FILTER', 'FAIL', 'get upcoming failed', { err: upcomingResult.error })
+    log('FILTER', 'FAIL', '获取即将开始比赛失败', { 错误: upcomingResult.error })
     result.syncEvents.error = (result.syncEvents.error ? result.syncEvents.error + '; ' : '') + `getUpcoming: ${upcomingResult.error}`
     return result
   }
 
   const upcomingEvents = upcomingResult.events
   result.upcomingCount = upcomingEvents.length
-  log('FILTER', 'OK', '即将开始的比赛', { found: upcomingEvents.length, total: syncResult.data?.total_saved || '?' })
+  log('FILTER', 'OK', '即将开始的比赛', { 找到: upcomingEvents.length, 总计: syncResult.data?.total_saved || '?' })
 
   if (upcomingEvents.length === 0) {
-    log('END', 'INFO', 'no 即将开始的比赛')
+    log('END', 'INFO', '无即将开始的比赛')
     return result
   }
 
-  log('FILTER', 'OK', '即将开始的比赛 to collect', { count: upcomingEvents.length })
+  log('FILTER', 'OK', '开始采集即将开始的比赛', { 数量: upcomingEvents.length })
   result.summary.total = upcomingEvents.length
 
   // 步骤 3: 串行同步所有比赛持仓
-  log('SYNC', 'INFO', 'starting positions sync for all events')
+  log('SYNC', 'INFO', '开始同步所有比赛持仓')
   const syncResults = new Map<string, { success: boolean; saved?: number; error?: string }>()
 
   for (let i = 0; i < upcomingEvents.length; i++) {
@@ -307,10 +307,10 @@ export async function runAutoCollect(): Promise<CollectResult> {
   }
 
   const syncSuccessCount = Array.from(syncResults.values()).filter(r => r.success).length
-  log('SYNC', 'INFO', 'positions sync completed', { success: `${syncSuccessCount}/${upcomingEvents.length}` })
+  log('SYNC', 'INFO', '持仓同步完成', { 成功: `${syncSuccessCount}/${upcomingEvents.length}` })
 
   // 步骤 4: 串行采集所有比赛 TOP 持仓者画像
-  log('COLLECT', 'INFO', 'starting holders collection for all events')
+  log('COLLECT', 'INFO', '开始采集所有比赛持仓者画像')
   const collectResults = new Map<string, { success: boolean; usersSuccess?: number; error?: string }>()
 
   for (let i = 0; i < upcomingEvents.length; i++) {
@@ -318,7 +318,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
     const index = `${i + 1}/${upcomingEvents.length}`
     const syncRes = syncResults.get(event.event_id)
     if (!syncRes?.success) {
-      log('COLLECT', 'SKIP', `[${index}]`, { reason: 'sync_failed', event: event.event_id })
+      log('COLLECT', 'SKIP', `[${index}]`, { 原因: '同步失败', 比赛: event.event_id })
       collectResults.set(event.event_id, { success: false, error: 'sync_failed' })
       continue
     }
@@ -333,7 +333,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
   }
 
   // 步骤 5: AI 分析和推送
-  log('AI', 'INFO', 'starting AI analysis for all events')
+  log('AI', 'INFO', '开始AI分析所有比赛')
 
   for (let i = 0; i < upcomingEvents.length; i++) {
     const event = upcomingEvents[i]
@@ -366,7 +366,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
       try {
         const analyzerResult = await shouldAnalyzeEvent(event.event_id, event.title || '')
         if (!analyzerResult.shouldAnalyze) {
-          log('AI', 'SKIP', label, { reason: analyzerResult.reason, smartMoneyCount: analyzerResult.smartMoneyCount })
+          log('AI', 'SKIP', label, { 原因: analyzerResult.reason, 聪明钱数量: analyzerResult.smartMoneyCount })
           if (analyzerResult.reason.includes('持仓人数不足')) {
             eventResult.aiAnalysis = { success: false, skipReason: 'no_smart_money' }
             result.summary.aiSkipped.no_smart_money++
@@ -380,25 +380,25 @@ export async function runAutoCollect(): Promise<CollectResult> {
           result.events.push(eventResult)
           continue
         }
-        log('AI', 'INFO', label, { status: 'consensus_passed', direction: analyzerResult.consensusDirection, smartMoneyCount: analyzerResult.smartMoneyCount })
+        log('AI', 'INFO', label, { 状态: '共识通过', 方向: analyzerResult.consensusDirection, 聪明钱数量: analyzerResult.smartMoneyCount })
       } catch (analyzerError: any) {
-        log('AI', 'WARN', label, { step: 'consensus_check', err: analyzerError?.message })
+        log('AI', 'WARN', label, { 步骤: '共识检查', 错误: analyzerError?.message })
       }
 
       try {
         const existingRes = await fetchWithRetry(`${API_BASE}/events/${event.event_id}/analyze`, {}, { timeout: 15000, label: `${event.event_id}/analyze-check` })
         if (!existingRes.ok) {
-          log('AI', 'WARN', label, { skip: 'check_failed', http: existingRes.status })
+          log('AI', 'WARN', label, { 跳过: '检查失败', http: existingRes.status })
           eventResult.aiAnalysis = { success: false, error: `check failed: HTTP ${existingRes.status}`, skipReason: 'check_failed' }
           result.summary.aiSkipped.check_failed++
         } else {
           const existingData = await existingRes.json()
           if (existingData.exists === true) {
-            log('AI', 'SKIP', label, { reason: 'already_analyzed', cached: existingData.result?.recommend ? 'BET' : 'SKIP' })
+            log('AI', 'SKIP', label, { 原因: '已分析', 缓存: existingData.result?.recommend ? '推荐' : '跳过' })
             eventResult.aiAnalysis = { success: true, recommend: existingData.result?.recommend, direction: existingData.result?.direction, cached: true, skipReason: 'already_analyzed' }
             result.summary.aiSkipped.already_analyzed++
           } else if (existingData.exists === false) {
-            log('AI', 'INFO', label, { status: 'analyzing' })
+            log('AI', 'INFO', label, { 状态: '分析中' })
             const aiRes = await fetchWithRetry(`${API_BASE}/events/${event.event_id}/analyze`, { method: 'POST' }, { timeout: REQUEST_CONFIG.aiTimeout, label: `${event.event_id}/analyze-post` })
             if (aiRes.ok) {
               const aiData = await aiRes.json()
@@ -427,7 +427,7 @@ export async function runAutoCollect(): Promise<CollectResult> {
                     }
                   }
                 } catch (priceErr: any) {
-                  log('AI', 'WARN', label, { step: 'get_price', err: priceErr?.message })
+                  log('AI', 'WARN', label, { 步骤: '获取价格', 错误: priceErr?.message })
                 }
                 const convertedResults = modelResults.map(convertToModelResult)
                 let pushed = false
@@ -439,28 +439,28 @@ export async function runAutoCollect(): Promise<CollectResult> {
                     risk_warning: decision.risk_warning || null, price_info: priceInfo
                   }, convertedResults, top3Holders)
                 } catch (barkErr: any) {
-                  log('BARK', 'WARN', label, { err: barkErr?.message })
+                  log('BARK', 'WARN', label, { 错误: barkErr?.message })
                 }
-                log('AI', 'OK', label, { decision: 'BET', dir: decision.direction, conf: decision.confidence, bark: pushed ? 'sent' : 'skip' })
+                log('AI', 'OK', label, { 决策: '推荐下注', 方向: decision.direction, 置信度: decision.confidence, 推送: pushed ? '已发送' : '跳过' })
               } else {
-                log('AI', 'OK', label, { decision: 'SKIP', reason: 'not_recommended' })
+                log('AI', 'OK', label, { 决策: '跳过', 原因: '不推荐' })
               }
             } else {
               const errData = await aiRes.json().catch(() => ({}))
               const errMsg = errData.error || `HTTP ${aiRes.status}`
-              log('AI', 'FAIL', label, { skip: 'analyze_failed', err: errMsg })
+              log('AI', 'FAIL', label, { 跳过: '分析失败', 错误: errMsg })
               eventResult.aiAnalysis = { success: false, error: errMsg, skipReason: 'analyze_failed' }
               result.summary.aiSkipped.analyze_failed++
             }
           }
         }
       } catch (aiErr: any) {
-        log('AI', 'FAIL', label, { skip: 'exception', err: aiErr?.message })
+        log('AI', 'FAIL', label, { 跳过: '异常', 错误: aiErr?.message })
         eventResult.aiAnalysis = { success: false, error: aiErr?.message, skipReason: 'analyze_failed' }
         result.summary.aiSkipped.analyze_failed++
       }
     } else {
-      log('AI', 'SKIP', label, { reason: 'users_insufficient', users: usersSuccess })
+      log('AI', 'SKIP', label, { 原因: '用户不足', 用户数: usersSuccess })
       eventResult.aiAnalysis = { skipReason: 'users_insufficient', success: false }
       result.summary.aiSkipped.users_insufficient++
     }
@@ -469,18 +469,18 @@ export async function runAutoCollect(): Promise<CollectResult> {
 
   const { summary } = result
   const skipReasons = summary.aiSkipped
-  log('END', 'OK', 'completed', {
-    upcoming: result.upcomingCount, withSmartMoney: summary.total, collect: `${summary.success}/${summary.total}`,
-    ai: summary.aiSuccess, recommend: summary.aiRecommend,
-    skip_no_smart: skipReasons.no_smart_money || undefined,
-    skip_no_consensus: skipReasons.no_consensus || undefined,
-    skip_consensus_fail: skipReasons.consensus_check_failed || undefined,
-    skip_users: skipReasons.users_insufficient || undefined,
-    skip_cached: skipReasons.already_analyzed || undefined,
-    skip_fail: (skipReasons.check_failed + skipReasons.analyze_failed + skipReasons.collect_failed) || undefined
+  log('END', 'OK', '完成', {
+    即将开始: result.upcomingCount, 有聪明钱: summary.total, 采集: `${summary.success}/${summary.total}`,
+    AI分析: summary.aiSuccess, 推荐: summary.aiRecommend,
+    跳过_无聪明钱: skipReasons.no_smart_money || undefined,
+    跳过_无共识: skipReasons.no_consensus || undefined,
+    跳过_共识失败: skipReasons.consensus_check_failed || undefined,
+    跳过_用户不足: skipReasons.users_insufficient || undefined,
+    跳过_已分析: skipReasons.already_analyzed || undefined,
+    跳过_失败: (skipReasons.check_failed + skipReasons.analyze_failed + skipReasons.collect_failed) || undefined
   })
 
-  log('END', 'INFO', `DONE | runId=${runId}`)
+  log('END', 'INFO', `完成 | 运行ID=${runId}`)
 
   return result
 }
