@@ -111,6 +111,26 @@ export function EventDetail({ eventId }: EventDetailProps) {
     return 'bg-gray-100 text-gray-400' // INVALID
   }
 
+  // 获取置信度颜色和标签
+  const getConfidenceStyle = (ratio: number | null | undefined) => {
+    if (ratio === null || ratio === undefined) {
+      return { color: 'text-gray-400 font-bold', label: '--' }
+    }
+    if (ratio >= 5) {
+      return { color: 'text-purple-600 font-bold', label: '重仓出击' }
+    }
+    if (ratio >= 2) {
+      return { color: 'text-red-600 font-bold', label: '积极投入' }
+    }
+    if (ratio >= 1) {
+      return { color: 'text-blue-600 font-bold', label: '正常仓位' }
+    }
+    if (ratio >= 0.5) {
+      return { color: 'text-orange-500 font-bold', label: '轻仓试探' }
+    }
+    return { color: 'text-gray-400 font-bold', label: '小试牛刀' }
+  }
+
   // 同步持仓
   const handleSyncPositions = useCallback(async () => {
     setIsSyncing(true)
@@ -555,16 +575,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
                     >
                       {pos.question || 'N/A'}
                     </span>
-                    <span
-                      className={`text-xs ${
-                        pos.confidence_ratio >= 2
-                          ? 'text-red-600 font-medium'
-                          : pos.confidence_ratio >= 0.7
-                          ? 'text-gray-600'
-                          : 'text-gray-400'
-                      }`}
-                    >
-                      {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : ''}
+                    <span className={`text-xs ${getConfidenceStyle(pos.confidence_ratio).color}`}>
+                      {getConfidenceStyle(pos.confidence_ratio).label}{pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : ''}
                     </span>
                     <div
                       className={
@@ -799,17 +811,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                         </span>
                       </div>
                       {/* 置信度 */}
-                      <div className="text-right" style={{ minWidth: '40px' }}>
-                        <span
-                          className={`text-xs font-medium ${
-                            pos.confidence_ratio >= 2
-                              ? 'text-red-600'
-                              : pos.confidence_ratio >= 0.7
-                              ? 'text-gray-600'
-                              : 'text-gray-400'
-                          }`}
-                        >
-                          {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
+                      <div className="text-right" style={{ minWidth: '90px' }}>
+                        <span className={`text-xs ${getConfidenceStyle(pos.confidence_ratio).color}`}>
+                          {getConfidenceStyle(pos.confidence_ratio).label}{pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                         </span>
                       </div>
                     </div>
