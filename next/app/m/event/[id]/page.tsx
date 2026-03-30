@@ -751,8 +751,8 @@ export default function MobileEventDetailPage() {
                         href={`/m/profiles/${pos.trader_id}`}
                         className="block px-4 py-3 active:bg-gray-50"
                       >
-                        {/* 第一行：Smart Score + Trader ID + 金额信息 */}
-                        <div className="flex items-center gap-2 mb-1.5">
+                        {/* 第一行：Smart Score + Trader ID + 套利标签 */}
+                        <div className="flex items-center gap-2 mb-1">
                           <span
                             className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                               pos.smart_score == null ||
@@ -768,28 +768,18 @@ export default function MobileEventDetailPage() {
                               ? pos.smart_score.toFixed(0)
                               : '--'}
                           </span>
-                          <span className="text-xs text-gray-600">
-                            {pos.trader_name || pos.trader_id.slice(-4)}
+                          <span className="text-xs text-gray-600 truncate max-w-[120px]">
+                            {pos.trader_name?.slice(0, 16) || pos.trader_id.slice(-4)}
                           </span>
                           {(pos.arbitrage_level === 'EXTREME' || pos.arbitrage_level === 'HIGH') && (
                             <span className="px-1 py-0.5 text-[10px] bg-red-100 text-red-600 rounded shrink-0">
                               套利
                             </span>
                           )}
-                          <div className="flex-1" />
-                          <span className="text-xs font-bold text-green-600">
-                            ${formatNumber(pos.current_value)}
-                          </span>
-                          <span className={`text-xs ${roi >= 0 ? 'text-emerald-600' : 'text-gray-600'}`}>
-                            {roi >= 0 ? '+' : ''}{roi.toFixed(0)}%
-                          </span>
-                          <span className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
-                            {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
-                          </span>
                         </div>
 
-                        {/* 第二行：方向标签 + 问题描述（可以换行，不折叠） */}
-                        <div className="flex items-start gap-1.5">
+                        {/* 第二行：方向标签 + 问题描述 */}
+                        <div className="flex items-start gap-1.5 mb-1">
                           {(() => {
                             const direction = getDirectionDisplay(pos.question, event?.title || '')
                             const type = getDirectionType(pos.question, event?.title || '')
@@ -815,6 +805,16 @@ export default function MobileEventDetailPage() {
                           })()}
                           <span className="text-xs text-gray-500 leading-relaxed break-words flex-1">
                             {pos.question}
+                          </span>
+                        </div>
+
+                        {/* 第三行：金额信息 */}
+                        <div className="flex items-center justify-end gap-2">
+                          <span className="text-xs font-bold text-green-600">
+                            ${formatNumber(pos.current_value)}
+                          </span>
+                          <span className={`text-xs ${getConfidenceColor(pos.confidence_ratio)}`}>
+                            {pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                           </span>
                         </div>
                       </Link>
