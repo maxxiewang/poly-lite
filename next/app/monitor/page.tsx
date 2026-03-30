@@ -243,7 +243,7 @@ export default function MonitorPage() {
   // 获取置信度颜色和标签
   const getConfidenceStyle = (ratio: number | null | undefined) => {
     if (ratio === null || ratio === undefined) {
-      return { color: 'text-gray-400', label: '--' }
+      return { color: 'text-gray-400 font-bold', label: '--' }
     }
     if (ratio >= 5) {
       return { color: 'text-purple-600 font-bold', label: '重仓出击' }
@@ -252,12 +252,12 @@ export default function MonitorPage() {
       return { color: 'text-red-600 font-bold', label: '积极投入' }
     }
     if (ratio >= 1) {
-      return { color: 'text-blue-600', label: '正常仓位' }
+      return { color: 'text-blue-600 font-bold', label: '正常仓位' }
     }
     if (ratio >= 0.5) {
-      return { color: 'text-orange-500', label: '轻仓试探' }
+      return { color: 'text-orange-500 font-bold', label: '轻仓试探' }
     }
-    return { color: 'text-gray-400', label: '小试牛刀' }
+    return { color: 'text-gray-400 font-bold', label: '小试牛刀' }
   }
 
   // 计算低分聪明钱的一致性方向
