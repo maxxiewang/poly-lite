@@ -243,6 +243,26 @@ export default function MobileEventDetailPage() {
     if (ratio >= 0.7) return 'text-gray-700'
     return 'text-gray-400'
   }
+
+  // 获取置信度颜色和标签
+  const getConfidenceStyle = (ratio: number | null | undefined) => {
+    if (ratio === null || ratio === undefined) {
+      return { color: 'text-gray-400 font-bold', label: '--' }
+    }
+    if (ratio >= 5) {
+      return { color: 'text-purple-600 font-bold', label: '重仓出击' }
+    }
+    if (ratio >= 2) {
+      return { color: 'text-red-600 font-bold', label: '积极投入' }
+    }
+    if (ratio >= 1) {
+      return { color: 'text-blue-600 font-bold', label: '正常仓位' }
+    }
+    if (ratio >= 0.5) {
+      return { color: 'text-orange-500 font-bold', label: '轻仓试探' }
+    }
+    return { color: 'text-gray-400 font-bold', label: '小试牛刀' }
+  }
   // 格式化时间（接口已返回北京时间）
   const formatTime = (enddate: string) => {
     if (!enddate) return ''
@@ -660,8 +680,8 @@ export default function MobileEventDetailPage() {
                           </div>
                           <div className="text-right flex-shrink-0 ml-2">
                             <div className="flex items-center justify-end gap-1">
-                              <span className={`text-xs font-medium ${getConfidenceColor(pos.confidence_ratio)}`}>
-                                [{pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}]
+                              <span className={`text-xs ${getConfidenceStyle(pos.confidence_ratio).color}`}>
+                                {getConfidenceStyle(pos.confidence_ratio).label}{pos.confidence_ratio ? `${pos.confidence_ratio.toFixed(1)}x` : '--'}
                               </span>
                               <span className="text-sm font-bold text-gray-900">{formatAmountCompact(pos.size)}</span>
                               {sizeChanged && sizeChange !== 0 && (
