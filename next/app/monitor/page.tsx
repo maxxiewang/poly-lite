@@ -240,6 +240,26 @@ export default function MonitorPage() {
     return 'bg-gray-100 text-gray-400'
   }
 
+  // 获取置信度颜色和标签
+  const getConfidenceStyle = (ratio: number | null | undefined) => {
+    if (ratio === null || ratio === undefined) {
+      return { color: 'text-gray-400', label: '--' }
+    }
+    if (ratio >= 5) {
+      return { color: 'text-purple-600 font-bold', label: '重仓出击' }
+    }
+    if (ratio >= 2) {
+      return { color: 'text-red-600 font-bold', label: '积极投入' }
+    }
+    if (ratio >= 1) {
+      return { color: 'text-blue-600', label: '正常仓位' }
+    }
+    if (ratio >= 0.5) {
+      return { color: 'text-orange-500', label: '轻仓试探' }
+    }
+    return { color: 'text-gray-400', label: '小试牛刀' }
+  }
+
   // 计算低分聪明钱的一致性方向
   const getLowScoreConsensus = (positions: Position[], minScore: number) => {
     if (minScore === 0) return null // 显示全部时不需要提示
@@ -471,17 +491,11 @@ export default function MonitorPage() {
               </span>
             </div>
             {pos.confidence_ratio !== undefined && pos.confidence_ratio !== null && (
-              <div className="text-right" style={{ minWidth: '35px' }}>
+              <div className="text-right" style={{ minWidth: '90px' }}>
                 <span
-                  className={`text-xs font-medium ${
-                    pos.confidence_ratio >= 2
-                      ? 'text-red-600'
-                      : pos.confidence_ratio >= 0.7
-                      ? 'text-gray-600'
-                      : 'text-gray-400'
-                  }`}
+                  className={`text-xs ${getConfidenceStyle(pos.confidence_ratio).color}`}
                 >
-                  {pos.confidence_ratio.toFixed(1)}x
+                  {getConfidenceStyle(pos.confidence_ratio).label}{pos.confidence_ratio.toFixed(1)}x
                 </span>
               </div>
             )}

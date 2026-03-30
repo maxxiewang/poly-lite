@@ -224,6 +224,26 @@ export function MobileMonitorList() {
     return 'bg-gray-100 text-gray-400'
   }
 
+  // 获取置信度颜色和标签
+  const getConfidenceStyle = (ratio: number | null | undefined) => {
+    if (ratio === null || ratio === undefined) {
+      return { color: 'text-gray-400', label: '--' }
+    }
+    if (ratio >= 5) {
+      return { color: 'text-purple-600 font-bold', label: '重仓出击' }
+    }
+    if (ratio >= 2) {
+      return { color: 'text-red-600 font-bold', label: '积极投入' }
+    }
+    if (ratio >= 1) {
+      return { color: 'text-blue-600', label: '正常仓位' }
+    }
+    if (ratio >= 0.5) {
+      return { color: 'text-orange-500', label: '轻仓试探' }
+    }
+    return { color: 'text-gray-400', label: '小试牛刀' }
+  }
+
   const toggleEvent = (eventId: string) => {
     setExpandedEvents((prev) => {
       const next = new Set(prev)
@@ -361,15 +381,9 @@ export function MobileMonitorList() {
                   {group.mainPosition.confidence_ratio !== undefined &&
                     group.mainPosition.confidence_ratio !== null && (
                       <span
-                        className={`text-xs font-medium ${
-                          group.mainPosition.confidence_ratio >= 2
-                            ? 'text-red-600'
-                            : group.mainPosition.confidence_ratio >= 0.7
-                            ? 'text-gray-600'
-                            : 'text-gray-400'
-                        }`}
+                        className={`text-xs ${getConfidenceStyle(group.mainPosition.confidence_ratio).color}`}
                       >
-                        {group.mainPosition.confidence_ratio.toFixed(1)}x
+                        {getConfidenceStyle(group.mainPosition.confidence_ratio).label}{group.mainPosition.confidence_ratio.toFixed(1)}x
                       </span>
                     )}
                 </div>
