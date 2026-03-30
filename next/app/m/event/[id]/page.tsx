@@ -752,7 +752,7 @@ export default function MobileEventDetailPage() {
                         className="block px-4 py-3 active:bg-gray-50"
                       >
                         {/* 第一行：Smart Score + Trader ID + 金额信息 */}
-                        <div className="flex items-center gap-2 mb-1.5">
+                        <div className="flex items-center gap-2 mb-1">
                           <span
                             className={`text-xs font-bold px-1.5 py-0.5 rounded ${
                               pos.smart_score == null ||
@@ -785,8 +785,8 @@ export default function MobileEventDetailPage() {
                           </span>
                         </div>
 
-                        {/* 第二行：方向标签 + 问题描述 */}
-                        <div className="flex items-start gap-1.5">
+                        {/* 第二行：方向标签 */}
+                        <div className="mb-1">
                           {(() => {
                             const direction = getDirectionDisplay(pos.question, event?.title || '')
                             const type = getDirectionType(pos.question, event?.title || '')
@@ -805,14 +805,16 @@ export default function MobileEventDetailPage() {
                                 ? 'bg-purple-100 text-purple-700 border border-purple-300'
                                 : 'bg-green-100 text-green-700 border border-green-300'
                             return (
-                              <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 mt-0.5 ${colorClass}`}>
+                              <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${colorClass}`}>
                                 {direction}
                               </span>
                             )
                           })()}
-                          <span className="text-xs text-gray-500 leading-relaxed break-words flex-1">
-                            {pos.question}
-                          </span>
+                        </div>
+
+                        {/* 第三行：问题描述 */}
+                        <div className="text-xs text-gray-500 leading-relaxed break-words">
+                          {pos.question}
                         </div>
                       </Link>
                     )
