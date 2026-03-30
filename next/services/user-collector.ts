@@ -95,9 +95,9 @@ export async function getLeaderboardPnl(traderId: string): Promise<{ sports_pnl:
  */
 export async function collectAndCalculateSmartScore(
   traderId: string,
-  options?: { traderName?: string; rank?: number; tag?: string }
+  options?: { traderName?: string; rank?: number; tag?: string; skipArbitrageCheck?: boolean }
 ): Promise<CollectResult> {
-  const { traderName = '', rank = 0, tag = '' } = options || {}
+  const { traderName = '', rank = 0, tag = '', skipArbitrageCheck = false } = options || {}
   const shortId = traderId.slice(0, 10)
 
   // 辅助函数：尝试使用旧数据返回
@@ -256,8 +256,8 @@ export async function collectAndCalculateSmartScore(
     wallet_created_at: wallet_created_at,
     closed_positions_count: closed_positions_count
   })
-  // 6. 高套利账号跳过持仓采集
-  if (finalArbitrageLevel === 'EXTREME' || finalArbitrageLevel === 'HIGH') {
+  // 6. 高套利账号跳过持仓采集（除非显式跳过检查）
+  if (!skipArbitrageCheck && (finalArbitrageLevel === 'EXTREME' || finalArbitrageLevel === 'HIGH')) {
     return {
       trader_id: traderId,
       status: 'skipped',

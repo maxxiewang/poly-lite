@@ -55,7 +55,8 @@ export async function POST(request: Request) {
       const result = await collectAndCalculateSmartScore(trader.trader_id, {
         traderName: trader.trader_name,
         rank: trader.rank,
-        tag: category
+        tag: category,
+        skipArbitrageCheck: true
       })
       if (result.status === 'success') {
         results.push({

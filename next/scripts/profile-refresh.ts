@@ -62,7 +62,7 @@ export async function runProfileRefresh(
       await new Promise(resolve => setTimeout(resolve, DELAY_MS))
     }
     try {
-      const result = await collectAndCalculateSmartScore(traderId)
+      const result = await collectAndCalculateSmartScore(traderId, { skipArbitrageCheck: true })
       const userDuration = Date.now() - userStartTime
       if (result.status === 'success' || result.status === 'skipped') {
         successCount++
@@ -155,7 +155,7 @@ export async function runProfileRefreshByMarket(
     }
     
     try {
-      const result = await collectAndCalculateSmartScore(traderId)
+      const result = await collectAndCalculateSmartScore(traderId, { skipArbitrageCheck: true })
       const userDuration = Date.now() - userStartTime
       if (result.status === 'success' || result.status === 'skipped') {
         successCount++
@@ -173,12 +173,12 @@ export async function runProfileRefreshByMarket(
       failCount++
     }
   }
-  
+
   const totalDuration = Date.now() - startTime
   const ts2 = new Date().toISOString().slice(11, 19)
   console.log(`[PROFILE-REFRESH] ${ts2} ▶ DONE | success=${successCount} fail=${failCount} duration=${totalDuration}ms`)
   if (errors.length > 0) console.log(`[PROFILE-REFRESH] errors:`, errors.slice(0, 5))
-  
+
   return {
     total: traderIds.length,
     success: successCount,
