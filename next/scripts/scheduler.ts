@@ -256,8 +256,8 @@ console.log('[SCHEDULER] cron: auto_collect */30 * * * * (every 30min)')
 console.log('[SCHEDULER] cron: monitor * * * * * (every 1min)')
 console.log('[SCHEDULER] cron: profile_refresh 0 4 * * * (4:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_daily 0 2 * * * (02:00)')
-console.log('[SCHEDULER] cron: official_leaderboard_weekly 0 1 * * 1 (Mon 01:00)')
-console.log('[SCHEDULER] cron: official_leaderboard_monthly 0 2 1 * * (1st 02:00)')
+console.log('[SCHEDULER] cron: official_leaderboard_weekly 0 3 * * * (03:00)')
+console.log('[SCHEDULER] cron: official_leaderboard_monthly 0 5 * * * (05:00)')
 console.log('[SCHEDULER] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -270,7 +270,7 @@ schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, true)
 log(TYPE_EVENT_SYNC, 'success', '已启动，每 1 分钟执行')
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
-log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜周一01:00/月榜1日02:00')
+log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜03:00/月榜05:00')
 
 // event_sync: 每 1 分钟执行一次
 cron.schedule('* * * * *', runEventSyncTask, { timezone: 'Asia/Shanghai' })
@@ -287,11 +287,11 @@ cron.schedule('0 4 * * *', runProfileRefreshTask, { timezone: 'Asia/Shanghai' })
 // official_leaderboard 日榜: 每天 02:00 执行
 cron.schedule('0 2 * * *', () => runOfficialLeaderboardTask('daily'), { timezone: 'Asia/Shanghai' })
 
-// official_leaderboard 周榜: 每周一 01:00 执行
-cron.schedule('0 1 * * 1', () => runOfficialLeaderboardTask('weekly'), { timezone: 'Asia/Shanghai' })
+// official_leaderboard 周榜: 每天 03:00 执行
+cron.schedule('0 3 * * *', () => runOfficialLeaderboardTask('weekly'), { timezone: 'Asia/Shanghai' })
 
-// official_leaderboard 月榜: 每月1日 02:00 执行
-cron.schedule('0 2 1 * *', () => runOfficialLeaderboardTask('monthly'), { timezone: 'Asia/Shanghai' })
+// official_leaderboard 月榜: 每天 05:00 执行
+cron.schedule('0 5 * * *', () => runOfficialLeaderboardTask('monthly'), { timezone: 'Asia/Shanghai' })
 
 // 启动时立即执行一次
 console.log('[SCHEDULER] running initial tasks...')
