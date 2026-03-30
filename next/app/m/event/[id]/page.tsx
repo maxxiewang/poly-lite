@@ -709,7 +709,7 @@ export default function MobileEventDetailPage() {
             <div className="bg-white rounded-xl shadow-sm overflow-hidden">
               <div className="px-4 py-3 bg-gray-50 border-b">
                 {/* 第一行：标题 + 排序按钮 */}
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2 mb-2">
                   <span className="text-sm font-medium">
                     TOP 持仓者 ({positions.length}/{allPositions.length})
                   </span>
@@ -735,8 +735,8 @@ export default function MobileEventDetailPage() {
                     )}
                   </button>
                 </div>
-                {/* 第二行：筛选选项 */}
-                <div className="flex items-center justify-end gap-3">
+                {/* 第二行：筛选选项（左对齐） */}
+                <div className="flex items-center gap-3">
                   <label className="flex items-center gap-1.5 text-xs text-gray-600">
                     <input
                       type="checkbox"
