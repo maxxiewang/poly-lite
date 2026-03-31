@@ -263,7 +263,9 @@ export class PositionRepository {
         const sorted = [...history].sort((a, b) => a - b)
         const mid = Math.floor(sorted.length / 2)
         const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
-        ratioMap.set(pos.trader_id, med > 0 && pos.initial_value > 0 ? pos.initial_value / med : null)
+        // 混合策略：取 max(initial_value, current_value)，确保加仓时能准确反映
+        const effectiveValue = Math.max(pos.initial_value || 0, (pos as any).current_value || 0)
+        ratioMap.set(pos.trader_id, med > 0 && effectiveValue > 0 ? effectiveValue / med : null)
       } else {
         ratioMap.set(pos.trader_id, null)
       }

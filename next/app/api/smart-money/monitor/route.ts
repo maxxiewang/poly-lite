@@ -93,7 +93,9 @@ export async function GET(request: NextRequest) {
     // 添加 remark 和 confidence_ratio 到 positions
     const finalPositions = positionsWithChanges.map(pos => {
       const median = medianMap.get(pos.trader_id)
-      const confidenceRatio = median && median > 0 && pos.initial_value > 0 ? pos.initial_value / median : null
+      // 混合策略：取 max(initial_value, current_value)，确保加仓时能准确反映
+      const effectiveValue = Math.max(pos.initial_value || 0, pos.current_value || 0)
+      const confidenceRatio = median && median > 0 && effectiveValue > 0 ? effectiveValue / median : null
       return {
         ...pos,
         remark: remarkMap.get(pos.trader_id) || null,
