@@ -263,7 +263,8 @@ export class PositionRepository {
         const sorted = [...history].sort((a, b) => a - b)
         const mid = Math.floor(sorted.length / 2)
         const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
-        // 通过 size_history 判断仓位变化，10%以内用 initial_value，超过10%用 current_value
+        // 通过 size_history 判断仓位变化
+        // 10%以内用 initial_value；超过10%但 current_value>=10 用 current_value；否则用 initial_value 保底
         let effectiveValue = pos.initial_value || 0
         const sizeHistory = (pos as any).size_history
         if (sizeHistory && sizeHistory.includes(';')) {
@@ -273,8 +274,8 @@ export class PositionRepository {
             const currentSize = sizes[sizes.length - 1]
             if (initialSize > 0) {
               const changeRatio = Math.abs(currentSize - initialSize) / initialSize
-              // 仓位变化超过 10%，用 current_value 反映加仓
-              if (changeRatio > 0.1) {
+              // 仓位变化超过 10% 且未归零，用 current_value；否则用 initial_value 保底
+              if (changeRatio > 0.1 && ((pos as any).current_value || 0) >= 10) {
                 effectiveValue = (pos as any).current_value || 0
               }
             }
