@@ -93,8 +93,22 @@ export async function GET(request: NextRequest) {
     // 添加 remark 和 confidence_ratio 到 positions
     const finalPositions = positionsWithChanges.map(pos => {
       const median = medianMap.get(pos.trader_id)
-      // 混合策略：取 max(initial_value, current_value)，确保加仓时能准确反映
-      const effectiveValue = Math.max(pos.initial_value || 0, pos.current_value || 0)
+      // 通过 size_history 判断仓位变化，10%以内用 initial_value，超过10%用 current_value
+      let effectiveValue = pos.initial_value || 0
+      if (pos.size_history && pos.size_history.includes(';')) {
+        const sizes = pos.size_history.split(';').map(Number).filter(s => !isNaN(s))
+        if (sizes.length >= 2) {
+          const initialSize = sizes[0]
+          const currentSize = sizes[sizes.length - 1]
+          if (initialSize > 0) {
+            const changeRatio = Math.abs(currentSize - initialSize) / initialSize
+            // 仓位变化超过 10%，用 current_value 反映加仓
+            if (changeRatio > 0.1) {
+              effectiveValue = pos.current_value || 0
+            }
+          }
+        }
+      }
       const confidenceRatio = median && median > 0 && effectiveValue > 0 ? effectiveValue / median : null
       return {
         ...pos,
