@@ -248,7 +248,7 @@ export function WeatherProfilesList() {
               <div
                 key={profile.trader_id}
                 className="p-4 hover:bg-gray-50 transition-colors cursor-pointer"
-                onClick={() => router.push(`/weather-profiles/${profile.trader_id}`)}
+                onClick={() => window.open(`https://polymarketanalytics.com/traders/${profile.trader_id}`, '_blank')}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-4">
