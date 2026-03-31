@@ -222,12 +222,12 @@ export class PositionRepository {
 
   /**
    * 为聪明钱持仓计算 confidence_ratio
-   * confidence_ratio = 当前价值 / 历史投入中位数
-   * @param positions 聪明钱持仓列表，需要包含 trader_id 和 current_value
+   * confidence_ratio = 初始投入 / 历史投入中位数
+   * @param positions 聪明钱持仓列表，需要包含 trader_id 和 initial_value
    * @param market 市场类型（如 Soccer, NBA 等）
    */
   calculateSmartMoneyConfidenceRatios(
-    positions: { trader_id: string; current_value: number }[],
+    positions: { trader_id: string; initial_value: number }[],
     market: string
   ): Map<string, number | null> {
     const ratioMap = new Map<string, number | null>()
@@ -263,7 +263,7 @@ export class PositionRepository {
         const sorted = [...history].sort((a, b) => a - b)
         const mid = Math.floor(sorted.length / 2)
         const med = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
-        ratioMap.set(pos.trader_id, med > 0 ? pos.current_value / med : null)
+        ratioMap.set(pos.trader_id, med > 0 && pos.initial_value > 0 ? pos.initial_value / med : null)
       } else {
         ratioMap.set(pos.trader_id, null)
       }

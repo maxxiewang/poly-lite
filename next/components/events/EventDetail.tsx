@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { eventService } from '@/services/event-service'
 import { formatVolume, formatNumber, formatEndDate, formatAmountCompact } from '@/utils/formatters'
 import { getDirectionDisplay, getDirectionType } from '@/utils/direction-parser'
-import { LineChart, Line, ResponsiveContainer, Tooltip } from 'recharts'
+
 
 interface EventDetailProps {
   eventId: string
@@ -129,6 +129,46 @@ export function EventDetail({ eventId }: EventDetailProps) {
       return { color: 'text-orange-500 font-bold', label: '轻仓试探' }
     }
     return { color: 'text-gray-400 font-bold', label: '小试牛刀' }
+  }
+
+  /**
+   * 简化展示 size_history
+   * 100000;105360;105399;199999 → 100k ↑ 199k
+   * 变化小于 10% 的步骤会被省略
+   */
+  const formatSizeHistory = (sizeHistory: string | undefined): string | null => {
+    if (!sizeHistory || !sizeHistory.includes(';')) return null
+    
+    const sizes = sizeHistory
+      .split(';')
+      .map((s) => parseInt(s))
+      .filter((s) => !isNaN(s))
+    
+    if (sizes.length < 2) return null
+    
+    const result: string[] = []
+    let lastShownIndex = 0
+    
+    // 始终显示第一个值
+    const first = sizes[0]
+    result.push(first >= 1000 ? `${(first / 1000).toFixed(0)}k` : String(first))
+    
+    for (let i = 1; i < sizes.length; i++) {
+      const current = sizes[i]
+      const prev = sizes[lastShownIndex]
+      const changeRatio = Math.abs(current - prev) / prev
+      
+      // 变化超过 10% 或者是最后一个值，则显示
+      const isLast = i === sizes.length - 1
+      if (changeRatio > 0.1 || isLast) {
+        const arrow = current > prev ? '↑' : current < prev ? '↓' : '→'
+        const value = current >= 1000 ? `${(current / 1000).toFixed(0)}k` : String(current)
+        result.push(`${arrow}${value}`)
+        lastShownIndex = i
+      }
+    }
+    
+    return result.join(' ')
   }
 
   // 同步持仓
@@ -773,29 +813,75 @@ export function EventDetail({ eventId }: EventDetailProps) {
                           {pos.remark}
                         </span>
                       )}
-                      {sizeHistory.length > 1 && (
-                        <div style={{ width: '60px', height: '24px' }}>
-                          <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={chartData}>
-                              <Tooltip
-                                formatter={(value: number) => [`${formatAmountCompact(value)} shares`]}
-                                labelFormatter={() => ''}
-                                separator=""
-                                contentStyle={{ fontSize: '10px', padding: '2px 6px' }}
-                                position={{ x: -60, y: -10 }}
-                                allowEscapeViewBox={{ x: true, y: true }}
-                              />
-                              <Line
-                                type="monotone"
-                                dataKey="value"
-                                stroke={trendUp ? '#10b981' : '#ef4444'}
-                                strokeWidth={1.5}
-                                dot={false}
-                              />
-                            </LineChart>
-                          </ResponsiveContainer>
-                        </div>
-                      )}
+                      {/* 简化历史链展示 + 悬浮柱状图 */}
+                      <div className="flex items-center gap-1.5">
+                        {/* 悬浮柱状图容器 */}
+                        {pos.size_history && pos.size_history.includes(';') && (
+                          <div className="relative group/size cursor-default">
+                            {/* 简化历史链文字 */}
+                            {(() => {
+                              const historyText = formatSizeHistory(pos.size_history)
+                              return historyText ? (
+                                <span className="text-[10px] text-gray-400 font-normal">
+                                  {historyText}
+                                </span>
+                              ) : null
+                            })()}
+                            {/* 悬浮柱状图 */}
+                            <div className="absolute bottom-full right-0 mb-1 hidden group-hover/size:block z-20">
+                              <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 shadow-lg whitespace-nowrap">
+                                <div className="flex items-end gap-1 h-12">
+                                  {(() => {
+                                    const sizes = pos.size_history
+                                      ?.split(';')
+                                      .map((s: string) => parseInt(s))
+                                      .filter((s: number) => !isNaN(s)) || []
+                                    const maxSize = Math.max(...sizes)
+                                    return sizes.map((s: number, i: number) => {
+                                      const height = maxSize > 0 ? Math.max((s / maxSize) * 100, 8) : 8
+                                      const isLast = i === sizes.length - 1
+                                      const isIncrease = i > 0 && s > sizes[i - 1]
+                                      const isDecrease = i > 0 && s < sizes[i - 1]
+                                      return (
+                                        <div
+                                          key={i}
+                                          className={`w-3 rounded-t transition-all ${
+                                            isLast
+                                              ? 'bg-blue-500'
+                                              : isIncrease
+                                              ? 'bg-green-500'
+                                              : isDecrease
+                                              ? 'bg-red-500'
+                                              : 'bg-gray-400'
+                                          }`}
+                                          style={{ height: `${height}%` }}
+                                          title={s >= 1000 ? `${(s / 1000).toFixed(1)}K` : String(s)}
+                                        />
+                                      )
+                                    })
+                                  })()}
+                                </div>
+                                <div className="flex justify-between text-xs text-gray-500 mt-1.5 gap-2">
+                                  <span>
+                                    {(() => {
+                                      const sizes = pos.size_history
+                                        ?.split(';')
+                                        .map((s: string) => parseInt(s))
+                                        .filter((s: number) => !isNaN(s)) || []
+                                      const first = sizes[0]
+                                      return first >= 1000 ? `${(first / 1000).toFixed(1)}K` : first
+                                    })()}
+                                  </span>
+                                  <span>→</span>
+                                  <span className="font-medium text-gray-700">
+                                    {pos.current_size >= 1000 ? `${(pos.current_size / 1000).toFixed(1)}K` : Math.round(pos.current_size)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                       <div className="text-right" style={{ minWidth: '55px' }}>
                         <span className="text-sm font-bold text-gray-900">{formatAmountCompact(pos.current_size)}</span>
                         {sizeChanged && sizeChange !== 0 && (
