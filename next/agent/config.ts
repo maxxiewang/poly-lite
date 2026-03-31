@@ -22,7 +22,7 @@ export const agentConfig = {
     MINIMAX: {
       name: 'MINIMAX',
       baseURL: 'https://openrouter.ai/api/v1',
-      model: 'arcee-ai/trinity-large-preview:free',
+      model: 'stepfun/step-3.5-flash:free',
       apiKey: process.env.OPENROUTER_API_KEY,
       reasoning: true,
     },

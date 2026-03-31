@@ -65,7 +65,6 @@ export async function POST(request: NextRequest) {
       polymarketGamma.getEventsByTag(100381, { volumeMin: 5000, end_date_max: mlbEndDateMax }),
     ])
     const gammaEvents = [...esportsEvents, ...tennisEvents, ...gamesEvents, ...soccerEvents, ...premierLeagueEvents, ...serieAEvents, ...mlbEvents]
-    console.log(`[Gamma API] 获取到 ${gammaEvents.length} 场比赛 (Esports:${esportsEvents.length}, Tennis:${tennisEvents.length}, Games:${gamesEvents.length}, Soccer:${soccerEvents.length}, Premier League:${premierLeagueEvents.length}, Serie A:${serieAEvents.length}, MLB:${mlbEvents.length})`)
 
     // 2. 保存到数据库 (events 和 event_info)
     let gammaSavedCount = 0

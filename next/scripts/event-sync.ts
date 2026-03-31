@@ -121,7 +121,6 @@ export async function runEventSync(): Promise<SyncResult> {
   const runId = Date.now().toString().slice(-6)
 
   const cst = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  log('START', 'INFO', `BEGIN | 北京 ${cst}`)
 
   const result: SyncResult = {
     runId,
@@ -138,7 +137,7 @@ export async function runEventSync(): Promise<SyncResult> {
 
   if (!syncResult.success) {
     result.error = syncResult.error
-    log('SYNC', 'FAIL', 'sync failed', { err: syncResult.error })
+    console.log(`[EVENT-SYNC] 北京 ${cst} | FAIL | err=${syncResult.error} | ${result.durationMs}ms`)
     return result
   }
 
@@ -146,7 +145,7 @@ export async function runEventSync(): Promise<SyncResult> {
   result.saved = syncResult.saved
   result.updated = syncResult.updated
   result.newEvents = (syncResult.events || [])
-    .filter((e: any) => e.is_new || e.was_created)  // 只保留新增的比赛
+    .filter((e: any) => e.is_new || e.was_created)
     .map((e: any) => ({
       event_id: e.event_id,
       title: e.title,
@@ -154,17 +153,7 @@ export async function runEventSync(): Promise<SyncResult> {
     }))
 
   const newCount = result.newEvents.length
-
-  if (newCount > 0) {
-    log('SYNC', 'OK', `saved=${result.saved} updated=${result.updated} NEW=${newCount}`, {
-      new: newCount,
-      events: result.newEvents.map(e => e.title.substring(0, 20)).join('; ')
-    })
-  } else {
-    log('SYNC', 'OK', `saved=${result.saved} updated=${result.updated}`, { new: 0 })
-  }
-
-  log('END', 'OK', `completed | ${result.durationMs}ms`)
+  console.log(`[EVENT-SYNC] 北京 ${cst} | ${result.success ? 'OK' : 'FAIL'} | saved=${result.saved} updated=${result.updated} new=${newCount} | ${result.durationMs}ms`)
 
   return result
 }
