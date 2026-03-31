@@ -48,6 +48,46 @@ const SCORE_OPTIONS = [0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]
 
 const DISPLAY_SCORE_OPTIONS = [0, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75]
 
+/**
+ * 简化展示 size_history
+ * 100000;105360;105399;199999 → 100k ↑ 199k
+ * 变化小于 10% 的步骤会被省略
+ */
+function formatSizeHistory(sizeHistory: string | undefined): string | null {
+  if (!sizeHistory || !sizeHistory.includes(';')) return null
+  
+  const sizes = sizeHistory
+    .split(';')
+    .map((s) => parseInt(s))
+    .filter((s) => !isNaN(s))
+  
+  if (sizes.length < 2) return null
+  
+  const result: string[] = []
+  let lastShownIndex = 0
+  
+  // 始终显示第一个值
+  const first = sizes[0]
+  result.push(first >= 1000 ? `${(first / 1000).toFixed(0)}k` : String(first))
+  
+  for (let i = 1; i < sizes.length; i++) {
+    const current = sizes[i]
+    const prev = sizes[lastShownIndex]
+    const changeRatio = Math.abs(current - prev) / prev
+    
+    // 变化超过 10% 或者是最后一个值，则显示
+    const isLast = i === sizes.length - 1
+    if (changeRatio > 0.1 || isLast) {
+      const arrow = current > prev ? '↑' : current < prev ? '↓' : '→'
+      const value = current >= 1000 ? `${(current / 1000).toFixed(0)}k` : String(current)
+      result.push(`${arrow}${value}`)
+      lastShownIndex = i
+    }
+  }
+  
+  return result.join(' ')
+}
+
 export default function MonitorPage() {
   const queryClient = useQueryClient()
   const [countdown, setCountdown] = useState(30)
@@ -428,6 +468,15 @@ export default function MonitorPage() {
               <span className="text-sm font-bold text-gray-900 cursor-default">
                 {pos.size >= 1000 ? `${(pos.size / 1000).toFixed(1)}K` : Math.round(pos.size)}
               </span>
+              {/* 简化历史链展示 */}
+              {(() => {
+                const historyText = formatSizeHistory(pos.size_history)
+                return historyText ? (
+                  <span className="text-[10px] text-gray-400 ml-1.5 font-normal">
+                    {historyText}
+                  </span>
+                ) : null
+              })()}
               {pos.size_history && pos.size_history.includes(';') && (
                 <div className="absolute bottom-full right-0 mb-1 hidden group-hover/size:block z-20">
                   <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 shadow-lg whitespace-nowrap">

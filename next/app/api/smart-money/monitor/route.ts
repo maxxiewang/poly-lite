@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
     // 添加 remark 和 confidence_ratio 到 positions
     const finalPositions = positionsWithChanges.map(pos => {
       const median = medianMap.get(pos.trader_id)
-      const confidenceRatio = median && median > 0 ? pos.current_value / median : null
+      const confidenceRatio = median && median > 0 && pos.initial_value > 0 ? pos.initial_value / median : null
       return {
         ...pos,
         remark: remarkMap.get(pos.trader_id) || null,
