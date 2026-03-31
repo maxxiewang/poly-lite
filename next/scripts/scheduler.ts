@@ -225,7 +225,7 @@ async function runOfficialLeaderboardTask(taskType: 'daily' | 'weekly' | 'monthl
 
     // 第二步：全量扫描
     console.log(`[OFFICIAL-LEADERBOARD] 开始扫描 ${task.name}`)
-    const scanResult = await scanOfficialLeaderboard(task.timePeriod)
+    const scanResult = await scanOfficialLeaderboard(task.timePeriod, task.category)
 
     const duration = Date.now() - startTime
     log(TYPE_OFFICIAL_LEADERBOARD, 'success', `${task.name} 完成: 采集${collectResult.count}条, 扫描${scanResult.success}/${scanResult.total}`, {

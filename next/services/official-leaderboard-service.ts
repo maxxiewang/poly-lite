@@ -11,6 +11,9 @@ export const OFFICIAL_TASKS = [
   { id: 'sports-daily', name: 'Sports 日榜', timePeriod: 'day', category: 'sports' },
   { id: 'sports-weekly', name: 'Sports 周榜', timePeriod: 'week', category: 'sports' },
   { id: 'sports-monthly', name: 'Sports 月榜', timePeriod: 'month', category: 'sports' },
+  { id: 'weather-daily', name: 'Weather 日榜', timePeriod: 'day', category: 'weather' },
+  { id: 'weather-weekly', name: 'Weather 周榜', timePeriod: 'week', category: 'weather' },
+  { id: 'weather-monthly', name: 'Weather 月榜', timePeriod: 'month', category: 'weather' },
 ]
 
 export interface OfficialTask {
@@ -69,9 +72,9 @@ export async function collectOfficialLeaderboard(
     console.log(`[OFFICIAL-LEADERBOARD] 开始采集: ${taskName}`)
     const db = getDatabase()
 
-    // 先清空该 time_period 的旧数据
-    db.prepare(`DELETE FROM official_leaderboard WHERE time_period = ?`).run(timePeriod)
-    console.log(`[OFFICIAL-LEADERBOARD] 已清空 ${timePeriod} 旧数据`)
+    // 先清空该 time_period + category 的旧数据
+    db.prepare(`DELETE FROM official_leaderboard WHERE time_period = ? AND category = ?`).run(timePeriod, category)
+    console.log(`[OFFICIAL-LEADERBOARD] 已清空 ${category} ${timePeriod} 旧数据`)
 
     const allData: OfficialLeaderboardItem[] = []
     const totalPages = Math.ceil(MAX_USERS / PAGE_SIZE)
@@ -107,13 +110,14 @@ export async function collectOfficialLeaderboard(
     // 保存到数据库
     const stmt = db.prepare(`
       INSERT OR REPLACE INTO official_leaderboard
-      (time_period, rank, proxy_wallet, user_name, x_username, verified_badge, vol, pnl, profile_image)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (time_period, category, rank, proxy_wallet, user_name, x_username, verified_badge, vol, pnl, profile_image, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
     `)
 
     for (const item of allData) {
       stmt.run(
         timePeriod,
+        category,
         typeof item.rank === 'string' ? parseInt(item.rank) : item.rank,
         item.proxyWallet,
         item.userName || '',
@@ -146,18 +150,19 @@ export async function collectOfficialLeaderboard(
 /**
  * 扫描官方排行榜用户并采集画像
  * @param timePeriod - 时间周期: day/week/month
+ * @param category - 分类: sports/weather
  * @returns 扫描结果统计
  */
-export async function scanOfficialLeaderboard(timePeriod: string): Promise<ScanResult> {
+export async function scanOfficialLeaderboard(timePeriod: string, category: string): Promise<ScanResult> {
   const db = getDatabase()
 
   // 获取排行榜用户
   const traders = db.prepare(`
     SELECT proxy_wallet, user_name, rank, pnl
     FROM official_leaderboard
-    WHERE time_period = ?
+    WHERE time_period = ? AND category = ?
     ORDER BY rank ASC
-  `).all(timePeriod) as {
+  `).all(timePeriod, category) as {
     proxy_wallet: string
     user_name: string
     rank: number
@@ -165,10 +170,10 @@ export async function scanOfficialLeaderboard(timePeriod: string): Promise<ScanR
   }[]
 
   if (traders.length === 0) {
-    throw new Error(`${timePeriod} 暂无排行榜数据，请先执行采集`)
+    throw new Error(`${category} ${timePeriod} 暂无排行榜数据，请先执行采集`)
   }
 
-  console.log(`[OFFICIAL-SCAN] 开始扫描 ${timePeriod}，共 ${traders.length} 个用户`)
+  console.log(`[OFFICIAL-SCAN] 开始扫描 ${category} ${timePeriod}，共 ${traders.length} 个用户`)
 
   let successCount = 0
   let skipCount = 0
@@ -189,7 +194,7 @@ export async function scanOfficialLeaderboard(timePeriod: string): Promise<ScanR
       const result = await collectAndCalculateSmartScore(trader.proxy_wallet, {
         traderName: trader.user_name,
         rank: trader.rank,
-        tag: 'sports',
+        tag: category,
       })
 
       if (result.status === 'success') {
@@ -225,19 +230,19 @@ export function getOfficialTasksWithStatus() {
   const db = getDatabase()
 
   const stats = db.prepare(`
-    SELECT time_period, 
+    SELECT time_period, category,
            MAX(updated_at) as last_updated,
            COUNT(*) as trader_count
     FROM official_leaderboard
-    GROUP BY time_period
-  `).all() as { time_period: string; last_updated: string; trader_count: number }[]
+    GROUP BY time_period, category
+  `).all() as { time_period: string; category: string; last_updated: string; trader_count: number }[]
 
-  const statsMap = new Map(stats.map(s => [s.time_period, s]))
+  const statsMap = new Map(stats.map(s => [`${s.category}-${s.time_period}`, s]))
 
   return OFFICIAL_TASKS.map(task => ({
     ...task,
     tag: task.id,
-    lastSnapshot: statsMap.get(task.timePeriod)?.last_updated || null,
-    traderCount: statsMap.get(task.timePeriod)?.trader_count || 0,
+    lastSnapshot: statsMap.get(`${task.category}-${task.timePeriod}`)?.last_updated || null,
+    traderCount: statsMap.get(`${task.category}-${task.timePeriod}`)?.trader_count || 0,
   }))
 }

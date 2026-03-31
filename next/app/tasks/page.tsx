@@ -52,7 +52,7 @@ export default function TasksPage() {
     },
   })
 
-  // 官方 API 任务
+  // 官方 API 任务 - Sports
   const {
     data: officialData,
     isLoading: officialLoading,
@@ -61,6 +61,20 @@ export default function TasksPage() {
     queryKey: ['official-tasks'],
     queryFn: async () => {
       const res = await fetch('/api/tasks/leaderboard/official')
+      if (!res.ok) throw new Error('获取失败')
+      return res.json()
+    },
+  })
+
+  // 官方 API 任务 - Weather
+  const {
+    data: weatherOfficialData,
+    isLoading: weatherOfficialLoading,
+    refetch: refetchWeatherOfficial,
+  } = useQuery({
+    queryKey: ['weather-official-tasks'],
+    queryFn: async () => {
+      const res = await fetch('/api/tasks/leaderboard/official?category=weather')
       if (!res.ok) throw new Error('获取失败')
       return res.json()
     },
@@ -95,13 +109,13 @@ export default function TasksPage() {
     },
   })
 
-  // 官方 API 扫描
+  // 官方 API 扫描 - Sports
   const officialScanMutation = useMutation({
     mutationFn: async ({ timePeriod, limit }: { timePeriod: string; limit?: number }) => {
       const res = await fetch('/api/tasks/leaderboard/official/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ timePeriod, limit }),
+        body: JSON.stringify({ timePeriod, category: 'sports', limit }),
       })
       if (!res.ok) {
         const err = await res.json()
@@ -110,13 +124,42 @@ export default function TasksPage() {
       return res.json()
     },
     onMutate: ({ timePeriod }) => {
-      setScanningTask(timePeriod)
+      setScanningTask(`sports-${timePeriod}`)
     },
     onSuccess: (data) => {
       showToast('success', `扫描完成: 成功 ${data.success}, 跳过 ${data.skipped}, 失败 ${data.error}`)
     },
     onError: (error) => {
       showToast('error', `扫描失败: ${error.message}`)
+    },
+    onSettled: () => {
+      setScanningTask(null)
+    },
+  })
+
+  // 官方 API 扫描 - Weather
+  const weatherOfficialScanMutation = useMutation({
+    mutationFn: async ({ timePeriod, limit }: { timePeriod: string; limit?: number }) => {
+      const res = await fetch('/api/tasks/leaderboard/official/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timePeriod, category: 'weather', limit }),
+      })
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || '扫描失败')
+      }
+      return res.json()
+    },
+    onMutate: ({ timePeriod }) => {
+      setScanningTask(`weather-${timePeriod}`)
+    },
+    onSuccess: (data) => {
+      showToast('success', `Weather扫描完成: 成功 ${data.success}, 跳过 ${data.skipped}, 失败 ${data.error}`)
+      queryClient.invalidateQueries({ queryKey: ['weather-official-tasks'] })
+    },
+    onError: (error) => {
+      showToast('error', `Weather扫描失败: ${error.message}`)
     },
     onSettled: () => {
       setScanningTask(null)
@@ -181,6 +224,7 @@ export default function TasksPage() {
 
   const tasks: Task[] = data?.tasks || []
   const officialTasks: Task[] = officialData?.tasks || []
+  const weatherOfficialTasks: Task[] = weatherOfficialData?.tasks || []
 
   return (
     <PCLayout>
@@ -429,7 +473,7 @@ export default function TasksPage() {
                         onClick={() => officialScanMutation.mutate({ timePeriod: task.timePeriod! })}
                         disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
                         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium ${
-                          scanningTask === task.timePeriod
+                          scanningTask === `sports-${task.timePeriod}`
                             ? 'bg-gray-100 text-gray-400'
                             : !task.lastSnapshot
                             ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
@@ -437,7 +481,7 @@ export default function TasksPage() {
                         }`}
                         title={!task.lastSnapshot ? '请先采集排行榜' : '扫描全部用户并生成画像'}
                       >
-                        {scanningTask === task.timePeriod ? (
+                        {scanningTask === `sports-${task.timePeriod}` ? (
                           <>
                             <RefreshCw className="w-4 h-4 animate-spin" />
                             扫描中...
@@ -454,6 +498,108 @@ export default function TasksPage() {
                 ))
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Weather 官方 API 排行榜 */}
+        <div className="bg-white rounded-lg shadow-sm p-6 mt-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <Clock className="w-6 h-6 text-cyan-600" />
+              <h2 className="text-xl font-bold text-gray-900">Weather 官方 API 排行榜</h2>
+              <span className="text-sm text-gray-400">data-api.polymarket.com</span>
+            </div>
+            <button
+              onClick={() => refetchWeatherOfficial()}
+              disabled={weatherOfficialLoading}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+            >
+              <RefreshCw className={`w-4 h-4 ${weatherOfficialLoading ? 'animate-spin' : ''}`} />
+              刷新
+            </button>
+          </div>
+          <div className="space-y-3">
+            {weatherOfficialLoading ? (
+              <div className="text-center py-8 text-gray-500">
+                <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2" />
+                加载中...
+              </div>
+            ) : weatherOfficialTasks.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">暂无任务</div>
+            ) : (
+              weatherOfficialTasks.map((task) => (
+                <div key={task.id} className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-gray-900">{task.name}</span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                      {task.lastSnapshot ? (
+                        <>
+                          <span className="flex items-center gap-1 text-green-600">
+                            <CheckCircle className="w-3 h-3" />
+                            {task.lastSnapshot}
+                          </span>
+                          <span>{task.traderCount} 用户</span>
+                        </>
+                      ) : (
+                        <span className="flex items-center gap-1 text-gray-400">
+                          <AlertCircle className="w-3 h-3" />
+                          从未执行
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => officialMutation.mutate(task.id)}
+                      disabled={runningTask !== null || scanningTask !== null}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium ${
+                        runningTask === task.id
+                          ? 'bg-gray-100 text-gray-400'
+                          : 'bg-cyan-600 text-white hover:bg-cyan-700'
+                      }`}
+                    >
+                      {runningTask === task.id ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          采集中...
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-4 h-4" />
+                          采集排行榜
+                        </>
+                      )}
+                    </button>
+                    <button
+                      onClick={() => weatherOfficialScanMutation.mutate({ timePeriod: task.timePeriod! })}
+                      disabled={runningTask !== null || scanningTask !== null || !task.lastSnapshot}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium ${
+                        scanningTask === `weather-${task.timePeriod}`
+                          ? 'bg-gray-100 text-gray-400'
+                          : !task.lastSnapshot
+                          ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                          : 'bg-green-600 text-white hover:bg-green-700'
+                      }`}
+                      title={!task.lastSnapshot ? '请先采集排行榜' : '扫描全部用户并生成画像'}
+                    >
+                      {scanningTask === `weather-${task.timePeriod}` ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          扫描中...
+                        </>
+                      ) : (
+                        <>
+                          <Search className="w-4 h-4" />
+                          全量扫描
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 

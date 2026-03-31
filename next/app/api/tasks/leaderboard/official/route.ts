@@ -6,8 +6,17 @@ import {
 } from '@/services/official-leaderboard-service'
 
 // GET: 获取官方排行榜任务列表和状态
-export async function GET() {
-  const tasks = getOfficialTasksWithStatus()
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const category = searchParams.get('category')
+  
+  let tasks = getOfficialTasksWithStatus()
+  
+  // 如果指定了 category，只返回该类别的任务
+  if (category) {
+    tasks = tasks.filter((t: any) => t.category === category)
+  }
+  
   return NextResponse.json({ tasks })
 }
 
