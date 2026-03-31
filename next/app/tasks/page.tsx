@@ -421,10 +421,10 @@ export default function TasksPage() {
                   <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2" />
                   加载中...
                 </div>
-              ) : officialTasks.length === 0 ? (
+              ) : officialTasks.filter((t: any) => t.category === 'sports').length === 0 ? (
                 <div className="text-center py-8 text-gray-500">暂无任务</div>
               ) : (
-                officialTasks.map((task) => (
+                officialTasks.filter((t: any) => t.category === 'sports').map((task) => (
                   <div key={task.id} className="border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-2">

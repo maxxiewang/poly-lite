@@ -284,10 +284,13 @@ export async function scanWeatherLeaderboard(timePeriod: string): Promise<{
 
       if (result.status === 'success') {
         successCount++
+        console.log(`[WEATHER-SCAN] ${trader.rank}. ${trader.user_name || trader.proxy_wallet.slice(0, 8)}: 成功 - ${result.message}`)
       } else if (result.status === 'skipped') {
         skipCount++
+        console.log(`[WEATHER-SCAN] ${trader.rank}. ${trader.user_name || trader.proxy_wallet.slice(0, 8)}: 跳过 - ${result.message}`)
       } else {
         errorCount++
+        console.log(`[WEATHER-SCAN] ${trader.rank}. ${trader.user_name || trader.proxy_wallet.slice(0, 8)}: 失败 - ${result.message}`)
       }
     } catch (error) {
       console.error(`[WEATHER-SCAN] 采集 ${trader.proxy_wallet} 失败:`, error)
