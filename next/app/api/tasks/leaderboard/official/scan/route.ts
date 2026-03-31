@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { scanOfficialLeaderboard } from '@/services/official-leaderboard-service'
+import { scanWeatherLeaderboard } from '@/services/weather-user-collector'
 
 interface ScanResult {
   trader_id: string
@@ -23,7 +24,15 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await scanOfficialLeaderboard(timePeriod, category)
+    let result
+
+    if (category === 'weather') {
+      // Weather 使用独立的扫描逻辑
+      result = await scanWeatherLeaderboard(timePeriod)
+    } else {
+      // Sports 使用原来的逻辑
+      result = await scanOfficialLeaderboard(timePeriod, category)
+    }
 
     return NextResponse.json({
       timePeriod,
