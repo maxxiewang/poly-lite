@@ -277,6 +277,7 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">盈亏比</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">原始胜率</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">投入</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">中位数</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">盈亏</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">持仓数</th>
                 <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">重仓</th>
@@ -366,6 +367,9 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                     </td>
                     <td className="px-4 py-3 text-sm text-right font-medium text-gray-900">
                       ${Math.round(p.market_invested / 1000)}K
+                    </td>
+                    <td className="px-4 py-3 text-sm text-right font-medium text-gray-600">
+                      ${Math.round((p.median_invested || 0) / 1000)}K
                     </td>
                     <td className="px-4 py-3 text-sm text-right">
                       <span className={`font-medium ${p.market_gain >= 0 ? 'text-green-600' : 'text-red-600'}`}>
