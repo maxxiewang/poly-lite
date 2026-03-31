@@ -56,15 +56,42 @@ export async function fetchWeatherPositions(traderId: string): Promise<Analytics
     }
 
     const data = await response.json()
-    const positions = Array.isArray(data) ? data : []
+    console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: API返回类型: ${typeof data}, 是否为数组: ${Array.isArray(data)}, 是否有data字段: ${data && typeof data === 'object' && Array.isArray(data.data)}`)
+
+    // API 返回结构: {"data": [...]}
+    let positions: AnalyticsPosition[] = []
+    if (data && typeof data === 'object' && Array.isArray(data.data)) {
+      positions = data.data
+    } else if (Array.isArray(data)) {
+      positions = data
+    } else if (data && typeof data === 'object' && Array.isArray(data.positions)) {
+      positions = data.positions
+    }
+
+    console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: 解析后 ${positions.length} 条持仓`)
+
+    if (positions.length > 0) {
+      // 打印第一条数据的结构用于调试
+      const first = positions[0]
+      console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: 第一条数据字段:`, Object.keys(first).join(', '))
+      console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: 第一条数据示例:`, JSON.stringify({
+        event_title: first.event_title,
+        tags: first.tags,
+        invested: first.invested_usd,
+        realized: first.realized_gain_usd,
+        current_value: first.current_value,
+        current_shares: first.current_shares,
+      }))
+    }
 
     // 过滤 Weather 相关的持仓
     const weatherPositions = positions.filter((p: AnalyticsPosition) => {
       const tags = (p.tags || '').toLowerCase()
-      return tags.includes('weather') || tags.includes('temperature') || tags.includes('rain')
+      const isWeather = tags.includes('weather') || tags.includes('temperature') || tags.includes('rain') || tags.includes('paris') || tags.includes('ankara')
+      return isWeather
     })
 
-    console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: 共 ${positions.length} 条持仓，Weather 相关 ${weatherPositions.length} 条`)
+    console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: Weather相关 ${weatherPositions.length} 条`)
 
     return weatherPositions
   } catch (error) {
@@ -83,14 +110,20 @@ export function calculateAndSaveWeatherProfile(
 ): WeatherProfile | null {
   const db = getDatabase()
 
-  // 只取已结算的仓位（current_value 接近 0 或 overall_gain 已确定）
+  // 只取已结算的仓位
+  // 已结算 = current_value 为 0 或很小，或有 realized_gain_usd（说明已平仓）
   const settledPositions = positions.filter(p => {
-    // 已平仓或已结算（current_shares 为 0 或 current_value 很小）
-    return p.current_shares === 0 || p.current_value < 1
+    // current_value 很小说明已平仓
+    const isClosed = p.current_value < 1
+    // 有 realized_gain 说明已经结算过
+    const hasRealizedGain = Math.abs(p.realized_gain_usd) > 0.01
+    return isClosed || hasRealizedGain
   })
 
+  console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: 总持仓 ${positions.length}, 已结算 ${settledPositions.length}`)
+
   if (settledPositions.length < 10) {
-    console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: 样本不足 (${settledPositions.length} < 10)`)
+    console.log(`[WEATHER-COLLECTOR] ${traderId.slice(-8)}: 样本不足 (${settledPositions.length} < 10)，跳过`)
     return null
   }
 
@@ -211,24 +244,33 @@ export async function scanWeatherLeaderboard(timePeriod: string): Promise<{
 }> {
   const db = getDatabase()
 
+  // 检查表结构
+  const tableInfo = db.prepare(`PRAGMA table_info(official_leaderboard)`).all() as { name: string }[]
+  console.log(`[WEATHER-SCAN] official_leaderboard 字段:`, tableInfo.map(c => c.name).join(', '))
+
+  // 检查 weather 数据条数
+  const countResult = db.prepare(`SELECT COUNT(*) as count FROM official_leaderboard WHERE category = 'weather'`).get() as { count: number }
+  console.log(`[WEATHER-SCAN] weather 分类数据条数:`, countResult.count)
+
   // 从 official_leaderboard 获取 Weather 排行榜用户
   const traders = db.prepare(`
     SELECT proxy_wallet, user_name, rank, pnl
     FROM official_leaderboard
     WHERE time_period = ? AND category = 'weather'
     ORDER BY rank ASC
-  `).all(timePeriod) as {
+  `).all(timePeriod) as Array<{
     proxy_wallet: string
     user_name: string
     rank: number
     pnl: number
-  }[]
+  }>
 
   if (traders.length === 0) {
     throw new Error(`Weather ${timePeriod} 暂无排行榜数据，请先执行采集`)
   }
 
   console.log(`[WEATHER-SCAN] 开始扫描 Weather ${timePeriod}，共 ${traders.length} 个用户`)
+  console.log(`[WEATHER-SCAN] 前3个用户:`, traders.slice(0, 3).map(t => ({ name: t.user_name, wallet: t.proxy_wallet.slice(0, 8) })))
 
   let successCount = 0
   let skipCount = 0
