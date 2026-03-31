@@ -369,7 +369,13 @@ export function ProfileDetail({ traderId }: ProfileDetailProps) {
                       ${Math.round(p.market_invested / 1000)}K
                     </td>
                     <td className="px-4 py-3 text-sm text-right font-medium text-gray-600">
-                      ${Math.round((p.median_invested || 0) / 1000)}K
+                      {(() => {
+                        const median = p.median_invested || 0
+                        if (median >= 1000) {
+                          return `$${(median / 1000).toFixed(1)}K`
+                        }
+                        return `$${Math.round(median)}`
+                      })()}
                     </td>
                     <td className="px-4 py-3 text-sm text-right">
                       <span className={`font-medium ${p.market_gain >= 0 ? 'text-green-600' : 'text-red-600'}`}>
