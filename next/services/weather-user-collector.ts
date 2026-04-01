@@ -145,7 +145,7 @@ export function calculateAndSaveWeatherProfile(
     (trader_id, trader_name, smart_score, smart_level, smart_label,
      total_roi, total_win_rate, profit_factor, avg_win, avg_loss, weather_concentration,
      total_trades, total_invested, total_realized_gain, last_updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
   stmt.run(
