@@ -25,20 +25,25 @@ interface WeatherProfile {
   smart_label: string
   total_roi: number
   total_win_rate: number
-  big_trade_roi: number
-  big_trade_win_rate: number
-  big_trade_threshold: number
+  profit_factor: number
+  avg_win: number
+  avg_loss: number
+  weather_concentration: number
   total_trades: number
-  big_trades_count: number
   total_invested: number
   total_realized_gain: number
   last_updated_at: string
 }
 
+interface FetchWeatherResult {
+  weatherPositions: AnalyticsPosition[]
+  totalInvestedAllMarkets: number
+}
+
 /**
- * 获取用户的所有 Weather 持仓
+ * 获取用户的所有 Weather 持仓及总投资
  */
-export async function fetchWeatherPositions(traderId: string): Promise<AnalyticsPosition[]> {
+export async function fetchWeatherPositions(traderId: string): Promise<FetchWeatherResult> {
   const url = `${ANALYTICS_API_BASE}/traders-positions?trader_id=${traderId}`
 
   try {
@@ -52,7 +57,7 @@ export async function fetchWeatherPositions(traderId: string): Promise<Analytics
 
     if (!response.ok) {
       console.error(`[WEATHER-COLLECTOR] 获取持仓失败 ${traderId}: HTTP ${response.status}`)
-      return []
+      return { weatherPositions: [], totalInvestedAllMarkets: 0 }
     }
 
     const data = await response.json()
@@ -65,16 +70,19 @@ export async function fetchWeatherPositions(traderId: string): Promise<Analytics
       positions = data
     }
 
+    // 计算总投资（所有市场）
+    const totalInvestedAllMarkets = positions.reduce((s, p) => s + p.invested_usd, 0)
+
     // 过滤 Weather 相关的持仓
     const weatherPositions = positions.filter((p: AnalyticsPosition) => {
       const tags = (p.tags || '').toLowerCase()
       return tags.includes('weather') || tags.includes('temperature') || tags.includes('rain')
     })
 
-    return weatherPositions
+    return { weatherPositions, totalInvestedAllMarkets }
   } catch (error) {
     console.error(`[WEATHER-COLLECTOR] 获取持仓异常 ${traderId}:`, error)
-    return []
+    return { weatherPositions: [], totalInvestedAllMarkets: 0 }
   }
 }
 
@@ -84,7 +92,8 @@ export async function fetchWeatherPositions(traderId: string): Promise<Analytics
 export function calculateAndSaveWeatherProfile(
   traderId: string,
   traderName: string,
-  positions: AnalyticsPosition[]
+  positions: AnalyticsPosition[],
+  totalInvestedAllMarkets: number
 ): WeatherProfile | null {
   const db = getDatabase()
 
@@ -109,7 +118,7 @@ export function calculateAndSaveWeatherProfile(
   }))
 
   // 计算画像
-  const analysis = analyzeWeatherTrader(trades)
+  const analysis = analyzeWeatherTrader(trades, totalInvestedAllMarkets)
 
   const now = new Date().toISOString()
 
@@ -117,9 +126,9 @@ export function calculateAndSaveWeatherProfile(
   const stmt = db.prepare(`
     INSERT OR REPLACE INTO user_weather_profiles
     (trader_id, trader_name, smart_score, smart_level, smart_label,
-     total_roi, total_win_rate, big_trade_roi, big_trade_win_rate, big_trade_threshold,
-     total_trades, big_trades_count, total_invested, total_realized_gain, last_updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     total_roi, total_win_rate, profit_factor, avg_win, avg_loss, weather_concentration,
+     total_trades, total_invested, total_realized_gain, last_updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
   stmt.run(
@@ -130,11 +139,11 @@ export function calculateAndSaveWeatherProfile(
     analysis.label,
     analysis.totalRoi,
     analysis.winRate,
-    analysis.bigRoi,
-    analysis.bigWinRate,
-    analysis.bigTradeThreshold,
+    analysis.profitFactor,
+    analysis.avgWin,
+    analysis.avgLoss,
+    analysis.weatherConcentration,
     analysis.totalTrades,
-    analysis.bigTradesCount,
     analysis.totalInvested,
     analysis.totalRealizedGain,
     now
@@ -148,11 +157,11 @@ export function calculateAndSaveWeatherProfile(
     smart_label: analysis.label,
     total_roi: analysis.totalRoi,
     total_win_rate: analysis.winRate,
-    big_trade_roi: analysis.bigRoi,
-    big_trade_win_rate: analysis.bigWinRate,
-    big_trade_threshold: analysis.bigTradeThreshold,
+    profit_factor: analysis.profitFactor,
+    avg_win: analysis.avgWin,
+    avg_loss: analysis.avgLoss,
+    weather_concentration: analysis.weatherConcentration,
     total_trades: analysis.totalTrades,
-    big_trades_count: analysis.bigTradesCount,
     total_invested: analysis.totalInvested,
     total_realized_gain: analysis.totalRealizedGain,
     last_updated_at: now,
@@ -173,9 +182,9 @@ export async function scanWeatherTrader(
 }> {
   try {
     // 获取持仓
-    const positions = await fetchWeatherPositions(traderId)
+    const { weatherPositions, totalInvestedAllMarkets } = await fetchWeatherPositions(traderId)
 
-    if (positions.length === 0) {
+    if (weatherPositions.length === 0) {
       return {
         status: 'skipped',
         message: '无 Weather 持仓',
@@ -183,7 +192,7 @@ export async function scanWeatherTrader(
     }
 
     // 计算并保存画像
-    const profile = calculateAndSaveWeatherProfile(traderId, traderName || '', positions)
+    const profile = calculateAndSaveWeatherProfile(traderId, traderName || '', weatherPositions, totalInvestedAllMarkets)
 
     if (!profile) {
       return {

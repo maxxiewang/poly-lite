@@ -8,11 +8,11 @@ export interface UserWeatherProfile {
   smart_label: string
   total_roi: number
   total_win_rate: number
-  big_trade_roi: number
-  big_trade_win_rate: number
-  big_trade_threshold: number
+  profit_factor: number
+  avg_win: number
+  avg_loss: number
+  weather_concentration: number
   total_trades: number
-  big_trades_count: number
   total_invested: number
   total_realized_gain: number
   remark?: string
@@ -39,7 +39,8 @@ export class UserWeatherProfileRepository {
   getAllWeatherProfiles(options?: {
     minScore?: number
     minWinRate?: number
-    minBigRoi?: number
+    minProfitFactor?: number
+    minConcentration?: number
     level?: string
     orderBy?: string
     limit?: number
@@ -62,9 +63,14 @@ export class UserWeatherProfileRepository {
       params.push(options.minWinRate)
     }
 
-    if (options?.minBigRoi && options.minBigRoi > 0) {
-      query += ' AND big_trade_roi >= ?'
-      params.push(options.minBigRoi)
+    if (options?.minProfitFactor && options.minProfitFactor > 0) {
+      query += ' AND profit_factor >= ?'
+      params.push(options.minProfitFactor)
+    }
+
+    if (options?.minConcentration && options.minConcentration > 0) {
+      query += ' AND weather_concentration >= ?'
+      params.push(options.minConcentration)
     }
 
     if (options?.level) {

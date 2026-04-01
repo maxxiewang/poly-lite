@@ -6,7 +6,10 @@
 
 sql="
 
+-- 删除旧表（清空历史数据）
+DROP TABLE IF EXISTS user_weather_profiles;
 
+-- 创建新表结构
 CREATE TABLE user_weather_profiles (
   -- 主键
   trader_id TEXT PRIMARY KEY,
@@ -21,14 +24,16 @@ CREATE TABLE user_weather_profiles (
   total_roi REAL DEFAULT 0,             -- 整体ROI (realized_pnl / invested)
   total_win_rate REAL DEFAULT 0,        -- 整体胜率
   
-  -- 大仓位表现（核心，防大单撑起来）
-  big_trade_roi REAL DEFAULT 0,         -- 大仓位ROI
-  big_trade_win_rate REAL DEFAULT 0,    -- 大仓位胜率
-  big_trade_threshold REAL DEFAULT 50,  -- 大仓位门槛($)
+  -- 盈亏比表现
+  profit_factor REAL DEFAULT 0,         -- 盈亏比 (总盈利/总亏损)
+  avg_win REAL DEFAULT 0,               -- 平均单笔盈利
+  avg_loss REAL DEFAULT 0,              -- 平均单笔亏损
+  
+  -- 专精度（Weather 投资占比）
+  weather_concentration REAL DEFAULT 0, -- Weather投资/总投资 (0-1)
   
   -- 统计数据
   total_trades INTEGER DEFAULT 0,       -- 总交易数
-  big_trades_count INTEGER DEFAULT 0,   -- 大仓位交易数
   
   total_invested REAL DEFAULT 0,        -- 总投入
   total_realized_gain REAL DEFAULT 0,   -- 总已实现盈亏
