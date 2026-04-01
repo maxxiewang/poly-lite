@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { RefreshCw, Cloud, TrendingUp, Percent, DollarSign } from 'lucide-react'
@@ -83,27 +83,39 @@ export function WeatherProfilesList() {
     router.push(`/weather-profiles?${newParams.toString()}`, { scroll: false })
   }
 
-  // 获取天气聪明钱列表
+  // 获取天气聪明钱列表（一次性拉取，前端筛选）
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['weather-profiles', minScore, minWinRate, minProfitFactor, minConcentration, level, orderBy],
+    queryKey: ['weather-profiles'],
     queryFn: async () => {
-      const params = new URLSearchParams({
-        minScore: minScore.toString(),
-        minWinRate: minWinRate.toString(),
-        minProfitFactor: minProfitFactor.toString(),
-        minConcentration: minConcentration.toString(),
-        orderBy,
-        limit: '100',
-      })
-      if (level) params.append('level', level)
-
-      const response = await fetch(`/api/weather-profiles?${params}`)
+      const response = await fetch('/api/weather-profiles?limit=200')
       if (!response.ok) throw new Error('获取失败')
       return response.json()
     },
   })
 
-  const profiles: WeatherProfile[] = data?.profiles || []
+  const rawProfiles: WeatherProfile[] = data?.profiles || []
+
+  // 前端筛选与排序
+  const profiles = useMemo(() => {
+    let result = rawProfiles
+      .filter((p) => p.smart_score >= minScore)
+      .filter((p) => p.total_win_rate * 100 >= minWinRate)
+      .filter((p) => p.profit_factor >= minProfitFactor)
+      .filter((p) => p.weather_concentration >= minConcentration)
+
+    if (level) {
+      result = result.filter((p) => p.smart_level === level)
+    }
+
+    result = result.sort((a, b) => {
+      const key = orderBy as keyof WeatherProfile
+      const aVal = (a[key] as number) ?? 0
+      const bVal = (b[key] as number) ?? 0
+      return bVal - aVal
+    })
+
+    return result
+  }, [rawProfiles, minScore, minWinRate, minProfitFactor, minConcentration, level, orderBy])
 
   // 统计数据
   const stats = {

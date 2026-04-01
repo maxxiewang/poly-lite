@@ -34,61 +34,16 @@ export class UserWeatherProfileRepository {
   }
 
   /**
-   * 获取所有 Weather 画像（支持筛选和排序）
+   * 获取所有 Weather 画像
    */
-  getAllWeatherProfiles(options?: {
-    minScore?: number
-    minWinRate?: number
-    minProfitFactor?: number
-    minConcentration?: number
-    level?: string
-    orderBy?: string
-    limit?: number
-  }): UserWeatherProfile[] {
+  getAllWeatherProfiles(limit: number = 200): UserWeatherProfile[] {
     const db = getDatabase()
-
-    let query = `
+    const stmt = db.prepare(`
       SELECT * FROM user_weather_profiles
-      WHERE 1=1
-    `
-    const params: any[] = []
-
-    if (options?.minScore && options.minScore > 0) {
-      query += ' AND smart_score >= ?'
-      params.push(options.minScore)
-    }
-
-    if (options?.minWinRate && options.minWinRate > 0) {
-      query += ' AND total_win_rate >= ?'
-      params.push(options.minWinRate)
-    }
-
-    if (options?.minProfitFactor && options.minProfitFactor > 0) {
-      query += ' AND profit_factor >= ?'
-      params.push(options.minProfitFactor)
-    }
-
-    if (options?.minConcentration && options.minConcentration > 0) {
-      query += ' AND weather_concentration >= ?'
-      params.push(options.minConcentration)
-    }
-
-    if (options?.level) {
-      query += ' AND smart_level = ?'
-      params.push(options.level)
-    }
-
-    // 排序
-    const orderBy = options?.orderBy || 'smart_score'
-    query += ` ORDER BY ${orderBy} DESC`
-
-    // 限制数量
-    const limit = options?.limit || 100
-    query += ' LIMIT ?'
-    params.push(limit)
-
-    const stmt = db.prepare(query)
-    return stmt.all(...params) as UserWeatherProfile[]
+      ORDER BY smart_score DESC
+      LIMIT ?
+    `)
+    return stmt.all(limit) as UserWeatherProfile[]
   }
 
   /**
