@@ -13,10 +13,11 @@ interface WeatherProfile {
   smart_label: string
   total_roi: number
   total_win_rate: number
-  big_trade_roi: number
-  big_trade_win_rate: number
+  profit_factor: number
+  avg_win: number
+  avg_loss: number
+  weather_concentration: number
   total_trades: number
-  big_trades_count: number
   total_invested: number
   total_realized_gain: number
   remark?: string
@@ -43,14 +44,16 @@ export function WeatherProfilesList() {
 
   const [minScore, setMinScore] = useState(Number(searchParams.get('minScore')) || 60)
   const [minWinRate, setMinWinRate] = useState(Number(searchParams.get('minWinRate')) || 0)
-  const [minBigRoi, setMinBigRoi] = useState(Number(searchParams.get('minBigRoi')) || 0)
+  const [minProfitFactor, setMinProfitFactor] = useState(Number(searchParams.get('minProfitFactor')) || 0)
+  const [minConcentration, setMinConcentration] = useState(Number(searchParams.get('minConcentration')) || 0)
   const [level, setLevel] = useState(searchParams.get('level') || '')
   const [orderBy, setOrderBy] = useState(searchParams.get('orderBy') || 'smart_score')
 
   const updateURL = (params: {
     minScore?: number
     minWinRate?: number
-    minBigRoi?: number
+    minProfitFactor?: number
+    minConcentration?: number
     level?: string
     orderBy?: string
   }) => {
@@ -61,8 +64,11 @@ export function WeatherProfilesList() {
     if (params.minWinRate !== undefined) {
       newParams.set('minWinRate', params.minWinRate.toString())
     }
-    if (params.minBigRoi !== undefined) {
-      newParams.set('minBigRoi', params.minBigRoi.toString())
+    if (params.minProfitFactor !== undefined) {
+      newParams.set('minProfitFactor', params.minProfitFactor.toString())
+    }
+    if (params.minConcentration !== undefined) {
+      newParams.set('minConcentration', params.minConcentration.toString())
     }
     if (params.level !== undefined) {
       if (params.level) {
@@ -79,12 +85,13 @@ export function WeatherProfilesList() {
 
   // 获取天气聪明钱列表
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['weather-profiles', minScore, minWinRate, minBigRoi, level, orderBy],
+    queryKey: ['weather-profiles', minScore, minWinRate, minProfitFactor, minConcentration, level, orderBy],
     queryFn: async () => {
       const params = new URLSearchParams({
         minScore: minScore.toString(),
         minWinRate: minWinRate.toString(),
-        minBigRoi: minBigRoi.toString(),
+        minProfitFactor: minProfitFactor.toString(),
+        minConcentration: minConcentration.toString(),
         orderBy,
         limit: '100',
       })
@@ -182,15 +189,31 @@ export function WeatherProfilesList() {
             />
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">最低大仓ROI:</span>
+            <span className="text-sm text-gray-600">最低盈亏比:</span>
             <input
               type="number"
               step="0.1"
-              value={minBigRoi}
+              value={minProfitFactor}
               onChange={(e) => {
                 const val = parseFloat(e.target.value) || 0
-                setMinBigRoi(val)
-                updateURL({ minBigRoi: val })
+                setMinProfitFactor(val)
+                updateURL({ minProfitFactor: val })
+              }}
+              className="w-20 px-2 py-1 border rounded text-sm"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-600">最低专精度:</span>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="1"
+              value={minConcentration}
+              onChange={(e) => {
+                const val = parseFloat(e.target.value) || 0
+                setMinConcentration(val)
+                updateURL({ minConcentration: val })
               }}
               className="w-20 px-2 py-1 border rounded text-sm"
             />
@@ -223,8 +246,9 @@ export function WeatherProfilesList() {
             >
               <option value="smart_score">综合得分</option>
               <option value="total_roi">整体ROI</option>
-              <option value="big_trade_roi">大仓ROI</option>
               <option value="total_win_rate">胜率</option>
+              <option value="profit_factor">盈亏比</option>
+              <option value="weather_concentration">专精度</option>
             </select>
           </div>
         </div>
@@ -303,10 +327,19 @@ export function WeatherProfilesList() {
                     <div className="text-center">
                       <div className="flex items-center gap-1 text-sm text-gray-500">
                         <DollarSign className="w-3 h-3" />
-                        大仓ROI
+                        盈亏比
                       </div>
-                      <div className={`font-medium ${profile.big_trade_roi >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {(profile.big_trade_roi * 100).toFixed(1)}%
+                      <div className={`font-medium ${profile.profit_factor >= 1.5 ? 'text-green-600' : 'text-yellow-600'}`}>
+                        {profile.profit_factor.toFixed(2)}
+                      </div>
+                    </div>
+                    <div className="text-center">
+                      <div className="flex items-center gap-1 text-sm text-gray-500">
+                        <Cloud className="w-3 h-3" />
+                        专精度
+                      </div>
+                      <div className={`font-medium ${profile.weather_concentration >= 0.5 ? 'text-cyan-600' : 'text-gray-600'}`}>
+                        {(profile.weather_concentration * 100).toFixed(0)}%
                       </div>
                     </div>
                     <div className="text-right w-24">

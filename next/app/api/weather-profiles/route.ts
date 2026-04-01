@@ -10,9 +10,10 @@ export const dynamic = 'force-dynamic'
  * 查询参数：
  * - minScore: 最低分数（默认 0）
  * - minWinRate: 最低胜率（默认 0）
- * - minBigRoi: 最低大仓ROI（默认 0）
+ * - minProfitFactor: 最低盈亏比（默认 0）
+ * - minConcentration: 最低专精度（默认 0）
  * - level: 画像等级（ELITE/SHARP/SKILLED/NOISE）
- * - orderBy: 排序字段（smart_score, total_roi, total_win_rate, big_trade_roi）
+ * - orderBy: 排序字段（smart_score, total_roi, total_win_rate, profit_factor, weather_concentration）
  * - limit: 返回数量（默认 100）
  */
 export async function GET(request: NextRequest) {
@@ -21,7 +22,8 @@ export async function GET(request: NextRequest) {
 
     const minScore = parseFloat(searchParams.get('minScore') || '0')
     const minWinRate = parseFloat(searchParams.get('minWinRate') || '0')
-    const minBigRoi = parseFloat(searchParams.get('minBigRoi') || '0')
+    const minProfitFactor = parseFloat(searchParams.get('minProfitFactor') || '0')
+    const minConcentration = parseFloat(searchParams.get('minConcentration') || '0')
     const level = searchParams.get('level') || undefined
     const orderBy = searchParams.get('orderBy') || 'smart_score'
     const limit = parseInt(searchParams.get('limit') || '100')
@@ -29,7 +31,8 @@ export async function GET(request: NextRequest) {
     const profiles = userWeatherProfileRepository.getAllWeatherProfiles({
       minScore,
       minWinRate,
-      minBigRoi,
+      minProfitFactor,
+      minConcentration,
       level,
       orderBy,
       limit
