@@ -15,24 +15,35 @@ interface ScanResult {
 export async function POST(request: Request) {
   const { timePeriod, category, limit } = await request.json()
 
+  console.log(`[API-SCAN] 收到扫描请求: category=${category}, timePeriod=${timePeriod}`)
+
   if (!timePeriod) {
+    console.error('[API-SCAN] 错误: 缺少 timePeriod 参数')
     return NextResponse.json({ error: '缺少 timePeriod 参数' }, { status: 400 })
   }
 
   if (!category) {
+    console.error('[API-SCAN] 错误: 缺少 category 参数')
     return NextResponse.json({ error: '缺少 category 参数' }, { status: 400 })
   }
+
+  const startTime = Date.now()
 
   try {
     let result
 
     if (category === 'weather') {
+      console.log(`[API-SCAN] 调用 Weather 扫描逻辑...`)
       // Weather 使用独立的扫描逻辑
       result = await scanWeatherLeaderboard(timePeriod)
     } else {
+      console.log(`[API-SCAN] 调用 Sports 扫描逻辑: ${category}`)
       // Sports 使用原来的逻辑
       result = await scanOfficialLeaderboard(timePeriod, category)
     }
+
+    const duration = Date.now() - startTime
+    console.log(`[API-SCAN] 扫描完成: 耗时 ${duration}ms, 成功 ${result.success}, 跳过 ${result.skipped}, 失败 ${result.error}`)
 
     return NextResponse.json({
       timePeriod,
@@ -43,6 +54,8 @@ export async function POST(request: Request) {
       error: result.error,
     })
   } catch (error) {
+    const duration = Date.now() - startTime
+    console.error(`[API-SCAN] 扫描异常: 耗时 ${duration}ms, error=${error instanceof Error ? error.message : String(error)}`)
     return NextResponse.json(
       { error: error instanceof Error ? error.message : '扫描失败' },
       { status: 500 }

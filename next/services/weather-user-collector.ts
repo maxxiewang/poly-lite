@@ -46,6 +46,8 @@ interface FetchWeatherResult {
 export async function fetchWeatherPositions(traderId: string): Promise<FetchWeatherResult> {
   const url = `${ANALYTICS_API_BASE}/traders-positions?trader_id=${traderId}`
 
+  console.log(`[WEATHER-FETCH] 请求 API: ${ANALYTICS_API_BASE}/traders-positions?trader_id=${traderId.slice(0, 8)}...`)
+
   try {
     const response = await fetch(url, {
       headers: {
@@ -55,8 +57,10 @@ export async function fetchWeatherPositions(traderId: string): Promise<FetchWeat
       signal: AbortSignal.timeout(30000),
     })
 
+    console.log(`[WEATHER-FETCH] API 响应状态: ${response.status}`)
+
     if (!response.ok) {
-      console.error(`[WEATHER-COLLECTOR] 获取持仓失败 ${traderId}: HTTP ${response.status}`)
+      console.error(`[WEATHER-FETCH] 获取持仓失败 ${traderId}: HTTP ${response.status}`)
       return { weatherPositions: [], totalInvestedAllMarkets: 0 }
     }
 
@@ -66,8 +70,12 @@ export async function fetchWeatherPositions(traderId: string): Promise<FetchWeat
     let positions: AnalyticsPosition[] = []
     if (data && typeof data === 'object' && Array.isArray(data.data)) {
       positions = data.data
+      console.log(`[WEATHER-FETCH] 解析到 ${positions.length} 条持仓 (data.data 格式)`)
     } else if (Array.isArray(data)) {
       positions = data
+      console.log(`[WEATHER-FETCH] 解析到 ${positions.length} 条持仓 (array 格式)`)
+    } else {
+      console.warn(`[WEATHER-FETCH] 未知的数据格式:`, typeof data)
     }
 
     // 计算总投资（所有市场）
@@ -79,9 +87,11 @@ export async function fetchWeatherPositions(traderId: string): Promise<FetchWeat
       return tags.includes('weather') || tags.includes('temperature') || tags.includes('rain')
     })
 
+    console.log(`[WEATHER-FETCH] 结果: ${weatherPositions.length}/${positions.length} 是 Weather 持仓, 总投资=$${totalInvestedAllMarkets.toFixed(2)}`)
+
     return { weatherPositions, totalInvestedAllMarkets }
   } catch (error) {
-    console.error(`[WEATHER-COLLECTOR] 获取持仓异常 ${traderId}:`, error)
+    console.error(`[WEATHER-FETCH] 获取持仓异常 ${traderId}:`, error)
     return { weatherPositions: [], totalInvestedAllMarkets: 0 }
   }
 }
@@ -97,6 +107,8 @@ export function calculateAndSaveWeatherProfile(
 ): WeatherProfile | null {
   const db = getDatabase()
 
+  console.log(`[WEATHER-CALC] 开始计算画像: ${traderName || traderId.slice(0, 8)}, 持仓数=${positions.length}`)
+
   // 只取已结算的仓位
   // 已结算 = current_value 为 0 或很小，或有 realized_gain_usd（说明已平仓）
   const settledPositions = positions.filter(p => {
@@ -107,7 +119,10 @@ export function calculateAndSaveWeatherProfile(
     return isClosed || hasRealizedGain
   })
 
+  console.log(`[WEATHER-CALC] 已结算仓位: ${settledPositions.length}/${positions.length}`)
+
   if (settledPositions.length < 10) {
+    console.log(`[WEATHER-CALC] 样本不足: ${settledPositions.length} < 10，跳过`)
     return null
   }
 
@@ -118,7 +133,9 @@ export function calculateAndSaveWeatherProfile(
   }))
 
   // 计算画像
+  console.log(`[WEATHER-CALC] 调用分析模型: 交易数=${trades.length}, 总投资=${totalInvestedAllMarkets.toFixed(2)}`)
   const analysis = analyzeWeatherTrader(trades, totalInvestedAllMarkets)
+  console.log(`[WEATHER-CALC] 分析结果: 得分=${analysis.score}, 等级=${analysis.level}, 专精度=${(analysis.weatherConcentration * 100).toFixed(1)}%`)
 
   const now = new Date().toISOString()
 
@@ -148,6 +165,8 @@ export function calculateAndSaveWeatherProfile(
     analysis.totalRealizedGain,
     now
   )
+
+  console.log(`[WEATHER-CALC] 画像已保存到数据库: ${traderId.slice(0, 12)}...`)
 
   return {
     trader_id: traderId,
@@ -181,8 +200,12 @@ export async function scanWeatherTrader(
   smart_level?: string
 }> {
   try {
+    console.log(`[WEATHER-TRADER] 开始获取用户持仓: ${traderId.slice(0, 12)}...`)
+
     // 获取持仓
     const { weatherPositions, totalInvestedAllMarkets } = await fetchWeatherPositions(traderId)
+
+    console.log(`[WEATHER-TRADER] 获取到 ${weatherPositions.length} 个 Weather 持仓，总投资 ${totalInvestedAllMarkets.toFixed(2)}`)
 
     if (weatherPositions.length === 0) {
       return {
@@ -201,6 +224,8 @@ export async function scanWeatherTrader(
       }
     }
 
+    console.log(`[WEATHER-TRADER] 画像生成成功: 得分=${profile.smart_score}, 等级=${profile.smart_level}`)
+
     return {
       status: 'success',
       message: `画像已生成，得分 ${profile.smart_score}`,
@@ -208,6 +233,7 @@ export async function scanWeatherTrader(
       smart_level: profile.smart_level,
     }
   } catch (error) {
+    console.error(`[WEATHER-TRADER] 扫描异常: ${error instanceof Error ? error.message : String(error)}`)
     return {
       status: 'error',
       message: error instanceof Error ? error.message : '未知错误',
@@ -226,6 +252,8 @@ export async function scanWeatherLeaderboard(timePeriod: string): Promise<{
 }> {
   const db = getDatabase()
 
+  console.log(`[WEATHER-SCAN] 准备查询 Weather ${timePeriod} 排行榜数据...`)
+
   // 从 official_leaderboard 获取 Weather 排行榜用户
   const traders = db.prepare(`
     SELECT proxy_wallet, user_name, rank, pnl
@@ -239,6 +267,8 @@ export async function scanWeatherLeaderboard(timePeriod: string): Promise<{
     pnl: number
   }>
 
+  console.log(`[WEATHER-SCAN] 查询到 ${traders.length} 个用户`)
+
   if (traders.length === 0) {
     throw new Error(`Weather ${timePeriod} 暂无排行榜数据，请先执行采集`)
   }
@@ -249,9 +279,16 @@ export async function scanWeatherLeaderboard(timePeriod: string): Promise<{
   let skipCount = 0
   let errorCount = 0
 
-  for (const trader of traders) {
+  for (let i = 0; i < traders.length; i++) {
+    const trader = traders[i]
+    const progress = `[${i + 1}/${traders.length}]`
+
     try {
+      console.log(`[WEATHER-SCAN] ${progress} 扫描用户: ${trader.user_name || trader.proxy_wallet.slice(0, 8)} (${trader.proxy_wallet.slice(0, 12)}...)`)
+
       const result = await scanWeatherTrader(trader.proxy_wallet, trader.user_name)
+
+      console.log(`[WEATHER-SCAN] ${progress} 结果: ${result.status} - ${result.message}`)
 
       if (result.status === 'success') {
         successCount++
@@ -261,15 +298,20 @@ export async function scanWeatherLeaderboard(timePeriod: string): Promise<{
         errorCount++
       }
     } catch (error) {
-      console.error(`[WEATHER-SCAN] 采集 ${trader.proxy_wallet} 失败:`, error)
+      console.error(`[WEATHER-SCAN] ${progress} 采集 ${trader.proxy_wallet} 失败:`, error)
       errorCount++
+    }
+
+    // 每10个用户输出一次进度汇总
+    if ((i + 1) % 10 === 0) {
+      console.log(`[WEATHER-SCAN] 进度汇总: ${progress} 成功=${successCount} 跳过=${skipCount} 失败=${errorCount}`)
     }
 
     // 控制请求频率
     await new Promise(resolve => setTimeout(resolve, 500))
   }
 
-  console.log(`[WEATHER-SCAN] 完成: 成功 ${successCount}, 跳过 ${skipCount}, 失败 ${errorCount}`)
+  console.log(`[WEATHER-SCAN] 完成: 总计 ${traders.length}, 成功 ${successCount}, 跳过 ${skipCount}, 失败 ${errorCount}`)
 
   return {
     success: successCount,
