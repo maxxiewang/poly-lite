@@ -1,7 +1,7 @@
 markets.csv
 processed/
 goldsky/
-
+/temp/weather/node_modules/*
 # 数据库文件
 *.db
 *.db-shm
