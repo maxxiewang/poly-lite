@@ -100,6 +100,7 @@ export async function runWalletMonitor(): Promise<{
 
   for (const row of addresses) {
     const address = row.address.toLowerCase()
+    const displayName = row.label || address.slice(0, 6) + '...' + address.slice(-4)
     try {
       const trades = await fetchTrades(address)
       const state = walletMonitorRepository.getState(address)
@@ -110,6 +111,8 @@ export async function runWalletMonitor(): Promise<{
         return t.timestamp > lastCheckAt && !pushedCache.has(cacheKey)
       })
 
+      console.log(`[WalletMonitor] ${displayName} | API返回 ${trades.length} 笔 | 新交易 ${freshTrades.length} 笔 (cutoff=${lastCheckAt})`)
+
       if (freshTrades.length > 0) {
         freshTrades.forEach((t) => {
           pushedCache.set(`${address}:${t.transactionHash}`, Date.now())
@@ -117,12 +120,17 @@ export async function runWalletMonitor(): Promise<{
 
         const pseudonym = freshTrades[0]?.pseudonym || row.label || undefined
         const pushed = await pushWalletTradesToBark(pseudonym || '', address, freshTrades)
-        if (pushed) pushedAddresses++
+        if (pushed) {
+          pushedAddresses++
+          console.log(`[WalletMonitor] ${displayName} | Bark 推送成功: ${freshTrades.length} 笔`)
+        } else {
+          console.log(`[WalletMonitor] ${displayName} | Bark 推送失败或跳过`)
+        }
         newTrades += freshTrades.length
       }
     } catch (err: any) {
       errors++
-      console.error(`[WalletMonitor] 处理 ${address} 失败:`, err?.message || String(err))
+      console.error(`[WalletMonitor] ${displayName} | 处理失败:`, err?.message || String(err))
     }
   }
 
@@ -132,6 +140,8 @@ export async function runWalletMonitor(): Promise<{
   }
 
   checkpoint()
+
+  console.log(`[WalletMonitor] 本轮完成 | 检查 ${addresses.length} 个地址 | 新交易 ${newTrades} 笔 | 推送 ${pushedAddresses} 个地址 | 错误 ${errors} 个`)
 
   return {
     checked: addresses.length,
