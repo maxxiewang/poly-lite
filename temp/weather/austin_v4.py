@@ -12,14 +12,6 @@ STATION_ID = "KAUS"
 LAT, LON = 30.19, -97.67
 TZ = pytz.timezone('America/Chicago')
 
-# 打印时区信息
-now_local = datetime.now(TZ)
-now_utc = datetime.now(pytz.UTC)
-print(f"[时区信息] 本地时间 ({TZ}): {now_local.strftime('%Y-%m-%d %H:%M:%S')}")
-print(f"[时区信息] UTC时间: {now_utc.strftime('%Y-%m-%d %H:%M:%S')}")
-print(f"[时区信息] UTC偏移: {now_local.strftime('%z')} ({now_local.strftime('%Z')})")
-print()
-
 # ===============================
 # 工具函数与严谨数学模型
 # ===============================
@@ -114,9 +106,13 @@ def get_hrrr_forecast():
 # 核心引擎与决策输出
 # ===============================
 def run_analysis():
+    now_local = datetime.now(TZ)
+    now_utc = datetime.now(pytz.UTC)
     print(f"\n{'='*65}")
     print(f" 量化气象套利终端 v5.0 | 标的: {STATION_ID}")
-    print(f" 运行时间: {datetime.now(TZ).strftime('%Y-%m-%d %H:%M:%S %Z')}")
+    print(f" 当地时间: {now_local.strftime('%Y-%m-%d %H:%M:%S %Z')}")
+    print(f" UTC时间: {now_utc.strftime('%Y-%m-%d %H:%M:%S')}")
+    print(f" UTC偏移: {now_local.strftime('%z')} ({now_local.strftime('%Z')})")
     print(f"{'='*65}")
 
     hrrr_df = get_hrrr_forecast()
