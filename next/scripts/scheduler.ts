@@ -22,6 +22,7 @@ const TYPE_MONITOR = 'monitor' as const
 const TYPE_PROFILE_REFRESH = 'profile_refresh' as const
 const TYPE_OFFICIAL_LEADERBOARD = 'official_leaderboard' as const
 const TYPE_EVENT_SYNC = 'event_sync' as const
+const TYPE_WALLET_MONITOR = 'wallet_monitor' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -190,6 +191,53 @@ async function runProfileRefreshTask() {
 }
 
 /**
+ * 钱包监控任务
+ * 每分钟检查一次 smart_money_addresses 中的活跃地址是否有新交易
+ */
+let isWalletMonitorRunning = false
+async function runWalletMonitorTask() {
+  if (isWalletMonitorRunning) {
+    console.log('[WALLET-MONITOR] 上一次任务未完成，跳过')
+    return
+  }
+  isWalletMonitorRunning = true
+  log(TYPE_WALLET_MONITOR, 'running', '开始检查钱包交易')
+  schedulerRepository.updateStatus(TYPE_WALLET_MONITOR, true, toBeijingTimeString())
+
+  const startTime = Date.now()
+  try {
+    const { runWalletMonitor } = await import('@/services/wallet-monitor-service')
+    const result = await runWalletMonitor()
+    const duration = Date.now() - startTime
+
+    if (result.errors > 0) {
+      log(TYPE_WALLET_MONITOR, 'success', `检查完成: ${result.checked}个地址, ${result.newTrades}笔新交易, ${result.errors}个错误`, {
+        duration_ms: duration,
+        ...result
+      })
+    } else if (result.newTrades > 0) {
+      log(TYPE_WALLET_MONITOR, 'success', `发现 ${result.newTrades} 笔新交易 (${result.pushedAddresses}个地址)`, {
+        duration_ms: duration,
+        ...result
+      })
+    } else {
+      log(TYPE_WALLET_MONITOR, 'success', `检查完成: ${result.checked}个地址, 无新交易`, {
+        duration_ms: duration,
+        checked: result.checked
+      })
+    }
+  } catch (e: any) {
+    const duration = Date.now() - startTime
+    log(TYPE_WALLET_MONITOR, 'error', `异常: ${e?.message || String(e)}`, {
+      duration_ms: duration,
+      stack: e?.stack?.split('\n').slice(0, 3).join('\n')
+    })
+  } finally {
+    isWalletMonitorRunning = false
+  }
+}
+
+/**
  * 官方排行榜定时任务
  * 日榜: 每天 00:30
  * 周榜: 每周一 01:00
@@ -257,7 +305,7 @@ console.log('[SCHEDULER] cron: monitor * * * * * (every 1min)')
 console.log('[SCHEDULER] cron: profile_refresh 0 4 * * * (4:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_daily 0 2 * * * (02:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_weekly 0 3 * * * (03:00)')
-console.log('[SCHEDULER] cron: official_leaderboard_monthly 0 5 * * * (05:00)')
+console.log('[SCHEDULER] cron: wallet_monitor * * * * * (every 1min)')
 console.log('[SCHEDULER] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -267,10 +315,12 @@ schedulerRepository.updateStatus(TYPE_EVENT_SYNC, true)
 schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true)
 schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, true)
+schedulerRepository.updateStatus(TYPE_WALLET_MONITOR, true)
 log(TYPE_EVENT_SYNC, 'success', '已启动，每 1 分钟执行')
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
 log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜03:00/月榜05:00')
+log(TYPE_WALLET_MONITOR, 'success', '已启动，每 1 分钟执行')
 
 // event_sync: 每 1 分钟执行一次
 cron.schedule('* * * * *', runEventSyncTask, { timezone: 'Asia/Shanghai' })
@@ -293,10 +343,14 @@ cron.schedule('0 3 * * *', () => runOfficialLeaderboardTask('weekly'), { timezon
 // official_leaderboard 月榜: 每天 05:00 执行
 cron.schedule('0 5 * * *', () => runOfficialLeaderboardTask('monthly'), { timezone: 'Asia/Shanghai' })
 
+// wallet_monitor: 每 1 分钟执行一次
+cron.schedule('* * * * *', runWalletMonitorTask, { timezone: 'Asia/Shanghai' })
+
 // 启动时立即执行一次
 console.log('[SCHEDULER] running initial tasks...')
 runEventSyncTask()
 runAutoCollectTask()
+runWalletMonitorTask()
 
 console.log('[SCHEDULER] running, press Ctrl+C to exit')
 
@@ -306,9 +360,11 @@ process.on('SIGINT', () => {
   schedulerRepository.updateStatus(TYPE_EVENT_SYNC, false)
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
+  schedulerRepository.updateStatus(TYPE_WALLET_MONITOR, false)
   log(TYPE_EVENT_SYNC, 'success', '已停止')
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')
+  log(TYPE_WALLET_MONITOR, 'success', '已停止')
   process.exit(0)
 })
 
@@ -318,9 +374,11 @@ process.on('SIGTERM', () => {
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, false)
   schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
+  schedulerRepository.updateStatus(TYPE_WALLET_MONITOR, false)
   log(TYPE_EVENT_SYNC, 'success', '已停止')
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_PROFILE_REFRESH, 'success', '已停止')
   log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')
+  log(TYPE_WALLET_MONITOR, 'success', '已停止')
   process.exit(0)
 })

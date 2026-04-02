@@ -10,7 +10,7 @@ export function Navigation() {
   const links = [
     { href: '/', label: '比赛' },
     { href: '/monitor', label: '监控' },
-    { href: '/profiles', label: '体育' },
+    { href: '/profiles', label: '用户列表' },
     { href: '/weather-profiles', label: '天气' },
     { href: '/weatherlist', label: '城市时间' },
     { href: '/alpha-scoring', label: '算法' },
