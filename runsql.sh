@@ -6,21 +6,12 @@
 
 sql="
 
--- 聪明钱地址管理表
-DROP TABLE IF EXISTS smart_money_addresses;
-
-CREATE TABLE smart_money_addresses (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  address TEXT NOT NULL UNIQUE,
-  label TEXT,
-  description TEXT,
-  is_active INTEGER DEFAULT 1,
-  created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-  updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+-- 钱包监控状态表
+CREATE TABLE IF NOT EXISTS wallet_monitor_state (
+  address TEXT PRIMARY KEY,
+  last_check_at INTEGER DEFAULT 0,
+  updated_at TEXT DEFAULT (datetime('now'))
 );
-
-CREATE INDEX IF NOT EXISTS idx_smart_money_addresses_active 
-ON smart_money_addresses(is_active);
 
 "
 
