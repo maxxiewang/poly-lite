@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { RefreshCw, UserPlus } from 'lucide-react'
 import { ProfileCard } from './ProfileCard'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { SmartMoneyAddressManager } from './SmartMoneyAddressManager'
 import { MARKETS } from '@/config/markets'
 
 interface Profile {
@@ -211,6 +212,9 @@ export function ProfilesList() {
 
   return (
     <div className="space-y-4">
+      {/* 聪明钱地址管理 */}
+      <SmartMoneyAddressManager />
+
       {/* 头部 */}
       <div className="bg-white rounded-lg shadow-sm p-4">
         <div className="flex items-center justify-between mb-3">

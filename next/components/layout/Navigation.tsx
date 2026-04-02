@@ -13,7 +13,6 @@ export function Navigation() {
     { href: '/profiles', label: '体育' },
     { href: '/weather-profiles', label: '天气' },
     { href: '/weatherlist', label: '城市时间' },
-    { href: '/signals', label: '雷达' },
     { href: '/alpha-scoring', label: '算法' },
     { href: '/tasks', label: '采集任务' },
     { href: '/scheduler', label: '定时' },
