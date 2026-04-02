@@ -195,17 +195,13 @@ def run_analysis():
     else:
         # 黄金期与尾盘期的信号判断
         if trigger_lock:
-            signal = "🛑 极值锁定 (已发生)"
-            reason = "当前推算值已被今日实测极值击穿，底线已锁死"
+            signal, reason = "🛑 极值锁定", "理论推算已低于实测极值，底线锁死。"
         elif safety_margin < 0.15:
-            signal = "⚠️ 强制观望 (NO TRADE)"
-            reason = "距离跳档边界极近 (<0.15°C)，微小模型误差即可导致跳档"
-        elif safety_margin < 0.40:
-            signal = "⚖️ 谨慎介入 (WEAK SIGNAL)"
-            reason = "具备一定安全垫，但需防范尾盘非线性剧烈波动"
+            signal, reason = "⚠️ 强力压制 (NO TRADE)", "安全垫过薄，跳档风险极高。"
+        elif is_golden:
+            signal, reason = "✅ 允许介入 (STRONG)", "处于黄金时段且安全垫充足。"
         else:
-            signal = "✅ 允许介入 (STRONG SIGNAL)"
-            reason = "安全垫充足，处于数学区间核心腹地"
+            signal, reason = "⚖️ 谨慎介入 (LATE)", "处于尾盘期，警惕非线性波动。"
 
         print(f" ▶ 信号判定 : {signal}")
         print(f" ▶ 逻辑支撑 : {reason}")
