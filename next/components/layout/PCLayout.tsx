@@ -5,7 +5,9 @@ export function PCLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Navigation />
-      {children}
+      <main className="pt-16">
+        {children}
+      </main>
     </>
   )
 }
