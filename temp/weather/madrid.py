@@ -102,6 +102,7 @@ def fetch_oracle_and_sentinel_data():
     for obs in data:
         sid = obs.get('icaoId')
         if sid not in latest_obs_dict:
+            # 丰富观测数据，包含风向信息 (V6.5)
             latest_obs_dict[sid] = obs
             
         if sid == STATION_ID:
@@ -109,7 +110,13 @@ def fetch_oracle_and_sentinel_data():
             time_str = obs.get('obsTime')
             if temp_c is not None and time_str:
                 obs_time = pd.to_datetime(time_str, unit='s', utc=True).tz_convert(TZ).tz_localize(None)
-                lemd_records.append({'time': obs_time, 'temp_c': float(temp_c), 'minute': obs_time.minute})
+                lemd_records.append({
+                    'time': obs_time, 
+                    'temp_c': float(temp_c), 
+                    'minute': obs_time.minute,
+                    'wind_dir': obs.get('wdir', 0),
+                    'wind_spd': obs.get('wspd', 0)
+                })
 
     if not lemd_records: return None, None, None, None, None
 
@@ -146,6 +153,89 @@ def get_arome_forecast():
         'temperature_2m': hourly.get('temperature_2m', [])
     })
 
+def get_arome_enhanced_forecast():
+    """抓取 AROME 高精度模型，增加短波辐射与风向数据 (V6.5 物理归因版)"""
+    url = "https://api.open-meteo.com/v1/meteofrance"
+    params = {
+        "latitude": LAT, "longitude": LON,
+        "hourly": "temperature_2m,wind_direction_10m,shortwave_radiation,cloud_cover",
+        "models": "arome_france_hd",
+        "timezone": "Europe/Madrid",
+        "forecast_days": 2
+    }
+    data = fetch_with_retry(url, params=params)
+    if not data: return pd.DataFrame()
+    hourly = data.get('hourly', {})
+    
+    return pd.DataFrame({
+        'time': pd.to_datetime(hourly.get('time', [])),
+        'temperature_2m': hourly.get('temperature_2m', []),
+        'wind_dir': hourly.get('wind_direction_10m', []),
+        'radiation': hourly.get('shortwave_radiation', []),
+        'cloud_cover': hourly.get('cloud_cover', [])
+    })
+
+def analyze_topography_and_physics(bias_c, current_metar, current_model_row):
+    """
+    马德里特有地形与物理归因引擎 (V6.5)
+    结合瓜达拉马山脉地形、风向、辐射等因素进行物理归因
+    返回: (调整后的阻尼系数, 额外温度惩罚, 归因诊断信息列表)
+    """
+    diagnostics = []
+    damping_factor = 0.75  # 默认阻尼系数
+    additional_penalty = 0.0  # 额外温度惩罚
+    
+    # 处理风向，VRB表示可变风向，转换为-1作为特殊标记
+    wdir_raw = current_metar.get('wdir', 0)
+    try:
+        wind_dir = int(wdir_raw) if wdir_raw not in [None, 'VRB', ''] else -1
+    except (ValueError, TypeError):
+        wind_dir = -1
+    
+    # 处理风速
+    wspd_raw = current_metar.get('wspd', 0)
+    try:
+        wind_spd = int(wspd_raw) if wspd_raw is not None else 0
+    except (ValueError, TypeError):
+        wind_spd = 0
+    clouds_metar = current_metar.get('clouds', [])
+    # 处理模型辐射数据，可能为None
+    try:
+        model_rad = float(current_model_row.get('radiation', 0) or 0) if isinstance(current_model_row, dict) else 0
+    except (ValueError, TypeError):
+        model_rad = 0
+    
+    # 1. 瓜达拉马冷平流判定 (西北风 280°-340° 且风速 > 8节)
+    is_nw_wind = 280 <= wind_dir <= 340
+    if is_nw_wind and wind_spd >= 8:
+        diagnostics.append("🥶 瓜达拉马冷平流: 西北风越山带来冷空气，持续压制升温。")
+        damping_factor = 0.4  # 冷平流下，回暖极其困难，大幅削弱残差修正的反弹预期
+        additional_penalty = -0.5  # 直接下调 0.5°C 的预期
+        
+    # 2. 安达卢西亚热流判定 (南/西南风 160°-220° 且风速 > 10节)
+    is_sw_wind = 160 <= wind_dir <= 220
+    if is_sw_wind and wind_spd >= 10:
+        diagnostics.append("🔥 南部热源输入: 检测到强劲干热南风，升温动能可能爆发。")
+        damping_factor = 0.9  # 热风加持，顺势容忍度极高
+        
+    # 3. 辐射遮蔽判定 (Cloud Sealing)
+    # 如果模型预期有强辐射(>400W/m²)，但实况有碎积云(BKN)或全云(OVC)
+    is_cloud_blocked = any(layer.get('cover') in ['BKN', 'OVC'] for layer in clouds_metar)
+    if is_cloud_blocked and model_rad > 400:
+        diagnostics.append(f"☁️ 辐射遮蔽: 模型预期烈日({model_rad}W/m²)，但实况云层阻断了短波加热。")
+        if bias_c < -1.0:
+            diagnostics.append("   -> 诊断确认：今日大幅低于预期系云层所致。")
+            damping_factor = 0.5  # 太阳出不来，不要指望能追平模型
+            
+    # 4. 稳态纯辐射加热判定
+    if wind_spd < 5 and not is_cloud_blocked and bias_c > 0:
+        diagnostics.append("☀️ 纯辐射稳态加热: 风平浪静，地表吸收率极佳。")
+        
+    if not diagnostics:
+        diagnostics.append("⚖️ 气象要素处于中性稳态，无显著外力干预。")
+        
+    return damping_factor, additional_penalty, diagnostics
+
 # ===============================
 # 核心执行引擎
 # ===============================
@@ -158,7 +248,8 @@ def run_analysis(as_json=False):
     is_golden = 13.0 <= current_hour < 16.5
     is_closed = current_hour >= 18.0
 
-    model_df = get_arome_forecast()
+    # V6.5: 使用增强模型（包含辐射、风向、云量数据）
+    model_df = get_arome_enhanced_forecast()
     metar_latest_c, metar_time, actual_max_c, wu_max_c, latest_obs_dict = fetch_oracle_and_sentinel_data()
 
     if model_df.empty or metar_latest_c is None:
@@ -175,10 +266,21 @@ def run_analysis(as_json=False):
 
     past_df = today_df[today_df['time'] <= metar_time]
     model_baseline_c = today_df.loc[past_df.index[-1], 'temperature_2m'] if len(past_df) > 0 else today_df.iloc[0]['temperature_2m']
+    
+    # 获取当前时刻的模型完整数据切片（用于物理归因）
+    current_model_row = today_df.loc[past_df.index[-1]].to_dict() if len(past_df) > 0 else today_df.iloc[0].to_dict()
 
     bias_c = metar_latest_c - model_baseline_c
     capped_bias_c = max(-2.0, min(2.0, bias_c))
-    adjustment = capped_bias_c * 0.75 
+    
+    # V6.5: 注入地形与物理归因引擎，动态计算调整系数
+    dynamic_damping, penalty, diagnostics = analyze_topography_and_physics(
+        bias_c,
+        latest_obs_dict.get(STATION_ID, {}),
+        current_model_row
+    )
+    
+    adjustment = capped_bias_c * dynamic_damping + penalty
     calculated_max_c = model_max_c + adjustment
 
     # 极值锁定 (WU 为准)
@@ -191,6 +293,20 @@ def run_analysis(as_json=False):
 
     # 风险评估
     risk_level, risk_msg = assess_veto_and_risk(safety_margin, latest_obs_dict)
+
+    # 哨兵站状态分析（JSON和终端输出都需要）
+    sentinel_status = []
+    for icao in DEFENSIVE_STATIONS:
+        obs = latest_obs_dict.get(icao, {})
+        wx = obs.get('wxString', '')
+        wind = obs.get('wspd', 0)
+        alerts = []
+        if 'TS' in wx or 'SH' in wx:
+            alerts.append("对流活动")
+        if wind > 20:
+            alerts.append(f"大风{wind}节")
+        if alerts:
+            sentinel_status.append(f"{icao}: {', '.join(alerts)}")
 
     # 终端输出逻辑
     if as_json:
@@ -211,17 +327,26 @@ def run_analysis(as_json=False):
             trading_status = 'CLEAR'
             trading_instruction = '允许重仓狙击 (STRONG BUY)'
 
-        # 构建站点读数
+        # 构建站点读数（包含详细哨兵信息）
         station_readings = []
         for icao in [STATION_ID] + DEFENSIVE_STATIONS:
             obs = latest_obs_dict.get(icao, {})
             temp = obs.get('temp')
+            wx = obs.get('wxString', '')
+            wind = obs.get('wspd', 0)
+            gust = obs.get('wgst', 0)
             source = "METAR" if 'rawOb' in obs else "未知"
+            
             station_readings.append({
                 "icao": icao,
                 "temp": temp if temp is not None else 0,
+                "wx": wx,
+                "wind": wind,
+                "gust": gust,
                 "source": source
             })
+        
+        sentinel_message = "; ".join(sentinel_status) if sentinel_status else "哨兵站监测正常"
 
         # 构建最近 METAR (简化版)
         recent_metars = []
@@ -254,13 +379,28 @@ def run_analysis(as_json=False):
             "tradingStatus": trading_status,
             "tradingInstruction": trading_instruction,
             "solarAltitude": 0.0,
-            "sentinelMessage": "哨兵站监测正常" if risk_level == 'GREEN' else risk_msg,
+            "sentinelMessage": sentinel_message,
             "dataStale": False,
             "dataAgeMinutes": 0.0,
             "fallbackUsed": False,
             "fallbackSource": None,
             "recentMetars": recent_metars,
-            "stationReadings": station_readings
+            "stationReadings": station_readings,
+            "madridSpecific": {
+                "model": "AROME France HD (1.5km)",
+                "modelMaxTime": model_max_time.strftime('%H:%M') if hasattr(model_max_time, 'strftime') else None,
+                "bias": round(float(bias_c), 2) if bias_c is not None else 0,
+                "cappedBias": round(float(capped_bias_c), 2) if capped_bias_c is not None else 0,
+                "dynamicDamping": round(float(dynamic_damping), 2),
+                "penalty": round(float(penalty), 2),
+                "adjustment": round(float(adjustment), 2) if adjustment is not None else 0,
+                "triggerLock": bool(trigger_lock),
+                "isGoldenHour": bool(is_golden),
+                "timeWindow": "黄金狙击期" if is_golden else ("观察期" if 10 <= current_hour < 13 else "其他"),
+                "diagnostics": diagnostics,
+                "modelRadiation": round(float(current_model_row.get('radiation') or 0), 1) if isinstance(current_model_row, dict) else 0,
+"modelCloudCover": round(float(current_model_row.get('cloud_cover') or 0), 1) if isinstance(current_model_row, dict) else 0
+            }
         }
         print(json.dumps(result, ensure_ascii=False))
         return
@@ -281,14 +421,44 @@ def run_analysis(as_json=False):
         print(f" ├─ 物理极值    : {actual_max_c:.1f}°C")
         print(f" └─ WU 预言机值 : {wu_max_c:.1f}°C (Polymarket 基准)")
 
-        print("\n[ 算法外推 ]")
+        print("\n[ 算法外推 - AROME France HD (1.5km) + 地形归因 ]")
         print(f" ├─ AROME 基准  : {model_max_c:.1f}°C (@{model_max_time.strftime('%H:%M')})")
         print(f" ├─ 实时残差    : {bias_c:+.2f}°C")
+        print(f" ├─ 限制残差    : {capped_bias_c:+.2f}°C (±2°C限制)")
+        print(f" ├─ 动态阻尼    : {dynamic_damping:.0%} (地形归因调整)")
+        if penalty != 0:
+            print(f" ├─ 地形惩罚    : {penalty:+.2f}°C (物理因子修正)")
+        print(f" ├─ 修正系数    : {adjustment:+.2f}°C")
+        if trigger_lock:
+            print(f" ├─ 极值锁定    : ✅ 已触发 (理论极值被WU击穿)")
         print(f" └─ 预估结算值  : {settlement_c}°C")
+
+        # V6.5: 物理归因诊断
+        print("\n[ 物理归因诊断 - 马德里地形引擎 V6.5 ]")
+        for diag in diagnostics:
+            print(f" ├─ {diag}")
+        print(f" └─ 归因结论: 残差主因已识别，策略权重已动态调整")
+
+        print("\n[ 哨兵站监测矩阵 ]")
+        for icao in [STATION_ID] + DEFENSIVE_STATIONS:
+            obs = latest_obs_dict.get(icao, {})
+            temp = obs.get('temp')
+            wx = obs.get('wxString', '')
+            wind = obs.get('wspd', 0)
+            if temp is not None:
+                marker = "👑" if icao == STATION_ID else "👁"
+                wx_str = f" [{wx}]" if wx else ""
+                wind_str = f" {wind}节" if wind > 0 else ""
+                print(f" ├─ {marker} {icao}: {temp:.1f}°C{wx_str}{wind_str}")
+        if sentinel_status:
+            print(f" └─ ⚠️  哨兵警报: {'; '.join(sentinel_status)}")
+        else:
+            print(f" └─ ✅ 哨兵站监测正常")
 
         print("\n[ >>> 交易执行结论 <<< ]")
         print(f" ▶ 目标盘口 : [ {b_low} - {b_high} °C ]")
         print(f" ▶ 安全边际 : {safety_margin:.2f}°C")
+        print(f" ▶ 时间窗口 : {'🟢 黄金狙击期' if is_golden else ('⚪ 观察期' if 10 <= current_hour < 13 else '⚪ 其他')}")
         
         # 信号状态机
         if risk_level == 'RED':

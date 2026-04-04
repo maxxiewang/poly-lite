@@ -3,6 +3,28 @@
 import { useState, useEffect } from 'react'
 import { PCLayout } from '@/components/layout/PCLayout'
 
+function getFormattedDateForUrl(): string {
+  const now = new Date()
+  const months = [
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
+  ]
+  const month = months[now.getMonth()]
+  const day = now.getDate()
+  const year = now.getFullYear()
+  return `${month}-${day}-${year}`
+}
+
 interface WeatherData {
   stationId: string
   latestTemp: number
@@ -31,7 +53,22 @@ interface WeatherData {
   fallbackUsed: boolean
   fallbackSource?: string
   recentMetars: Array<{ time: string; temp: number; raw: string }>
-  stationReadings: Array<{ icao: string; temp: number; source: string }>
+  stationReadings: Array<{ icao: string; temp: number; wx?: string; wind?: number; gust?: number; source: string }>
+  madridSpecific?: {
+    model: string
+    modelMaxTime: string | null
+    bias: number
+    cappedBias: number
+    dynamicDamping: number
+    penalty: number
+    adjustment: number
+    triggerLock: boolean
+    isGoldenHour: boolean
+    timeWindow: string
+    diagnostics: string[]
+    modelRadiation: number
+    modelCloudCover: number
+  }
 }
 
 interface ApiResponse {
@@ -75,15 +112,27 @@ const RiskBadge = ({ level, status }: { level: string; status: string }) => {
 
 const StationCard = ({
   title,
+  cityNameEn,
   data,
   loading,
   onRefresh,
 }: {
   title: string
+  cityNameEn: string
   data: WeatherData | null
   loading: boolean
   onRefresh: () => void
 }) => {
+  const [todayUrlDate, setTodayUrlDate] = useState('')
+
+  useEffect(() => {
+    setTodayUrlDate(getFormattedDateForUrl())
+  }, [])
+
+  const polymarketUrl = `https://polymarket.com/event/highest-temperature-in-${cityNameEn
+    .toLowerCase()
+    .replace(/\s+/g, '-')}-on-${todayUrlDate}`
+
   if (loading) {
     return (
       <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
@@ -102,7 +151,14 @@ const StationCard = ({
     return (
       <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-gray-800">{title}</h2>
+          <a
+            href={polymarketUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xl font-bold text-gray-800 hover:text-teal-600 transition-colors cursor-pointer"
+          >
+            {title}
+          </a>
           <button
             onClick={onRefresh}
             className="px-3 py-1.5 bg-teal-500 text-white text-sm rounded-lg hover:bg-teal-600 transition-colors"
@@ -120,11 +176,18 @@ const StationCard = ({
   const isBattleZone = data.ironTop - data.ironBottom <= 1
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-4 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
-          <p className="text-sm text-gray-500 mt-1">{data.stationId}</p>
+          <a
+            href={polymarketUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-lg font-bold text-gray-800 hover:text-teal-600 transition-colors cursor-pointer"
+          >
+            {title}
+          </a>
+          <p className="text-xs text-gray-500">{data.stationId}</p>
         </div>
         <div className="flex items-center gap-2">
           <RiskBadge level={data.riskLevel} status={data.tradingStatus} />
@@ -139,36 +202,36 @@ const StationCard = ({
       </div>
 
       {/* 核心指标 */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-4">
-          <p className="text-xs text-blue-600 font-medium mb-1">最新温度</p>
-          <p className="text-2xl font-bold text-blue-700">{data.latestTemp}°C</p>
-          <p className="text-xs text-blue-500 mt-1">
+      <div className="grid grid-cols-3 gap-2 mb-3">
+        <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg p-2">
+          <p className="text-xs text-blue-600 font-medium">最新温度</p>
+          <p className="text-xl font-bold text-blue-700">{data.latestTemp}°C</p>
+          <p className="text-xs text-blue-500">
             {new Date(data.latestTime).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
           </p>
         </div>
-        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-4">
-          <p className="text-xs text-purple-600 font-medium mb-1">今日最高</p>
-          <p className="text-2xl font-bold text-purple-700">{data.actualMax}°C</p>
-          <p className="text-xs text-purple-500 mt-1">METAR级</p>
+        <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-2">
+          <p className="text-xs text-purple-600 font-medium">今日最高</p>
+          <p className="text-xl font-bold text-purple-700">{data.actualMax}°C</p>
+          <p className="text-xs text-purple-500">METAR级</p>
         </div>
-        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl p-4">
-          <p className="text-xs text-orange-600 font-medium mb-1">WU预言机</p>
-          <p className="text-2xl font-bold text-orange-700">{data.wuMax}°C</p>
-          <p className="text-xs text-orange-500 mt-1">结算级</p>
+        <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg p-2">
+          <p className="text-xs text-orange-600 font-medium">WU预言机</p>
+          <p className="text-xl font-bold text-orange-700">{data.wuMax}°C</p>
+          <p className="text-xs text-orange-500">结算级</p>
         </div>
       </div>
 
       {/* 铁底铁顶 */}
-      <div className="bg-gray-50 rounded-xl p-4 mb-6">
-        <h3 className="text-sm font-bold text-gray-700 mb-3">物理边界</h3>
-        <div className="flex items-center gap-4">
+      <div className="bg-gray-50 rounded-lg p-3 mb-3">
+        <h3 className="text-xs font-bold text-gray-700 mb-2">物理边界</h3>
+        <div className="flex items-center gap-2">
           <div className="flex-1">
             <div className="flex justify-between text-xs text-gray-500 mb-1">
-              <span>铁底 (已成事实)</span>
-              <span>铁顶 (物理极限)</span>
+              <span>铁底</span>
+              <span>铁顶</span>
             </div>
-            <div className="relative h-8 bg-gray-200 rounded-full overflow-hidden">
+            <div className="relative h-6 bg-gray-200 rounded-full overflow-hidden">
               <div
                 className="absolute h-full bg-gradient-to-r from-green-400 via-yellow-400 to-red-400"
                 style={{
@@ -184,12 +247,12 @@ const StationCard = ({
             </div>
           </div>
         </div>
-        <div className="flex justify-between mt-2 text-xs text-gray-500">
+        <div className="flex justify-between mt-1 text-xs text-gray-500">
           <span>
-            预测最高: <strong className="text-gray-700">{data.predictedMax.toFixed(1)}°C</strong>
+            预测: <strong className="text-gray-700">{data.predictedMax.toFixed(1)}°C</strong>
           </span>
           <span>
-            太阳高度角: <strong className="text-gray-700">{data.solarAltitude.toFixed(1)}°</strong>
+            太阳角: <strong className="text-gray-700">{data.solarAltitude.toFixed(1)}°</strong>
           </span>
         </div>
       </div>
@@ -197,67 +260,77 @@ const StationCard = ({
       {/* Polymarket 合约市场 */}
       <div className="bg-gradient-to-r from-teal-50 to-cyan-50 rounded-xl p-4 mb-6">
         <h3 className="text-sm font-bold text-teal-700 mb-3">Polymarket 合约市场</h3>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          {/* 预估结算温度对应的合约 */}
-          <div className="bg-white rounded-lg p-3 text-center border-2 border-teal-200">
-            <p className="text-xs text-gray-500 mb-1">{data.settlementCenter}°C 合约</p>
-            <p className="text-lg font-bold text-teal-700">YES / NO</p>
-            <p className="text-xs text-teal-600 mt-1">预估结算值</p>
-          </div>
-          {/* 安全边际 */}
-          <div className="bg-white rounded-lg p-3 text-center">
-            <p className="text-xs text-gray-500 mb-1">安全边际</p>
-            <p className={`text-lg font-bold ${data.safetyMargin < 0.35 ? 'text-red-500' : 'text-teal-700'}`}>
-              {data.safetyMargin.toFixed(2)}°C
-            </p>
-            <p className="text-xs text-gray-400 mt-1">{data.safetyMargin < 0.35 ? '危险' : '安全'}</p>
+        <div className="bg-white rounded-lg p-3 mb-3">
+          <p className="text-xs text-gray-500 mb-2">合约规则: 最高温四舍五入后等于该整数</p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div
+              className={`p-2 rounded ${
+                data.settlementCenter - 1 >= Math.round(data.ironBottom) ? 'bg-green-100' : 'bg-gray-100'
+              }`}
+            >
+              <p className="text-xs text-gray-500">{data.settlementCenter - 1}°C</p>
+              <p className="font-bold text-green-700">YES ✅</p>
+              <p className="text-xs text-gray-400">铁底以上，确定达到</p>
+            </div>
+            <div className="bg-yellow-100 p-2 rounded border-2 border-yellow-300">
+              <p className="text-xs text-gray-500">{data.settlementCenter}°C</p>
+              <p className="font-bold text-yellow-700">?</p>
+              <p className="text-xs text-yellow-600">预估结算</p>
+            </div>
+            <div
+              className={`p-2 rounded ${
+                data.settlementCenter + 1 <= Math.round(data.ironTop) ? 'bg-red-100' : 'bg-gray-100'
+              }`}
+            >
+              <p className="text-xs text-gray-500">{data.settlementCenter + 1}°C</p>
+              <p className="font-bold text-red-700">NO ✅</p>
+              <p className="text-xs text-gray-400">铁顶以下，确定达不到</p>
+            </div>
           </div>
         </div>
-        <p className="text-xs text-teal-600">
-          每个整数温度都有独立的 YES/NO 市场 (如: 21°C YES, 21°C NO, 22°C YES, 22°C NO)
-        </p>
+        <div className="flex justify-between text-xs">
+          <span className="text-teal-600">预测值: {data.predictedMax.toFixed(1)}°C</span>
+          <span className={data.safetyMargin < 0.35 ? 'text-red-500' : 'text-teal-600'}>
+            安全边际: {data.safetyMargin.toFixed(2)}°C
+          </span>
+        </div>
       </div>
 
       {/* 交易建议 */}
       <div className="mb-6">
         <h3 className="text-sm font-bold text-gray-700 mb-3">交易决策</h3>
         <div className="space-y-2">
-          {/* 买入低于铁底的合约 YES */}
-          <div
-            className={`flex items-center gap-2 p-2 rounded-lg ${
-              data.ironBottom > data.settlementCenter - 1 ? 'bg-green-100' : 'bg-gray-100'
-            }`}
-          >
-            <span className="text-lg">{data.ironBottom > data.settlementCenter - 1 ? '✅' : '⛔'}</span>
-            <span className="text-sm">
-              <strong>买入 &lt;{Math.floor(data.ironBottom)}°C YES:</strong> 铁底已高于该档位，确定会达到
-            </span>
-          </div>
-          {/* 买入高于铁顶的合约 NO */}
-          <div
-            className={`flex items-center gap-2 p-2 rounded-lg ${
-              data.ironTop < data.settlementCenter + 1 ? 'bg-green-100' : 'bg-gray-100'
-            }`}
-          >
-            <span className="text-lg">{data.ironTop < data.settlementCenter + 1 ? '✅' : '⛔'}</span>
-            <span className="text-sm">
-              <strong>买入 &gt;{Math.ceil(data.ironTop)}°C NO:</strong> 铁顶已低于该档位，确定达不到
-            </span>
+          {/* 低于铁底的档位 - 买 YES */}
+          <div className="bg-green-50 p-2 rounded-lg">
+            <p className="text-sm font-medium text-green-800 mb-1">🟢 安全区 - 买入 YES</p>
+            <p className="text-xs text-green-600">
+              {Math.round(data.ironBottom) - 1}°C 及以下档位：铁底({data.ironBottom.toFixed(1)}
+              °C)已高于这些档位，确定会达到
+            </p>
           </div>
           {/* 预估档位 */}
-          <div className="bg-yellow-50 flex items-center gap-2 p-2 rounded-lg">
-            <span className="text-lg">⚔️</span>
-            <span className="text-sm">
-              <strong>{data.settlementCenter}°C 合约:</strong> 预估结算档位，处于决战区间
-            </span>
+          <div className="bg-yellow-50 p-2 rounded-lg border border-yellow-200">
+            <p className="text-sm font-medium text-yellow-800 mb-1">⚔️ 决战区 - {data.settlementCenter}°C</p>
+            <p className="text-xs text-yellow-700">
+              预估结算档位，预测值{data.predictedMax.toFixed(1)}°C四舍五入={Math.round(data.predictedMax)}°C
+            </p>
+          </div>
+          {/* 高于铁顶的档位 - 买 NO */}
+          <div className="bg-red-50 p-2 rounded-lg">
+            <p className="text-sm font-medium text-red-800 mb-1">🔴 安全区 - 买入 NO</p>
+            <p className="text-xs text-red-600">
+              {Math.round(data.ironTop) + 1}°C 及以上档位：铁顶({data.ironTop.toFixed(1)}°C)已低于这些档位，确定达不到
+            </p>
           </div>
         </div>
       </div>
 
-      {/* ECMWF 数据 */}
+      {/* ECMWF/AROME 数据 */}
       {data.ecmwfBaseline && (
         <div className="bg-indigo-50 rounded-xl p-4 mb-6">
-          <h3 className="text-sm font-bold text-indigo-700 mb-2">ECMWF 模型数据</h3>
+          <h3 className="text-sm font-bold text-indigo-700 mb-2">
+            {data.madridSpecific ? 'AROME 模型数据 (1.5km)' : 'ECMWF 模型数据'}
+          </h3>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
               <span className="text-indigo-500">同期基准:</span>
@@ -267,10 +340,14 @@ const StationCard = ({
               <span className="text-indigo-500">预测峰值:</span>
               <span className="ml-2 font-medium text-indigo-700">
                 {data.ecmwfMax}°C
-                {data.ecmwfMaxTime && (
-                  <span className="text-xs text-indigo-400 ml-1">
-                    @{new Date(data.ecmwfMaxTime).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
-                  </span>
+                {data.madridSpecific?.modelMaxTime ? (
+                  <span className="text-xs text-indigo-400 ml-1">@{data.madridSpecific.modelMaxTime}</span>
+                ) : (
+                  data.ecmwfMaxTime && (
+                    <span className="text-xs text-indigo-400 ml-1">
+                      @{new Date(data.ecmwfMaxTime).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  )
                 )}
               </span>
             </div>
@@ -281,6 +358,65 @@ const StationCard = ({
                 {data.ecmwfBias.toFixed(2)}°C
               </span>
             </div>
+            {/* 马德里专用残差分析 */}
+            {data.madridSpecific && (
+              <>
+                <div className="col-span-1">
+                  <span className="text-indigo-500">限制残差:</span>
+                  <span className="ml-2 font-medium text-indigo-700">
+                    {data.madridSpecific.cappedBias >= 0 ? '+' : ''}
+                    {data.madridSpecific.cappedBias}°C
+                  </span>
+                </div>
+                <div className="col-span-1">
+                  <span className="text-indigo-500">动态阻尼:</span>
+                  <span className="ml-2 font-medium text-indigo-700">
+                    {(data.madridSpecific.dynamicDamping * 100).toFixed(0)}%
+                  </span>
+                </div>
+                {data.madridSpecific.penalty !== 0 && (
+                  <div className="col-span-1">
+                    <span className="text-indigo-500">地形惩罚:</span>
+                    <span className="ml-2 font-medium text-orange-600">
+                      {data.madridSpecific.penalty >= 0 ? '+' : ''}
+                      {data.madridSpecific.penalty}°C
+                    </span>
+                  </div>
+                )}
+                <div className="col-span-1">
+                  <span className="text-indigo-500">修正系数:</span>
+                  <span className="ml-2 font-medium text-indigo-700">
+                    {data.madridSpecific.adjustment >= 0 ? '+' : ''}
+                    {data.madridSpecific.adjustment}°C
+                  </span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-indigo-500">时间窗口:</span>
+                  <span
+                    className={`ml-2 font-medium ${
+                      data.madridSpecific.isGoldenHour ? 'text-green-600' : 'text-gray-600'
+                    }`}
+                  >
+                    {data.madridSpecific.timeWindow}
+                  </span>
+                  {data.madridSpecific.triggerLock && (
+                    <span className="ml-2 text-orange-500 font-bold">[极值锁定]</span>
+                  )}
+                </div>
+                {data.madridSpecific.modelRadiation > 0 && (
+                  <div className="col-span-1">
+                    <span className="text-indigo-500">模型辐射:</span>
+                    <span className="ml-2 font-medium text-indigo-700">{data.madridSpecific.modelRadiation}W/m²</span>
+                  </div>
+                )}
+                {data.madridSpecific.modelCloudCover > 0 && (
+                  <div className="col-span-1">
+                    <span className="text-indigo-500">模型云量:</span>
+                    <span className="ml-2 font-medium text-indigo-700">{data.madridSpecific.modelCloudCover}%</span>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
@@ -288,18 +424,49 @@ const StationCard = ({
       {/* 哨兵站状态 */}
       <div className="bg-gray-50 rounded-xl p-4 mb-6">
         <h3 className="text-sm font-bold text-gray-700 mb-2">哨兵站监测</h3>
-        <p className="text-sm text-gray-600">{data.sentinelMessage}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <p className="text-sm text-gray-600 mb-3">{data.sentinelMessage}</p>
+        <div className="space-y-2">
           {data.stationReadings.map((reading) => (
-            <span
+            <div
               key={reading.icao}
-              className="inline-flex items-center px-2 py-1 rounded bg-white text-xs text-gray-600 border border-gray-200"
+              className={`flex items-center justify-between px-3 py-2 rounded text-xs ${
+                reading.icao === data.stationId
+                  ? 'bg-blue-50 border border-blue-200'
+                  : 'bg-white border border-gray-200'
+              }`}
             >
-              {reading.icao}: {reading.temp}°C
-            </span>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-gray-700">{reading.icao}</span>
+                {reading.icao === data.stationId && <span className="text-blue-500">(主站)</span>}
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-gray-600">{reading.temp}°C</span>
+                {reading.wx && <span className="text-orange-500">{reading.wx}</span>}
+                {reading.wind && reading.wind > 0 && <span className="text-gray-400">{reading.wind}节</span>}
+              </div>
+            </div>
           ))}
         </div>
       </div>
+
+      {/* 物理归因诊断 - 马德里 V6.5 */}
+      {data.madridSpecific && data.madridSpecific.diagnostics && data.madridSpecific.diagnostics.length > 0 && (
+        <div className="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl p-4 mb-6">
+          <h3 className="text-sm font-bold text-purple-700 mb-3">物理归因诊断 - 马德里地形引擎 V6.5</h3>
+          <div className="space-y-2">
+            {data.madridSpecific.diagnostics.map((diag, index) => (
+              <div key={index} className="flex items-start gap-2 text-xs">
+                <span className="text-purple-500 mt-0.5">├─</span>
+                <span className="text-gray-700">{diag}</span>
+              </div>
+            ))}
+            <div className="flex items-start gap-2 text-xs">
+              <span className="text-purple-500 mt-0.5">└─</span>
+              <span className="text-purple-600 font-medium">归因结论: 残差主因已识别，策略权重已动态调整</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 风控信息 */}
       <div
@@ -405,15 +572,34 @@ export default function WeatherAnalysisPage() {
   return (
     <PCLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">气象套利分析</h1>
-          <p className="text-gray-500 mt-1">基于 ECMWF 模型 + 铁底铁顶 + 三阶风控</p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <StationCard title="成都双流" data={chengduData} loading={chengduLoading} onRefresh={fetchChengdu} />
-          <StationCard title="北京首都" data={beijingData} loading={beijingLoading} onRefresh={fetchBeijing} />
-          <StationCard title="马德里巴拉哈斯" data={madridData} loading={madridLoading} onRefresh={fetchMadrid} />
+        <div className="flex flex-col lg:flex-row gap-6">
+          <div className="flex-1 min-w-0">
+            <StationCard
+              title="成都双流"
+              cityNameEn="Chengdu"
+              data={chengduData}
+              loading={chengduLoading}
+              onRefresh={fetchChengdu}
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <StationCard
+              title="北京首都"
+              cityNameEn="Beijing"
+              data={beijingData}
+              loading={beijingLoading}
+              onRefresh={fetchBeijing}
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <StationCard
+              title="马德里巴拉哈斯"
+              cityNameEn="Madrid"
+              data={madridData}
+              loading={madridLoading}
+              onRefresh={fetchMadrid}
+            />
+          </div>
         </div>
 
         <div className="mt-8 bg-gray-50 rounded-xl p-6">

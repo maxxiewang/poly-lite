@@ -409,7 +409,7 @@ def run_analysis(output_json=False):
         if isinstance(temp, (int, float)):
             print(f" ├─ {icao}: {temp:.1f}°C ({source})")
 
-    if summary['zutf_fallback_used']:
+    if summary.get('zutf_fallback_used'):
         print(f" ⚠─ ZUTF备用已激活: METAR超过45分钟未更新")
 
     print(f"\n[ 物理实况与 ECMWF 基准 ]")
