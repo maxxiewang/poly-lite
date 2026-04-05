@@ -44,7 +44,7 @@ interface PythonOutput {
 async function runPythonScript(station: string): Promise<PythonOutput | null> {
   try {
     const scriptPath = path.join(process.cwd(), '..', 'temp', 'weather', `${station}.py`)
-    const { stdout } = await execFileAsync('python', [scriptPath, '--json'], {
+    const { stdout } = await execFileAsync('python3', [scriptPath, '--json'], {
       timeout: 30000,
       cwd: process.cwd(),
     })
