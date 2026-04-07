@@ -16,10 +16,62 @@ TZ = pytz.timezone("Europe/Madrid")
 # Keep the same METAR API family as madrid.py, but promote the nearby stations
 # into a small "local network" that can be used for wind-relative analysis.
 STATION_META = {
-    "LEMD": {"name": "Madrid Barajas", "lat": 40.47, "lon": -3.56, "role": "core"},
-    "LETO": {"name": "Torrejon", "lat": 40.49, "lon": -3.46, "role": "east"},
-    "LEGT": {"name": "Getafe", "lat": 40.30, "lon": -3.72, "role": "south"},
-    "LECU": {"name": "Cuatro Vientos", "lat": 40.37, "lon": -3.78, "role": "west"},
+    "LEMD": {
+        "name": "Madrid Barajas",
+        "lat": 40.47,
+        "lon": -3.56,
+        "zone": "urban_core",
+        "priority": 10,
+    },
+    "LETO": {
+        "name": "Torrejon",
+        "lat": 40.49,
+        "lon": -3.46,
+        "zone": "east_plain",
+        "priority": 9,
+    },
+    "LEGT": {
+        "name": "Getafe",
+        "lat": 40.30,
+        "lon": -3.72,
+        "zone": "south_plain",
+        "priority": 8,
+    },
+    "LECU": {
+        "name": "Cuatro Vientos",
+        "lat": 40.37,
+        "lon": -3.78,
+        "zone": "west_plain",
+        "priority": 8,
+    },
+    "LEVS": {
+        "name": "Villanubla",
+        "lat": 41.71,
+        "lon": -4.85,
+        "zone": "north_plain",
+        "priority": 5,
+    },
+    "LEAB": {
+        "name": "Albacete",
+        "lat": 38.95,
+        "lon": -1.86,
+        "zone": "east_plain",
+        "priority": 4,
+    },
+    "LEBZ": {
+        "name": "Badajoz",
+        "lat": 38.89,
+        "lon": -6.82,
+        "zone": "west_plain",
+        "priority": 3,
+    },
+    "LEVT": {
+        "name": "Vitoria",
+        "lat": 42.88,
+        "lon": -2.72,
+        "zone": "north_plain",
+        "priority": 4,
+    },
 }
 NEARBY_STATIONS = [sid for sid in STATION_META if sid != STATION_ID]
 
@@ -85,6 +137,16 @@ def bearing_degrees(lat1, lon1, lat2, lon2):
     y = math.sin(d_lon) * math.cos(phi2)
     x = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(d_lon)
     return (math.degrees(math.atan2(y, x)) + 360) % 360
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    radius_km = 6371.0
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lon = math.radians(lon2 - lon1)
+    a = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lon / 2) ** 2
+    return 2 * radius_km * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 def select_row_at_or_before(df, target_time):
@@ -239,19 +301,45 @@ def compute_station_state(df):
 def choose_upwind_stations(madrid_state, latest_obs):
     wind_dir = madrid_state["wind_dir_now"]
     if wind_dir is None:
-        return []
+        return {"primary": [], "secondary": [], "mountain": []}
 
     inflow_bearing = (wind_dir + 180) % 360
-    chosen = []
+    primary = []
+    secondary = []
+    mountain = []
     for sid in NEARBY_STATIONS:
         meta = STATION_META[sid]
+        if sid not in latest_obs:
+            continue
         bearing = bearing_degrees(LAT, LON, meta["lat"], meta["lon"])
+        distance_km = haversine_km(LAT, LON, meta["lat"], meta["lon"])
         diff = angular_diff(inflow_bearing, bearing)
-        if diff is not None and diff <= 80 and sid in latest_obs:
-            chosen.append((sid, diff))
+        station_info = {
+            "station_id": sid,
+            "bearing_from_madrid": bearing,
+            "distance_km": round(distance_km, 1),
+            "angle_from_inflow": diff,
+            "zone": meta["zone"],
+            "priority": meta["priority"],
+        }
+        if meta["zone"] in ("mountain_front", "mountain_high", "north_plain"):
+            mountain.append(station_info)
+        if diff is None:
+            continue
+        if diff <= 45 and distance_km <= 250:
+            primary.append(station_info)
+        elif diff <= 80 and distance_km <= 300:
+            secondary.append(station_info)
 
-    chosen.sort(key=lambda item: item[1])
-    return [sid for sid, _ in chosen[:2]]
+    sort_key = lambda item: (item["angle_from_inflow"], item["distance_km"], -item["priority"])
+    primary.sort(key=sort_key)
+    secondary.sort(key=sort_key)
+    mountain.sort(key=lambda item: (item["distance_km"], -item["priority"]))
+    return {
+        "primary": primary[:4],
+        "secondary": secondary[:4],
+        "mountain": mountain[:4],
+    }
 
 
 def build_neighbor_snapshot(sid, history_frames):
@@ -262,65 +350,113 @@ def build_neighbor_snapshot(sid, history_frames):
     latest = df.iloc[-1]
     temp_60 = get_value_n_minutes_ago(df, "temp_c", 60)
     dew_now = latest["dewpoint_c"]
+    meta = STATION_META[sid]
     return {
         "station_id": sid,
+        "name": meta["name"],
+        "zone": meta["zone"],
+        "distance_km": round(haversine_km(LAT, LON, meta["lat"], meta["lon"]), 1),
+        "bearing_from_madrid": round(bearing_degrees(LAT, LON, meta["lat"], meta["lon"]), 1),
         "temp_now": latest["temp_c"],
         "dewpoint_now": dew_now,
         "spread_now": None if dew_now is None or pd.isna(dew_now) else latest["temp_c"] - dew_now,
         "temp_trend_60m": None if temp_60 is None else latest["temp_c"] - temp_60,
         "wind_dir_now": latest["wind_dir"],
+        "wind_spd_now": latest["wind_spd"],
         "cloud_code_now": latest["cloud_code"],
         "wx_now": latest["wx"],
     }
 
 
-def compute_upwind_state(madrid_state, history_frames, latest_obs):
-    upwind_ids = choose_upwind_stations(madrid_state, latest_obs)
-    candidates = [build_neighbor_snapshot(sid, history_frames) for sid in upwind_ids]
-    candidates = [item for item in candidates if item]
-
-    fallback_ids = [sid for sid in NEARBY_STATIONS if sid not in upwind_ids]
-    fallback = [build_neighbor_snapshot(sid, history_frames) for sid in fallback_ids]
-    fallback = [item for item in fallback if item]
-
-    support_group = candidates if candidates else fallback
-
-    if not support_group:
+def summarize_station_group(stations, madrid_state):
+    if not stations:
         return {
-            "upwind_station_ids": [],
-            "upwind_temp_delta": None,
-            "upwind_dewpoint_delta": None,
-            "upwind_spread_delta": None,
-            "upwind_temp_trend_60m": None,
-            "upwind_wind_alignment": None,
-            "nearby_convective_signal": False,
+            "station_ids": [],
+            "station_count": 0,
+            "temp_mean": None,
+            "temp_min": None,
+            "temp_max": None,
+            "temp_delta_mean_vs_madrid": None,
+            "dewpoint_mean": None,
+            "dewpoint_delta_mean_vs_madrid": None,
+            "spread_mean": None,
+            "spread_delta_mean_vs_madrid": None,
+            "temp_trend_60m_mean": None,
+            "temp_trend_60m_min": None,
+            "temp_trend_60m_max": None,
+            "wind_alignment_mean": None,
+            "cloud_code_mean": None,
+            "cloud_code_max": None,
+            "wx_codes_present": [],
         }
 
-    mean_temp = sum(item["temp_now"] for item in support_group) / len(support_group)
-    dew_values = [item["dewpoint_now"] for item in support_group if item["dewpoint_now"] is not None and not pd.isna(item["dewpoint_now"])]
-    mean_dew = sum(dew_values) / len(dew_values) if dew_values else None
-    spread_values = [item["spread_now"] for item in support_group if item["spread_now"] is not None]
-    mean_spread = sum(spread_values) / len(spread_values) if spread_values else None
-    trend_values = [item["temp_trend_60m"] for item in support_group if item["temp_trend_60m"] is not None]
-    align_values = []
-    for item in support_group:
+    temps = [item["temp_now"] for item in stations]
+    dew_values = [item["dewpoint_now"] for item in stations if item["dewpoint_now"] is not None and not pd.isna(item["dewpoint_now"])]
+    spread_values = [item["spread_now"] for item in stations if item["spread_now"] is not None]
+    trend_values = [item["temp_trend_60m"] for item in stations if item["temp_trend_60m"] is not None]
+    cloud_values = [item["cloud_code_now"] for item in stations if item["cloud_code_now"] is not None]
+    alignments = []
+    for item in stations:
         diff = angular_diff(item["wind_dir_now"], madrid_state["wind_dir_now"])
         if diff is not None:
-            align_values.append(1.0 if diff <= 45 else 0.0)
+            alignments.append(diff)
 
-    convective_signal = any(("TS" in item["wx_now"]) or ("SH" in item["wx_now"]) for item in fallback + support_group)
+    wx_codes = sorted({item["wx_now"] for item in stations if item["wx_now"]})
+    mean_temp = sum(temps) / len(temps)
+    mean_dew = sum(dew_values) / len(dew_values) if dew_values else None
+    mean_spread = sum(spread_values) / len(spread_values) if spread_values else None
 
     return {
-        "upwind_station_ids": [item["station_id"] for item in support_group],
-        "upwind_temp_delta": mean_temp - madrid_state["temp_now"],
-        "upwind_dewpoint_delta": None
+        "station_ids": [item["station_id"] for item in stations],
+        "station_count": len(stations),
+        "temp_mean": mean_temp,
+        "temp_min": min(temps),
+        "temp_max": max(temps),
+        "temp_delta_mean_vs_madrid": mean_temp - madrid_state["temp_now"],
+        "dewpoint_mean": mean_dew,
+        "dewpoint_delta_mean_vs_madrid": None
         if mean_dew is None or madrid_state["dewpoint_now"] is None or pd.isna(madrid_state["dewpoint_now"])
         else mean_dew - madrid_state["dewpoint_now"],
-        "upwind_spread_delta": None if mean_spread is None or madrid_state["spread_now"] is None else mean_spread - madrid_state["spread_now"],
-        "upwind_temp_trend_60m": None if not trend_values else sum(trend_values) / len(trend_values),
-        "upwind_wind_alignment": None if not align_values else sum(align_values) / len(align_values),
-        "nearby_convective_signal": convective_signal,
-        "support_group": support_group,
+        "spread_mean": mean_spread,
+        "spread_delta_mean_vs_madrid": None if mean_spread is None or madrid_state["spread_now"] is None else mean_spread - madrid_state["spread_now"],
+        "temp_trend_60m_mean": None if not trend_values else sum(trend_values) / len(trend_values),
+        "temp_trend_60m_min": None if not trend_values else min(trend_values),
+        "temp_trend_60m_max": None if not trend_values else max(trend_values),
+        "wind_alignment_mean": None if not alignments else sum(alignments) / len(alignments),
+        "cloud_code_mean": None if not cloud_values else sum(cloud_values) / len(cloud_values),
+        "cloud_code_max": None if not cloud_values else max(cloud_values),
+        "wx_codes_present": wx_codes,
+    }
+
+
+def compute_neighbor_states(madrid_state, history_frames, latest_obs):
+    groups = choose_upwind_stations(madrid_state, latest_obs)
+    primary_stations = [build_neighbor_snapshot(item["station_id"], history_frames) for item in groups["primary"]]
+    secondary_stations = [build_neighbor_snapshot(item["station_id"], history_frames) for item in groups["secondary"]]
+    mountain_stations = [build_neighbor_snapshot(item["station_id"], history_frames) for item in groups["mountain"]]
+
+    primary_stations = [item for item in primary_stations if item]
+    secondary_stations = [item for item in secondary_stations if item]
+    mountain_stations = [item for item in mountain_stations if item]
+
+    core_stations = [build_neighbor_snapshot(sid, history_frames) for sid in NEARBY_STATIONS if STATION_META[sid]["zone"] in ("east_plain", "south_plain", "west_plain")]
+    core_stations = [item for item in core_stations if item]
+
+    return {
+        "selectionMeta": {
+            "madrid_wind_dir_now": madrid_state["wind_dir_now"],
+            "inflow_bearing": None if madrid_state["wind_dir_now"] is None else (madrid_state["wind_dir_now"] + 180) % 360,
+            "primary_candidates": groups["primary"],
+            "secondary_candidates": groups["secondary"],
+            "mountain_candidates": groups["mountain"],
+        },
+        "coreNeighborState": summarize_station_group(core_stations, madrid_state),
+        "primaryUpwindState": summarize_station_group(primary_stations, madrid_state),
+        "secondaryUpwindState": summarize_station_group(secondary_stations, madrid_state),
+        "mountainState": summarize_station_group(mountain_stations, madrid_state),
+        "primaryUpwindStations": primary_stations,
+        "secondaryUpwindStations": secondary_stations,
+        "mountainStations": mountain_stations,
     }
 
 
@@ -404,7 +540,7 @@ def compute_model_observation_alignment(madrid_state, model_state):
 def build_fact_pack(madrid_state, upwind_state, model_state):
     pack = {
         "stationState": madrid_state,
-        "upwindState": upwind_state,
+        "neighborStates": upwind_state,
         "modelState": model_state,
         "modelObservationAlignment": compute_model_observation_alignment(madrid_state, model_state),
     }
@@ -420,7 +556,7 @@ def build_result():
         return {"error": "Data source failure"}
 
     madrid_state = compute_station_state(madrid_df)
-    upwind_state = compute_upwind_state(madrid_state, history_frames, latest_obs)
+    upwind_state = compute_neighbor_states(madrid_state, history_frames, latest_obs)
     model_state = compute_model_state(model_df, latest_time)
 
     return {
@@ -468,7 +604,7 @@ def run_analysis(as_json=False):
 
     facts = result["facts"]
     station = facts["stationState"]
-    upwind = facts["upwindState"]
+    neighbors = facts["neighborStates"]
     model = facts["modelState"]
     alignment = facts["modelObservationAlignment"]
 
@@ -481,13 +617,16 @@ def run_analysis(as_json=False):
     print(f"Current spread: {station['spread_now']:.1f}C" if station["spread_now"] is not None else "Current spread: N/A")
     print(f"Current max so far: {station['current_max_so_far']:.1f}C")
     print("")
-    print(f"Upwind stations: {', '.join(upwind['upwind_station_ids']) if upwind['upwind_station_ids'] else 'None'}")
+    primary = neighbors["primaryUpwindState"]
+    mountain = neighbors["mountainState"]
+    print(f"Primary upwind stations: {', '.join(primary['station_ids']) if primary['station_ids'] else 'None'}")
     print(
-        f"Upwind temp delta: {upwind['upwind_temp_delta']:+.1f}C"
-        if upwind["upwind_temp_delta"] is not None
-        else "Upwind temp delta: N/A"
+        f"Primary upwind mean temp delta vs Madrid: {primary['temp_delta_mean_vs_madrid']:+.1f}C"
+        if primary["temp_delta_mean_vs_madrid"] is not None
+        else "Primary upwind mean temp delta vs Madrid: N/A"
     )
-    print(f"Nearby convective signal: {upwind['nearby_convective_signal']}")
+    print(f"Mountain stations: {', '.join(mountain['station_ids']) if mountain['station_ids'] else 'None'}")
+    print(f"Mountain wx codes: {', '.join(mountain['wx_codes_present']) if mountain['wx_codes_present'] else 'None'}")
     print("")
     print(f"AROME remaining warming: {model['remaining_model_warming']:+.1f}C")
     print(f"AROME 1h cloud change: {model['model_cloud_change_1h']:+.0f}%")
