@@ -13,8 +13,8 @@ STATION_ID = "LEMD"
 LAT, LON = 40.47, -3.56
 TZ = pytz.timezone("Europe/Madrid")
 
-# Keep the same METAR API family as madrid.py, but promote the nearby stations
-# into a small "local network" that can be used for wind-relative analysis.
+# 继续沿用 madrid.py 已验证可用的 METAR 接口，但将周边站升级为
+# 一个可做风向相对分析的“局地站网”。
 STATION_META = {
     "LEMD": {
         "name": "Madrid Barajas",
@@ -609,42 +609,42 @@ def run_analysis(as_json=False):
     alignment = facts["modelObservationAlignment"]
 
     print("=" * 70)
-    print("Madrid v2: fact-only heating-chain data")
-    print(f"Observation time: {result['latestTime']}")
+    print("Madrid v2：纯事实升温链路数据")
+    print(f"观测时间：{result['latestTime']}")
     print("=" * 70)
-    print(f"Current temperature: {station['temp_now']:.1f}C")
-    print(f"1h warming rate: {station['warming_rate_1h']:.1f}C/h")
-    print(f"Current spread: {station['spread_now']:.1f}C" if station["spread_now"] is not None else "Current spread: N/A")
-    print(f"Current max so far: {station['current_max_so_far']:.1f}C")
+    print(f"当前温度：{station['temp_now']:.1f}C")
+    print(f"最近1小时升温速率：{station['warming_rate_1h']:.1f}C/h")
+    print(f"当前温露差：{station['spread_now']:.1f}C" if station["spread_now"] is not None else "当前温露差：N/A")
+    print(f"截至当前已实现最高温：{station['current_max_so_far']:.1f}C")
     print("")
     primary = neighbors["primaryUpwindState"]
     mountain = neighbors["mountainState"]
-    print(f"Primary upwind stations: {', '.join(primary['station_ids']) if primary['station_ids'] else 'None'}")
+    print(f"主上风向站组：{', '.join(primary['station_ids']) if primary['station_ids'] else '无'}")
     print(
-        f"Primary upwind mean temp delta vs Madrid: {primary['temp_delta_mean_vs_madrid']:+.1f}C"
+        f"主上风向相对 Madrid 平均温差：{primary['temp_delta_mean_vs_madrid']:+.1f}C"
         if primary["temp_delta_mean_vs_madrid"] is not None
-        else "Primary upwind mean temp delta vs Madrid: N/A"
+        else "主上风向相对 Madrid 平均温差：N/A"
     )
-    print(f"Mountain stations: {', '.join(mountain['station_ids']) if mountain['station_ids'] else 'None'}")
-    print(f"Mountain wx codes: {', '.join(mountain['wx_codes_present']) if mountain['wx_codes_present'] else 'None'}")
+    print(f"山地区站组：{', '.join(mountain['station_ids']) if mountain['station_ids'] else '无'}")
+    print(f"山区天气码：{', '.join(mountain['wx_codes_present']) if mountain['wx_codes_present'] else '无'}")
     print("")
-    print(f"AROME remaining warming: {model['remaining_model_warming']:+.1f}C")
-    print(f"AROME 1h cloud change: {model['model_cloud_change_1h']:+.0f}%")
-    print(f"AROME data age: {model['model_data_age_hours']:.2f}h")
+    print(f"AROME 剩余模式升温空间：{model['remaining_model_warming']:+.1f}C")
+    print(f"AROME 未来1小时云量变化：{model['model_cloud_change_1h']:+.0f}%")
+    print(f"AROME 数据时效：{model['model_data_age_hours']:.2f}h")
     print("")
-    print("Model vs observation alignment:")
+    print("模式与观测的一致性：")
     print(
-        f"Temp diff: {alignment['temp_model_minus_obs']:+.1f}C, "
-        f"dewpoint diff: "
+        f"温度偏差：{alignment['temp_model_minus_obs']:+.1f}C，"
+        f"露点偏差："
         f"{alignment['dewpoint_model_minus_obs']:+.1f}C"
         if alignment and alignment["dewpoint_model_minus_obs"] is not None
-        else f"Temp diff: {alignment['temp_model_minus_obs']:+.1f}C"
+        else f"温度偏差：{alignment['temp_model_minus_obs']:+.1f}C"
     )
     print(
-        f"Wind dir diff: {alignment['wind_dir_model_vs_obs_diff']}, "
-        f"wind speed diff: {alignment['wind_speed_model_minus_obs']:+.1f}"
+        f"风向差：{alignment['wind_dir_model_vs_obs_diff']}，"
+        f"风速差：{alignment['wind_speed_model_minus_obs']:+.1f}"
         if alignment
-        else "Alignment: N/A"
+        else "一致性：N/A"
     )
     print("=" * 70)
 
