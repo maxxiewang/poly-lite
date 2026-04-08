@@ -609,6 +609,8 @@ def sanitize_for_json(obj):
         return [sanitize_for_json(v) for v in obj]
     if isinstance(obj, pd.Timestamp):
         return obj.isoformat()
+    if hasattr(obj, "item"):
+        obj = obj.item()
     if isinstance(obj, float) and math.isnan(obj):
         return None
     return obj
@@ -673,6 +675,7 @@ def run_analysis(as_json=False):
     else:
         print("一致性：N/A")
     print("=" * 70)
+    print("完整事实包：运行 `python temp/weather/madrid_v2.py --json`")
 
 
 if __name__ == "__main__":
