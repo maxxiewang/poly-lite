@@ -21,6 +21,10 @@ class MarketBracket:
     label: str
 
 
+def f_to_c_bucket(value_f: int) -> int:
+    return int(round((value_f - 32) * 5 / 9))
+
+
 def parse_bracket(question: str) -> MarketBracket:
     below_match = re.search(r"be (\d+)°C or below", question)
     if below_match:
@@ -36,6 +40,33 @@ def parse_bracket(question: str) -> MarketBracket:
     if exact_match:
         value = int(exact_match.group(1))
         return MarketBracket(kind="exact", value_c=value, low_c=value, high_c=value, label=f"{value}C")
+
+    below_match_f = re.search(r"be (\d+)(?:°|掳)F or below", question)
+    if below_match_f:
+        value_f = int(below_match_f.group(1))
+        value_c = f_to_c_bucket(value_f)
+        return MarketBracket(kind="le", value_c=value_c, low_c=None, high_c=value_c, label=f"<= {value_f}F")
+
+    above_match_f = re.search(r"be (\d+)(?:°|掳)F or higher", question)
+    if above_match_f:
+        value_f = int(above_match_f.group(1))
+        value_c = f_to_c_bucket(value_f)
+        return MarketBracket(kind="ge", value_c=value_c, low_c=value_c, high_c=None, label=f">= {value_f}F")
+
+    exact_match_f = re.search(r"be (\d+)(?:°|掳)F", question)
+    if exact_match_f:
+        value_f = int(exact_match_f.group(1))
+        value_c = f_to_c_bucket(value_f)
+        return MarketBracket(kind="exact", value_c=value_c, low_c=value_c, high_c=value_c, label=f"{value_f}F")
+
+    range_match_f = re.search(r"be between (\d+)-(\d+)(?:°|掳)F", question)
+    if range_match_f:
+        low_f = int(range_match_f.group(1))
+        high_f = int(range_match_f.group(2))
+        low_c = f_to_c_bucket(low_f)
+        high_c = f_to_c_bucket(high_f)
+        value_c = int(round((low_c + high_c) / 2))
+        return MarketBracket(kind="exact", value_c=value_c, low_c=low_c, high_c=high_c, label=f"{low_f}-{high_f}F")
 
     raise ValueError(f"cannot parse bracket from question: {question}")
 
