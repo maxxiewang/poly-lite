@@ -25,6 +25,29 @@ TZ_NAME = "Europe/Berlin"
 TZ = ZoneInfo(TZ_NAME)
 MODEL_ENDPOINT = "https://api.open-meteo.com/v1/dwd-icon"
 MODEL_PROVIDER = "open-meteo_dwd-icon"
+MODEL_SPECS = [
+    {
+        "key": "dwd_icon",
+        "label": "DWD ICON",
+        "endpoint": "https://api.open-meteo.com/v1/dwd-icon",
+        "provider": "open-meteo_dwd-icon",
+        "priority": 1,
+    },
+    {
+        "key": "ecmwf_ifs",
+        "label": "ECMWF IFS",
+        "endpoint": "https://api.open-meteo.com/v1/ecmwf",
+        "provider": "open-meteo_ecmwf-ifs",
+        "priority": 2,
+    },
+    {
+        "key": "meteofrance",
+        "label": "Meteo-France",
+        "endpoint": "https://api.open-meteo.com/v1/meteofrance",
+        "provider": "open-meteo_meteofrance",
+        "priority": 3,
+    },
+]
 
 STATION_META = {
     "EDDM": {"name": "Munich Airport", "lat": 48.3538, "lon": 11.7861, "zone": "urban_core", "priority": 10, "source": "metar_anchor"},
@@ -187,6 +210,20 @@ def build_recent_trend_series(df, hours=4, step_minutes=30):
     return timeline
 
 
+def mean_or_none(values):
+    cleaned = [float(v) for v in values if v is not None and not pd.isna(v)]
+    if not cleaned:
+        return None
+    return float(sum(cleaned) / len(cleaned))
+
+
+def timestamps_or_none(values):
+    cleaned = [pd.Timestamp(v) for v in values if v is not None and not pd.isna(v)]
+    if not cleaned:
+        return []
+    return cleaned
+
+
 def compute_analysis_context(latest_time, model_state):
     hour_decimal = latest_time.hour + latest_time.minute / 60.0
     if hour_decimal >= STOP_HOUR:
@@ -213,6 +250,10 @@ def compute_analysis_context(latest_time, model_state):
         "degrade_after_hour": DEGRADE_HOUR,
         "stop_after_hour": STOP_HOUR,
         "hours_to_model_peak": None if not model_state else model_state["time_to_model_peak"],
+        "model_peak_timing_label": None if not model_state else model_state.get("peak_timing_label"),
+        "model_peak_window_start": None if not model_state else model_state.get("model_peak_window_start"),
+        "model_peak_window_end": None if not model_state else model_state.get("model_peak_window_end"),
+        "model_consensus_score": None if not model_state else model_state.get("model_consensus_score"),
         "note": note,
         "anchor_station": STATION_ID,
     }
@@ -290,7 +331,7 @@ def fetch_hybrid_observation_network():
     return history_frames, latest_obs, latest_time, dwd_network["diagnostics"]
 
 
-def fetch_model_nowcast():
+def fetch_model_nowcast_for_spec(model_spec):
     params = {
         "latitude": LAT,
         "longitude": LON,
@@ -298,7 +339,7 @@ def fetch_model_nowcast():
         "timezone": TZ_NAME,
         "forecast_days": 2,
     }
-    data = fetch_with_retry(MODEL_ENDPOINT, params=params)
+    data = fetch_with_retry(model_spec["endpoint"], params=params)
     if not data:
         return pd.DataFrame()
     hourly = data.get("hourly", {})
@@ -313,6 +354,10 @@ def fetch_model_nowcast():
             "cloud_cover": hourly.get("cloud_cover", []),
         }
     )
+
+
+def fetch_model_nowcasts():
+    return {spec["key"]: fetch_model_nowcast_for_spec(spec) for spec in MODEL_SPECS}
 
 
 def compute_station_state(df):
@@ -596,7 +641,7 @@ def compute_neighbor_states(city_state, history_frames, latest_obs):
     }
 
 
-def compute_model_state(model_df, now_time):
+def compute_model_state(model_df, now_time, model_spec):
     if model_df.empty:
         return None
     today_df = model_df[model_df["time"].dt.date == now_time.date()].copy()
@@ -624,6 +669,9 @@ def compute_model_state(model_df, now_time):
     future_max_idx = future_df["temperature_2m"].idxmax()
     peak_row = future_df.loc[future_max_idx]
     return {
+        "model_key": model_spec["key"],
+        "model_label": model_spec["label"],
+        "model_provider": model_spec["provider"],
         "model_reference_time": current_row["time"],
         "model_data_age_hours": float(abs((now_time - current_row["time"]).total_seconds()) / 3600.0),
         "model_temp_now": safe_float(current_row["temperature_2m"]),
@@ -651,6 +699,81 @@ def compute_model_state(model_df, now_time):
     }
 
 
+def classify_peak_timing_label(hours_to_peak_values):
+    cleaned = [value for value in hours_to_peak_values if value is not None]
+    if not cleaned:
+        return "unknown"
+    median_hours = sorted(cleaned)[len(cleaned) // 2]
+    if median_hours <= 0:
+        return "peak_likely_passed"
+    if median_hours <= 1.0:
+        return "near_peak"
+    if median_hours <= 3.0:
+        return "late_rising_window"
+    return "still_rising_window"
+
+
+def build_multi_model_state(model_states):
+    available = [state for state in model_states.values() if state]
+    if not available:
+        return None
+
+    priority_map = {spec["key"]: spec["priority"] for spec in MODEL_SPECS}
+    primary = min(available, key=lambda item: priority_map.get(item["model_key"], 999))
+    peak_times = timestamps_or_none([state.get("model_peak_time") for state in available])
+    hours_to_peak_values = [state.get("time_to_model_peak") for state in available if state.get("time_to_model_peak") is not None]
+    remaining_warming_values = [state.get("remaining_model_warming") for state in available if state.get("remaining_model_warming") is not None]
+    trend_1h_values = [state.get("model_temp_trend_1h") for state in available if state.get("model_temp_trend_1h") is not None]
+    trend_2h_values = [state.get("model_temp_trend_2h") for state in available if state.get("model_temp_trend_2h") is not None]
+
+    sorted_hours = sorted(hours_to_peak_values)
+    median_hours = None if not sorted_hours else sorted_hours[len(sorted_hours) // 2]
+    peak_window_start = None if not peak_times else min(peak_times)
+    peak_window_end = None if not peak_times else max(peak_times)
+    consensus_span_hours = None
+    if peak_window_start is not None and peak_window_end is not None:
+        consensus_span_hours = float((peak_window_end - peak_window_start).total_seconds() / 3600.0)
+    consensus_score = None
+    if consensus_span_hours is not None:
+        consensus_score = max(0.0, min(1.0, 1.0 - consensus_span_hours / 3.0))
+
+    member_summaries = []
+    for state in sorted(available, key=lambda item: priority_map.get(item["model_key"], 999)):
+        member_summaries.append(
+            {
+                "model_key": state["model_key"],
+                "model_label": state["model_label"],
+                "model_provider": state["model_provider"],
+                "model_reference_time": state["model_reference_time"],
+                "model_peak_time": state["model_peak_time"],
+                "time_to_model_peak": state["time_to_model_peak"],
+                "remaining_model_warming": state["remaining_model_warming"],
+                "model_temp_trend_1h": state["model_temp_trend_1h"],
+                "model_temp_trend_2h": state["model_temp_trend_2h"],
+            }
+        )
+
+    return {
+        **primary,
+        "model_key": "multi_model_consensus",
+        "model_label": "Multi-model consensus",
+        "model_provider": "open-meteo_multi_model",
+        "primary_model_key": primary["model_key"],
+        "primary_model_label": primary["model_label"],
+        "ensemble_member_count": len(available),
+        "ensemble_members": member_summaries,
+        "model_peak_window_start": peak_window_start,
+        "model_peak_window_end": peak_window_end,
+        "time_to_model_peak": median_hours,
+        "remaining_model_warming": mean_or_none(remaining_warming_values),
+        "model_temp_trend_1h": mean_or_none(trend_1h_values),
+        "model_temp_trend_2h": mean_or_none(trend_2h_values),
+        "model_consensus_score": None if consensus_score is None else round(consensus_score, 4),
+        "peak_timing_label": classify_peak_timing_label(hours_to_peak_values),
+        "peak_window_span_hours": None if consensus_span_hours is None else round(consensus_span_hours, 2),
+    }
+
+
 def compute_model_observation_alignment(city_state, model_state):
     if not model_state:
         return None
@@ -669,7 +792,7 @@ def compute_model_observation_alignment(city_state, model_state):
     }
 
 
-def assess_data_sufficiency(city_df, latest_obs, model_df, analysis_context):
+def assess_data_sufficiency(city_df, latest_obs, model_dfs, analysis_context):
     active_neighbors = [sid for sid in latest_obs if sid != STATION_ID]
     core_neighbors = [sid for sid in active_neighbors if STATION_META[sid]["zone"] in CORE_ZONES]
     foehn_north_neighbors = [sid for sid in active_neighbors if STATION_META[sid]["zone"] in FOEHN_NORTH_ZONES]
@@ -690,7 +813,7 @@ def assess_data_sufficiency(city_df, latest_obs, model_df, analysis_context):
 
     anchor_ok = not city_df.empty and len(city_df) >= MIN_ANCHOR_HISTORY_POINTS
     core_neighbor_ok = len(core_neighbors) >= MIN_CORE_NEIGHBORS
-    model_ok = not model_df.empty
+    model_ok = any(not model_df.empty for model_df in model_dfs.values())
     time_window_ok = analysis_context["window_status"] != "expired"
     overall_neighbor_ok = len(active_neighbors) >= MIN_ACTIVE_NEIGHBORS
     foehn_north_ok = len(foehn_north_neighbors) >= MIN_FOEHN_NORTH_NEIGHBORS
@@ -831,6 +954,7 @@ def build_fact_pack(city_state, neighbor_state, model_state):
         "stationState": city_state,
         "neighborStates": neighbor_state,
         "modelState": model_state,
+        "modelEnsembleMembers": [] if not model_state else model_state.get("ensemble_members", []),
         "modelObservationAlignment": compute_model_observation_alignment(city_state, model_state),
     }
 
@@ -867,16 +991,19 @@ def build_station_reading(sid, obs):
 def build_result():
     history_frames, latest_obs, latest_time, dwd_diagnostics = fetch_hybrid_observation_network()
     city_df = history_frames.get(STATION_ID, pd.DataFrame())
-    model_df = fetch_model_nowcast()
+    model_dfs = fetch_model_nowcasts()
 
     if city_df.empty or latest_time is None:
         return {"error": "Data source failure"}
 
     city_state = compute_station_state(city_df)
     neighbor_state = compute_neighbor_states(city_state, history_frames, latest_obs)
-    model_state = compute_model_state(model_df, latest_time)
+    per_model_states = {
+        spec["key"]: compute_model_state(model_dfs[spec["key"]], latest_time, spec) for spec in MODEL_SPECS
+    }
+    model_state = build_multi_model_state(per_model_states)
     analysis_context = compute_analysis_context(city_state["obs_time"], model_state)
-    data_sufficiency = assess_data_sufficiency(city_df, latest_obs, model_df, analysis_context)
+    data_sufficiency = assess_data_sufficiency(city_df, latest_obs, model_dfs, analysis_context)
     facts = build_fact_pack(city_state, neighbor_state, model_state)
 
     result = {
@@ -899,6 +1026,7 @@ def build_result():
             "neighbor_primary_source": "dwd",
             "remote_alpine_source": "metar",
             "model_source": MODEL_PROVIDER,
+            "model_sources": [spec["provider"] for spec in MODEL_SPECS],
             "dwdStations": dwd_diagnostics,
         },
     }

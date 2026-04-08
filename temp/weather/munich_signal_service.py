@@ -3,8 +3,11 @@ import json
 import math
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Dict, List
+
+import requests
 
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -14,6 +17,7 @@ if CURRENT_DIR not in sys.path:
 from munich_polymarket_probe import build_probe as build_market_probe
 from munich_v2 import build_result as build_oracle_result
 from munich_v2 import sanitize_for_json
+from munich_v2 import TZ
 
 
 MARKET_EVENT_SLUG = "highest-temperature-in-munich-on-april-8-2026"
@@ -32,6 +36,11 @@ def safe_num(value, default=0.0):
         return float(value)
     except (TypeError, ValueError):
         return default
+
+
+def settlement_round_c(value: float) -> int:
+    """Round to the whole-degree settlement bucket using half-up semantics."""
+    return int(Decimal(str(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def compute_model_trust(alignment: Dict[str, object], model_state: Dict[str, object]) -> float:
@@ -180,9 +189,9 @@ def estimate_peak_window_projection(oracle: Dict[str, object], scores: Dict[str,
     if hours_to_peak is None:
         hours_to_peak = safe_num(oracle["analysisContext"].get("hours_to_model_peak"), 999.0)
     within_peak_window_3h = hours_to_peak is not None and 0 <= hours_to_peak <= 3.0
-    current_bucket = math.floor(current_max)
-    low_target_bucket = math.floor(current_max + low_gain)
-    high_target_bucket = math.floor(current_max + high_gain)
+    current_bucket = settlement_round_c(current_max)
+    low_target_bucket = settlement_round_c(current_max + low_gain)
+    high_target_bucket = settlement_round_c(current_max + high_gain)
 
     return {
         "current_temp_c": round(current_temp, 2),
@@ -195,6 +204,11 @@ def estimate_peak_window_projection(oracle: Dict[str, object], scores: Dict[str,
         "peak_anchor_time": peak_time,
         "hours_to_peak_anchor": None if hours_to_peak is None else round(hours_to_peak, 2),
         "within_peak_window_3h": within_peak_window_3h,
+        "peak_window_start": oracle["analysisContext"].get("model_peak_window_start"),
+        "peak_window_end": oracle["analysisContext"].get("model_peak_window_end"),
+        "peak_timing_label": oracle["analysisContext"].get("model_peak_timing_label"),
+        "model_consensus_score": oracle["analysisContext"].get("model_consensus_score"),
+        "ensemble_members": oracle["facts"].get("modelEnsembleMembers", []),
     }
 
 
@@ -237,21 +251,21 @@ def build_thesis(oracle: Dict[str, object], market: Dict[str, object], scores: D
     core = oracle["facts"]["neighborStates"]["coreNeighborState"]
     thesis = []
     if safe_num(station.get("warming_rate_1h")) > 0:
-        thesis.append("EDDM recent 1h warming remains positive")
+        thesis.append("EDDM 近 1 小时仍在升温")
     if safe_num(station.get("spread_now")) >= 5:
-        thesis.append("EDDM spread remains supportive of continued dry mixing")
+        thesis.append("EDDM 当前温差结构仍支持继续干绝热混合")
     if safe_num(core.get("temp_trend_60m_mean")) > 0:
-        thesis.append("Core DWD plain stations are still warming")
+        thesis.append("周边 DWD 平原站点整体仍在升温")
     if oracle["facts"]["neighborStates"]["foehnSignalState"]["signal"] == "supportive":
-        thesis.append("Alpine/Foehn layer adds a secondary supportive tailwind")
+        thesis.append("阿尔卑斯/焚风层面提供了额外顺风支持")
     if market["bracket_kind"] == "exact":
-        thesis.append(f"Signal is evaluated for the exact {market['bracket_value_c']}C settlement bucket")
+        thesis.append(f"这个信号针对精确的 {market['bracket_value_c']}C 结算桶")
     elif market["bracket_kind"] == "le":
-        thesis.append("This is the lower-bound bucket, useful as an exhaustion hedge")
+        thesis.append("这是下界桶，更适合作为升温衰竭时的对冲")
     elif market["bracket_kind"] == "ge":
-        thesis.append("This is the upper-tail bucket, only attractive if continuation is unusually strong")
+        thesis.append("这是上尾桶，只有在升温延续性特别强时才更有吸引力")
     if not thesis:
-        thesis.append("No strong physical support is present, this market is mostly a monitoring candidate")
+        thesis.append("当前缺少明显的物理支撑，这个市场更适合先观察")
     return thesis[:4]
 
 
@@ -259,11 +273,11 @@ def build_invalidations(oracle: Dict[str, object]) -> List[str]:
     station = oracle["facts"]["stationState"]
     invalidations = []
     if safe_num(station.get("warming_rate_1h")) > 0:
-        invalidations.append("EDDM warming_rate_1h flips to 0 or below")
+        invalidations.append("如果 EDDM 的近 1 小时升温转为 0 或负值，信号失效")
     if safe_num(station.get("spread_change_60m")) >= 0:
-        invalidations.append("EDDM spread_change_60m turns negative")
-    invalidations.append("Core DWD plain station temp_trend_60m_mean turns negative")
-    invalidations.append("analysisContext.window_status degrades while next bracket is still unmet")
+        invalidations.append("如果 EDDM 的近 60 分钟温差变化转负，信号失效")
+    invalidations.append("如果周边 DWD 平原站点近 60 分钟温度趋势转负，信号失效")
+    invalidations.append("如果分析窗口恶化，但下一个目标桶仍未达到，信号失效")
     return invalidations[:4]
 
 
@@ -436,6 +450,74 @@ def choose_base_and_upside(live_buckets: List[Dict[str, object]], peak_projectio
     }
 
 
+def describe_signal_action(action: str) -> str:
+    return {
+        "avoid": "回避，优势太弱，不建议碰",
+        "actionable_long_yes": "可执行，偏向买 Yes",
+        "watch_long_yes": "继续观察，偏向 Yes",
+        "actionable_long_no": "可执行，偏向买 No",
+        "watch_long_no": "继续观察，偏向 No",
+        "no_edge": "暂无明显优势，先观望",
+    }.get(action, action)
+
+
+def describe_bucket_state_label(state: str) -> str:
+    return {
+        "boundary_bucket": "边界桶，主要用于上下界对冲",
+        "dead_bucket": "失效温度桶，达到概率很低",
+        "lottery_bucket": "彩票桶，赔率可能高，但命中率偏低",
+        "current_settlement_bucket": "当前结算桶，温度暂时落在这里",
+        "market_peak_bucket": "市场主峰桶，市场最看好的主区间",
+        "base_migration_bucket": "基础迁移桶，模型更偏向的下一目标区间",
+        "upside_bucket": "上行桶，需要更强升温才有机会到达",
+        "tail_bucket": "尾部桶，属于更极端的高温尾部",
+        "live_core_bucket": "活跃核心桶，仍在重点观察范围内",
+    }.get(state, state)
+
+
+def describe_peak_timing_label(label: str) -> str:
+    return {
+        "peak_likely_passed": "多数模型认为峰值大概率已过",
+        "near_peak": "多数模型认为已接近峰值",
+        "late_rising_window": "多数模型认为仍处于升温后段",
+        "still_rising_window": "多数模型认为仍有较明显升温窗口",
+        "unknown": "模型峰值时段暂不明确",
+    }.get(label, label)
+
+
+def format_local_timestamp(value: object) -> str:
+    if not value:
+        return "--"
+    text = str(value)
+    return text.replace("T", " ")[:16]
+
+
+def build_probability_comparison(result: Dict[str, object]) -> List[Dict[str, object]]:
+    rows = []
+    for item in result["all_markets"]:
+        if item["bracket_kind"] != "exact":
+            continue
+        market_yes = item["yes_price"]
+        edge_vs_yes = round(item["fair_probability"] - market_yes, 4)
+        rows.append(
+            {
+                "bracket_label": item["bracket_label"],
+                "bucket_state_label": describe_bucket_state_label(item["bucket_state"]),
+                "model_probability": item["fair_probability"],
+                "market_yes_price": market_yes,
+                "edge_vs_market_yes": edge_vs_yes,
+            }
+        )
+    rows.sort(
+        key=lambda row: (
+            abs(row["edge_vs_market_yes"]),
+            row["model_probability"],
+        ),
+        reverse=True,
+    )
+    return rows
+
+
 def build_signal_service(slug: str) -> Dict[str, object]:
     oracle = sanitize_for_json(build_oracle_result())
     market_probe = build_market_probe(slug)
@@ -447,7 +529,7 @@ def build_signal_service(slug: str) -> Dict[str, object]:
     bucket_selection = choose_base_and_upside(bucket_views["live_buckets"], peak_projection, market_context)
 
     return {
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_local": datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S %Z"),
         "market_event_slug": slug,
         "anchor_station": oracle["stationId"],
         "analysis_allowed": oracle["dataSufficiency"]["analysis_allowed"],
@@ -464,80 +546,86 @@ def build_signal_service(slug: str) -> Dict[str, object]:
         "lottery_buckets": bucket_views["lottery_buckets"],
         "top_signals": bucket_views["live_buckets"][:5],
         "all_markets": candidates,
+        "probability_comparison": build_probability_comparison({"all_markets": candidates}),
         "market_shape": market_probe["market_shape"],
     }
 
 
 def print_human_report(result: Dict[str, object]) -> None:
     print("=" * 76)
-    print("Munich Signal Service")
-    print(f"generated_at_utc: {result['generated_at_utc']}")
+    print("慕尼黑天气信号报告")
+    print(f"生成时间(当地): {result['generated_at_local']}")
     print(
-        f"anchor={result['anchor_station']} | analysis_allowed={result['analysis_allowed']} | "
-        f"foehn_allowed={result['foehn_analysis_allowed']} | window={result['time_window_status']}"
+        f"锚点站={result['anchor_station']} | 是否允许分析={result['analysis_allowed']} | "
+        f"是否允许焚风分析={result['foehn_analysis_allowed']} | 时间窗口状态={result['time_window_status']}"
     )
     proj = result["peak_window_projection"]
     print(
-        "peak window: "
-        f"current={proj['current_temp_c']}C | current_max={proj['current_max_so_far_c']}C | "
-        f"add_warming={proj['projected_additional_warming_low_c']}C to {proj['projected_additional_warming_high_c']}C | "
-        f"peak_in={proj['hours_to_peak_anchor']}h"
+        "峰值窗口判断: "
+        f"当前温度={proj['current_temp_c']}C | 当前最高={proj['current_max_so_far_c']}C | "
+        f"预计还能升温={proj['projected_additional_warming_low_c']}C 到 {proj['projected_additional_warming_high_c']}C"
     )
+    print(
+        "多模型峰值时段: "
+        f"{format_local_timestamp(proj['peak_window_start'])} 到 {format_local_timestamp(proj['peak_window_end'])} | "
+        f"中位剩余时间={proj['hours_to_peak_anchor']}小时 | "
+        f"一致性={proj['model_consensus_score']} | "
+        f"{describe_peak_timing_label(proj['peak_timing_label'])}"
+    )
+    if proj["ensemble_members"]:
+        for member in proj["ensemble_members"]:
+            print(
+                f"  {member['model_label']}: 峰值时间={format_local_timestamp(member['model_peak_time'])} | "
+                f"剩余={round(safe_num(member['time_to_model_peak']), 2)}小时 | "
+                f"剩余升温={round(safe_num(member['remaining_model_warming']), 2)}C"
+            )
     scores = result["weather_scores"]
     print(
-        "scores: "
-        f"continuation={scores['continuation_score']} | exhaustion={scores['exhaustion_score']} | "
-        f"net={scores['net_edge_score']} | model_trust={scores['model_trust_score']}"
+        "天气评分: "
+        f"延续分={scores['continuation_score']} | 衰竭分={scores['exhaustion_score']} | "
+        f"净优势={scores['net_edge_score']} | 模型可信度={scores['model_trust_score']}"
     )
     print(
-        "bucket path: "
-        f"current={proj['current_settlement_bucket_floor']}C | "
-        f"base_migration={proj['projected_target_bucket_low']}C | "
-        f"upside={proj['projected_target_bucket_high']}C | "
-        f"within_peak_3h={proj['within_peak_window_3h']}"
+        "温度桶路径: "
+        f"当前结算桶={proj['current_settlement_bucket_floor']}C | "
+        f"基础目标桶={proj['projected_target_bucket_low']}C | "
+        f"上行目标桶={proj['projected_target_bucket_high']}C | "
+        f"3小时内是否接近峰值={proj['within_peak_window_3h']}"
     )
     market = result["market_context"]
     print(
-        "market core: "
-        f"peak={market['market_peak_bucket']}C | "
-        f"secondary={market['market_secondary_bucket']}C | "
-        f"core={market['core_low_bucket']}C to {market['core_high_bucket']}C"
+        "市场核心区: "
+        f"市场主峰={market['market_peak_bucket']}C | "
+        f"次高关注={market['market_secondary_bucket']}C | "
+        f"核心范围={market['core_low_bucket']}C 到 {market['core_high_bucket']}C"
     )
     print("=" * 76)
-    if result["base_case_bucket"]:
-        base = result["base_case_bucket"]
-        print(
-            f"Base migration bucket: {base['bracket_label']} | fair={base['fair_probability']:.3f} | "
-            f"ask={base['best_ask']} | action={base['signal_action']}"
-        )
-    if result["upside_bucket"]:
-        upside = result["upside_bucket"]
-        print(
-            f"Upside bucket   : {upside['bracket_label']} | fair={upside['fair_probability']:.3f} | "
-            f"ask={upside['best_ask']} | action={upside['signal_action']}"
-        )
-    if result["overpriced_bucket"]:
-        rich = result["overpriced_bucket"]
-        print(
-            f"Overpriced bucket: {rich['bracket_label']} | fair={rich['fair_probability']:.3f} | "
-            f"ask={rich['best_ask']} | action={rich['signal_action']}"
-        )
+    print("说明: 以下只展示模型概率与市场 Yes 价格的对比，不直接给出买卖建议。")
     dead_labels = [item["bracket_label"] for item in result["dead_buckets"]]
     if dead_labels:
-        print(f"Dead buckets    : {', '.join(dead_labels)}")
+        print(f"失效温度桶: {', '.join(dead_labels)}")
     lottery_labels = [item["bracket_label"] for item in result["lottery_buckets"]]
     if lottery_labels:
-        print(f"Lottery buckets : {', '.join(lottery_labels)}")
+        print(f"彩票温度桶: {', '.join(lottery_labels)}")
     print("-" * 76)
-    print("Live bucket view")
-    for signal in result["live_buckets"][:6]:
+    print("概率桶对比")
+    printed_rows = 0
+    for row in result["probability_comparison"]:
+        if abs(row["edge_vs_market_yes"]) < 0.0001:
+            continue
+        printed_rows += 1
         print(
-            f"{signal['bracket_label']:>6} | state={signal['bucket_state']} | action={signal['signal_action']} | "
-            f"fair={signal['fair_probability']:.4f} | ask={signal['best_ask']} | "
-            f"edge={signal['edge_vs_best_ask']:+.4f} | strength={signal['signal_strength']:.4f}"
+            f"{row['bracket_label']:>6} | 状态={row['bucket_state_label']} | "
+            f"模型概率={row['model_probability']:.4f} | 市场Yes={row['market_yes_price']:.4f} | "
+            f"Edge={row['edge_vs_market_yes']:+.4f}"
         )
-        if signal["thesis"]:
-            print(f"  thesis: {signal['thesis'][0]}")
+    if printed_rows == 0:
+        print("当前没有明显 edge 的温度桶。")
+    print("-" * 76)
+    print("解读提示")
+    print("模型概率: 这套天气模型给该温度桶的估计概率。")
+    print("市场Yes: 来自 Polymarket 的 Yes 价格。")
+    print("Edge: 用 模型概率 - 市场Yes 计算；为正表示模型认为仍有价值，为负表示市场更乐观。")
 
 
 def main():
@@ -546,7 +634,34 @@ def main():
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    result = build_signal_service(args.slug)
+    try:
+        result = build_signal_service(args.slug)
+    except requests.exceptions.RequestException as exc:
+        error_payload = {
+            "error": "network_error",
+            "message": "抓取外部天气或市场数据失败，请检查当前网络、代理或目标站点是否可访问。",
+            "details": str(exc),
+        }
+        if args.json:
+            print(json.dumps(error_payload, ensure_ascii=False))
+            return
+        print("运行失败：抓取外部天气或市场数据失败。")
+        print("请检查当前网络、代理配置，或稍后重试。")
+        print(f"详细信息: {exc}")
+        return
+    except Exception as exc:
+        error_payload = {
+            "error": "runtime_error",
+            "message": "脚本运行过程中出现未处理异常。",
+            "details": str(exc),
+        }
+        if args.json:
+            print(json.dumps(error_payload, ensure_ascii=False))
+            return
+        print("运行失败：脚本执行过程中出现异常。")
+        print(f"详细信息: {exc}")
+        raise
+
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
         return
