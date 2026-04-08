@@ -2,16 +2,17 @@ import json
 import math
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pandas as pd
-import pytz
 import requests
 
 
 STATION_ID = "LEMD"
 LAT, LON = 40.47, -3.56
-TZ = pytz.timezone("Europe/Madrid")
+TZ_NAME = "Europe/Madrid"
+TZ = ZoneInfo(TZ_NAME)
 
 # 继续沿用 madrid.py 已验证可用的 METAR 接口，但将周边站升级为
 # 一个可做风向相对分析的“局地站网”。
@@ -89,7 +90,10 @@ def fetch_with_retry(url, params=None, retries=3):
 
 
 def to_local_time(obs_time):
-    return pd.to_datetime(obs_time, unit="s", utc=True).tz_convert(TZ).tz_localize(None)
+    # Avoid pandas timezone conversion here because some pandas builds can emit
+    # noisy internal DST exceptions while still returning a value.
+    local_dt = datetime.fromtimestamp(float(obs_time), tz=timezone.utc).astimezone(TZ).replace(tzinfo=None)
+    return pd.Timestamp(local_dt)
 
 
 def to_float(value, default=None):
@@ -99,6 +103,12 @@ def to_float(value, default=None):
         return float(value)
     except (TypeError, ValueError):
         return default
+
+
+def safe_float(value, default=None):
+    if value is None or pd.isna(value):
+        return default
+    return float(value)
 
 
 def parse_wind_dir(value):
@@ -207,8 +217,12 @@ def fetch_metar_network():
     today_start = datetime.now(TZ).replace(hour=0, minute=0, second=0, microsecond=0).replace(tzinfo=None)
     history_frames = {}
     latest_time = None
+    history_columns = ["time", "temp_c", "dewpoint_c", "wind_dir", "wind_spd", "wind_gust", "cloud_code", "wx"]
     for sid, records in history.items():
-        df = pd.DataFrame(records).sort_values("time")
+        if records:
+            df = pd.DataFrame(records).sort_values("time")
+        else:
+            df = pd.DataFrame(columns=history_columns)
         if not df.empty:
             df = df[df["time"] >= today_start].reset_index(drop=True)
         history_frames[sid] = df
@@ -483,41 +497,46 @@ def compute_model_state(model_df, now_time):
             row = today_df.iloc[-1]
         return row[column]
 
+    def safe_delta(current, future):
+        if current is None or future is None or pd.isna(current) or pd.isna(future):
+            return None
+        return float(future - current)
+
     future_max_idx = future_df["temperature_2m"].idxmax()
     peak_row = future_df.loc[future_max_idx]
 
-    temp_trend_1h = model_value_after(1, "temperature_2m") - current_row["temperature_2m"]
-    temp_trend_2h = model_value_after(2, "temperature_2m") - current_row["temperature_2m"]
-    cloud_change_1h = model_value_after(1, "cloud_cover") - current_row["cloud_cover"]
-    radiation_change_1h = model_value_after(1, "radiation") - current_row["radiation"]
+    temp_trend_1h = safe_delta(current_row["temperature_2m"], model_value_after(1, "temperature_2m"))
+    temp_trend_2h = safe_delta(current_row["temperature_2m"], model_value_after(2, "temperature_2m"))
+    cloud_change_1h = safe_delta(current_row["cloud_cover"], model_value_after(1, "cloud_cover"))
+    radiation_change_1h = safe_delta(current_row["radiation"], model_value_after(1, "radiation"))
     nearest_model_time = current_row["time"]
     model_data_age_hours = float(abs((now_time - nearest_model_time).total_seconds()) / 3600.0)
 
     return {
         "model_reference_time": nearest_model_time,
         "model_data_age_hours": model_data_age_hours,
-        "model_temp_now": float(current_row["temperature_2m"]),
-        "model_dewpoint_now": float(current_row["dew_point_2m"]),
-        "model_wind_speed_now": float(current_row["wind_speed_10m"]),
+        "model_temp_now": safe_float(current_row["temperature_2m"]),
+        "model_dewpoint_now": safe_float(current_row["dew_point_2m"]),
+        "model_wind_speed_now": safe_float(current_row["wind_speed_10m"]),
         "model_wind_dir_now": to_float(current_row["wind_direction_10m"]),
-        "model_cloud_now": float(current_row["cloud_cover"]),
-        "model_radiation_now": float(current_row["radiation"]),
-        "model_temp_plus1h": float(model_value_after(1, "temperature_2m")),
-        "model_temp_plus2h": float(model_value_after(2, "temperature_2m")),
-        "model_temp_plus3h": float(model_value_after(3, "temperature_2m")),
-        "model_cloud_plus1h": float(model_value_after(1, "cloud_cover")),
-        "model_radiation_plus1h": float(model_value_after(1, "radiation")),
+        "model_cloud_now": safe_float(current_row["cloud_cover"]),
+        "model_radiation_now": safe_float(current_row["radiation"]),
+        "model_temp_plus1h": safe_float(model_value_after(1, "temperature_2m")),
+        "model_temp_plus2h": safe_float(model_value_after(2, "temperature_2m")),
+        "model_temp_plus3h": safe_float(model_value_after(3, "temperature_2m")),
+        "model_cloud_plus1h": safe_float(model_value_after(1, "cloud_cover")),
+        "model_radiation_plus1h": safe_float(model_value_after(1, "radiation")),
         "model_wind_dir_plus1h": to_float(model_value_after(1, "wind_direction_10m")),
-        "model_wind_speed_plus1h": float(model_value_after(1, "wind_speed_10m")),
-        "model_temp_trend_1h": float(temp_trend_1h),
-        "model_temp_trend_2h": float(temp_trend_2h),
-        "model_cloud_change_1h": float(cloud_change_1h),
-        "model_radiation_change_1h": float(radiation_change_1h),
+        "model_wind_speed_plus1h": safe_float(model_value_after(1, "wind_speed_10m")),
+        "model_temp_trend_1h": temp_trend_1h,
+        "model_temp_trend_2h": temp_trend_2h,
+        "model_cloud_change_1h": cloud_change_1h,
+        "model_radiation_change_1h": radiation_change_1h,
         "model_wind_shift_risk": angular_diff(to_float(current_row["wind_direction_10m"]), to_float(model_value_after(1, "wind_direction_10m"))),
-        "model_wind_speed_change_1h": float(model_value_after(1, "wind_speed_10m") - current_row["wind_speed_10m"]),
+        "model_wind_speed_change_1h": safe_delta(current_row["wind_speed_10m"], model_value_after(1, "wind_speed_10m")),
         "model_peak_time": peak_row["time"],
         "time_to_model_peak": float((peak_row["time"] - now_time).total_seconds() / 3600.0),
-        "remaining_model_warming": float(peak_row["temperature_2m"] - current_row["temperature_2m"]),
+        "remaining_model_warming": safe_delta(current_row["temperature_2m"], peak_row["temperature_2m"]),
     }
 
 
@@ -525,15 +544,18 @@ def compute_model_observation_alignment(madrid_state, model_state):
     if not model_state:
         return None
 
+    def safe_diff(a, b):
+        if a is None or b is None or pd.isna(a) or pd.isna(b):
+            return None
+        return float(a - b)
+
     dew_obs = madrid_state["dewpoint_now"]
     return {
-        "temp_model_minus_obs": model_state["model_temp_now"] - madrid_state["temp_now"],
-        "dewpoint_model_minus_obs": None
-        if dew_obs is None or pd.isna(dew_obs)
-        else model_state["model_dewpoint_now"] - dew_obs,
+        "temp_model_minus_obs": safe_diff(model_state["model_temp_now"], madrid_state["temp_now"]),
+        "dewpoint_model_minus_obs": safe_diff(model_state["model_dewpoint_now"], dew_obs),
         "wind_dir_model_vs_obs_diff": angular_diff(model_state["model_wind_dir_now"], madrid_state["wind_dir_now"]),
-        "wind_speed_model_minus_obs": model_state["model_wind_speed_now"] - madrid_state["wind_speed_now"],
-        "cloud_model_minus_obs": model_state["model_cloud_now"] - madrid_state["cloud_code_now"] * 33.0,
+        "wind_speed_model_minus_obs": safe_diff(model_state["model_wind_speed_now"], madrid_state["wind_speed_now"]),
+        "cloud_model_minus_obs": safe_diff(model_state["model_cloud_now"], madrid_state["cloud_code_now"] * 33.0),
     }
 
 
@@ -567,7 +589,7 @@ def build_result():
             {
                 "icao": sid,
                 "name": STATION_META[sid]["name"],
-                "role": STATION_META[sid]["role"],
+                "role": STATION_META[sid].get("role", STATION_META[sid]["zone"]),
                 "temp": to_float(obs.get("temp")),
                 "dewpoint": to_float(obs.get("dewp")),
                 "windDir": parse_wind_dir(obs.get("wdir")),
@@ -608,6 +630,11 @@ def run_analysis(as_json=False):
     model = facts["modelState"]
     alignment = facts["modelObservationAlignment"]
 
+    def fmt_num(value, spec=".1f", suffix=""):
+        if value is None:
+            return "N/A"
+        return f"{value:{spec}}{suffix}"
+
     print("=" * 70)
     print("Madrid v2：纯事实升温链路数据")
     print(f"观测时间：{result['latestTime']}")
@@ -628,24 +655,23 @@ def run_analysis(as_json=False):
     print(f"山地区站组：{', '.join(mountain['station_ids']) if mountain['station_ids'] else '无'}")
     print(f"山区天气码：{', '.join(mountain['wx_codes_present']) if mountain['wx_codes_present'] else '无'}")
     print("")
-    print(f"AROME 剩余模式升温空间：{model['remaining_model_warming']:+.1f}C")
-    print(f"AROME 未来1小时云量变化：{model['model_cloud_change_1h']:+.0f}%")
-    print(f"AROME 数据时效：{model['model_data_age_hours']:.2f}h")
+    print(f"AROME 剩余模式升温空间：{fmt_num(model['remaining_model_warming'], '+.1f', 'C')}")
+    print(f"AROME 未来1小时云量变化：{fmt_num(model['model_cloud_change_1h'], '+.0f', '%')}")
+    print(f"AROME 数据时效：{fmt_num(model['model_data_age_hours'], '.2f', 'h')}")
     print("")
     print("模式与观测的一致性：")
-    print(
-        f"温度偏差：{alignment['temp_model_minus_obs']:+.1f}C，"
-        f"露点偏差："
-        f"{alignment['dewpoint_model_minus_obs']:+.1f}C"
-        if alignment and alignment["dewpoint_model_minus_obs"] is not None
-        else f"温度偏差：{alignment['temp_model_minus_obs']:+.1f}C"
-    )
-    print(
-        f"风向差：{alignment['wind_dir_model_vs_obs_diff']}，"
-        f"风速差：{alignment['wind_speed_model_minus_obs']:+.1f}"
-        if alignment
-        else "一致性：N/A"
-    )
+    if alignment:
+        temp_bias = fmt_num(alignment["temp_model_minus_obs"], "+.1f", "C")
+        dew_bias = fmt_num(alignment["dewpoint_model_minus_obs"], "+.1f", "C")
+        wind_dir_bias = fmt_num(alignment["wind_dir_model_vs_obs_diff"], ".0f")
+        wind_speed_bias = fmt_num(alignment["wind_speed_model_minus_obs"], "+.1f")
+        if alignment["dewpoint_model_minus_obs"] is not None:
+            print(f"温度偏差：{temp_bias}，露点偏差：{dew_bias}")
+        else:
+            print(f"温度偏差：{temp_bias}")
+        print(f"风向差：{wind_dir_bias}，风速差：{wind_speed_bias}")
+    else:
+        print("一致性：N/A")
     print("=" * 70)
 
 
