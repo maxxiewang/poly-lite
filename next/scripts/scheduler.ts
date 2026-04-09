@@ -16,6 +16,7 @@ import {
   collectOfficialLeaderboard,
   scanOfficialLeaderboard,
 } from '@/services/official-leaderboard-service'
+import { collectChengduWeather } from '@/services/weather-collector-service'
 
 const TYPE_AUTO_COLLECT = 'auto_collect' as const
 const TYPE_MONITOR = 'monitor' as const
@@ -23,6 +24,7 @@ const TYPE_PROFILE_REFRESH = 'profile_refresh' as const
 const TYPE_OFFICIAL_LEADERBOARD = 'official_leaderboard' as const
 const TYPE_EVENT_SYNC = 'event_sync' as const
 const TYPE_WALLET_MONITOR = 'wallet_monitor' as const
+const TYPE_WEATHER_COLLECT = 'weather_collect' as const
 
 // 获取北京时间字符串（格式：YYYY-MM-DD HH:mm:ss）
 function toBeijingTimeString(): string {
@@ -237,6 +239,47 @@ async function runWalletMonitorTask() {
   }
 }
 
+let isWeatherCollectRunning = false
+async function runWeatherCollectTask() {
+  if (isWeatherCollectRunning) {
+    console.log('[WEATHER-COLLECT] 上一次任务未完成，跳过')
+    return
+  }
+  isWeatherCollectRunning = true
+  log(TYPE_WEATHER_COLLECT, 'running', '开始采集成都天气')
+  schedulerRepository.updateStatus(TYPE_WEATHER_COLLECT, true, toBeijingTimeString())
+
+  const startTime = Date.now()
+  try {
+    const result = await collectChengduWeather()
+    const duration = Date.now() - startTime
+    log(
+      TYPE_WEATHER_COLLECT,
+      'success',
+      `成都天气采集完成: best=${result.bestProxy?.proxy || 'n/a'}, geovis=${result.geovis.length}个点`,
+      {
+        duration_ms: duration,
+        bestProxy: result.bestProxy,
+        metar_obs_time: result.metar.obsTime,
+        geovis_obs_times: result.geovis.map((item) => ({
+          key: item.key,
+          label: item.label,
+          obsTime: item.obsTime,
+          tempC: item.tempC,
+        })),
+      }
+    )
+  } catch (e: any) {
+    const duration = Date.now() - startTime
+    log(TYPE_WEATHER_COLLECT, 'error', `成都天气采集异常: ${e?.message || String(e)}`, {
+      duration_ms: duration,
+      stack: e?.stack?.split('\n').slice(0, 3).join('\n'),
+    })
+  } finally {
+    isWeatherCollectRunning = false
+  }
+}
+
 /**
  * 官方排行榜定时任务
  * 日榜: 每天 00:30
@@ -306,6 +349,7 @@ console.log('[SCHEDULER] cron: profile_refresh 0 4 * * * (4:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_daily 0 2 * * * (02:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_weekly 0 3 * * * (03:00)')
 console.log('[SCHEDULER] cron: wallet_monitor * * * * * (every 1min)')
+console.log('[SCHEDULER] cron: weather_collect */10 * * * * (every 10min)')
 console.log('[SCHEDULER] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -316,11 +360,13 @@ schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, true)
 schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, true)
 schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, true)
 schedulerRepository.updateStatus(TYPE_WALLET_MONITOR, true)
+schedulerRepository.updateStatus(TYPE_WEATHER_COLLECT, true)
 log(TYPE_EVENT_SYNC, 'success', '已启动，每 1 分钟执行')
 log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
 log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜03:00/月榜05:00')
 log(TYPE_WALLET_MONITOR, 'success', '已启动，每 1 分钟执行')
+log(TYPE_WEATHER_COLLECT, 'success', '已启动，每 10 分钟执行成都天气采集')
 
 // event_sync: 每 1 分钟执行一次
 cron.schedule('* * * * *', runEventSyncTask, { timezone: 'Asia/Shanghai' })
@@ -346,11 +392,15 @@ cron.schedule('0 5 * * *', () => runOfficialLeaderboardTask('monthly'), { timezo
 // wallet_monitor: 每 1 分钟执行一次
 cron.schedule('* * * * *', runWalletMonitorTask, { timezone: 'Asia/Shanghai' })
 
+// weather_collect: 每 10 分钟执行一次
+cron.schedule('*/10 * * * *', runWeatherCollectTask, { timezone: 'Asia/Shanghai' })
+
 // 启动时立即执行一次
 console.log('[SCHEDULER] running initial tasks...')
 runEventSyncTask()
 runAutoCollectTask()
 runWalletMonitorTask()
+runWeatherCollectTask()
 
 console.log('[SCHEDULER] running, press Ctrl+C to exit')
 
@@ -361,10 +411,12 @@ process.on('SIGINT', () => {
   schedulerRepository.updateStatus(TYPE_AUTO_COLLECT, false)
   schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
   schedulerRepository.updateStatus(TYPE_WALLET_MONITOR, false)
+  schedulerRepository.updateStatus(TYPE_WEATHER_COLLECT, false)
   log(TYPE_EVENT_SYNC, 'success', '已停止')
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')
   log(TYPE_WALLET_MONITOR, 'success', '已停止')
+  log(TYPE_WEATHER_COLLECT, 'success', '已停止')
   process.exit(0)
 })
 
@@ -375,10 +427,12 @@ process.on('SIGTERM', () => {
   schedulerRepository.updateStatus(TYPE_PROFILE_REFRESH, false)
   schedulerRepository.updateStatus(TYPE_OFFICIAL_LEADERBOARD, false)
   schedulerRepository.updateStatus(TYPE_WALLET_MONITOR, false)
+  schedulerRepository.updateStatus(TYPE_WEATHER_COLLECT, false)
   log(TYPE_EVENT_SYNC, 'success', '已停止')
   log(TYPE_AUTO_COLLECT, 'success', '已停止')
   log(TYPE_PROFILE_REFRESH, 'success', '已停止')
   log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已停止')
   log(TYPE_WALLET_MONITOR, 'success', '已停止')
+  log(TYPE_WEATHER_COLLECT, 'success', '已停止')
   process.exit(0)
 })

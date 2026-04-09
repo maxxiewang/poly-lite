@@ -228,7 +228,7 @@ export default function TasksPage() {
 
   return (
     <PCLayout>
-      <div className="max-w-7xl mx-auto px-4 py-8 pt-24 space-y-6">
+      <div className="min-h-[calc(100vh-80px)] max-w-7xl mx-auto px-4 py-4 space-y-6">
         {/* Toast 通知 */}
         {toast && (
           <div

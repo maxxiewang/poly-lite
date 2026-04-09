@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { PCLayout } from '@/components/layout/PCLayout'
+import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 
 interface City {
   id: number
@@ -11,6 +12,59 @@ interface City {
   countryEn: string
   timezone: string
   utcOffset: string
+}
+
+interface ChengduWeatherResponse {
+  success: boolean
+  data?: {
+    generatedAt: string
+    marketContext: {
+      stationId: string
+      proxyFocus: string
+      strategyNote: string
+    }
+    metar: {
+      obsTime: string | null
+      tempC: number | null
+      dewpointC: number | null
+      spreadC: number | null
+      windDirDeg: number | null
+      windSpeedMps: number | null
+      cloudCode: number
+      raw: string | null
+    }
+    geovis: Array<{
+      key: string
+      label: string
+      tempC: number | null
+      dewpointC: number | null
+      spreadC: number | null
+      windDirDeg: number | null
+      windSpeedMps: number | null
+      cloudCoverPct: number | null
+      radiationWm2: number | null
+      precip1hMm: number | null
+    }>
+    comparisons: Array<{
+      proxy: string
+      tempBiasC: number | null
+      dewpointBiasC: number | null
+      spreadBiasC: number | null
+      windDirDiffDeg: number | null
+      windSpeedBiasMps: number | null
+      cloudCodeBias: number | null
+    }>
+    bestProxy: {
+      proxy: string
+      tempBiasC: number | null
+      dewpointBiasC: number | null
+      spreadBiasC: number | null
+      windDirDiffDeg: number | null
+      windSpeedBiasMps: number | null
+      cloudCodeBias: number | null
+    } | null
+  }
+  error?: string
 }
 
 const cities: City[] = [
@@ -413,6 +467,10 @@ export default function WeatherListPage() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
   const [todayUrlDate, setTodayUrlDate] = useState<string>('')
+  const [showCityList, setShowCityList] = useState(false)
+  const [chengduData, setChengduData] = useState<ChengduWeatherResponse['data'] | null>(null)
+  const [chengduLoading, setChengduLoading] = useState(true)
+  const [chengduError, setChengduError] = useState<string | null>(null)
 
   useEffect(() => {
     setTodayUrlDate(getFormattedDateForUrl())
@@ -432,70 +490,232 @@ export default function WeatherListPage() {
     return () => clearInterval(interval)
   }, [])
 
+  useEffect(() => {
+    void loadChengdu()
+  }, [])
+
+  async function loadChengdu() {
+    try {
+      setChengduLoading(true)
+      setChengduError(null)
+      const response = await fetch('/api/weather/chengdu', { cache: 'no-store' })
+      const payload = (await response.json()) as ChengduWeatherResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.error || '成都天气数据获取失败')
+      }
+      setChengduData(payload.data)
+    } catch (error) {
+      setChengduError(error instanceof Error ? error.message : '成都天气数据获取失败')
+    } finally {
+      setChengduLoading(false)
+    }
+  }
+
+  const chengduUrl = `https://polymarket.com/event/highest-temperature-in-chengdu-on-${todayUrlDate}`
+
   return (
     <PCLayout>
-      <main className="min-h-[calc(100vh-80px)] bg-gray-50 pt-20">
+      <div className="min-h-[calc(100vh-80px)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5">
-              <h1 className="text-lg font-bold text-gray-900">全球城市时间列表</h1>
-              <p className="text-xs text-gray-500 mt-0.5">实时显示各城市当地时间（按UTC+12至UTC-8排列）</p>
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
+            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-orange-500/5 to-amber-500/5 flex items-center justify-between gap-3">
+              <div>
+                <a
+                  href={chengduUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-lg font-bold text-gray-900 hover:text-orange-600 transition-colors"
+                >
+                  成都天气研究
+                </a>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Next.js 版本 | ZUUU METAR 结算锚点 + Geovis 双流/成都 高频代理
+                </p>
+              </div>
+              <button
+                onClick={() => void loadChengdu()}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
+              >
+                <RefreshCw className={`w-4 h-4 ${chengduLoading ? 'animate-spin' : ''}`} />
+                刷新
+              </button>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
-                      序号
-                    </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      城市信息
-                    </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                      时区
-                    </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
-                      日期
-                    </th>
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
-                      时间
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {cities.map((city) => (
-                    <tr key={city.id} className="hover:bg-gray-50/50 transition-colors">
-                      <td className="px-3 py-1.5 text-xs text-gray-500 text-center">{city.id}</td>
-                      <td className="px-3 py-1.5">
-                        <a
-                          href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
-                            .toLowerCase()
-                            .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1.5 flex-wrap hover:text-teal-600 transition-colors cursor-pointer"
-                        >
-                          <span className="text-sm text-gray-700">{city.country.split(' ')[0]}</span>
-                          <span className="text-sm font-medium text-gray-900 hover:underline">{city.nameEn}</span>
-                          <span className="text-gray-300 text-xs">|</span>
-                          <span className="text-sm text-gray-700">{city.nameCn}</span>
-                        </a>
-                      </td>
-                      <td className="px-3 py-1.5 text-xs text-gray-500 font-mono">{city.utcOffset}</td>
-                      <td className="px-3 py-1.5 text-xs text-gray-500">{currentDates[city.id] || '--'}</td>
-                      <td className="px-3 py-1.5">
-                        <span className="text-xl font-mono text-teal-600 font-bold tracking-wide">
-                          {currentTimes[city.id] || '--:--:--'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+            <div className="p-4">
+              {chengduError ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {chengduError}
+                </div>
+              ) : chengduLoading && !chengduData ? (
+                <div className="text-sm text-gray-500">正在加载成都天气研究数据...</div>
+              ) : chengduData ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                      <div className="text-xs text-gray-500">结算锚点</div>
+                      <div className="mt-1 text-lg font-bold text-gray-900">{chengduData.marketContext.stationId}</div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        {chengduData.metar.obsTime ? new Date(chengduData.metar.obsTime).toLocaleString('zh-CN') : '--'}
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-orange-50 border border-orange-100 p-3">
+                      <div className="text-xs text-orange-600">METAR 温度</div>
+                      <div className="mt-1 text-2xl font-bold text-orange-700">{chengduData.metar.tempC ?? '--'}°C</div>
+                      <div className="text-xs text-orange-600 mt-1">
+                        露点 {chengduData.metar.dewpointC ?? '--'}°C | 温差 {chengduData.metar.spreadC ?? '--'}°C
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-teal-50 border border-teal-100 p-3">
+                      <div className="text-xs text-teal-600">当前最佳代理</div>
+                      <div className="mt-1 text-lg font-bold text-teal-700">
+                        {chengduData.bestProxy?.proxy || '暂无'}
+                      </div>
+                      <div className="text-xs text-teal-600 mt-1">
+                        温差偏差 {chengduData.bestProxy?.tempBiasC ?? '--'}°C | 风向差{' '}
+                        {chengduData.bestProxy?.windDirDiffDeg ?? '--'}°
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-blue-50 border border-blue-100 p-3">
+                      <div className="text-xs text-blue-600">研究备注</div>
+                      <div className="mt-1 text-sm text-blue-800 leading-5">
+                        {chengduData.marketContext.strategyNote}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        Geovis 代理源对比
+                      </div>
+                      <div className="divide-y divide-gray-200">
+                        {chengduData.geovis.map((point) => {
+                          const comparison = chengduData.comparisons.find((item) => item.proxy === point.label)
+                          return (
+                            <div key={point.key} className="px-3 py-3">
+                              <div className="flex items-center justify-between gap-3">
+                                <div>
+                                  <div className="text-sm font-medium text-gray-900">{point.label}</div>
+                                  <div className="text-xs text-gray-500">
+                                    {point.tempC ?? '--'}°C / 露点 {point.dewpointC ?? '--'}°C / 云量{' '}
+                                    {point.cloudCoverPct ?? '--'}%
+                                  </div>
+                                </div>
+                                <div className="text-right text-xs text-gray-500">
+                                  <div>
+                                    风 {point.windDirDeg ?? '--'}° / {point.windSpeedMps ?? '--'}m/s
+                                  </div>
+                                  <div>辐射 {point.radiationWm2 ?? '--'}W/m2</div>
+                                </div>
+                              </div>
+                              <div className="mt-2 text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
+                                <span>温度偏差 {comparison?.tempBiasC ?? '--'}°C</span>
+                                <span>露点偏差 {comparison?.dewpointBiasC ?? '--'}°C</span>
+                                <span>风向差 {comparison?.windDirDiffDeg ?? '--'}°</span>
+                                <span>风速偏差 {comparison?.windSpeedBiasMps ?? '--'}m/s</span>
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        ZUUU 原始 METAR
+                      </div>
+                      <div className="p-3 space-y-2">
+                        <div className="text-sm text-gray-700">
+                          当前风场: {chengduData.metar.windDirDeg ?? 'VRB'}° / {chengduData.metar.windSpeedMps ?? '--'}
+                          m/s
+                        </div>
+                        <div className="text-sm text-gray-700">
+                          云码: {chengduData.metar.cloudCode} | 原始报文用于最终结算锚点对照
+                        </div>
+                        <pre className="rounded-lg bg-gray-900 text-gray-100 p-3 text-xs overflow-x-auto whitespace-pre-wrap break-all">
+                          {chengduData.metar.raw || '暂无 METAR 原始报文'}
+                        </pre>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
+
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-bold text-gray-900">全球城市时间列表</h1>
+                <p className="text-xs text-gray-500 mt-0.5">实时显示各城市当地时间（按UTC+12至UTC-8排列）</p>
+              </div>
+              <button
+                onClick={() => setShowCityList((value) => !value)}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {showCityList ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                {showCityList ? '隐藏列表' : '展开列表'}
+              </button>
+            </div>
+            {showCityList ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
+                        序号
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        城市信息
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
+                        时区
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                        日期
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
+                        时间
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {cities.map((city) => (
+                      <tr key={city.id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-3 py-1.5 text-xs text-gray-500 text-center">{city.id}</td>
+                        <td className="px-3 py-1.5">
+                          <a
+                            href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
+                              .toLowerCase()
+                              .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 flex-wrap hover:text-teal-600 transition-colors cursor-pointer"
+                          >
+                            <span className="text-sm text-gray-700">{city.country.split(' ')[0]}</span>
+                            <span className="text-sm font-medium text-gray-900 hover:underline">{city.nameEn}</span>
+                            <span className="text-gray-300 text-xs">|</span>
+                            <span className="text-sm text-gray-700">{city.nameCn}</span>
+                          </a>
+                        </td>
+                        <td className="px-3 py-1.5 text-xs text-gray-500 font-mono">{city.utcOffset}</td>
+                        <td className="px-3 py-1.5 text-xs text-gray-500">{currentDates[city.id] || '--'}</td>
+                        <td className="px-3 py-1.5">
+                          <span className="text-xl font-mono text-teal-600 font-bold tracking-wide">
+                            {currentTimes[city.id] || '--:--:--'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="px-4 py-6 text-sm text-gray-500">列表默认折叠，点击右上角按钮展开全部城市时间。</div>
+            )}
+          </div>
         </div>
-      </main>
+      </div>
     </PCLayout>
   )
 }
