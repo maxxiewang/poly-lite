@@ -254,6 +254,135 @@ interface MunichWeatherResponse {
   error?: string
 }
 
+interface TorontoWeatherResponse {
+  success: boolean
+  data?: {
+    oracle: {
+      cityKey: string
+      cityName: string
+      stationId: string
+      latestTime: string
+      analysisContext: {
+        window_status: 'pre_window' | 'optimal' | 'degraded' | 'expired'
+        note: string
+        hours_to_model_peak: number | null
+        model_peak_timing_label: string | null
+        model_peak_window_start: string | null
+        model_peak_window_end: string | null
+      }
+      dataSufficiency: {
+        analysis_allowed: boolean
+        lake_breeze_analysis_allowed: boolean
+        active_neighbor_count: number
+        active_inland_neighbor_count: number
+        active_lakeshore_neighbor_count: number
+        status_codes: string[]
+      }
+      facts: {
+        stationState: {
+          temp_now: number | null
+          dewpoint_now: number | null
+          spread_now: number | null
+          current_max_so_far: number | null
+          warming_rate_1h: number | null
+          warming_rate_2h: number | null
+          warming_acceleration: number | null
+          dewpoint_change_60m: number | null
+          spread_change_60m: number | null
+        }
+        neighborStates: {
+          lakeBreezeSignalState: {
+            signal: 'supportive' | 'mixed' | 'disruptive'
+            score: number
+          }
+        }
+        modelState: {
+          model_label: string
+          remaining_model_warming: number | null
+          time_to_model_peak: number | null
+          model_peak_time: string | null
+          model_consensus_score: number | null
+        } | null
+      }
+      citySpecificAnalysis: {
+        diagnosticLabel: string
+        chainBias: 'supportive' | 'mixed' | 'disruptive' | 'insufficient_data'
+        supportiveSignals: string[]
+        disruptiveSignals: string[]
+      }
+      diagnostics: {
+        observationSources: {
+          primarySource: 'eccc_past_conditions_plus_metar'
+          anchorStationId: string
+          anchorSourceMix: Array<'eccc' | 'metar'>
+          activeEcccStations: Array<{
+            stationId: string
+            name: string
+            ecccCode: string
+            zone: 'anchor' | 'lakeshore' | 'west_inland' | 'north_inland' | 'east_inland'
+            historyPoints: number
+          }>
+          activeMetarStations: Array<{
+            stationId: string
+            name: string
+            metarId: string
+            historyPoints: number
+          }>
+        }
+      }
+    }
+    signalSummary: {
+      weather_scores: {
+        continuation_score: number
+        exhaustion_score: number
+        net_edge_score: number
+        model_trust_score: number
+      }
+      peak_window_projection: {
+        current_temp_c: number
+        current_max_so_far_c: number
+        projected_additional_warming_low_c: number
+        projected_additional_warming_high_c: number
+        projected_target_bucket_low: number
+        projected_target_bucket_high: number
+        hours_to_peak_anchor: number | null
+        peak_anchor_time: string | null
+        peak_window_start: string | null
+        peak_window_end: string | null
+        peak_timing_label: string | null
+        model_consensus_score: number | null
+        ensemble_members?: Array<{
+          model_key: string
+          model_label: string
+          model_provider: string
+          model_reference_time: string | null
+          model_peak_time: string | null
+          time_to_model_peak: number | null
+          remaining_model_warming: number | null
+          model_temp_trend_1h: number | null
+          model_temp_trend_2h: number | null
+        }>
+      }
+      thesis: string[]
+      invalidations: string[]
+    }
+    chainGroups: Array<{
+      groupKey: string
+      groupLabel: string
+      stationCount: number
+      stationIds: string[]
+      tempMean: number | null
+      dewpointMean: number | null
+      spreadMean: number | null
+      tempDeltaVsAnchor: number | null
+      dewpointDeltaVsAnchor: number | null
+      tempTrend60mMean: number | null
+      cloudCodeMean: number | null
+    }>
+  }
+  error?: string
+}
+
 const cities: City[] = [
   {
     id: 1,
@@ -731,6 +860,94 @@ function describeMunichPeakTimingLabel(label: string | null | undefined) {
   return '模型峰值时段暂不明确'
 }
 
+function buildTorontoReadableSummary(data: NonNullable<TorontoWeatherResponse['data']>) {
+  const { oracle, signalSummary } = data
+  const projection = signalSummary.peak_window_projection
+  const lake = oracle.facts.neighborStates.lakeBreezeSignalState
+
+  let headline = 'Current read: Toronto is neutral for now, keep watching CYYZ versus the lake-breeze setup.'
+  if (oracle.citySpecificAnalysis.chainBias === 'supportive') {
+    headline = 'Current read: Toronto still leans supportive, and CYYZ has not been cleanly cut off from inland heating yet.'
+  } else if (oracle.citySpecificAnalysis.chainBias === 'disruptive') {
+    headline = 'Current read: Toronto leans disruptive, and lake-modified air may be limiting further upside at CYYZ.'
+  } else if (oracle.citySpecificAnalysis.chainBias === 'insufficient_data') {
+    headline = 'Current read: Toronto data is not sufficient for a high-confidence intraday warming-chain call.'
+  }
+
+  const targetLine = `Temperature target: current ${projection.current_temp_c ?? '--'}°C, current high ${projection.current_max_so_far_c ?? '--'}°C, base bucket ${projection.projected_target_bucket_low ?? '--'}°C, upside bucket ${projection.projected_target_bucket_high ?? '--'}°C.`
+  const modelLine = oracle.facts.modelState
+    ? `Model peak time: ${formatTimeOnly(oracle.facts.modelState.model_peak_time)}, about ${oracle.facts.modelState.time_to_model_peak ?? '--'}h away, remaining model warming ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C.`
+    : 'Model peak time: no usable multi-model peak window is available right now.'
+  const contextLine = `Analysis window: ${oracle.analysisContext.window_status}. CYYZ 1h warming ${oracle.facts.stationState.warming_rate_1h ?? '--'}°C, spread ${oracle.facts.stationState.spread_now ?? '--'}°C, lake-breeze signal ${lake.signal} (${lake.score}).`
+
+  return { headline, targetLine, modelLine, contextLine }
+}
+
+function buildTorontoObservationSummary(data: NonNullable<TorontoWeatherResponse['data']>) {
+  const sources = data.oracle.diagnostics.observationSources
+  const keyEccc = sources.activeEcccStations
+    .filter((station) => ['XTO', 'WWB', 'OKN', 'TUX'].includes(station.stationId))
+    .map((station) => station.stationId)
+  const ecccLine = sources.activeEcccStations
+    .slice(0, 8)
+    .map((station) => `${station.stationId}/${station.ecccCode.toUpperCase()}`)
+    .join(', ')
+  const metarLine = sources.activeMetarStations
+    .map((station) => station.stationId)
+    .join(', ')
+
+  return {
+    headline: `Observation mix: ${sources.activeEcccStations.length} ECCC stations plus ${sources.activeMetarStations.length} METAR anchors are active.`,
+    detail: `Key lake-breeze and inland checks now include ${keyEccc.length ? keyEccc.join(', ') : 'XTO, WWB, OKN, TUX'} around CYYZ.`,
+    ecccLine,
+    metarLine,
+  }
+}
+
+function buildTorontoReadableSummaryZh(data: NonNullable<TorontoWeatherResponse['data']>) {
+  const { oracle, signalSummary } = data
+  const projection = signalSummary.peak_window_projection
+  const lake = oracle.facts.neighborStates.lakeBreezeSignalState
+
+  let headline = '当前判断：多伦多升温链暂时偏中性，先继续观察 CYYZ 与湖风切入的拉扯。'
+  if (oracle.citySpecificAnalysis.chainBias === 'supportive') {
+    headline = '当前判断：多伦多升温链仍偏延续，CYYZ 还没有被湖风干净利落地切离内陆升温背景。'
+  } else if (oracle.citySpecificAnalysis.chainBias === 'disruptive') {
+    headline = '当前判断：多伦多升温链偏向受阻，湖修饰空气可能正在压制 CYYZ 后续上冲空间。'
+  } else if (oracle.citySpecificAnalysis.chainBias === 'insufficient_data') {
+    headline = '当前判断：多伦多当前数据不足，暂时不适合做高置信度的日内升温链判断。'
+  }
+
+  const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${projection.current_max_so_far_c ?? '--'}°C，基础目标桶 ${projection.projected_target_bucket_low ?? '--'}°C，上行目标桶 ${projection.projected_target_bucket_high ?? '--'}°C。`
+  const modelLine = oracle.facts.modelState
+    ? `模型峰值时间：${formatTimeOnly(oracle.facts.modelState.model_peak_time)}，距离现在约 ${oracle.facts.modelState.time_to_model_peak ?? '--'} 小时，模型剩余升温空间约 ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C。`
+    : '模型峰值时间：当前没有拿到可用的多模型峰值窗口。'
+  const contextLine = `分析窗口：${oracle.analysisContext.window_status}。CYYZ 近 1 小时升温 ${oracle.facts.stationState.warming_rate_1h ?? '--'}°C，温露差 ${oracle.facts.stationState.spread_now ?? '--'}°C，湖风信号 ${lake.signal}（${lake.score}）。`
+
+  return { headline, targetLine, modelLine, contextLine }
+}
+
+function buildTorontoObservationSummaryZh(data: NonNullable<TorontoWeatherResponse['data']>) {
+  const sources = data.oracle.diagnostics.observationSources
+  const keyEccc = sources.activeEcccStations
+    .filter((station) => ['XTO', 'WWB', 'OKN', 'TUX'].includes(station.stationId))
+    .map((station) => station.stationId)
+  const ecccLine = sources.activeEcccStations
+    .slice(0, 8)
+    .map((station) => `${station.stationId}/${station.ecccCode.toUpperCase()}`)
+    .join(', ')
+  const metarLine = sources.activeMetarStations
+    .map((station) => station.stationId)
+    .join(', ')
+
+  return {
+    headline: `观测源组合：当前启用了 ${sources.activeEcccStations.length} 个 ECCC 站点和 ${sources.activeMetarStations.length} 个 METAR 锚点。`,
+    detail: `本轮重点参与湖风与内陆链判断的关键站包括 ${keyEccc.length ? keyEccc.join(', ') : 'XTO, WWB, OKN, TUX'}。`,
+    ecccLine,
+    metarLine,
+  }
+}
+
 export default function WeatherListPage() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
@@ -740,6 +957,10 @@ export default function WeatherListPage() {
   const [munichLoading, setMunichLoading] = useState(true)
   const [munichError, setMunichError] = useState<string | null>(null)
   const [munichLocalTime, setMunichLocalTime] = useState<string>('--:--:--')
+  const [torontoData, setTorontoData] = useState<TorontoWeatherResponse['data'] | null>(null)
+  const [torontoLoading, setTorontoLoading] = useState(true)
+  const [torontoError, setTorontoError] = useState<string | null>(null)
+  const [torontoLocalTime, setTorontoLocalTime] = useState<string>('--:--:--')
   const [chengduData, setChengduData] = useState<ChengduWeatherResponse['data'] | null>(null)
   const [chengduTask, setChengduTask] = useState<ChengduWeatherResponse['collectionTask'] | null>(null)
   const [chengduLoading, setChengduLoading] = useState(true)
@@ -758,6 +979,7 @@ export default function WeatherListPage() {
       setCurrentTimes(times)
       setCurrentDates(dates)
       setMunichLocalTime(formatLocalTime('Europe/Berlin'))
+      setTorontoLocalTime(formatLocalTime('America/Toronto'))
     }
 
     updateTimes()
@@ -767,6 +989,7 @@ export default function WeatherListPage() {
 
   useEffect(() => {
     void loadMunich()
+    void loadToronto()
     void loadChengdu()
   }, [])
 
@@ -794,6 +1017,33 @@ export default function WeatherListPage() {
       setMunichError(error instanceof Error ? error.message : '慕尼黑天气数据获取失败')
     } finally {
       setMunichLoading(false)
+    }
+  }
+
+  async function loadToronto() {
+    try {
+      setTorontoLoading(true)
+      setTorontoError(null)
+      const response = await fetch('/api/weather/toronto', { cache: 'no-store' })
+      const payload = (await response.json()) as TorontoWeatherResponse
+      console.log('[weatherlist:toronto] fetch response', {
+        status: response.status,
+        ok: response.ok,
+        payload,
+      })
+      if (!response.ok || !payload.success || !payload.data) {
+        console.error('[weatherlist:toronto] invalid payload', {
+          status: response.status,
+          payload,
+        })
+        throw new Error(payload.error || 'Toronto weather data fetch failed')
+      }
+      setTorontoData(payload.data)
+    } catch (error) {
+      console.error('[weatherlist:toronto] load failed', error)
+      setTorontoError(error instanceof Error ? error.message : 'Toronto weather data fetch failed')
+    } finally {
+      setTorontoLoading(false)
     }
   }
 
@@ -1242,6 +1492,262 @@ export default function WeatherListPage() {
                           </div>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
+            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-emerald-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-lg font-bold text-gray-900">多伦多 Toronto</div>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  CYYZ 锚点 + 内陆站链 + 湖风切入监测
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-lg font-mono font-bold text-emerald-600">{torontoLocalTime}</div>
+                <button
+                  onClick={() => void loadToronto()}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition-colors"
+                >
+                  <RefreshCw className={`w-4 h-4 ${torontoLoading ? 'animate-spin' : ''}`} />
+                  刷新
+                </button>
+              </div>
+            </div>
+
+            <div className="p-4">
+              {torontoError ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {torontoError}
+                </div>
+              ) : torontoLoading && !torontoData ? (
+                <div className="text-sm text-gray-500">正在加载多伦多天气研究数据...</div>
+              ) : torontoData ? (
+                <div className="space-y-4">
+                  {(() => {
+                    const summary = buildTorontoReadableSummaryZh(torontoData)
+                    const observationSummary = buildTorontoObservationSummaryZh(torontoData)
+                    return (
+                      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
+                        <div className="xl:col-span-2 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-cyan-50 p-4">
+                          <div className="text-sm font-semibold text-emerald-900">当前模型判断</div>
+                          <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.contextLine}</div>
+                        </div>
+                        <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 to-white p-4">
+                          <div className="text-sm font-semibold text-sky-900">观测源摘要</div>
+                          <div className="mt-2 text-sm text-gray-800 leading-6">{observationSummary.headline}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{observationSummary.detail}</div>
+                          <div className="mt-3 text-xs font-semibold text-gray-500">当前 ECCC 站点</div>
+                          <div className="mt-1 text-xs text-gray-700 leading-5 break-words">{observationSummary.ecccLine || '--'}</div>
+                          <div className="mt-3 text-xs font-semibold text-gray-500">当前 METAR 锚点</div>
+                          <div className="mt-1 text-xs text-gray-700 leading-5 break-words">{observationSummary.metarLine || '--'}</div>
+                        </div>
+                      </div>
+                    )
+                  })()}
+
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                      <div className="text-xs text-gray-500">结算锚点</div>
+                      <div className="mt-1 text-lg font-bold text-gray-900">{torontoData.oracle.stationId}</div>
+                      <div className="text-xs text-gray-500 mt-1">{torontoData.oracle.latestTime}</div>
+                    </div>
+                    <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                      <div className="text-xs text-emerald-600">链路偏向</div>
+                      <div className="mt-1">
+                        <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(torontoData.oracle.citySpecificAnalysis.chainBias)}`}>
+                          {torontoData.oracle.citySpecificAnalysis.chainBias}
+                        </span>
+                      </div>
+                      <div className="text-xs text-emerald-700 mt-2">{torontoData.oracle.citySpecificAnalysis.diagnosticLabel}</div>
+                    </div>
+                    <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                      <div className="text-xs text-sky-600">当前 / 已实现高点</div>
+                      <div className="mt-1 text-lg font-bold text-sky-700">
+                        {torontoData.signalSummary.peak_window_projection.current_temp_c}°C / {torontoData.signalSummary.peak_window_projection.current_max_so_far_c}°C
+                      </div>
+                      <div className="text-xs text-sky-700 mt-1">
+                        目标桶 {torontoData.signalSummary.peak_window_projection.projected_target_bucket_low}°C 到 {torontoData.signalSummary.peak_window_projection.projected_target_bucket_high}°C
+                      </div>
+                    </div>
+                    <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                      <div className="text-xs text-violet-600">湖风 / 分析状态</div>
+                      <div className="mt-1 text-lg font-bold text-violet-700">
+                        {torontoData.oracle.facts.neighborStates.lakeBreezeSignalState.signal} / {torontoData.oracle.dataSufficiency.analysis_allowed ? '可分析' : '受限'}
+                      </div>
+                      <div className="text-xs text-violet-700 mt-1">
+                        内陆 {torontoData.oracle.dataSufficiency.active_inland_neighbor_count} | 湖岸 {torontoData.oracle.dataSufficiency.active_lakeshore_neighbor_count}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        多伦多天气评分
+                      </div>
+                      <div className="p-3 space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                            <div className="text-xs text-emerald-600">延续分</div>
+                            <div className="mt-1 text-2xl font-bold text-emerald-700">
+                              {torontoData.signalSummary.weather_scores.continuation_score.toFixed(2)}
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
+                            <div className="text-xs text-rose-600">衰竭分</div>
+                            <div className="mt-1 text-2xl font-bold text-rose-700">
+                              {torontoData.signalSummary.weather_scores.exhaustion_score.toFixed(2)}
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                            <div className="text-xs text-sky-600">净优势</div>
+                            <div className="mt-1 text-2xl font-bold text-sky-700">
+                              {torontoData.signalSummary.weather_scores.net_edge_score.toFixed(2)}
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                            <div className="text-xs text-violet-600">模型信任度</div>
+                            <div className="mt-1 text-2xl font-bold text-violet-700">
+                              {torontoData.signalSummary.weather_scores.model_trust_score.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">支持逻辑</div>
+                            <div className="space-y-1 text-gray-700">
+                              {torontoData.signalSummary.thesis.map((item) => (
+                                <div key={item}>• {item}</div>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">失效条件</div>
+                            <div className="space-y-1 text-gray-700">
+                              {torontoData.signalSummary.invalidations.map((item) => (
+                                <div key={item}>• {item}</div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                          <div className="text-xs font-semibold text-gray-500 mb-2">城市特异信号</div>
+                          <div className="space-y-1 text-sm text-gray-700">
+                            {torontoData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 3).map((item) => (
+                              <div key={item}>• {item}</div>
+                            ))}
+                            {torontoData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 3).map((item) => (
+                              <div key={item}>• {item}</div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        湖风与峰值窗口
+                      </div>
+                      <div className="p-3 space-y-3">
+                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">窗口状态</span>
+                              <span className="font-mono text-gray-900">{torontoData.oracle.analysisContext.window_status}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">模型峰值时间</span>
+                              <span className="font-mono text-gray-900">{formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_anchor_time)}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">距峰值时间</span>
+                              <span className="font-mono text-gray-900">{torontoData.signalSummary.peak_window_projection.hours_to_peak_anchor ?? '--'}h</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">模型一致性</span>
+                              <span className="font-mono text-gray-900">{torontoData.signalSummary.peak_window_projection.model_consensus_score ?? '--'}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">剩余升温空间</span>
+                              <span className="font-mono text-gray-900">
+                                {torontoData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(1)}°C 到 {torontoData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(1)}°C
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">峰值窗口</span>
+                              <span className="font-mono text-gray-900">
+                                {formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_window_start)} to {formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_window_end)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {torontoData.signalSummary.peak_window_projection.ensemble_members &&
+                        torontoData.signalSummary.peak_window_projection.ensemble_members.length > 0 ? (
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
+                            <div className="space-y-2 text-xs text-gray-700">
+                              {torontoData.signalSummary.peak_window_projection.ensemble_members.map((member) => (
+                                <div key={member.model_key} className="rounded-md bg-white border border-gray-200 px-3 py-2">
+                                  <div className="font-medium text-gray-900">{member.model_label}</div>
+                                  <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">峰值时间</span>
+                                      <span className="font-mono">{formatTimeOnly(member.model_peak_time)}</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">剩余时间</span>
+                                      <span className="font-mono">{member.time_to_model_peak ?? '--'}h</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">剩余升温</span>
+                                      <span className="font-mono">{member.remaining_model_warming ?? '--'}°C</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : null}
+
+                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                          <div className="text-xs font-semibold text-gray-500 mb-2">站点分组</div>
+                          <div className="space-y-2 text-xs text-gray-700">
+                            {torontoData.chainGroups.map((group) => (
+                              <div key={group.groupKey} className="rounded-md bg-white border border-gray-200 px-3 py-2">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="font-medium text-gray-900">{group.groupLabel}</div>
+                                  <div className="text-gray-500">站点数={group.stationCount}</div>
+                                </div>
+                                <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">Temp mean</span>
+                                    <span className="font-mono">{group.tempMean ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">Delta vs CYYZ</span>
+                                    <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">Trend 60m</span>
+                                    <span className="font-mono">{group.tempTrend60mMean ?? '--'}°C</span>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>

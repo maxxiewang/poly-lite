@@ -10,6 +10,7 @@
     "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
     "auto-collect": "tsx --env-file=.env.production scripts/auto-collect.ts",
     "compare:munich": "tsx scripts/compare-munich-migration.ts",
+    "debug:toronto": "tsx scripts/debug-toronto-weather.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all"
