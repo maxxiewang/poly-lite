@@ -10,9 +10,9 @@ export function Navigation() {
   const links = [
     { href: '/', label: '比赛' },
     { href: '/monitor', label: '监控' },
+    { href: '/weatherlist', label: '天气分析' },
     { href: '/profiles', label: '用户列表' },
-    { href: '/weather-profiles', label: '天气' },
-    { href: '/weatherlist', label: '城市时间' },
+    { href: '/weather-profiles', label: '天气钱包' },
     { href: '/weather-analysis', label: '气象分析' },
     { href: '/alpha-scoring', label: '算法' },
     { href: '/tasks', label: '采集任务' },

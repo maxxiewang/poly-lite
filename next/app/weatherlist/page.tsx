@@ -614,6 +614,20 @@ function formatLocalTime(timezone: string): string {
   }
 }
 
+function formatTimeOnly(isoString: string | null | undefined): string {
+  if (!isoString) return '--'
+  try {
+    // 直接从 ISO 字符串中提取时间部分，如 2026-04-09T14:00:00.000Z -> 14:00
+    const match = isoString.match(/T(\d{2}):(\d{2}):/)
+    if (match) {
+      return `${match[1]}:${match[2]}`
+    }
+    return '--'
+  } catch {
+    return '--'
+  }
+}
+
 function formatLocalDate(timezone: string): string {
   try {
     const now = new Date()
@@ -680,7 +694,7 @@ function buildReadableSummary(data: NonNullable<ChengduWeatherResponse['data']>)
 
   let modelLine = '模型峰值时间：当前还没有拿到清晰的模型峰值窗口。'
   if (model) {
-    modelLine = `模型峰值时间：Open-Meteo 认为峰值大约在 ${model.modelPeakTime || '--'}，距离现在约 ${model.timeToModelPeak ?? '--'} 小时，模型剩余升温空间约 ${model.remainingModelWarming ?? '--'}°C。`
+    modelLine = `模型峰值时间：Open-Meteo 认为峰值大约在 ${formatTimeOnly(model.modelPeakTime)}，距离现在约 ${model.timeToModelPeak ?? '--'} 小时，模型剩余升温空间约 ${model.remainingModelWarming ?? '--'}°C。`
   }
 
   return { headline, targetLine, modelLine }
@@ -702,7 +716,7 @@ function buildMunichReadableSummary(data: NonNullable<MunichWeatherResponse['dat
 
   const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${projection.current_max_so_far_c ?? '--'}°C，基础目标桶 ${projection.projected_target_bucket_low ?? '--'}°C，上行目标桶 ${projection.projected_target_bucket_high ?? '--'}°C。`
   const modelLine = facts.modelState
-    ? `模型峰值时间：${facts.modelState.model_peak_time || '--'}，距离现在约 ${facts.modelState.time_to_model_peak ?? '--'} 小时，模型剩余升温空间约 ${facts.modelState.remaining_model_warming ?? '--'}°C。`
+    ? `模型峰值时间：${formatTimeOnly(facts.modelState.model_peak_time)}，距离现在约 ${facts.modelState.time_to_model_peak ?? '--'} 小时，模型剩余升温空间约 ${facts.modelState.remaining_model_warming ?? '--'}°C。`
     : '模型峰值时间：当前没有拿到可用的多模型峰值窗口。'
   const contextLine = `分析窗口：${analysisContext.window_status}，EDDM 近1小时升温 ${facts.stationState.warming_rate_1h ?? '--'}°C，温差 ${facts.stationState.spread_now ?? '--'}°C。`
 
@@ -725,6 +739,7 @@ export default function WeatherListPage() {
   const [munichData, setMunichData] = useState<MunichWeatherResponse['data'] | null>(null)
   const [munichLoading, setMunichLoading] = useState(true)
   const [munichError, setMunichError] = useState<string | null>(null)
+  const [munichLocalTime, setMunichLocalTime] = useState<string>('--:--:--')
   const [chengduData, setChengduData] = useState<ChengduWeatherResponse['data'] | null>(null)
   const [chengduTask, setChengduTask] = useState<ChengduWeatherResponse['collectionTask'] | null>(null)
   const [chengduLoading, setChengduLoading] = useState(true)
@@ -742,6 +757,7 @@ export default function WeatherListPage() {
       })
       setCurrentTimes(times)
       setCurrentDates(dates)
+      setMunichLocalTime(formatLocalTime('Europe/Berlin'))
     }
 
     updateTimes()
@@ -835,21 +851,96 @@ export default function WeatherListPage() {
     <PCLayout>
       <div className="min-h-[calc(100vh-80px)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          {/* 全球城市时间列表 */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
+            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-bold text-gray-900">全球城市时间列表</h1>
+                <p className="text-xs text-gray-500 mt-0.5">实时显示各城市当地时间（按UTC+12至UTC-8排列）</p>
+              </div>
+              <button
+                onClick={() => setShowCityList((value) => !value)}
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                {showCityList ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                {showCityList ? '隐藏列表' : '展开列表'}
+              </button>
+            </div>
+            {showCityList ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
+                        序号
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        城市信息
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
+                        时区
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
+                        日期
+                      </th>
+                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
+                        时间
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {cities.map((city) => (
+                      <tr key={city.id} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-3 py-1.5 text-xs text-gray-500 text-center">{city.id}</td>
+                        <td className="px-3 py-1.5">
+                          <a
+                            href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
+                              .toLowerCase()
+                              .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 flex-wrap hover:text-teal-600 transition-colors cursor-pointer"
+                          >
+                            <span className="text-sm text-gray-700">{city.country.split(' ')[0]}</span>
+                            <span className="text-sm font-medium text-gray-900 hover:underline">{city.nameEn}</span>
+                            <span className="text-gray-300 text-xs">|</span>
+                            <span className="text-sm text-gray-700">{city.nameCn}</span>
+                          </a>
+                        </td>
+                        <td className="px-3 py-1.5 text-xs text-gray-500 font-mono">{city.utcOffset}</td>
+                        <td className="px-3 py-1.5 text-xs text-gray-500">{currentDates[city.id] || '--'}</td>
+                        <td className="px-3 py-1.5">
+                          <span className="text-xl font-mono text-teal-600 font-bold tracking-wide">
+                            {currentTimes[city.id] || '--:--:--'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </div>
+
+          {/* 慕尼黑天气 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
             <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-sky-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
               <div>
-                <div className="text-lg font-bold text-gray-900">慕尼黑天气研究</div>
+                <div className="text-lg font-bold text-gray-900">慕尼黑 Munich</div>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Next.js 迁移版 | EDDM 锚点 + DWD 站网 + 多模型峰值窗口
+                  EDDM 锚点 + DWD 站网 + 多模型峰值窗口
                 </p>
               </div>
-              <button
-                onClick={() => void loadMunich()}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-500 text-white text-sm font-medium hover:bg-sky-600 transition-colors"
-              >
-                <RefreshCw className={`w-4 h-4 ${munichLoading ? 'animate-spin' : ''}`} />
-                刷新
-              </button>
+              <div className="flex items-center gap-3">
+                <div className="text-lg font-mono font-bold text-sky-600">{munichLocalTime}</div>
+                <button
+                  onClick={() => void loadMunich()}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-500 text-white text-sm font-medium hover:bg-sky-600 transition-colors"
+                >
+                  <RefreshCw className={`w-4 h-4 ${munichLoading ? 'animate-spin' : ''}`} />
+                  刷新
+                </button>
+              </div>
             </div>
 
             <div className="p-4">
@@ -1013,7 +1104,7 @@ export default function WeatherListPage() {
                             </div>
                             <div className="flex items-center justify-between gap-3">
                               <span className="text-gray-500">模型峰值时间</span>
-                              <span className="font-mono text-gray-900">{munichData.signalSummary.peak_window_projection.peak_anchor_time || '--'}</span>
+                              <span className="font-mono text-gray-900">{formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_anchor_time)}</span>
                             </div>
                             <div className="flex items-center justify-between gap-3">
                               <span className="text-gray-500">离峰值还剩</span>
@@ -1038,7 +1129,7 @@ export default function WeatherListPage() {
                             <div className="flex items-center justify-between gap-3">
                               <span className="text-gray-500">峰值窗口</span>
                               <span className="font-mono text-gray-900">
-                                {munichData.signalSummary.peak_window_projection.peak_window_start || '--'} 至 {munichData.signalSummary.peak_window_projection.peak_window_end || '--'}
+                                {formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_window_start)} 至 {formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_window_end)}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-3">
@@ -1077,7 +1168,7 @@ export default function WeatherListPage() {
                                   <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
                                     <div className="flex justify-between gap-2">
                                       <span className="text-gray-500">峰值时间</span>
-                                      <span className="font-mono">{member.model_peak_time || '--'}</span>
+                                      <span className="font-mono">{formatTimeOnly(member.model_peak_time)}</span>
                                     </div>
                                     <div className="flex justify-between gap-2">
                                       <span className="text-gray-500">剩余时间</span>
@@ -1444,7 +1535,7 @@ export default function WeatherListPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-gray-500">模型峰值时间</span>
-                                <span className="font-mono text-gray-900">{chengduData.model.modelPeakTime || '--'}</span>
+                                <span className="font-mono text-gray-900">{formatTimeOnly(chengduData.model.modelPeakTime)}</span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-gray-500">离峰值还剩</span>
@@ -1567,77 +1658,6 @@ export default function WeatherListPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
-              <div>
-                <h1 className="text-lg font-bold text-gray-900">全球城市时间列表</h1>
-                <p className="text-xs text-gray-500 mt-0.5">实时显示各城市当地时间（按UTC+12至UTC-8排列）</p>
-              </div>
-              <button
-                onClick={() => setShowCityList((value) => !value)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                {showCityList ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                {showCityList ? '隐藏列表' : '展开列表'}
-              </button>
-            </div>
-            {showCityList ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
-                        序号
-                      </th>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        城市信息
-                      </th>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                        时区
-                      </th>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
-                        日期
-                      </th>
-                      <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
-                        时间
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {cities.map((city) => (
-                      <tr key={city.id} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-3 py-1.5 text-xs text-gray-500 text-center">{city.id}</td>
-                        <td className="px-3 py-1.5">
-                          <a
-                            href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
-                              .toLowerCase()
-                              .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 flex-wrap hover:text-teal-600 transition-colors cursor-pointer"
-                          >
-                            <span className="text-sm text-gray-700">{city.country.split(' ')[0]}</span>
-                            <span className="text-sm font-medium text-gray-900 hover:underline">{city.nameEn}</span>
-                            <span className="text-gray-300 text-xs">|</span>
-                            <span className="text-sm text-gray-700">{city.nameCn}</span>
-                          </a>
-                        </td>
-                        <td className="px-3 py-1.5 text-xs text-gray-500 font-mono">{city.utcOffset}</td>
-                        <td className="px-3 py-1.5 text-xs text-gray-500">{currentDates[city.id] || '--'}</td>
-                        <td className="px-3 py-1.5">
-                          <span className="text-xl font-mono text-teal-600 font-bold tracking-wide">
-                            {currentTimes[city.id] || '--:--:--'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="px-4 py-6 text-sm text-gray-500">列表默认折叠，点击右上角按钮展开全部城市时间。</div>
-            )}
-          </div>
         </div>
       </div>
     </PCLayout>
