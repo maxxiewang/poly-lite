@@ -33,6 +33,27 @@ interface ChengduWeatherResponse {
       cloudCode: number
       raw: string | null
     }
+    model: {
+      provider: string
+      modelTempNow: number | null
+      modelDewpointNow: number | null
+      modelWindSpeedNow: number | null
+      modelWindDirNow: number | null
+      modelCloudNow: number | null
+      modelRadiationNow: number | null
+      modelTempPlus1h: number | null
+      modelTempPlus2h: number | null
+      modelTempPlus3h: number | null
+      modelTempTrend1h: number | null
+      modelTempTrend2h: number | null
+      modelCloudChange1h: number | null
+      modelPeakTime: string | null
+      timeToModelPeak: number | null
+      remainingModelWarming: number | null
+      peakTimingLabel: string
+      modelObservationTempBias: number | null
+      modelObservationCloudBias: number | null
+    } | null
     geovis: Array<{
       key: string
       label: string
@@ -522,6 +543,29 @@ function directionToneClass(direction: 'watch-upside' | 'base-migration' | 'near
   return 'bg-sky-50 border-sky-100 text-sky-700'
 }
 
+function buildReadableSummary(data: NonNullable<ChengduWeatherResponse['data']>) {
+  const { chainAnalysis, projection, model } = data
+
+  let headline = '当前判断：成都升温链信号偏中性，先继续观察。'
+  if (chainAnalysis.chainBias === 'supportive') {
+    headline = '当前判断：成都升温链仍偏延续，未来 1 到 3 小时还有继续冲高空间。'
+  } else if (chainAnalysis.chainBias === 'disruptive') {
+    headline = '当前判断：成都升温链更像接近尾声，后续继续上冲空间有限。'
+  }
+
+  let targetLine = `温度目标：当前已实现高点 ${projection.currentMaxSoFarC ?? '--'}°C，保守目标 ${projection.projectedTargetTempLowC ?? '--'}°C，乐观目标 ${projection.projectedTargetTempHighC ?? '--'}°C。`
+  if (projection.projectedTargetBucketLow !== null && projection.projectedTargetBucketHigh !== null) {
+    targetLine += ` 对应结算桶大致看 ${projection.projectedTargetBucketLow}°C 到 ${projection.projectedTargetBucketHigh}°C。`
+  }
+
+  let modelLine = '模型峰值时间：当前还没有拿到清晰的模型峰值窗口。'
+  if (model) {
+    modelLine = `模型峰值时间：Open-Meteo 认为峰值大约在 ${model.modelPeakTime || '--'}，距离现在约 ${model.timeToModelPeak ?? '--'} 小时，模型剩余升温空间约 ${model.remainingModelWarming ?? '--'}°C。`
+  }
+
+  return { headline, targetLine, modelLine }
+}
+
 export default function WeatherListPage() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
@@ -619,6 +663,18 @@ export default function WeatherListPage() {
                 <div className="text-sm text-gray-500">正在加载成都天气研究数据...</div>
               ) : chengduData ? (
                 <div className="space-y-4">
+                  {(() => {
+                    const summary = buildReadableSummary(chengduData)
+                    return (
+                      <div className="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4">
+                        <div className="text-sm font-semibold text-orange-900">当前模型判断</div>
+                        <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
+                        <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
+                        <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
+                      </div>
+                    )
+                  })()}
+
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
                       <div className="text-xs text-gray-500">结算锚点</div>
@@ -675,31 +731,34 @@ export default function WeatherListPage() {
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                            <div className="text-xs text-emerald-600">Continuation</div>
+                            <div className="text-xs text-emerald-600">延续分 Continuation</div>
                             <div className="mt-1 text-2xl font-bold text-emerald-700">
                               {chengduData.chainAnalysis.continuationScore.toFixed(2)}
                             </div>
+                            <div className="mt-1 text-[11px] text-emerald-700/80">越高表示未来 1-3 小时继续升温的条件越强</div>
                           </div>
                           <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
-                            <div className="text-xs text-rose-600">Exhaustion</div>
+                            <div className="text-xs text-rose-600">衰竭分 Exhaustion</div>
                             <div className="mt-1 text-2xl font-bold text-rose-700">
                               {chengduData.chainAnalysis.exhaustionScore.toFixed(2)}
                             </div>
+                            <div className="mt-1 text-[11px] text-rose-700/80">越高表示升温链更像在见顶或被云雨打断</div>
                           </div>
                           <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                            <div className="text-xs text-sky-600">Net Edge</div>
+                            <div className="text-xs text-sky-600">净优势 Net Edge</div>
                             <div className="mt-1 text-2xl font-bold text-sky-700">
                               {chengduData.chainAnalysis.netEdgeScore.toFixed(2)}
                             </div>
+                            <div className="mt-1 text-[11px] text-sky-700/80">可理解为继续升温分减去衰竭分后的净方向</div>
                           </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">Supportive Signals</div>
+                            <div className="text-xs font-semibold text-gray-500 mb-2">支持继续升温的原因</div>
                             {chengduData.chainAnalysis.supportiveSignals.length > 0 ? (
                               <div className="space-y-1 text-gray-700">
-                                {chengduData.chainAnalysis.supportiveSignals.map((item) => (
+                                {chengduData.chainAnalysis.supportiveSignals.slice(0, 3).map((item) => (
                                   <div key={item}>• {item}</div>
                                 ))}
                               </div>
@@ -708,10 +767,10 @@ export default function WeatherListPage() {
                             )}
                           </div>
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">Disruptive Signals</div>
+                            <div className="text-xs font-semibold text-gray-500 mb-2">打断升温的风险点</div>
                             {chengduData.chainAnalysis.disruptiveSignals.length > 0 ? (
                               <div className="space-y-1 text-gray-700">
-                                {chengduData.chainAnalysis.disruptiveSignals.map((item) => (
+                                {chengduData.chainAnalysis.disruptiveSignals.slice(0, 3).map((item) => (
                                   <div key={item}>• {item}</div>
                                 ))}
                               </div>
@@ -803,46 +862,77 @@ export default function WeatherListPage() {
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div className="rounded-lg bg-orange-50 border border-orange-100 p-3">
-                            <div className="text-xs text-orange-600">当前温度 / 已实现高点</div>
+                            <div className="text-xs text-orange-600">当前温度 / 已实现高点 Current / Max So Far</div>
                             <div className="mt-1 text-lg font-bold text-orange-700">
                               {chengduData.projection.currentTempC ?? '--'}°C / {chengduData.projection.currentMaxSoFarC ?? '--'}°C
                             </div>
                           </div>
                           <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                            <div className="text-xs text-sky-600">预计还能升温</div>
+                            <div className="text-xs text-sky-600">预计还能升温 Additional Warming</div>
                             <div className="mt-1 text-lg font-bold text-sky-700">
                               {chengduData.projection.projectedAdditionalWarmingLowC.toFixed(1)}C 到 {chengduData.projection.projectedAdditionalWarmingHighC.toFixed(1)}C
                             </div>
                           </div>
                           <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                            <div className="text-xs text-emerald-600">目标桶区间</div>
+                            <div className="text-xs text-emerald-600">目标桶区间 Target Bucket Range</div>
                             <div className="mt-1 text-lg font-bold text-emerald-700">
                               {chengduData.projection.projectedTargetBucketLow ?? '--'}°C 到 {chengduData.projection.projectedTargetBucketHigh ?? '--'}°C
                             </div>
                           </div>
                         </div>
 
+                        {chengduData.model ? (
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">NWP 峰值窗口 Model Peak Window</div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">模型峰值时间</span>
+                                <span className="font-mono text-gray-900">{chengduData.model.modelPeakTime || '--'}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">离峰值还剩</span>
+                                <span className="font-mono text-gray-900">
+                                  {chengduData.model.timeToModelPeak ?? '--'}h
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">模型剩余升温</span>
+                                <span className="font-mono text-gray-900">
+                                  {chengduData.model.remainingModelWarming ?? '--'}°C
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">峰值标签</span>
+                                <span className="font-mono text-gray-900">{chengduData.model.peakTimingLabel}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ) : null}
+
                         <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="text-xs font-semibold text-gray-500 mb-2">温度目标</div>
+                          <div className="text-xs font-semibold text-gray-500 mb-2">温度目标怎么理解</div>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
                             <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">基础情景</span>
+                              <span className="text-gray-500">基础情景 Base Case</span>
                               <span className="font-mono text-gray-900">{chengduData.projection.projectedTargetTempLowC ?? '--'}°C</span>
                             </div>
                             <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">上行情景</span>
+                              <span className="text-gray-500">上行情景 Upside Case</span>
                               <span className="font-mono text-gray-900">{chengduData.projection.projectedTargetTempHighC ?? '--'}°C</span>
                             </div>
                             <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">当前结算桶</span>
+                              <span className="text-gray-500">当前结算桶 Current Bucket</span>
                               <span className="font-mono text-gray-900">{chengduData.projection.currentSettlementBucket ?? '--'}°C</span>
                             </div>
+                          </div>
+                          <div className="mt-2 text-xs text-gray-500">
+                            “基础情景”更像当前模型下的主目标；“上行情景”不是理论绝对最大值，而是偏乐观的高位目标上沿。
                           </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">Thesis</div>
+                            <div className="text-xs font-semibold text-gray-500 mb-2">这套判断为什么成立</div>
                             <div className="space-y-1 text-gray-700">
                               {chengduData.projection.thesis.map((item) => (
                                 <div key={item}>• {item}</div>
@@ -850,7 +940,7 @@ export default function WeatherListPage() {
                             </div>
                           </div>
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">Invalidations</div>
+                            <div className="text-xs font-semibold text-gray-500 mb-2">什么情况下这套判断会失效</div>
                             <div className="space-y-1 text-gray-700">
                               {chengduData.projection.invalidations.map((item) => (
                                 <div key={item}>• {item}</div>

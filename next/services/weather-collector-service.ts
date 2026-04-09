@@ -3,7 +3,10 @@ import { weatherObservationRepository } from '@/database/repositories/weather-ob
 
 const METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const GEOVIS_URL = 'https://api.open.geovisearth.com/v2/cn/area/professional'
+const MODEL_URL = 'https://api.open-meteo.com/v1/forecast'
 const GEOVIS_TOKEN = process.env.GEOVIS_TOKEN || '1773b5754a36d8f057b2d284bd8030e2'
+const CHENGDU_LAT = 30.5785
+const CHENGDU_LON = 103.9471
 
 const CHENGDU_GEOVIS_POINTS = [
   { key: 'shuangliu', label: '双流', location: 'WTX_CH101270106', groupKey: 'airport_ring', groupLabel: '机场环' },
@@ -58,6 +61,20 @@ interface GeovisResult {
   tem_24h_chg?: number
   uv_level?: number
   wp_code?: string
+}
+
+interface OpenMeteoHourly {
+  time?: string[]
+  temperature_2m?: Array<number | null>
+  dew_point_2m?: Array<number | null>
+  wind_speed_10m?: Array<number | null>
+  wind_direction_10m?: Array<number | null>
+  shortwave_radiation?: Array<number | null>
+  cloud_cover?: Array<number | null>
+}
+
+interface OpenMeteoForecastResponse {
+  hourly?: OpenMeteoHourly
 }
 
 export interface ChengduMetarSnapshot {
@@ -126,6 +143,7 @@ export interface ChengduCollectionResult {
     strategyNote: string
   }
   metar: ChengduMetarSnapshot
+  model: ChengduModelState | null
   geovis: ChengduGeovisSnapshot[]
   comparisons: ChengduComparison[]
   bestProxy: ChengduComparison | null
@@ -219,6 +237,28 @@ export interface ChengduChainAnalysis {
   keyMetrics: Record<string, number | string | boolean | null>
 }
 
+export interface ChengduModelState {
+  provider: string
+  modelTempNow: number | null
+  modelDewpointNow: number | null
+  modelWindSpeedNow: number | null
+  modelWindDirNow: number | null
+  modelCloudNow: number | null
+  modelRadiationNow: number | null
+  modelTempPlus1h: number | null
+  modelTempPlus2h: number | null
+  modelTempPlus3h: number | null
+  modelTempTrend1h: number | null
+  modelTempTrend2h: number | null
+  modelCloudChange1h: number | null
+  modelPeakTime: string | null
+  timeToModelPeak: number | null
+  remainingModelWarming: number | null
+  peakTimingLabel: 'peak_likely_passed' | 'near_peak' | 'late_rising_window' | 'still_rising_window' | 'unknown'
+  modelObservationTempBias: number | null
+  modelObservationCloudBias: number | null
+}
+
 export interface ChengduProjection {
   currentTempC: number | null
   currentMaxSoFarC: number | null
@@ -270,6 +310,10 @@ function cloudCodeFromPercent(value: number | null): number | null {
   return 0
 }
 
+function parseShanghaiTimeToUtc(value: string) {
+  return new Date(`${value}+08:00`)
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
@@ -315,6 +359,18 @@ async function fetchMetar(): Promise<ChengduMetarSnapshot> {
     weather: latest.wxString || null,
     raw: latest.rawOb || null,
   }
+}
+
+async function fetchOpenMeteoForecast() {
+  const query = new URLSearchParams({
+    latitude: String(CHENGDU_LAT),
+    longitude: String(CHENGDU_LON),
+    hourly: 'temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,shortwave_radiation,cloud_cover',
+    timezone: 'Asia/Shanghai',
+    forecast_days: '2',
+  })
+  const payload = await fetchJson<OpenMeteoForecastResponse>(`${MODEL_URL}?${query.toString()}`)
+  return payload.hourly || {}
 }
 
 async function fetchGeovisPoint(point: ChengduPoint): Promise<ChengduGeovisSnapshot> {
@@ -418,6 +474,107 @@ function classifySignalStrength(score: number): 'supportive' | 'mixed' | 'disrup
 function settlementRoundC(value: number | null) {
   if (value === null) return null
   return Math.round(value)
+}
+
+function computeModelTrust(model: ChengduModelState | null) {
+  if (!model) return 0.35
+  let trust = 0.72
+  trust -= clamp(Math.abs(model.modelObservationTempBias ?? 0) / 8, 0, 0.22)
+  trust -= clamp(Math.abs(model.modelObservationCloudBias ?? 0) / 100, 0, 0.12)
+  return clamp(trust, 0.3, 0.85)
+}
+
+function classifyPeakTimingLabel(hoursToPeak: number | null): ChengduModelState['peakTimingLabel'] {
+  if (hoursToPeak === null) return 'unknown'
+  if (hoursToPeak <= 0) return 'peak_likely_passed'
+  if (hoursToPeak <= 1) return 'near_peak'
+  if (hoursToPeak <= 3) return 'late_rising_window'
+  return 'still_rising_window'
+}
+
+function computeModelState(hourly: OpenMeteoHourly, anchor: ChengduMetarSnapshot): ChengduModelState | null {
+  const times = hourly.time || []
+  if (!times.length) return null
+  const rows = times.map((time, index) => ({
+    time,
+    date: parseShanghaiTimeToUtc(time),
+    temperature_2m: toNumber(hourly.temperature_2m?.[index]),
+    dew_point_2m: toNumber(hourly.dew_point_2m?.[index]),
+    wind_speed_10m: toNumber(hourly.wind_speed_10m?.[index]),
+    wind_direction_10m: toNumber(hourly.wind_direction_10m?.[index]),
+    shortwave_radiation: toNumber(hourly.shortwave_radiation?.[index]),
+    cloud_cover: toNumber(hourly.cloud_cover?.[index]),
+  }))
+
+  const anchorTime = anchor.obsTime ? new Date(anchor.obsTime) : new Date()
+  const currentRow =
+    rows
+      .filter((row) => row.date.getTime() <= anchorTime.getTime())
+      .sort((a, b) => b.date.getTime() - a.date.getTime())[0] || rows[0]
+  const futureRows = rows.filter((row) => row.date.getTime() >= currentRow.date.getTime())
+  const peakRow =
+    futureRows
+      .filter((row) => row.temperature_2m !== null)
+      .sort((a, b) => (b.temperature_2m ?? -999) - (a.temperature_2m ?? -999))[0] || currentRow
+
+  const valueAfterHours = (hours: number, key: keyof typeof currentRow) => {
+    const target = anchorTime.getTime() + hours * 3600_000
+    const row =
+      rows
+        .filter((item) => item.date.getTime() <= target)
+        .sort((a, b) => b.date.getTime() - a.date.getTime())[0] || rows[rows.length - 1]
+    const value = row[key]
+    return typeof value === 'number' ? value : null
+  }
+
+  const modelCloudNow = currentRow.cloud_cover
+  return {
+    provider: 'open-meteo_forecast',
+    modelTempNow: currentRow.temperature_2m,
+    modelDewpointNow: currentRow.dew_point_2m,
+    modelWindSpeedNow: currentRow.wind_speed_10m,
+    modelWindDirNow: currentRow.wind_direction_10m,
+    modelCloudNow,
+    modelRadiationNow: currentRow.shortwave_radiation,
+    modelTempPlus1h: valueAfterHours(1, 'temperature_2m'),
+    modelTempPlus2h: valueAfterHours(2, 'temperature_2m'),
+    modelTempPlus3h: valueAfterHours(3, 'temperature_2m'),
+    modelTempTrend1h:
+      currentRow.temperature_2m !== null && valueAfterHours(1, 'temperature_2m') !== null
+        ? roundOrNull((valueAfterHours(1, 'temperature_2m') ?? 0) - currentRow.temperature_2m)
+        : null,
+    modelTempTrend2h:
+      currentRow.temperature_2m !== null && valueAfterHours(2, 'temperature_2m') !== null
+        ? roundOrNull((valueAfterHours(2, 'temperature_2m') ?? 0) - currentRow.temperature_2m)
+        : null,
+    modelCloudChange1h:
+      modelCloudNow !== null && valueAfterHours(1, 'cloud_cover') !== null
+        ? roundOrNull((valueAfterHours(1, 'cloud_cover') ?? 0) - modelCloudNow)
+        : null,
+    modelPeakTime: peakRow.time || null,
+    timeToModelPeak: roundOrNull((peakRow.date.getTime() - anchorTime.getTime()) / 3600_000),
+    remainingModelWarming:
+      currentRow.temperature_2m !== null && peakRow.temperature_2m !== null
+        ? roundOrNull(peakRow.temperature_2m - currentRow.temperature_2m)
+        : null,
+    peakTimingLabel: classifyPeakTimingLabel(
+      peakRow.temperature_2m !== null ? (peakRow.date.getTime() - anchorTime.getTime()) / 3600_000 : null
+    ),
+    modelObservationTempBias:
+      currentRow.temperature_2m !== null && anchor.tempC !== null ? roundOrNull(currentRow.temperature_2m - anchor.tempC) : null,
+    modelObservationCloudBias:
+      modelCloudNow !== null ? roundOrNull(modelCloudNow - (anchor.cloudCode * 33)) : null,
+  }
+}
+
+function deriveWindowStatus(model: ChengduModelState | null, localIso: string | null): 'pre_window' | 'optimal' | 'degraded' | 'expired' {
+  if (model?.timeToModelPeak !== null && model?.timeToModelPeak !== undefined) {
+    if (model.timeToModelPeak <= 0) return 'expired'
+    if (model.timeToModelPeak <= 1) return 'degraded'
+    if (model.timeToModelPeak <= 4) return 'optimal'
+    return 'pre_window'
+  }
+  return getWindowStatus(localIso)
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -557,6 +714,7 @@ function buildGroupRegionalState(
 
 function buildChengduChainAnalysis(
   anchorRows: WeatherObservationRow[],
+  model: ChengduModelState | null,
   airportRing: ChengduRegionalTrendState,
   westernPlain: ChengduRegionalTrendState,
   urbanCore: ChengduRegionalTrendState,
@@ -564,7 +722,7 @@ function buildChengduChainAnalysis(
   northernPlain: ChengduRegionalTrendState
 ): ChengduChainAnalysis {
   const station = computeStationTrendState(anchorRows)
-  const windowStatus = getWindowStatus(station.obsTime)
+  const windowStatus = deriveWindowStatus(model, station.obsTime)
 
   let continuation = 0
   let exhaustion = 0
@@ -654,6 +812,13 @@ function buildChengduChainAnalysis(
     disruptiveSignals.push('机场近1小时有降水，升温链通常会被直接打断。')
   }
 
+  if ((model?.remainingModelWarming ?? 0) > 0 && (model?.timeToModelPeak ?? 0) > 0) {
+    const trust = computeModelTrust(model)
+    continuation += clamp((model?.remainingModelWarming ?? 0) / 4, 0, 1) * 0.2 * trust
+  } else {
+    exhaustion += 0.05
+  }
+
   if (windowStatus === 'optimal') continuation += 0.08
   if (windowStatus === 'pre_window') continuation += 0.03
   if (windowStatus === 'degraded') exhaustion += 0.1
@@ -701,6 +866,9 @@ function buildChengduChainAnalysis(
       cloud_now: station.cloudNow,
       radiation_now: station.radiationNow,
       precip_1h_now: station.precip1hNow,
+      model_remaining_warming: model?.remainingModelWarming ?? null,
+      model_time_to_peak: model?.timeToModelPeak ?? null,
+      model_temp_trend_1h: model?.modelTempTrend1h ?? null,
       window_status: windowStatus,
     },
   }
@@ -709,6 +877,7 @@ function buildChengduChainAnalysis(
 function buildChengduProjection(
   anchorRows: WeatherObservationRow[],
   station: ChengduStationTrendState,
+  model: ChengduModelState | null,
   airportRing: ChengduRegionalTrendState,
   westernPlain: ChengduRegionalTrendState,
   chain: ChengduChainAnalysis
@@ -719,6 +888,7 @@ function buildChengduProjection(
   const currentTemp = station.tempNow
   const continuation = chain.continuationScore
   const exhaustion = chain.exhaustionScore
+  const modelTrust = computeModelTrust(model)
 
   let obsGain = 0
   obsGain += clamp((station.warmingRate30m ?? 0) / 1.2, 0, 1.2)
@@ -738,7 +908,11 @@ function buildChengduProjection(
     expired: 0.2,
   }[chain.windowStatus]
 
-  const rawGain = clamp(obsGain * Math.max(0.2, continuation) * (1 - 0.5 * exhaustion) * windowMultiplier, 0, 5.5)
+  const modelGain =
+    (model?.remainingModelWarming ?? 0) > 0 && (model?.timeToModelPeak ?? 0) > 0
+      ? (model?.remainingModelWarming ?? 0) * (0.45 + 0.55 * modelTrust) * Math.max(0.25, continuation) * windowMultiplier
+      : 0
+  const rawGain = clamp(obsGain * Math.max(0.2, continuation) * (1 - 0.5 * exhaustion) * windowMultiplier + modelGain, 0, 6.5)
   const lowGain = clamp(rawGain * (0.35 + 0.22 * continuation) * (1 - 0.5 * exhaustion), 0, 3.5)
   const highGain = clamp(rawGain * (0.72 + 0.2 * continuation) * (1 - 0.15 * exhaustion), lowGain, 6.0)
 
@@ -762,6 +936,9 @@ function buildChengduProjection(
   if ((airportRing.tempTrend60m ?? 0) > 0) thesis.push('机场环已同步转强')
   if ((station.radiationNow ?? 0) >= 550) thesis.push('当前辐射仍足以支持白天地面加热')
   if ((station.spreadNow ?? 0) >= 6) thesis.push('机场温露差仍支持继续混合增温')
+  if ((model?.remainingModelWarming ?? 0) > 0.5 && (model?.timeToModelPeak ?? 9) <= 4) {
+    thesis.push(`NWP 仍给出约 ${model?.remainingModelWarming?.toFixed(1)}°C 的剩余升温空间`)
+  }
   if (!thesis.length) thesis.push('当前缺少明显的继续升温支撑，更适合先观察')
 
   const invalidations: string[] = []
@@ -874,7 +1051,12 @@ function persistChengduSnapshot(metar: ChengduMetarSnapshot, geovis: ChengduGeov
 
 export async function collectChengduWeather(): Promise<ChengduCollectionResult> {
   console.log('[weather:chengdu] collection start')
-  const [metar, ...geovis] = await Promise.all([fetchMetar(), ...CHENGDU_GEOVIS_POINTS.map((point) => fetchGeovisPoint(point))])
+  const [metar, hourly, ...geovis] = await Promise.all([
+    fetchMetar(),
+    fetchOpenMeteoForecast(),
+    ...CHENGDU_GEOVIS_POINTS.map((point) => fetchGeovisPoint(point)),
+  ])
+  const model = computeModelState(hourly, metar)
   const comparisons = geovis.map((point) => buildComparison(metar, point))
   const ranked = [...comparisons].sort((a, b) => scoreComparison(a) - scoreComparison(b))
   persistChengduSnapshot(metar, geovis)
@@ -891,8 +1073,8 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
   const urbanCore = buildGroupRegionalState('urban_core', '城区核心', [rowsByKey.chengdu || []], anchorState)
   const easternPlain = buildGroupRegionalState('eastern_plain', '东侧平原', [rowsByKey.longquanyi || [], rowsByKey.jianyang || []], anchorState)
   const northernPlain = buildGroupRegionalState('northern_plain', '北侧平原', [rowsByKey.xindu || []], anchorState)
-  const chainAnalysis = buildChengduChainAnalysis(anchorRows, airportRing, westernPlain, urbanCore, easternPlain, northernPlain)
-  const projection = buildChengduProjection(anchorRows, anchorState, airportRing, westernPlain, chainAnalysis)
+  const chainAnalysis = buildChengduChainAnalysis(anchorRows, model, airportRing, westernPlain, urbanCore, easternPlain, northernPlain)
+  const projection = buildChengduProjection(anchorRows, anchorState, model, airportRing, westernPlain, chainAnalysis)
   const chainGroups: ChengduChainGroupView[] = [airportRing, westernPlain, urbanCore, easternPlain, northernPlain].map((item) => ({
     groupKey: item.groupKey,
     groupLabel: item.groupLabel,
@@ -911,6 +1093,8 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
   console.log('[weather:chengdu] collection success', {
     metarObsTime: metar.obsTime,
     metarTempC: metar.tempC,
+    modelPeakTime: model?.modelPeakTime || null,
+    modelRemainingWarming: model?.remainingModelWarming || null,
     bestProxy: ranked[0]?.proxy || null,
     chainBias: chainAnalysis.chainBias,
     continuationScore: chainAnalysis.continuationScore,
@@ -929,9 +1113,10 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
     marketContext: {
       stationId: 'ZUUU',
       proxyFocus: '西侧平原 / 机场环 / 东侧平原',
-      strategyNote: 'ZUUU 只作为结算锚点，主体改看西侧平原、机场环、城区核心和东侧平原的滚动传播。',
+      strategyNote: 'ZUUU 只作为结算锚点，主体改看区域链路，并用 Open-Meteo 的峰值窗口约束未来 1-3 小时空间。',
     },
     metar,
+    model,
     geovis,
     comparisons,
     bestProxy: ranked[0] || null,
