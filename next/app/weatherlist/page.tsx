@@ -132,6 +132,17 @@ interface ChengduWeatherResponse {
       sampleCount: number
     }>
   }
+  collectionTask?: {
+    city_key: string
+    city_name: string
+    collector_key: string
+    enabled: number
+    interval_minutes: number
+    last_collected_at?: string | null
+    last_status?: string | null
+    last_error?: string | null
+    updated_at?: string
+  } | null
   error?: string
 }
 
@@ -572,7 +583,9 @@ export default function WeatherListPage() {
   const [todayUrlDate, setTodayUrlDate] = useState<string>('')
   const [showCityList, setShowCityList] = useState(false)
   const [chengduData, setChengduData] = useState<ChengduWeatherResponse['data'] | null>(null)
+  const [chengduTask, setChengduTask] = useState<ChengduWeatherResponse['collectionTask'] | null>(null)
   const [chengduLoading, setChengduLoading] = useState(true)
+  const [chengduToggleLoading, setChengduToggleLoading] = useState(false)
   const [chengduError, setChengduError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -608,6 +621,7 @@ export default function WeatherListPage() {
         ok: response.ok,
         payload,
       })
+      setChengduTask(payload.collectionTask || null)
       if (!response.ok || !payload.success || !payload.data) {
         console.error('[weatherlist:chengdu] invalid payload', {
           status: response.status,
@@ -621,6 +635,26 @@ export default function WeatherListPage() {
       setChengduError(error instanceof Error ? error.message : '成都天气数据获取失败')
     } finally {
       setChengduLoading(false)
+    }
+  }
+
+  async function toggleChengduCollection(enabled: boolean) {
+    try {
+      setChengduToggleLoading(true)
+      const response = await fetch('/api/weather/chengdu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled, intervalMinutes: 10 }),
+      })
+      const payload = (await response.json()) as { success: boolean; task?: ChengduWeatherResponse['collectionTask']; error?: string }
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || '更新成都采集状态失败')
+      }
+      setChengduTask(payload.task || null)
+    } catch (error) {
+      setChengduError(error instanceof Error ? error.message : '更新成都采集状态失败')
+    } finally {
+      setChengduToggleLoading(false)
     }
   }
 
@@ -645,13 +679,26 @@ export default function WeatherListPage() {
                   Next.js 版本 | ZUUU 结算锚点 + 成都区域传播链研究
                 </p>
               </div>
-              <button
-                onClick={() => void loadChengdu()}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
-              >
-                <RefreshCw className={`w-4 h-4 ${chengduLoading ? 'animate-spin' : ''}`} />
-                刷新
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => void toggleChengduCollection(!(chengduTask?.enabled === 1))}
+                  disabled={chengduToggleLoading}
+                  className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    chengduTask?.enabled === 1
+                      ? 'bg-rose-500 text-white hover:bg-rose-600'
+                      : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                  } disabled:opacity-60`}
+                >
+                  {chengduToggleLoading ? '处理中...' : chengduTask?.enabled === 1 ? '停止采集' : '开始采集'}
+                </button>
+                <button
+                  onClick={() => void loadChengdu()}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
+                >
+                  <RefreshCw className={`w-4 h-4 ${chengduLoading ? 'animate-spin' : ''}`} />
+                  刷新
+                </button>
+              </div>
             </div>
 
             <div className="p-4">
@@ -676,6 +723,15 @@ export default function WeatherListPage() {
                   })()}
 
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                      <div className="text-xs text-violet-600">采集状态</div>
+                      <div className="mt-1 text-lg font-bold text-violet-700">
+                        {chengduTask?.enabled === 1 ? '运行中' : '已停止'}
+                      </div>
+                      <div className="text-xs text-violet-600 mt-1">
+                        间隔 {chengduTask?.interval_minutes ?? '--'} 分钟
+                      </div>
+                    </div>
                     <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
                       <div className="text-xs text-gray-500">结算锚点</div>
                       <div className="mt-1 text-lg font-bold text-gray-900">{chengduData.marketContext.stationId}</div>
@@ -706,6 +762,13 @@ export default function WeatherListPage() {
                       </div>
                     </div>
                   </div>
+
+                  {chengduTask ? (
+                    <div className="rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-600">
+                      上次采集：{chengduTask.last_collected_at || '--'} | 状态：{chengduTask.last_status || '--'}
+                      {chengduTask.last_error ? ` | 错误：${chengduTask.last_error}` : ''}
+                    </div>
+                  ) : null}
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div className="rounded-lg border border-gray-200 overflow-hidden">

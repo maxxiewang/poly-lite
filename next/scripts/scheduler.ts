@@ -17,6 +17,10 @@ import {
   scanOfficialLeaderboard,
 } from '@/services/official-leaderboard-service'
 import { collectChengduWeather } from '@/services/weather-collector-service'
+import {
+  weatherCollectionTaskRepository,
+  WeatherCollectionTask,
+} from '@/database/repositories/weather-collection-task-repository'
 
 const TYPE_AUTO_COLLECT = 'auto_collect' as const
 const TYPE_MONITOR = 'monitor' as const
@@ -246,37 +250,64 @@ async function runWeatherCollectTask() {
     return
   }
   isWeatherCollectRunning = true
-  log(TYPE_WEATHER_COLLECT, 'running', '开始采集成都天气')
   schedulerRepository.updateStatus(TYPE_WEATHER_COLLECT, true, toBeijingTimeString())
 
   const startTime = Date.now()
   try {
-    const result = await collectChengduWeather()
+    weatherCollectionTaskRepository.ensureTables()
+    const tasks = weatherCollectionTaskRepository.getEnabledTasks()
+    if (tasks.length === 0) {
+      console.log('[WEATHER-COLLECT] 控制表为空或没有启用城市，跳过请求')
+      return
+    }
+
+    const now = new Date()
+    const dueTasks = tasks.filter((task) => weatherCollectionTaskRepository.isDue(task, now))
+    if (dueTasks.length === 0) {
+      console.log('[WEATHER-COLLECT] 没有到期的天气任务，跳过请求')
+      return
+    }
+
+    log(TYPE_WEATHER_COLLECT, 'running', `开始天气采集: ${dueTasks.map((task) => task.city_key).join(', ')}`)
+
+    for (const task of dueTasks) {
+      await runSingleWeatherTask(task)
+    }
+
     const duration = Date.now() - startTime
-    log(
-      TYPE_WEATHER_COLLECT,
-      'success',
-      `成都天气采集完成: best=${result.bestProxy?.proxy || 'n/a'}, geovis=${result.geovis.length}个点`,
-      {
-        duration_ms: duration,
-        bestProxy: result.bestProxy,
-        metar_obs_time: result.metar.obsTime,
-        geovis_obs_times: result.geovis.map((item) => ({
-          key: item.key,
-          label: item.label,
-          obsTime: item.obsTime,
-          tempC: item.tempC,
-        })),
-      }
-    )
+    log(TYPE_WEATHER_COLLECT, 'success', `天气采集完成: ${dueTasks.length}个城市`, {
+      duration_ms: duration,
+      cities: dueTasks.map((task) => task.city_key),
+    })
   } catch (e: any) {
     const duration = Date.now() - startTime
-    log(TYPE_WEATHER_COLLECT, 'error', `成都天气采集异常: ${e?.message || String(e)}`, {
+    log(TYPE_WEATHER_COLLECT, 'error', `天气采集异常: ${e?.message || String(e)}`, {
       duration_ms: duration,
       stack: e?.stack?.split('\n').slice(0, 3).join('\n'),
     })
   } finally {
     isWeatherCollectRunning = false
+  }
+}
+
+async function runSingleWeatherTask(task: WeatherCollectionTask) {
+  try {
+    if (task.collector_key === 'chengdu') {
+      const result = await collectChengduWeather()
+      weatherCollectionTaskRepository.markTaskRun(task.city_key, 'success', null, JSON.stringify(result))
+      console.log(
+        `[WEATHER-COLLECT] ${task.city_key} 完成: best=${result.bestProxy?.proxy || 'n/a'} target=${result.projection.projectedTargetBucketLow ?? '--'}-${result.projection.projectedTargetBucketHigh ?? '--'}`
+      )
+      return
+    }
+
+    const message = `unsupported collector_key: ${task.collector_key}`
+    weatherCollectionTaskRepository.markTaskRun(task.city_key, 'skipped', message)
+    console.log(`[WEATHER-COLLECT] ${task.city_key} 跳过: ${message}`)
+  } catch (error: any) {
+    const message = error?.message || String(error)
+    weatherCollectionTaskRepository.markTaskRun(task.city_key, 'error', message)
+    console.error(`[WEATHER-COLLECT] ${task.city_key} 失败`, error)
   }
 }
 

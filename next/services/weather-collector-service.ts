@@ -1,5 +1,6 @@
 import { checkpoint } from '@/database/db'
 import { weatherObservationRepository } from '@/database/repositories/weather-observation-repository'
+import { weatherCollectionTaskRepository } from '@/database/repositories/weather-collection-task-repository'
 
 const METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const GEOVIS_URL = 'https://api.open.geovisearth.com/v2/cn/area/professional'
@@ -1132,4 +1133,15 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
       temp_c: row.temp_c,
     })),
   }
+}
+
+export function ensureChengduWeatherTask(options?: { enabled?: boolean; intervalMinutes?: number; note?: string }) {
+  weatherCollectionTaskRepository.upsertTask({
+    city_key: 'chengdu',
+    city_name: 'Chengdu',
+    collector_key: 'chengdu',
+    enabled: options?.enabled ?? true,
+    interval_minutes: options?.intervalMinutes ?? 10,
+    note: options?.note ?? '成都天气升温链采集任务',
+  })
 }
