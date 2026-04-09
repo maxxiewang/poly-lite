@@ -6,9 +6,14 @@ const GEOVIS_URL = 'https://api.open.geovisearth.com/v2/cn/area/professional'
 const GEOVIS_TOKEN = process.env.GEOVIS_TOKEN || '1773b5754a36d8f057b2d284bd8030e2'
 
 const CHENGDU_GEOVIS_POINTS = [
-  { key: 'shuangliu', label: '双流区县', location: 'WTX_CH101270106' },
-  { key: 'chengdu', label: '成都城区', location: 'WTX_CH101270101' },
-  { key: 'zuuu_coord', label: 'ZUUU经纬度', location: '103.9471,30.5785' },
+  { key: 'shuangliu', label: '双流', location: 'WTX_CH101270106', groupKey: 'airport_ring', groupLabel: '机场环' },
+  { key: 'zuuu_coord', label: 'ZUUU经纬度', location: '103.9471,30.5785', groupKey: 'airport_ring', groupLabel: '机场环' },
+  { key: 'chengdu', label: '成都城区', location: 'WTX_CH101270101', groupKey: 'urban_core', groupLabel: '城区核心' },
+  { key: 'wenjiang', label: '温江', location: 'WTX_CH101270104', groupKey: 'western_plain', groupLabel: '西侧平原' },
+  { key: 'pidu', label: '郫都', location: 'WTX_CH101270107', groupKey: 'western_plain', groupLabel: '西侧平原' },
+  { key: 'longquanyi', label: '龙泉驿', location: 'WTX_CH101270102', groupKey: 'eastern_plain', groupLabel: '东侧平原' },
+  { key: 'jianyang', label: '简阳', location: 'WTX_CH101270121', groupKey: 'eastern_plain', groupLabel: '东侧平原' },
+  { key: 'xindu', label: '新都', location: 'WTX_CH101270103', groupKey: 'northern_plain', groupLabel: '北侧平原' },
 ] as const
 
 type ChengduPoint = (typeof CHENGDU_GEOVIS_POINTS)[number]
@@ -73,6 +78,8 @@ export interface ChengduGeovisSnapshot {
   key: string
   label: string
   location: string
+  groupKey: string
+  groupLabel: string
   obsTime: string | null
   tempC: number | null
   dewpointC: number | null
@@ -122,7 +129,93 @@ export interface ChengduCollectionResult {
   geovis: ChengduGeovisSnapshot[]
   comparisons: ChengduComparison[]
   bestProxy: ChengduComparison | null
+  chainAnalysis: ChengduChainAnalysis
+  chainGroups: ChengduChainGroupView[]
   recentStoredRows: Array<Record<string, unknown>>
+}
+
+interface WeatherObservationRow {
+  observed_at_utc: string
+  observed_at_local: string
+  temp_c?: number | null
+  dewpoint_c?: number | null
+  spread_c?: number | null
+  wind_dir_deg?: number | null
+  wind_speed_mps?: number | null
+  wind_gust_mps?: number | null
+  cloud_cover_pct?: number | null
+  cloud_code?: number | null
+  radiation_wm2?: number | null
+  precip_1h_mm?: number | null
+  pressure_hpa?: number | null
+}
+
+interface ChengduStationTrendState {
+  obsTime: string | null
+  tempNow: number | null
+  dewpointNow: number | null
+  spreadNow: number | null
+  cloudNow: number | null
+  cloudCodeNow: number | null
+  radiationNow: number | null
+  precip1hNow: number | null
+  windDirNow: number | null
+  windSpeedNow: number | null
+  warmingRate30m: number | null
+  warmingRate1h: number | null
+  warmingRate2h: number | null
+  warmingAcceleration: number | null
+  spreadChange60m: number | null
+}
+
+interface ChengduRegionalTrendState {
+  groupKey: string
+  groupLabel: string
+  tempNow: number | null
+  dewpointNow: number | null
+  spreadNow: number | null
+  tempTrend60m: number | null
+  tempDeltaVsAnchor: number | null
+  dewpointDeltaVsAnchor: number | null
+  spreadDeltaVsAnchor: number | null
+  cloudNow: number | null
+  radiationNow: number | null
+  sampleCount: number
+}
+
+export interface ChengduChainGroupView {
+  groupKey: string
+  groupLabel: string
+  tempNow: number | null
+  dewpointNow: number | null
+  spreadNow: number | null
+  tempTrend60m: number | null
+  tempDeltaVsAnchor: number | null
+  spreadDeltaVsAnchor: number | null
+  cloudNow: number | null
+  radiationNow: number | null
+  sampleCount: number
+}
+
+export interface ChengduChainAnalysis {
+  cityType: string
+  diagnosticLabel: string
+  chainBias: 'supportive' | 'mixed' | 'disruptive'
+  continuationScore: number
+  exhaustionScore: number
+  netEdgeScore: number
+  windowStatus: 'pre_window' | 'optimal' | 'degraded' | 'expired'
+  dataSufficiency: {
+    anchorWindowCount: number
+    airportRingWindowCount: number
+    westernPlainWindowCount: number
+    easternPlainWindowCount: number
+    enoughFor1h: boolean
+    enoughFor2h: boolean
+  }
+  supportiveSignals: string[]
+  disruptiveSignals: string[]
+  keyMetrics: Record<string, number | string | boolean | null>
 }
 
 function toNumber(value: unknown): number | null {
@@ -227,6 +320,8 @@ async function fetchGeovisPoint(point: ChengduPoint): Promise<ChengduGeovisSnaps
     key: point.key,
     label: point.label,
     location: point.location,
+    groupKey: point.groupKey,
+    groupLabel: point.groupLabel,
     obsTime: payload.date?.time || null,
     tempC: temp,
     dewpointC: dewpoint,
@@ -292,6 +387,303 @@ function formatGeovisLocal(value: string | null) {
   return `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}T${value.slice(8, 10)}:${value.slice(10, 12)}:${value.slice(12, 14)}`
 }
 
+function roundOrNull(value: number | null, digits = 2) {
+  if (value === null || !Number.isFinite(value)) return null
+  return Number(value.toFixed(digits))
+}
+
+function classifySignalStrength(score: number): 'supportive' | 'mixed' | 'disruptive' {
+  if (score >= 0.18) return 'supportive'
+  if (score <= -0.18) return 'disruptive'
+  return 'mixed'
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value))
+}
+
+function getLocalHour(localIso: string | null): number | null {
+  if (!localIso) return null
+  const match = localIso.match(/T(\d{2}):/)
+  return match ? Number(match[1]) : null
+}
+
+function getWindowStatus(localIso: string | null): 'pre_window' | 'optimal' | 'degraded' | 'expired' {
+  const hour = getLocalHour(localIso)
+  if (hour === null) return 'optimal'
+  if (hour < 11) return 'pre_window'
+  if (hour < 16) return 'optimal'
+  if (hour < 18) return 'degraded'
+  return 'expired'
+}
+
+function findOlderRow(rows: WeatherObservationRow[], minutes: number): WeatherObservationRow | null {
+  if (!rows.length) return null
+  const latest = new Date(rows[0].observed_at_utc).getTime()
+  return (
+    rows.find((row) => latest - new Date(row.observed_at_utc).getTime() >= minutes * 60_000) ||
+    null
+  )
+}
+
+function computeStationTrendState(rows: WeatherObservationRow[]): ChengduStationTrendState {
+  const latest = rows[0]
+  if (!latest) {
+    return {
+      obsTime: null,
+      tempNow: null,
+      dewpointNow: null,
+      spreadNow: null,
+      cloudNow: null,
+      cloudCodeNow: null,
+      radiationNow: null,
+      precip1hNow: null,
+      windDirNow: null,
+      windSpeedNow: null,
+      warmingRate30m: null,
+      warmingRate1h: null,
+      warmingRate2h: null,
+      warmingAcceleration: null,
+      spreadChange60m: null,
+    }
+  }
+
+  const row30 = findOlderRow(rows, 30)
+  const row60 = findOlderRow(rows, 60)
+  const row120 = findOlderRow(rows, 120)
+  const prev30 = row60
+  const last30Rate = latest.temp_c != null && row30?.temp_c != null ? latest.temp_c - row30.temp_c : null
+  const prev30Rate = row30?.temp_c != null && prev30?.temp_c != null ? row30.temp_c - prev30.temp_c : null
+
+  return {
+    obsTime: latest.observed_at_local || latest.observed_at_utc,
+    tempNow: roundOrNull(latest.temp_c ?? null),
+    dewpointNow: roundOrNull(latest.dewpoint_c ?? null),
+    spreadNow: roundOrNull(latest.spread_c ?? null),
+    cloudNow: roundOrNull(latest.cloud_cover_pct ?? null),
+    cloudCodeNow: latest.cloud_code ?? null,
+    radiationNow: roundOrNull(latest.radiation_wm2 ?? null),
+    precip1hNow: roundOrNull(latest.precip_1h_mm ?? null),
+    windDirNow: roundOrNull(latest.wind_dir_deg ?? null),
+    windSpeedNow: roundOrNull(latest.wind_speed_mps ?? null),
+    warmingRate30m: roundOrNull(last30Rate),
+    warmingRate1h: roundOrNull(latest.temp_c != null && row60?.temp_c != null ? latest.temp_c - row60.temp_c : null),
+    warmingRate2h: roundOrNull(
+      latest.temp_c != null && row120?.temp_c != null ? (latest.temp_c - row120.temp_c) / 2 : null
+    ),
+    warmingAcceleration: roundOrNull(last30Rate != null && prev30Rate != null ? last30Rate - prev30Rate : null),
+    spreadChange60m: roundOrNull(
+      latest.spread_c != null && row60?.spread_c != null ? latest.spread_c - row60.spread_c : null
+    ),
+  }
+}
+
+function computeRegionalState(rows: WeatherObservationRow[], anchor: ChengduStationTrendState): ChengduRegionalTrendState {
+  const latest = rows[0]
+  const row60 = findOlderRow(rows, 60)
+  const tempNow = roundOrNull(latest?.temp_c ?? null)
+  const dewNow = roundOrNull(latest?.dewpoint_c ?? null)
+  const spreadNow = roundOrNull(latest?.spread_c ?? null)
+  return {
+    groupKey: 'unknown',
+    groupLabel: 'Unknown',
+    tempNow,
+    dewpointNow: dewNow,
+    spreadNow,
+    tempTrend60m: roundOrNull(latest?.temp_c != null && row60?.temp_c != null ? latest.temp_c - row60.temp_c : null),
+    tempDeltaVsAnchor: roundOrNull(tempNow != null && anchor.tempNow != null ? tempNow - anchor.tempNow : null),
+    dewpointDeltaVsAnchor: roundOrNull(
+      dewNow != null && anchor.dewpointNow != null ? dewNow - anchor.dewpointNow : null
+    ),
+    spreadDeltaVsAnchor: roundOrNull(
+      spreadNow != null && anchor.spreadNow != null ? spreadNow - anchor.spreadNow : null
+    ),
+    cloudNow: roundOrNull(latest?.cloud_cover_pct ?? null),
+    radiationNow: roundOrNull(latest?.radiation_wm2 ?? null),
+    sampleCount: rows.length,
+  }
+}
+
+function averageNullable(values: Array<number | null | undefined>) {
+  const valid = values.filter((value): value is number => value !== null && value !== undefined && Number.isFinite(value))
+  if (!valid.length) return null
+  return roundOrNull(valid.reduce((sum, value) => sum + value, 0) / valid.length)
+}
+
+function buildGroupRegionalState(
+  groupKey: string,
+  groupLabel: string,
+  rowsByPoint: WeatherObservationRow[][],
+  anchor: ChengduStationTrendState
+): ChengduRegionalTrendState {
+  const perPoint = rowsByPoint.filter((rows) => rows.length > 0).map((rows) => computeRegionalState(rows, anchor))
+  return {
+    groupKey,
+    groupLabel,
+    tempNow: averageNullable(perPoint.map((item) => item.tempNow)),
+    dewpointNow: averageNullable(perPoint.map((item) => item.dewpointNow)),
+    spreadNow: averageNullable(perPoint.map((item) => item.spreadNow)),
+    tempTrend60m: averageNullable(perPoint.map((item) => item.tempTrend60m)),
+    tempDeltaVsAnchor: averageNullable(perPoint.map((item) => item.tempDeltaVsAnchor)),
+    dewpointDeltaVsAnchor: averageNullable(perPoint.map((item) => item.dewpointDeltaVsAnchor)),
+    spreadDeltaVsAnchor: averageNullable(perPoint.map((item) => item.spreadDeltaVsAnchor)),
+    cloudNow: averageNullable(perPoint.map((item) => item.cloudNow)),
+    radiationNow: averageNullable(perPoint.map((item) => item.radiationNow)),
+    sampleCount: perPoint.reduce((sum, item) => sum + item.sampleCount, 0),
+  }
+}
+
+function buildChengduChainAnalysis(
+  anchorRows: WeatherObservationRow[],
+  airportRing: ChengduRegionalTrendState,
+  westernPlain: ChengduRegionalTrendState,
+  urbanCore: ChengduRegionalTrendState,
+  easternPlain: ChengduRegionalTrendState,
+  northernPlain: ChengduRegionalTrendState
+): ChengduChainAnalysis {
+  const station = computeStationTrendState(anchorRows)
+  const windowStatus = getWindowStatus(station.obsTime)
+
+  let continuation = 0
+  let exhaustion = 0
+  const supportiveSignals: string[] = []
+  const disruptiveSignals: string[] = []
+
+  if ((station.warmingRate1h ?? 0) > 0) {
+    continuation += clamp((station.warmingRate1h ?? 0) / 3, 0, 1) * 0.32
+    supportiveSignals.push('ZUUU 最近1小时仍在升温，机场锚点本身没有停。')
+  } else if ((station.warmingRate1h ?? 0) < 0) {
+    exhaustion += clamp(Math.abs(station.warmingRate1h ?? 0) / 1.5, 0, 1) * 0.35
+    disruptiveSignals.push('ZUUU 最近1小时转弱或回落，升温链有衰竭迹象。')
+  }
+
+  if ((station.warmingRate2h ?? 0) > 0) {
+    continuation += clamp((station.warmingRate2h ?? 0) / 2, 0, 1) * 0.1
+  }
+  if ((station.warmingAcceleration ?? 0) > 0) {
+    continuation += clamp((station.warmingAcceleration ?? 0) / 1.2, 0, 1) * 0.08
+    supportiveSignals.push('最近半小时升温速度比前半小时更强，链路在加速。')
+  } else if ((station.warmingAcceleration ?? 0) < 0) {
+    exhaustion += clamp(Math.abs(station.warmingAcceleration ?? 0) / 1.2, 0, 1) * 0.08
+  }
+
+  if ((station.spreadNow ?? 0) >= 6) {
+    continuation += clamp(((station.spreadNow ?? 0) - 5) / 5, 0, 1) * 0.14
+    supportiveSignals.push('机场当前温露差仍有空间，近地层不算闷，白天混合还能继续。')
+  } else {
+    exhaustion += clamp((5 - (station.spreadNow ?? 0)) / 5, 0, 1) * 0.12
+  }
+
+  if ((station.spreadChange60m ?? 0) > 0) {
+    continuation += clamp((station.spreadChange60m ?? 0) / 2, 0, 1) * 0.08
+  } else if ((station.spreadChange60m ?? 0) < 0) {
+    exhaustion += clamp(Math.abs(station.spreadChange60m ?? 0) / 2, 0, 1) * 0.1
+    disruptiveSignals.push('机场温露差近1小时收窄，说明湿化或混合减弱。')
+  }
+
+  if ((westernPlain.tempTrend60m ?? 0) > 0) {
+    continuation += clamp((westernPlain.tempTrend60m ?? 0) / 2, 0, 1) * 0.14
+    supportiveSignals.push('成都西侧平原近1小时继续升温，说明上游暖背景仍在推进。')
+  } else if ((westernPlain.tempTrend60m ?? 0) < 0) {
+    exhaustion += clamp(Math.abs(westernPlain.tempTrend60m ?? 0) / 1.5, 0, 1) * 0.16
+    disruptiveSignals.push('西侧平原率先走弱，后续推升机场的链路在减弱。')
+  }
+
+  if ((westernPlain.spreadDeltaVsAnchor ?? 0) > 1) {
+    continuation += 0.08
+    supportiveSignals.push('西侧平原比机场更干，符合盆地白天干混合继续发展的结构。')
+  }
+
+  if ((airportRing.tempTrend60m ?? 0) > 0) {
+    continuation += clamp((airportRing.tempTrend60m ?? 0) / 2, 0, 1) * 0.12
+    supportiveSignals.push('机场环最近1小时仍在升温，暖量已经传到机场周边。')
+  } else if ((airportRing.tempTrend60m ?? 0) < 0) {
+    exhaustion += clamp(Math.abs(airportRing.tempTrend60m ?? 0) / 1.5, 0, 1) * 0.14
+    disruptiveSignals.push('机场周边代理已经走平或回落，1到3小时继续冲高的把握下降。')
+  }
+
+  if ((easternPlain.tempTrend60m ?? 0) > 0 && (airportRing.tempTrend60m ?? 0) > 0) {
+    continuation += 0.05
+  }
+
+  if ((urbanCore.tempDeltaVsAnchor ?? 0) > 0.8 && (airportRing.tempDeltaVsAnchor ?? 0) <= 0.2) {
+    exhaustion += 0.05
+    disruptiveSignals.push('城区热岛明显强于机场环，警惕只是城区虚热而非机场真实冲高。')
+  }
+
+  if ((northernPlain.tempTrend60m ?? 0) > 0) {
+    continuation += 0.04
+  }
+
+  if ((station.cloudCodeNow ?? 0) >= 2 || (station.cloudNow ?? 0) >= 70) {
+    exhaustion += 0.16
+    disruptiveSignals.push('机场上空云量偏高，容易削弱短时辐射增温。')
+  }
+
+  if ((station.radiationNow ?? 0) >= 500) {
+    continuation += 0.1
+    supportiveSignals.push('当前短波辐射较强，日照条件仍支持继续升温。')
+  } else if ((station.radiationNow ?? 0) > 0 && (station.radiationNow ?? 0) < 250) {
+    exhaustion += 0.08
+  }
+
+  if ((station.precip1hNow ?? 0) > 0) {
+    exhaustion += 0.2
+    disruptiveSignals.push('机场近1小时有降水，升温链通常会被直接打断。')
+  }
+
+  if (windowStatus === 'optimal') continuation += 0.08
+  if (windowStatus === 'pre_window') continuation += 0.03
+  if (windowStatus === 'degraded') exhaustion += 0.1
+  if (windowStatus === 'expired') exhaustion += 0.22
+
+  continuation = clamp(continuation, 0, 1)
+  exhaustion = clamp(exhaustion, 0, 1)
+  const net = clamp(continuation - exhaustion, -1, 1)
+
+  return {
+    cityType: 'basin_airport_proxy_chain',
+    diagnosticLabel: '成都机场升温链诊断',
+    chainBias: classifySignalStrength(net),
+    continuationScore: roundOrNull(continuation, 4) ?? 0,
+    exhaustionScore: roundOrNull(exhaustion, 4) ?? 0,
+    netEdgeScore: roundOrNull(net, 4) ?? 0,
+    windowStatus,
+    dataSufficiency: {
+      anchorWindowCount: anchorRows.length,
+      airportRingWindowCount: airportRing.sampleCount,
+      westernPlainWindowCount: westernPlain.sampleCount,
+      easternPlainWindowCount: easternPlain.sampleCount,
+      enoughFor1h:
+        station.warmingRate1h !== null &&
+        airportRing.tempTrend60m !== null &&
+        westernPlain.tempTrend60m !== null,
+      enoughFor2h: station.warmingRate2h !== null,
+    },
+    supportiveSignals,
+    disruptiveSignals,
+    keyMetrics: {
+      anchor_temp_now: station.tempNow,
+      anchor_warming_rate_1h: station.warmingRate1h,
+      anchor_warming_rate_2h: station.warmingRate2h,
+      anchor_acceleration: station.warmingAcceleration,
+      anchor_spread_now: station.spreadNow,
+      anchor_spread_change_60m: station.spreadChange60m,
+      airport_ring_temp_delta_vs_anchor: airportRing.tempDeltaVsAnchor,
+      airport_ring_temp_trend_60m: airportRing.tempTrend60m,
+      western_plain_temp_trend_60m: westernPlain.tempTrend60m,
+      western_plain_spread_delta_vs_anchor: westernPlain.spreadDeltaVsAnchor,
+      urban_core_temp_delta_vs_anchor: urbanCore.tempDeltaVsAnchor,
+      eastern_plain_temp_trend_60m: easternPlain.tempTrend60m,
+      northern_plain_temp_trend_60m: northernPlain.tempTrend60m,
+      cloud_now: station.cloudNow,
+      radiation_now: station.radiationNow,
+      precip_1h_now: station.precip1hNow,
+      window_status: windowStatus,
+    },
+  }
+}
+
 function persistChengduSnapshot(metar: ChengduMetarSnapshot, geovis: ChengduGeovisSnapshot[]) {
   weatherObservationRepository.ensureTables()
   weatherObservationRepository.upsertCityConfig({
@@ -335,7 +727,7 @@ function persistChengduSnapshot(metar: ChengduMetarSnapshot, geovis: ChengduGeov
     if (!observedAtUtc) continue
     weatherObservationRepository.insertObservation({
       city_key: 'chengdu',
-      station_group: point.key === 'chengdu' ? 'urban_reference' : 'airport_proxy',
+      station_group: point.groupKey,
       source: 'geovis',
       source_station_name: point.label,
       geovis_area_code: point.location.startsWith('WTX_') ? point.location : null,
@@ -383,12 +775,42 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
   const comparisons = geovis.map((point) => buildComparison(metar, point))
   const ranked = [...comparisons].sort((a, b) => scoreComparison(a) - scoreComparison(b))
   persistChengduSnapshot(metar, geovis)
+  const anchorRows = weatherObservationRepository.getObservationsBySourceStation('chengdu', 'metar', 'ZUUU', 24) as WeatherObservationRow[]
+  const rowsByKey = Object.fromEntries(
+    CHENGDU_GEOVIS_POINTS.map((point) => [
+      point.key,
+      weatherObservationRepository.getObservationsByLocationKey('chengdu', point.key, 24) as WeatherObservationRow[],
+    ])
+  ) as Record<string, WeatherObservationRow[]>
+  const anchorState = computeStationTrendState(anchorRows)
+  const airportRing = buildGroupRegionalState('airport_ring', '机场环', [rowsByKey.shuangliu || [], rowsByKey.zuuu_coord || []], anchorState)
+  const westernPlain = buildGroupRegionalState('western_plain', '西侧平原', [rowsByKey.wenjiang || [], rowsByKey.pidu || []], anchorState)
+  const urbanCore = buildGroupRegionalState('urban_core', '城区核心', [rowsByKey.chengdu || []], anchorState)
+  const easternPlain = buildGroupRegionalState('eastern_plain', '东侧平原', [rowsByKey.longquanyi || [], rowsByKey.jianyang || []], anchorState)
+  const northernPlain = buildGroupRegionalState('northern_plain', '北侧平原', [rowsByKey.xindu || []], anchorState)
+  const chainAnalysis = buildChengduChainAnalysis(anchorRows, airportRing, westernPlain, urbanCore, easternPlain, northernPlain)
+  const chainGroups: ChengduChainGroupView[] = [airportRing, westernPlain, urbanCore, easternPlain, northernPlain].map((item) => ({
+    groupKey: item.groupKey,
+    groupLabel: item.groupLabel,
+    tempNow: item.tempNow,
+    dewpointNow: item.dewpointNow,
+    spreadNow: item.spreadNow,
+    tempTrend60m: item.tempTrend60m,
+    tempDeltaVsAnchor: item.tempDeltaVsAnchor,
+    spreadDeltaVsAnchor: item.spreadDeltaVsAnchor,
+    cloudNow: item.cloudNow,
+    radiationNow: item.radiationNow,
+    sampleCount: item.sampleCount,
+  }))
   const recentRows = weatherObservationRepository.getLatestObservations('chengdu', 8) as Array<Record<string, unknown>>
 
   console.log('[weather:chengdu] collection success', {
     metarObsTime: metar.obsTime,
     metarTempC: metar.tempC,
     bestProxy: ranked[0]?.proxy || null,
+    chainBias: chainAnalysis.chainBias,
+    continuationScore: chainAnalysis.continuationScore,
+    exhaustionScore: chainAnalysis.exhaustionScore,
     geovis: geovis.map((item) => ({
       key: item.key,
       obsTime: item.obsTime,
@@ -402,13 +824,15 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
     generatedAt: new Date().toISOString(),
     marketContext: {
       stationId: 'ZUUU',
-      proxyFocus: '双流 / ZUUU经纬度',
-      strategyNote: 'METAR 作为结算锚点，Geovis 作为高频代理和升温链观察层。',
+      proxyFocus: '西侧平原 / 机场环 / 东侧平原',
+      strategyNote: 'ZUUU 只作为结算锚点，主体改看西侧平原、机场环、城区核心和东侧平原的滚动传播。',
     },
     metar,
     geovis,
     comparisons,
     bestProxy: ranked[0] || null,
+    chainAnalysis,
+    chainGroups,
     recentStoredRows: recentRows.map((row) => ({
       source: row.source,
       station_group: row.station_group,

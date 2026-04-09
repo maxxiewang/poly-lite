@@ -63,6 +63,38 @@ interface ChengduWeatherResponse {
       windSpeedBiasMps: number | null
       cloudCodeBias: number | null
     } | null
+    chainAnalysis: {
+      cityType: string
+      diagnosticLabel: string
+      chainBias: 'supportive' | 'mixed' | 'disruptive'
+      continuationScore: number
+      exhaustionScore: number
+      netEdgeScore: number
+      windowStatus: 'pre_window' | 'optimal' | 'degraded' | 'expired'
+      dataSufficiency: {
+        anchorWindowCount: number
+        proxyWindowCount: number
+        urbanWindowCount: number
+        enoughFor1h: boolean
+        enoughFor2h: boolean
+      }
+      supportiveSignals: string[]
+      disruptiveSignals: string[]
+      keyMetrics: Record<string, number | string | boolean | null>
+    }
+    chainGroups: Array<{
+      groupKey: string
+      groupLabel: string
+      tempNow: number | null
+      dewpointNow: number | null
+      spreadNow: number | null
+      tempTrend60m: number | null
+      tempDeltaVsAnchor: number | null
+      spreadDeltaVsAnchor: number | null
+      cloudNow: number | null
+      radiationNow: number | null
+      sampleCount: number
+    }>
   }
   error?: string
 }
@@ -463,6 +495,12 @@ function getFormattedDateForUrl(): string {
   return `${month}-${day}-${year}`
 }
 
+function chainToneClass(chainBias: 'supportive' | 'mixed' | 'disruptive') {
+  if (chainBias === 'supportive') return 'bg-emerald-50 border-emerald-100 text-emerald-700'
+  if (chainBias === 'disruptive') return 'bg-rose-50 border-rose-100 text-rose-700'
+  return 'bg-amber-50 border-amber-100 text-amber-700'
+}
+
 export default function WeatherListPage() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
@@ -539,7 +577,7 @@ export default function WeatherListPage() {
                   成都天气研究
                 </a>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Next.js 版本 | ZUUU METAR 结算锚点 + Geovis 双流/成都 高频代理
+                  Next.js 版本 | ZUUU 结算锚点 + 成都区域传播链研究
                 </p>
               </div>
               <button
@@ -576,13 +614,12 @@ export default function WeatherListPage() {
                       </div>
                     </div>
                     <div className="rounded-lg bg-teal-50 border border-teal-100 p-3">
-                      <div className="text-xs text-teal-600">当前最佳代理</div>
+                      <div className="text-xs text-teal-600">贴合锚点参考</div>
                       <div className="mt-1 text-lg font-bold text-teal-700">
                         {chengduData.bestProxy?.proxy || '暂无'}
                       </div>
                       <div className="text-xs text-teal-600 mt-1">
-                        温差偏差 {chengduData.bestProxy?.tempBiasC ?? '--'}°C | 风向差{' '}
-                        {chengduData.bestProxy?.windDirDiffDeg ?? '--'}°
+                        温度偏差 {chengduData.bestProxy?.tempBiasC ?? '--'}°C | 风向差 {chengduData.bestProxy?.windDirDiffDeg ?? '--'}°
                       </div>
                     </div>
                     <div className="rounded-lg bg-blue-50 border border-blue-100 p-3">
@@ -596,7 +633,138 @@ export default function WeatherListPage() {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div className="rounded-lg border border-gray-200 overflow-hidden">
                       <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        Geovis 代理源对比
+                        成都升温链诊断
+                      </div>
+                      <div className="p-3 space-y-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
+                              chengduData.chainAnalysis.chainBias
+                            )}`}
+                          >
+                            {chengduData.chainAnalysis.chainBias}
+                          </span>
+                          <span className="text-sm font-medium text-gray-900">
+                            {chengduData.chainAnalysis.diagnosticLabel}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            window={chengduData.chainAnalysis.windowStatus}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                            <div className="text-xs text-emerald-600">Continuation</div>
+                            <div className="mt-1 text-2xl font-bold text-emerald-700">
+                              {chengduData.chainAnalysis.continuationScore.toFixed(2)}
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
+                            <div className="text-xs text-rose-600">Exhaustion</div>
+                            <div className="mt-1 text-2xl font-bold text-rose-700">
+                              {chengduData.chainAnalysis.exhaustionScore.toFixed(2)}
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                            <div className="text-xs text-sky-600">Net Edge</div>
+                            <div className="mt-1 text-2xl font-bold text-sky-700">
+                              {chengduData.chainAnalysis.netEdgeScore.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">Supportive Signals</div>
+                            {chengduData.chainAnalysis.supportiveSignals.length > 0 ? (
+                              <div className="space-y-1 text-gray-700">
+                                {chengduData.chainAnalysis.supportiveSignals.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-gray-500">暂无明显支持信号</div>
+                            )}
+                          </div>
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">Disruptive Signals</div>
+                            {chengduData.chainAnalysis.disruptiveSignals.length > 0 ? (
+                              <div className="space-y-1 text-gray-700">
+                                {chengduData.chainAnalysis.disruptiveSignals.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-gray-500">暂无明显破坏信号</div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                          <div className="text-xs font-semibold text-gray-500 mb-2">Key Metrics</div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-xs text-gray-700">
+                            {Object.entries(chengduData.chainAnalysis.keyMetrics).map(([key, value]) => (
+                              <div key={key} className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">{key}</span>
+                                <span className="font-mono text-gray-900">{value === null ? '--' : String(value)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                          <div className="text-xs font-semibold text-gray-500 mb-2">区域链路分组</div>
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+                            {chengduData.chainGroups.map((group) => (
+                              <div key={group.groupKey} className="rounded-lg bg-white border border-gray-200 p-3">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="font-medium text-gray-900">{group.groupLabel}</div>
+                                  <div className="text-xs text-gray-500">samples={group.sampleCount}</div>
+                                </div>
+                                <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">温度</span>
+                                    <span className="font-mono">{group.tempNow ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">露点</span>
+                                    <span className="font-mono">{group.dewpointNow ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">温差</span>
+                                    <span className="font-mono">{group.spreadNow ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">近1h趋势</span>
+                                    <span className="font-mono">{group.tempTrend60m ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">相对锚点温差</span>
+                                    <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">相对锚点温差差</span>
+                                    <span className="font-mono">{group.spreadDeltaVsAnchor ?? '--'}°C</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">云量</span>
+                                    <span className="font-mono">{group.cloudNow ?? '--'}%</span>
+                                  </div>
+                                  <div className="flex justify-between gap-2">
+                                    <span className="text-gray-500">辐射</span>
+                                    <span className="font-mono">{group.radiationNow ?? '--'}W/m2</span>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        Geovis 区域观测点
                       </div>
                       <div className="divide-y divide-gray-200">
                         {chengduData.geovis.map((point) => {

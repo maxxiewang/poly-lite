@@ -272,6 +272,37 @@ export class WeatherObservationRepository {
       )
       .all(cityKey, limit)
   }
+
+  getObservationsBySourceStation(cityKey: string, source: string, sourceStationId: string, limit = 20) {
+    this.ensureTables()
+    const db = getDatabase()
+    return db
+      .prepare(
+        `SELECT *
+         FROM weather_observations
+         WHERE city_key = ?
+           AND source = ?
+           AND source_station_id = ?
+         ORDER BY observed_at_utc DESC
+         LIMIT ?`
+      )
+      .all(cityKey, source, sourceStationId, limit)
+  }
+
+  getObservationsByLocationKey(cityKey: string, locationKey: string, limit = 20) {
+    this.ensureTables()
+    const db = getDatabase()
+    return db
+      .prepare(
+        `SELECT *
+         FROM weather_observations
+         WHERE city_key = ?
+           AND geovis_location_key = ?
+         ORDER BY observed_at_utc DESC
+         LIMIT ?`
+      )
+      .all(cityKey, locationKey, limit)
+  }
 }
 
 export const weatherObservationRepository = new WeatherObservationRepository()
