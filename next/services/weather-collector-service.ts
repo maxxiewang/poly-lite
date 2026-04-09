@@ -130,6 +130,7 @@ export interface ChengduCollectionResult {
   comparisons: ChengduComparison[]
   bestProxy: ChengduComparison | null
   chainAnalysis: ChengduChainAnalysis
+  projection: ChengduProjection
   chainGroups: ChengduChainGroupView[]
   recentStoredRows: Array<Record<string, unknown>>
 }
@@ -216,6 +217,22 @@ export interface ChengduChainAnalysis {
   supportiveSignals: string[]
   disruptiveSignals: string[]
   keyMetrics: Record<string, number | string | boolean | null>
+}
+
+export interface ChengduProjection {
+  currentTempC: number | null
+  currentMaxSoFarC: number | null
+  projectedAdditionalWarmingLowC: number
+  projectedAdditionalWarmingHighC: number
+  projectedTargetTempLowC: number | null
+  projectedTargetTempHighC: number | null
+  currentSettlementBucket: number | null
+  projectedTargetBucketLow: number | null
+  projectedTargetBucketHigh: number | null
+  directionLabel: 'watch-upside' | 'base-migration' | 'near-exhaustion'
+  confidenceLabel: 'low' | 'medium' | 'high'
+  thesis: string[]
+  invalidations: string[]
 }
 
 function toNumber(value: unknown): number | null {
@@ -396,6 +413,11 @@ function classifySignalStrength(score: number): 'supportive' | 'mixed' | 'disrup
   if (score >= 0.18) return 'supportive'
   if (score <= -0.18) return 'disruptive'
   return 'mixed'
+}
+
+function settlementRoundC(value: number | null) {
+  if (value === null) return null
+  return Math.round(value)
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -684,6 +706,87 @@ function buildChengduChainAnalysis(
   }
 }
 
+function buildChengduProjection(
+  anchorRows: WeatherObservationRow[],
+  station: ChengduStationTrendState,
+  airportRing: ChengduRegionalTrendState,
+  westernPlain: ChengduRegionalTrendState,
+  chain: ChengduChainAnalysis
+): ChengduProjection {
+  const currentMaxSoFar = averageNullable(anchorRows.map((row) => row.temp_c ?? null) as Array<number | null>)
+    ? Math.max(...anchorRows.map((row) => row.temp_c).filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v)))
+    : null
+  const currentTemp = station.tempNow
+  const continuation = chain.continuationScore
+  const exhaustion = chain.exhaustionScore
+
+  let obsGain = 0
+  obsGain += clamp((station.warmingRate30m ?? 0) / 1.2, 0, 1.2)
+  obsGain += clamp((station.warmingRate1h ?? 0) / 2.2, 0, 1.4)
+  obsGain += clamp((westernPlain.tempTrend60m ?? 0) / 1.8, 0, 0.9)
+  obsGain += clamp((airportRing.tempTrend60m ?? 0) / 1.8, 0, 0.7)
+  obsGain += clamp((station.spreadChange60m ?? 0) / 2.0, 0, 0.4)
+  if ((station.radiationNow ?? 0) >= 550) obsGain += 0.35
+  if ((station.radiationNow ?? 0) >= 750) obsGain += 0.2
+  if ((station.cloudNow ?? 0) >= 70) obsGain -= 0.35
+  if ((station.precip1hNow ?? 0) > 0) obsGain -= 0.55
+
+  const windowMultiplier = {
+    pre_window: 0.95,
+    optimal: 1.0,
+    degraded: 0.58,
+    expired: 0.2,
+  }[chain.windowStatus]
+
+  const rawGain = clamp(obsGain * Math.max(0.2, continuation) * (1 - 0.5 * exhaustion) * windowMultiplier, 0, 5.5)
+  const lowGain = clamp(rawGain * (0.35 + 0.22 * continuation) * (1 - 0.5 * exhaustion), 0, 3.5)
+  const highGain = clamp(rawGain * (0.72 + 0.2 * continuation) * (1 - 0.15 * exhaustion), lowGain, 6.0)
+
+  const projectedTargetLow = currentMaxSoFar !== null ? currentMaxSoFar + lowGain : null
+  const projectedTargetHigh = currentMaxSoFar !== null ? currentMaxSoFar + highGain : null
+  const currentBucket = settlementRoundC(currentMaxSoFar)
+  const lowBucket = settlementRoundC(projectedTargetLow)
+  const highBucket = settlementRoundC(projectedTargetHigh)
+
+  let directionLabel: ChengduProjection['directionLabel'] = 'base-migration'
+  if (continuation - exhaustion >= 0.22 && highGain >= 1.2) directionLabel = 'watch-upside'
+  if (exhaustion >= continuation || highGain <= 0.5) directionLabel = 'near-exhaustion'
+
+  let confidenceLabel: ChengduProjection['confidenceLabel'] = 'medium'
+  if (chain.dataSufficiency.enoughFor1h && Math.abs(chain.netEdgeScore) >= 0.22) confidenceLabel = 'high'
+  if (!chain.dataSufficiency.enoughFor1h || Math.abs(chain.netEdgeScore) < 0.1) confidenceLabel = 'low'
+
+  const thesis: string[] = []
+  if ((station.warmingRate30m ?? 0) > 0) thesis.push('ZUUU 最近30分钟仍在升温')
+  if ((westernPlain.tempTrend60m ?? 0) > 0) thesis.push('西侧平原仍在继续升温')
+  if ((airportRing.tempTrend60m ?? 0) > 0) thesis.push('机场环已同步转强')
+  if ((station.radiationNow ?? 0) >= 550) thesis.push('当前辐射仍足以支持白天地面加热')
+  if ((station.spreadNow ?? 0) >= 6) thesis.push('机场温露差仍支持继续混合增温')
+  if (!thesis.length) thesis.push('当前缺少明显的继续升温支撑，更适合先观察')
+
+  const invalidations: string[] = []
+  invalidations.push('如果 ZUUU 最近30分钟和1小时升温同时转负，链路失效')
+  invalidations.push('如果西侧平原近1小时趋势转负，后续外部推升减弱')
+  invalidations.push('如果机场温露差继续收窄且云量快速升高，继续冲高概率下降')
+  invalidations.push('如果近1小时出现降水或辐射快速塌陷，升温目标需要下修')
+
+  return {
+    currentTempC: currentTemp,
+    currentMaxSoFarC: currentMaxSoFar === null ? null : roundOrNull(currentMaxSoFar),
+    projectedAdditionalWarmingLowC: roundOrNull(lowGain, 2) ?? 0,
+    projectedAdditionalWarmingHighC: roundOrNull(highGain, 2) ?? 0,
+    projectedTargetTempLowC: projectedTargetLow === null ? null : roundOrNull(projectedTargetLow, 2),
+    projectedTargetTempHighC: projectedTargetHigh === null ? null : roundOrNull(projectedTargetHigh, 2),
+    currentSettlementBucket: currentBucket,
+    projectedTargetBucketLow: lowBucket,
+    projectedTargetBucketHigh: highBucket,
+    directionLabel,
+    confidenceLabel,
+    thesis: thesis.slice(0, 4),
+    invalidations: invalidations.slice(0, 4),
+  }
+}
+
 function persistChengduSnapshot(metar: ChengduMetarSnapshot, geovis: ChengduGeovisSnapshot[]) {
   weatherObservationRepository.ensureTables()
   weatherObservationRepository.upsertCityConfig({
@@ -789,6 +892,7 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
   const easternPlain = buildGroupRegionalState('eastern_plain', '东侧平原', [rowsByKey.longquanyi || [], rowsByKey.jianyang || []], anchorState)
   const northernPlain = buildGroupRegionalState('northern_plain', '北侧平原', [rowsByKey.xindu || []], anchorState)
   const chainAnalysis = buildChengduChainAnalysis(anchorRows, airportRing, westernPlain, urbanCore, easternPlain, northernPlain)
+  const projection = buildChengduProjection(anchorRows, anchorState, airportRing, westernPlain, chainAnalysis)
   const chainGroups: ChengduChainGroupView[] = [airportRing, westernPlain, urbanCore, easternPlain, northernPlain].map((item) => ({
     groupKey: item.groupKey,
     groupLabel: item.groupLabel,
@@ -832,6 +936,7 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
     comparisons,
     bestProxy: ranked[0] || null,
     chainAnalysis,
+    projection,
     chainGroups,
     recentStoredRows: recentRows.map((row) => ({
       source: row.source,

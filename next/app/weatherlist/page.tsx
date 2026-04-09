@@ -82,6 +82,21 @@ interface ChengduWeatherResponse {
       disruptiveSignals: string[]
       keyMetrics: Record<string, number | string | boolean | null>
     }
+    projection: {
+      currentTempC: number | null
+      currentMaxSoFarC: number | null
+      projectedAdditionalWarmingLowC: number
+      projectedAdditionalWarmingHighC: number
+      projectedTargetTempLowC: number | null
+      projectedTargetTempHighC: number | null
+      currentSettlementBucket: number | null
+      projectedTargetBucketLow: number | null
+      projectedTargetBucketHigh: number | null
+      directionLabel: 'watch-upside' | 'base-migration' | 'near-exhaustion'
+      confidenceLabel: 'low' | 'medium' | 'high'
+      thesis: string[]
+      invalidations: string[]
+    }
     chainGroups: Array<{
       groupKey: string
       groupLabel: string
@@ -501,6 +516,12 @@ function chainToneClass(chainBias: 'supportive' | 'mixed' | 'disruptive') {
   return 'bg-amber-50 border-amber-100 text-amber-700'
 }
 
+function directionToneClass(direction: 'watch-upside' | 'base-migration' | 'near-exhaustion') {
+  if (direction === 'watch-upside') return 'bg-emerald-50 border-emerald-100 text-emerald-700'
+  if (direction === 'near-exhaustion') return 'bg-rose-50 border-rose-100 text-rose-700'
+  return 'bg-sky-50 border-sky-100 text-sky-700'
+}
+
 export default function WeatherListPage() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
@@ -757,6 +778,84 @@ export default function WeatherListPage() {
                                 </div>
                               </div>
                             ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        升温目标指引
+                      </div>
+                      <div className="p-3 space-y-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${directionToneClass(
+                              chengduData.projection.directionLabel
+                            )}`}
+                          >
+                            {chengduData.projection.directionLabel}
+                          </span>
+                          <span className="text-sm text-gray-600">
+                            confidence={chengduData.projection.confidenceLabel}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div className="rounded-lg bg-orange-50 border border-orange-100 p-3">
+                            <div className="text-xs text-orange-600">当前温度 / 已实现高点</div>
+                            <div className="mt-1 text-lg font-bold text-orange-700">
+                              {chengduData.projection.currentTempC ?? '--'}°C / {chengduData.projection.currentMaxSoFarC ?? '--'}°C
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                            <div className="text-xs text-sky-600">预计还能升温</div>
+                            <div className="mt-1 text-lg font-bold text-sky-700">
+                              {chengduData.projection.projectedAdditionalWarmingLowC.toFixed(1)}C 到 {chengduData.projection.projectedAdditionalWarmingHighC.toFixed(1)}C
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                            <div className="text-xs text-emerald-600">目标桶区间</div>
+                            <div className="mt-1 text-lg font-bold text-emerald-700">
+                              {chengduData.projection.projectedTargetBucketLow ?? '--'}°C 到 {chengduData.projection.projectedTargetBucketHigh ?? '--'}°C
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                          <div className="text-xs font-semibold text-gray-500 mb-2">温度目标</div>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">基础情景</span>
+                              <span className="font-mono text-gray-900">{chengduData.projection.projectedTargetTempLowC ?? '--'}°C</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">上行情景</span>
+                              <span className="font-mono text-gray-900">{chengduData.projection.projectedTargetTempHighC ?? '--'}°C</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-gray-500">当前结算桶</span>
+                              <span className="font-mono text-gray-900">{chengduData.projection.currentSettlementBucket ?? '--'}°C</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">Thesis</div>
+                            <div className="space-y-1 text-gray-700">
+                              {chengduData.projection.thesis.map((item) => (
+                                <div key={item}>• {item}</div>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">Invalidations</div>
+                            <div className="space-y-1 text-gray-700">
+                              {chengduData.projection.invalidations.map((item) => (
+                                <div key={item}>• {item}</div>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       </div>
