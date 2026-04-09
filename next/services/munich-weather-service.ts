@@ -331,8 +331,11 @@ export function computeMunichWeatherScores(oracle: MunichOracleResult): MunichWe
   const accel = safeNum(station.warming_acceleration)
   const spreadNow = safeNum(station.spread_now)
   const spreadChange = safeNum(station.spread_change_60m)
+  const cloudChange = safeNum(station.cloud_code_change_60m)
   const coreTempDelta = safeNum(core.temp_delta_mean_vs_city)
   const coreTrend = safeNum(core.temp_trend_60m_mean)
+  const coreCloudMean = safeNum(core.cloud_code_mean)
+  const coreCloudMax = safeNum(core.cloud_code_max)
   const remainingModel = Math.max(0, safeNum(model?.remaining_model_warming))
   const timeToPeak = safeNum(model?.time_to_model_peak)
   const cloudNow = safeNum(station.cloud_code_now)
@@ -341,9 +344,13 @@ export function computeMunichWeatherScores(oracle: MunichOracleResult): MunichWe
   if (warming1h > 0) continuation += clamp(warming1h / 3, 0, 1) * 0.3
   else exhaustion += clamp(Math.abs(warming1h) / 1.5, 0, 1) * 0.35
 
-  if (warming2h > 0) continuation += clamp(warming2h / 2, 0, 1) * 0.1
-  if (accel > 0) continuation += clamp(accel / 1.5, 0, 1) * 0.08
-  else if (accel < 0) exhaustion += clamp(Math.abs(accel) / 1.5, 0, 1) * 0.08
+  // Keep 2h rate and acceleration as secondary modifiers so we do not
+  // repeatedly overreward the same short-term warming impulse from the anchor.
+  if (warming2h > 0 && warming1h > 0) continuation += clamp(warming2h / 2, 0, 1) * 0.05
+  else if (warming2h < 0 && warming1h <= 0) exhaustion += clamp(Math.abs(warming2h) / 1.5, 0, 1) * 0.06
+
+  if (accel > 0 && warming1h > 0) continuation += clamp(accel / 1.5, 0, 1) * 0.04
+  else if (accel < 0) exhaustion += clamp(Math.abs(accel) / 1.5, 0, 1) * 0.06
 
   if (spreadNow >= 5) continuation += clamp((spreadNow - 4) / 5, 0, 1) * 0.15
   else exhaustion += clamp((5 - spreadNow) / 5, 0, 1) * 0.12
@@ -360,7 +367,13 @@ export function computeMunichWeatherScores(oracle: MunichOracleResult): MunichWe
   if (foehn.signal === 'supportive' && suff.foehn_analysis_allowed) continuation += 0.1
   else if (foehn.signal === 'disruptive') exhaustion += 0.08
 
-  if (cloudNow >= 2) exhaustion += 0.15
+  let cloudPenalty = 0
+  if (cloudNow >= 2) cloudPenalty += 0.08
+  if (cloudChange > 0) cloudPenalty += clamp(cloudChange / 2, 0, 1) * 0.08
+  if (coreCloudMean >= 1.5) cloudPenalty += 0.05
+  if (coreCloudMax >= 2.5) cloudPenalty += 0.04
+  if (warming1h >= 1.5 && spreadChange > 0) cloudPenalty -= 0.04
+  exhaustion += clamp(cloudPenalty, 0, 0.22)
 
   if (context.window_status === 'optimal') continuation += 0.08
   else if (context.window_status === 'pre_window') continuation += 0.03
