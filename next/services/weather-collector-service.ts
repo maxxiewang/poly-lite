@@ -170,6 +170,11 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     },
   })
   if (!response.ok) {
+    console.error('[weather:chengdu] upstream request failed', {
+      url,
+      status: response.status,
+      statusText: response.statusText,
+    })
     throw new Error(`Request failed: ${response.status}`)
   }
   return response.json() as Promise<T>
@@ -373,11 +378,25 @@ function persistChengduSnapshot(metar: ChengduMetarSnapshot, geovis: ChengduGeov
 }
 
 export async function collectChengduWeather(): Promise<ChengduCollectionResult> {
+  console.log('[weather:chengdu] collection start')
   const [metar, ...geovis] = await Promise.all([fetchMetar(), ...CHENGDU_GEOVIS_POINTS.map((point) => fetchGeovisPoint(point))])
   const comparisons = geovis.map((point) => buildComparison(metar, point))
   const ranked = [...comparisons].sort((a, b) => scoreComparison(a) - scoreComparison(b))
   persistChengduSnapshot(metar, geovis)
   const recentRows = weatherObservationRepository.getLatestObservations('chengdu', 8) as Array<Record<string, unknown>>
+
+  console.log('[weather:chengdu] collection success', {
+    metarObsTime: metar.obsTime,
+    metarTempC: metar.tempC,
+    bestProxy: ranked[0]?.proxy || null,
+    geovis: geovis.map((item) => ({
+      key: item.key,
+      obsTime: item.obsTime,
+      tempC: item.tempC,
+      dewpointC: item.dewpointC,
+    })),
+    storedRows: recentRows.length,
+  })
 
   return {
     generatedAt: new Date().toISOString(),

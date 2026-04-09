@@ -500,11 +500,21 @@ export default function WeatherListPage() {
       setChengduError(null)
       const response = await fetch('/api/weather/chengdu', { cache: 'no-store' })
       const payload = (await response.json()) as ChengduWeatherResponse
+      console.log('[weatherlist:chengdu] fetch response', {
+        status: response.status,
+        ok: response.ok,
+        payload,
+      })
       if (!response.ok || !payload.success || !payload.data) {
+        console.error('[weatherlist:chengdu] invalid payload', {
+          status: response.status,
+          payload,
+        })
         throw new Error(payload.error || '成都天气数据获取失败')
       }
       setChengduData(payload.data)
     } catch (error) {
+      console.error('[weatherlist:chengdu] load failed', error)
       setChengduError(error instanceof Error ? error.message : '成都天气数据获取失败')
     } finally {
       setChengduLoading(false)
