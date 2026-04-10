@@ -17,9 +17,6 @@ const CHENGDU_GEOVIS_POINTS = [
   { key: 'chengdu', label: '成都城区', location: 'WTX_CH101270101', groupKey: 'urban_core', groupLabel: '城区核心' },
   { key: 'wenjiang', label: '温江', location: 'WTX_CH101270104', groupKey: 'western_plain', groupLabel: '西侧平原' },
   { key: 'pidu', label: '郫都', location: 'WTX_CH101270107', groupKey: 'western_plain', groupLabel: '西侧平原' },
-  { key: 'longquanyi', label: '龙泉驿', location: 'WTX_CH101270102', groupKey: 'eastern_plain', groupLabel: '东侧平原' },
-  { key: 'jianyang', label: '简阳', location: 'WTX_CH101270121', groupKey: 'eastern_plain', groupLabel: '东侧平原' },
-  { key: 'xindu', label: '新都', location: 'WTX_CH101270103', groupKey: 'northern_plain', groupLabel: '北侧平原' },
 ] as const
 
 type ChengduPoint = (typeof CHENGDU_GEOVIS_POINTS)[number]
@@ -873,9 +870,7 @@ function buildChengduChainAnalysis(
   model: ChengduModelState | null,
   airportRing: ChengduRegionalTrendState,
   westernPlain: ChengduRegionalTrendState,
-  urbanCore: ChengduRegionalTrendState,
-  easternPlain: ChengduRegionalTrendState,
-  northernPlain: ChengduRegionalTrendState
+  urbanCore: ChengduRegionalTrendState
 ): ChengduChainAnalysis {
   const station = computeStationTrendState(anchorRows)
   const windowStatus = deriveWindowStatus(station.obsTime)
@@ -886,69 +881,61 @@ function buildChengduChainAnalysis(
   const disruptiveSignals: string[] = []
 
   if ((station.warmingRate1h ?? 0) > 0) {
-    continuation += clamp((station.warmingRate1h ?? 0) / 3, 0, 1) * 0.32
+    continuation += clamp((station.warmingRate1h ?? 0) / 3, 0, 1) * 0.36
     supportiveSignals.push('ZUUU 最近1小时仍在升温，机场锚点本身没有停。')
   } else if ((station.warmingRate1h ?? 0) < 0) {
-    exhaustion += clamp(Math.abs(station.warmingRate1h ?? 0) / 1.5, 0, 1) * 0.35
+    exhaustion += clamp(Math.abs(station.warmingRate1h ?? 0) / 1.5, 0, 1) * 0.38
     disruptiveSignals.push('ZUUU 最近1小时转弱或回落，升温链有衰竭迹象。')
   }
 
   if ((station.warmingRate2h ?? 0) > 0) {
-    continuation += clamp((station.warmingRate2h ?? 0) / 2, 0, 1) * 0.1
+    continuation += clamp((station.warmingRate2h ?? 0) / 2, 0, 1) * 0.06
   }
   if ((station.warmingAcceleration ?? 0) > 0) {
-    continuation += clamp((station.warmingAcceleration ?? 0) / 1.2, 0, 1) * 0.08
-    supportiveSignals.push('最近半小时升温速度比前半小时更强，链路在加速。')
+    continuation += clamp((station.warmingAcceleration ?? 0) / 1.2, 0, 1) * 0.04
+    supportiveSignals.push('锚点最近一个有效短窗升温速度仍偏强。')
   } else if ((station.warmingAcceleration ?? 0) < 0) {
-    exhaustion += clamp(Math.abs(station.warmingAcceleration ?? 0) / 1.2, 0, 1) * 0.08
+    exhaustion += clamp(Math.abs(station.warmingAcceleration ?? 0) / 1.2, 0, 1) * 0.05
   }
 
   if ((station.spreadNow ?? 0) >= 6) {
-    continuation += clamp(((station.spreadNow ?? 0) - 5) / 5, 0, 1) * 0.14
+    continuation += clamp(((station.spreadNow ?? 0) - 5) / 5, 0, 1) * 0.16
     supportiveSignals.push('机场当前温露差仍有空间，近地层不算闷，白天混合还能继续。')
   } else {
-    exhaustion += clamp((5 - (station.spreadNow ?? 0)) / 5, 0, 1) * 0.12
+    exhaustion += clamp((5 - (station.spreadNow ?? 0)) / 5, 0, 1) * 0.14
   }
 
   if ((station.spreadChange60m ?? 0) > 0) {
-    continuation += clamp((station.spreadChange60m ?? 0) / 2, 0, 1) * 0.08
+    continuation += clamp((station.spreadChange60m ?? 0) / 2, 0, 1) * 0.05
   } else if ((station.spreadChange60m ?? 0) < 0) {
-    exhaustion += clamp(Math.abs(station.spreadChange60m ?? 0) / 2, 0, 1) * 0.1
+    exhaustion += clamp(Math.abs(station.spreadChange60m ?? 0) / 2, 0, 1) * 0.08
     disruptiveSignals.push('机场温露差近1小时收窄，说明湿化或混合减弱。')
   }
 
   if ((westernPlain.tempTrend60m ?? 0) > 0) {
-    continuation += clamp((westernPlain.tempTrend60m ?? 0) / 2, 0, 1) * 0.14
+    continuation += clamp((westernPlain.tempTrend60m ?? 0) / 2, 0, 1) * 0.18
     supportiveSignals.push('成都西侧平原近1小时继续升温，说明上游暖背景仍在推进。')
   } else if ((westernPlain.tempTrend60m ?? 0) < 0) {
-    exhaustion += clamp(Math.abs(westernPlain.tempTrend60m ?? 0) / 1.5, 0, 1) * 0.16
+    exhaustion += clamp(Math.abs(westernPlain.tempTrend60m ?? 0) / 1.5, 0, 1) * 0.2
     disruptiveSignals.push('西侧平原率先走弱，后续推升机场的链路在减弱。')
   }
 
   if ((westernPlain.spreadDeltaVsAnchor ?? 0) > 1) {
-    continuation += 0.08
+    continuation += 0.06
     supportiveSignals.push('西侧平原比机场更干，符合盆地白天干混合继续发展的结构。')
   }
 
   if ((airportRing.tempTrend60m ?? 0) > 0) {
-    continuation += clamp((airportRing.tempTrend60m ?? 0) / 2, 0, 1) * 0.12
+    continuation += clamp((airportRing.tempTrend60m ?? 0) / 2, 0, 1) * 0.16
     supportiveSignals.push('机场环最近1小时仍在升温，暖量已经传到机场周边。')
   } else if ((airportRing.tempTrend60m ?? 0) < 0) {
-    exhaustion += clamp(Math.abs(airportRing.tempTrend60m ?? 0) / 1.5, 0, 1) * 0.14
+    exhaustion += clamp(Math.abs(airportRing.tempTrend60m ?? 0) / 1.5, 0, 1) * 0.18
     disruptiveSignals.push('机场周边代理已经走平或回落，1到3小时继续冲高的把握下降。')
   }
 
-  if ((easternPlain.tempTrend60m ?? 0) > 0 && (airportRing.tempTrend60m ?? 0) > 0) {
-    continuation += 0.05
-  }
-
   if ((urbanCore.tempDeltaVsAnchor ?? 0) > 0.8 && (airportRing.tempDeltaVsAnchor ?? 0) <= 0.2) {
-    exhaustion += 0.05
+    exhaustion += 0.03
     disruptiveSignals.push('城区热岛明显强于机场环，警惕只是城区虚热而非机场真实冲高。')
-  }
-
-  if ((northernPlain.tempTrend60m ?? 0) > 0) {
-    continuation += 0.04
   }
 
   if ((station.cloudCodeNow ?? 0) >= 2 || (station.cloudNow ?? 0) >= 70) {
@@ -1003,7 +990,7 @@ function buildChengduChainAnalysis(
       anchorWindowCount: anchorRows.length,
       airportRingWindowCount: airportRing.sampleCount,
       westernPlainWindowCount: westernPlain.sampleCount,
-      easternPlainWindowCount: easternPlain.sampleCount,
+      easternPlainWindowCount: 0,
       enoughFor1h:
         station.warmingRate1h !== null &&
         airportRing.tempTrend60m !== null &&
@@ -1024,8 +1011,8 @@ function buildChengduChainAnalysis(
       western_plain_temp_trend_60m: westernPlain.tempTrend60m,
       western_plain_spread_delta_vs_anchor: westernPlain.spreadDeltaVsAnchor,
       urban_core_temp_delta_vs_anchor: urbanCore.tempDeltaVsAnchor,
-      eastern_plain_temp_trend_60m: easternPlain.tempTrend60m,
-      northern_plain_temp_trend_60m: northernPlain.tempTrend60m,
+      eastern_plain_temp_trend_60m: null,
+      northern_plain_temp_trend_60m: null,
       cloud_now: station.cloudNow,
       radiation_now: station.radiationNow,
       precip_1h_now: station.precip1hNow,
@@ -1054,14 +1041,13 @@ function buildChengduProjection(
   const modelTrust = computeModelTrust(model)
 
   let obsGain = 0
-  obsGain += clamp((station.warmingRate30m ?? 0) / 1.2, 0, 1.2)
-  obsGain += clamp((station.warmingRate1h ?? 0) / 2.2, 0, 1.4)
-  obsGain += clamp((westernPlain.tempTrend60m ?? 0) / 1.8, 0, 0.9)
-  obsGain += clamp((airportRing.tempTrend60m ?? 0) / 1.8, 0, 0.7)
-  obsGain += clamp((station.spreadChange60m ?? 0) / 2.0, 0, 0.4)
-  if ((station.radiationNow ?? 0) >= 550) obsGain += 0.35
-  if ((station.radiationNow ?? 0) >= 750) obsGain += 0.2
-  if ((station.cloudNow ?? 0) >= 70) obsGain -= 0.35
+  obsGain += clamp((station.warmingRate30m ?? 0) / 1.2, 0, 1.0)
+  obsGain += clamp((station.warmingRate1h ?? 0) / 2.2, 0, 1.5)
+  obsGain += clamp((westernPlain.tempTrend60m ?? 0) / 1.8, 0, 1.0)
+  obsGain += clamp((airportRing.tempTrend60m ?? 0) / 1.8, 0, 0.9)
+  obsGain += clamp((station.spreadChange60m ?? 0) / 2.0, 0, 0.25)
+  if ((station.radiationNow ?? 0) >= 600) obsGain += 0.28
+  if ((station.cloudNow ?? 0) >= 70) obsGain -= 0.3
   if ((station.precip1hNow ?? 0) > 0) obsGain -= 0.55
 
   const windowMultiplier = {
@@ -1094,7 +1080,7 @@ function buildChengduProjection(
   if (!chain.dataSufficiency.enoughFor1h || Math.abs(chain.netEdgeScore) < 0.1) confidenceLabel = 'low'
 
   const thesis: string[] = []
-  if ((station.warmingRate30m ?? 0) > 0) thesis.push('ZUUU 最近30分钟仍在升温')
+  if ((station.warmingRate30m ?? 0) > 0) thesis.push('ZUUU 最近一个有效短窗仍在升温')
   if ((westernPlain.tempTrend60m ?? 0) > 0) thesis.push('西侧平原仍在继续升温')
   if ((airportRing.tempTrend60m ?? 0) > 0) thesis.push('机场环已同步转强')
   if ((station.radiationNow ?? 0) >= 550) thesis.push('当前辐射仍足以支持白天地面加热')
@@ -1105,7 +1091,7 @@ function buildChengduProjection(
   if (!thesis.length) thesis.push('当前缺少明显的继续升温支撑，更适合先观察')
 
   const invalidations: string[] = []
-  invalidations.push('如果 ZUUU 最近30分钟和1小时升温同时转负，链路失效')
+  invalidations.push('如果 ZUUU 最近一个有效短窗和1小时升温同时转负，链路失效')
   invalidations.push('如果西侧平原近1小时趋势转负，后续外部推升减弱')
   invalidations.push('如果机场温露差继续收窄且云量快速升高，继续冲高概率下降')
   invalidations.push('如果近1小时出现降水或辐射快速塌陷，升温目标需要下修')
@@ -1240,11 +1226,9 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
   const airportRing = buildGroupRegionalState('airport_ring', '机场环', [rowsByKey.shuangliu || [], rowsByKey.zuuu_coord || []], anchorState)
   const westernPlain = buildGroupRegionalState('western_plain', '西侧平原', [rowsByKey.wenjiang || [], rowsByKey.pidu || []], anchorState)
   const urbanCore = buildGroupRegionalState('urban_core', '城区核心', [rowsByKey.chengdu || []], anchorState)
-  const easternPlain = buildGroupRegionalState('eastern_plain', '东侧平原', [rowsByKey.longquanyi || [], rowsByKey.jianyang || []], anchorState)
-  const northernPlain = buildGroupRegionalState('northern_plain', '北侧平原', [rowsByKey.xindu || []], anchorState)
-  const chainAnalysis = buildChengduChainAnalysis(anchorRows, model, airportRing, westernPlain, urbanCore, easternPlain, northernPlain)
+  const chainAnalysis = buildChengduChainAnalysis(anchorRows, model, airportRing, westernPlain, urbanCore)
   const projection = buildChengduProjection(anchorRows, anchorState, model, airportRing, westernPlain, chainAnalysis)
-  const chainGroups: ChengduChainGroupView[] = [airportRing, westernPlain, urbanCore, easternPlain, northernPlain].map((item) => ({
+  const chainGroups: ChengduChainGroupView[] = [airportRing, westernPlain, urbanCore].map((item) => ({
     groupKey: item.groupKey,
     groupLabel: item.groupLabel,
     tempNow: item.tempNow,
@@ -1281,8 +1265,8 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
     generatedAt: new Date().toISOString(),
     marketContext: {
       stationId: 'ZUUU',
-      proxyFocus: '西侧平原 / 机场环 / 东侧平原',
-      strategyNote: 'ZUUU 只作为结算锚点，主体改看区域链路，并用 Open-Meteo 的峰值窗口约束未来 1-3 小时空间。',
+      proxyFocus: '西侧平原 / 机场环',
+      strategyNote: 'ZUUU 作为结算锚点，核心只看西侧平原推进、机场环同步和多模型峰值窗口，城区读数仅作轻参考。',
     },
     metar,
     model,

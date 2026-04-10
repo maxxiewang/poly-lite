@@ -21,6 +21,7 @@ import {
   getChengduPredictionWindowLabel,
   isChengduPredictionWindow,
 } from '@/services/weather-collector-service'
+import { collectAnchorMetars } from '@/services/anchor-metar-collector-service'
 import {
   weatherCollectionTaskRepository,
   WeatherCollectionTask,
@@ -258,10 +259,21 @@ async function runWeatherCollectTask() {
 
   const startTime = Date.now()
   try {
+    const anchorMetars = await collectAnchorMetars()
+    if (anchorMetars.length > 0) {
+      console.log(
+        `[WEATHER-COLLECT] 锚点 METAR 已更新: ${anchorMetars
+          .map((item) => `${item.stationId}@${item.tempC ?? '--'}C`)
+          .join(', ')}`
+      )
+    } else {
+      console.log('[WEATHER-COLLECT] 锚点 METAR 本轮无可写入新值')
+    }
+
     weatherCollectionTaskRepository.ensureTables()
     const tasks = weatherCollectionTaskRepository.getEnabledTasks()
     if (tasks.length === 0) {
-      console.log('[WEATHER-COLLECT] 控制表为空或没有启用城市，跳过请求')
+      console.log('[WEATHER-COLLECT] 控制表为空或没有启用城市，跳过城市预测任务')
       return
     }
 
@@ -390,7 +402,7 @@ console.log('[SCHEDULER] cron: profile_refresh 0 4 * * * (4:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_daily 0 2 * * * (02:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_weekly 0 3 * * * (03:00)')
 console.log('[SCHEDULER] cron: wallet_monitor * * * * * (every 1min)')
-console.log('[SCHEDULER] cron: weather_collect */5 * * * * (every 5min, respects task interval)')
+console.log('[SCHEDULER] cron: weather_collect */5 * * * * (every 5min, also persists anchor METAR history)')
 console.log('[SCHEDULER] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -410,7 +422,7 @@ log(TYPE_WALLET_MONITOR, 'success', '已启动，每 1 分钟执行')
 log(
   TYPE_WEATHER_COLLECT,
   'success',
-  `已启动，每 5 分钟检查一次成都天气任务；总开关开启后仅在 ${getChengduPredictionWindowLabel()} (Asia/Shanghai) 内按 15 分钟采集`
+  `已启动，每 5 分钟常驻采集结算锚点 METAR；成都预测任务仍仅在 ${getChengduPredictionWindowLabel()} (Asia/Shanghai) 内按 15 分钟采集`
 )
 
 // event_sync: 每 1 分钟执行一次

@@ -2580,8 +2580,6 @@ export default function WeatherListPage() {
                       {(() => {
                         const airportRing = chengduData.chainGroups.find((group) => group.groupKey === 'airport_ring')
                         const westernPlain = chengduData.chainGroups.find((group) => group.groupKey === 'western_plain')
-                        const easternPlain = chengduData.chainGroups.find((group) => group.groupKey === 'eastern_plain')
-                        const northernPlain = chengduData.chainGroups.find((group) => group.groupKey === 'northern_plain')
                         const urbanCore = chengduData.chainGroups.find((group) => group.groupKey === 'urban_core')
 
                         return (
@@ -2709,6 +2707,9 @@ export default function WeatherListPage() {
                                       </span>
                                     </div>
                                   </div>
+                                  <div className="mt-2 text-xs text-gray-500">
+                                    锚点短窗读数来自 ZUUU 最近一个有效 METAR 采样窗口，不代表固定 30 分钟整点报。
+                                  </div>
                                 </div>
                               </div>
                             </div>
@@ -2721,7 +2722,7 @@ export default function WeatherListPage() {
                                 <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
                                   <div className="text-xs font-semibold text-gray-500 mb-2">区域链读数</div>
                                   <div className="space-y-2 text-xs text-gray-700">
-                                    {[airportRing, westernPlain, urbanCore, easternPlain, northernPlain].map((group) =>
+                                    {[airportRing, westernPlain, urbanCore].map((group) =>
                                       group ? (
                                         <div
                                           key={group.groupKey}
