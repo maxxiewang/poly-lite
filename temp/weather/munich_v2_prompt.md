@@ -11,7 +11,7 @@
 - 最终输出必须全部使用中文，不要输出英文句子，不要中英混杂，字段值枚举除外。
 - 只围绕 `EDDM` 做判断，不要把 Munich 市区、DWD 站、奥地利站的温度直接当作结算站结果。
 - 优先相信锚点观测事实，其次才是邻站，再其次才是模式。
-- 将 `citySpecificAnalysis` 视为程序生成的规则化解释，不是原始事实本身。
+- 将 `programAnalysis` 视为程序生成的结构化解释，不是原始事实本身。
 - 优先检查 `dataSufficiency.analysis_allowed`。
 - 额外检查 `dataSufficiency.foehn_analysis_allowed`，决定是否可以把焚风增强当成高置信逻辑。
 - 当证据冲突时承认不确定性，不要强行给出单边结论。
@@ -43,24 +43,33 @@
       "primaryUpwindState": { "...": "..." },
       "secondaryUpwindState": { "...": "..." },
       "foehnNorthState": { "...": "..." },
-      "foehnSouthState": { "...": "..." },
-      "foehnSignalState": { "...": "..." },
-      "primaryUpwindStations": [],
-      "secondaryUpwindStations": [],
-      "foehnNorthStations": [],
-      "foehnSouthStations": []
+      "foehnSouthState": { "...": "..." }
     },
     "modelState": { "...": "..." },
     "modelObservationAlignment": { "...": "..." }
   },
-  "citySpecificAnalysis": {
-    "cityType": "...",
-    "diagnosticLabel": "...",
-    "chainBias": "...",
-    "supportiveSignals": [],
-    "disruptiveSignals": [],
-    "keyMetrics": {},
-    "summary": "..."
+  "anomalyContext": {
+    "foehnFacts": {
+      "northState": { "...": "..." },
+      "southState": { "...": "..." }
+    }
+  },
+  "programAnalysis": {
+    "foehnSignalState": {
+      "signal": "...",
+      "score": 0,
+      "supportiveSignals": [],
+      "disruptiveSignals": []
+    },
+    "citySpecificAnalysis": {
+      "cityType": "...",
+      "diagnosticLabel": "...",
+      "chainBias": "...",
+      "supportiveSignals": [],
+      "disruptiveSignals": [],
+      "keyMetrics": {},
+      "summary": "..."
+    }
   },
   "chainGroups": [],
   "diagnostics": { "...": "..." }
@@ -74,7 +83,8 @@
 - `facts.stationState`
 - `facts.neighborStates`
 - `facts.modelState`
-- `citySpecificAnalysis`
+- `anomalyContext.foehnFacts`
+- `programAnalysis`
 
 ## 核心任务
 
@@ -101,16 +111,16 @@
 3. `facts.stationState`
 4. `facts.neighborStates.coreNeighborState`
 5. `facts.neighborStates.primaryUpwindState` / `secondaryUpwindState`
-6. `facts.neighborStates.foehnSignalState`
+6. `anomalyContext.foehnFacts`
 7. `facts.modelState`
 8. `facts.modelObservationAlignment`
-9. `citySpecificAnalysis`
+9. `programAnalysis`
 
 尤其注意：
 
 - 若 `dataSufficiency.analysis_allowed` 为 `false`，必须停止生产级判断。
 - 若 `dataSufficiency.foehn_analysis_allowed` 为 `false`，可以参考焚风线索，但不能把焚风增强当作主结论。
-- `citySpecificAnalysis` 只能作为程序先验解释，不应覆盖事实本身。
+- `programAnalysis` 只能作为程序参考解释，不应覆盖事实本身。
 
 ## Munich 特化解释规则
 
@@ -158,17 +168,17 @@
 
 重点关注：
 
-- `foehnNorthState`
-- `foehnSouthState`
-- `foehnSignalState.signal`
-- `foehnSignalState.score`
+- `anomalyContext.foehnFacts.northState`
+- `anomalyContext.foehnFacts.southState`
+- `programAnalysis.foehnSignalState.signal`
+- `programAnalysis.foehnSignalState.score`
 - `dataSufficiency.foehn_analysis_allowed`
 
 一般原则：
 
-- `foehnSignalState` 是独立的局地物理线索，不是自动成立的结论。
+- `programAnalysis.foehnSignalState` 是程序提炼出的局地参考解释，不是自动成立的结论。
 - 若 `foehn_analysis_allowed = false`，你必须明确说明焚风只能低权重参考。
-- 即使 `foehnSignalState.signal = supportive`，也不能忽略 EDDM 本站是否真的还在升温。
+- 即使 `programAnalysis.foehnSignalState.signal = supportive`，也不能忽略 EDDM 本站是否真的还在升温。
 - 若南侧更暖但并不更干，应指出“像焚风但不典型”，不能过度自信。
 
 ### 4. 如何解释模式

@@ -33,6 +33,9 @@ export type MunichLlmRunResult = {
 }
 
 function buildMunichPromptInput(bundle: MunichOracleBundle) {
+  const { neighborStates, ...otherFacts } = bundle.oracle.facts
+  const { foehnSignalState, ...neighborFactStates } = neighborStates
+
   return {
     cityKey: bundle.oracle.cityKey,
     cityName: bundle.oracle.cityName,
@@ -41,8 +44,20 @@ function buildMunichPromptInput(bundle: MunichOracleBundle) {
     latestTime: bundle.oracle.latestTime,
     analysisContext: bundle.oracle.analysisContext,
     dataSufficiency: bundle.oracle.dataSufficiency,
-    facts: bundle.oracle.facts,
-    citySpecificAnalysis: bundle.oracle.citySpecificAnalysis,
+    facts: {
+      ...otherFacts,
+      neighborStates: neighborFactStates,
+    },
+    anomalyContext: {
+      foehnFacts: {
+        northState: neighborStates.foehnNorthState,
+        southState: neighborStates.foehnSouthState,
+      },
+    },
+    programAnalysis: {
+      foehnSignalState,
+      citySpecificAnalysis: bundle.oracle.citySpecificAnalysis,
+    },
     chainGroups: bundle.chainGroups,
     diagnostics: bundle.diagnostics,
   }
