@@ -1506,10 +1506,6 @@ export default function WeatherListPage() {
 
   async function runMunichLlmAnalysis() {
     try {
-      console.log('[weatherlist:munich:llm] click start', {
-        hasMunichData: Boolean(munichData),
-        latestTime: munichData?.oracle.latestTime,
-      })
       setMunichLlmLoading(true)
       setMunichLlmError(null)
       const response = await fetch('/api/weather/munich/llm-analyze', {
@@ -1517,20 +1513,10 @@ export default function WeatherListPage() {
         cache: 'no-store',
       })
       const payload = (await response.json()) as MunichLlmAnalyzeResponse
-      console.log('[weatherlist:munich:llm] fetch response', {
-        status: response.status,
-        ok: response.ok,
-        payload,
-      })
       if (!response.ok || !payload.success || !payload.data) {
         throw new Error(payload.detail || payload.error || '慕尼黑 LLM 分析失败')
       }
       setMunichLlmData(payload.data)
-      console.log('[weatherlist:munich:llm] analyze success', {
-        analyzedAt: payload.data.analyzedAt,
-        modelName: payload.data.modelName,
-        tradingBias: payload.data.analysis.trading_bias,
-      })
     } catch (error) {
       console.error('[weatherlist:munich:llm] analyze failed', error)
       setMunichLlmError(error instanceof Error ? error.message : '慕尼黑 LLM 分析失败')
