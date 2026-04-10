@@ -779,7 +779,7 @@ function analyzeBeijingCitySignals(facts: BeijingWeatherBundle['oracle']['facts'
   const station = facts.stationState
   const neighbors = facts.neighborStates
   const model = facts.modelState
-  const core = neighbors.coreNeighborState
+  const primary = neighbors.primaryUpwindState
   const mountain = neighbors.mountainState
   let score = 0
   const supportive: string[] = []
@@ -787,49 +787,66 @@ function analyzeBeijingCitySignals(facts: BeijingWeatherBundle['oracle']['facts'
 
   if ((station.spread_now ?? 0) >= 10) {
     supportive.push('北京当前温露差较大，近地层偏干，支持白天深混合继续发展。')
-    score += 1
+    score += 1.2
   }
   if ((station.warming_rate_1h ?? 0) > 0) {
-    supportive.push('北京最近1小时仍在升温，说明地面加热还没有停。')
-    score += 1
+    supportive.push('ZBAA 最近1小时仍在升温，锚点本身还没有停。')
+    score += 1.4
   }
-  if ((mountain.temp_delta_mean_vs_city ?? 0) >= 2) {
-    supportive.push('山前或北侧监视站明显更暖，符合北京山前下沉增温可向城区传输的结构。')
-    score += 1
+  if ((primary.temp_trend_60m_mean ?? 0) > 0) {
+    supportive.push('主上风向站组近1小时继续升温，ZBAA 上游暖背景仍在推进。')
+    score += 1.3
   }
-  if ((mountain.spread_delta_mean_vs_city ?? 0) >= 2) {
-    supportive.push('山前或北侧站组比北京更干，说明上游更利于混合增温。')
-    score += 1
+  if ((primary.spread_delta_mean_vs_city ?? 0) >= 1) {
+    supportive.push('主上风向站组比 ZBAA 更干，说明输入气团仍有利于继续混合升温。')
+    score += 0.8
+  }
+  if ((mountain.temp_delta_mean_vs_city ?? 0) >= 1.5) {
+    supportive.push('山前站组整体更暖，可作为北京午前到午后的增强背景。')
+    score += 0.8
+  }
+  if ((mountain.spread_delta_mean_vs_city ?? 0) >= 1.5) {
+    supportive.push('山前站组比 ZBAA 更干，说明山前暖干混合背景仍有加分作用。')
+    score += 0.6
   }
   if ((model?.model_temp_trend_1h ?? 0) > 1) {
-    supportive.push('模式未来1小时继续升温，对白天升温惯性仍有支撑。')
-    score += 1
+    supportive.push('多模型未来1小时仍有升温惯性，对后续破高仍提供时间窗口支撑。')
+    score += 0.7
   }
   if (station.wind_dir_now !== null && station.wind_dir_now >= 45 && station.wind_dir_now <= 140) {
-    disruptive.push('北京当前偏东到东南风占优，要警惕东侧较湿气流削弱干热链路。')
-    score -= 1
+    disruptive.push('ZBAA 当前偏东到东南风占优，要警惕较湿输入削弱干热链路。')
+    score -= 1.1
   }
   if ((station.warming_rate_1h ?? 0) < 0) {
-    disruptive.push('北京最近1小时已经转为降温，链路有减弱迹象。')
-    score -= 2
+    disruptive.push('ZBAA 最近1小时已经转为降温，链路明显减弱。')
+    score -= 2.2
   }
-  if ((core.temp_delta_mean_vs_city ?? 0) > 1 && (core.dewpoint_delta_mean_vs_city ?? -9) >= 0) {
-    disruptive.push('外围平原站更暖但并不更干，说明热量并非主要来自典型干混合过程。')
-    score -= 1
+  if ((primary.temp_trend_60m_mean ?? 0) < 0) {
+    disruptive.push('主上风向站组近1小时已经转弱，ZBAA 后续继续升温的上游推动减弱。')
+    score -= 1.6
+  }
+  if ((mountain.temp_delta_mean_vs_city ?? 0) < 0.5 && (mountain.spread_delta_mean_vs_city ?? 0) < 0.5) {
+    disruptive.push('山前站组既不更暖也不更干，山前增强背景不足。')
+    score -= 0.7
+  }
+  if ((station.cloud_code_now ?? 0) >= 2) {
+    disruptive.push('ZBAA 当前云量偏多，短时辐射增温效率会下降。')
+    score -= 0.8
   }
 
   return {
-    cityType: 'dry_mountain_mixing',
-    diagnosticLabel: '北京干热山前混合诊断',
+    cityType: 'anchor_plus_upwind_mountain',
+    diagnosticLabel: 'ZBAA 升温链诊断',
     chainBias: classifySignalStrength(score),
     supportiveSignals: supportive,
     disruptiveSignals: disruptive,
     keyMetrics: {
       spread_now: station.spread_now,
       warming_rate_1h: station.warming_rate_1h,
+      primary_upwind_temp_trend_60m_mean: primary.temp_trend_60m_mean,
+      primary_upwind_spread_delta_mean_vs_city: primary.spread_delta_mean_vs_city,
       mountain_temp_delta_mean_vs_city: mountain.temp_delta_mean_vs_city,
       mountain_spread_delta_mean_vs_city: mountain.spread_delta_mean_vs_city,
-      core_temp_delta_mean_vs_city: core.temp_delta_mean_vs_city,
       city_wind_dir_now: station.wind_dir_now,
     },
     summary: '这些中文字段属于程序基于事实做的规则化解释，不是原始观测本身。',
@@ -852,19 +869,22 @@ function buildProjection(
   citySpecificAnalysis: BeijingWeatherBundle['oracle']['citySpecificAnalysis'],
   modelTrust: number
 ) {
+  const primary = neighborStates.primaryUpwindState
   const mountain = neighborStates.mountainState
-  const core = neighborStates.coreNeighborState
-  const continuation = clamp((citySpecificAnalysis.supportiveSignals.length + (stationState.warming_rate_1h ?? 0 > 0 ? 1 : 0)) / 6, 0, 1)
-  const exhaustion = clamp((citySpecificAnalysis.disruptiveSignals.length + (stationState.warming_rate_1h ?? 0 < 0 ? 1 : 0)) / 5, 0, 1)
+  const continuation = clamp((citySpecificAnalysis.supportiveSignals.length + ((stationState.warming_rate_1h ?? 0) > 0 ? 1 : 0)) / 7, 0, 1)
+  const exhaustion = clamp((citySpecificAnalysis.disruptiveSignals.length + ((stationState.warming_rate_1h ?? 0) < 0 ? 1 : 0)) / 6, 0, 1)
   const net = clamp(continuation - exhaustion, -1, 1)
 
   let obsGain = 0
-  obsGain += clamp((stationState.warming_rate_1h ?? 0) / 2.4, 0, 1.2)
-  obsGain += clamp((stationState.warming_acceleration ?? 0) / 1.2, 0, 0.5)
-  obsGain += clamp((mountain.temp_delta_mean_vs_city ?? 0) / 3, 0, 0.9)
-  obsGain += clamp((mountain.spread_delta_mean_vs_city ?? 0) / 3, 0, 0.6)
+  obsGain += clamp((stationState.warming_rate_1h ?? 0) / 2.3, 0, 1.45)
+  obsGain += clamp((stationState.warming_acceleration ?? 0) / 1.2, 0, 0.35)
+  obsGain += clamp((primary.temp_trend_60m_mean ?? 0) / 2, 0, 0.95)
+  obsGain += clamp((primary.spread_delta_mean_vs_city ?? 0) / 2.5, 0, 0.55)
+  obsGain += clamp((mountain.temp_delta_mean_vs_city ?? 0) / 3, 0, 0.55)
+  obsGain += clamp((mountain.spread_delta_mean_vs_city ?? 0) / 3, 0, 0.35)
+  if ((stationState.spread_now ?? 0) >= 10) obsGain += 0.25
   if (stationState.wind_dir_now !== null && stationState.wind_dir_now >= 45 && stationState.wind_dir_now <= 140) obsGain -= 0.45
-  if ((core.dewpoint_delta_mean_vs_city ?? 0) > 0.5) obsGain -= 0.2
+  if ((stationState.cloud_code_now ?? 0) >= 2) obsGain -= 0.35
 
   const windowMultiplier = {
     pre_window: 0.85,
@@ -908,10 +928,11 @@ function buildProjection(
       model_consensus_score: modelState?.model_consensus_score ?? null,
       ensemble_members: modelState?.ensemble_members ?? [],
     },
-    thesis: citySpecificAnalysis.supportiveSignals.slice(0, 4).length ? citySpecificAnalysis.supportiveSignals.slice(0, 4) : ['当前没有足够强的继续刷高支持信号'],
+    thesis: citySpecificAnalysis.supportiveSignals.slice(0, 4).length ? citySpecificAnalysis.supportiveSignals.slice(0, 4) : ['当前没有足够强的 ZBAA 继续刷高支持信号'],
     invalidations: [
       '如果 ZBAA 最近1小时升温转负，链路显著转弱',
-      '如果山前/北侧站不再更暖更干，下沉混合支撑减弱',
+      '如果主上风向站组近1小时趋势转负，上游推进会明显减弱',
+      '如果山前站组不再更暖更干，山前增强背景会明显减弱',
       '如果风向持续转东到东南，需警惕湿气流压制后续刷高',
       '如果进入北京日间尾段，继续破高空间应快速下修',
     ],

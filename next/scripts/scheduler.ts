@@ -22,6 +22,7 @@ import {
   isChengduPredictionWindow,
 } from '@/services/weather-collector-service'
 import { collectAnchorMetars } from '@/services/anchor-metar-collector-service'
+import { buildBeijingWeatherBundle } from '@/services/beijing-weather-service'
 import {
   weatherCollectionTaskRepository,
   WeatherCollectionTask,
@@ -319,6 +320,15 @@ async function runSingleWeatherTask(task: WeatherCollectionTask) {
       weatherCollectionTaskRepository.markTaskRun(task.city_key, 'success', null, JSON.stringify(result))
       console.log(
         `[WEATHER-COLLECT] ${task.city_key} 完成: best=${result.bestProxy?.proxy || 'n/a'} target=${result.projection.projectedTargetBucketLow ?? '--'}-${result.projection.projectedTargetBucketHigh ?? '--'}`
+      )
+      return
+    }
+
+    if (task.collector_key === 'beijing') {
+      const result = await buildBeijingWeatherBundle()
+      weatherCollectionTaskRepository.markTaskRun(task.city_key, 'success', null, JSON.stringify(result))
+      console.log(
+        `[WEATHER-COLLECT] ${task.city_key} 完成: anchor=${result.oracle.stationId} target=${result.signalSummary.peak_window_projection.projected_target_bucket_low ?? '--'}-${result.signalSummary.peak_window_projection.projected_target_bucket_high ?? '--'}`
       )
       return
     }
