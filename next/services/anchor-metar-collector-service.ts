@@ -12,7 +12,9 @@ type MetarCloudLayer = {
 
 type MetarRecord = {
   icaoId?: string
-  obsTime?: number
+  obsTime?: number | string
+  reportTime?: string
+  receiptTime?: string
   temp?: number
   dewp?: number
   wdir?: number | string
@@ -100,6 +102,30 @@ function localIso(utcIso: string, timeZone: string) {
   return new Date(utcIso).toLocaleString('sv-SE', { timeZone }).replace(' ', 'T')
 }
 
+function normalizeMetarObservedAt(record: MetarRecord): string | null {
+  if (typeof record.reportTime === 'string' && record.reportTime) {
+    const parsed = new Date(record.reportTime)
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString()
+  }
+
+  if (typeof record.receiptTime === 'string' && record.receiptTime) {
+    const parsed = new Date(record.receiptTime)
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString()
+  }
+
+  if (record.obsTime === null || record.obsTime === undefined || record.obsTime === '') return null
+  const numeric =
+    typeof record.obsTime === 'number'
+      ? record.obsTime
+      : Number(record.obsTime)
+
+  if (!Number.isFinite(numeric)) return null
+
+  const millis = numeric < 1_000_000_000_000 ? numeric * 1000 : numeric
+  const parsed = new Date(millis)
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
+}
+
 export async function collectAnchorMetars() {
   const ids = ANCHOR_METAR_CONFIGS.map((item) => item.stationId).join(',')
   const payload = await fetchJson<MetarRecord[]>(`${METAR_URL}?ids=${ids}&format=json&hours=6`)
@@ -117,9 +143,9 @@ export async function collectAnchorMetars() {
 
   for (const config of ANCHOR_METAR_CONFIGS) {
     const record = latestByStation.get(config.stationId)
-    if (!record?.obsTime) continue
+    const observedAtUtc = record ? normalizeMetarObservedAt(record) : null
+    if (!record || !observedAtUtc) continue
 
-    const observedAtUtc = new Date(record.obsTime).toISOString()
     const tempC = toNumber(record.temp)
     const dewpointC = toNumber(record.dewp)
     const spreadC = tempC !== null && dewpointC !== null ? Number((tempC - dewpointC).toFixed(2)) : null

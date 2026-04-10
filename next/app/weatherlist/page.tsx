@@ -2324,9 +2324,9 @@ export default function WeatherListPage() {
                     </div>
 
                     <AnchorMetarHistoryCard
-                      stationId="ZBAA"
-                      localDate={anchorMetarDateByCity.beijing}
-                      rows={anchorMetarRowsByCity.beijing || []}
+                      stationId="CYYZ"
+                      localDate={anchorMetarDateByCity.toronto}
+                      rows={anchorMetarRowsByCity.toronto || []}
                     />
                   </div>
                 ) : null}
@@ -2760,6 +2760,12 @@ export default function WeatherListPage() {
                         {chengduTask.last_error ? ` | 错误：${chengduTask.last_error}` : ''}
                       </div>
                     ) : null}
+
+                    <AnchorMetarHistoryCard
+                      stationId="ZUUU"
+                      localDate={anchorMetarDateByCity.chengdu}
+                      rows={anchorMetarRowsByCity.chengdu || []}
+                    />
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                       {(() => {
