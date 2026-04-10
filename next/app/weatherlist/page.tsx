@@ -1506,6 +1506,10 @@ export default function WeatherListPage() {
 
   async function runMunichLlmAnalysis() {
     try {
+      console.log('[weatherlist:munich:llm] click start', {
+        hasMunichData: Boolean(munichData),
+        latestTime: munichData?.oracle.latestTime,
+      })
       setMunichLlmLoading(true)
       setMunichLlmError(null)
       const response = await fetch('/api/weather/munich/llm-analyze', {
@@ -1513,10 +1517,20 @@ export default function WeatherListPage() {
         cache: 'no-store',
       })
       const payload = (await response.json()) as MunichLlmAnalyzeResponse
+      console.log('[weatherlist:munich:llm] fetch response', {
+        status: response.status,
+        ok: response.ok,
+        payload,
+      })
       if (!response.ok || !payload.success || !payload.data) {
         throw new Error(payload.detail || payload.error || '慕尼黑 LLM 分析失败')
       }
       setMunichLlmData(payload.data)
+      console.log('[weatherlist:munich:llm] analyze success', {
+        analyzedAt: payload.data.analyzedAt,
+        modelName: payload.data.modelName,
+        tradingBias: payload.data.analysis.trading_bias,
+      })
     } catch (error) {
       console.error('[weatherlist:munich:llm] analyze failed', error)
       setMunichLlmError(error instanceof Error ? error.message : '慕尼黑 LLM 分析失败')
@@ -1645,18 +1659,14 @@ export default function WeatherListPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           {/* 全球城市时间列表 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
-            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
+            <div
+              onClick={() => setShowCityList((value) => !value)}
+              className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex items-center justify-between gap-3 cursor-pointer"
+            >
               <div>
                 <h1 className="text-lg font-bold text-gray-900">全球城市时间列表</h1>
                 <p className="text-xs text-gray-500 mt-0.5">实时显示各城市当地时间（按UTC+12至UTC-8排列）</p>
               </div>
-              <button
-                onClick={() => setShowCityList((value) => !value)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                {showCityList ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                {showCityList ? '隐藏列表' : '展开列表'}
-              </button>
             </div>
             {showCityList ? (
               <div className="overflow-x-auto">
