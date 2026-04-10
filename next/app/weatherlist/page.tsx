@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { PCLayout } from '@/components/layout/PCLayout'
-import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronRight, RefreshCw, Sparkles } from 'lucide-react'
 
 interface City {
   id: number
@@ -473,6 +473,36 @@ interface MunichWeatherResponse {
     }
   }
   error?: string
+}
+
+interface MunichLlmAnalyzeResponse {
+  success: boolean
+  data?: {
+    analysis: {
+      analysis_allowed: boolean
+      blocking_reason: string
+      chain_assessment: {
+        summary: string
+        confidence: 'low' | 'medium' | 'high'
+        model_trust: 'low' | 'medium' | 'high'
+        time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
+        anchor_station: string
+      }
+      supporting_evidence: string[]
+      disruptive_evidence: string[]
+      trading_bias: 'bullish' | 'cautious bullish' | 'neutral' | 'cautious bearish' | 'bearish'
+      key_invalidation: string[]
+      reasoning_notes: string[]
+    }
+    analyzedAt: string
+    modelName: string
+    durationMs: number
+    input: {
+      latestTime?: string
+    }
+  }
+  error?: string
+  detail?: string
 }
 
 interface TorontoWeatherResponse {
@@ -1376,6 +1406,9 @@ export default function WeatherListPage() {
   const [munichLoading, setMunichLoading] = useState(true)
   const [munichError, setMunichError] = useState<string | null>(null)
   const [munichLocalTime, setMunichLocalTime] = useState<string>('--:--:--')
+  const [munichLlmData, setMunichLlmData] = useState<MunichLlmAnalyzeResponse['data'] | null>(null)
+  const [munichLlmLoading, setMunichLlmLoading] = useState(false)
+  const [munichLlmError, setMunichLlmError] = useState<string | null>(null)
   const [torontoData, setTorontoData] = useState<TorontoWeatherResponse['data'] | null>(null)
   const [torontoLoading, setTorontoLoading] = useState(true)
   const [torontoError, setTorontoError] = useState<string | null>(null)
@@ -1468,6 +1501,27 @@ export default function WeatherListPage() {
       setMunichError(error instanceof Error ? error.message : '慕尼黑天气数据获取失败')
     } finally {
       setMunichLoading(false)
+    }
+  }
+
+  async function runMunichLlmAnalysis() {
+    try {
+      setMunichLlmLoading(true)
+      setMunichLlmError(null)
+      const response = await fetch('/api/weather/munich/llm-analyze', {
+        method: 'POST',
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as MunichLlmAnalyzeResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '慕尼黑 LLM 分析失败')
+      }
+      setMunichLlmData(payload.data)
+    } catch (error) {
+      console.error('[weatherlist:munich:llm] analyze failed', error)
+      setMunichLlmError(error instanceof Error ? error.message : '慕尼黑 LLM 分析失败')
+    } finally {
+      setMunichLlmLoading(false)
     }
   }
 
@@ -1726,6 +1780,118 @@ export default function WeatherListPage() {
                         </div>
                       )
                     })()}
+
+                    <div className="rounded-xl border border-fuchsia-200 bg-gradient-to-r from-fuchsia-50 to-white p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2 text-sm font-semibold text-fuchsia-900">
+                            <Sparkles className="w-4 h-4" />
+                            Munich LLM 研判
+                          </div>
+                          <div className="mt-1 text-sm text-gray-600">
+                            基于 Munich 专用 Prompt 和当前事实包，对 EDDM 的未来 1 到 3 小时升温链做解释性判断。
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => void runMunichLlmAnalysis()}
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                        >
+                          <Sparkles className={`w-4 h-4 ${munichLlmLoading ? 'animate-pulse' : ''}`} />
+                          {munichLlmLoading ? '分析中...' : munichLlmData ? '重新分析' : '开始分析'}
+                        </button>
+                      </div>
+
+                      {munichLlmError ? (
+                        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                          {munichLlmError}
+                        </div>
+                      ) : null}
+
+                      {munichLlmData ? (
+                        <div className="mt-4 space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">LLM 结论</div>
+                              <div className="mt-1 font-medium text-gray-900">
+                                {munichLlmData.analysis.chain_assessment.summary}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">交易偏向</div>
+                              <div className="mt-1 font-mono text-gray-900">{munichLlmData.analysis.trading_bias}</div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">置信度 / 模式信任</div>
+                              <div className="mt-1 font-mono text-gray-900">
+                                {munichLlmData.analysis.chain_assessment.confidence} /{' '}
+                                {munichLlmData.analysis.chain_assessment.model_trust}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">调用信息</div>
+                              <div className="mt-1 text-gray-900">
+                                {munichLlmData.modelName} · {munichLlmData.durationMs}ms
+                              </div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {new Date(munichLlmData.analyzedAt).toLocaleString('zh-CN')}
+                              </div>
+                            </div>
+                          </div>
+
+                          {!munichLlmData.analysis.analysis_allowed ? (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                              当前不建议生产级判断：{munichLlmData.analysis.blocking_reason || '数据或窗口受限'}
+                            </div>
+                          ) : null}
+
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichLlmData.analysis.supporting_evidence.length > 0 ? (
+                                  munichLlmData.analysis.supporting_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无明显支持证据</div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">破坏证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichLlmData.analysis.disruptive_evidence.length > 0 ? (
+                                  munichLlmData.analysis.disruptive_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无明显破坏证据</div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">失效条件</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichLlmData.analysis.key_invalidation.slice(0, 3).map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">说明</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichLlmData.analysis.reasoning_notes.slice(0, 3).map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">

@@ -34,14 +34,9 @@
   "latestTime": "...",
   "analysisContext": { "...": "..." },
   "dataSufficiency": { "...": "..." },
-  "recentTrendSeries": {
-    "station": [],
-    "neighborStations": {}
-  },
   "facts": {
     "stationState": { "...": "..." },
     "neighborStates": {
-      "selectionMeta": { "...": "..." },
       "coreNeighborState": { "...": "..." },
       "primaryUpwindState": { "...": "..." },
       "secondaryUpwindState": { "...": "..." },
@@ -65,10 +60,19 @@
     "keyMetrics": {},
     "summary": "..."
   },
-  "stationReadings": [],
-  "dataSourceDiagnostics": { "...": "..." }
+  "chainGroups": [],
+  "diagnostics": { "...": "..." }
 }
 ```
+
+实际输入不要求完全等于这个示例，但核心字段至少会覆盖：
+
+- `analysisContext`
+- `dataSufficiency`
+- `facts.stationState`
+- `facts.neighborStates`
+- `facts.modelState`
+- `citySpecificAnalysis`
 
 ## 核心任务
 
@@ -93,13 +97,12 @@
 1. `dataSufficiency`
 2. `analysisContext`
 3. `facts.stationState`
-4. `recentTrendSeries.station`
-5. `facts.neighborStates.coreNeighborState`
-6. `facts.neighborStates.primaryUpwindState` / `secondaryUpwindState`
-7. `facts.neighborStates.foehnSignalState`
-8. `facts.modelState`
-9. `facts.modelObservationAlignment`
-10. `citySpecificAnalysis`
+4. `facts.neighborStates.coreNeighborState`
+5. `facts.neighborStates.primaryUpwindState` / `secondaryUpwindState`
+6. `facts.neighborStates.foehnSignalState`
+7. `facts.modelState`
+8. `facts.modelObservationAlignment`
+9. `citySpecificAnalysis`
 
 尤其注意：
 
