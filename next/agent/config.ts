@@ -22,7 +22,7 @@ export const agentConfig = {
     MINIMAX: {
       name: 'MINIMAX',
       baseURL: 'https://openrouter.ai/api/v1',
-      model: 'stepfun/step-3.5-flash:free',
+      model: 'nvidia/nemotron-3-super-120b-a12b:free',
       apiKey: process.env.OPENROUTER_API_KEY,
       reasoning: true,
     },
