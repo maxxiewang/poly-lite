@@ -1133,48 +1133,10 @@ export default function WeatherListPage() {
 
   const chengduUrl = `https://polymarket.com/event/highest-temperature-in-chengdu-on-${todayUrlDate}`
 
-  // 全局展开/折叠控制
-  const expandAll = () => {
-    setShowMunich(true)
-    setShowToronto(true)
-    setShowChengdu(true)
-  }
-  const collapseAll = () => {
-    setShowMunich(false)
-    setShowToronto(false)
-    setShowChengdu(false)
-  }
-
   return (
     <PCLayout>
       <div className="min-h-[calc(100vh-80px)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          {/* 全局控制栏 */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
-            <div className="px-4 py-3 flex items-center justify-between gap-3">
-              <div>
-                <h1 className="text-lg font-bold text-gray-900">天气数据面板</h1>
-                <p className="text-xs text-gray-500 mt-0.5">慕尼黑 / 多伦多 / 成都 天气研究数据</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={expandAll}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  <ChevronDown className="w-4 h-4" />
-                  全部展开
-                </button>
-                <button
-                  onClick={collapseAll}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                  全部折叠
-                </button>
-              </div>
-            </div>
-          </div>
-
           {/* 全球城市时间列表 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
             <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
