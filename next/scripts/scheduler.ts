@@ -16,7 +16,11 @@ import {
   collectOfficialLeaderboard,
   scanOfficialLeaderboard,
 } from '@/services/official-leaderboard-service'
-import { collectChengduWeather } from '@/services/weather-collector-service'
+import {
+  collectChengduWeather,
+  getChengduPredictionWindowLabel,
+  isChengduPredictionWindow,
+} from '@/services/weather-collector-service'
 import {
   weatherCollectionTaskRepository,
   WeatherCollectionTask,
@@ -293,6 +297,12 @@ async function runWeatherCollectTask() {
 async function runSingleWeatherTask(task: WeatherCollectionTask) {
   try {
     if (task.collector_key === 'chengdu') {
+      if (!isChengduPredictionWindow()) {
+        console.log(
+          `[WEATHER-COLLECT] ${task.city_key} 跳过: 当前不在预测时段 ${getChengduPredictionWindowLabel()} (Asia/Shanghai)`
+        )
+        return
+      }
       const result = await collectChengduWeather()
       weatherCollectionTaskRepository.markTaskRun(task.city_key, 'success', null, JSON.stringify(result))
       console.log(
@@ -397,7 +407,11 @@ log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
 log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜03:00/月榜05:00')
 log(TYPE_WALLET_MONITOR, 'success', '已启动，每 1 分钟执行')
-log(TYPE_WEATHER_COLLECT, 'success', '已启动，每 5 分钟检查一次成都天气任务，按 15 分钟间隔采集')
+log(
+  TYPE_WEATHER_COLLECT,
+  'success',
+  `已启动，每 5 分钟检查一次成都天气任务；总开关开启后仅在 ${getChengduPredictionWindowLabel()} (Asia/Shanghai) 内按 15 分钟采集`
+)
 
 // event_sync: 每 1 分钟执行一次
 cron.schedule('* * * * *', runEventSyncTask, { timezone: 'Asia/Shanghai' })

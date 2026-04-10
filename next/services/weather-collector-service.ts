@@ -8,6 +8,8 @@ const MODEL_URL = 'https://api.open-meteo.com/v1/forecast'
 const GEOVIS_TOKEN = process.env.GEOVIS_TOKEN || '1773b5754a36d8f057b2d284bd8030e2'
 const CHENGDU_LAT = 30.5785
 const CHENGDU_LON = 103.9471
+const CHENGDU_PREDICTION_WINDOW_START_HOUR = 11
+const CHENGDU_PREDICTION_WINDOW_END_HOUR = 17
 
 const CHENGDU_GEOVIS_POINTS = [
   { key: 'shuangliu', label: '双流', location: 'WTX_CH101270106', groupKey: 'airport_ring', groupLabel: '机场环' },
@@ -315,6 +317,47 @@ function parseShanghaiTimeToUtc(value: string) {
   return new Date(`${value}+08:00`)
 }
 
+function getShanghaiHour(date: Date) {
+  return Number(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Shanghai',
+      hour: '2-digit',
+      hour12: false,
+    }).format(date)
+  )
+}
+
+export function isChengduPredictionWindow(date: Date = new Date()) {
+  const hour = getShanghaiHour(date)
+  return hour >= CHENGDU_PREDICTION_WINDOW_START_HOUR && hour < CHENGDU_PREDICTION_WINDOW_END_HOUR
+}
+
+export function getChengduPredictionWindowLabel() {
+  return `${String(CHENGDU_PREDICTION_WINDOW_START_HOUR).padStart(2, '0')}:00-${String(CHENGDU_PREDICTION_WINDOW_END_HOUR).padStart(2, '0')}:00`
+}
+
+function shanghaiDateKey(date: Date) {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+function isSameShanghaiDay(a: Date, b: Date) {
+  return shanghaiDateKey(a) === shanghaiDateKey(b)
+}
+
+function filterRowsToShanghaiDay(rows: WeatherObservationRow[], referenceTime: Date) {
+  return rows.filter((row) => {
+    const base = row.observed_at_local
+      ? parseShanghaiTimeToUtc(row.observed_at_local)
+      : new Date(row.observed_at_utc)
+    return isSameShanghaiDay(base, referenceTime)
+  })
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
@@ -508,11 +551,13 @@ function computeModelState(hourly: OpenMeteoHourly, anchor: ChengduMetarSnapshot
   }))
 
   const anchorTime = anchor.obsTime ? new Date(anchor.obsTime) : new Date()
+  const dayRows = rows.filter((row) => isSameShanghaiDay(row.date, anchorTime))
+  if (!dayRows.length) return null
   const currentRow =
-    rows
+    dayRows
       .filter((row) => row.date.getTime() <= anchorTime.getTime())
-      .sort((a, b) => b.date.getTime() - a.date.getTime())[0] || rows[0]
-  const futureRows = rows.filter((row) => row.date.getTime() >= currentRow.date.getTime())
+      .sort((a, b) => b.date.getTime() - a.date.getTime())[0] || dayRows[0]
+  const futureRows = dayRows.filter((row) => row.date.getTime() >= currentRow.date.getTime())
   const peakRow =
     futureRows
       .filter((row) => row.temperature_2m !== null)
@@ -521,9 +566,9 @@ function computeModelState(hourly: OpenMeteoHourly, anchor: ChengduMetarSnapshot
   const valueAfterHours = (hours: number, key: keyof typeof currentRow) => {
     const target = anchorTime.getTime() + hours * 3600_000
     const row =
-      rows
+      dayRows
         .filter((item) => item.date.getTime() <= target)
-        .sort((a, b) => b.date.getTime() - a.date.getTime())[0] || rows[rows.length - 1]
+        .sort((a, b) => b.date.getTime() - a.date.getTime())[0] || dayRows[dayRows.length - 1]
     const value = row[key]
     return typeof value === 'number' ? value : null
   }
@@ -1061,11 +1106,18 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
   const comparisons = geovis.map((point) => buildComparison(metar, point))
   const ranked = [...comparisons].sort((a, b) => scoreComparison(a) - scoreComparison(b))
   persistChengduSnapshot(metar, geovis)
-  const anchorRows = weatherObservationRepository.getObservationsBySourceStation('chengdu', 'metar', 'ZUUU', 24) as WeatherObservationRow[]
+  const referenceTime = metar.obsTime ? new Date(metar.obsTime) : new Date()
+  const anchorRows = filterRowsToShanghaiDay(
+    weatherObservationRepository.getObservationsBySourceStation('chengdu', 'metar', 'ZUUU', 24) as WeatherObservationRow[],
+    referenceTime
+  ) as WeatherObservationRow[]
   const rowsByKey = Object.fromEntries(
     CHENGDU_GEOVIS_POINTS.map((point) => [
       point.key,
-      weatherObservationRepository.getObservationsByLocationKey('chengdu', point.key, 24) as WeatherObservationRow[],
+      filterRowsToShanghaiDay(
+        weatherObservationRepository.getObservationsByLocationKey('chengdu', point.key, 24) as WeatherObservationRow[],
+        referenceTime
+      ) as WeatherObservationRow[],
     ])
   ) as Record<string, WeatherObservationRow[]>
   const anchorState = computeStationTrendState(anchorRows)

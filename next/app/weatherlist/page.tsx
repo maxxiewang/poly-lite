@@ -1903,7 +1903,7 @@ export default function WeatherListPage() {
                       : 'bg-emerald-500 text-white hover:bg-emerald-600'
                   } disabled:opacity-60`}
                 >
-                  {chengduToggleLoading ? '处理中...' : chengduTask?.enabled === 1 ? '停止采集' : '开始采集'}
+                  {chengduToggleLoading ? '处理中...' : chengduTask?.enabled === 1 ? '关闭预测' : '开启预测'}
                 </button>
                 <button
                   onClick={() => void loadChengdu()}
@@ -1941,10 +1941,10 @@ export default function WeatherListPage() {
                       <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
                         <div className="text-xs text-violet-600">采集状态</div>
                         <div className="mt-1 text-lg font-bold text-violet-700">
-                          {chengduTask?.enabled === 1 ? '运行中' : '已停止'}
+                          {chengduTask?.enabled === 1 ? '已开启' : '已关闭'}
                         </div>
                         <div className="text-xs text-violet-600 mt-1">
-                          间隔 {chengduTask?.interval_minutes ?? '--'} 分钟
+                          窗口内每 {chengduTask?.interval_minutes ?? '--'} 分钟自动分析
                         </div>
                       </div>
                       <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">

@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server'
-import { collectChengduWeather, ensureChengduWeatherTask } from '@/services/weather-collector-service'
+import {
+  collectChengduWeather,
+  ensureChengduWeatherTask,
+  getChengduPredictionWindowLabel,
+  isChengduPredictionWindow,
+} from '@/services/weather-collector-service'
 import { weatherCollectionTaskRepository } from '@/database/repositories/weather-collection-task-repository'
 
 export const dynamic = 'force-dynamic'
@@ -20,22 +25,21 @@ export async function GET() {
     }
 
     if (task.enabled !== 1) {
-      if (task.last_payload_json) {
-        console.log('[weather:chengdu] API request served from cached payload', {
-          taskEnabled: task.enabled,
-          lastCollectedAt: task.last_collected_at,
-        })
-        return NextResponse.json({
-          success: true,
-          data: JSON.parse(task.last_payload_json),
-          collectionTask: task,
-        })
-      }
-
-      console.warn('[weather:chengdu] API request skipped because collection is disabled and no cache exists')
+      console.warn('[weather:chengdu] API request skipped because total switch is disabled')
       return NextResponse.json({
         success: false,
-        error: 'Chengdu collection is stopped and no cached payload is available yet',
+        error: '成都总开关已关闭，当前不进行预测分析',
+        collectionTask: task,
+      })
+    }
+
+    if (!isChengduPredictionWindow()) {
+      console.log('[weather:chengdu] API request skipped because current time is outside prediction window', {
+        predictionWindow: getChengduPredictionWindowLabel(),
+      })
+      return NextResponse.json({
+        success: false,
+        error: `当前不在成都预测时段（${getChengduPredictionWindowLabel()}，Asia/Shanghai），已跳过分析`,
         collectionTask: task,
       })
     }
