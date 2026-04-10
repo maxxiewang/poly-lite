@@ -34,7 +34,10 @@ interface ChengduWeatherResponse {
       raw: string | null
     }
     model: {
+      modelKey: string
+      modelLabel: string
       provider: string
+      modelReferenceTime: string | null
       modelTempNow: number | null
       modelDewpointNow: number | null
       modelWindSpeedNow: number | null
@@ -53,6 +56,20 @@ interface ChengduWeatherResponse {
       peakTimingLabel: string
       modelObservationTempBias: number | null
       modelObservationCloudBias: number | null
+      modelPeakWindowStart?: string | null
+      modelPeakWindowEnd?: string | null
+      modelConsensusScore?: number | null
+      ensembleMembers?: Array<{
+        modelKey: string
+        modelLabel: string
+        modelProvider: string
+        modelReferenceTime: string | null
+        modelPeakTime: string | null
+        timeToModelPeak: number | null
+        remainingModelWarming: number | null
+        modelTempTrend1h: number | null
+        modelTempTrend2h: number | null
+      }>
     } | null
     geovis: Array<{
       key: string
@@ -746,8 +763,8 @@ function formatLocalTime(timezone: string): string {
 function formatTimeOnly(isoString: string | null | undefined): string {
   if (!isoString) return '--'
   try {
-    // 直接从 ISO 字符串中提取时间部分，如 2026-04-09T14:00:00.000Z -> 14:00
-    const match = isoString.match(/T(\d{2}):(\d{2}):/)
+    // 兼容有秒和无秒两种格式，如 2026-04-09T14:00:00.000Z / 2026-04-09T14:00
+    const match = isoString.match(/T(\d{2}):(\d{2})(?::\d{2})?/)
     if (match) {
       return `${match[1]}:${match[2]}`
     }
@@ -2184,6 +2201,10 @@ export default function WeatherListPage() {
                               </div>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
                                 <div className="flex items-center justify-between gap-3">
+                                  <span className="text-gray-500">模型框架</span>
+                                  <span className="font-mono text-gray-900">{chengduData.model.modelLabel}</span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3">
                                   <span className="text-gray-500">模型峰值时间</span>
                                   <span className="font-mono text-gray-900">
                                     {formatTimeOnly(chengduData.model.modelPeakTime)}
@@ -2205,6 +2226,49 @@ export default function WeatherListPage() {
                                   <span className="text-gray-500">峰值标签</span>
                                   <span className="font-mono text-gray-900">{chengduData.model.peakTimingLabel}</span>
                                 </div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-gray-500">模型一致性</span>
+                                  <span className="font-mono text-gray-900">
+                                    {chengduData.model.modelConsensusScore ?? '--'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-gray-500">峰值窗口</span>
+                                  <span className="font-mono text-gray-900">
+                                    {formatTimeOnly(chengduData.model.modelPeakWindowStart)} to{' '}
+                                    {formatTimeOnly(chengduData.model.modelPeakWindowEnd)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          ) : null}
+
+                          {chengduData.model?.ensembleMembers && chengduData.model.ensembleMembers.length > 0 ? (
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
+                              <div className="space-y-2 text-xs text-gray-700">
+                                {chengduData.model.ensembleMembers.map((member) => (
+                                  <div
+                                    key={member.modelKey}
+                                    className="rounded-md bg-white border border-gray-200 px-3 py-2"
+                                  >
+                                    <div className="font-medium text-gray-900">{member.modelLabel}</div>
+                                    <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">峰值时间</span>
+                                        <span className="font-mono">{formatTimeOnly(member.modelPeakTime)}</span>
+                                      </div>
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">剩余时间</span>
+                                        <span className="font-mono">{member.timeToModelPeak ?? '--'}h</span>
+                                      </div>
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">剩余升温</span>
+                                        <span className="font-mono">{member.remainingModelWarming ?? '--'}°C</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             </div>
                           ) : null}

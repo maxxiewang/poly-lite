@@ -80,6 +80,13 @@ interface OpenMeteoForecastResponse {
   hourly?: OpenMeteoHourly
 }
 
+interface ChengduModelSpec {
+  key: string
+  label: string
+  endpoint: string
+  provider: string
+}
+
 export interface ChengduMetarSnapshot {
   source: 'ZUUU_METAR'
   obsTime: string | null
@@ -92,6 +99,18 @@ export interface ChengduMetarSnapshot {
   cloudCode: number
   weather: string | null
   raw: string | null
+}
+
+export interface ChengduModelEnsembleMember {
+  modelKey: string
+  modelLabel: string
+  modelProvider: string
+  modelReferenceTime: string | null
+  modelPeakTime: string | null
+  timeToModelPeak: number | null
+  remainingModelWarming: number | null
+  modelTempTrend1h: number | null
+  modelTempTrend2h: number | null
 }
 
 export interface ChengduGeovisSnapshot {
@@ -241,7 +260,10 @@ export interface ChengduChainAnalysis {
 }
 
 export interface ChengduModelState {
+  modelKey: string
+  modelLabel: string
   provider: string
+  modelReferenceTime: string | null
   modelTempNow: number | null
   modelDewpointNow: number | null
   modelWindSpeedNow: number | null
@@ -260,6 +282,10 @@ export interface ChengduModelState {
   peakTimingLabel: 'peak_likely_passed' | 'near_peak' | 'late_rising_window' | 'still_rising_window' | 'unknown'
   modelObservationTempBias: number | null
   modelObservationCloudBias: number | null
+  modelPeakWindowStart?: string | null
+  modelPeakWindowEnd?: string | null
+  modelConsensusScore?: number | null
+  ensembleMembers?: ChengduModelEnsembleMember[]
 }
 
 export interface ChengduProjection {
@@ -405,7 +431,7 @@ async function fetchMetar(): Promise<ChengduMetarSnapshot> {
   }
 }
 
-async function fetchOpenMeteoForecast() {
+async function fetchOpenMeteoForecast(endpoint = MODEL_URL) {
   const query = new URLSearchParams({
     latitude: String(CHENGDU_LAT),
     longitude: String(CHENGDU_LON),
@@ -413,7 +439,7 @@ async function fetchOpenMeteoForecast() {
     timezone: 'Asia/Shanghai',
     forecast_days: '2',
   })
-  const payload = await fetchJson<OpenMeteoForecastResponse>(`${MODEL_URL}?${query.toString()}`)
+  const payload = await fetchJson<OpenMeteoForecastResponse>(`${endpoint}?${query.toString()}`)
   return payload.hourly || {}
 }
 
@@ -536,7 +562,11 @@ function classifyPeakTimingLabel(hoursToPeak: number | null): ChengduModelState[
   return 'still_rising_window'
 }
 
-function computeModelState(hourly: OpenMeteoHourly, anchor: ChengduMetarSnapshot): ChengduModelState | null {
+function computeSingleModelState(
+  spec: ChengduModelSpec,
+  hourly: OpenMeteoHourly,
+  anchor: ChengduMetarSnapshot
+): ChengduModelState | null {
   const times = hourly.time || []
   if (!times.length) return null
   const rows = times.map((time, index) => ({
@@ -575,7 +605,10 @@ function computeModelState(hourly: OpenMeteoHourly, anchor: ChengduMetarSnapshot
 
   const modelCloudNow = currentRow.cloud_cover
   return {
-    provider: 'open-meteo_forecast',
+    modelKey: spec.key,
+    modelLabel: spec.label,
+    provider: spec.provider,
+    modelReferenceTime: currentRow.time || null,
     modelTempNow: currentRow.temperature_2m,
     modelDewpointNow: currentRow.dew_point_2m,
     modelWindSpeedNow: currentRow.wind_speed_10m,
@@ -610,6 +643,83 @@ function computeModelState(hourly: OpenMeteoHourly, anchor: ChengduMetarSnapshot
       currentRow.temperature_2m !== null && anchor.tempC !== null ? roundOrNull(currentRow.temperature_2m - anchor.tempC) : null,
     modelObservationCloudBias:
       modelCloudNow !== null ? roundOrNull(modelCloudNow - (anchor.cloudCode * 33)) : null,
+  }
+}
+
+async function fetchChengduModelState(anchor: ChengduMetarSnapshot): Promise<ChengduModelState | null> {
+  const specs: ChengduModelSpec[] = [
+    {
+      key: 'ecmwf_ifs',
+      label: 'ECMWF IFS',
+      endpoint: 'https://api.open-meteo.com/v1/ecmwf',
+      provider: 'open-meteo_ecmwf-ifs',
+    },
+    {
+      key: 'gem_global',
+      label: 'Environment Canada GEM',
+      endpoint: 'https://api.open-meteo.com/v1/gem',
+      provider: 'open-meteo_gem',
+    },
+    {
+      key: 'gfs_global',
+      label: 'NOAA GFS',
+      endpoint: 'https://api.open-meteo.com/v1/gfs',
+      provider: 'open-meteo_gfs',
+    },
+  ]
+
+  const members = (
+    await Promise.all(
+      specs.map(async (spec) => {
+        const hourly = await fetchOpenMeteoForecast(spec.endpoint)
+        return computeSingleModelState(spec, hourly, anchor)
+      })
+    )
+  ).filter((item): item is ChengduModelState => item !== null)
+
+  if (!members.length) return null
+
+  const primary = members[0]
+  const peakTimes = members
+    .map((item) => (item.modelPeakTime ? new Date(item.modelPeakTime) : null))
+    .filter((item): item is Date => item !== null)
+  const hoursToPeak = members.map((item) => item.timeToModelPeak).filter((item): item is number => item !== null)
+  const remaining = members
+    .map((item) => item.remainingModelWarming)
+    .filter((item): item is number => item !== null)
+  const trend1 = members.map((item) => item.modelTempTrend1h).filter((item): item is number => item !== null)
+  const trend2 = members.map((item) => item.modelTempTrend2h).filter((item): item is number => item !== null)
+  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+  const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+  const peakStart = peakTimes.length ? new Date(Math.min(...peakTimes.map((item) => item.getTime()))) : null
+  const peakEnd = peakTimes.length ? new Date(Math.max(...peakTimes.map((item) => item.getTime()))) : null
+  const spanHours = peakStart && peakEnd ? (peakEnd.getTime() - peakStart.getTime()) / 3600_000 : null
+
+  return {
+    ...primary,
+    modelKey: 'multi_model_consensus',
+    modelLabel: 'Multi-model consensus',
+    provider: 'open-meteo_multi_model',
+    timeToModelPeak: hoursToPeak.length ? roundOrNull(median(hoursToPeak)) : null,
+    remainingModelWarming: remaining.length ? roundOrNull(average(remaining)) : null,
+    modelTempTrend1h: trend1.length ? roundOrNull(average(trend1)) : null,
+    modelTempTrend2h: trend2.length ? roundOrNull(average(trend2)) : null,
+    modelPeakWindowStart: peakStart?.toISOString() ?? null,
+    modelPeakWindowEnd: peakEnd?.toISOString() ?? null,
+    modelConsensusScore:
+      spanHours === null ? null : roundOrNull(Math.max(0, Math.min(1, 1 - spanHours / 3)), 4),
+    peakTimingLabel: hoursToPeak.length ? classifyPeakTimingLabel(median(hoursToPeak)) : 'unknown',
+    ensembleMembers: members.map((item) => ({
+      modelKey: item.modelKey,
+      modelLabel: item.modelLabel,
+      modelProvider: item.provider,
+      modelReferenceTime: item.modelReferenceTime,
+      modelPeakTime: item.modelPeakTime,
+      timeToModelPeak: item.timeToModelPeak,
+      remainingModelWarming: item.remainingModelWarming,
+      modelTempTrend1h: item.modelTempTrend1h,
+      modelTempTrend2h: item.modelTempTrend2h,
+    })),
   }
 }
 
@@ -1097,12 +1207,11 @@ function persistChengduSnapshot(metar: ChengduMetarSnapshot, geovis: ChengduGeov
 
 export async function collectChengduWeather(): Promise<ChengduCollectionResult> {
   console.log('[weather:chengdu] collection start')
-  const [metar, hourly, ...geovis] = await Promise.all([
+  const [metar, ...geovis] = await Promise.all([
     fetchMetar(),
-    fetchOpenMeteoForecast(),
     ...CHENGDU_GEOVIS_POINTS.map((point) => fetchGeovisPoint(point)),
   ])
-  const model = computeModelState(hourly, metar)
+  const model = await fetchChengduModelState(metar)
   const comparisons = geovis.map((point) => buildComparison(metar, point))
   const ranked = [...comparisons].sort((a, b) => scoreComparison(a) - scoreComparison(b))
   persistChengduSnapshot(metar, geovis)
