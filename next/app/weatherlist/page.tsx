@@ -816,14 +816,18 @@ function buildReadableSummary(data: NonNullable<ChengduWeatherResponse['data']>)
     headline = '当前判断：成都升温链更像接近尾声，后续继续上冲空间有限。'
   }
 
-  let targetLine = `温度目标：当前已实现高点 ${projection.currentMaxSoFarC ?? '--'}°C，保守目标 ${projection.projectedTargetTempLowC ?? '--'}°C，乐观目标 ${projection.projectedTargetTempHighC ?? '--'}°C。`
+  let targetLine = `温度目标：当前已实现高点 ${projection.currentMaxSoFarC ?? '--'}°C，保守目标 ${
+    projection.projectedTargetTempLowC ?? '--'
+  }°C，乐观目标 ${projection.projectedTargetTempHighC ?? '--'}°C。`
   if (projection.projectedTargetBucketLow !== null && projection.projectedTargetBucketHigh !== null) {
     targetLine += ` 对应结算桶大致看 ${projection.projectedTargetBucketLow}°C 到 ${projection.projectedTargetBucketHigh}°C。`
   }
 
   let modelLine = '模型峰值时间：当前还没有拿到清晰的模型峰值窗口。'
   if (model) {
-    modelLine = `模型峰值时间：Open-Meteo 认为峰值大约在 ${formatTimeOnly(model.modelPeakTime)}，距离现在约 ${model.timeToModelPeak ?? '--'} 小时，模型剩余升温空间约 ${model.remainingModelWarming ?? '--'}°C。`
+    modelLine = `模型峰值时间：Open-Meteo 认为峰值大约在 ${formatTimeOnly(model.modelPeakTime)}，距离现在约 ${
+      model.timeToModelPeak ?? '--'
+    } 小时，模型剩余升温空间约 ${model.remainingModelWarming ?? '--'}°C。`
   }
 
   return { headline, targetLine, modelLine }
@@ -843,11 +847,19 @@ function buildMunichReadableSummary(data: NonNullable<MunichWeatherResponse['dat
     headline = '当前判断：Munich 当前数据不足，暂不适合做高置信升温链判断。'
   }
 
-  const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${projection.current_max_so_far_c ?? '--'}°C，基础目标桶 ${projection.projected_target_bucket_low ?? '--'}°C，上行目标桶 ${projection.projected_target_bucket_high ?? '--'}°C。`
+  const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${
+    projection.current_max_so_far_c ?? '--'
+  }°C，基础目标桶 ${projection.projected_target_bucket_low ?? '--'}°C，上行目标桶 ${
+    projection.projected_target_bucket_high ?? '--'
+  }°C。`
   const modelLine = facts.modelState
-    ? `模型峰值时间：${formatTimeOnly(facts.modelState.model_peak_time)}，距离现在约 ${facts.modelState.time_to_model_peak ?? '--'} 小时，模型剩余升温空间约 ${facts.modelState.remaining_model_warming ?? '--'}°C。`
+    ? `模型峰值时间：${formatTimeOnly(facts.modelState.model_peak_time)}，距离现在约 ${
+        facts.modelState.time_to_model_peak ?? '--'
+      } 小时，模型剩余升温空间约 ${facts.modelState.remaining_model_warming ?? '--'}°C。`
     : '模型峰值时间：当前没有拿到可用的多模型峰值窗口。'
-  const contextLine = `分析窗口：${analysisContext.window_status}，EDDM 近1小时升温 ${facts.stationState.warming_rate_1h ?? '--'}°C，温差 ${facts.stationState.spread_now ?? '--'}°C。`
+  const contextLine = `分析窗口：${analysisContext.window_status}，EDDM 近1小时升温 ${
+    facts.stationState.warming_rate_1h ?? '--'
+  }°C，温差 ${facts.stationState.spread_now ?? '--'}°C。`
 
   return { headline, targetLine, modelLine, contextLine }
 }
@@ -867,18 +879,27 @@ function buildTorontoReadableSummary(data: NonNullable<TorontoWeatherResponse['d
 
   let headline = 'Current read: Toronto is neutral for now, keep watching CYYZ versus the lake-breeze setup.'
   if (oracle.citySpecificAnalysis.chainBias === 'supportive') {
-    headline = 'Current read: Toronto still leans supportive, and CYYZ has not been cleanly cut off from inland heating yet.'
+    headline =
+      'Current read: Toronto still leans supportive, and CYYZ has not been cleanly cut off from inland heating yet.'
   } else if (oracle.citySpecificAnalysis.chainBias === 'disruptive') {
     headline = 'Current read: Toronto leans disruptive, and lake-modified air may be limiting further upside at CYYZ.'
   } else if (oracle.citySpecificAnalysis.chainBias === 'insufficient_data') {
     headline = 'Current read: Toronto data is not sufficient for a high-confidence intraday warming-chain call.'
   }
 
-  const targetLine = `Temperature target: current ${projection.current_temp_c ?? '--'}°C, current high ${projection.current_max_so_far_c ?? '--'}°C, base bucket ${projection.projected_target_bucket_low ?? '--'}°C, upside bucket ${projection.projected_target_bucket_high ?? '--'}°C.`
+  const targetLine = `Temperature target: current ${projection.current_temp_c ?? '--'}°C, current high ${
+    projection.current_max_so_far_c ?? '--'
+  }°C, base bucket ${projection.projected_target_bucket_low ?? '--'}°C, upside bucket ${
+    projection.projected_target_bucket_high ?? '--'
+  }°C.`
   const modelLine = oracle.facts.modelState
-    ? `Model peak time: ${formatTimeOnly(oracle.facts.modelState.model_peak_time)}, about ${oracle.facts.modelState.time_to_model_peak ?? '--'}h away, remaining model warming ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C.`
+    ? `Model peak time: ${formatTimeOnly(oracle.facts.modelState.model_peak_time)}, about ${
+        oracle.facts.modelState.time_to_model_peak ?? '--'
+      }h away, remaining model warming ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C.`
     : 'Model peak time: no usable multi-model peak window is available right now.'
-  const contextLine = `Analysis window: ${oracle.analysisContext.window_status}. CYYZ 1h warming ${oracle.facts.stationState.warming_rate_1h ?? '--'}°C, spread ${oracle.facts.stationState.spread_now ?? '--'}°C, lake-breeze signal ${lake.signal} (${lake.score}).`
+  const contextLine = `Analysis window: ${oracle.analysisContext.window_status}. CYYZ 1h warming ${
+    oracle.facts.stationState.warming_rate_1h ?? '--'
+  }°C, spread ${oracle.facts.stationState.spread_now ?? '--'}°C, lake-breeze signal ${lake.signal} (${lake.score}).`
 
   return { headline, targetLine, modelLine, contextLine }
 }
@@ -892,13 +913,13 @@ function buildTorontoObservationSummary(data: NonNullable<TorontoWeatherResponse
     .slice(0, 8)
     .map((station) => `${station.stationId}/${station.ecccCode.toUpperCase()}`)
     .join(', ')
-  const metarLine = sources.activeMetarStations
-    .map((station) => station.stationId)
-    .join(', ')
+  const metarLine = sources.activeMetarStations.map((station) => station.stationId).join(', ')
 
   return {
     headline: `Observation mix: ${sources.activeEcccStations.length} ECCC stations plus ${sources.activeMetarStations.length} METAR anchors are active.`,
-    detail: `Key lake-breeze and inland checks now include ${keyEccc.length ? keyEccc.join(', ') : 'XTO, WWB, OKN, TUX'} around CYYZ.`,
+    detail: `Key lake-breeze and inland checks now include ${
+      keyEccc.length ? keyEccc.join(', ') : 'XTO, WWB, OKN, TUX'
+    } around CYYZ.`,
     ecccLine,
     metarLine,
   }
@@ -918,11 +939,19 @@ function buildTorontoReadableSummaryZh(data: NonNullable<TorontoWeatherResponse[
     headline = '当前判断：多伦多当前数据不足，暂时不适合做高置信度的日内升温链判断。'
   }
 
-  const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${projection.current_max_so_far_c ?? '--'}°C，基础目标桶 ${projection.projected_target_bucket_low ?? '--'}°C，上行目标桶 ${projection.projected_target_bucket_high ?? '--'}°C。`
+  const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${
+    projection.current_max_so_far_c ?? '--'
+  }°C，基础目标桶 ${projection.projected_target_bucket_low ?? '--'}°C，上行目标桶 ${
+    projection.projected_target_bucket_high ?? '--'
+  }°C。`
   const modelLine = oracle.facts.modelState
-    ? `模型峰值时间：${formatTimeOnly(oracle.facts.modelState.model_peak_time)}，距离现在约 ${oracle.facts.modelState.time_to_model_peak ?? '--'} 小时，模型剩余升温空间约 ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C。`
+    ? `模型峰值时间：${formatTimeOnly(oracle.facts.modelState.model_peak_time)}，距离现在约 ${
+        oracle.facts.modelState.time_to_model_peak ?? '--'
+      } 小时，模型剩余升温空间约 ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C。`
     : '模型峰值时间：当前没有拿到可用的多模型峰值窗口。'
-  const contextLine = `分析窗口：${oracle.analysisContext.window_status}。CYYZ 近 1 小时升温 ${oracle.facts.stationState.warming_rate_1h ?? '--'}°C，温露差 ${oracle.facts.stationState.spread_now ?? '--'}°C，湖风信号 ${lake.signal}（${lake.score}）。`
+  const contextLine = `分析窗口：${oracle.analysisContext.window_status}。CYYZ 近 1 小时升温 ${
+    oracle.facts.stationState.warming_rate_1h ?? '--'
+  }°C，温露差 ${oracle.facts.stationState.spread_now ?? '--'}°C，湖风信号 ${lake.signal}（${lake.score}）。`
 
   return { headline, targetLine, modelLine, contextLine }
 }
@@ -936,9 +965,7 @@ function buildTorontoObservationSummaryZh(data: NonNullable<TorontoWeatherRespon
     .slice(0, 8)
     .map((station) => `${station.stationId}/${station.ecccCode.toUpperCase()}`)
     .join(', ')
-  const metarLine = sources.activeMetarStations
-    .map((station) => station.stationId)
-    .join(', ')
+  const metarLine = sources.activeMetarStations.map((station) => station.stationId).join(', ')
 
   return {
     headline: `观测源组合：当前启用了 ${sources.activeEcccStations.length} 个 ECCC 站点和 ${sources.activeMetarStations.length} 个 METAR 锚点。`,
@@ -966,6 +993,11 @@ export default function WeatherListPage() {
   const [chengduLoading, setChengduLoading] = useState(true)
   const [chengduToggleLoading, setChengduToggleLoading] = useState(false)
   const [chengduError, setChengduError] = useState<string | null>(null)
+
+  // 天气卡片展开/折叠状态，默认全部折叠
+  const [showMunich, setShowMunich] = useState(false)
+  const [showToronto, setShowToronto] = useState(false)
+  const [showChengdu, setShowChengdu] = useState(false)
 
   useEffect(() => {
     setTodayUrlDate(getFormattedDateForUrl())
@@ -1083,7 +1115,11 @@ export default function WeatherListPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ enabled, intervalMinutes: 10 }),
       })
-      const payload = (await response.json()) as { success: boolean; task?: ChengduWeatherResponse['collectionTask']; error?: string }
+      const payload = (await response.json()) as {
+        success: boolean
+        task?: ChengduWeatherResponse['collectionTask']
+        error?: string
+      }
       if (!response.ok || !payload.success) {
         throw new Error(payload.error || '更新成都采集状态失败')
       }
@@ -1097,10 +1133,48 @@ export default function WeatherListPage() {
 
   const chengduUrl = `https://polymarket.com/event/highest-temperature-in-chengdu-on-${todayUrlDate}`
 
+  // 全局展开/折叠控制
+  const expandAll = () => {
+    setShowMunich(true)
+    setShowToronto(true)
+    setShowChengdu(true)
+  }
+  const collapseAll = () => {
+    setShowMunich(false)
+    setShowToronto(false)
+    setShowChengdu(false)
+  }
+
   return (
     <PCLayout>
       <div className="min-h-[calc(100vh-80px)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          {/* 全局控制栏 */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
+            <div className="px-4 py-3 flex items-center justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-bold text-gray-900">天气数据面板</h1>
+                <p className="text-xs text-gray-500 mt-0.5">慕尼黑 / 多伦多 / 成都 天气研究数据</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={expandAll}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                  全部展开
+                </button>
+                <button
+                  onClick={collapseAll}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                  全部折叠
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* 全球城市时间列表 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
             <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-teal-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
@@ -1177,12 +1251,17 @@ export default function WeatherListPage() {
             <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-sky-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
               <div>
                 <div className="text-lg font-bold text-gray-900">慕尼黑 Munich</div>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  EDDM 锚点 + DWD 站网 + 多模型峰值窗口
-                </p>
+                <p className="text-xs text-gray-500 mt-0.5">EDDM 锚点 + DWD 站网 + 多模型峰值窗口</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-lg font-mono font-bold text-sky-600">{munichLocalTime}</div>
+                <button
+                  onClick={() => setShowMunich((value) => !value)}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  {showMunich ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  {showMunich ? '折叠' : '展开'}
+                </button>
                 <button
                   onClick={() => void loadMunich()}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-500 text-white text-sm font-medium hover:bg-sky-600 transition-colors"
@@ -1193,322 +1272,360 @@ export default function WeatherListPage() {
               </div>
             </div>
 
-            <div className="p-4">
-              {munichError ? (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  {munichError}
-                </div>
-              ) : munichLoading && !munichData ? (
-                <div className="text-sm text-gray-500">正在加载慕尼黑天气研究数据...</div>
-              ) : munichData ? (
-                <div className="space-y-4">
-                  {(() => {
-                    const summary = buildMunichReadableSummary(munichData)
-                    return (
-                      <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 to-cyan-50 p-4">
-                        <div className="text-sm font-semibold text-sky-900">当前模型判断</div>
-                        <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
-                        <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
-                        <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
-                        <div className="mt-2 text-sm text-gray-700 leading-6">{summary.contextLine}</div>
-                        <div className="mt-2 text-sm text-gray-700 leading-6">
-                          峰值时段解读：{describeMunichPeakTimingLabel(munichData.signalSummary.peak_window_projection.peak_timing_label)}
-                          {munichData.signalSummary.peak_window_projection.within_peak_window_3h === true
-                            ? '，当前已经进入距离模型峰值较近的 3 小时窗口。'
-                            : munichData.signalSummary.peak_window_projection.within_peak_window_3h === false
+            {showMunich ? (
+              <div className="p-4">
+                {munichError ? (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {munichError}
+                  </div>
+                ) : munichLoading && !munichData ? (
+                  <div className="text-sm text-gray-500">正在加载慕尼黑天气研究数据...</div>
+                ) : munichData ? (
+                  <div className="space-y-4">
+                    {(() => {
+                      const summary = buildMunichReadableSummary(munichData)
+                      return (
+                        <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 to-cyan-50 p-4">
+                          <div className="text-sm font-semibold text-sky-900">当前模型判断</div>
+                          <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.contextLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">
+                            峰值时段解读：
+                            {describeMunichPeakTimingLabel(
+                              munichData.signalSummary.peak_window_projection.peak_timing_label
+                            )}
+                            {munichData.signalSummary.peak_window_projection.within_peak_window_3h === true
+                              ? '，当前已经进入距离模型峰值较近的 3 小时窗口。'
+                              : munichData.signalSummary.peak_window_projection.within_peak_window_3h === false
                               ? '，当前还没有进入模型定义的近峰值 3 小时窗口。'
                               : ''}
-                        </div>
-                      </div>
-                    )
-                  })()}
-
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                      <div className="text-xs text-gray-500">结算锚点</div>
-                      <div className="mt-1 text-lg font-bold text-gray-900">{munichData.oracle.stationId}</div>
-                      <div className="text-xs text-gray-500 mt-1">{munichData.oracle.latestTime}</div>
-                    </div>
-                    <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                      <div className="text-xs text-sky-600">链路偏向</div>
-                      <div className="mt-1">
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
-                            munichData.oracle.citySpecificAnalysis.chainBias,
-                          )}`}
-                        >
-                          {munichData.oracle.citySpecificAnalysis.chainBias}
-                        </span>
-                      </div>
-                      <div className="text-xs text-sky-700 mt-2">{munichData.oracle.citySpecificAnalysis.diagnosticLabel}</div>
-                    </div>
-                    <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                      <div className="text-xs text-emerald-600">当前温度 / 已实现高点</div>
-                      <div className="mt-1 text-lg font-bold text-emerald-700">
-                        {munichData.signalSummary.peak_window_projection.current_temp_c}°C / {munichData.signalSummary.peak_window_projection.current_max_so_far_c}°C
-                      </div>
-                      <div className="text-xs text-emerald-700 mt-1">
-                        目标桶 {munichData.signalSummary.peak_window_projection.projected_target_bucket_low}°C 到 {munichData.signalSummary.peak_window_projection.projected_target_bucket_high}°C
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
-                      <div className="text-xs text-violet-600">DWD 站数 / 分析许可</div>
-                      <div className="mt-1 text-lg font-bold text-violet-700">
-                        {Object.keys(munichData.diagnostics.dwdStations).length} / {munichData.oracle.dataSufficiency.analysis_allowed ? '允许' : '受限'}
-                      </div>
-                      <div className="text-xs text-violet-700 mt-1">
-                        核心平原站 {munichData.oracle.dataSufficiency.active_core_neighbor_count} | 邻站 {munichData.oracle.dataSufficiency.active_neighbor_count}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        Munich Weather Scores
-                      </div>
-                      <div className="p-3 space-y-3">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                            <div className="text-xs text-emerald-600">延续分</div>
-                            <div className="mt-1 text-2xl font-bold text-emerald-700">
-                              {munichData.signalSummary.weather_scores.continuation_score.toFixed(2)}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
-                            <div className="text-xs text-rose-600">衰竭分</div>
-                            <div className="mt-1 text-2xl font-bold text-rose-700">
-                              {munichData.signalSummary.weather_scores.exhaustion_score.toFixed(2)}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                            <div className="text-xs text-sky-600">净优势</div>
-                            <div className="mt-1 text-2xl font-bold text-sky-700">
-                              {munichData.signalSummary.weather_scores.net_edge_score.toFixed(2)}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
-                            <div className="text-xs text-violet-600">模型可信度</div>
-                            <div className="mt-1 text-2xl font-bold text-violet-700">
-                              {munichData.signalSummary.weather_scores.model_trust_score.toFixed(2)}
-                            </div>
                           </div>
                         </div>
+                      )
+                    })()}
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">支持逻辑</div>
-                            <div className="space-y-1 text-gray-700">
-                              {munichData.signalSummary.thesis.map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">失效条件</div>
-                            <div className="space-y-1 text-gray-700">
-                              {munichData.signalSummary.invalidations.map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
-                            </div>
-                          </div>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                        <div className="text-xs text-gray-500">结算锚点</div>
+                        <div className="mt-1 text-lg font-bold text-gray-900">{munichData.oracle.stationId}</div>
+                        <div className="text-xs text-gray-500 mt-1">{munichData.oracle.latestTime}</div>
+                      </div>
+                      <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                        <div className="text-xs text-sky-600">链路偏向</div>
+                        <div className="mt-1">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
+                              munichData.oracle.citySpecificAnalysis.chainBias
+                            )}`}
+                          >
+                            {munichData.oracle.citySpecificAnalysis.chainBias}
+                          </span>
                         </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">支持继续升温的原因</div>
-                            <div className="space-y-1 text-gray-700">
-                              {munichData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 4).map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
-                              {munichData.oracle.citySpecificAnalysis.supportiveSignals.length === 0 ? (
-                                <div className="text-gray-500">暂无明显支持信号</div>
-                              ) : null}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">可能打断升温的风险点</div>
-                            <div className="space-y-1 text-gray-700">
-                              {munichData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 4).map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
-                              {munichData.oracle.citySpecificAnalysis.disruptiveSignals.length === 0 ? (
-                                <div className="text-gray-500">当前没有明显破坏信号</div>
-                              ) : null}
-                            </div>
-                          </div>
+                        <div className="text-xs text-sky-700 mt-2">
+                          {munichData.oracle.citySpecificAnalysis.diagnosticLabel}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                        <div className="text-xs text-emerald-600">当前温度 / 已实现高点</div>
+                        <div className="mt-1 text-lg font-bold text-emerald-700">
+                          {munichData.signalSummary.peak_window_projection.current_temp_c}°C /{' '}
+                          {munichData.signalSummary.peak_window_projection.current_max_so_far_c}°C
+                        </div>
+                        <div className="text-xs text-emerald-700 mt-1">
+                          目标桶 {munichData.signalSummary.peak_window_projection.projected_target_bucket_low}°C 到{' '}
+                          {munichData.signalSummary.peak_window_projection.projected_target_bucket_high}°C
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                        <div className="text-xs text-violet-600">DWD 站数 / 分析许可</div>
+                        <div className="mt-1 text-lg font-bold text-violet-700">
+                          {Object.keys(munichData.diagnostics.dwdStations).length} /{' '}
+                          {munichData.oracle.dataSufficiency.analysis_allowed ? '允许' : '受限'}
+                        </div>
+                        <div className="text-xs text-violet-700 mt-1">
+                          核心平原站 {munichData.oracle.dataSufficiency.active_core_neighbor_count} | 邻站{' '}
+                          {munichData.oracle.dataSufficiency.active_neighbor_count}
                         </div>
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        模型峰值窗口
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          Munich Weather Scores
+                        </div>
+                        <div className="p-3 space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                              <div className="text-xs text-emerald-600">延续分</div>
+                              <div className="mt-1 text-2xl font-bold text-emerald-700">
+                                {munichData.signalSummary.weather_scores.continuation_score.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
+                              <div className="text-xs text-rose-600">衰竭分</div>
+                              <div className="mt-1 text-2xl font-bold text-rose-700">
+                                {munichData.signalSummary.weather_scores.exhaustion_score.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                              <div className="text-xs text-sky-600">净优势</div>
+                              <div className="mt-1 text-2xl font-bold text-sky-700">
+                                {munichData.signalSummary.weather_scores.net_edge_score.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                              <div className="text-xs text-violet-600">模型可信度</div>
+                              <div className="mt-1 text-2xl font-bold text-violet-700">
+                                {munichData.signalSummary.weather_scores.model_trust_score.toFixed(2)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持逻辑</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichData.signalSummary.thesis.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">失效条件</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichData.signalSummary.invalidations.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持继续升温的原因</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 4).map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                                {munichData.oracle.citySpecificAnalysis.supportiveSignals.length === 0 ? (
+                                  <div className="text-gray-500">暂无明显支持信号</div>
+                                ) : null}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">可能打断升温的风险点</div>
+                              <div className="space-y-1 text-gray-700">
+                                {munichData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 4).map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                                {munichData.oracle.citySpecificAnalysis.disruptiveSignals.length === 0 ? (
+                                  <div className="text-gray-500">当前没有明显破坏信号</div>
+                                ) : null}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div className="p-3 space-y-3">
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">窗口状态</span>
-                              <span className="font-mono text-gray-900">{munichData.oracle.analysisContext.window_status}</span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">模型峰值时间</span>
-                              <span className="font-mono text-gray-900">{formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_anchor_time)}</span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">离峰值还剩</span>
-                              <span className="font-mono text-gray-900">{munichData.signalSummary.peak_window_projection.hours_to_peak_anchor ?? '--'}h</span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">模型一致性</span>
-                              <span className="font-mono text-gray-900">{munichData.signalSummary.peak_window_projection.model_consensus_score ?? '--'}</span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">峰值标签</span>
-                              <span className="font-mono text-gray-900">
-                                {describeMunichPeakTimingLabel(munichData.signalSummary.peak_window_projection.peak_timing_label)}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">预计还能升温</span>
-                              <span className="font-mono text-gray-900">
-                                {munichData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(1)}C 到 {munichData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(1)}C
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">峰值窗口</span>
-                              <span className="font-mono text-gray-900">
-                                {formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_window_start)} 至 {formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_window_end)}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">3小时内接近峰值</span>
-                              <span className="font-mono text-gray-900">
-                                {munichData.signalSummary.peak_window_projection.within_peak_window_3h === undefined
-                                  ? '--'
-                                  : munichData.signalSummary.peak_window_projection.within_peak_window_3h
+
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          模型峰值窗口
+                        </div>
+                        <div className="p-3 space-y-3">
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">窗口状态</span>
+                                <span className="font-mono text-gray-900">
+                                  {munichData.oracle.analysisContext.window_status}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">模型峰值时间</span>
+                                <span className="font-mono text-gray-900">
+                                  {formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_anchor_time)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">离峰值还剩</span>
+                                <span className="font-mono text-gray-900">
+                                  {munichData.signalSummary.peak_window_projection.hours_to_peak_anchor ?? '--'}h
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">模型一致性</span>
+                                <span className="font-mono text-gray-900">
+                                  {munichData.signalSummary.peak_window_projection.model_consensus_score ?? '--'}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">峰值标签</span>
+                                <span className="font-mono text-gray-900">
+                                  {describeMunichPeakTimingLabel(
+                                    munichData.signalSummary.peak_window_projection.peak_timing_label
+                                  )}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">预计还能升温</span>
+                                <span className="font-mono text-gray-900">
+                                  {munichData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(
+                                    1
+                                  )}
+                                  C 到{' '}
+                                  {munichData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(
+                                    1
+                                  )}
+                                  C
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">峰值窗口</span>
+                                <span className="font-mono text-gray-900">
+                                  {formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_window_start)} 至{' '}
+                                  {formatTimeOnly(munichData.signalSummary.peak_window_projection.peak_window_end)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">3小时内接近峰值</span>
+                                <span className="font-mono text-gray-900">
+                                  {munichData.signalSummary.peak_window_projection.within_peak_window_3h === undefined
+                                    ? '--'
+                                    : munichData.signalSummary.peak_window_projection.within_peak_window_3h
                                     ? '是'
                                     : '否'}
-                              </span>
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="text-xs font-semibold text-gray-500 mb-2">城市链路诊断</div>
-                          <div className="space-y-1 text-sm text-gray-700">
-                            {munichData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 3).map((item) => (
-                              <div key={item}>• {item}</div>
-                            ))}
-                            {munichData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 2).map((item) => (
-                              <div key={item}>• {item}</div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {munichData.signalSummary.peak_window_projection.ensemble_members &&
-                        munichData.signalSummary.peak_window_projection.ensemble_members.length > 0 ? (
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
-                            <div className="space-y-2 text-xs text-gray-700">
-                              {munichData.signalSummary.peak_window_projection.ensemble_members.map((member) => (
-                                <div key={member.model_key} className="rounded-md bg-white border border-gray-200 px-3 py-2">
-                                  <div className="font-medium text-gray-900">{member.model_label}</div>
-                                  <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
-                                    <div className="flex justify-between gap-2">
-                                      <span className="text-gray-500">峰值时间</span>
-                                      <span className="font-mono">{formatTimeOnly(member.model_peak_time)}</span>
-                                    </div>
-                                    <div className="flex justify-between gap-2">
-                                      <span className="text-gray-500">剩余时间</span>
-                                      <span className="font-mono">{member.time_to_model_peak ?? '--'}h</span>
-                                    </div>
-                                    <div className="flex justify-between gap-2">
-                                      <span className="text-gray-500">剩余升温</span>
-                                      <span className="font-mono">{member.remaining_model_warming ?? '--'}°C</span>
-                                    </div>
-                                  </div>
-                                </div>
+                            <div className="text-xs font-semibold text-gray-500 mb-2">城市链路诊断</div>
+                            <div className="space-y-1 text-sm text-gray-700">
+                              {munichData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 3).map((item) => (
+                                <div key={item}>• {item}</div>
+                              ))}
+                              {munichData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 2).map((item) => (
+                                <div key={item}>• {item}</div>
                               ))}
                             </div>
                           </div>
-                        ) : null}
+
+                          {munichData.signalSummary.peak_window_projection.ensemble_members &&
+                          munichData.signalSummary.peak_window_projection.ensemble_members.length > 0 ? (
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
+                              <div className="space-y-2 text-xs text-gray-700">
+                                {munichData.signalSummary.peak_window_projection.ensemble_members.map((member) => (
+                                  <div
+                                    key={member.model_key}
+                                    className="rounded-md bg-white border border-gray-200 px-3 py-2"
+                                  >
+                                    <div className="font-medium text-gray-900">{member.model_label}</div>
+                                    <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">峰值时间</span>
+                                        <span className="font-mono">{formatTimeOnly(member.model_peak_time)}</span>
+                                      </div>
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">剩余时间</span>
+                                        <span className="font-mono">{member.time_to_model_peak ?? '--'}h</span>
+                                      </div>
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">剩余升温</span>
+                                        <span className="font-mono">{member.remaining_model_warming ?? '--'}°C</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        慕尼黑区域链路分组
+                      </div>
+                      <div className="p-3 grid grid-cols-1 lg:grid-cols-3 gap-3 text-sm">
+                        {munichData.chainGroups.map((group) => (
+                          <div key={group.groupKey} className="rounded-lg bg-white border border-gray-200 p-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="font-medium text-gray-900">{group.groupLabel}</div>
+                              <div className="text-xs text-gray-500">stations={group.stationCount}</div>
+                            </div>
+                            <div className="mt-1 text-[11px] text-gray-500 break-words">
+                              {group.stationIds.length > 0 ? group.stationIds.join(', ') : '暂无站组'}
+                            </div>
+                            <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">平均温度</span>
+                                <span className="font-mono">{group.tempMean ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">平均露点</span>
+                                <span className="font-mono">{group.dewpointMean ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">平均温差</span>
+                                <span className="font-mono">{group.spreadMean ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">近1h趋势</span>
+                                <span className="font-mono">{group.tempTrend60mMean ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">相对锚点温差</span>
+                                <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">相对锚点露点差</span>
+                                <span className="font-mono">{group.dewpointDeltaVsAnchor ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">相对锚点温差差</span>
+                                <span className="font-mono">{group.spreadDeltaVsAnchor ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">平均云量码</span>
+                                <span className="font-mono">{group.cloudCodeMean ?? '--'}</span>
+                              </div>
+                              <div className="flex justify-between gap-2 col-span-2">
+                                <span className="text-gray-500">风向一致性</span>
+                                <span className="font-mono">{group.windAlignmentMean ?? '--'}°</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
-
-                  <div className="rounded-lg border border-gray-200 overflow-hidden">
-                    <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                      慕尼黑区域链路分组
-                    </div>
-                    <div className="p-3 grid grid-cols-1 lg:grid-cols-3 gap-3 text-sm">
-                      {munichData.chainGroups.map((group) => (
-                        <div key={group.groupKey} className="rounded-lg bg-white border border-gray-200 p-3">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="font-medium text-gray-900">{group.groupLabel}</div>
-                            <div className="text-xs text-gray-500">stations={group.stationCount}</div>
-                          </div>
-                          <div className="mt-1 text-[11px] text-gray-500 break-words">
-                            {group.stationIds.length > 0 ? group.stationIds.join(', ') : '暂无站组'}
-                          </div>
-                          <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">平均温度</span>
-                              <span className="font-mono">{group.tempMean ?? '--'}°C</span>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">平均露点</span>
-                              <span className="font-mono">{group.dewpointMean ?? '--'}°C</span>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">平均温差</span>
-                              <span className="font-mono">{group.spreadMean ?? '--'}°C</span>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">近1h趋势</span>
-                              <span className="font-mono">{group.tempTrend60mMean ?? '--'}°C</span>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">相对锚点温差</span>
-                              <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">相对锚点露点差</span>
-                              <span className="font-mono">{group.dewpointDeltaVsAnchor ?? '--'}°C</span>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">相对锚点温差差</span>
-                              <span className="font-mono">{group.spreadDeltaVsAnchor ?? '--'}°C</span>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <span className="text-gray-500">平均云量码</span>
-                              <span className="font-mono">{group.cloudCodeMean ?? '--'}</span>
-                            </div>
-                            <div className="flex justify-between gap-2 col-span-2">
-                              <span className="text-gray-500">风向一致性</span>
-                              <span className="font-mono">{group.windAlignmentMean ?? '--'}°</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
+          {/* 多伦多天气 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
             <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-emerald-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
               <div>
                 <div className="text-lg font-bold text-gray-900">多伦多 Toronto</div>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  CYYZ 锚点 + 内陆站链 + 湖风切入监测
-                </p>
+                <p className="text-xs text-gray-500 mt-0.5">CYYZ 锚点 + 内陆站链 + 湖风切入监测</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-lg font-mono font-bold text-emerald-600">{torontoLocalTime}</div>
+                <button
+                  onClick={() => setShowToronto((value) => !value)}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  {showToronto ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  {showToronto ? '折叠' : '展开'}
+                </button>
                 <button
                   onClick={() => void loadToronto()}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition-colors"
@@ -1519,242 +1636,281 @@ export default function WeatherListPage() {
               </div>
             </div>
 
-            <div className="p-4">
-              {torontoError ? (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  {torontoError}
-                </div>
-              ) : torontoLoading && !torontoData ? (
-                <div className="text-sm text-gray-500">正在加载多伦多天气研究数据...</div>
-              ) : torontoData ? (
-                <div className="space-y-4">
-                  {(() => {
-                    const summary = buildTorontoReadableSummaryZh(torontoData)
-                    const observationSummary = buildTorontoObservationSummaryZh(torontoData)
-                    return (
-                      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-                        <div className="xl:col-span-2 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-cyan-50 p-4">
-                          <div className="text-sm font-semibold text-emerald-900">当前模型判断</div>
-                          <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
-                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
-                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
-                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.contextLine}</div>
-                        </div>
-                        <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 to-white p-4">
-                          <div className="text-sm font-semibold text-sky-900">观测源摘要</div>
-                          <div className="mt-2 text-sm text-gray-800 leading-6">{observationSummary.headline}</div>
-                          <div className="mt-2 text-sm text-gray-700 leading-6">{observationSummary.detail}</div>
-                          <div className="mt-3 text-xs font-semibold text-gray-500">当前 ECCC 站点</div>
-                          <div className="mt-1 text-xs text-gray-700 leading-5 break-words">{observationSummary.ecccLine || '--'}</div>
-                          <div className="mt-3 text-xs font-semibold text-gray-500">当前 METAR 锚点</div>
-                          <div className="mt-1 text-xs text-gray-700 leading-5 break-words">{observationSummary.metarLine || '--'}</div>
-                        </div>
-                      </div>
-                    )
-                  })()}
-
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                      <div className="text-xs text-gray-500">结算锚点</div>
-                      <div className="mt-1 text-lg font-bold text-gray-900">{torontoData.oracle.stationId}</div>
-                      <div className="text-xs text-gray-500 mt-1">{torontoData.oracle.latestTime}</div>
-                    </div>
-                    <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                      <div className="text-xs text-emerald-600">链路偏向</div>
-                      <div className="mt-1">
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(torontoData.oracle.citySpecificAnalysis.chainBias)}`}>
-                          {torontoData.oracle.citySpecificAnalysis.chainBias}
-                        </span>
-                      </div>
-                      <div className="text-xs text-emerald-700 mt-2">{torontoData.oracle.citySpecificAnalysis.diagnosticLabel}</div>
-                    </div>
-                    <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                      <div className="text-xs text-sky-600">当前 / 已实现高点</div>
-                      <div className="mt-1 text-lg font-bold text-sky-700">
-                        {torontoData.signalSummary.peak_window_projection.current_temp_c}°C / {torontoData.signalSummary.peak_window_projection.current_max_so_far_c}°C
-                      </div>
-                      <div className="text-xs text-sky-700 mt-1">
-                        目标桶 {torontoData.signalSummary.peak_window_projection.projected_target_bucket_low}°C 到 {torontoData.signalSummary.peak_window_projection.projected_target_bucket_high}°C
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
-                      <div className="text-xs text-violet-600">湖风 / 分析状态</div>
-                      <div className="mt-1 text-lg font-bold text-violet-700">
-                        {torontoData.oracle.facts.neighborStates.lakeBreezeSignalState.signal} / {torontoData.oracle.dataSufficiency.analysis_allowed ? '可分析' : '受限'}
-                      </div>
-                      <div className="text-xs text-violet-700 mt-1">
-                        内陆 {torontoData.oracle.dataSufficiency.active_inland_neighbor_count} | 湖岸 {torontoData.oracle.dataSufficiency.active_lakeshore_neighbor_count}
-                      </div>
-                    </div>
+            {showToronto ? (
+              <div className="p-4">
+                {torontoError ? (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {torontoError}
                   </div>
+                ) : torontoLoading && !torontoData ? (
+                  <div className="text-sm text-gray-500">正在加载多伦多天气研究数据...</div>
+                ) : torontoData ? (
+                  <div className="space-y-4">
+                    {(() => {
+                      const summary = buildTorontoReadableSummaryZh(torontoData)
+                      const observationSummary = buildTorontoObservationSummaryZh(torontoData)
+                      return (
+                        <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
+                          <div className="xl:col-span-2 rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-cyan-50 p-4">
+                            <div className="text-sm font-semibold text-emerald-900">当前模型判断</div>
+                            <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
+                            <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
+                            <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
+                            <div className="mt-2 text-sm text-gray-700 leading-6">{summary.contextLine}</div>
+                          </div>
+                          <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50 to-white p-4">
+                            <div className="text-sm font-semibold text-sky-900">观测源摘要</div>
+                            <div className="mt-2 text-sm text-gray-800 leading-6">{observationSummary.headline}</div>
+                            <div className="mt-2 text-sm text-gray-700 leading-6">{observationSummary.detail}</div>
+                            <div className="mt-3 text-xs font-semibold text-gray-500">当前 ECCC 站点</div>
+                            <div className="mt-1 text-xs text-gray-700 leading-5 break-words">
+                              {observationSummary.ecccLine || '--'}
+                            </div>
+                            <div className="mt-3 text-xs font-semibold text-gray-500">当前 METAR 锚点</div>
+                            <div className="mt-1 text-xs text-gray-700 leading-5 break-words">
+                              {observationSummary.metarLine || '--'}
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    })()}
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        多伦多天气评分
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                        <div className="text-xs text-gray-500">结算锚点</div>
+                        <div className="mt-1 text-lg font-bold text-gray-900">{torontoData.oracle.stationId}</div>
+                        <div className="text-xs text-gray-500 mt-1">{torontoData.oracle.latestTime}</div>
                       </div>
-                      <div className="p-3 space-y-3">
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                            <div className="text-xs text-emerald-600">延续分</div>
-                            <div className="mt-1 text-2xl font-bold text-emerald-700">
-                              {torontoData.signalSummary.weather_scores.continuation_score.toFixed(2)}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
-                            <div className="text-xs text-rose-600">衰竭分</div>
-                            <div className="mt-1 text-2xl font-bold text-rose-700">
-                              {torontoData.signalSummary.weather_scores.exhaustion_score.toFixed(2)}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                            <div className="text-xs text-sky-600">净优势</div>
-                            <div className="mt-1 text-2xl font-bold text-sky-700">
-                              {torontoData.signalSummary.weather_scores.net_edge_score.toFixed(2)}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
-                            <div className="text-xs text-violet-600">模型信任度</div>
-                            <div className="mt-1 text-2xl font-bold text-violet-700">
-                              {torontoData.signalSummary.weather_scores.model_trust_score.toFixed(2)}
-                            </div>
-                          </div>
+                      <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                        <div className="text-xs text-emerald-600">链路偏向</div>
+                        <div className="mt-1">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
+                              torontoData.oracle.citySpecificAnalysis.chainBias
+                            )}`}
+                          >
+                            {torontoData.oracle.citySpecificAnalysis.chainBias}
+                          </span>
                         </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">支持逻辑</div>
-                            <div className="space-y-1 text-gray-700">
-                              {torontoData.signalSummary.thesis.map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">失效条件</div>
-                            <div className="space-y-1 text-gray-700">
-                              {torontoData.signalSummary.invalidations.map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
-                            </div>
-                          </div>
+                        <div className="text-xs text-emerald-700 mt-2">
+                          {torontoData.oracle.citySpecificAnalysis.diagnosticLabel}
                         </div>
-
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="text-xs font-semibold text-gray-500 mb-2">城市特异信号</div>
-                          <div className="space-y-1 text-sm text-gray-700">
-                            {torontoData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 3).map((item) => (
-                              <div key={item}>• {item}</div>
-                            ))}
-                            {torontoData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 3).map((item) => (
-                              <div key={item}>• {item}</div>
-                            ))}
-                          </div>
+                      </div>
+                      <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                        <div className="text-xs text-sky-600">当前 / 已实现高点</div>
+                        <div className="mt-1 text-lg font-bold text-sky-700">
+                          {torontoData.signalSummary.peak_window_projection.current_temp_c}°C /{' '}
+                          {torontoData.signalSummary.peak_window_projection.current_max_so_far_c}°C
+                        </div>
+                        <div className="text-xs text-sky-700 mt-1">
+                          目标桶 {torontoData.signalSummary.peak_window_projection.projected_target_bucket_low}°C 到{' '}
+                          {torontoData.signalSummary.peak_window_projection.projected_target_bucket_high}°C
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                        <div className="text-xs text-violet-600">湖风 / 分析状态</div>
+                        <div className="mt-1 text-lg font-bold text-violet-700">
+                          {torontoData.oracle.facts.neighborStates.lakeBreezeSignalState.signal} /{' '}
+                          {torontoData.oracle.dataSufficiency.analysis_allowed ? '可分析' : '受限'}
+                        </div>
+                        <div className="text-xs text-violet-700 mt-1">
+                          内陆 {torontoData.oracle.dataSufficiency.active_inland_neighbor_count} | 湖岸{' '}
+                          {torontoData.oracle.dataSufficiency.active_lakeshore_neighbor_count}
                         </div>
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        湖风与峰值窗口
-                      </div>
-                      <div className="p-3 space-y-3">
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">窗口状态</span>
-                              <span className="font-mono text-gray-900">{torontoData.oracle.analysisContext.window_status}</span>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          多伦多天气评分
+                        </div>
+                        <div className="p-3 space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                              <div className="text-xs text-emerald-600">延续分</div>
+                              <div className="mt-1 text-2xl font-bold text-emerald-700">
+                                {torontoData.signalSummary.weather_scores.continuation_score.toFixed(2)}
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">模型峰值时间</span>
-                              <span className="font-mono text-gray-900">{formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_anchor_time)}</span>
+                            <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
+                              <div className="text-xs text-rose-600">衰竭分</div>
+                              <div className="mt-1 text-2xl font-bold text-rose-700">
+                                {torontoData.signalSummary.weather_scores.exhaustion_score.toFixed(2)}
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">距峰值时间</span>
-                              <span className="font-mono text-gray-900">{torontoData.signalSummary.peak_window_projection.hours_to_peak_anchor ?? '--'}h</span>
+                            <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                              <div className="text-xs text-sky-600">净优势</div>
+                              <div className="mt-1 text-2xl font-bold text-sky-700">
+                                {torontoData.signalSummary.weather_scores.net_edge_score.toFixed(2)}
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">模型一致性</span>
-                              <span className="font-mono text-gray-900">{torontoData.signalSummary.peak_window_projection.model_consensus_score ?? '--'}</span>
+                            <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                              <div className="text-xs text-violet-600">模型信任度</div>
+                              <div className="mt-1 text-2xl font-bold text-violet-700">
+                                {torontoData.signalSummary.weather_scores.model_trust_score.toFixed(2)}
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">剩余升温空间</span>
-                              <span className="font-mono text-gray-900">
-                                {torontoData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(1)}°C 到 {torontoData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(1)}°C
-                              </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持逻辑</div>
+                              <div className="space-y-1 text-gray-700">
+                                {torontoData.signalSummary.thesis.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">峰值窗口</span>
-                              <span className="font-mono text-gray-900">
-                                {formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_window_start)} to {formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_window_end)}
-                              </span>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">失效条件</div>
+                              <div className="space-y-1 text-gray-700">
+                                {torontoData.signalSummary.invalidations.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">城市特异信号</div>
+                            <div className="space-y-1 text-sm text-gray-700">
+                              {torontoData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 3).map((item) => (
+                                <div key={item}>• {item}</div>
+                              ))}
+                              {torontoData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 3).map((item) => (
+                                <div key={item}>• {item}</div>
+                              ))}
                             </div>
                           </div>
                         </div>
+                      </div>
 
-                        {torontoData.signalSummary.peak_window_projection.ensemble_members &&
-                        torontoData.signalSummary.peak_window_projection.ensemble_members.length > 0 ? (
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          湖风与峰值窗口
+                        </div>
+                        <div className="p-3 space-y-3">
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">窗口状态</span>
+                                <span className="font-mono text-gray-900">
+                                  {torontoData.oracle.analysisContext.window_status}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">模型峰值时间</span>
+                                <span className="font-mono text-gray-900">
+                                  {formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_anchor_time)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">距峰值时间</span>
+                                <span className="font-mono text-gray-900">
+                                  {torontoData.signalSummary.peak_window_projection.hours_to_peak_anchor ?? '--'}h
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">模型一致性</span>
+                                <span className="font-mono text-gray-900">
+                                  {torontoData.signalSummary.peak_window_projection.model_consensus_score ?? '--'}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">剩余升温空间</span>
+                                <span className="font-mono text-gray-900">
+                                  {torontoData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(
+                                    1
+                                  )}
+                                  °C 到{' '}
+                                  {torontoData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(
+                                    1
+                                  )}
+                                  °C
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">峰值窗口</span>
+                                <span className="font-mono text-gray-900">
+                                  {formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_window_start)}{' '}
+                                  to {formatTimeOnly(torontoData.signalSummary.peak_window_projection.peak_window_end)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {torontoData.signalSummary.peak_window_projection.ensemble_members &&
+                          torontoData.signalSummary.peak_window_projection.ensemble_members.length > 0 ? (
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
+                              <div className="space-y-2 text-xs text-gray-700">
+                                {torontoData.signalSummary.peak_window_projection.ensemble_members.map((member) => (
+                                  <div
+                                    key={member.model_key}
+                                    className="rounded-md bg-white border border-gray-200 px-3 py-2"
+                                  >
+                                    <div className="font-medium text-gray-900">{member.model_label}</div>
+                                    <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">峰值时间</span>
+                                        <span className="font-mono">{formatTimeOnly(member.model_peak_time)}</span>
+                                      </div>
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">剩余时间</span>
+                                        <span className="font-mono">{member.time_to_model_peak ?? '--'}h</span>
+                                      </div>
+                                      <div className="flex justify-between gap-2">
+                                        <span className="text-gray-500">剩余升温</span>
+                                        <span className="font-mono">{member.remaining_model_warming ?? '--'}°C</span>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
+
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="text-xs font-semibold text-gray-500 mb-2">站点分组</div>
                             <div className="space-y-2 text-xs text-gray-700">
-                              {torontoData.signalSummary.peak_window_projection.ensemble_members.map((member) => (
-                                <div key={member.model_key} className="rounded-md bg-white border border-gray-200 px-3 py-2">
-                                  <div className="font-medium text-gray-900">{member.model_label}</div>
+                              {torontoData.chainGroups.map((group) => (
+                                <div
+                                  key={group.groupKey}
+                                  className="rounded-md bg-white border border-gray-200 px-3 py-2"
+                                >
+                                  <div className="flex items-center justify-between gap-3">
+                                    <div className="font-medium text-gray-900">{group.groupLabel}</div>
+                                    <div className="text-gray-500">站点数={group.stationCount}</div>
+                                  </div>
                                   <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
                                     <div className="flex justify-between gap-2">
-                                      <span className="text-gray-500">峰值时间</span>
-                                      <span className="font-mono">{formatTimeOnly(member.model_peak_time)}</span>
+                                      <span className="text-gray-500">Temp mean</span>
+                                      <span className="font-mono">{group.tempMean ?? '--'}°C</span>
                                     </div>
                                     <div className="flex justify-between gap-2">
-                                      <span className="text-gray-500">剩余时间</span>
-                                      <span className="font-mono">{member.time_to_model_peak ?? '--'}h</span>
+                                      <span className="text-gray-500">Delta vs CYYZ</span>
+                                      <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
                                     </div>
                                     <div className="flex justify-between gap-2">
-                                      <span className="text-gray-500">剩余升温</span>
-                                      <span className="font-mono">{member.remaining_model_warming ?? '--'}°C</span>
+                                      <span className="text-gray-500">Trend 60m</span>
+                                      <span className="font-mono">{group.tempTrend60mMean ?? '--'}°C</span>
                                     </div>
                                   </div>
                                 </div>
                               ))}
                             </div>
                           </div>
-                        ) : null}
-
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="text-xs font-semibold text-gray-500 mb-2">站点分组</div>
-                          <div className="space-y-2 text-xs text-gray-700">
-                            {torontoData.chainGroups.map((group) => (
-                              <div key={group.groupKey} className="rounded-md bg-white border border-gray-200 px-3 py-2">
-                                <div className="flex items-center justify-between gap-3">
-                                  <div className="font-medium text-gray-900">{group.groupLabel}</div>
-                                  <div className="text-gray-500">站点数={group.stationCount}</div>
-                                </div>
-                                <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">Temp mean</span>
-                                    <span className="font-mono">{group.tempMean ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">Delta vs CYYZ</span>
-                                    <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">Trend 60m</span>
-                                    <span className="font-mono">{group.tempTrend60mMean ?? '--'}°C</span>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
+          {/* 成都天气 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
             <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-orange-500/5 to-amber-500/5 flex items-center justify-between gap-3">
               <div>
@@ -1766,11 +1922,16 @@ export default function WeatherListPage() {
                 >
                   成都天气研究
                 </a>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Next.js 版本 | ZUUU 结算锚点 + 成都区域传播链研究
-                </p>
+                <p className="text-xs text-gray-500 mt-0.5">Next.js 版本 | ZUUU 结算锚点 + 成都区域传播链研究</p>
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setShowChengdu((value) => !value)}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  {showChengdu ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  {showChengdu ? '折叠' : '展开'}
+                </button>
                 <button
                   onClick={() => void toggleChengduCollection(!(chengduTask?.enabled === 1))}
                   disabled={chengduToggleLoading}
@@ -1792,378 +1953,408 @@ export default function WeatherListPage() {
               </div>
             </div>
 
-            <div className="p-4">
-              {chengduError ? (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  {chengduError}
-                </div>
-              ) : chengduLoading && !chengduData ? (
-                <div className="text-sm text-gray-500">正在加载成都天气研究数据...</div>
-              ) : chengduData ? (
-                <div className="space-y-4">
-                  {(() => {
-                    const summary = buildReadableSummary(chengduData)
-                    return (
-                      <div className="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4">
-                        <div className="text-sm font-semibold text-orange-900">当前模型判断</div>
-                        <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
-                        <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
-                        <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
-                      </div>
-                    )
-                  })()}
-
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
-                      <div className="text-xs text-violet-600">采集状态</div>
-                      <div className="mt-1 text-lg font-bold text-violet-700">
-                        {chengduTask?.enabled === 1 ? '运行中' : '已停止'}
-                      </div>
-                      <div className="text-xs text-violet-600 mt-1">
-                        间隔 {chengduTask?.interval_minutes ?? '--'} 分钟
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                      <div className="text-xs text-gray-500">结算锚点</div>
-                      <div className="mt-1 text-lg font-bold text-gray-900">{chengduData.marketContext.stationId}</div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        {chengduData.metar.obsTime ? new Date(chengduData.metar.obsTime).toLocaleString('zh-CN') : '--'}
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-orange-50 border border-orange-100 p-3">
-                      <div className="text-xs text-orange-600">METAR 温度</div>
-                      <div className="mt-1 text-2xl font-bold text-orange-700">{chengduData.metar.tempC ?? '--'}°C</div>
-                      <div className="text-xs text-orange-600 mt-1">
-                        露点 {chengduData.metar.dewpointC ?? '--'}°C | 温差 {chengduData.metar.spreadC ?? '--'}°C
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-teal-50 border border-teal-100 p-3">
-                      <div className="text-xs text-teal-600">贴合锚点参考</div>
-                      <div className="mt-1 text-lg font-bold text-teal-700">
-                        {chengduData.bestProxy?.proxy || '暂无'}
-                      </div>
-                      <div className="text-xs text-teal-600 mt-1">
-                        温度偏差 {chengduData.bestProxy?.tempBiasC ?? '--'}°C | 风向差 {chengduData.bestProxy?.windDirDiffDeg ?? '--'}°
-                      </div>
-                    </div>
-                    <div className="rounded-lg bg-blue-50 border border-blue-100 p-3">
-                      <div className="text-xs text-blue-600">研究备注</div>
-                      <div className="mt-1 text-sm text-blue-800 leading-5">
-                        {chengduData.marketContext.strategyNote}
-                      </div>
-                    </div>
+            {showChengdu ? (
+              <div className="p-4">
+                {chengduError ? (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {chengduError}
                   </div>
+                ) : chengduLoading && !chengduData ? (
+                  <div className="text-sm text-gray-500">正在加载成都天气研究数据...</div>
+                ) : chengduData ? (
+                  <div className="space-y-4">
+                    {(() => {
+                      const summary = buildReadableSummary(chengduData)
+                      return (
+                        <div className="rounded-xl border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-4">
+                          <div className="text-sm font-semibold text-orange-900">当前模型判断</div>
+                          <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
+                        </div>
+                      )
+                    })()}
 
-                  {chengduTask ? (
-                    <div className="rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-600">
-                      上次采集：{chengduTask.last_collected_at || '--'} | 状态：{chengduTask.last_status || '--'}
-                      {chengduTask.last_error ? ` | 错误：${chengduTask.last_error}` : ''}
-                    </div>
-                  ) : null}
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        成都升温链诊断
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                        <div className="text-xs text-violet-600">采集状态</div>
+                        <div className="mt-1 text-lg font-bold text-violet-700">
+                          {chengduTask?.enabled === 1 ? '运行中' : '已停止'}
+                        </div>
+                        <div className="text-xs text-violet-600 mt-1">
+                          间隔 {chengduTask?.interval_minutes ?? '--'} 分钟
+                        </div>
                       </div>
-                      <div className="p-3 space-y-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
-                              chengduData.chainAnalysis.chainBias
-                            )}`}
-                          >
-                            {chengduData.chainAnalysis.chainBias}
-                          </span>
-                          <span className="text-sm font-medium text-gray-900">
-                            {chengduData.chainAnalysis.diagnosticLabel}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            window={chengduData.chainAnalysis.windowStatus}
-                          </span>
+                      <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                        <div className="text-xs text-gray-500">结算锚点</div>
+                        <div className="mt-1 text-lg font-bold text-gray-900">
+                          {chengduData.marketContext.stationId}
                         </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                            <div className="text-xs text-emerald-600">延续分 Continuation</div>
-                            <div className="mt-1 text-2xl font-bold text-emerald-700">
-                              {chengduData.chainAnalysis.continuationScore.toFixed(2)}
-                            </div>
-                            <div className="mt-1 text-[11px] text-emerald-700/80">越高表示未来 1-3 小时继续升温的条件越强</div>
-                          </div>
-                          <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
-                            <div className="text-xs text-rose-600">衰竭分 Exhaustion</div>
-                            <div className="mt-1 text-2xl font-bold text-rose-700">
-                              {chengduData.chainAnalysis.exhaustionScore.toFixed(2)}
-                            </div>
-                            <div className="mt-1 text-[11px] text-rose-700/80">越高表示升温链更像在见顶或被云雨打断</div>
-                          </div>
-                          <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                            <div className="text-xs text-sky-600">净优势 Net Edge</div>
-                            <div className="mt-1 text-2xl font-bold text-sky-700">
-                              {chengduData.chainAnalysis.netEdgeScore.toFixed(2)}
-                            </div>
-                            <div className="mt-1 text-[11px] text-sky-700/80">可理解为继续升温分减去衰竭分后的净方向</div>
-                          </div>
+                        <div className="text-xs text-gray-500 mt-1">
+                          {chengduData.metar.obsTime
+                            ? new Date(chengduData.metar.obsTime).toLocaleString('zh-CN')
+                            : '--'}
                         </div>
+                      </div>
+                      <div className="rounded-lg bg-orange-50 border border-orange-100 p-3">
+                        <div className="text-xs text-orange-600">METAR 温度</div>
+                        <div className="mt-1 text-2xl font-bold text-orange-700">
+                          {chengduData.metar.tempC ?? '--'}°C
+                        </div>
+                        <div className="text-xs text-orange-600 mt-1">
+                          露点 {chengduData.metar.dewpointC ?? '--'}°C | 温差 {chengduData.metar.spreadC ?? '--'}°C
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-teal-50 border border-teal-100 p-3">
+                        <div className="text-xs text-teal-600">贴合锚点参考</div>
+                        <div className="mt-1 text-lg font-bold text-teal-700">
+                          {chengduData.bestProxy?.proxy || '暂无'}
+                        </div>
+                        <div className="text-xs text-teal-600 mt-1">
+                          温度偏差 {chengduData.bestProxy?.tempBiasC ?? '--'}°C | 风向差{' '}
+                          {chengduData.bestProxy?.windDirDiffDeg ?? '--'}°
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-blue-50 border border-blue-100 p-3">
+                        <div className="text-xs text-blue-600">研究备注</div>
+                        <div className="mt-1 text-sm text-blue-800 leading-5">
+                          {chengduData.marketContext.strategyNote}
+                        </div>
+                      </div>
+                    </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    {chengduTask ? (
+                      <div className="rounded-lg bg-gray-50 border border-gray-200 px-4 py-3 text-xs text-gray-600">
+                        上次采集：{chengduTask.last_collected_at || '--'} | 状态：{chengduTask.last_status || '--'}
+                        {chengduTask.last_error ? ` | 错误：${chengduTask.last_error}` : ''}
+                      </div>
+                    ) : null}
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          成都升温链诊断
+                        </div>
+                        <div className="p-3 space-y-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
+                                chengduData.chainAnalysis.chainBias
+                              )}`}
+                            >
+                              {chengduData.chainAnalysis.chainBias}
+                            </span>
+                            <span className="text-sm font-medium text-gray-900">
+                              {chengduData.chainAnalysis.diagnosticLabel}
+                            </span>
+                            <span className="text-xs text-gray-500">
+                              window={chengduData.chainAnalysis.windowStatus}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                              <div className="text-xs text-emerald-600">延续分 Continuation</div>
+                              <div className="mt-1 text-2xl font-bold text-emerald-700">
+                                {chengduData.chainAnalysis.continuationScore.toFixed(2)}
+                              </div>
+                              <div className="mt-1 text-[11px] text-emerald-700/80">
+                                越高表示未来 1-3 小时继续升温的条件越强
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
+                              <div className="text-xs text-rose-600">衰竭分 Exhaustion</div>
+                              <div className="mt-1 text-2xl font-bold text-rose-700">
+                                {chengduData.chainAnalysis.exhaustionScore.toFixed(2)}
+                              </div>
+                              <div className="mt-1 text-[11px] text-rose-700/80">
+                                越高表示升温链更像在见顶或被云雨打断
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                              <div className="text-xs text-sky-600">净优势 Net Edge</div>
+                              <div className="mt-1 text-2xl font-bold text-sky-700">
+                                {chengduData.chainAnalysis.netEdgeScore.toFixed(2)}
+                              </div>
+                              <div className="mt-1 text-[11px] text-sky-700/80">
+                                可理解为继续升温分减去衰竭分后的净方向
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持继续升温的原因</div>
+                              {chengduData.chainAnalysis.supportiveSignals.length > 0 ? (
+                                <div className="space-y-1 text-gray-700">
+                                  {chengduData.chainAnalysis.supportiveSignals.slice(0, 3).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="text-gray-500">暂无明显支持信号</div>
+                              )}
+                            </div>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">打断升温的风险点</div>
+                              {chengduData.chainAnalysis.disruptiveSignals.length > 0 ? (
+                                <div className="space-y-1 text-gray-700">
+                                  {chengduData.chainAnalysis.disruptiveSignals.slice(0, 3).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="text-gray-500">暂无明显破坏信号</div>
+                              )}
+                            </div>
+                          </div>
+
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">支持继续升温的原因</div>
-                            {chengduData.chainAnalysis.supportiveSignals.length > 0 ? (
-                              <div className="space-y-1 text-gray-700">
-                                {chengduData.chainAnalysis.supportiveSignals.slice(0, 3).map((item) => (
-                                  <div key={item}>• {item}</div>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="text-gray-500">暂无明显支持信号</div>
-                            )}
+                            <div className="text-xs font-semibold text-gray-500 mb-2">Key Metrics</div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-xs text-gray-700">
+                              {Object.entries(chengduData.chainAnalysis.keyMetrics).map(([key, value]) => (
+                                <div key={key} className="flex items-center justify-between gap-3">
+                                  <span className="text-gray-500">{key}</span>
+                                  <span className="font-mono text-gray-900">
+                                    {value === null ? '--' : String(value)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
                           </div>
+
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">打断升温的风险点</div>
-                            {chengduData.chainAnalysis.disruptiveSignals.length > 0 ? (
-                              <div className="space-y-1 text-gray-700">
-                                {chengduData.chainAnalysis.disruptiveSignals.slice(0, 3).map((item) => (
-                                  <div key={item}>• {item}</div>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="text-gray-500">暂无明显破坏信号</div>
-                            )}
+                            <div className="text-xs font-semibold text-gray-500 mb-2">区域链路分组</div>
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+                              {chengduData.chainGroups.map((group) => (
+                                <div key={group.groupKey} className="rounded-lg bg-white border border-gray-200 p-3">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <div className="font-medium text-gray-900">{group.groupLabel}</div>
+                                    <div className="text-xs text-gray-500">samples={group.sampleCount}</div>
+                                  </div>
+                                  <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">温度</span>
+                                      <span className="font-mono">{group.tempNow ?? '--'}°C</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">露点</span>
+                                      <span className="font-mono">{group.dewpointNow ?? '--'}°C</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">温差</span>
+                                      <span className="font-mono">{group.spreadNow ?? '--'}°C</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">近1h趋势</span>
+                                      <span className="font-mono">{group.tempTrend60m ?? '--'}°C</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">相对锚点温差</span>
+                                      <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">相对锚点温差差</span>
+                                      <span className="font-mono">{group.spreadDeltaVsAnchor ?? '--'}°C</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">云量</span>
+                                      <span className="font-mono">{group.cloudNow ?? '--'}%</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                      <span className="text-gray-500">辐射</span>
+                                      <span className="font-mono">{group.radiationNow ?? '--'}W/m2</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
+                      </div>
 
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="text-xs font-semibold text-gray-500 mb-2">Key Metrics</div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-xs text-gray-700">
-                            {Object.entries(chengduData.chainAnalysis.keyMetrics).map(([key, value]) => (
-                              <div key={key} className="flex items-center justify-between gap-3">
-                                <span className="text-gray-500">{key}</span>
-                                <span className="font-mono text-gray-900">{value === null ? '--' : String(value)}</span>
-                              </div>
-                            ))}
-                          </div>
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          升温目标指引
                         </div>
+                        <div className="p-3 space-y-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${directionToneClass(
+                                chengduData.projection.directionLabel
+                              )}`}
+                            >
+                              {chengduData.projection.directionLabel}
+                            </span>
+                            <span className="text-sm text-gray-600">
+                              confidence={chengduData.projection.confidenceLabel}
+                            </span>
+                          </div>
 
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="text-xs font-semibold text-gray-500 mb-2">区域链路分组</div>
-                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
-                            {chengduData.chainGroups.map((group) => (
-                              <div key={group.groupKey} className="rounded-lg bg-white border border-gray-200 p-3">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="rounded-lg bg-orange-50 border border-orange-100 p-3">
+                              <div className="text-xs text-orange-600">当前温度 / 已实现高点 Current / Max So Far</div>
+                              <div className="mt-1 text-lg font-bold text-orange-700">
+                                {chengduData.projection.currentTempC ?? '--'}°C /{' '}
+                                {chengduData.projection.currentMaxSoFarC ?? '--'}°C
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                              <div className="text-xs text-sky-600">预计还能升温 Additional Warming</div>
+                              <div className="mt-1 text-lg font-bold text-sky-700">
+                                {chengduData.projection.projectedAdditionalWarmingLowC.toFixed(1)}C 到{' '}
+                                {chengduData.projection.projectedAdditionalWarmingHighC.toFixed(1)}C
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                              <div className="text-xs text-emerald-600">目标桶区间 Target Bucket Range</div>
+                              <div className="mt-1 text-lg font-bold text-emerald-700">
+                                {chengduData.projection.projectedTargetBucketLow ?? '--'}°C 到{' '}
+                                {chengduData.projection.projectedTargetBucketHigh ?? '--'}°C
+                              </div>
+                            </div>
+                          </div>
+
+                          {chengduData.model ? (
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">
+                                NWP 峰值窗口 Model Peak Window
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
                                 <div className="flex items-center justify-between gap-3">
-                                  <div className="font-medium text-gray-900">{group.groupLabel}</div>
-                                  <div className="text-xs text-gray-500">samples={group.sampleCount}</div>
+                                  <span className="text-gray-500">模型峰值时间</span>
+                                  <span className="font-mono text-gray-900">
+                                    {formatTimeOnly(chengduData.model.modelPeakTime)}
+                                  </span>
                                 </div>
-                                <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">温度</span>
-                                    <span className="font-mono">{group.tempNow ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">露点</span>
-                                    <span className="font-mono">{group.dewpointNow ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">温差</span>
-                                    <span className="font-mono">{group.spreadNow ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">近1h趋势</span>
-                                    <span className="font-mono">{group.tempTrend60m ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">相对锚点温差</span>
-                                    <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">相对锚点温差差</span>
-                                    <span className="font-mono">{group.spreadDeltaVsAnchor ?? '--'}°C</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">云量</span>
-                                    <span className="font-mono">{group.cloudNow ?? '--'}%</span>
-                                  </div>
-                                  <div className="flex justify-between gap-2">
-                                    <span className="text-gray-500">辐射</span>
-                                    <span className="font-mono">{group.radiationNow ?? '--'}W/m2</span>
-                                  </div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-gray-500">离峰值还剩</span>
+                                  <span className="font-mono text-gray-900">
+                                    {chengduData.model.timeToModelPeak ?? '--'}h
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-gray-500">模型剩余升温</span>
+                                  <span className="font-mono text-gray-900">
+                                    {chengduData.model.remainingModelWarming ?? '--'}°C
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className="text-gray-500">峰值标签</span>
+                                  <span className="font-mono text-gray-900">{chengduData.model.peakTimingLabel}</span>
                                 </div>
                               </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        升温目标指引
-                      </div>
-                      <div className="p-3 space-y-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${directionToneClass(
-                              chengduData.projection.directionLabel
-                            )}`}
-                          >
-                            {chengduData.projection.directionLabel}
-                          </span>
-                          <span className="text-sm text-gray-600">
-                            confidence={chengduData.projection.confidenceLabel}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                          <div className="rounded-lg bg-orange-50 border border-orange-100 p-3">
-                            <div className="text-xs text-orange-600">当前温度 / 已实现高点 Current / Max So Far</div>
-                            <div className="mt-1 text-lg font-bold text-orange-700">
-                              {chengduData.projection.currentTempC ?? '--'}°C / {chengduData.projection.currentMaxSoFarC ?? '--'}°C
                             </div>
-                          </div>
-                          <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
-                            <div className="text-xs text-sky-600">预计还能升温 Additional Warming</div>
-                            <div className="mt-1 text-lg font-bold text-sky-700">
-                              {chengduData.projection.projectedAdditionalWarmingLowC.toFixed(1)}C 到 {chengduData.projection.projectedAdditionalWarmingHighC.toFixed(1)}C
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
-                            <div className="text-xs text-emerald-600">目标桶区间 Target Bucket Range</div>
-                            <div className="mt-1 text-lg font-bold text-emerald-700">
-                              {chengduData.projection.projectedTargetBucketLow ?? '--'}°C 到 {chengduData.projection.projectedTargetBucketHigh ?? '--'}°C
-                            </div>
-                          </div>
-                        </div>
+                          ) : null}
 
-                        {chengduData.model ? (
                           <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">NWP 峰值窗口 Model Peak Window</div>
+                            <div className="text-xs font-semibold text-gray-500 mb-2">温度目标怎么理解</div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
                               <div className="flex items-center justify-between gap-3">
-                                <span className="text-gray-500">模型峰值时间</span>
-                                <span className="font-mono text-gray-900">{formatTimeOnly(chengduData.model.modelPeakTime)}</span>
-                              </div>
-                              <div className="flex items-center justify-between gap-3">
-                                <span className="text-gray-500">离峰值还剩</span>
+                                <span className="text-gray-500">基础情景 Base Case</span>
                                 <span className="font-mono text-gray-900">
-                                  {chengduData.model.timeToModelPeak ?? '--'}h
+                                  {chengduData.projection.projectedTargetTempLowC ?? '--'}°C
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
-                                <span className="text-gray-500">模型剩余升温</span>
+                                <span className="text-gray-500">上行情景 Upside Case</span>
                                 <span className="font-mono text-gray-900">
-                                  {chengduData.model.remainingModelWarming ?? '--'}°C
+                                  {chengduData.projection.projectedTargetTempHighC ?? '--'}°C
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
-                                <span className="text-gray-500">峰值标签</span>
-                                <span className="font-mono text-gray-900">{chengduData.model.peakTimingLabel}</span>
+                                <span className="text-gray-500">当前结算桶 Current Bucket</span>
+                                <span className="font-mono text-gray-900">
+                                  {chengduData.projection.currentSettlementBucket ?? '--'}°C
+                                </span>
                               </div>
                             </div>
+                            <div className="mt-2 text-xs text-gray-500">
+                              “基础情景”更像当前模型下的主目标；“上行情景”不是理论绝对最大值，而是偏乐观的高位目标上沿。
+                            </div>
                           </div>
-                        ) : null}
 
-                        <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                          <div className="text-xs font-semibold text-gray-500 mb-2">温度目标怎么理解</div>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">基础情景 Base Case</span>
-                              <span className="font-mono text-gray-900">{chengduData.projection.projectedTargetTempLowC ?? '--'}°C</span>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">这套判断为什么成立</div>
+                              <div className="space-y-1 text-gray-700">
+                                {chengduData.projection.thesis.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
                             </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">上行情景 Upside Case</span>
-                              <span className="font-mono text-gray-900">{chengduData.projection.projectedTargetTempHighC ?? '--'}°C</span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-gray-500">当前结算桶 Current Bucket</span>
-                              <span className="font-mono text-gray-900">{chengduData.projection.currentSettlementBucket ?? '--'}°C</span>
-                            </div>
-                          </div>
-                          <div className="mt-2 text-xs text-gray-500">
-                            “基础情景”更像当前模型下的主目标；“上行情景”不是理论绝对最大值，而是偏乐观的高位目标上沿。
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">这套判断为什么成立</div>
-                            <div className="space-y-1 text-gray-700">
-                              {chengduData.projection.thesis.map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
-                            </div>
-                          </div>
-                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
-                            <div className="text-xs font-semibold text-gray-500 mb-2">什么情况下这套判断会失效</div>
-                            <div className="space-y-1 text-gray-700">
-                              {chengduData.projection.invalidations.map((item) => (
-                                <div key={item}>• {item}</div>
-                              ))}
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">什么情况下这套判断会失效</div>
+                              <div className="space-y-1 text-gray-700">
+                                {chengduData.projection.invalidations.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        Geovis 区域观测点
-                      </div>
-                      <div className="divide-y divide-gray-200">
-                        {chengduData.geovis.map((point) => {
-                          const comparison = chengduData.comparisons.find((item) => item.proxy === point.label)
-                          return (
-                            <div key={point.key} className="px-3 py-3">
-                              <div className="flex items-center justify-between gap-3">
-                                <div>
-                                  <div className="text-sm font-medium text-gray-900">{point.label}</div>
-                                  <div className="text-xs text-gray-500">
-                                    {point.tempC ?? '--'}°C / 露点 {point.dewpointC ?? '--'}°C / 云量{' '}
-                                    {point.cloudCoverPct ?? '--'}%
-                                  </div>
-                                </div>
-                                <div className="text-right text-xs text-gray-500">
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          Geovis 区域观测点
+                        </div>
+                        <div className="divide-y divide-gray-200">
+                          {chengduData.geovis.map((point) => {
+                            const comparison = chengduData.comparisons.find((item) => item.proxy === point.label)
+                            return (
+                              <div key={point.key} className="px-3 py-3">
+                                <div className="flex items-center justify-between gap-3">
                                   <div>
-                                    风 {point.windDirDeg ?? '--'}° / {point.windSpeedMps ?? '--'}m/s
+                                    <div className="text-sm font-medium text-gray-900">{point.label}</div>
+                                    <div className="text-xs text-gray-500">
+                                      {point.tempC ?? '--'}°C / 露点 {point.dewpointC ?? '--'}°C / 云量{' '}
+                                      {point.cloudCoverPct ?? '--'}%
+                                    </div>
                                   </div>
-                                  <div>辐射 {point.radiationWm2 ?? '--'}W/m2</div>
+                                  <div className="text-right text-xs text-gray-500">
+                                    <div>
+                                      风 {point.windDirDeg ?? '--'}° / {point.windSpeedMps ?? '--'}m/s
+                                    </div>
+                                    <div>辐射 {point.radiationWm2 ?? '--'}W/m2</div>
+                                  </div>
+                                </div>
+                                <div className="mt-2 text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
+                                  <span>温度偏差 {comparison?.tempBiasC ?? '--'}°C</span>
+                                  <span>露点偏差 {comparison?.dewpointBiasC ?? '--'}°C</span>
+                                  <span>风向差 {comparison?.windDirDiffDeg ?? '--'}°</span>
+                                  <span>风速偏差 {comparison?.windSpeedBiasMps ?? '--'}m/s</span>
                                 </div>
                               </div>
-                              <div className="mt-2 text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
-                                <span>温度偏差 {comparison?.tempBiasC ?? '--'}°C</span>
-                                <span>露点偏差 {comparison?.dewpointBiasC ?? '--'}°C</span>
-                                <span>风向差 {comparison?.windDirDiffDeg ?? '--'}°</span>
-                                <span>风速偏差 {comparison?.windSpeedBiasMps ?? '--'}m/s</span>
-                              </div>
-                            </div>
-                          )
-                        })}
+                            )
+                          })}
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
-                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
-                        ZUUU 原始 METAR
-                      </div>
-                      <div className="p-3 space-y-2">
-                        <div className="text-sm text-gray-700">
-                          当前风场: {chengduData.metar.windDirDeg ?? 'VRB'}° / {chengduData.metar.windSpeedMps ?? '--'}
-                          m/s
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          ZUUU 原始 METAR
                         </div>
-                        <div className="text-sm text-gray-700">
-                          云码: {chengduData.metar.cloudCode} | 原始报文用于最终结算锚点对照
+                        <div className="p-3 space-y-2">
+                          <div className="text-sm text-gray-700">
+                            当前风场: {chengduData.metar.windDirDeg ?? 'VRB'}° /{' '}
+                            {chengduData.metar.windSpeedMps ?? '--'}
+                            m/s
+                          </div>
+                          <div className="text-sm text-gray-700">
+                            云码: {chengduData.metar.cloudCode} | 原始报文用于最终结算锚点对照
+                          </div>
+                          <pre className="rounded-lg bg-gray-900 text-gray-100 p-3 text-xs overflow-x-auto whitespace-pre-wrap break-all">
+                            {chengduData.metar.raw || '暂无 METAR 原始报文'}
+                          </pre>
                         </div>
-                        <pre className="rounded-lg bg-gray-900 text-gray-100 p-3 text-xs overflow-x-auto whitespace-pre-wrap break-all">
-                          {chengduData.metar.raw || '暂无 METAR 原始报文'}
-                        </pre>
                       </div>
                     </div>
                   </div>
-                </div>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
-
         </div>
       </div>
     </PCLayout>
