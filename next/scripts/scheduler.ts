@@ -380,7 +380,7 @@ console.log('[SCHEDULER] cron: profile_refresh 0 4 * * * (4:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_daily 0 2 * * * (02:00)')
 console.log('[SCHEDULER] cron: official_leaderboard_weekly 0 3 * * * (03:00)')
 console.log('[SCHEDULER] cron: wallet_monitor * * * * * (every 1min)')
-console.log('[SCHEDULER] cron: weather_collect */10 * * * * (every 10min)')
+console.log('[SCHEDULER] cron: weather_collect */5 * * * * (every 5min, respects task interval)')
 console.log('[SCHEDULER] timezone: Asia/Shanghai')
 
 // 确保数据库表存在
@@ -397,7 +397,7 @@ log(TYPE_AUTO_COLLECT, 'success', '已启动，每 30 分钟执行')
 log(TYPE_PROFILE_REFRESH, 'success', '已启动，每天 4:00 执行')
 log(TYPE_OFFICIAL_LEADERBOARD, 'success', '已启动，日榜02:00/周榜03:00/月榜05:00')
 log(TYPE_WALLET_MONITOR, 'success', '已启动，每 1 分钟执行')
-log(TYPE_WEATHER_COLLECT, 'success', '已启动，每 10 分钟执行成都天气采集')
+log(TYPE_WEATHER_COLLECT, 'success', '已启动，每 5 分钟检查一次成都天气任务，按 15 分钟间隔采集')
 
 // event_sync: 每 1 分钟执行一次
 cron.schedule('* * * * *', runEventSyncTask, { timezone: 'Asia/Shanghai' })
@@ -423,8 +423,8 @@ cron.schedule('0 5 * * *', () => runOfficialLeaderboardTask('monthly'), { timezo
 // wallet_monitor: 每 1 分钟执行一次
 cron.schedule('* * * * *', runWalletMonitorTask, { timezone: 'Asia/Shanghai' })
 
-// weather_collect: 每 10 分钟执行一次
-cron.schedule('*/10 * * * *', runWeatherCollectTask, { timezone: 'Asia/Shanghai' })
+// weather_collect: 每 5 分钟检查一次，到期任务按各自 interval_minutes 执行
+cron.schedule('*/5 * * * *', runWeatherCollectTask, { timezone: 'Asia/Shanghai' })
 
 // 启动时立即执行一次
 console.log('[SCHEDULER] running initial tasks...')

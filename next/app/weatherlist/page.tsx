@@ -1113,7 +1113,7 @@ export default function WeatherListPage() {
       const response = await fetch('/api/weather/chengdu', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled, intervalMinutes: 10 }),
+        body: JSON.stringify({ enabled, intervalMinutes: 15 }),
       })
       const payload = (await response.json()) as {
         success: boolean

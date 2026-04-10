@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     const body = (await request.json()) as { enabled?: boolean; intervalMinutes?: number }
     ensureChengduWeatherTask({
       enabled: body.enabled ?? true,
-      intervalMinutes: body.intervalMinutes ?? 10,
+      intervalMinutes: body.intervalMinutes ?? 15,
       note: '成都天气升温链采集任务',
     })
     weatherCollectionTaskRepository.setTaskEnabled('chengdu', body.enabled ?? true)

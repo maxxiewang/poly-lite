@@ -1141,7 +1141,7 @@ export function ensureChengduWeatherTask(options?: { enabled?: boolean; interval
     city_name: 'Chengdu',
     collector_key: 'chengdu',
     enabled: options?.enabled ?? true,
-    interval_minutes: options?.intervalMinutes ?? 10,
+    interval_minutes: options?.intervalMinutes ?? 15,
     note: options?.note ?? '成都天气升温链采集任务',
   })
 }
