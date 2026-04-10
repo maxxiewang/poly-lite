@@ -2022,12 +2022,6 @@ export default function WeatherListPage() {
                         ))}
                       </div>
                     </div>
-
-                    <AnchorMetarHistoryCard
-                      stationId="CYYZ"
-                      localDate={anchorMetarDateByCity.toronto}
-                      rows={anchorMetarRowsByCity.toronto || []}
-                    />
                   </div>
                 ) : null}
               </div>
@@ -2503,16 +2497,16 @@ export default function WeatherListPage() {
                               ))}
                             </div>
                           </div>
+                        </div>
                       </div>
-                    </div>
 
-                    <AnchorMetarHistoryCard
-                      stationId="ZUUU"
-                      localDate={anchorMetarDateByCity.chengdu}
-                      rows={anchorMetarRowsByCity.chengdu || []}
-                    />
+                      <AnchorMetarHistoryCard
+                        stationId="ZBAA"
+                        localDate={anchorMetarDateByCity.beijing}
+                        rows={anchorMetarRowsByCity.beijing || []}
+                      />
 
-                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
                         <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
                           峰值窗口与成员摘要
                         </div>
