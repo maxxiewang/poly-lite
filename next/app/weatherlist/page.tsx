@@ -14,6 +14,28 @@ interface City {
   utcOffset: string
 }
 
+interface AnchorMetarRow {
+  observed_at_local: string
+  observed_at_utc: string
+  temp_c?: number | null
+  dewpoint_c?: number | null
+  spread_c?: number | null
+  wind_dir_deg?: number | null
+  wind_speed_mps?: number | null
+  wind_gust_mps?: number | null
+  cloud_code?: number | null
+  weather_text?: string | null
+}
+
+interface AnchorMetarResponse {
+  success: boolean
+  cityKey?: string
+  stationId?: string
+  localDate?: string
+  rows?: AnchorMetarRow[]
+  error?: string
+}
+
 interface ChengduWeatherResponse {
   success: boolean
   data?: {
@@ -956,6 +978,22 @@ function formatTimeOnly(isoString: string | null | undefined): string {
   }
 }
 
+function formatTimeOnlyInZone(isoString: string | null | undefined, timeZone: string): string {
+  if (!isoString) return '--'
+  try {
+    const value = new Date(isoString)
+    if (Number.isNaN(value.getTime())) return formatTimeOnly(isoString)
+    return value.toLocaleTimeString('zh-CN', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+  } catch {
+    return formatTimeOnly(isoString)
+  }
+}
+
 function formatLocalDate(timezone: string): string {
   try {
     const now = new Date()
@@ -968,6 +1006,78 @@ function formatLocalDate(timezone: string): string {
   } catch {
     return '--'
   }
+}
+
+function formatObservedTime(localIso: string | null | undefined): string {
+  if (!localIso) return '--'
+  const match = localIso.match(/T(\d{2}):(\d{2})(?::(\d{2}))?/)
+  if (!match) return '--'
+  return `${match[1]}:${match[2]}`
+}
+
+function cloudCodeLabel(code: number | null | undefined) {
+  if (code === 3) return 'OVC'
+  if (code === 2) return 'BKN'
+  if (code === 1) return 'SCT'
+  if (code === 0) return 'SKC'
+  return '--'
+}
+
+function AnchorMetarHistoryCard({
+  stationId,
+  localDate,
+  rows,
+}: {
+  stationId: string
+  localDate?: string
+  rows: AnchorMetarRow[]
+}) {
+  return (
+    <div className="rounded-lg border border-gray-200 overflow-hidden">
+      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+        今日日内锚点 METAR
+      </div>
+      <div className="p-3">
+        <div className="text-xs text-gray-500 mb-3">
+          {stationId} | {localDate || '--'} | 当天全量锚点观测
+        </div>
+        {rows.length === 0 ? (
+          <div className="text-sm text-gray-500">今天还没有可展示的锚点 METAR 记录。</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-2 py-2 text-left font-semibold text-gray-500">时间</th>
+                  <th className="px-2 py-2 text-left font-semibold text-gray-500">温度</th>
+                  <th className="px-2 py-2 text-left font-semibold text-gray-500">露点</th>
+                  <th className="px-2 py-2 text-left font-semibold text-gray-500">温差</th>
+                  <th className="px-2 py-2 text-left font-semibold text-gray-500">风</th>
+                  <th className="px-2 py-2 text-left font-semibold text-gray-500">云量</th>
+                  <th className="px-2 py-2 text-left font-semibold text-gray-500">天气现象</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {rows.map((row) => (
+                  <tr key={`${row.observed_at_utc}-${row.temp_c ?? '--'}`} className="hover:bg-gray-50/50">
+                    <td className="px-2 py-2 font-mono text-gray-900">{formatObservedTime(row.observed_at_local)}</td>
+                    <td className="px-2 py-2 text-gray-700">{row.temp_c ?? '--'}°C</td>
+                    <td className="px-2 py-2 text-gray-700">{row.dewpoint_c ?? '--'}°C</td>
+                    <td className="px-2 py-2 text-gray-700">{row.spread_c ?? '--'}°C</td>
+                    <td className="px-2 py-2 text-gray-700">
+                      {row.wind_dir_deg ?? '--'}° / {row.wind_speed_mps ?? '--'}m/s
+                    </td>
+                    <td className="px-2 py-2 text-gray-700">{cloudCodeLabel(row.cloud_code)}</td>
+                    <td className="px-2 py-2 text-gray-700">{row.weather_text || '--'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 function getFormattedDateForUrl(): string {
@@ -1042,8 +1152,7 @@ function buildReadableSummary(data: NonNullable<ChengduWeatherResponse['data']>)
     projection.projectedTargetBucketHigh !== null &&
     projection.currentSettlementBucket === projection.projectedTargetBucketLow &&
     projection.currentSettlementBucket === projection.projectedTargetBucketHigh
-  const modelNearOrPastPeak =
-    model?.peakTimingLabel === 'peak_likely_passed' || (model?.timeToModelPeak ?? 99) <= 0.5
+  const modelNearOrPastPeak = model?.peakTimingLabel === 'peak_likely_passed' || (model?.timeToModelPeak ?? 99) <= 0.5
 
   let headline = '当前判断：成都升温链信号偏中性，先继续观察。'
   if (projection.directionLabel === 'near-exhaustion' || highGain <= 0.3 || (sameBucket && modelNearOrPastPeak)) {
@@ -1066,7 +1175,9 @@ function buildReadableSummary(data: NonNullable<ChengduWeatherResponse['data']>)
   let modelLine = '模型峰值时间：当前还没有拿到清晰的模型峰值窗口。'
   if (model) {
     if (model.peakTimingLabel === 'peak_likely_passed' || (model.remainingModelWarming ?? 0) <= 0.2) {
-      modelLine = `${model.modelLabel} 显示峰值窗口已经很近或大概率已过，模型剩余升温空间接近 ${model.remainingModelWarming ?? 0}°C。`
+      modelLine = `${model.modelLabel} 显示峰值窗口已经很近或大概率已过，模型剩余升温空间接近 ${
+        model.remainingModelWarming ?? 0
+      }°C。`
     } else {
       modelLine = `${model.modelLabel} 认为峰值大约在 ${formatTimeOnly(model.modelPeakTime)}，距离现在约 ${
         model.timeToModelPeak ?? '--'
@@ -1099,9 +1210,12 @@ function buildBeijingReadableSummary(data: NonNullable<BeijingWeatherResponse['d
   }
 
   const modelLine = oracle.facts.modelState
-    ? `多模型认为峰值大约在 ${formatTimeOnly(oracle.facts.modelState.model_peak_time)}，距现在约 ${
-        oracle.facts.modelState.time_to_model_peak ?? '--'
-      } 小时，模型剩余升温空间约 ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C。`
+    ? `多模型认为峰值大约在 ${formatTimeOnlyInZone(
+        oracle.facts.modelState.model_peak_time,
+        'Asia/Shanghai'
+      )}，距现在约 ${oracle.facts.modelState.time_to_model_peak ?? '--'} 小时，模型剩余升温空间约 ${
+        oracle.facts.modelState.remaining_model_warming ?? '--'
+      }°C。`
     : '当前没有拿到可用的多模型峰值窗口。'
 
   const contextLine = `ZBAA 最近1小时升温 ${station.warming_rate_1h ?? '--'}°C，山前站组相对城区温差 ${
@@ -1274,6 +1388,8 @@ export default function WeatherListPage() {
   const [chengduLoading, setChengduLoading] = useState(true)
   const [chengduToggleLoading, setChengduToggleLoading] = useState(false)
   const [chengduError, setChengduError] = useState<string | null>(null)
+  const [anchorMetarRowsByCity, setAnchorMetarRowsByCity] = useState<Record<string, AnchorMetarRow[]>>({})
+  const [anchorMetarDateByCity, setAnchorMetarDateByCity] = useState<Record<string, string>>({})
 
   // 天气卡片展开/折叠状态，默认全部折叠
   const [showMunich, setShowMunich] = useState(false)
@@ -1306,7 +1422,26 @@ export default function WeatherListPage() {
     void loadToronto()
     void loadBeijing()
     void loadChengdu()
+    void loadAnchorMetarHistory('munich')
+    void loadAnchorMetarHistory('toronto')
+    void loadAnchorMetarHistory('beijing')
+    void loadAnchorMetarHistory('chengdu')
   }, [])
+
+  async function loadAnchorMetarHistory(cityKey: 'munich' | 'toronto' | 'beijing' | 'chengdu') {
+    try {
+      const response = await fetch(`/api/weather/anchor-metar?cityKey=${cityKey}`, { cache: 'no-store' })
+      const payload = (await response.json()) as AnchorMetarResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || `Failed to load ${cityKey} anchor METAR history`)
+      }
+      setAnchorMetarRowsByCity((current) => ({ ...current, [cityKey]: payload.rows || [] }))
+      setAnchorMetarDateByCity((current) => ({ ...current, [cityKey]: payload.localDate || '' }))
+    } catch (error) {
+      console.error(`[weatherlist:${cityKey}:anchor-metar] load failed`, error)
+      setAnchorMetarRowsByCity((current) => ({ ...current, [cityKey]: [] }))
+    }
+  }
 
   async function loadMunich() {
     try {
@@ -1327,6 +1462,7 @@ export default function WeatherListPage() {
         throw new Error(payload.error || '慕尼黑天气数据获取失败')
       }
       setMunichData(payload.data)
+      void loadAnchorMetarHistory('munich')
     } catch (error) {
       console.error('[weatherlist:munich] load failed', error)
       setMunichError(error instanceof Error ? error.message : '慕尼黑天气数据获取失败')
@@ -1354,6 +1490,7 @@ export default function WeatherListPage() {
         throw new Error(payload.error || 'Toronto weather data fetch failed')
       }
       setTorontoData(payload.data)
+      void loadAnchorMetarHistory('toronto')
     } catch (error) {
       console.error('[weatherlist:toronto] load failed', error)
       setTorontoError(error instanceof Error ? error.message : 'Toronto weather data fetch failed')
@@ -1381,6 +1518,7 @@ export default function WeatherListPage() {
         throw new Error(payload.error || '北京天气数据获取失败')
       }
       setBeijingData(payload.data)
+      void loadAnchorMetarHistory('beijing')
     } catch (error) {
       console.error('[weatherlist:beijing] load failed', error)
       setBeijingError(error instanceof Error ? error.message : '北京天气数据获取失败')
@@ -1409,6 +1547,7 @@ export default function WeatherListPage() {
         throw new Error(payload.error || '成都天气数据获取失败')
       }
       setChengduData(payload.data)
+      void loadAnchorMetarHistory('chengdu')
     } catch (error) {
       console.error('[weatherlist:chengdu] load failed', error)
       setChengduError(error instanceof Error ? error.message : '成都天气数据获取失败')
@@ -1821,6 +1960,12 @@ export default function WeatherListPage() {
                       </div>
                     </div>
 
+                    <AnchorMetarHistoryCard
+                      stationId="EDDM"
+                      localDate={anchorMetarDateByCity.munich}
+                      rows={anchorMetarRowsByCity.munich || []}
+                    />
+
                     <div className="rounded-lg border border-gray-200 overflow-hidden">
                       <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
                         慕尼黑区域链路分组
@@ -1877,6 +2022,12 @@ export default function WeatherListPage() {
                         ))}
                       </div>
                     </div>
+
+                    <AnchorMetarHistoryCard
+                      stationId="CYYZ"
+                      localDate={anchorMetarDateByCity.toronto}
+                      rows={anchorMetarRowsByCity.toronto || []}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -2177,6 +2328,12 @@ export default function WeatherListPage() {
                         </div>
                       </div>
                     </div>
+
+                    <AnchorMetarHistoryCard
+                      stationId="ZBAA"
+                      localDate={anchorMetarDateByCity.beijing}
+                      rows={anchorMetarRowsByCity.beijing || []}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -2247,9 +2404,11 @@ export default function WeatherListPage() {
                       <div className="rounded-lg bg-red-50 border border-red-100 p-3">
                         <div className="text-xs text-red-600">链路偏向</div>
                         <div className="mt-1">
-                          <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
-                            beijingData.oracle.citySpecificAnalysis.chainBias
-                          )}`}>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
+                              beijingData.oracle.citySpecificAnalysis.chainBias
+                            )}`}
+                          >
                             {beijingData.oracle.citySpecificAnalysis.chainBias}
                           </span>
                         </div>
@@ -2344,10 +2503,16 @@ export default function WeatherListPage() {
                               ))}
                             </div>
                           </div>
-                        </div>
                       </div>
+                    </div>
 
-                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                    <AnchorMetarHistoryCard
+                      stationId="ZUUU"
+                      localDate={anchorMetarDateByCity.chengdu}
+                      rows={anchorMetarRowsByCity.chengdu || []}
+                    />
+
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
                         <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
                           峰值窗口与成员摘要
                         </div>
@@ -2356,12 +2521,17 @@ export default function WeatherListPage() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-gray-500">窗口状态</span>
-                                <span className="font-mono text-gray-900">{beijingData.oracle.analysisContext.window_status}</span>
+                                <span className="font-mono text-gray-900">
+                                  {beijingData.oracle.analysisContext.window_status}
+                                </span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-gray-500">模型峰值时间</span>
                                 <span className="font-mono text-gray-900">
-                                  {formatTimeOnly(beijingData.signalSummary.peak_window_projection.peak_anchor_time)}
+                                  {formatTimeOnlyInZone(
+                                    beijingData.signalSummary.peak_window_projection.peak_anchor_time,
+                                    'Asia/Shanghai'
+                                  )}
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
@@ -2379,15 +2549,28 @@ export default function WeatherListPage() {
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-gray-500">预计还能升温</span>
                                 <span className="font-mono text-gray-900">
-                                  {beijingData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(1)}°C 到{' '}
-                                  {beijingData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(1)}°C
+                                  {beijingData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(
+                                    1
+                                  )}
+                                  °C 到{' '}
+                                  {beijingData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(
+                                    1
+                                  )}
+                                  °C
                                 </span>
                               </div>
                               <div className="flex items-center justify-between gap-3">
                                 <span className="text-gray-500">峰值窗口</span>
                                 <span className="font-mono text-gray-900">
-                                  {formatTimeOnly(beijingData.signalSummary.peak_window_projection.peak_window_start)} 至{' '}
-                                  {formatTimeOnly(beijingData.signalSummary.peak_window_projection.peak_window_end)}
+                                  {formatTimeOnlyInZone(
+                                    beijingData.signalSummary.peak_window_projection.peak_window_start,
+                                    'Asia/Shanghai'
+                                  )}{' '}
+                                  至{' '}
+                                  {formatTimeOnlyInZone(
+                                    beijingData.signalSummary.peak_window_projection.peak_window_end,
+                                    'Asia/Shanghai'
+                                  )}
                                 </span>
                               </div>
                             </div>
@@ -2398,12 +2581,17 @@ export default function WeatherListPage() {
                               <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
                               <div className="space-y-2 text-xs text-gray-700">
                                 {beijingData.signalSummary.peak_window_projection.ensemble_members.map((member) => (
-                                  <div key={member.model_key} className="rounded-md bg-white border border-gray-200 px-3 py-2">
+                                  <div
+                                    key={member.model_key}
+                                    className="rounded-md bg-white border border-gray-200 px-3 py-2"
+                                  >
                                     <div className="font-medium text-gray-900">{member.model_label}</div>
                                     <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
                                       <div className="flex justify-between gap-2">
                                         <span className="text-gray-500">峰值时间</span>
-                                        <span className="font-mono">{formatTimeOnly(member.model_peak_time)}</span>
+                                        <span className="font-mono">
+                                          {formatTimeOnlyInZone(member.model_peak_time, 'Asia/Shanghai')}
+                                        </span>
                                       </div>
                                       <div className="flex justify-between gap-2">
                                         <span className="text-gray-500">剩余时间</span>
@@ -2424,7 +2612,10 @@ export default function WeatherListPage() {
                             <div className="text-xs font-semibold text-gray-500 mb-2">站组摘要</div>
                             <div className="space-y-2 text-xs text-gray-700">
                               {beijingData.chainGroups.map((group) => (
-                                <div key={group.groupKey} className="rounded-md bg-white border border-gray-200 px-3 py-2">
+                                <div
+                                  key={group.groupKey}
+                                  className="rounded-md bg-white border border-gray-200 px-3 py-2"
+                                >
                                   <div className="flex items-center justify-between gap-3">
                                     <div className="font-medium text-gray-900">{group.groupLabel}</div>
                                     <div className="text-gray-500">站点数={group.stationCount}</div>
@@ -2466,9 +2657,9 @@ export default function WeatherListPage() {
                   rel="noopener noreferrer"
                   className="text-lg font-bold text-gray-900 hover:text-orange-600 transition-colors"
                 >
-                  成都天气研究
+                  成都
                 </a>
-                <p className="text-xs text-gray-500 mt-0.5">Next.js 版本 | ZUUU 结算锚点 + 成都区域传播链研究</p>
+                <p className="text-xs text-gray-500 mt-0.5">ZUUU 结算锚点 + 成都区域传播链研究</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -2506,7 +2697,7 @@ export default function WeatherListPage() {
                     {chengduError}
                   </div>
                 ) : chengduLoading && !chengduData ? (
-                  <div className="text-sm text-gray-500">正在加载成都天气研究数据...</div>
+                  <div className="text-sm text-gray-500">正在加载成都数据...</div>
                 ) : chengduData ? (
                   <div className="space-y-4">
                     {(() => {
@@ -2674,7 +2865,9 @@ export default function WeatherListPage() {
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm text-gray-700">
                                     <div className="flex items-center justify-between gap-3">
                                       <span className="text-gray-500">锚点温露差</span>
-                                      <span className="font-mono text-gray-900">{chengduData.metar.spreadC ?? '--'}°C</span>
+                                      <span className="font-mono text-gray-900">
+                                        {chengduData.metar.spreadC ?? '--'}°C
+                                      </span>
                                     </div>
                                     <div className="flex items-center justify-between gap-3">
                                       <span className="text-gray-500">模型一致性</span>
@@ -2804,7 +2997,9 @@ export default function WeatherListPage() {
                                             </div>
                                             <div className="flex justify-between gap-2">
                                               <span className="text-gray-500">剩余升温</span>
-                                              <span className="font-mono">{member.remainingModelWarming ?? '--'}°C</span>
+                                              <span className="font-mono">
+                                                {member.remainingModelWarming ?? '--'}°C
+                                              </span>
                                             </div>
                                           </div>
                                         </div>
@@ -2820,9 +3015,9 @@ export default function WeatherListPage() {
                                       <div className="text-xs font-semibold text-gray-500 mb-2">支持信号</div>
                                       <div className="space-y-1 text-gray-700">
                                         {chengduData.chainAnalysis.supportiveSignals.length > 0 ? (
-                                          chengduData.chainAnalysis.supportiveSignals.slice(0, 3).map((item) => (
-                                            <div key={item}>• {item}</div>
-                                          ))
+                                          chengduData.chainAnalysis.supportiveSignals
+                                            .slice(0, 3)
+                                            .map((item) => <div key={item}>• {item}</div>)
                                         ) : (
                                           <div className="text-gray-500">暂无明显支持信号</div>
                                         )}
@@ -2832,9 +3027,9 @@ export default function WeatherListPage() {
                                       <div className="text-xs font-semibold text-gray-500 mb-2">风险信号</div>
                                       <div className="space-y-1 text-gray-700">
                                         {chengduData.chainAnalysis.disruptiveSignals.length > 0 ? (
-                                          chengduData.chainAnalysis.disruptiveSignals.slice(0, 3).map((item) => (
-                                            <div key={item}>• {item}</div>
-                                          ))
+                                          chengduData.chainAnalysis.disruptiveSignals
+                                            .slice(0, 3)
+                                            .map((item) => <div key={item}>• {item}</div>)
                                         ) : (
                                           <div className="text-gray-500">暂无明显破坏信号</div>
                                         )}

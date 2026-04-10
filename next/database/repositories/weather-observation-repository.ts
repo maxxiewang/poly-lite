@@ -303,6 +303,27 @@ export class WeatherObservationRepository {
       )
       .all(cityKey, locationKey, limit)
   }
+
+  getObservationsBySourceStationForLocalDate(
+    cityKey: string,
+    source: string,
+    sourceStationId: string,
+    localDate: string
+  ) {
+    this.ensureTables()
+    const db = getDatabase()
+    return db
+      .prepare(
+        `SELECT *
+         FROM weather_observations
+         WHERE city_key = ?
+           AND source = ?
+           AND source_station_id = ?
+           AND substr(observed_at_local, 1, 10) = ?
+         ORDER BY observed_at_utc ASC`
+      )
+      .all(cityKey, source, sourceStationId, localDate)
+  }
 }
 
 export const weatherObservationRepository = new WeatherObservationRepository()
