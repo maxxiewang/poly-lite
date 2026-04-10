@@ -1582,6 +1582,8 @@ export default function WeatherListPage() {
 
   const chengduUrl = `https://polymarket.com/event/highest-temperature-in-chengdu-on-${todayUrlDate}`
   const beijingUrl = `https://polymarket.com/event/highest-temperature-in-beijing-on-${todayUrlDate}`
+  const munichUrl = `https://polymarket.com/event/highest-temperature-in-munich-on-${todayUrlDate}`
+  const torontoUrl = `https://polymarket.com/event/highest-temperature-in-toronto-on-${todayUrlDate}`
 
   return (
     <PCLayout>
@@ -1660,22 +1662,29 @@ export default function WeatherListPage() {
 
           {/* 慕尼黑天气 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
-            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-sky-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
+            <div
+              onClick={() => setShowMunich((value) => !value)}
+              className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-sky-500/5 to-cyan-500/5 flex items-center justify-between gap-3 cursor-pointer"
+            >
               <div>
-                <div className="text-lg font-bold text-gray-900">慕尼黑 Munich</div>
+                <a
+                  href={munichUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  className="text-lg font-bold text-gray-900 hover:text-sky-600 transition-colors"
+                >
+                  慕尼黑 Munich
+                </a>
                 <p className="text-xs text-gray-500 mt-0.5">EDDM 锚点 + DWD 站网 + 多模型峰值窗口</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-lg font-mono font-bold text-sky-600">{munichLocalTime}</div>
                 <button
-                  onClick={() => setShowMunich((value) => !value)}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  {showMunich ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  {showMunich ? '折叠' : '展开'}
-                </button>
-                <button
-                  onClick={() => void loadMunich()}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void loadMunich()
+                  }}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-sky-500 text-white text-sm font-medium hover:bg-sky-600 transition-colors"
                 >
                   <RefreshCw className={`w-4 h-4 ${munichLoading ? 'animate-spin' : ''}`} />
@@ -2030,22 +2039,29 @@ export default function WeatherListPage() {
 
           {/* 多伦多天气 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
-            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-emerald-500/5 to-cyan-500/5 flex items-center justify-between gap-3">
+            <div
+              onClick={() => setShowToronto((value) => !value)}
+              className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-emerald-500/5 to-cyan-500/5 flex items-center justify-between gap-3 cursor-pointer"
+            >
               <div>
-                <div className="text-lg font-bold text-gray-900">多伦多 Toronto</div>
+                <a
+                  href={torontoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  className="text-lg font-bold text-gray-900 hover:text-emerald-600 transition-colors"
+                >
+                  多伦多 Toronto
+                </a>
                 <p className="text-xs text-gray-500 mt-0.5">CYYZ 锚点 + 内陆站链 + 湖风切入监测</p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="text-lg font-mono font-bold text-emerald-600">{torontoLocalTime}</div>
                 <button
-                  onClick={() => setShowToronto((value) => !value)}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  {showToronto ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  {showToronto ? '折叠' : '展开'}
-                </button>
-                <button
-                  onClick={() => void loadToronto()}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void loadToronto()
+                  }}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition-colors"
                 >
                   <RefreshCw className={`w-4 h-4 ${torontoLoading ? 'animate-spin' : ''}`} />
@@ -2336,12 +2352,16 @@ export default function WeatherListPage() {
 
           {/* 北京天气 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
-            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-red-500/5 to-orange-500/5 flex items-center justify-between gap-3">
+            <div
+              onClick={() => setShowBeijing((value) => !value)}
+              className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-red-500/5 to-orange-500/5 flex items-center justify-between gap-3 cursor-pointer"
+            >
               <div>
                 <a
                   href={beijingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
                   className="text-lg font-bold text-gray-900 hover:text-red-600 transition-colors"
                 >
                   北京天气研究
@@ -2350,14 +2370,10 @@ export default function WeatherListPage() {
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setShowBeijing((value) => !value)}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  {showBeijing ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  {showBeijing ? '折叠' : '展开'}
-                </button>
-                <button
-                  onClick={() => void loadBeijing()}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void loadBeijing()
+                  }}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-colors"
                 >
                   <RefreshCw className={`w-4 h-4 ${beijingLoading ? 'animate-spin' : ''}`} />
@@ -2643,12 +2659,16 @@ export default function WeatherListPage() {
 
           {/* 成都天气 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
-            <div className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-orange-500/5 to-amber-500/5 flex items-center justify-between gap-3">
+            <div
+              onClick={() => setShowChengdu((value) => !value)}
+              className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-orange-500/5 to-amber-500/5 flex items-center justify-between gap-3 cursor-pointer"
+            >
               <div>
                 <a
                   href={chengduUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
                   className="text-lg font-bold text-gray-900 hover:text-orange-600 transition-colors"
                 >
                   成都
@@ -2657,14 +2677,10 @@ export default function WeatherListPage() {
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setShowChengdu((value) => !value)}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  {showChengdu ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                  {showChengdu ? '折叠' : '展开'}
-                </button>
-                <button
-                  onClick={() => void toggleChengduCollection(!(chengduTask?.enabled === 1))}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void toggleChengduCollection(!(chengduTask?.enabled === 1))
+                  }}
                   disabled={chengduToggleLoading}
                   className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                     chengduTask?.enabled === 1
@@ -2675,7 +2691,10 @@ export default function WeatherListPage() {
                   {chengduToggleLoading ? '处理中...' : chengduTask?.enabled === 1 ? '关闭预测' : '开启预测'}
                 </button>
                 <button
-                  onClick={() => void loadChengdu()}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void loadChengdu()
+                  }}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
                 >
                   <RefreshCw className={`w-4 h-4 ${chengduLoading ? 'animate-spin' : ''}`} />
