@@ -91,9 +91,9 @@ function parseMadridLlmAnalysis(content: string) {
 }
 
 export async function runMadridLlmAnalysis(): Promise<MadridLlmRunResult> {
-  const provider = agentConfig.llm.MINIMAX
+  const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
   if (!provider?.apiKey || !provider?.model) {
-    throw new Error('MINIMAX LLM 未配置，请检查 OPENROUTER_API_KEY 与模型配置')
+    throw new Error('DEEPSEEK_OFFICIAL LLM 未配置，请检查 DEEPSEEK_API_KEY 与模型配置')
   }
 
   const [bundle, promptTemplate] = await Promise.all([
@@ -103,7 +103,8 @@ export async function runMadridLlmAnalysis(): Promise<MadridLlmRunResult> {
 
   const input = buildMadridPromptInput(bundle)
   const userPrompt = `${promptTemplate.trim()}\n\n请分析下面这份 Madrid LEMD 升温链路事实包，并且只返回 JSON。\n\n${JSON.stringify(input, null, 2)}`
-  const systemPrompt = 'You are a careful weather-market analyst. Follow the user instructions exactly and return valid JSON only.'
+  const systemPrompt =
+    'You are a careful weather-market analyst. Follow the user instructions exactly and return valid JSON only.'
 
   const client = new OpenAI({
     apiKey: provider.apiKey,
@@ -114,6 +115,8 @@ export async function runMadridLlmAnalysis(): Promise<MadridLlmRunResult> {
   const requestParams: Parameters<typeof client.chat.completions.create>[0] = {
     model: provider.model,
     temperature: agentConfig.llm.temperature,
+    max_tokens: 4000,
+    response_format: { type: 'json_object' },
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
@@ -124,7 +127,9 @@ export async function runMadridLlmAnalysis(): Promise<MadridLlmRunResult> {
     Object.assign(requestParams, { reasoning: { enabled: true } })
   }
 
-  const completion = await client.chat.completions.create(requestParams) as OpenAI.Chat.Completions.ChatCompletion
+  const completion = (await client.chat.completions.create(
+    requestParams,
+  )) as OpenAI.Chat.Completions.ChatCompletion
   const response = completion.choices[0]?.message?.content || ''
   const analysis = parseMadridLlmAnalysis(response)
 

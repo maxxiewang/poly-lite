@@ -3239,7 +3239,7 @@ export default function WeatherListPage() {
                   onClick={(event) => event.stopPropagation()}
                   className="text-lg font-bold text-gray-900 hover:text-red-600 transition-colors"
                 >
-                  北京天气研究
+                  北京
                 </a>
                 <p className="text-xs text-gray-500 mt-0.5">ZBAA 锚点 + 山前/平原链 + 多模型峰值窗口</p>
               </div>

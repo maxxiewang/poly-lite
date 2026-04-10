@@ -5,6 +5,13 @@ export const agentConfig = {
   // LLM 配置
   llm: {
     temperature: 0.3,
+    DEEPSEEK_OFFICIAL: {
+      name: 'DEEPSEEK_OFFICIAL',
+      baseURL: 'https://api.deepseek.com',
+      model: 'deepseek-chat',
+      apiKey: process.env.DEEPSEEK_API_KEY,
+      reasoning: false,
+    },
     // DeepSeek_V3: {
     //   name: 'DeepSeek_V3',
     //   baseURL: 'https://api.siliconflow.cn/v1',
