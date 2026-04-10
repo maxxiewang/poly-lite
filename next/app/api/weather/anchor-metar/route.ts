@@ -8,6 +8,7 @@ const CITY_CONFIG: Record<string, { stationId: string; timezone: string; label: 
   beijing: { stationId: 'ZBAA', timezone: 'Asia/Shanghai', label: 'ZBAA' },
   toronto: { stationId: 'CYYZ', timezone: 'America/Toronto', label: 'CYYZ' },
   munich: { stationId: 'EDDM', timezone: 'Europe/Berlin', label: 'EDDM' },
+  madrid: { stationId: 'LEMD', timezone: 'Europe/Madrid', label: 'LEMD' },
 }
 
 function localDateKey(timeZone: string) {

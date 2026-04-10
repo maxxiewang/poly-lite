@@ -1,0 +1,754 @@
+import {
+  analyzeMadridCitySignals,
+  buildMadridSignalSummary,
+  computeMadridAnalysisContext,
+  MADRID_CITY_KEY,
+  MADRID_CITY_NAME,
+  MADRID_STATION_ID,
+  MADRID_STATION_NAME,
+  MADRID_TIMEZONE,
+  MadridDataSufficiency,
+  MadridFacts,
+  MadridModelObservationAlignment,
+  MadridModelState,
+  MadridNeighborGroupState,
+  MadridNeighborSelectionMeta,
+  MadridNeighborStationSnapshot,
+  MadridNeighborStates,
+  MadridOracleResult,
+  MadridStationState,
+} from '@/services/madrid-weather-service'
+
+type LocalHistoryPoint = {
+  time: Date
+  temp_c: number | null
+  dewpoint_c: number | null
+  wind_dir: number | null
+  wind_spd: number | null
+  wind_gust: number | null
+  cloud_code: number | null
+  wx: string | null
+}
+
+type StationMeta = {
+  name: string
+  lat: number
+  lon: number
+  zone: 'urban_core' | 'east_plain' | 'south_plain' | 'west_plain' | 'north_plain'
+  priority: number
+}
+
+const STATION_META: Record<string, StationMeta> = {
+  LEMD: { name: MADRID_STATION_NAME, lat: 40.47, lon: -3.56, zone: 'urban_core', priority: 10 },
+  LETO: { name: 'Torrejon', lat: 40.49, lon: -3.46, zone: 'east_plain', priority: 9 },
+  LEGT: { name: 'Getafe', lat: 40.3, lon: -3.72, zone: 'south_plain', priority: 8 },
+  LECU: { name: 'Cuatro Vientos', lat: 40.37, lon: -3.78, zone: 'west_plain', priority: 8 },
+  LEVS: { name: 'Villanubla', lat: 41.71, lon: -4.85, zone: 'north_plain', priority: 5 },
+  LEAB: { name: 'Albacete', lat: 38.95, lon: -1.86, zone: 'east_plain', priority: 4 },
+  LEBZ: { name: 'Badajoz', lat: 38.89, lon: -6.82, zone: 'west_plain', priority: 3 },
+  LEVT: { name: 'Vitoria', lat: 42.88, lon: -2.72, zone: 'north_plain', priority: 4 },
+}
+
+const WATCH_IDS = Object.keys(STATION_META)
+const NEARBY_STATIONS = WATCH_IDS.filter((id) => id !== MADRID_STATION_ID)
+const CORE_ZONES = new Set(['east_plain', 'south_plain', 'west_plain'])
+const MOUNTAIN_ZONES = new Set(['north_plain'])
+const MIN_ANCHOR_HISTORY_POINTS = 6
+const MIN_ACTIVE_NEIGHBORS = 3
+const MIN_CORE_NEIGHBORS = 2
+const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
+
+export type MadridChainGroupView = {
+  groupKey: string
+  groupLabel: string
+  stationCount: number
+  stationIds: string[]
+  tempMean: number | null
+  dewpointMean: number | null
+  spreadMean: number | null
+  tempDeltaVsAnchor: number | null
+  dewpointDeltaVsAnchor: number | null
+  spreadDeltaVsAnchor: number | null
+  tempTrend60mMean: number | null
+  cloudCodeMean: number | null
+  windAlignmentMean: number | null
+}
+
+export type MadridOracleBundle = {
+  oracle: MadridOracleResult
+  signalSummary: ReturnType<typeof buildMadridSignalSummary>
+  chainGroups: MadridChainGroupView[]
+  diagnostics: {
+    observationSources: {
+      primarySource: 'metar'
+      anchorStationId: string
+      activeStations: Array<{
+        stationId: string
+        name: string
+        zone: string
+        historyPoints: number
+      }>
+    }
+  }
+}
+
+const TZ_FORMATTER = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: MADRID_TIMEZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false,
+})
+
+function parseLocalDate(date: Date) {
+  const parts = TZ_FORMATTER.formatToParts(date)
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '00'
+  return {
+    year: Number(get('year')),
+    month: Number(get('month')),
+    day: Number(get('day')),
+  }
+}
+
+function sameLocalDay(a: Date, b: Date) {
+  const aa = parseLocalDate(a)
+  const bb = parseLocalDate(b)
+  return aa.year === bb.year && aa.month === bb.month && aa.day === bb.day
+}
+
+function zonedLocalStringToUtcDate(localIsoLike: string, timeZone: string) {
+  const [datePart, timePart = '00:00'] = localIsoLike.split('T')
+  const [year, month, day] = datePart.split('-').map(Number)
+  const [hour, minute] = timePart.split(':').map(Number)
+  let utcMillis = Date.UTC(year, month - 1, day, hour, minute, 0)
+
+  const formatter = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })
+
+  for (let i = 0; i < 3; i += 1) {
+    const parts = formatter.formatToParts(new Date(utcMillis))
+    const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? '0')
+    const actualUtcAsLocal = Date.UTC(
+      get('year'),
+      get('month') - 1,
+      get('day'),
+      get('hour'),
+      get('minute'),
+      get('second'),
+    )
+    const desiredUtcAsLocal = Date.UTC(year, month - 1, day, hour, minute, 0)
+    const diff = desiredUtcAsLocal - actualUtcAsLocal
+    utcMillis += diff
+    if (diff === 0) break
+  }
+
+  return new Date(utcMillis)
+}
+
+function toNum(value: unknown, fallback: number | null = null) {
+  if (value === null || value === undefined || value === '' || value === 'M' || value === 'VRB') return fallback
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
+function cloudCodeFromMetar(clouds: Array<{ cover?: string }> | undefined) {
+  if (!clouds?.length) return 0
+  const covers = clouds.map((layer) => layer.cover).filter(Boolean)
+  if (covers.includes('OVC')) return 3
+  if (covers.includes('BKN')) return 2
+  if (covers.includes('SCT')) return 1
+  return 0
+}
+
+function angularDiff(a: number | null, b: number | null) {
+  if (a === null || b === null) return null
+  const diff = Math.abs(a - b) % 360
+  return Math.min(diff, 360 - diff)
+}
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const radiusKm = 6371
+  const dLat = ((lat2 - lat1) * Math.PI) / 180
+  const dLon = ((lon2 - lon1) * Math.PI) / 180
+  const phi1 = (lat1 * Math.PI) / 180
+  const phi2 = (lat2 * Math.PI) / 180
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(phi1) * Math.cos(phi2) * Math.sin(dLon / 2) ** 2
+  return 2 * radiusKm * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+}
+
+function bearingDegrees(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const phi1 = (lat1 * Math.PI) / 180
+  const phi2 = (lat2 * Math.PI) / 180
+  const dLon = ((lon2 - lon1) * Math.PI) / 180
+  const y = Math.sin(dLon) * Math.cos(phi2)
+  const x =
+    Math.cos(phi1) * Math.sin(phi2) -
+    Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon)
+  return (((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360
+}
+
+function selectAtOrBefore(rows: LocalHistoryPoint[], target: Date) {
+  let selected: LocalHistoryPoint | null = null
+  for (const row of rows) {
+    if (row.time.getTime() <= target.getTime()) selected = row
+    else break
+  }
+  return selected
+}
+
+function valueNMinutesAgo(rows: LocalHistoryPoint[], field: keyof LocalHistoryPoint, minutes: number) {
+  if (!rows.length) return null
+  const target = new Date(rows[rows.length - 1].time.getTime() - minutes * 60_000)
+  return selectAtOrBefore(rows, target)?.[field] ?? null
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'poly-lite-weather/0.1' },
+    next: { revalidate: 0 },
+  })
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status} ${response.statusText} ${url}`)
+  }
+  return (await response.json()) as T
+}
+
+async function fetchMetarHistory() {
+  const url = `${AVIATION_METAR_URL}?ids=${WATCH_IDS.join(',')}&format=json&hours=24`
+  const records = await fetchJson<Array<Record<string, unknown>>>(url)
+  const history: Record<string, LocalHistoryPoint[]> = Object.fromEntries(
+    WATCH_IDS.map((id) => [id, [] as LocalHistoryPoint[]]),
+  )
+
+  for (const obs of records) {
+    const stationId = String(obs.icaoId || '')
+    if (!(stationId in history)) continue
+
+    const obsTime = toNum(obs.obsTime)
+    const temp = toNum(obs.temp)
+    if (obsTime === null || temp === null) continue
+
+    history[stationId].push({
+      time: new Date(obsTime * 1000),
+      temp_c: temp,
+      dewpoint_c: toNum(obs.dewp),
+      wind_dir: typeof obs.wdir === 'string' && obs.wdir === 'VRB' ? null : toNum(obs.wdir),
+      wind_spd: toNum(obs.wspd, 0),
+      wind_gust: toNum(obs.wgst, 0),
+      cloud_code: cloudCodeFromMetar((obs.clouds as Array<{ cover?: string }>) || []),
+      wx: typeof obs.wxString === 'string' ? obs.wxString : null,
+    })
+  }
+
+  const today = new Date()
+  for (const stationId of Object.keys(history)) {
+    history[stationId] = history[stationId]
+      .filter((row) => sameLocalDay(row.time, today))
+      .sort((a, b) => a.time.getTime() - b.time.getTime())
+  }
+
+  return history
+}
+
+async function fetchModelState(nowTime: Date): Promise<MadridModelState | null> {
+  const params = new URLSearchParams({
+    latitude: '40.47',
+    longitude: '-3.56',
+    hourly: 'temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,shortwave_radiation,cloud_cover',
+    models: 'arome_france_hd',
+    timezone: MADRID_TIMEZONE,
+    forecast_days: '2',
+  })
+  const data = await fetchJson<{
+    hourly?: {
+      time?: string[]
+      temperature_2m?: Array<number | null>
+      dew_point_2m?: Array<number | null>
+      wind_speed_10m?: Array<number | null>
+      wind_direction_10m?: Array<number | null>
+      shortwave_radiation?: Array<number | null>
+      cloud_cover?: Array<number | null>
+    }
+  }>(`https://api.open-meteo.com/v1/meteofrance?${params.toString()}`)
+  if (!data.hourly?.time?.length) return null
+
+  const rows = data.hourly.time.map((time, index) => ({
+    time: zonedLocalStringToUtcDate(time, MADRID_TIMEZONE),
+    temperature_2m: data.hourly?.temperature_2m?.[index] ?? null,
+    dew_point_2m: data.hourly?.dew_point_2m?.[index] ?? null,
+    wind_speed_10m: data.hourly?.wind_speed_10m?.[index] ?? null,
+    wind_direction_10m: data.hourly?.wind_direction_10m?.[index] ?? null,
+    radiation: data.hourly?.shortwave_radiation?.[index] ?? null,
+    cloud_cover: data.hourly?.cloud_cover?.[index] ?? null,
+  })).filter((row) => sameLocalDay(row.time, nowTime))
+
+  if (!rows.length) return null
+
+  let current = rows[0]
+  for (const row of rows) {
+    if (row.time.getTime() <= nowTime.getTime()) current = row
+  }
+
+  const futureRows = rows.filter((row) => row.time.getTime() >= current.time.getTime())
+  const peak = futureRows.reduce(
+    (best, row) => ((row.temperature_2m ?? -999) > (best.temperature_2m ?? -999) ? row : best),
+    futureRows[0],
+  )
+
+  const pick = (hours: number) => {
+    const target = new Date(nowTime.getTime() + hours * 3600_000)
+    let chosen = rows[0]
+    for (const row of rows) {
+      if (row.time.getTime() <= target.getTime()) chosen = row
+    }
+    return chosen
+  }
+
+  const diff = (a: number | null, b: number | null) =>
+    a !== null && b !== null ? Number((a - b).toFixed(2)) : null
+
+  return {
+    model_key: 'arome_france_hd',
+    model_label: 'AROME France HD',
+    model_provider: 'open-meteo_meteofrance',
+    model_reference_time: current.time.toISOString(),
+    model_data_age_hours: Number((Math.abs(nowTime.getTime() - current.time.getTime()) / 3600_000).toFixed(2)),
+    model_temp_now: current.temperature_2m,
+    model_dewpoint_now: current.dew_point_2m,
+    model_wind_speed_now: current.wind_speed_10m,
+    model_wind_dir_now: current.wind_direction_10m,
+    model_cloud_now: current.cloud_cover,
+    model_radiation_now: current.radiation,
+    model_temp_plus1h: pick(1).temperature_2m,
+    model_temp_plus2h: pick(2).temperature_2m,
+    model_temp_plus3h: pick(3).temperature_2m,
+    model_cloud_plus1h: pick(1).cloud_cover,
+    model_radiation_plus1h: pick(1).radiation,
+    model_wind_dir_plus1h: pick(1).wind_direction_10m,
+    model_wind_speed_plus1h: pick(1).wind_speed_10m,
+    model_temp_trend_1h: diff(pick(1).temperature_2m, current.temperature_2m),
+    model_temp_trend_2h: diff(pick(2).temperature_2m, current.temperature_2m),
+    model_cloud_change_1h: diff(pick(1).cloud_cover, current.cloud_cover),
+    model_radiation_change_1h: diff(pick(1).radiation, current.radiation),
+    model_wind_shift_risk: angularDiff(current.wind_direction_10m, pick(1).wind_direction_10m),
+    model_wind_speed_change_1h: diff(pick(1).wind_speed_10m, current.wind_speed_10m),
+    model_peak_time: peak.time.toISOString(),
+    time_to_model_peak: Number(((peak.time.getTime() - nowTime.getTime()) / 3600_000).toFixed(2)),
+    remaining_model_warming: diff(peak.temperature_2m, current.temperature_2m),
+  }
+}
+
+function computeStationState(rows: LocalHistoryPoint[]): MadridStationState {
+  const latest = rows[rows.length - 1]
+  const tempNow = latest.temp_c
+  const dewNow = latest.dewpoint_c
+  const spreadNow = tempNow !== null && dewNow !== null ? Number((tempNow - dewNow).toFixed(2)) : null
+  const temp30 = valueNMinutesAgo(rows, 'temp_c', 30) as number | null
+  const temp60 = valueNMinutesAgo(rows, 'temp_c', 60) as number | null
+  const temp120 = valueNMinutesAgo(rows, 'temp_c', 120) as number | null
+  const dew60 = valueNMinutesAgo(rows, 'dewpoint_c', 60) as number | null
+  const spread60 = temp60 !== null && dew60 !== null ? temp60 - dew60 : null
+
+  const morningRows = rows.filter((row) => {
+    const parts = TZ_FORMATTER.formatToParts(row.time)
+    const hour = Number(parts.find((part) => part.type === 'hour')?.value ?? '0')
+    return hour >= 8 && hour <= 10
+  })
+  const morningBase =
+    morningRows.length > 0
+      ? morningRows.reduce((sum, row) => sum + (row.temp_c ?? 0), 0) / morningRows.length
+      : rows[0].temp_c
+
+  return {
+    obs_time: latest.time.toISOString(),
+    temp_now: tempNow,
+    dewpoint_now: dewNow,
+    spread_now: spreadNow,
+    temp_change_30m: tempNow !== null && temp30 !== null ? Number((tempNow - temp30).toFixed(2)) : null,
+    temp_change_60m: tempNow !== null && temp60 !== null ? Number((tempNow - temp60).toFixed(2)) : null,
+    temp_change_120m: tempNow !== null && temp120 !== null ? Number((tempNow - temp120).toFixed(2)) : null,
+    warming_rate_1h: tempNow !== null && temp60 !== null ? Number((tempNow - temp60).toFixed(2)) : null,
+    warming_rate_2h:
+      tempNow !== null && temp120 !== null ? Number(((tempNow - temp120) / 2).toFixed(2)) : null,
+    warming_acceleration:
+      tempNow !== null && temp30 !== null && temp60 !== null
+        ? Number((((tempNow - temp30) - (temp30 - temp60)).toFixed(2)))
+        : null,
+    dewpoint_change_60m:
+      dewNow !== null && dew60 !== null ? Number((dewNow - dew60).toFixed(2)) : null,
+    spread_change_60m:
+      spreadNow !== null && spread60 !== null ? Number((spreadNow - spread60).toFixed(2)) : null,
+    wind_dir_now: latest.wind_dir,
+    wind_speed_now: latest.wind_spd,
+    wind_dir_change_60m: angularDiff(latest.wind_dir, valueNMinutesAgo(rows, 'wind_dir', 60) as number | null),
+    wind_speed_change_60m:
+      latest.wind_spd !== null && (valueNMinutesAgo(rows, 'wind_spd', 60) as number | null) !== null
+        ? Number((latest.wind_spd - ((valueNMinutesAgo(rows, 'wind_spd', 60) as number) ?? 0)).toFixed(2))
+        : null,
+    cloud_code_now: latest.cloud_code,
+    cloud_code_change_60m:
+      latest.cloud_code !== null && (valueNMinutesAgo(rows, 'cloud_code', 60) as number | null) !== null
+        ? Number((latest.cloud_code - ((valueNMinutesAgo(rows, 'cloud_code', 60) as number) ?? 0)).toFixed(2))
+        : null,
+    current_max_so_far: rows.reduce((max, row) => Math.max(max, row.temp_c ?? -999), -999),
+    distance_above_morning_base:
+      tempNow !== null && morningBase !== null ? Number((tempNow - morningBase).toFixed(2)) : null,
+    wx_now: latest.wx,
+  }
+}
+
+function buildNeighborSnapshot(stationId: string, rows: LocalHistoryPoint[]): MadridNeighborStationSnapshot | null {
+  if (!rows.length) return null
+  const latest = rows[rows.length - 1]
+  const temp60 = valueNMinutesAgo(rows, 'temp_c', 60) as number | null
+  const dewNow = latest.dewpoint_c
+  const meta = STATION_META[stationId]
+  return {
+    station_id: stationId,
+    name: meta.name,
+    zone: meta.zone,
+    distance_km: Number(haversineKm(40.47, -3.56, meta.lat, meta.lon).toFixed(1)),
+    bearing_from_city: Number(bearingDegrees(40.47, -3.56, meta.lat, meta.lon).toFixed(1)),
+    temp_now: latest.temp_c,
+    dewpoint_now: dewNow,
+    spread_now: latest.temp_c !== null && dewNow !== null ? Number((latest.temp_c - dewNow).toFixed(2)) : null,
+    temp_trend_60m: latest.temp_c !== null && temp60 !== null ? Number((latest.temp_c - temp60).toFixed(2)) : null,
+    wind_dir_now: latest.wind_dir,
+    wind_spd_now: latest.wind_spd,
+    cloud_code_now: latest.cloud_code,
+    wx_now: latest.wx,
+  }
+}
+
+function summarizeStationGroup(
+  stations: MadridNeighborStationSnapshot[],
+  cityState: MadridStationState,
+): MadridNeighborGroupState {
+  if (!stations.length) {
+    return {
+      station_ids: [],
+      station_count: 0,
+      temp_mean: null,
+      temp_min: null,
+      temp_max: null,
+      temp_delta_mean_vs_city: null,
+      dewpoint_mean: null,
+      dewpoint_delta_mean_vs_city: null,
+      spread_mean: null,
+      spread_delta_mean_vs_city: null,
+      temp_trend_60m_mean: null,
+      temp_trend_60m_min: null,
+      temp_trend_60m_max: null,
+      wind_alignment_mean: null,
+      cloud_code_mean: null,
+      cloud_code_max: null,
+      wx_codes_present: [],
+    }
+  }
+
+  const avg = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+  const temps = stations.map((station) => station.temp_now).filter((value): value is number => value !== null)
+  const dews = stations.map((station) => station.dewpoint_now).filter((value): value is number => value !== null)
+  const spreads = stations.map((station) => station.spread_now).filter((value): value is number => value !== null)
+  const trends = stations.map((station) => station.temp_trend_60m).filter((value): value is number => value !== null)
+  const clouds = stations.map((station) => station.cloud_code_now).filter((value): value is number => value !== null)
+  const alignments = stations
+    .map((station) => angularDiff(station.wind_dir_now, cityState.wind_dir_now))
+    .filter((value): value is number => value !== null)
+
+  const tempMean = temps.length ? avg(temps) : null
+  const dewMean = dews.length ? avg(dews) : null
+  const spreadMean = spreads.length ? avg(spreads) : null
+
+  return {
+    station_ids: stations.map((station) => station.station_id),
+    station_count: stations.length,
+    temp_mean: tempMean === null ? null : Number(tempMean.toFixed(2)),
+    temp_min: temps.length ? Number(Math.min(...temps).toFixed(2)) : null,
+    temp_max: temps.length ? Number(Math.max(...temps).toFixed(2)) : null,
+    temp_delta_mean_vs_city:
+      tempMean !== null && cityState.temp_now !== null ? Number((tempMean - cityState.temp_now).toFixed(2)) : null,
+    dewpoint_mean: dewMean === null ? null : Number(dewMean.toFixed(2)),
+    dewpoint_delta_mean_vs_city:
+      dewMean !== null && cityState.dewpoint_now !== null ? Number((dewMean - cityState.dewpoint_now).toFixed(2)) : null,
+    spread_mean: spreadMean === null ? null : Number(spreadMean.toFixed(2)),
+    spread_delta_mean_vs_city:
+      spreadMean !== null && cityState.spread_now !== null ? Number((spreadMean - cityState.spread_now).toFixed(2)) : null,
+    temp_trend_60m_mean: trends.length ? Number(avg(trends).toFixed(2)) : null,
+    temp_trend_60m_min: trends.length ? Number(Math.min(...trends).toFixed(2)) : null,
+    temp_trend_60m_max: trends.length ? Number(Math.max(...trends).toFixed(2)) : null,
+    wind_alignment_mean: alignments.length ? Number(avg(alignments).toFixed(2)) : null,
+    cloud_code_mean: clouds.length ? Number(avg(clouds).toFixed(2)) : null,
+    cloud_code_max: clouds.length ? Number(Math.max(...clouds).toFixed(2)) : null,
+    wx_codes_present: Array.from(new Set(stations.map((station) => station.wx_now).filter(Boolean))) as string[],
+  }
+}
+
+function chooseUpwindStations(
+  cityState: MadridStationState,
+  historyFrames: Record<string, LocalHistoryPoint[]>,
+) {
+  const windDir = cityState.wind_dir_now
+  if (windDir === null) {
+    return {
+      city_wind_dir_now: null,
+      inflow_bearing: null,
+      primary_candidates: [] as MadridNeighborSelectionMeta['primary_candidates'],
+      secondary_candidates: [] as MadridNeighborSelectionMeta['secondary_candidates'],
+    }
+  }
+
+  const inflowBearing = (windDir + 180) % 360
+  const primary: MadridNeighborSelectionMeta['primary_candidates'] = []
+  const secondary: MadridNeighborSelectionMeta['secondary_candidates'] = []
+
+  for (const stationId of NEARBY_STATIONS) {
+    if (!historyFrames[stationId]?.length) continue
+    const meta = STATION_META[stationId]
+    const bearing = bearingDegrees(40.47, -3.56, meta.lat, meta.lon)
+    const distanceKm = haversineKm(40.47, -3.56, meta.lat, meta.lon)
+    const diff = angularDiff(inflowBearing, bearing)
+    const stationInfo = {
+      station_id: stationId,
+      bearing_from_city: Number(bearing.toFixed(1)),
+      distance_km: Number(distanceKm.toFixed(1)),
+      angle_from_inflow: diff,
+      zone: meta.zone,
+      priority: meta.priority,
+    }
+    if (diff === null) continue
+    if (diff <= 45 && distanceKm <= 250) primary.push(stationInfo)
+    else if (diff <= 80 && distanceKm <= 300) secondary.push(stationInfo)
+  }
+
+  const sortBySignal = (
+    a: { angle_from_inflow: number | null; distance_km: number; priority: number },
+    b: { angle_from_inflow: number | null; distance_km: number; priority: number },
+  ) =>
+    (a.angle_from_inflow ?? 999) - (b.angle_from_inflow ?? 999) ||
+    a.distance_km - b.distance_km ||
+    b.priority - a.priority
+  primary.sort(sortBySignal)
+  secondary.sort(sortBySignal)
+
+  return {
+    city_wind_dir_now: windDir,
+    inflow_bearing: inflowBearing,
+    primary_candidates: primary.slice(0, 4),
+    secondary_candidates: secondary.slice(0, 4),
+  }
+}
+
+function computeNeighborStates(
+  cityState: MadridStationState,
+  historyFrames: Record<string, LocalHistoryPoint[]>,
+): MadridNeighborStates {
+  const selectionMeta = chooseUpwindStations(cityState, historyFrames)
+  const primaryStations = selectionMeta.primary_candidates
+    .map((item) => buildNeighborSnapshot(item.station_id, historyFrames[item.station_id] || []))
+    .filter(Boolean) as MadridNeighborStationSnapshot[]
+  const secondaryStations = selectionMeta.secondary_candidates
+    .map((item) => buildNeighborSnapshot(item.station_id, historyFrames[item.station_id] || []))
+    .filter(Boolean) as MadridNeighborStationSnapshot[]
+  const mountainStations = NEARBY_STATIONS
+    .filter((stationId) => MOUNTAIN_ZONES.has(STATION_META[stationId].zone))
+    .map((stationId) => buildNeighborSnapshot(stationId, historyFrames[stationId] || []))
+    .filter(Boolean) as MadridNeighborStationSnapshot[]
+  const coreStations = NEARBY_STATIONS
+    .filter((stationId) => CORE_ZONES.has(STATION_META[stationId].zone))
+    .map((stationId) => buildNeighborSnapshot(stationId, historyFrames[stationId] || []))
+    .filter(Boolean) as MadridNeighborStationSnapshot[]
+
+  return {
+    selectionMeta,
+    coreNeighborState: summarizeStationGroup(coreStations, cityState),
+    primaryUpwindState: summarizeStationGroup(primaryStations, cityState),
+    secondaryUpwindState: summarizeStationGroup(secondaryStations, cityState),
+    mountainState: summarizeStationGroup(mountainStations, cityState),
+    primaryUpwindStations: primaryStations,
+    secondaryUpwindStations: secondaryStations,
+    mountainStations,
+  }
+}
+
+function computeModelObservationAlignment(
+  cityState: MadridStationState,
+  modelState: MadridModelState | null,
+): MadridModelObservationAlignment | null {
+  if (!modelState) return null
+  const diff = (a: number | null, b: number | null) => (a !== null && b !== null ? Number((a - b).toFixed(2)) : null)
+  return {
+    temp_model_minus_obs: diff(modelState.model_temp_now, cityState.temp_now),
+    dewpoint_model_minus_obs: diff(modelState.model_dewpoint_now, cityState.dewpoint_now),
+    wind_dir_model_vs_obs_diff: angularDiff(modelState.model_wind_dir_now, cityState.wind_dir_now),
+    wind_speed_model_minus_obs: diff(modelState.model_wind_speed_now, cityState.wind_speed_now),
+    cloud_model_minus_obs:
+      modelState.model_cloud_now !== null && cityState.cloud_code_now !== null
+        ? Number((modelState.model_cloud_now - cityState.cloud_code_now * 33).toFixed(2))
+        : null,
+  }
+}
+
+function assessDataSufficiency(
+  anchorRows: LocalHistoryPoint[],
+  historyFrames: Record<string, LocalHistoryPoint[]>,
+  modelState: MadridModelState | null,
+  analysisContext: MadridOracleResult['analysisContext'],
+): MadridDataSufficiency {
+  const activeNeighbors = Object.entries(historyFrames)
+    .filter(([stationId, rows]) => stationId !== MADRID_STATION_ID && rows.length)
+    .map(([stationId]) => stationId)
+  const coreNeighbors = activeNeighbors.filter((stationId) => CORE_ZONES.has(STATION_META[stationId].zone))
+  const mountainNeighbors = activeNeighbors.filter((stationId) => MOUNTAIN_ZONES.has(STATION_META[stationId].zone))
+  const hardBlockCodes: string[] = []
+  const softBlockCodes: string[] = []
+  const hardBlockReasons: string[] = []
+  const softBlockReasons: string[] = []
+  const addHard = (code: string, reason: string) => {
+    hardBlockCodes.push(code)
+    hardBlockReasons.push(reason)
+  }
+  const addSoft = (code: string, reason: string) => {
+    softBlockCodes.push(code)
+    softBlockReasons.push(reason)
+  }
+
+  if (!anchorRows.length) addHard('no_anchor_data', 'anchor station has no valid METAR history')
+  else if (anchorRows.length < MIN_ANCHOR_HISTORY_POINTS) addHard('anchor_history_too_short', 'anchor station history is too short for intraday trend analysis')
+
+  if (activeNeighbors.length < MIN_ACTIVE_NEIGHBORS) addHard('not_enough_neighbors', 'not enough nearby observation stations')
+  else if (coreNeighbors.length < MIN_CORE_NEIGHBORS) addHard('not_enough_core_neighbors', 'not enough core plain observation stations')
+
+  if (analysisContext.window_status === 'expired') addHard('outside_valid_window', 'outside the recommended daytime heating window')
+  if (!modelState) addSoft('model_missing', 'model layer unavailable')
+  if (mountainNeighbors.length < 1) addSoft('not_enough_mountain_watchers', 'not enough mountain watcher stations')
+
+  return {
+    anchor_ok: anchorRows.length >= MIN_ANCHOR_HISTORY_POINTS,
+    neighbor_count_ok: activeNeighbors.length >= MIN_ACTIVE_NEIGHBORS,
+    core_neighbor_ok: coreNeighbors.length >= MIN_CORE_NEIGHBORS,
+    model_ok: !!modelState,
+    time_window_ok: analysisContext.window_status !== 'expired',
+    mountain_watch_ok: mountainNeighbors.length >= 1,
+    analysis_allowed: hardBlockCodes.length === 0,
+    active_neighbor_count: activeNeighbors.length,
+    active_core_neighbor_count: coreNeighbors.length,
+    active_mountain_count: mountainNeighbors.length,
+    hard_block_codes: hardBlockCodes,
+    soft_block_codes: softBlockCodes,
+    status_codes: [...hardBlockCodes, ...softBlockCodes],
+    hard_block_reasons: hardBlockReasons,
+    soft_block_reasons: softBlockReasons,
+    blocking_reasons: [...hardBlockReasons, ...softBlockReasons],
+  }
+}
+
+export async function buildMadridOracleBundle(): Promise<MadridOracleBundle> {
+  const historyFrames = await fetchMetarHistory()
+  const anchorRows = historyFrames[MADRID_STATION_ID] || []
+  const latestAnchorTime = anchorRows.at(-1)?.time
+  if (!latestAnchorTime) throw new Error('Madrid anchor METAR history is unavailable')
+
+  const [modelState] = await Promise.all([fetchModelState(latestAnchorTime)])
+  const stationState = computeStationState(anchorRows)
+  const neighborStates = computeNeighborStates(stationState, historyFrames)
+  const analysisContext = computeMadridAnalysisContext(latestAnchorTime, modelState)
+  const dataSufficiency = assessDataSufficiency(anchorRows, historyFrames, modelState, analysisContext)
+  const facts: MadridFacts = {
+    stationState,
+    neighborStates,
+    modelState,
+    modelObservationAlignment: computeModelObservationAlignment(stationState, modelState),
+  }
+
+  const oracle: MadridOracleResult = {
+    cityKey: MADRID_CITY_KEY,
+    cityName: MADRID_CITY_NAME,
+    stationId: MADRID_STATION_ID,
+    observationNetwork: 'metar_plus_arome',
+    latestTime: latestAnchorTime.toISOString(),
+    analysisContext,
+    dataSufficiency,
+    facts,
+    citySpecificAnalysis: analyzeMadridCitySignals(facts, dataSufficiency),
+  }
+
+  const chainGroups: MadridChainGroupView[] = [
+    {
+      groupKey: 'core_plain',
+      groupLabel: '近场平原核心站组',
+      stationCount: neighborStates.coreNeighborState.station_count,
+      stationIds: neighborStates.coreNeighborState.station_ids,
+      tempMean: neighborStates.coreNeighborState.temp_mean,
+      dewpointMean: neighborStates.coreNeighborState.dewpoint_mean,
+      spreadMean: neighborStates.coreNeighborState.spread_mean,
+      tempDeltaVsAnchor: neighborStates.coreNeighborState.temp_delta_mean_vs_city,
+      dewpointDeltaVsAnchor: neighborStates.coreNeighborState.dewpoint_delta_mean_vs_city,
+      spreadDeltaVsAnchor: neighborStates.coreNeighborState.spread_delta_mean_vs_city,
+      tempTrend60mMean: neighborStates.coreNeighborState.temp_trend_60m_mean,
+      cloudCodeMean: neighborStates.coreNeighborState.cloud_code_mean,
+      windAlignmentMean: neighborStates.coreNeighborState.wind_alignment_mean,
+    },
+    {
+      groupKey: 'primary_upwind',
+      groupLabel: '主上风向站组',
+      stationCount: neighborStates.primaryUpwindState.station_count,
+      stationIds: neighborStates.primaryUpwindState.station_ids,
+      tempMean: neighborStates.primaryUpwindState.temp_mean,
+      dewpointMean: neighborStates.primaryUpwindState.dewpoint_mean,
+      spreadMean: neighborStates.primaryUpwindState.spread_mean,
+      tempDeltaVsAnchor: neighborStates.primaryUpwindState.temp_delta_mean_vs_city,
+      dewpointDeltaVsAnchor: neighborStates.primaryUpwindState.dewpoint_delta_mean_vs_city,
+      spreadDeltaVsAnchor: neighborStates.primaryUpwindState.spread_delta_mean_vs_city,
+      tempTrend60mMean: neighborStates.primaryUpwindState.temp_trend_60m_mean,
+      cloudCodeMean: neighborStates.primaryUpwindState.cloud_code_mean,
+      windAlignmentMean: neighborStates.primaryUpwindState.wind_alignment_mean,
+    },
+    {
+      groupKey: 'mountain_watch',
+      groupLabel: '山地区监视站组',
+      stationCount: neighborStates.mountainState.station_count,
+      stationIds: neighborStates.mountainState.station_ids,
+      tempMean: neighborStates.mountainState.temp_mean,
+      dewpointMean: neighborStates.mountainState.dewpoint_mean,
+      spreadMean: neighborStates.mountainState.spread_mean,
+      tempDeltaVsAnchor: neighborStates.mountainState.temp_delta_mean_vs_city,
+      dewpointDeltaVsAnchor: neighborStates.mountainState.dewpoint_delta_mean_vs_city,
+      spreadDeltaVsAnchor: neighborStates.mountainState.spread_delta_mean_vs_city,
+      tempTrend60mMean: neighborStates.mountainState.temp_trend_60m_mean,
+      cloudCodeMean: neighborStates.mountainState.cloud_code_mean,
+      windAlignmentMean: neighborStates.mountainState.wind_alignment_mean,
+    },
+  ]
+
+  return {
+    oracle,
+    signalSummary: buildMadridSignalSummary(oracle),
+    chainGroups,
+    diagnostics: {
+      observationSources: {
+        primarySource: 'metar',
+        anchorStationId: MADRID_STATION_ID,
+        activeStations: WATCH_IDS.filter((id) => (historyFrames[id] || []).length > 0).map((id) => ({
+          stationId: id,
+          name: STATION_META[id].name,
+          zone: STATION_META[id].zone,
+          historyPoints: historyFrames[id].length,
+        })),
+      },
+    },
+  }
+}

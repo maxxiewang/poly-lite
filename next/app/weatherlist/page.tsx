@@ -505,6 +505,166 @@ interface MunichLlmAnalyzeResponse {
   detail?: string
 }
 
+interface MadridWeatherResponse {
+  success: boolean
+  data?: {
+    oracle: {
+      cityKey: string
+      cityName: string
+      stationId: string
+      latestTime: string
+      analysisContext: {
+        local_time: string
+        window_status: 'pre_window' | 'optimal' | 'degraded' | 'expired'
+        analysis_mode: 'early_day' | 'daytime_heating' | 'late_day'
+        note: string
+        hours_to_model_peak: number | null
+        anchor_station: string
+      }
+      dataSufficiency: {
+        analysis_allowed: boolean
+        active_neighbor_count: number
+        active_core_neighbor_count: number
+        active_mountain_count: number
+        status_codes: string[]
+        blocking_reasons: string[]
+      }
+      facts: {
+        stationState: {
+          temp_now: number | null
+          spread_now: number | null
+          current_max_so_far: number | null
+          warming_rate_1h: number | null
+          warming_rate_2h: number | null
+          warming_acceleration: number | null
+          cloud_code_now: number | null
+          wx_now: string | null
+        }
+        neighborStates: {
+          primaryUpwindState: {
+            station_count: number
+            station_ids: string[]
+            temp_delta_mean_vs_city: number | null
+            temp_trend_60m_mean: number | null
+            spread_delta_mean_vs_city: number | null
+          }
+          secondaryUpwindState: {
+            station_count: number
+            station_ids: string[]
+            temp_delta_mean_vs_city: number | null
+            temp_trend_60m_mean: number | null
+          }
+          mountainState: {
+            station_count: number
+            station_ids: string[]
+            temp_delta_mean_vs_city: number | null
+            temp_trend_60m_mean: number | null
+            spread_delta_mean_vs_city: number | null
+            wx_codes_present: string[]
+          }
+        }
+        modelState: {
+          model_label: string
+          model_peak_time: string | null
+          time_to_model_peak: number | null
+          remaining_model_warming: number | null
+          model_temp_trend_1h: number | null
+          model_temp_trend_2h: number | null
+          model_cloud_change_1h: number | null
+          model_wind_shift_risk: number | null
+        } | null
+        modelObservationAlignment: {
+          temp_model_minus_obs: number | null
+          wind_dir_model_vs_obs_diff: number | null
+          cloud_model_minus_obs: number | null
+        } | null
+      }
+      citySpecificAnalysis: {
+        diagnosticLabel: string
+        chainBias: 'supportive' | 'mixed' | 'disruptive' | 'insufficient_data'
+        supportiveSignals: string[]
+        disruptiveSignals: string[]
+        summary: string
+      }
+    }
+    signalSummary: {
+      weather_scores: {
+        continuation_score: number
+        exhaustion_score: number
+        net_edge_score: number
+        model_trust_score: number
+      }
+      peak_window_projection: {
+        current_temp_c: number
+        current_max_so_far_c: number
+        projected_additional_warming_low_c: number
+        projected_additional_warming_high_c: number
+        projected_target_bucket_low: number
+        projected_target_bucket_high: number
+        current_settlement_bucket_floor: number
+        peak_anchor_time: string | null
+        hours_to_peak_anchor: number | null
+      }
+      thesis: string[]
+      invalidations: string[]
+    }
+    chainGroups: Array<{
+      groupKey: string
+      groupLabel: string
+      stationCount: number
+      stationIds: string[]
+      tempMean: number | null
+      spreadMean: number | null
+      tempDeltaVsAnchor: number | null
+      tempTrend60mMean: number | null
+      cloudCodeMean: number | null
+    }>
+    diagnostics: {
+      observationSources: {
+        primarySource: string
+        anchorStationId: string
+        activeStations: Array<{
+          stationId: string
+          name: string
+          zone: string
+          historyPoints: number
+        }>
+      }
+    }
+  }
+  error?: string
+}
+
+interface MadridLlmAnalyzeResponse {
+  success: boolean
+  data?: {
+    analysis: {
+      analysis_allowed: boolean
+      blocking_reason: string
+      chain_assessment: {
+        summary: string
+        confidence: 'low' | 'medium' | 'high'
+        model_trust: 'low' | 'medium' | 'high'
+        time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
+        anchor_station: string
+      }
+      supporting_evidence: string[]
+      disruptive_evidence: string[]
+      trading_bias: 'bullish' | 'cautious bullish' | 'neutral' | 'cautious bearish' | 'bearish'
+      key_invalidation: string[]
+      reasoning_notes: string[]
+    }
+    analyzedAt: string
+    modelName: string
+    durationMs: number
+    input: {
+      latestTime?: string
+    }
+  }
+  error?: string
+  detail?: string
+}
+
 interface TorontoWeatherResponse {
   success: boolean
   data?: {
@@ -1286,6 +1446,42 @@ function buildMunichReadableSummary(data: NonNullable<MunichWeatherResponse['dat
   return { headline, targetLine, modelLine, contextLine }
 }
 
+function buildMadridReadableSummary(data: NonNullable<MadridWeatherResponse['data']>) {
+  const { oracle, signalSummary } = data
+  const station = oracle.facts.stationState
+  const primary = oracle.facts.neighborStates.primaryUpwindState
+  const mountain = oracle.facts.neighborStates.mountainState
+  const projection = signalSummary.peak_window_projection
+
+  let headline = '当前判断：Madrid 升温链中性，先观察 LEMD 是否还有继续冲高空间。'
+  if (oracle.citySpecificAnalysis.chainBias === 'supportive') {
+    headline = '当前判断：Madrid 升温链仍偏延续，上风向暖输送和城区混合仍有支撑。'
+  } else if (oracle.citySpecificAnalysis.chainBias === 'disruptive') {
+    headline = '当前判断：Madrid 升温链更接近转弱，山区扰动或上风向降温会限制后续冲高。'
+  } else if (oracle.citySpecificAnalysis.chainBias === 'insufficient_data') {
+    headline = '当前判断：Madrid 当前数据不足，不适合给出高置信的升温链结论。'
+  }
+
+  const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${
+    projection.current_max_so_far_c ?? '--'
+  }°C，基础目标档 ${projection.projected_target_bucket_low ?? '--'}°C，上沿目标档 ${
+    projection.projected_target_bucket_high ?? '--'
+  }°C。`
+  const modelLine = oracle.facts.modelState
+    ? `${oracle.facts.modelState.model_label} 认为峰值大约在 ${formatTimeOnlyInZone(
+        oracle.facts.modelState.model_peak_time,
+        'Europe/Madrid'
+      )}，距离现在约 ${oracle.facts.modelState.time_to_model_peak ?? '--'} 小时，模型剩余升温空间约 ${
+        oracle.facts.modelState.remaining_model_warming ?? '--'
+      }°C。`
+    : '模型峰值窗口：当前没有拿到可用的短临模式峰值判断。'
+  const contextLine = `LEMD 最近1小时升温 ${station.warming_rate_1h ?? '--'}°C，主上风向站组近1小时趋势 ${
+    primary.temp_trend_60m_mean ?? '--'
+  }°C，山区站组相对城区温差 ${mountain.temp_delta_mean_vs_city ?? '--'}°C。`
+
+  return { headline, targetLine, modelLine, contextLine }
+}
+
 function describeMunichPeakTimingLabel(label: string | null | undefined) {
   if (label === 'peak_likely_passed') return '多数模型认为峰值大概率已过'
   if (label === 'near_peak') return '多数模型认为已接近峰值'
@@ -1409,6 +1605,13 @@ export default function WeatherListPage() {
   const [munichLlmData, setMunichLlmData] = useState<MunichLlmAnalyzeResponse['data'] | null>(null)
   const [munichLlmLoading, setMunichLlmLoading] = useState(false)
   const [munichLlmError, setMunichLlmError] = useState<string | null>(null)
+  const [madridData, setMadridData] = useState<MadridWeatherResponse['data'] | null>(null)
+  const [madridLoading, setMadridLoading] = useState(true)
+  const [madridError, setMadridError] = useState<string | null>(null)
+  const [madridLocalTime, setMadridLocalTime] = useState<string>('--:--:--')
+  const [madridLlmData, setMadridLlmData] = useState<MadridLlmAnalyzeResponse['data'] | null>(null)
+  const [madridLlmLoading, setMadridLlmLoading] = useState(false)
+  const [madridLlmError, setMadridLlmError] = useState<string | null>(null)
   const [torontoData, setTorontoData] = useState<TorontoWeatherResponse['data'] | null>(null)
   const [torontoLoading, setTorontoLoading] = useState(true)
   const [torontoError, setTorontoError] = useState<string | null>(null)
@@ -1426,6 +1629,7 @@ export default function WeatherListPage() {
 
   // 天气卡片展开/折叠状态，默认全部折叠
   const [showMunich, setShowMunich] = useState(false)
+  const [showMadrid, setShowMadrid] = useState(false)
   const [showToronto, setShowToronto] = useState(false)
   const [showBeijing, setShowBeijing] = useState(false)
   const [showChengdu, setShowChengdu] = useState(false)
@@ -1442,6 +1646,7 @@ export default function WeatherListPage() {
       setCurrentTimes(times)
       setCurrentDates(dates)
       setMunichLocalTime(formatLocalTime('Europe/Berlin'))
+      setMadridLocalTime(formatLocalTime('Europe/Madrid'))
       setTorontoLocalTime(formatLocalTime('America/Toronto'))
     }
 
@@ -1452,16 +1657,18 @@ export default function WeatherListPage() {
 
   useEffect(() => {
     void loadMunich()
+    void loadMadrid()
     void loadToronto()
     void loadBeijing()
     void loadChengdu()
     void loadAnchorMetarHistory('munich')
+    void loadAnchorMetarHistory('madrid')
     void loadAnchorMetarHistory('toronto')
     void loadAnchorMetarHistory('beijing')
     void loadAnchorMetarHistory('chengdu')
   }, [])
 
-  async function loadAnchorMetarHistory(cityKey: 'munich' | 'toronto' | 'beijing' | 'chengdu') {
+  async function loadAnchorMetarHistory(cityKey: 'munich' | 'madrid' | 'toronto' | 'beijing' | 'chengdu') {
     try {
       const response = await fetch(`/api/weather/anchor-metar?cityKey=${cityKey}`, { cache: 'no-store' })
       const payload = (await response.json()) as AnchorMetarResponse
@@ -1522,6 +1729,55 @@ export default function WeatherListPage() {
       setMunichLlmError(error instanceof Error ? error.message : '慕尼黑 LLM 分析失败')
     } finally {
       setMunichLlmLoading(false)
+    }
+  }
+
+  async function loadMadrid() {
+    try {
+      setMadridLoading(true)
+      setMadridError(null)
+      const response = await fetch('/api/weather/madrid', { cache: 'no-store' })
+      const payload = (await response.json()) as MadridWeatherResponse
+      console.log('[weatherlist:madrid] fetch response', {
+        status: response.status,
+        ok: response.ok,
+        payload,
+      })
+      if (!response.ok || !payload.success || !payload.data) {
+        console.error('[weatherlist:madrid] invalid payload', {
+          status: response.status,
+          payload,
+        })
+        throw new Error(payload.error || 'Madrid weather data fetch failed')
+      }
+      setMadridData(payload.data)
+      void loadAnchorMetarHistory('madrid')
+    } catch (error) {
+      console.error('[weatherlist:madrid] load failed', error)
+      setMadridError(error instanceof Error ? error.message : 'Madrid weather data fetch failed')
+    } finally {
+      setMadridLoading(false)
+    }
+  }
+
+  async function runMadridLlmAnalysis() {
+    try {
+      setMadridLlmLoading(true)
+      setMadridLlmError(null)
+      const response = await fetch('/api/weather/madrid/llm-analyze', {
+        method: 'POST',
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as MadridLlmAnalyzeResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || 'Madrid LLM analysis failed')
+      }
+      setMadridLlmData(payload.data)
+    } catch (error) {
+      console.error('[weatherlist:madrid:llm] analyze failed', error)
+      setMadridLlmError(error instanceof Error ? error.message : 'Madrid LLM analysis failed')
+    } finally {
+      setMadridLlmLoading(false)
     }
   }
 
@@ -1637,6 +1893,7 @@ export default function WeatherListPage() {
   const chengduUrl = `https://polymarket.com/event/highest-temperature-in-chengdu-on-${todayUrlDate}`
   const beijingUrl = `https://polymarket.com/event/highest-temperature-in-beijing-on-${todayUrlDate}`
   const munichUrl = `https://polymarket.com/event/highest-temperature-in-munich-on-${todayUrlDate}`
+  const madridUrl = `https://polymarket.com/event/highest-temperature-in-madrid-on-${todayUrlDate}`
   const torontoUrl = `https://polymarket.com/event/highest-temperature-in-toronto-on-${todayUrlDate}`
 
   return (
@@ -2200,6 +2457,462 @@ export default function WeatherListPage() {
           </div>
 
           {/* 多伦多天气 */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
+            <div
+              onClick={() => setShowMadrid((value) => !value)}
+              className="px-4 py-3 border-b border-gray-200 bg-gradient-to-r from-amber-500/5 to-orange-500/5 flex items-center justify-between gap-3 cursor-pointer"
+            >
+              <div>
+                <a
+                  href={madridUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  className="text-lg font-bold text-gray-900 hover:text-amber-600 transition-colors"
+                >
+                  马德里 Madrid
+                </a>
+                <p className="text-xs text-gray-500 mt-0.5">LEMD 锚点 + 上风向输送 + 山区扰动 + 短临模式窗口</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-lg font-mono font-bold text-amber-600">{madridLocalTime}</div>
+                <button
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void loadMadrid()
+                  }}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500 text-white text-sm font-medium hover:bg-amber-600 transition-colors"
+                >
+                  <RefreshCw className={`w-4 h-4 ${madridLoading ? 'animate-spin' : ''}`} />
+                  刷新
+                </button>
+              </div>
+            </div>
+
+            {showMadrid ? (
+              <div className="p-4">
+                {madridError ? (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {madridError}
+                  </div>
+                ) : madridLoading && !madridData ? (
+                  <div className="text-sm text-gray-500">正在加载马德里天气研究数据...</div>
+                ) : madridData ? (
+                  <div className="space-y-4">
+                    {(() => {
+                      const summary = buildMadridReadableSummary(madridData)
+                      return (
+                        <div className="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4">
+                          <div className="text-sm font-semibold text-amber-900">当前模型判断</div>
+                          <div className="mt-2 text-base font-medium text-gray-900">{summary.headline}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.targetLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.modelLine}</div>
+                          <div className="mt-2 text-sm text-gray-700 leading-6">{summary.contextLine}</div>
+                        </div>
+                      )
+                    })()}
+
+                    <div className="rounded-xl border border-fuchsia-200 bg-gradient-to-r from-fuchsia-50 to-white p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2 text-sm font-semibold text-fuchsia-900">
+                            <Sparkles className="w-4 h-4" />
+                            Madrid LLM 研判
+                          </div>
+                          <div className="mt-1 text-sm text-gray-600">
+                            基于 Madrid 专用 Prompt 和当前事实包，对 LEMD 未来 1 到 3 小时升温链做解释性判断。
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => void runMadridLlmAnalysis()}
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                        >
+                          <Sparkles className={`w-4 h-4 ${madridLlmLoading ? 'animate-pulse' : ''}`} />
+                          {madridLlmLoading ? '分析中...' : madridLlmData ? '重新分析' : '开始分析'}
+                        </button>
+                      </div>
+
+                      {madridLlmError ? (
+                        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                          {madridLlmError}
+                        </div>
+                      ) : null}
+
+                      {madridLlmData ? (
+                        <div className="mt-4 space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">LLM 结论</div>
+                              <div className="mt-1 font-medium text-gray-900">
+                                {madridLlmData.analysis.chain_assessment.summary}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">交易倾向</div>
+                              <div className="mt-1 font-mono text-gray-900">{madridLlmData.analysis.trading_bias}</div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">置信度 / 模型信任</div>
+                              <div className="mt-1 font-mono text-gray-900">
+                                {madridLlmData.analysis.chain_assessment.confidence} /{' '}
+                                {madridLlmData.analysis.chain_assessment.model_trust}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">调用信息</div>
+                              <div className="mt-1 text-gray-900">
+                                {madridLlmData.modelName} · {madridLlmData.durationMs}ms
+                              </div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {new Date(madridLlmData.analyzedAt).toLocaleString('zh-CN')}
+                              </div>
+                            </div>
+                          </div>
+
+                          {!madridLlmData.analysis.analysis_allowed ? (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                              当前不建议给出生产级判断：{madridLlmData.analysis.blocking_reason || '数据或窗口受限'}
+                            </div>
+                          ) : null}
+
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {madridLlmData.analysis.supporting_evidence.length > 0 ? (
+                                  madridLlmData.analysis.supporting_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无明显支持证据</div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">破坏证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {madridLlmData.analysis.disruptive_evidence.length > 0 ? (
+                                  madridLlmData.analysis.disruptive_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无明显破坏证据</div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                      <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                        <div className="text-xs text-gray-500">结算锚点</div>
+                        <div className="mt-1 text-lg font-bold text-gray-900">{madridData.oracle.stationId}</div>
+                        <div className="text-xs text-gray-500 mt-1">{madridData.oracle.latestTime}</div>
+                      </div>
+                      <div className="rounded-lg bg-amber-50 border border-amber-100 p-3">
+                        <div className="text-xs text-amber-600">链路偏向</div>
+                        <div className="mt-1">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${chainToneClass(
+                              madridData.oracle.citySpecificAnalysis.chainBias
+                            )}`}
+                          >
+                            {madridData.oracle.citySpecificAnalysis.chainBias}
+                          </span>
+                        </div>
+                        <div className="text-xs text-amber-700 mt-2">
+                          {madridData.oracle.citySpecificAnalysis.diagnosticLabel}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                        <div className="text-xs text-emerald-600">当前温度 / 已实现高点</div>
+                        <div className="mt-1 text-lg font-bold text-emerald-700">
+                          {madridData.signalSummary.peak_window_projection.current_temp_c}°C /{' '}
+                          {madridData.signalSummary.peak_window_projection.current_max_so_far_c}°C
+                        </div>
+                        <div className="text-xs text-emerald-700 mt-1">
+                          目标档 {madridData.signalSummary.peak_window_projection.projected_target_bucket_low}°C 到{' '}
+                          {madridData.signalSummary.peak_window_projection.projected_target_bucket_high}°C
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                        <div className="text-xs text-violet-600">活跃站数 / 分析许可</div>
+                        <div className="mt-1 text-lg font-bold text-violet-700">
+                          {madridData.diagnostics.observationSources.activeStations.length} /{' '}
+                          {madridData.oracle.dataSufficiency.analysis_allowed ? '允许' : '受限'}
+                        </div>
+                        <div className="text-xs text-violet-700 mt-1">
+                          核心平原 {madridData.oracle.dataSufficiency.active_core_neighbor_count} | 山区{' '}
+                          {madridData.oracle.dataSufficiency.active_mountain_count}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          Madrid Weather Scores
+                        </div>
+                        <div className="p-3 space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                            <div className="rounded-lg bg-emerald-50 border border-emerald-100 p-3">
+                              <div className="text-xs text-emerald-600">延续分</div>
+                              <div className="mt-1 text-2xl font-bold text-emerald-700">
+                                {madridData.signalSummary.weather_scores.continuation_score.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-rose-50 border border-rose-100 p-3">
+                              <div className="text-xs text-rose-600">衰竭分</div>
+                              <div className="mt-1 text-2xl font-bold text-rose-700">
+                                {madridData.signalSummary.weather_scores.exhaustion_score.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-sky-50 border border-sky-100 p-3">
+                              <div className="text-xs text-sky-600">净优势</div>
+                              <div className="mt-1 text-2xl font-bold text-sky-700">
+                                {madridData.signalSummary.weather_scores.net_edge_score.toFixed(2)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">
+                              <div className="text-xs text-violet-600">模型可信度</div>
+                              <div className="mt-1 text-2xl font-bold text-violet-700">
+                                {madridData.signalSummary.weather_scores.model_trust_score.toFixed(2)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持逻辑</div>
+                              <div className="space-y-1 text-gray-700">
+                                {madridData.signalSummary.thesis.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">失效条件</div>
+                              <div className="space-y-1 text-gray-700">
+                                {madridData.signalSummary.invalidations.map((item) => (
+                                  <div key={item}>• {item}</div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持信号</div>
+                              <div className="space-y-1 text-gray-700">
+                                {madridData.oracle.citySpecificAnalysis.supportiveSignals.length > 0 ? (
+                                  madridData.oracle.citySpecificAnalysis.supportiveSignals.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div className="text-gray-500">暂无明显支持信号</div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">风险信号</div>
+                              <div className="space-y-1 text-gray-700">
+                                {madridData.oracle.citySpecificAnalysis.disruptiveSignals.length > 0 ? (
+                                  madridData.oracle.citySpecificAnalysis.disruptiveSignals.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div className="text-gray-500">当前没有明显破坏信号</div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-gray-200 overflow-hidden">
+                        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                          Madrid 上风向与山区
+                        </div>
+                        <div className="p-3 space-y-3">
+                          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">窗口状态</span>
+                                <span className="font-mono text-gray-900">
+                                  {madridData.oracle.analysisContext.window_status}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">模型峰值时间</span>
+                                <span className="font-mono text-gray-900">
+                                  {formatTimeOnlyInZone(
+                                    madridData.oracle.facts.modelState?.model_peak_time,
+                                    'Europe/Madrid'
+                                  )}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">距峰值还剩</span>
+                                <span className="font-mono text-gray-900">
+                                  {madridData.signalSummary.peak_window_projection.hours_to_peak_anchor ?? '--'}h
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">预计还能升温</span>
+                                <span className="font-mono text-gray-900">
+                                  {madridData.signalSummary.peak_window_projection.projected_additional_warming_low_c.toFixed(
+                                    1
+                                  )}
+                                  °C 到{' '}
+                                  {madridData.signalSummary.peak_window_projection.projected_additional_warming_high_c.toFixed(
+                                    1
+                                  )}
+                                  °C
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">主上风向站组</span>
+                                <span className="font-mono text-gray-900">
+                                  {madridData.oracle.facts.neighborStates.primaryUpwindState.station_ids.join(', ') ||
+                                    '--'}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-gray-500">山区扰动</span>
+                                <span className="font-mono text-gray-900">
+                                  {madridData.oracle.facts.neighborStates.mountainState.wx_codes_present.join(', ') ||
+                                    'none'}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">主上风向</div>
+                              <div className="space-y-1 text-gray-700">
+                                <div>站数：{madridData.oracle.facts.neighborStates.primaryUpwindState.station_count}</div>
+                                <div>
+                                  近1h趋势：
+                                  {madridData.oracle.facts.neighborStates.primaryUpwindState.temp_trend_60m_mean ??
+                                    '--'}
+                                  °C
+                                </div>
+                                <div>
+                                  相对城区温差：
+                                  {madridData.oracle.facts.neighborStates.primaryUpwindState.temp_delta_mean_vs_city ??
+                                    '--'}
+                                  °C
+                                </div>
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">次上风向</div>
+                              <div className="space-y-1 text-gray-700">
+                                <div>站数：{madridData.oracle.facts.neighborStates.secondaryUpwindState.station_count}</div>
+                                <div>
+                                  近1h趋势：
+                                  {madridData.oracle.facts.neighborStates.secondaryUpwindState.temp_trend_60m_mean ??
+                                    '--'}
+                                  °C
+                                </div>
+                                <div>
+                                  相对城区温差：
+                                  {madridData.oracle.facts.neighborStates.secondaryUpwindState.temp_delta_mean_vs_city ??
+                                    '--'}
+                                  °C
+                                </div>
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">山区观察</div>
+                              <div className="space-y-1 text-gray-700">
+                                <div>站数：{madridData.oracle.facts.neighborStates.mountainState.station_count}</div>
+                                <div>
+                                  近1h趋势：
+                                  {madridData.oracle.facts.neighborStates.mountainState.temp_trend_60m_mean ?? '--'}°C
+                                </div>
+                                <div>
+                                  湿度/云系风险：
+                                  {madridData.oracle.facts.neighborStates.mountainState.spread_delta_mean_vs_city ??
+                                    '--'}
+                                  °C
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {madridData.oracle.facts.modelObservationAlignment ? (
+                            <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">模式与观测对齐</div>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-gray-700">
+                                <div>温度偏差：{madridData.oracle.facts.modelObservationAlignment.temp_model_minus_obs ?? '--'}°C</div>
+                                <div>
+                                  风向偏差：
+                                  {madridData.oracle.facts.modelObservationAlignment.wind_dir_model_vs_obs_diff ?? '--'}°
+                                </div>
+                                <div>云量偏差：{madridData.oracle.facts.modelObservationAlignment.cloud_model_minus_obs ?? '--'}</div>
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+
+                    <AnchorMetarHistoryCard
+                      stationId="LEMD"
+                      localDate={anchorMetarDateByCity.madrid}
+                      rows={anchorMetarRowsByCity.madrid || []}
+                    />
+
+                    <div className="rounded-lg border border-gray-200 overflow-hidden">
+                      <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 text-sm font-semibold text-gray-800">
+                        马德里区域链路分组
+                      </div>
+                      <div className="p-3 grid grid-cols-1 lg:grid-cols-3 gap-3 text-sm">
+                        {madridData.chainGroups.map((group) => (
+                          <div key={group.groupKey} className="rounded-lg bg-white border border-gray-200 p-3">
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="font-medium text-gray-900">{group.groupLabel}</div>
+                              <div className="text-xs text-gray-500">stations={group.stationCount}</div>
+                            </div>
+                            <div className="mt-1 text-[11px] text-gray-500 break-words">
+                              {group.stationIds.length > 0 ? group.stationIds.join(', ') : '暂无站组'}
+                            </div>
+                            <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-700">
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">平均温度</span>
+                                <span className="font-mono">{group.tempMean ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">平均温差</span>
+                                <span className="font-mono">{group.spreadMean ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">相对锚点温差</span>
+                                <span className="font-mono">{group.tempDeltaVsAnchor ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-gray-500">近1h趋势</span>
+                                <span className="font-mono">{group.tempTrend60mMean ?? '--'}°C</span>
+                              </div>
+                              <div className="flex justify-between gap-2 col-span-2">
+                                <span className="text-gray-500">平均云量码</span>
+                                <span className="font-mono">{group.cloudCodeMean ?? '--'}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-4">
             <div
               onClick={() => setShowToronto((value) => !value)}
