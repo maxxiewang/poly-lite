@@ -691,8 +691,13 @@ async function fetchChengduModelState(anchor: ChengduMetarSnapshot): Promise<Che
   const trend2 = members.map((item) => item.modelTempTrend2h).filter((item): item is number => item !== null)
   const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
   const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+  const medianDate = (values: Date[]) => {
+    const sorted = [...values].sort((a, b) => a.getTime() - b.getTime())
+    return sorted[Math.floor(sorted.length / 2)] || null
+  }
   const peakStart = peakTimes.length ? new Date(Math.min(...peakTimes.map((item) => item.getTime()))) : null
   const peakEnd = peakTimes.length ? new Date(Math.max(...peakTimes.map((item) => item.getTime()))) : null
+  const consensusPeak = peakTimes.length ? medianDate(peakTimes) : null
   const spanHours = peakStart && peakEnd ? (peakEnd.getTime() - peakStart.getTime()) / 3600_000 : null
 
   return {
@@ -701,6 +706,7 @@ async function fetchChengduModelState(anchor: ChengduMetarSnapshot): Promise<Che
     modelLabel: 'Multi-model consensus',
     provider: 'open-meteo_multi_model',
     timeToModelPeak: hoursToPeak.length ? roundOrNull(median(hoursToPeak)) : null,
+    modelPeakTime: consensusPeak?.toISOString() ?? primary.modelPeakTime,
     remainingModelWarming: remaining.length ? roundOrNull(average(remaining)) : null,
     modelTempTrend1h: trend1.length ? roundOrNull(average(trend1)) : null,
     modelTempTrend2h: trend2.length ? roundOrNull(average(trend2)) : null,
@@ -723,13 +729,7 @@ async function fetchChengduModelState(anchor: ChengduMetarSnapshot): Promise<Che
   }
 }
 
-function deriveWindowStatus(model: ChengduModelState | null, localIso: string | null): 'pre_window' | 'optimal' | 'degraded' | 'expired' {
-  if (model?.timeToModelPeak !== null && model?.timeToModelPeak !== undefined) {
-    if (model.timeToModelPeak <= 0) return 'expired'
-    if (model.timeToModelPeak <= 1) return 'degraded'
-    if (model.timeToModelPeak <= 4) return 'optimal'
-    return 'pre_window'
-  }
+function deriveWindowStatus(localIso: string | null): 'pre_window' | 'optimal' | 'degraded' | 'expired' {
   return getWindowStatus(localIso)
 }
 
@@ -878,7 +878,7 @@ function buildChengduChainAnalysis(
   northernPlain: ChengduRegionalTrendState
 ): ChengduChainAnalysis {
   const station = computeStationTrendState(anchorRows)
-  const windowStatus = deriveWindowStatus(model, station.obsTime)
+  const windowStatus = deriveWindowStatus(station.obsTime)
 
   let continuation = 0
   let exhaustion = 0
@@ -973,6 +973,13 @@ function buildChengduChainAnalysis(
     continuation += clamp((model?.remainingModelWarming ?? 0) / 4, 0, 1) * 0.2 * trust
   } else {
     exhaustion += 0.05
+  }
+
+  if (model?.peakTimingLabel === 'peak_likely_passed') {
+    exhaustion += 0.12
+    disruptiveSignals.push('多模型峰值时间已贴近或略早于当前时刻，后续再冲高的模型把握下降。')
+  } else if (model?.peakTimingLabel === 'near_peak') {
+    exhaustion += 0.06
   }
 
   if (windowStatus === 'optimal') continuation += 0.08
