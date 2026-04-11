@@ -66,6 +66,9 @@ type BeijingModelMember = {
   remaining_model_warming: number | null
   model_temp_trend_1h: number | null
   model_temp_trend_2h: number | null
+  model_temp_plus1h?: number | null
+  model_temp_plus2h?: number | null
+  model_temp_plus3h?: number | null
 }
 
 type BeijingSingleModelState = Omit<
@@ -80,11 +83,38 @@ type BeijingModelState = BeijingModelMember & {
   model_wind_dir_now: number | null
   model_cloud_now: number | null
   model_radiation_now: number | null
+  model_temp_plus1h: number | null
+  model_temp_plus2h: number | null
+  model_temp_plus3h: number | null
   model_peak_window_start: string | null
   model_peak_window_end: string | null
   model_consensus_score: number | null
   peak_timing_label: string | null
   ensemble_members: BeijingModelMember[]
+}
+
+type BeijingShortHorizonProjection = {
+  anchor_station: string
+  source_model: string
+  current_obs_temp_c: number | null
+  current_model_temp_c: number | null
+  current_bias_c: number | null
+  decay_weights: {
+    plus1h: number
+    plus2h: number
+    plus3h: number
+  }
+  model_temp_plus1h_c: number | null
+  model_temp_plus2h_c: number | null
+  model_temp_plus3h_c: number | null
+  predicted_temp_plus1h_c: number | null
+  predicted_temp_plus2h_c: number | null
+  predicted_temp_plus3h_c: number | null
+  predicted_peak_temp_c: number | null
+  predicted_additional_warming_3h_c: number | null
+  current_settlement_bucket_floor: number | null
+  projected_target_bucket_low: number | null
+  projected_target_bucket_high: number | null
 }
 
 type BeijingStationState = {
@@ -203,6 +233,7 @@ export type BeijingWeatherBundle = {
         wind_speed_model_minus_obs: number | null
         cloud_model_minus_obs: number | null
       } | null
+      shortHorizonProjection: BeijingShortHorizonProjection | null
     }
     citySpecificAnalysis: {
       cityType: string
@@ -250,6 +281,7 @@ export type BeijingWeatherBundle = {
       model_consensus_score: number | null
       ensemble_members: BeijingModelMember[]
     }
+    short_horizon_projection: BeijingShortHorizonProjection | null
     thesis: string[]
     invalidations: string[]
   }
@@ -669,6 +701,9 @@ async function fetchBeijingModelState(anchorTime: Date): Promise<BeijingModelSta
         remaining_model_warming: current.temp !== null && peak.temp !== null ? round(peak.temp - current.temp) : null,
         model_temp_trend_1h: current.temp !== null && pick(1).temp !== null ? round((pick(1).temp as number) - current.temp) : null,
         model_temp_trend_2h: current.temp !== null && pick(2).temp !== null ? round((pick(2).temp as number) - current.temp) : null,
+        model_temp_plus1h: pick(1).temp,
+        model_temp_plus2h: pick(2).temp,
+        model_temp_plus3h: pick(3).temp,
         model_temp_now: current.temp,
         model_dewpoint_now: current.dewp,
         model_wind_speed_now: current.wspd,
@@ -718,6 +753,9 @@ async function fetchBeijingModelState(anchorTime: Date): Promise<BeijingModelSta
       remaining_model_warming: item.remaining_model_warming,
       model_temp_trend_1h: item.model_temp_trend_1h,
       model_temp_trend_2h: item.model_temp_trend_2h,
+      model_temp_plus1h: item.model_temp_plus1h,
+      model_temp_plus2h: item.model_temp_plus2h,
+      model_temp_plus3h: item.model_temp_plus3h,
     })),
   }
 }
@@ -861,13 +899,60 @@ function computeModelTrust(modelState: BeijingModelState | null, alignment: Beij
   return clamp(trust, 0.3, 0.85)
 }
 
+function buildShortHorizonProjection(
+  stationState: BeijingStationState,
+  modelState: BeijingModelState | null
+): BeijingShortHorizonProjection | null {
+  if (!modelState) return null
+  const currentObs = stationState.temp_now
+  const currentModel = modelState.model_temp_now
+  const currentBias = currentObs === null || currentModel === null ? null : round(currentObs - currentModel)
+  const decay = { plus1h: 0.85, plus2h: 0.55, plus3h: 0.3 }
+  const predict = (base: number | null, weight: number) => (
+    base === null || currentBias === null ? null : round(base + currentBias * weight)
+  )
+
+  const predictedPlus1 = predict(modelState.model_temp_plus1h, decay.plus1h)
+  const predictedPlus2 = predict(modelState.model_temp_plus2h, decay.plus2h)
+  const predictedPlus3 = predict(modelState.model_temp_plus3h, decay.plus3h)
+  const candidates = [stationState.current_max_so_far, predictedPlus1, predictedPlus2, predictedPlus3]
+    .filter((value): value is number => value !== null)
+  const projectedPeak = candidates.length ? round(Math.max(...candidates)) : null
+  const projectedAdditional = projectedPeak === null || stationState.current_max_so_far === null
+    ? null
+    : round(Math.max(0, projectedPeak - stationState.current_max_so_far))
+  const currentBucket = settlementRound(stationState.current_max_so_far)
+  const projectedBucket = settlementRound(projectedPeak)
+
+  return {
+    anchor_station: BEIJING_STATION_ID,
+    source_model: modelState.model_label,
+    current_obs_temp_c: currentObs,
+    current_model_temp_c: currentModel,
+    current_bias_c: currentBias,
+    decay_weights: decay,
+    model_temp_plus1h_c: modelState.model_temp_plus1h,
+    model_temp_plus2h_c: modelState.model_temp_plus2h,
+    model_temp_plus3h_c: modelState.model_temp_plus3h,
+    predicted_temp_plus1h_c: predictedPlus1,
+    predicted_temp_plus2h_c: predictedPlus2,
+    predicted_temp_plus3h_c: predictedPlus3,
+    predicted_peak_temp_c: projectedPeak,
+    predicted_additional_warming_3h_c: projectedAdditional,
+    current_settlement_bucket_floor: currentBucket,
+    projected_target_bucket_low: projectedBucket,
+    projected_target_bucket_high: projectedBucket,
+  }
+}
+
 function buildProjection(
   stationState: BeijingStationState,
   neighborStates: BeijingNeighborStates,
   modelState: BeijingModelState | null,
   analysisContext: BeijingWeatherBundle['oracle']['analysisContext'],
   citySpecificAnalysis: BeijingWeatherBundle['oracle']['citySpecificAnalysis'],
-  modelTrust: number
+  modelTrust: number,
+  shortHorizonProjection: BeijingShortHorizonProjection | null
 ) {
   const primary = neighborStates.primaryUpwindState
   const mountain = neighborStates.mountainState
@@ -928,6 +1013,7 @@ function buildProjection(
       model_consensus_score: modelState?.model_consensus_score ?? null,
       ensemble_members: modelState?.ensemble_members ?? [],
     },
+    short_horizon_projection: shortHorizonProjection,
     thesis: citySpecificAnalysis.supportiveSignals.slice(0, 4).length ? citySpecificAnalysis.supportiveSignals.slice(0, 4) : ['当前没有足够强的 ZBAA 继续刷高支持信号'],
     invalidations: [
       '如果 ZBAA 最近1小时升温转负，链路显著转弱',
@@ -949,17 +1035,27 @@ export async function buildBeijingWeatherBundle(): Promise<BeijingWeatherBundle>
   const modelState = await fetchBeijingModelState(latestTime)
   const analysisContext = computeAnalysisContext(latestTime, modelState)
   const modelObservationAlignment = computeModelObservationAlignment(stationState, modelState)
+  const shortHorizonProjection = buildShortHorizonProjection(stationState, modelState)
 
   const facts = {
     stationState,
     neighborStates,
     modelState,
     modelObservationAlignment,
+    shortHorizonProjection,
   }
 
   const citySpecificAnalysis = analyzeBeijingCitySignals(facts)
   const modelTrust = computeModelTrust(modelState, modelObservationAlignment)
-  const signalSummary = buildProjection(stationState, neighborStates, modelState, analysisContext, citySpecificAnalysis, modelTrust)
+  const signalSummary = buildProjection(
+    stationState,
+    neighborStates,
+    modelState,
+    analysisContext,
+    citySpecificAnalysis,
+    modelTrust,
+    shortHorizonProjection,
+  )
   const currentRounded = settlementRound(stationState.current_max_so_far)
   const currentBracket = currentRounded === null ? [] : currentRounded % 2 === 0 ? [currentRounded, currentRounded + 1] : [currentRounded - 1, currentRounded]
   const nextTarget = currentRounded === null ? null : currentRounded + 1
