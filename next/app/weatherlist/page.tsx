@@ -905,6 +905,36 @@ interface TorontoLlmAnalyzeResponse {
   detail?: string
 }
 
+interface BeijingLlmAnalyzeResponse {
+  success: boolean
+  data?: {
+    analysis: {
+      analysis_allowed: boolean
+      blocking_reason: string
+      chain_assessment: {
+        summary: string
+        confidence: 'low' | 'medium' | 'high'
+        model_trust: 'low' | 'medium' | 'high'
+        time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
+        anchor_station: string
+      }
+      supporting_evidence: string[]
+      disruptive_evidence: string[]
+      trading_bias: 'bullish' | 'cautious bullish' | 'neutral' | 'cautious bearish' | 'bearish'
+      key_invalidation: string[]
+      reasoning_notes: string[]
+    }
+    analyzedAt: string
+    modelName: string
+    durationMs: number
+    input: {
+      latestTime?: string
+    }
+  }
+  error?: string
+  detail?: string
+}
+
 const cities: City[] = [
   {
     id: 1,
@@ -1750,6 +1780,9 @@ export default function WeatherListPage() {
   const [beijingData, setBeijingData] = useState<BeijingWeatherResponse['data'] | null>(null)
   const [beijingLoading, setBeijingLoading] = useState(true)
   const [beijingError, setBeijingError] = useState<string | null>(null)
+  const [beijingLlmData, setBeijingLlmData] = useState<BeijingLlmAnalyzeResponse['data'] | null>(null)
+  const [beijingLlmLoading, setBeijingLlmLoading] = useState(false)
+  const [beijingLlmError, setBeijingLlmError] = useState<string | null>(null)
   const [chengduData, setChengduData] = useState<ChengduWeatherResponse['data'] | null>(null)
   const [chengduTask, setChengduTask] = useState<ChengduWeatherResponse['collectionTask'] | null>(null)
   const [chengduLoading, setChengduLoading] = useState(true)
@@ -1986,6 +2019,27 @@ export default function WeatherListPage() {
       setBeijingError(error instanceof Error ? error.message : '北京天气数据获取失败')
     } finally {
       setBeijingLoading(false)
+    }
+  }
+
+  async function runBeijingLlmAnalysis() {
+    try {
+      setBeijingLlmLoading(true)
+      setBeijingLlmError(null)
+      const response = await fetch('/api/weather/beijing/llm-analyze', {
+        method: 'POST',
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as BeijingLlmAnalyzeResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '北京 LLM 分析失败')
+      }
+      setBeijingLlmData(payload.data)
+    } catch (error) {
+      console.error('[weatherlist:beijing:llm] analyze failed', error)
+      setBeijingLlmError(error instanceof Error ? error.message : '北京 LLM 分析失败')
+    } finally {
+      setBeijingLlmLoading(false)
     }
   }
 
@@ -3609,6 +3663,16 @@ export default function WeatherListPage() {
                 <button
                   onClick={(event) => {
                     event.stopPropagation()
+                    void runBeijingLlmAnalysis()
+                  }}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                >
+                  <Sparkles className={`w-4 h-4 ${beijingLlmLoading ? 'animate-pulse' : ''}`} />
+                  {beijingLlmLoading ? '分析中...' : beijingLlmData ? '重新分析' : 'LLM 分析'}
+                </button>
+                <button
+                  onClick={(event) => {
+                    event.stopPropagation()
                     void loadBeijing()
                   }}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition-colors"
@@ -3641,6 +3705,108 @@ export default function WeatherListPage() {
                         </div>
                       )
                     })()}
+
+                    <div className="rounded-xl border border-fuchsia-200 bg-gradient-to-r from-fuchsia-50 to-white p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2 text-sm font-semibold text-fuchsia-900">
+                            <Sparkles className="w-4 h-4" />
+                            Beijing LLM 研判
+                          </div>
+                          <div className="mt-1 text-sm text-gray-600">
+                            基于 Beijing 专用 Prompt 和当前事实包，对 ZBAA 未来 1 到 3 小时升温链做解释性裁决。
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => void runBeijingLlmAnalysis()}
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                        >
+                          <Sparkles className={`w-4 h-4 ${beijingLlmLoading ? 'animate-pulse' : ''}`} />
+                          {beijingLlmLoading ? '分析中...' : beijingLlmData ? '重新分析' : '开始分析'}
+                        </button>
+                      </div>
+
+                      {beijingLlmError ? (
+                        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                          {beijingLlmError}
+                        </div>
+                      ) : null}
+
+                      {beijingLlmData ? (
+                        <div className="mt-4 space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">LLM 结论</div>
+                              <div className="mt-1 font-medium text-gray-900">
+                                {beijingLlmData.analysis.chain_assessment.summary}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">交易倾向</div>
+                              <div className="mt-1 font-mono text-gray-900">
+                                {beijingLlmData.analysis.trading_bias}
+                              </div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {tradingBiasZh(beijingLlmData.analysis.trading_bias)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">置信度 / 模型信任</div>
+                              <div className="mt-1 font-mono text-gray-900">
+                                {beijingLlmData.analysis.chain_assessment.confidence} /{' '}
+                                {beijingLlmData.analysis.chain_assessment.model_trust}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">调用信息</div>
+                              <div className="mt-1 text-gray-900">
+                                {beijingLlmData.modelName} / {beijingLlmData.durationMs}ms
+                              </div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {new Date(beijingLlmData.analyzedAt).toLocaleString('zh-CN')}
+                              </div>
+                            </div>
+                          </div>
+
+                          {!beijingLlmData.analysis.analysis_allowed ? (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                              当前不建议生产级判断：{beijingLlmData.analysis.blocking_reason || '数据或窗口受限'}
+                            </div>
+                          ) : null}
+
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {beijingLlmData.analysis.supporting_evidence.length > 0 ? (
+                                  beijingLlmData.analysis.supporting_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无</div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">破坏证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {beijingLlmData.analysis.disruptive_evidence.length > 0 ? (
+                                  beijingLlmData.analysis.disruptive_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无</div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-3 text-sm text-gray-600">
+                          这里会显示 DeepSeek 对北京升温链和数值路径可信度的裁决。
+                        </div>
+                      )}
+                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
