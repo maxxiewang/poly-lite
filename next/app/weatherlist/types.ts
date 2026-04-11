@@ -391,6 +391,7 @@ export interface BeijingWeatherResponse {
           model_label: string
           model_provider: string
           model_reference_time: string | null
+          model_data_age_hours: number | null
           model_peak_time: string | null
           time_to_model_peak: number | null
           remaining_model_warming: number | null
@@ -652,6 +653,8 @@ export interface MadridWeatherResponse {
           model_key: string
           model_label: string
           model_provider: string
+          model_reference_time: string | null
+          model_data_age_hours: number | null
           model_temp_now: number | null
           model_dewpoint_now: number | null
           model_wind_speed_now: number | null
@@ -681,6 +684,7 @@ export interface MadridWeatherResponse {
             model_label: string
             model_provider: string
             model_reference_time: string | null
+            model_data_age_hours: number | null
             model_peak_time: string | null
             time_to_model_peak: number | null
             remaining_model_warming: number | null
@@ -725,6 +729,7 @@ export interface MadridWeatherResponse {
           model_label: string
           model_provider: string
           model_reference_time: string | null
+          model_data_age_hours: number | null
           model_peak_time: string | null
           time_to_model_peak: number | null
           remaining_model_warming: number | null
