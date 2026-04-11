@@ -1,9 +1,9 @@
-import OpenAI from 'openai'
+﻿import OpenAI from 'openai'
 import path from 'path'
 import { readFile } from 'fs/promises'
 import { z } from 'zod'
 import { agentConfig } from '@/agent/config'
-import { buildTorontoWeatherBundle, type TorontoWeatherBundle } from '@/services/toronto-weather-service'
+import { buildTorontoWeatherBundle, type TorontoWeatherBundle } from '@/services/toronto-oracle-service'
 
 const torontoLlmAnalysisSchema = z.object({
   analysis_allowed: z.boolean(),
@@ -81,7 +81,7 @@ function parseTorontoLlmAnalysis(content: string) {
 export async function runTorontoLlmAnalysis(): Promise<TorontoLlmRunResult> {
   const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
   if (!provider?.apiKey || !provider?.model) {
-    throw new Error('DEEPSEEK_OFFICIAL LLM 未配置，请检查 DEEPSEEK_API_KEY 与模型配置')
+    throw new Error('DEEPSEEK_OFFICIAL LLM 鏈厤缃紝璇锋鏌?DEEPSEEK_API_KEY 涓庢ā鍨嬮厤缃?)
   }
 
   const [bundle, promptTemplate] = await Promise.all([
@@ -90,7 +90,7 @@ export async function runTorontoLlmAnalysis(): Promise<TorontoLlmRunResult> {
   ])
 
   const input = buildTorontoPromptInput(bundle)
-  const userPrompt = `${promptTemplate.trim()}\n\n请分析下面这份 Toronto CYYZ 升温链事实包，并且只返回 JSON。\n\n${JSON.stringify(input, null, 2)}`
+  const userPrompt = `${promptTemplate.trim()}\n\n璇峰垎鏋愪笅闈㈣繖浠?Toronto CYYZ 鍗囨俯閾句簨瀹炲寘锛屽苟涓斿彧杩斿洖 JSON銆俓n\n${JSON.stringify(input, null, 2)}`
   const systemPrompt =
     'You are a careful weather-market analyst. Follow the user instructions exactly and return valid JSON only.'
 

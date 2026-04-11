@@ -53,17 +53,7 @@
       "mountainState": { "...": "..." },
       "mountainStations": []
     }
-  },
-  "programAnalysis": {
-    "citySpecificAnalysis": {
-      "chainBias": "...",
-      "supportiveSignals": [],
-      "disruptiveSignals": [],
-      "summary": "..."
-    }
-  },
-  "chainGroups": [],
-  "diagnostics": { "...": "..." }
+  }
 }
 ```
 
@@ -75,7 +65,6 @@
 - `facts.neighborStates`
 - `facts.modelState`
 - `anomalyContext.mountainDisruptionFacts`
-- `programAnalysis`
 
 ## 核心任务
 
@@ -105,7 +94,6 @@
 6. `anomalyContext.mountainDisruptionFacts`
 7. `facts.modelState`
 8. `facts.modelObservationAlignment`
-9. `programAnalysis`
 
 尤其注意：
 
@@ -199,6 +187,8 @@
 - `summary` 必须直接回答 LEMD 当前升温链是延续、脆弱延续、中性观望，还是接近见顶。
 - `supporting_evidence` 和 `disruptive_evidence` 都必须写成适合页面直接展示的中文短句。
 - `reasoning_notes` 也必须用中文，而且偏解释和保守性说明，不要重复证据本身。
+- `three_hour_chain` 必须明确回答未来 3 小时升温链是支持、脆弱延续、中性，还是正在衰减，不要只在 summary 里含糊带过。
+- `three_hour_chain.expected_temp_path` 必须直接引用输入事实里的 0h / +1h / +2h / +3h 路径，写成适合页面展示的中文短句。
 - 如果本地锚点观测明显偏弱，而外围和模式只是提供弱支持，优先使用 `neutral` 或 `cautious bearish`。
 - 只有当锚点本身仍在升温，且干混合/上风向/模式至少有两类证据同时支持时，才允许输出 `cautious bullish` 或 `bullish`。
 
@@ -214,6 +204,17 @@
     "model_trust": "low | medium | high",
     "time_window_status": "optimal | degraded | expired | pre_window",
     "anchor_station": "LEMD"
+  },
+  "three_hour_chain": {
+    "status": "supportive | fragile | neutral | fading",
+    "summary": "未来三小时升温链的明确结论",
+    "expected_temp_path": [
+      "当前到+1小时路径说明",
+      "+1到+2小时路径说明",
+      "+2到+3小时路径说明"
+    ],
+    "main_driver": "当前最主要的延续驱动",
+    "main_risk": "当前最主要的破坏风险"
   },
   "supporting_evidence": [
     "基于事实的支持点1",

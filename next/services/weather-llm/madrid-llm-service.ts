@@ -15,6 +15,13 @@ const madridLlmAnalysisSchema = z.object({
     time_window_status: z.enum(['optimal', 'degraded', 'expired', 'pre_window']),
     anchor_station: z.string(),
   }),
+  three_hour_chain: z.object({
+    status: z.enum(['supportive', 'fragile', 'neutral', 'fading']),
+    summary: z.string(),
+    expected_temp_path: z.array(z.string()),
+    main_driver: z.string(),
+    main_risk: z.string(),
+  }),
   supporting_evidence: z.array(z.string()),
   disruptive_evidence: z.array(z.string()),
   trading_bias: z.enum(['bullish', 'cautious bullish', 'neutral', 'cautious bearish', 'bearish']),
@@ -54,11 +61,6 @@ function buildMadridPromptInput(bundle: MadridOracleBundle) {
         mountainStations,
       },
     },
-    programAnalysis: {
-      citySpecificAnalysis: bundle.oracle.citySpecificAnalysis,
-    },
-    chainGroups: bundle.chainGroups,
-    diagnostics: bundle.diagnostics,
   }
 }
 

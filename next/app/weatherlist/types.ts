@@ -562,6 +562,13 @@ export interface MunichLlmAnalyzeResponse {
         time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
         anchor_station: string
       }
+      three_hour_chain: {
+        status: 'supportive' | 'fragile' | 'neutral' | 'fading'
+        summary: string
+        expected_temp_path: string[]
+        main_driver: string
+        main_risk: string
+      }
       supporting_evidence: string[]
       disruptive_evidence: string[]
       trading_bias: 'bullish' | 'cautious bullish' | 'neutral' | 'cautious bearish' | 'bearish'
@@ -643,6 +650,19 @@ export interface MadridWeatherResponse {
         }
         modelState: {
           model_label: string
+          model_temp_now: number | null
+          model_dewpoint_now: number | null
+          model_wind_speed_now: number | null
+          model_wind_dir_now: number | null
+          model_cloud_now: number | null
+          model_radiation_now: number | null
+          model_temp_plus1h: number | null
+          model_temp_plus2h: number | null
+          model_temp_plus3h: number | null
+          model_cloud_plus1h: number | null
+          model_radiation_plus1h: number | null
+          model_wind_dir_plus1h: number | null
+          model_wind_speed_plus1h: number | null
           model_peak_time: string | null
           time_to_model_peak: number | null
           remaining_model_warming: number | null
@@ -675,9 +695,6 @@ export interface MadridWeatherResponse {
       citySpecificAnalysis: {
         diagnosticLabel: string
         chainBias: 'supportive' | 'mixed' | 'disruptive' | 'insufficient_data'
-        supportiveSignals: string[]
-        disruptiveSignals: string[]
-        summary: string
       }
     }
     signalSummary: {
@@ -713,31 +730,6 @@ export interface MadridWeatherResponse {
           model_temp_trend_2h: number | null
         }>
       }
-      thesis: string[]
-      invalidations: string[]
-    }
-    chainGroups: Array<{
-      groupKey: string
-      groupLabel: string
-      stationCount: number
-      stationIds: string[]
-      tempMean: number | null
-      spreadMean: number | null
-      tempDeltaVsAnchor: number | null
-      tempTrend60mMean: number | null
-      cloudCodeMean: number | null
-    }>
-    diagnostics: {
-      observationSources: {
-        primarySource: string
-        anchorStationId: string
-        activeStations: Array<{
-          stationId: string
-          name: string
-          zone: string
-          historyPoints: number
-        }>
-      }
     }
   }
   error?: string
@@ -755,6 +747,13 @@ export interface MadridLlmAnalyzeResponse {
         model_trust: 'low' | 'medium' | 'high'
         time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
         anchor_station: string
+      }
+      three_hour_chain: {
+        status: 'supportive' | 'fragile' | 'neutral' | 'fading'
+        summary: string
+        expected_temp_path: string[]
+        main_driver: string
+        main_risk: string
       }
       supporting_evidence: string[]
       disruptive_evidence: string[]

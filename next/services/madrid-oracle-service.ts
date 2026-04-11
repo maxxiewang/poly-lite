@@ -1,4 +1,4 @@
-import {
+﻿import {
   analyzeMadridCitySignals,
   buildMadridSignalSummary,
   computeMadridAnalysisContext,
@@ -99,38 +99,9 @@ const MIN_CORE_NEIGHBORS = 2
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const AEMET_API_BASE = 'https://opendata.aemet.es/opendata'
 
-export type MadridChainGroupView = {
-  groupKey: string
-  groupLabel: string
-  stationCount: number
-  stationIds: string[]
-  tempMean: number | null
-  dewpointMean: number | null
-  spreadMean: number | null
-  tempDeltaVsAnchor: number | null
-  dewpointDeltaVsAnchor: number | null
-  spreadDeltaVsAnchor: number | null
-  tempTrend60mMean: number | null
-  cloudCodeMean: number | null
-  windAlignmentMean: number | null
-}
-
 export type MadridOracleBundle = {
   oracle: MadridOracleResult
   signalSummary: ReturnType<typeof buildMadridSignalSummary>
-  chainGroups: MadridChainGroupView[]
-  diagnostics: {
-    observationSources: {
-      primarySource: 'aemet' | 'metar'
-      anchorStationId: string
-      activeStations: Array<{
-        stationId: string
-        name: string
-        zone: string
-        historyPoints: number
-      }>
-    }
-  }
 }
 
 const TZ_FORMATTER = new Intl.DateTimeFormat('sv-SE', {
@@ -899,7 +870,6 @@ export async function buildMadridOracleBundle(): Promise<MadridOracleBundle> {
     ...(await fetchAemetInventory()),
   }
   const historyFrames = await fetchAemetHistory(stationMetaMap)
-  const primarySource: 'aemet' | 'metar' = 'aemet'
 
   const anchorRows = historyFrames[ANCHOR_STATION_ID] || []
   const latestAnchorTime = anchorRows.at(-1)?.time
@@ -930,69 +900,8 @@ export async function buildMadridOracleBundle(): Promise<MadridOracleBundle> {
     citySpecificAnalysis: analyzeMadridCitySignals(facts, dataSufficiency),
   }
 
-  const chainGroups: MadridChainGroupView[] = [
-    {
-      groupKey: 'core_plain',
-      groupLabel: '近场平原核心站组',
-      stationCount: neighborStates.coreNeighborState.station_count,
-      stationIds: neighborStates.coreNeighborState.station_ids,
-      tempMean: neighborStates.coreNeighborState.temp_mean,
-      dewpointMean: neighborStates.coreNeighborState.dewpoint_mean,
-      spreadMean: neighborStates.coreNeighborState.spread_mean,
-      tempDeltaVsAnchor: neighborStates.coreNeighborState.temp_delta_mean_vs_city,
-      dewpointDeltaVsAnchor: neighborStates.coreNeighborState.dewpoint_delta_mean_vs_city,
-      spreadDeltaVsAnchor: neighborStates.coreNeighborState.spread_delta_mean_vs_city,
-      tempTrend60mMean: neighborStates.coreNeighborState.temp_trend_60m_mean,
-      cloudCodeMean: neighborStates.coreNeighborState.cloud_code_mean,
-      windAlignmentMean: neighborStates.coreNeighborState.wind_alignment_mean,
-    },
-    {
-      groupKey: 'primary_upwind',
-      groupLabel: '主上风向站组',
-      stationCount: neighborStates.primaryUpwindState.station_count,
-      stationIds: neighborStates.primaryUpwindState.station_ids,
-      tempMean: neighborStates.primaryUpwindState.temp_mean,
-      dewpointMean: neighborStates.primaryUpwindState.dewpoint_mean,
-      spreadMean: neighborStates.primaryUpwindState.spread_mean,
-      tempDeltaVsAnchor: neighborStates.primaryUpwindState.temp_delta_mean_vs_city,
-      dewpointDeltaVsAnchor: neighborStates.primaryUpwindState.dewpoint_delta_mean_vs_city,
-      spreadDeltaVsAnchor: neighborStates.primaryUpwindState.spread_delta_mean_vs_city,
-      tempTrend60mMean: neighborStates.primaryUpwindState.temp_trend_60m_mean,
-      cloudCodeMean: neighborStates.primaryUpwindState.cloud_code_mean,
-      windAlignmentMean: neighborStates.primaryUpwindState.wind_alignment_mean,
-    },
-    {
-      groupKey: 'mountain_watch',
-      groupLabel: '山地区监视站组',
-      stationCount: neighborStates.mountainState.station_count,
-      stationIds: neighborStates.mountainState.station_ids,
-      tempMean: neighborStates.mountainState.temp_mean,
-      dewpointMean: neighborStates.mountainState.dewpoint_mean,
-      spreadMean: neighborStates.mountainState.spread_mean,
-      tempDeltaVsAnchor: neighborStates.mountainState.temp_delta_mean_vs_city,
-      dewpointDeltaVsAnchor: neighborStates.mountainState.dewpoint_delta_mean_vs_city,
-      spreadDeltaVsAnchor: neighborStates.mountainState.spread_delta_mean_vs_city,
-      tempTrend60mMean: neighborStates.mountainState.temp_trend_60m_mean,
-      cloudCodeMean: neighborStates.mountainState.cloud_code_mean,
-      windAlignmentMean: neighborStates.mountainState.wind_alignment_mean,
-    },
-  ]
-
   return {
     oracle,
     signalSummary: buildMadridSignalSummary(oracle),
-    chainGroups,
-    diagnostics: {
-      observationSources: {
-        primarySource,
-        anchorStationId: ANCHOR_STATION_ID,
-        activeStations: WATCH_IDS.filter((id) => (historyFrames[id] || []).length > 0).map((id) => ({
-          stationId: id,
-          name: stationMetaMap[id]?.name || STATION_META[id].name,
-          zone: stationMetaMap[id]?.zone || STATION_META[id].zone,
-          historyPoints: historyFrames[id].length,
-        })),
-      },
-    },
   }
 }

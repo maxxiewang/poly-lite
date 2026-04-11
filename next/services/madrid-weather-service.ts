@@ -1,4 +1,4 @@
-export const MADRID_CITY_KEY = 'madrid'
+﻿export const MADRID_CITY_KEY = 'madrid'
 export const MADRID_CITY_NAME = 'Madrid'
 export const MADRID_STATION_ID = 'LEMD'
 export const MADRID_STATION_NAME = 'Madrid Barajas'
@@ -201,10 +201,6 @@ export interface MadridCitySpecificAnalysis {
   cityType: string
   diagnosticLabel: string
   chainBias: MadridChainBias
-  supportiveSignals: string[]
-  disruptiveSignals: string[]
-  keyMetrics: Record<string, string | number | boolean | null | string[]>
-  summary: string
 }
 
 export interface MadridOracleResult {
@@ -246,8 +242,6 @@ export interface MadridPeakProjection {
 export interface MadridSignalSummary {
   weather_scores: MadridWeatherScores
   peak_window_projection: MadridPeakProjection
-  thesis: string[]
-  invalidations: string[]
 }
 
 export function clamp(value: number, low: number, high: number) {
@@ -289,11 +283,11 @@ export function computeMadridAnalysisContext(
   if (hourDecimal >= 18) {
     windowStatus = 'expired'
     analysisMode = 'late_day'
-    note = 'Madrid 日间升温主窗口已结束，后续继续刷高通常不再具备高置信。'
+    note = 'Madrid 日间升温主窗口已经结束，后续继续刷高通常不再具备高置信度。'
   } else if (hourDecimal >= 16.5) {
     windowStatus = 'degraded'
     analysisMode = 'late_day'
-    note = 'Madrid 已进入午后尾段，继续冲高更多取决于链路是否仍完整。'
+    note = 'Madrid 已进入午后尾段，继续冲高更多取决于升温链是否仍然完整。'
   } else if (hourDecimal >= 10) {
     windowStatus = 'optimal'
     analysisMode = 'daytime_heating'
@@ -301,7 +295,7 @@ export function computeMadridAnalysisContext(
   } else {
     windowStatus = 'pre_window'
     analysisMode = 'early_day'
-    note = '当前尚偏早，Madrid 日间混合和区域输送尚未完全展开。'
+    note = '当前仍偏早，Madrid 日间混合和区域输送尚未完全展开。'
   }
 
   return {
@@ -485,10 +479,6 @@ export function analyzeMadridCitySignals(
       cityType: 'high_plateau_inland_transport',
       diagnosticLabel: 'Madrid 数据不足',
       chainBias: 'insufficient_data',
-      supportiveSignals: [],
-      disruptiveSignals: [],
-      keyMetrics: { status_codes: dataSufficiency.status_codes },
-      summary: '当前数据不足以支持 Madrid 生产级升温链判断。',
     }
   }
 
@@ -496,87 +486,31 @@ export function analyzeMadridCitySignals(
   const neighbors = facts.neighborStates
   const model = facts.modelState
   let score = 0
-  const supportive: string[] = []
-  const disruptive: string[] = []
 
-  if (station.warming_rate_1h !== null && station.warming_rate_1h > 0) {
-    supportive.push('LEMD 最近1小时仍在升温，锚点尚未出现明确转弱。')
-    score += 1
-  }
-  if (station.spread_now !== null && station.spread_now >= 5) {
-    supportive.push('LEMD 当前温露差较大，白天混合作用仍有延续空间。')
-    score += 1
-  }
+  if (station.warming_rate_1h !== null && station.warming_rate_1h > 0) score += 1
+  if (station.spread_now !== null && station.spread_now >= 5) score += 1
   if (
     neighbors.primaryUpwindState.temp_trend_60m_mean !== null &&
     neighbors.primaryUpwindState.temp_trend_60m_mean > 0
   ) {
-    supportive.push('主上风向站组仍在升温，说明区域输送背景尚未塌陷。')
     score += 1
   }
-  if (model && model.model_temp_trend_1h !== null && model.model_temp_trend_1h > 0.5) {
-    supportive.push('模式未来1小时仍指向继续升温，对 Madrid 后续冲高有辅助支持。')
-    score += 1
-  }
-
-  if (station.cloud_code_now !== null && station.cloud_code_now >= 2) {
-    disruptive.push('LEMD 当前云量偏多，短波辐射支撑可能已在减弱。')
-    score -= 1
-  }
-  if (station.warming_rate_1h !== null && station.warming_rate_1h < 0) {
-    disruptive.push('LEMD 最近1小时已转为降温，升温链更像正在衰减。')
-    score -= 2
-  }
+  if (model && model.model_temp_trend_1h !== null && model.model_temp_trend_1h > 0.5) score += 1
+  if (station.cloud_code_now !== null && station.cloud_code_now >= 2) score -= 1
+  if (station.warming_rate_1h !== null && station.warming_rate_1h < 0) score -= 2
   if (
     neighbors.primaryUpwindState.temp_delta_mean_vs_city !== null &&
     neighbors.primaryUpwindState.temp_delta_mean_vs_city < -1
   ) {
-    disruptive.push('主上风向站组整体不如 Madrid 更暖，后续输送支撑偏弱。')
     score -= 1
   }
-  if (neighbors.mountainState.wx_codes_present.some((wx) => /TS|RA|SH|DZ/i.test(wx))) {
-    disruptive.push('山地区站已出现降水或对流天气码，需要警惕云系和出流边界破坏链路。')
-    score -= 2
-  }
+  if (neighbors.mountainState.wx_codes_present.some((wx) => /TS|RA|SH|DZ/i.test(wx))) score -= 2
 
   return {
     cityType: 'high_plateau_inland_transport',
     diagnosticLabel: 'Madrid 上风向输送与山区扰动诊断',
     chainBias: score >= 2 ? 'supportive' : score <= -2 ? 'disruptive' : 'mixed',
-    supportiveSignals: supportive,
-    disruptiveSignals: disruptive,
-    keyMetrics: {
-      spread_now: station.spread_now,
-      warming_rate_1h: station.warming_rate_1h,
-      primary_temp_delta_mean_vs_city: neighbors.primaryUpwindState.temp_delta_mean_vs_city,
-      primary_temp_trend_60m_mean: neighbors.primaryUpwindState.temp_trend_60m_mean,
-      mountain_wx_codes_present: neighbors.mountainState.wx_codes_present,
-      status_codes: dataSufficiency.status_codes,
-    },
-    summary: '这些字段属于程序基于事实生成的结构化参考解释，不是原始观测本身。',
   }
-}
-
-export function buildMadridThesis(oracle: MadridOracleResult) {
-  const station = oracle.facts.stationState
-  const primary = oracle.facts.neighborStates.primaryUpwindState
-  const thesis: string[] = []
-  if (safeNum(station.warming_rate_1h) > 0) thesis.push('LEMD 近1小时仍在升温')
-  if (safeNum(station.spread_now) >= 5) thesis.push('LEMD 当前温露差仍支持继续混合升温')
-  if (safeNum(primary.temp_trend_60m_mean) > 0) thesis.push('主上风向站组仍在提供暖化背景')
-  if ((oracle.facts.neighborStates.mountainState.wx_codes_present ?? []).length === 0) thesis.push('山区暂未出现明显降水或对流破坏信号')
-  if (!thesis.length) thesis.push('当前缺少清晰的继续冲高结构支撑')
-  return thesis.slice(0, 4)
-}
-
-export function buildMadridInvalidations(oracle: MadridOracleResult) {
-  const station = oracle.facts.stationState
-  const invalidations: string[] = []
-  if (safeNum(station.warming_rate_1h) > 0) invalidations.push('如果 LEMD 近1小时升温转为0或负值，当前延续判断失效')
-  if (safeNum(station.spread_change_60m) >= 0) invalidations.push('如果温露差开始收缩且露点回升，混合支撑会快速减弱')
-  invalidations.push('如果主上风向站组停止升温或整体转冷，区域输送支撑失效')
-  invalidations.push('如果山地区出现更明确降水、雷暴或增云信号，后续冲高空间应下修')
-  return invalidations.slice(0, 4)
 }
 
 export function buildMadridSignalSummary(oracle: MadridOracleResult): MadridSignalSummary {
@@ -585,7 +519,5 @@ export function buildMadridSignalSummary(oracle: MadridOracleResult): MadridSign
   return {
     weather_scores: weatherScores,
     peak_window_projection: peakWindowProjection,
-    thesis: buildMadridThesis(oracle),
-    invalidations: buildMadridInvalidations(oracle),
   }
 }

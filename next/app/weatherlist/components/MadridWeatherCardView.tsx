@@ -1,0 +1,2 @@
+﻿export { MadridWeatherCard } from './MadridWeatherCardCompact'
+

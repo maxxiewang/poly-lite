@@ -8,7 +8,7 @@ import { cities } from './cities'
 import { BeijingWeatherCard } from './components/BeijingWeatherCard'
 import { ChengduWeatherCard } from './components/ChengduWeatherCard'
 import { CityTimeListCard } from './components/CityTimeListCard'
-import { MadridWeatherCard } from './components/MadridWeatherCard'
+import { MadridWeatherCard } from './components/MadridWeatherCardCompact'
 import { MunichWeatherCard } from './components/MunichWeatherCard'
 import { TorontoWeatherCard } from './components/TorontoWeatherCard'
 import type {
