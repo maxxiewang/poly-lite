@@ -1,12 +1,4 @@
-export interface City {
-  id: number
-  nameEn: string
-  nameCn: string
-  country: string
-  countryEn: string
-  timezone: string
-  utcOffset: string
-}
+﻿import type { City } from './types'
 
 export const cities: City[] = [
   { id: 1, nameEn: 'Wellington', nameCn: '惠灵顿', country: '新西兰', countryEn: 'New Zealand', timezone: 'Pacific/Auckland', utcOffset: 'UTC+12' },

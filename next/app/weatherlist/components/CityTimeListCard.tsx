@@ -1,6 +1,6 @@
-'use client'
+﻿'use client'
 
-import type { City } from '../cities'
+import type { City } from '../types'
 import { WeatherCardShell } from './WeatherCardShell'
 
 type CityTimeListCardProps = {
@@ -32,27 +32,17 @@ export function CityTimeListCard({
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-12">
-                序号
-              </th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                城市信息
-              </th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                时区
-              </th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
-                日期
-              </th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
-                时间
-              </th>
+              <th className="w-12 px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500">序号</th>
+              <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500">城市信息</th>
+              <th className="w-20 px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500">时区</th>
+              <th className="w-28 px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500">日期</th>
+              <th className="w-40 px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500">时间</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
             {cities.map((city) => (
-              <tr key={city.id} className="hover:bg-gray-50/50 transition-colors">
-                <td className="px-3 py-1.5 text-xs text-gray-500 text-center">{city.id}</td>
+              <tr key={city.id} className="transition-colors hover:bg-gray-50/50">
+                <td className="px-3 py-1.5 text-center text-xs text-gray-500">{city.id}</td>
                 <td className="px-3 py-1.5">
                   <a
                     href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
@@ -60,18 +50,18 @@ export function CityTimeListCard({
                       .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 flex-wrap hover:text-teal-600 transition-colors cursor-pointer"
+                    className="flex cursor-pointer flex-wrap items-center gap-1.5 transition-colors hover:text-teal-600"
                   >
                     <span className="text-sm text-gray-700">{city.country}</span>
                     <span className="text-sm font-medium text-gray-900 hover:underline">{city.nameEn}</span>
-                    <span className="text-gray-300 text-xs">|</span>
+                    <span className="text-xs text-gray-300">|</span>
                     <span className="text-sm text-gray-700">{city.nameCn}</span>
                   </a>
                 </td>
-                <td className="px-3 py-1.5 text-xs text-gray-500 font-mono">{city.utcOffset}</td>
+                <td className="px-3 py-1.5 font-mono text-xs text-gray-500">{city.utcOffset}</td>
                 <td className="px-3 py-1.5 text-xs text-gray-500">{currentDates[city.id] || '--'}</td>
                 <td className="px-3 py-1.5">
-                  <span className="text-xl font-mono text-teal-600 font-bold tracking-wide">
+                  <span className="text-xl font-bold tracking-wide text-teal-600 font-mono">
                     {currentTimes[city.id] || '--:--:--'}
                   </span>
                 </td>
