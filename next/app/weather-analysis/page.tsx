@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useCallback, useEffect, useState } from 'react'
 
@@ -8,7 +8,8 @@ import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 
 import { MadridNwpAnalysisPanel } from './components/MadridNwpAnalysisPanel'
-import type { MadridNwpAnalysisResponse } from './types'
+import { TorontoNwpAnalysisPanel } from './components/TorontoNwpAnalysisPanel'
+import type { MadridNwpAnalysisResponse, TorontoNwpAnalysisResponse } from './types'
 
 function useCityTimeClocks() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
@@ -41,33 +42,55 @@ function useCityTimeClocks() {
 }
 
 export default function WeatherAnalysisPage() {
-  const [data, setData] = useState<MadridNwpAnalysisResponse['data'] | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [madridData, setMadridData] = useState<MadridNwpAnalysisResponse['data'] | null>(null)
+  const [madridLoading, setMadridLoading] = useState(true)
+  const [madridError, setMadridError] = useState<string | null>(null)
+  const [torontoData, setTorontoData] = useState<TorontoNwpAnalysisResponse['data'] | null>(null)
+  const [torontoLoading, setTorontoLoading] = useState(true)
+  const [torontoError, setTorontoError] = useState<string | null>(null)
   const [showCityList, setShowCityList] = useState(false)
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
 
-  const load = useCallback(async () => {
+  const loadMadrid = useCallback(async () => {
     try {
-      setLoading(true)
-      setError(null)
+      setMadridLoading(true)
+      setMadridError(null)
       const response = await fetch('/api/weather-analysis/madrid', { cache: 'no-store' })
       const payload = (await response.json()) as MadridNwpAnalysisResponse
       if (!response.ok || !payload.success || !payload.data) {
         throw new Error(payload.detail || payload.error || '无法获取马德里 NWP 数据')
       }
-      setData(payload.data)
+      setMadridData(payload.data)
     } catch (loadError) {
       console.error('[weather-analysis] madrid nwp load failed', loadError)
-      setError(loadError instanceof Error ? loadError.message : '无法获取马德里 NWP 数据')
+      setMadridError(loadError instanceof Error ? loadError.message : '无法获取马德里 NWP 数据')
     } finally {
-      setLoading(false)
+      setMadridLoading(false)
+    }
+  }, [])
+
+  const loadToronto = useCallback(async () => {
+    try {
+      setTorontoLoading(true)
+      setTorontoError(null)
+      const response = await fetch('/api/weather-analysis/toronto', { cache: 'no-store' })
+      const payload = (await response.json()) as TorontoNwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取多伦多 NWP 数据')
+      }
+      setTorontoData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] toronto nwp load failed', loadError)
+      setTorontoError(loadError instanceof Error ? loadError.message : '无法获取多伦多 NWP 数据')
+    } finally {
+      setTorontoLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    void loadMadrid()
+    void loadToronto()
+  }, [loadMadrid, loadToronto])
 
   return (
     <PCLayout>
@@ -82,16 +105,38 @@ export default function WeatherAnalysisPage() {
             todayUrlDate={todayUrlDate}
           />
 
-          <div className="mt-4">
-            {data ? (
-              <MadridNwpAnalysisPanel data={data} loading={loading} error={error} onRefresh={() => void load()} />
-            ) : loading ? (
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            {torontoData ? (
+              <TorontoNwpAnalysisPanel
+                data={torontoData}
+                loading={torontoLoading}
+                error={torontoError}
+                onRefresh={() => void loadToronto()}
+              />
+            ) : torontoLoading ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+                正在加载多伦多 NWP 最高温意见...
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                {torontoError || '当前没有可展示的多伦多数据'}
+              </div>
+            )}
+
+            {madridData ? (
+              <MadridNwpAnalysisPanel
+                data={madridData}
+                loading={madridLoading}
+                error={madridError}
+                onRefresh={() => void loadMadrid()}
+              />
+            ) : madridLoading ? (
               <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
                 正在加载马德里 NWP 最高温意见...
               </div>
             ) : (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-                {error || '当前没有可展示的数据'}
+                {madridError || '当前没有可展示的马德里数据'}
               </div>
             )}
           </div>
@@ -100,3 +145,4 @@ export default function WeatherAnalysisPage() {
     </PCLayout>
   )
 }
+

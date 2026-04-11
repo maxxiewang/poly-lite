@@ -176,6 +176,26 @@ function toNum(value: unknown) {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+function normalizeObservedAtUtc(obsTime: number | string | undefined) {
+  if (typeof obsTime === 'number' && Number.isFinite(obsTime)) {
+    return new Date(obsTime * 1000).toISOString()
+  }
+
+  if (typeof obsTime === 'string') {
+    const numeric = Number(obsTime)
+    if (Number.isFinite(numeric)) {
+      return new Date(numeric * 1000).toISOString()
+    }
+
+    const parsed = new Date(obsTime)
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString()
+    }
+  }
+
+  return null
+}
+
 function formatLocalTimestamp(isoString: string, timeZone: string) {
   return new Intl.DateTimeFormat('sv-SE', {
     timeZone,
@@ -198,8 +218,7 @@ async function fetchMadridMetarRows() {
   return records
     .filter((record) => String(record.icaoId || '') === MADRID_METAR_STATION)
     .map((record) => {
-      const obsTime = typeof record.obsTime === 'number' ? record.obsTime : Number(record.obsTime)
-      const observedAtUtc = Number.isFinite(obsTime) ? new Date(obsTime * 1000).toISOString() : null
+      const observedAtUtc = normalizeObservedAtUtc(record.obsTime)
       return {
         observed_at_utc: observedAtUtc ?? '',
         observed_at_local: observedAtUtc ? formatLocalTimestamp(observedAtUtc, MADRID_TIMEZONE) : '',
