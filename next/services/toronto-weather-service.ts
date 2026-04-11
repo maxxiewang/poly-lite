@@ -75,6 +75,9 @@ type ModelMember = {
   remaining_model_warming: number | null
   model_temp_trend_1h: number | null
   model_temp_trend_2h: number | null
+  model_temp_plus1h?: number | null
+  model_temp_plus2h?: number | null
+  model_temp_plus3h?: number | null
 }
 
 type ModelState = ModelMember & {
@@ -83,11 +86,46 @@ type ModelState = ModelMember & {
   model_wind_speed_now: number | null
   model_wind_dir_now: number | null
   model_cloud_now: number | null
+  model_temp_plus1h: number | null
+  model_temp_plus2h: number | null
+  model_temp_plus3h: number | null
   model_peak_window_start: string | null
   model_peak_window_end: string | null
   model_consensus_score: number | null
   peak_timing_label: string | null
   ensemble_members: ModelMember[]
+}
+
+type ModelObservationAlignment = {
+  temp_model_minus_obs: number | null
+  dewpoint_model_minus_obs: number | null
+  wind_dir_model_vs_obs_diff: number | null
+  wind_speed_model_minus_obs: number | null
+  cloud_model_minus_obs: number | null
+}
+
+type ShortHorizonProjection = {
+  anchor_station: string
+  source_model: string
+  current_obs_temp_c: number | null
+  current_model_temp_c: number | null
+  current_bias_c: number | null
+  decay_weights: {
+    plus1h: number
+    plus2h: number
+    plus3h: number
+  }
+  model_temp_plus1h_c: number | null
+  model_temp_plus2h_c: number | null
+  model_temp_plus3h_c: number | null
+  predicted_temp_plus1h_c: number | null
+  predicted_temp_plus2h_c: number | null
+  predicted_temp_plus3h_c: number | null
+  predicted_peak_temp_c: number | null
+  predicted_additional_warming_3h_c: number | null
+  current_settlement_bucket_floor: number
+  projected_target_bucket_low: number
+  projected_target_bucket_high: number
 }
 
 export type TorontoWeatherBundle = {
@@ -130,6 +168,8 @@ export type TorontoWeatherBundle = {
         }
       }
       modelState: ModelState | null
+      modelObservationAlignment: ModelObservationAlignment | null
+      shortHorizonProjection: ShortHorizonProjection | null
     }
     citySpecificAnalysis: {
       diagnosticLabel: string
@@ -169,6 +209,7 @@ export type TorontoWeatherBundle = {
       model_consensus_score: number | null
       ensemble_members: ModelMember[]
     }
+    short_horizon_projection: ShortHorizonProjection | null
     thesis: string[]
     invalidations: string[]
   }
@@ -434,95 +475,97 @@ function mergeStationHistory(primary: HistoryPoint[], fallback: HistoryPoint[]) 
 }
 
 async function fetchModelState(): Promise<ModelState | null> {
-  const specs = [
-    { key: 'ecmwf_ifs', label: 'ECMWF IFS', endpoint: 'https://api.open-meteo.com/v1/ecmwf', provider: 'open-meteo_ecmwf-ifs' },
-    { key: 'gem_global', label: 'Environment Canada GEM', endpoint: 'https://api.open-meteo.com/v1/gem', provider: 'open-meteo_gem' },
-    { key: 'gfs_global', label: 'NOAA GFS', endpoint: 'https://api.open-meteo.com/v1/gfs', provider: 'open-meteo_gfs' },
-  ] as const
   const now = new Date()
-  const members = (await Promise.all(specs.map(async (spec) => {
-    const params = new URLSearchParams({
-      latitude: '43.6777',
-      longitude: '-79.6248',
-      hourly: 'temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,shortwave_radiation,cloud_cover',
-      timezone: TORONTO_TIMEZONE,
-      forecast_days: '2',
-    })
-    const data = await fetchJson<{ hourly?: { time?: string[]; temperature_2m?: Array<number | null>; dew_point_2m?: Array<number | null>; wind_speed_10m?: Array<number | null>; wind_direction_10m?: Array<number | null>; cloud_cover?: Array<number | null> } }>(`${spec.endpoint}?${params.toString()}`)
-    if (!data.hourly?.time?.length) return null
-    const rows = data.hourly.time.map((time, index) => ({
-      time: localIsoToUtc(time),
-      temp: data.hourly?.temperature_2m?.[index] ?? null,
-      dewp: data.hourly?.dew_point_2m?.[index] ?? null,
-      wspd: data.hourly?.wind_speed_10m?.[index] ?? null,
-      wdir: data.hourly?.wind_direction_10m?.[index] ?? null,
-      cloud: data.hourly?.cloud_cover?.[index] ?? null,
-    })).filter((row) => sameLocalDay(row.time, now))
-    if (!rows.length) return null
-    let current = rows[0]
-    for (const row of rows) if (row.time.getTime() <= now.getTime()) current = row
-    const future = rows.filter((row) => row.time.getTime() >= current.time.getTime())
-    const peak = future.reduce((best, row) => (row.temp ?? -999) > (best.temp ?? -999) ? row : best, future[0])
-    const pick = (hours: number) => {
-      const target = new Date(now.getTime() + hours * 3600_000)
-      let chosen = rows[0]
-      for (const row of rows) if (row.time.getTime() <= target.getTime()) chosen = row
-      return chosen
+  const params = new URLSearchParams({
+    latitude: '43.6777',
+    longitude: '-79.6248',
+    hourly: 'temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m,cloud_cover',
+    timezone: TORONTO_TIMEZONE,
+    forecast_days: '2',
+    models: 'gem_hrdps_continental',
+  })
+  const data = await fetchJson<{
+    hourly?: {
+      time?: string[]
+      temperature_2m?: Array<number | null>
+      dew_point_2m?: Array<number | null>
+      wind_speed_10m?: Array<number | null>
+      wind_direction_10m?: Array<number | null>
+      cloud_cover?: Array<number | null>
     }
-    return {
-      model_key: spec.key,
-      model_label: spec.label,
-      model_provider: spec.provider,
-      model_reference_time: current.time.toISOString(),
-      model_peak_time: peak.time.toISOString(),
-      time_to_model_peak: round((peak.time.getTime() - now.getTime()) / 3600_000),
-      remaining_model_warming: current.temp === null || peak.temp === null ? null : round(peak.temp - current.temp),
-      model_temp_trend_1h: pick(1).temp === null || current.temp === null ? null : round((pick(1).temp as number) - current.temp),
-      model_temp_trend_2h: pick(2).temp === null || current.temp === null ? null : round((pick(2).temp as number) - current.temp),
-      model_temp_now: current.temp,
-      model_dewpoint_now: current.dewp,
-      model_wind_speed_now: current.wspd,
-      model_wind_dir_now: current.wdir,
-      model_cloud_now: current.cloud,
-    } satisfies Omit<ModelState, 'model_peak_window_start' | 'model_peak_window_end' | 'model_consensus_score' | 'peak_timing_label' | 'ensemble_members'>
-  }))).filter(Boolean) as Array<Omit<ModelState, 'model_peak_window_start' | 'model_peak_window_end' | 'model_consensus_score' | 'peak_timing_label' | 'ensemble_members'>>
-  if (!members.length) return null
-  const primary = members[0]
-  const peakTimes = members.map((m) => (m.model_peak_time ? new Date(m.model_peak_time) : null)).filter(Boolean) as Date[]
-  const hoursToPeak = members.map((m) => m.time_to_model_peak).filter((v): v is number => v !== null)
-  const remaining = members.map((m) => m.remaining_model_warming).filter((v): v is number => v !== null)
-  const trend1 = members.map((m) => m.model_temp_trend_1h).filter((v): v is number => v !== null)
-  const trend2 = members.map((m) => m.model_temp_trend_2h).filter((v): v is number => v !== null)
-  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
-  const avg = (values: number[]) => values.reduce((s, v) => s + v, 0) / values.length
-  const peakStart = peakTimes.length ? new Date(Math.min(...peakTimes.map((x) => x.getTime()))) : null
-  const peakEnd = peakTimes.length ? new Date(Math.max(...peakTimes.map((x) => x.getTime()))) : null
-  const spanHours = peakStart && peakEnd ? (peakEnd.getTime() - peakStart.getTime()) / 3600_000 : null
-  const label = !hoursToPeak.length ? null : median(hoursToPeak) <= 0 ? 'peak_likely_passed' : median(hoursToPeak) <= 1 ? 'near_peak' : median(hoursToPeak) <= 3 ? 'late_rising_window' : 'still_rising_window'
+  }>(`https://api.open-meteo.com/v1/forecast?${params.toString()}`)
+  if (!data.hourly?.time?.length) return null
+
+  const rows = data.hourly.time.map((time, index) => ({
+    time: localIsoToUtc(time),
+    temp: data.hourly?.temperature_2m?.[index] ?? null,
+    dewp: data.hourly?.dew_point_2m?.[index] ?? null,
+    wspd: data.hourly?.wind_speed_10m?.[index] ?? null,
+    wdir: data.hourly?.wind_direction_10m?.[index] ?? null,
+    cloud: data.hourly?.cloud_cover?.[index] ?? null,
+  })).filter((row) => sameLocalDay(row.time, now))
+  if (!rows.length) return null
+
+  let current = rows[0]
+  for (const row of rows) {
+    if (row.time.getTime() <= now.getTime()) current = row
+  }
+
+  const future = rows.filter((row) => row.time.getTime() >= current.time.getTime())
+  const peak = future.reduce((best, row) => (row.temp ?? -999) > (best.temp ?? -999) ? row : best, future[0])
+  const pick = (hours: number) => {
+    const target = new Date(now.getTime() + hours * 3600_000)
+    let chosen = rows[0]
+    for (const row of rows) {
+      if (row.time.getTime() <= target.getTime()) chosen = row
+    }
+    return chosen
+  }
+
+  const plus1 = pick(1)
+  const plus2 = pick(2)
+  const plus3 = pick(3)
+  const peakStart = peak.time
+  const peakEnd = peak.time
+  const label =
+    peak.time.getTime() <= now.getTime()
+      ? 'peak_likely_passed'
+      : peak.time.getTime() - now.getTime() <= 3600_000
+        ? 'near_peak'
+        : peak.time.getTime() - now.getTime() <= 3 * 3600_000
+          ? 'late_rising_window'
+          : 'still_rising_window'
+
+  const member: ModelMember = {
+    model_key: 'gem_hrdps_continental',
+    model_label: 'HRDPS Continental',
+    model_provider: 'open-meteo_gem_hrdps_continental',
+    model_reference_time: current.time.toISOString(),
+    model_peak_time: peak.time.toISOString(),
+    time_to_model_peak: round((peak.time.getTime() - now.getTime()) / 3600_000),
+    remaining_model_warming: current.temp === null || peak.temp === null ? null : round(peak.temp - current.temp),
+    model_temp_trend_1h: plus1.temp === null || current.temp === null ? null : round(plus1.temp - current.temp),
+    model_temp_trend_2h: plus2.temp === null || current.temp === null ? null : round(plus2.temp - current.temp),
+    model_temp_plus1h: plus1.temp,
+    model_temp_plus2h: plus2.temp,
+    model_temp_plus3h: plus3.temp,
+  }
+
   return {
-    ...primary,
-    model_key: 'multi_model_consensus',
-    model_label: 'Multi-model consensus',
-    model_provider: 'open-meteo_multi_model',
-    time_to_model_peak: hoursToPeak.length ? round(median(hoursToPeak)) : null,
-    remaining_model_warming: remaining.length ? round(avg(remaining)) : null,
-    model_temp_trend_1h: trend1.length ? round(avg(trend1)) : null,
-    model_temp_trend_2h: trend2.length ? round(avg(trend2)) : null,
-    model_peak_window_start: peakStart?.toISOString() ?? null,
-    model_peak_window_end: peakEnd?.toISOString() ?? null,
-    model_consensus_score: spanHours === null ? null : round(Math.max(0, Math.min(1, 1 - spanHours / 3)), 4),
+    ...member,
+    model_temp_now: current.temp,
+    model_dewpoint_now: current.dewp,
+    model_wind_speed_now: current.wspd,
+    model_wind_dir_now: current.wdir,
+    model_cloud_now: current.cloud,
+    model_temp_plus1h: plus1.temp,
+    model_temp_plus2h: plus2.temp,
+    model_temp_plus3h: plus3.temp,
+    model_peak_window_start: peakStart.toISOString(),
+    model_peak_window_end: peakEnd.toISOString(),
+    model_consensus_score: 1,
     peak_timing_label: label,
-    ensemble_members: members.map((m) => ({
-      model_key: m.model_key,
-      model_label: m.model_label,
-      model_provider: m.model_provider,
-      model_reference_time: m.model_reference_time,
-      model_peak_time: m.model_peak_time,
-      time_to_model_peak: m.time_to_model_peak,
-      remaining_model_warming: m.remaining_model_warming,
-      model_temp_trend_1h: m.model_temp_trend_1h,
-      model_temp_trend_2h: m.model_temp_trend_2h,
-    })),
+    ensemble_members: [member],
   }
 }
 
@@ -626,6 +669,58 @@ function hourDecimal(date: Date) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: TORONTO_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(date)
   const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? '0')
   return get('hour') + get('minute') / 60
+}
+
+function buildModelObservationAlignment(stationState: StationState, modelState: ModelState | null): ModelObservationAlignment | null {
+  if (!modelState) return null
+  return {
+    temp_model_minus_obs: modelState.model_temp_now === null || stationState.temp_now === null ? null : round(modelState.model_temp_now - stationState.temp_now),
+    dewpoint_model_minus_obs: modelState.model_dewpoint_now === null || stationState.dewpoint_now === null ? null : round(modelState.model_dewpoint_now - stationState.dewpoint_now),
+    wind_dir_model_vs_obs_diff: round(angularDiff(modelState.model_wind_dir_now, stationState.wind_dir_now)),
+    wind_speed_model_minus_obs: modelState.model_wind_speed_now === null || stationState.wind_speed_now === null ? null : round(modelState.model_wind_speed_now - stationState.wind_speed_now),
+    cloud_model_minus_obs: modelState.model_cloud_now === null || stationState.cloud_code_now === null ? null : round(modelState.model_cloud_now - stationState.cloud_code_now),
+  }
+}
+
+function buildShortHorizonProjection(stationState: StationState, modelState: ModelState | null): ShortHorizonProjection | null {
+  if (!modelState) return null
+  const currentObs = stationState.temp_now
+  const currentModel = modelState.model_temp_now
+  const currentBias = currentObs === null || currentModel === null ? null : round(currentObs - currentModel)
+  const decay = { plus1h: 0.85, plus2h: 0.55, plus3h: 0.3 }
+  const predict = (base: number | null, weight: number) => (
+    base === null || currentBias === null ? null : round(base + currentBias * weight)
+  )
+
+  const predictedPlus1 = predict(modelState.model_temp_plus1h, decay.plus1h)
+  const predictedPlus2 = predict(modelState.model_temp_plus2h, decay.plus2h)
+  const predictedPlus3 = predict(modelState.model_temp_plus3h, decay.plus3h)
+  const currentMax = safeNum(stationState.current_max_so_far)
+  const projectedPeak = mean([currentMax, predictedPlus1, predictedPlus2, predictedPlus3]) === null
+    ? null
+    : Math.max(currentMax, safeNum(predictedPlus1, -999), safeNum(predictedPlus2, -999), safeNum(predictedPlus3, -999))
+  const projectedAdditional = projectedPeak === null ? null : round(Math.max(0, projectedPeak - currentMax))
+  const projectedBucket = Math.round(projectedPeak === null ? currentMax : projectedPeak)
+
+  return {
+    anchor_station: TORONTO_STATION_ID,
+    source_model: modelState.model_label,
+    current_obs_temp_c: currentObs,
+    current_model_temp_c: currentModel,
+    current_bias_c: currentBias,
+    decay_weights: decay,
+    model_temp_plus1h_c: modelState.model_temp_plus1h,
+    model_temp_plus2h_c: modelState.model_temp_plus2h,
+    model_temp_plus3h_c: modelState.model_temp_plus3h,
+    predicted_temp_plus1h_c: predictedPlus1,
+    predicted_temp_plus2h_c: predictedPlus2,
+    predicted_temp_plus3h_c: predictedPlus3,
+    predicted_peak_temp_c: projectedPeak === null ? null : round(projectedPeak),
+    predicted_additional_warming_3h_c: projectedAdditional,
+    current_settlement_bucket_floor: Math.round(currentMax),
+    projected_target_bucket_low: projectedBucket,
+    projected_target_bucket_high: projectedBucket,
+  }
 }
 
 export async function buildTorontoWeatherBundle(): Promise<TorontoWeatherBundle> {
@@ -733,69 +828,57 @@ export async function buildTorontoWeatherBundle(): Promise<TorontoWeatherBundle>
     ...(lakeshoreState.station_count >= 1 ? [] : ['no_lakeshore_watcher']),
     ...(modelState ? [] : ['model_missing']),
   ]
-
-  const modelTrust = !modelState ? 0.3 : clamp(0.72 - clamp(Math.abs(safeNum(modelState.model_temp_now) - safeNum(stationState.temp_now)) / 10, 0, 0.22) - clamp(safeNum(angularDiff(modelState.model_wind_dir_now, stationState.wind_dir_now)) / 180, 0, 0.12), 0.3, 0.86)
-  let continuation = 0
-  let exhaustion = 0
   const warming1h = safeNum(stationState.warming_rate_1h)
-  const warming2h = safeNum(stationState.warming_rate_2h)
-  const accel = safeNum(stationState.warming_acceleration)
   const spreadNow = safeNum(stationState.spread_now)
-  const spreadChange = safeNum(stationState.spread_change_60m)
   const dewpointChange = safeNum(stationState.dewpoint_change_60m)
-  const cloudNow = safeNum(stationState.cloud_code_now)
-  const cloudChange = safeNum(stationState.cloud_code_change_60m)
   const inlandTrend = safeNum(inlandCompositeState.temp_trend_60m_mean)
-  if (warming1h > 0) continuation += clamp(warming1h / 3, 0, 1) * 0.3
-  else exhaustion += clamp(Math.abs(warming1h) / 1.5, 0, 1) * 0.36
-  if (warming2h > 0 && warming1h > 0) continuation += clamp(warming2h / 2, 0, 1) * 0.05
-  else if (warming2h < 0 && warming1h <= 0) exhaustion += clamp(Math.abs(warming2h) / 1.5, 0, 1) * 0.06
-  if (accel > 0 && warming1h > 0) continuation += clamp(accel / 1.5, 0, 1) * 0.04
-  else if (accel < 0) exhaustion += clamp(Math.abs(accel) / 1.5, 0, 1) * 0.06
-  if (spreadNow >= 4.5) continuation += clamp((spreadNow - 3.5) / 5, 0, 1) * 0.14
-  else exhaustion += clamp((4.5 - spreadNow) / 5, 0, 1) * 0.12
-  if (spreadChange > 0) continuation += clamp(spreadChange / 2, 0, 1) * 0.08
-  else if (spreadChange < 0) exhaustion += clamp(Math.abs(spreadChange) / 2, 0, 1) * 0.1
-  if (dewpointChange > 0.8) exhaustion += clamp((dewpointChange - 0.5) / 2, 0, 1) * 0.08
-  if (inlandTrend > 0) continuation += clamp(inlandTrend / 2, 0, 1) * 0.12
-  else if (inlandTrend < 0) exhaustion += clamp(Math.abs(inlandTrend) / 1.5, 0, 1) * 0.16
-  if (lakeSignal === 'supportive' && lake_breeze_analysis_allowed) continuation += 0.12
-  else if (lakeSignal === 'disruptive') exhaustion += 0.14
-  let cloudPenalty = 0
-  if (cloudNow >= 2) cloudPenalty += 0.07
-  if (cloudChange > 0) cloudPenalty += clamp(cloudChange / 2, 0, 1) * 0.08
-  if (safeNum(inlandCompositeState.cloud_code_mean) >= 1.5) cloudPenalty += 0.04
-  if (warming1h >= 1.2 && inlandTrend > 0) cloudPenalty -= 0.03
-  exhaustion += clamp(cloudPenalty, 0, 0.2)
-  if (window_status === 'optimal') continuation += 0.08
-  else if (window_status === 'pre_window') continuation += 0.03
-  else if (window_status === 'degraded') exhaustion += 0.13
-  else exhaustion += 0.25
-  const remainingModel = Math.max(0, safeNum(modelState?.remaining_model_warming))
-  const timeToPeak = safeNum(modelState?.time_to_model_peak)
-  if (remainingModel > 0 && timeToPeak > 0) continuation += clamp(remainingModel / 4, 0, 1) * 0.2 * modelTrust
-  else exhaustion += 0.05
-  if (!analysis_allowed) exhaustion = Math.max(exhaustion, 0.9)
-  if (!lake_breeze_analysis_allowed) continuation -= 0.03
-  continuation = clamp(continuation, 0, 1)
-  exhaustion = clamp(exhaustion, 0, 1)
+  const modelObservationAlignment = buildModelObservationAlignment(stationState, modelState)
+  const shortHorizonProjection = buildShortHorizonProjection(stationState, modelState)
+  const modelTrust = !modelObservationAlignment
+    ? 0.3
+    : clamp(
+      0.8
+        - clamp(Math.abs(safeNum(modelObservationAlignment.temp_model_minus_obs)) / 8, 0, 0.28)
+        - clamp(safeNum(modelObservationAlignment.wind_dir_model_vs_obs_diff) / 180, 0, 0.12),
+      0.3,
+      0.9,
+    )
 
-  const chainBias: Bias = !analysis_allowed ? 'insufficient_data' : continuation - exhaustion >= 0.18 ? 'supportive' : exhaustion - continuation >= 0.18 ? 'disruptive' : 'mixed'
+  let chainBias: Bias = 'mixed'
+  if (!analysis_allowed) {
+    chainBias = 'insufficient_data'
+  } else if (
+    warming1h > 0.3 &&
+    inlandTrend > 0.25 &&
+    spreadNow >= 4 &&
+    lakeSignal !== 'disruptive'
+  ) {
+    chainBias = 'supportive'
+  } else if (
+    warming1h <= 0 ||
+    dewpointChange > 0.8 ||
+    lakeSignal === 'disruptive'
+  ) {
+    chainBias = 'disruptive'
+  }
+
   const supportiveSignals = Array.from(new Set([
     ...(warming1h > 0 ? ['CYYZ is still warming over the last hour'] : []),
     ...(inlandTrend > 0 ? ['Inland stations are still warming'] : []),
     ...(spreadNow >= 4.5 ? ['Current spread still supports daytime mixing'] : []),
+    ...(shortHorizonProjection?.predicted_additional_warming_3h_c !== null && safeNum(shortHorizonProjection?.predicted_additional_warming_3h_c) > 0.4
+      ? [`HRDPS bias-corrected path still leaves about ${safeNum(shortHorizonProjection?.predicted_additional_warming_3h_c).toFixed(1)}C of upside over the next three hours`]
+      : []),
     ...lakeSupport.filter((item) => item !== 'Inland stations are still warming').slice(0, 2),
   ]))
   const disruptiveSignals = Array.from(new Set([
     ...(warming1h < 0 ? ['CYYZ has already turned cooler over the last hour'] : []),
     ...(dewpointChange > 0.8 ? ['Rapid moistening suggests lake-modified air'] : []),
+    ...(shortHorizonProjection?.current_bias_c !== null && safeNum(shortHorizonProjection?.current_bias_c) < -1.2
+      ? ['Current observation is running materially below HRDPS at the anchor, which weakens the short-horizon warming path']
+      : []),
     ...lakeRisk.slice(0, 3),
   ]))
-
-  const rawGain = clamp((clamp(warming1h / 2.5, 0, 1.6) + clamp(safeNum(stationState.spread_change_60m) / 2, 0, 0.4) + clamp(inlandTrend / 2, 0, 0.9)) * Math.max(0.2, continuation) * (1 - 0.58 * exhaustion) + remainingModel * (0.45 + 0.55 * modelTrust) * Math.max(0.25, continuation) * (window_status === 'optimal' ? 1 : window_status === 'pre_window' ? 0.95 : window_status === 'degraded' ? 0.5 : 0.2), 0, 11)
-  const lowGain = clamp(rawGain * (0.35 + 0.2 * continuation) * (1 - 0.58 * exhaustion), 0, 6)
-  const highGain = clamp(rawGain * (0.7 + 0.25 * continuation) * (1 - 0.22 * exhaustion), lowGain, 9)
 
   const activeEcccStations = WATCH_IDS
     .filter((id) => STATIONS[id].ecccCode && (ecccHistory[id]?.length ?? 0) > 0)
@@ -844,6 +927,8 @@ export async function buildTorontoWeatherBundle(): Promise<TorontoWeatherBundle>
           },
         },
         modelState,
+        modelObservationAlignment,
+        shortHorizonProjection,
       },
       citySpecificAnalysis: {
         diagnosticLabel: 'Toronto inland heating versus lake-breeze interruption',
@@ -863,18 +948,18 @@ export async function buildTorontoWeatherBundle(): Promise<TorontoWeatherBundle>
     },
     signalSummary: {
       weather_scores: {
-        continuation_score: Number(continuation.toFixed(4)),
-        exhaustion_score: Number(exhaustion.toFixed(4)),
-        net_edge_score: Number((continuation - exhaustion).toFixed(4)),
+        continuation_score: chainBias === 'supportive' ? 1 : chainBias === 'mixed' ? 0.5 : 0,
+        exhaustion_score: chainBias === 'disruptive' ? 1 : chainBias === 'mixed' ? 0.5 : 0,
+        net_edge_score: chainBias === 'supportive' ? 1 : chainBias === 'disruptive' ? -1 : 0,
         model_trust_score: Number(modelTrust.toFixed(4)),
       },
       peak_window_projection: {
         current_temp_c: Number(safeNum(stationState.temp_now).toFixed(2)),
         current_max_so_far_c: Number(safeNum(stationState.current_max_so_far).toFixed(2)),
-        projected_additional_warming_low_c: Number(lowGain.toFixed(2)),
-        projected_additional_warming_high_c: Number(highGain.toFixed(2)),
-        projected_target_bucket_low: Math.round(safeNum(stationState.current_max_so_far) + lowGain),
-        projected_target_bucket_high: Math.round(safeNum(stationState.current_max_so_far) + highGain),
+        projected_additional_warming_low_c: Number(safeNum(shortHorizonProjection?.predicted_additional_warming_3h_c).toFixed(2)),
+        projected_additional_warming_high_c: Number(safeNum(shortHorizonProjection?.predicted_additional_warming_3h_c).toFixed(2)),
+        projected_target_bucket_low: shortHorizonProjection?.projected_target_bucket_low ?? Math.round(safeNum(stationState.current_max_so_far)),
+        projected_target_bucket_high: shortHorizonProjection?.projected_target_bucket_high ?? Math.round(safeNum(stationState.current_max_so_far)),
         peak_anchor_time: modelState?.model_peak_time ?? null,
         hours_to_peak_anchor: modelState?.time_to_model_peak ?? null,
         peak_window_start: modelState?.model_peak_window_start ?? null,
@@ -883,12 +968,13 @@ export async function buildTorontoWeatherBundle(): Promise<TorontoWeatherBundle>
         model_consensus_score: modelState?.model_consensus_score ?? null,
         ensemble_members: modelState?.ensemble_members ?? [],
       },
+      short_horizon_projection: shortHorizonProjection,
       thesis: supportiveSignals.slice(0, 4).length ? supportiveSignals.slice(0, 4) : ['The anchor does not currently have a strong continuation case'],
       invalidations: [
         'If CYYZ 1h warming turns zero or negative, the continuation case weakens',
         'If dewpoint jumps and spread compresses, lake-modified air is likely gaining control',
         'If inland stations stop warming while the anchor nears peak, further bucket migration becomes less likely',
-        'If the model peak window arrives without a fresh high, upside should be discounted',
+        'If the next METAR/SPECI keeps printing below the HRDPS-adjusted path, the 3-hour warming chain should be discounted',
       ],
     },
     chainGroups: [

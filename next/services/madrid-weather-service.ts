@@ -127,6 +127,24 @@ export interface MadridModelState {
   model_peak_time: string | null
   time_to_model_peak: number | null
   remaining_model_warming: number | null
+  model_peak_window_start?: string | null
+  model_peak_window_end?: string | null
+  model_consensus_score?: number | null
+  peak_timing_label?: string | null
+  peak_window_span_hours?: number | null
+  ensemble_members?: MadridModelEnsembleMember[]
+}
+
+export interface MadridModelEnsembleMember {
+  model_key: string
+  model_label: string
+  model_provider: string
+  model_reference_time: string | null
+  model_peak_time: string | null
+  time_to_model_peak: number | null
+  remaining_model_warming: number | null
+  model_temp_trend_1h: number | null
+  model_temp_trend_2h: number | null
 }
 
 export interface MadridModelObservationAlignment {
@@ -141,6 +159,7 @@ export interface MadridFacts {
   stationState: MadridStationState
   neighborStates: MadridNeighborStates
   modelState: MadridModelState | null
+  modelEnsembleMembers: MadridModelEnsembleMember[]
   modelObservationAlignment: MadridModelObservationAlignment | null
 }
 
@@ -151,6 +170,10 @@ export interface MadridAnalysisContext {
   degrade_after_hour: number
   stop_after_hour: number
   hours_to_model_peak: number | null
+  model_peak_timing_label: string | null
+  model_peak_window_start: string | null
+  model_peak_window_end: string | null
+  model_consensus_score: number | null
   note: string
   anchor_station: string
 }
@@ -213,6 +236,11 @@ export interface MadridPeakProjection {
   current_settlement_bucket_floor: number
   peak_anchor_time: string | null
   hours_to_peak_anchor: number | null
+  peak_window_start: string | null
+  peak_window_end: string | null
+  peak_timing_label: string | null
+  model_consensus_score: number | null
+  ensemble_members: MadridModelEnsembleMember[]
 }
 
 export interface MadridSignalSummary {
@@ -283,6 +311,10 @@ export function computeMadridAnalysisContext(
     degrade_after_hour: 16.5,
     stop_after_hour: 18,
     hours_to_model_peak: modelState?.time_to_model_peak ?? null,
+    model_peak_timing_label: modelState?.peak_timing_label ?? null,
+    model_peak_window_start: modelState?.model_peak_window_start ?? null,
+    model_peak_window_end: modelState?.model_peak_window_end ?? null,
+    model_consensus_score: modelState?.model_consensus_score ?? null,
     note,
     anchor_station: MADRID_STATION_ID,
   }
@@ -436,6 +468,11 @@ export function estimateMadridPeakWindowProjection(
     current_settlement_bucket_floor: settlementRoundC(currentMax),
     peak_anchor_time: model?.model_peak_time ?? null,
     hours_to_peak_anchor: model?.time_to_model_peak ?? null,
+    peak_window_start: oracle.analysisContext.model_peak_window_start,
+    peak_window_end: oracle.analysisContext.model_peak_window_end,
+    peak_timing_label: oracle.analysisContext.model_peak_timing_label,
+    model_consensus_score: oracle.analysisContext.model_consensus_score,
+    ensemble_members: oracle.facts.modelEnsembleMembers ?? [],
   }
 }
 

@@ -519,6 +519,10 @@ interface MadridWeatherResponse {
         analysis_mode: 'early_day' | 'daytime_heating' | 'late_day'
         note: string
         hours_to_model_peak: number | null
+        model_peak_timing_label: string | null
+        model_peak_window_start: string | null
+        model_peak_window_end: string | null
+        model_consensus_score: number | null
         anchor_station: string
       }
       dataSufficiency: {
@@ -572,6 +576,21 @@ interface MadridWeatherResponse {
           model_temp_trend_2h: number | null
           model_cloud_change_1h: number | null
           model_wind_shift_risk: number | null
+          model_peak_window_start?: string | null
+          model_peak_window_end?: string | null
+          peak_timing_label?: string | null
+          model_consensus_score?: number | null
+          ensemble_members?: Array<{
+            model_key: string
+            model_label: string
+            model_provider: string
+            model_reference_time: string | null
+            model_peak_time: string | null
+            time_to_model_peak: number | null
+            remaining_model_warming: number | null
+            model_temp_trend_1h: number | null
+            model_temp_trend_2h: number | null
+          }>
         } | null
         modelObservationAlignment: {
           temp_model_minus_obs: number | null
@@ -604,6 +623,21 @@ interface MadridWeatherResponse {
         current_settlement_bucket_floor: number
         peak_anchor_time: string | null
         hours_to_peak_anchor: number | null
+        peak_window_start: string | null
+        peak_window_end: string | null
+        peak_timing_label: string | null
+        model_consensus_score: number | null
+        ensemble_members: Array<{
+          model_key: string
+          model_label: string
+          model_provider: string
+          model_reference_time: string | null
+          model_peak_time: string | null
+          time_to_model_peak: number | null
+          remaining_model_warming: number | null
+          model_temp_trend_1h: number | null
+          model_temp_trend_2h: number | null
+        }>
       }
       thesis: string[]
       invalidations: string[]
@@ -709,10 +743,44 @@ interface TorontoWeatherResponse {
         }
         modelState: {
           model_label: string
+          model_temp_now?: number | null
+          model_temp_plus1h?: number | null
+          model_temp_plus2h?: number | null
+          model_temp_plus3h?: number | null
           remaining_model_warming: number | null
           time_to_model_peak: number | null
           model_peak_time: string | null
           model_consensus_score: number | null
+        } | null
+        modelObservationAlignment: {
+          temp_model_minus_obs: number | null
+          dewpoint_model_minus_obs: number | null
+          wind_dir_model_vs_obs_diff: number | null
+          wind_speed_model_minus_obs: number | null
+          cloud_model_minus_obs: number | null
+        } | null
+        shortHorizonProjection: {
+          anchor_station: string
+          source_model: string
+          current_obs_temp_c: number | null
+          current_model_temp_c: number | null
+          current_bias_c: number | null
+          decay_weights: {
+            plus1h: number
+            plus2h: number
+            plus3h: number
+          }
+          model_temp_plus1h_c: number | null
+          model_temp_plus2h_c: number | null
+          model_temp_plus3h_c: number | null
+          predicted_temp_plus1h_c: number | null
+          predicted_temp_plus2h_c: number | null
+          predicted_temp_plus3h_c: number | null
+          predicted_peak_temp_c: number | null
+          predicted_additional_warming_3h_c: number | null
+          current_settlement_bucket_floor: number
+          projected_target_bucket_low: number
+          projected_target_bucket_high: number
         } | null
       }
       citySpecificAnalysis: {
@@ -774,6 +842,19 @@ interface TorontoWeatherResponse {
           model_temp_trend_2h: number | null
         }>
       }
+      short_horizon_projection: {
+        source_model: string
+        current_obs_temp_c: number | null
+        current_model_temp_c: number | null
+        current_bias_c: number | null
+        predicted_temp_plus1h_c: number | null
+        predicted_temp_plus2h_c: number | null
+        predicted_temp_plus3h_c: number | null
+        predicted_peak_temp_c: number | null
+        predicted_additional_warming_3h_c: number | null
+        projected_target_bucket_low: number
+        projected_target_bucket_high: number
+      } | null
       thesis: string[]
       invalidations: string[]
     }
@@ -792,6 +873,36 @@ interface TorontoWeatherResponse {
     }>
   }
   error?: string
+}
+
+interface TorontoLlmAnalyzeResponse {
+  success: boolean
+  data?: {
+    analysis: {
+      analysis_allowed: boolean
+      blocking_reason: string
+      chain_assessment: {
+        summary: string
+        confidence: 'low' | 'medium' | 'high'
+        model_trust: 'low' | 'medium' | 'high'
+        time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
+        anchor_station: string
+      }
+      supporting_evidence: string[]
+      disruptive_evidence: string[]
+      trading_bias: 'bullish' | 'cautious bullish' | 'neutral' | 'cautious bearish' | 'bearish'
+      key_invalidation: string[]
+      reasoning_notes: string[]
+    }
+    analyzedAt: string
+    modelName: string
+    durationMs: number
+    input: {
+      latestTime?: string
+    }
+  }
+  error?: string
+  detail?: string
 }
 
 const cities: City[] = [
@@ -1299,6 +1410,23 @@ function chainToneClass(chainBias: 'supportive' | 'mixed' | 'disruptive' | 'insu
   return 'bg-amber-50 border-amber-100 text-amber-700'
 }
 
+function tradingBiasZh(
+  value: 'bullish' | 'cautious bullish' | 'neutral' | 'cautious bearish' | 'bearish',
+) {
+  if (value === 'bullish') return '偏多'
+  if (value === 'cautious bullish') return '谨慎偏多'
+  if (value === 'neutral') return '中性观望'
+  if (value === 'cautious bearish') return '谨慎偏空'
+  return '偏空'
+}
+
+function chainBiasZh(value: 'supportive' | 'mixed' | 'disruptive' | 'insufficient_data') {
+  if (value === 'supportive') return '链路支持延续'
+  if (value === 'mixed') return '多空信号混合'
+  if (value === 'disruptive') return '链路受破坏'
+  return '数据不足'
+}
+
 function directionToneClass(direction: 'watch-upside' | 'base-migration' | 'near-exhaustion') {
   if (direction === 'watch-upside') return 'bg-emerald-50 border-emerald-100 text-emerald-700'
   if (direction === 'near-exhaustion') return 'bg-rose-50 border-rose-100 text-rose-700'
@@ -1616,6 +1744,9 @@ export default function WeatherListPage() {
   const [torontoLoading, setTorontoLoading] = useState(true)
   const [torontoError, setTorontoError] = useState<string | null>(null)
   const [torontoLocalTime, setTorontoLocalTime] = useState<string>('--:--:--')
+  const [torontoLlmData, setTorontoLlmData] = useState<TorontoLlmAnalyzeResponse['data'] | null>(null)
+  const [torontoLlmLoading, setTorontoLlmLoading] = useState(false)
+  const [torontoLlmError, setTorontoLlmError] = useState<string | null>(null)
   const [beijingData, setBeijingData] = useState<BeijingWeatherResponse['data'] | null>(null)
   const [beijingLoading, setBeijingLoading] = useState(true)
   const [beijingError, setBeijingError] = useState<string | null>(null)
@@ -1806,6 +1937,27 @@ export default function WeatherListPage() {
       setTorontoError(error instanceof Error ? error.message : 'Toronto weather data fetch failed')
     } finally {
       setTorontoLoading(false)
+    }
+  }
+
+  async function runTorontoLlmAnalysis() {
+    try {
+      setTorontoLlmLoading(true)
+      setTorontoLlmError(null)
+      const response = await fetch('/api/weather/toronto/llm-analyze', {
+        method: 'POST',
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as TorontoLlmAnalyzeResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || 'Toronto LLM analysis failed')
+      }
+      setTorontoLlmData(payload.data)
+    } catch (error) {
+      console.error('[weatherlist:toronto:llm] analyze failed', error)
+      setTorontoLlmError(error instanceof Error ? error.message : 'Toronto LLM analysis failed')
+    } finally {
+      setTorontoLlmLoading(false)
     }
   }
 
@@ -2072,6 +2224,9 @@ export default function WeatherListPage() {
                             <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
                               <div className="text-xs text-gray-500">交易偏向</div>
                               <div className="mt-1 font-mono text-gray-900">{munichLlmData.analysis.trading_bias}</div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {tradingBiasZh(munichLlmData.analysis.trading_bias)}
+                              </div>
                             </div>
                             <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
                               <div className="text-xs text-gray-500">置信度 / 模式信任</div>
@@ -2162,6 +2317,9 @@ export default function WeatherListPage() {
                           >
                             {munichData.oracle.citySpecificAnalysis.chainBias}
                           </span>
+                          <div className="text-xs text-sky-700 mt-2">
+                            {chainBiasZh(munichData.oracle.citySpecificAnalysis.chainBias)}
+                          </div>
                         </div>
                         <div className="text-xs text-sky-700 mt-2">
                           {munichData.oracle.citySpecificAnalysis.diagnosticLabel}
@@ -2550,6 +2708,9 @@ export default function WeatherListPage() {
                             <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
                               <div className="text-xs text-gray-500">交易倾向</div>
                               <div className="mt-1 font-mono text-gray-900">{madridLlmData.analysis.trading_bias}</div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {tradingBiasZh(madridLlmData.analysis.trading_bias)}
+                              </div>
                             </div>
                             <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
                               <div className="text-xs text-gray-500">置信度 / 模型信任</div>
@@ -2621,6 +2782,9 @@ export default function WeatherListPage() {
                           >
                             {madridData.oracle.citySpecificAnalysis.chainBias}
                           </span>
+                          <div className="text-xs text-amber-700 mt-2">
+                            {chainBiasZh(madridData.oracle.citySpecificAnalysis.chainBias)}
+                          </div>
                         </div>
                         <div className="text-xs text-amber-700 mt-2">
                           {madridData.oracle.citySpecificAnalysis.diagnosticLabel}
@@ -2789,6 +2953,85 @@ export default function WeatherListPage() {
                             </div>
                           </div>
 
+                          {madridData.signalSummary.peak_window_projection.ensemble_members.length > 0 ? (
+                            <>
+                              <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                                <div className="text-xs font-semibold text-gray-500 mb-2">多模型峰值窗口</div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-700">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-gray-500">共识峰值时间</span>
+                                    <span className="font-mono text-gray-900">
+                                      {formatTimeOnlyInZone(
+                                        madridData.signalSummary.peak_window_projection.peak_anchor_time,
+                                        'Europe/Madrid'
+                                      )}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-gray-500">模型一致性</span>
+                                    <span className="font-mono text-gray-900">
+                                      {madridData.signalSummary.peak_window_projection.model_consensus_score ?? '--'}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-gray-500">峰值窗口</span>
+                                    <span className="font-mono text-gray-900">
+                                      {formatTimeOnlyInZone(
+                                        madridData.signalSummary.peak_window_projection.peak_window_start,
+                                        'Europe/Madrid'
+                                      )}{' '}
+                                      至{' '}
+                                      {formatTimeOnlyInZone(
+                                        madridData.signalSummary.peak_window_projection.peak_window_end,
+                                        'Europe/Madrid'
+                                      )}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-gray-500">峰值标签</span>
+                                    <span className="text-right text-gray-900">
+                                      {describeMunichPeakTimingLabel(
+                                        madridData.signalSummary.peak_window_projection.peak_timing_label
+                                      )}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
+                                <div className="text-xs font-semibold text-gray-500 mb-2">多模型成员摘要</div>
+                                <div className="space-y-2 text-xs text-gray-700">
+                                  {madridData.signalSummary.peak_window_projection.ensemble_members.map((member) => (
+                                    <div
+                                      key={member.model_key}
+                                      className="rounded-md bg-white border border-gray-200 px-3 py-2"
+                                    >
+                                      <div className="font-medium text-gray-900">{member.model_label}</div>
+                                      <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-1">
+                                        <div className="flex justify-between gap-2">
+                                          <span className="text-gray-500">峰值时间</span>
+                                          <span className="font-mono">
+                                            {formatTimeOnlyInZone(member.model_peak_time, 'Europe/Madrid')}
+                                          </span>
+                                        </div>
+                                        <div className="flex justify-between gap-2">
+                                          <span className="text-gray-500">剩余时间</span>
+                                          <span className="font-mono">{member.time_to_model_peak ?? '--'}h</span>
+                                        </div>
+                                        <div className="flex justify-between gap-2">
+                                          <span className="text-gray-500">剩余升温</span>
+                                          <span className="font-mono">
+                                            {member.remaining_model_warming ?? '--'}°C
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </>
+                          ) : null}
+
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
                             <div className="rounded-lg bg-gray-50 border border-gray-200 p-3">
                               <div className="text-xs font-semibold text-gray-500 mb-2">主上风向</div>
@@ -2935,6 +3178,16 @@ export default function WeatherListPage() {
                 <button
                   onClick={(event) => {
                     event.stopPropagation()
+                    void runTorontoLlmAnalysis()
+                  }}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                >
+                  <Sparkles className={`w-4 h-4 ${torontoLlmLoading ? 'animate-pulse' : ''}`} />
+                  {torontoLlmLoading ? '分析中...' : torontoLlmData ? '重新分析' : 'LLM 分析'}
+                </button>
+                <button
+                  onClick={(event) => {
+                    event.stopPropagation()
                     void loadToronto()
                   }}
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500 text-white text-sm font-medium hover:bg-emerald-600 transition-colors"
@@ -3000,6 +3253,9 @@ export default function WeatherListPage() {
                           >
                             {torontoData.oracle.citySpecificAnalysis.chainBias}
                           </span>
+                          <div className="text-xs text-emerald-700 mt-2">
+                            {chainBiasZh(torontoData.oracle.citySpecificAnalysis.chainBias)}
+                          </div>
                         </div>
                         <div className="text-xs text-emerald-700 mt-2">
                           {torontoData.oracle.citySpecificAnalysis.diagnosticLabel}
@@ -3214,6 +3470,112 @@ export default function WeatherListPage() {
                       </div>
                     </div>
 
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+                        <div className="text-sm font-semibold text-emerald-900">3 小时残差路径</div>
+                        <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                          <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                            <div className="text-xs text-gray-500">当前 bias</div>
+                            <div className="mt-1 text-lg font-bold text-gray-900">
+                              {torontoData.signalSummary.short_horizon_projection?.current_bias_c ?? '--'}°C
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                            <div className="text-xs text-gray-500">+1h</div>
+                            <div className="mt-1 text-lg font-bold text-gray-900">
+                              {torontoData.signalSummary.short_horizon_projection?.predicted_temp_plus1h_c ?? '--'}°C
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                            <div className="text-xs text-gray-500">+2h</div>
+                            <div className="mt-1 text-lg font-bold text-gray-900">
+                              {torontoData.signalSummary.short_horizon_projection?.predicted_temp_plus2h_c ?? '--'}°C
+                            </div>
+                          </div>
+                          <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                            <div className="text-xs text-gray-500">+3h</div>
+                            <div className="mt-1 text-lg font-bold text-gray-900">
+                              {torontoData.signalSummary.short_horizon_projection?.predicted_temp_plus3h_c ?? '--'}°C
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700">
+                          <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                            <div>模型: {torontoData.oracle.facts.shortHorizonProjection?.source_model ?? '--'}</div>
+                            <div className="mt-1">3h 追加升温: {torontoData.oracle.facts.shortHorizonProjection?.predicted_additional_warming_3h_c ?? '--'}°C</div>
+                            <div className="mt-1">预测峰值: {torontoData.oracle.facts.shortHorizonProjection?.predicted_peak_temp_c ?? '--'}°C</div>
+                            <div className="mt-1">目标桶: {torontoData.oracle.facts.shortHorizonProjection?.projected_target_bucket_low ?? '--'}°C</div>
+                          </div>
+                          <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                            <div>温度偏差: {torontoData.oracle.facts.modelObservationAlignment?.temp_model_minus_obs ?? '--'}°C</div>
+                            <div className="mt-1">露点偏差: {torontoData.oracle.facts.modelObservationAlignment?.dewpoint_model_minus_obs ?? '--'}°C</div>
+                            <div className="mt-1">风向差: {torontoData.oracle.facts.modelObservationAlignment?.wind_dir_model_vs_obs_diff ?? '--'}°</div>
+                            <div className="mt-1">风速偏差: {torontoData.oracle.facts.modelObservationAlignment?.wind_speed_model_minus_obs ?? '--'}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-fuchsia-200 bg-fuchsia-50/60 p-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="text-sm font-semibold text-fuchsia-900">LLM 裁决</div>
+                          <button
+                            onClick={() => void runTorontoLlmAnalysis()}
+                            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                          >
+                            <Sparkles className={`w-4 h-4 ${torontoLlmLoading ? 'animate-pulse' : ''}`} />
+                            {torontoLlmLoading ? '分析中...' : torontoLlmData ? '重新分析' : '开始分析'}
+                          </button>
+                        </div>
+
+                        {torontoLlmError ? (
+                          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                            {torontoLlmError}
+                          </div>
+                        ) : null}
+
+                        {torontoLlmData ? (
+                          <div className="mt-3 space-y-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">结论</div>
+                              <div className="mt-1 font-medium text-gray-900">
+                                {torontoLlmData.analysis.chain_assessment.summary}
+                              </div>
+                              <div className="mt-2 text-xs text-gray-500">
+                                {torontoLlmData.analysis.trading_bias} / {tradingBiasZh(torontoLlmData.analysis.trading_bias)}
+                              </div>
+                            </div>
+                            {!torontoLlmData.analysis.analysis_allowed ? (
+                              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                                当前不建议生产级判断：{torontoLlmData.analysis.blocking_reason || '数据或窗口受限'}
+                              </div>
+                            ) : null}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                                <div className="text-xs font-semibold text-gray-500 mb-2">支持证据</div>
+                                <div className="space-y-1 text-gray-700">
+                                  {torontoLlmData.analysis.supporting_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))}
+                                </div>
+                              </div>
+                              <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                                <div className="text-xs font-semibold text-gray-500 mb-2">破坏证据</div>
+                                <div className="space-y-1 text-gray-700">
+                                  {torontoLlmData.analysis.disruptive_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mt-3 text-sm text-gray-600">
+                            这里会显示 DeepSeek 对 “HRDPS + bias 衰减路径” 的可信度裁决。
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
                     <AnchorMetarHistoryCard
                       stationId="CYYZ"
                       localDate={anchorMetarDateByCity.toronto}
@@ -3296,6 +3658,9 @@ export default function WeatherListPage() {
                           >
                             {beijingData.oracle.citySpecificAnalysis.chainBias}
                           </span>
+                          <div className="text-xs text-red-700 mt-2">
+                            {chainBiasZh(beijingData.oracle.citySpecificAnalysis.chainBias)}
+                          </div>
                         </div>
                         <div className="text-xs text-red-700 mt-2">
                           {beijingData.oracle.citySpecificAnalysis.diagnosticLabel}
