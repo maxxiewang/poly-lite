@@ -123,6 +123,35 @@ interface ChengduWeatherResponse {
       windSpeedBiasMps: number | null
       cloudCodeBias: number | null
     } | null
+    modelObservationAlignment: {
+      temp_model_minus_obs: number | null
+      dewpoint_model_minus_obs: number | null
+      wind_dir_model_vs_obs_diff: number | null
+      wind_speed_model_minus_obs: number | null
+      cloud_model_minus_obs: number | null
+    } | null
+    shortHorizonProjection: {
+      anchor_station: string
+      source_model: string
+      current_obs_temp_c: number | null
+      current_model_temp_c: number | null
+      current_bias_c: number | null
+      decay_weights: {
+        plus1h: number
+        plus2h: number
+        plus3h: number
+      }
+      model_temp_plus1h_c: number | null
+      model_temp_plus2h_c: number | null
+      model_temp_plus3h_c: number | null
+      predicted_temp_plus1h_c: number | null
+      predicted_temp_plus2h_c: number | null
+      predicted_temp_plus3h_c: number | null
+      predicted_peak_temp_c: number | null
+      predicted_additional_warming_3h_c: number | null
+      projected_target_bucket_low: number | null
+      projected_target_bucket_high: number | null
+    } | null
     chainAnalysis: {
       cityType: string
       diagnosticLabel: string
@@ -929,6 +958,36 @@ interface BeijingLlmAnalyzeResponse {
     durationMs: number
     input: {
       latestTime?: string
+    }
+  }
+  error?: string
+  detail?: string
+}
+
+interface ChengduLlmAnalyzeResponse {
+  success: boolean
+  data?: {
+    analysis: {
+      analysis_allowed: boolean
+      blocking_reason: string
+      chain_assessment: {
+        summary: string
+        confidence: 'low' | 'medium' | 'high'
+        model_trust: 'low' | 'medium' | 'high'
+        time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
+        anchor_station: string
+      }
+      supporting_evidence: string[]
+      disruptive_evidence: string[]
+      trading_bias: 'bullish' | 'cautious bullish' | 'neutral' | 'cautious bearish' | 'bearish'
+      key_invalidation: string[]
+      reasoning_notes: string[]
+    }
+    analyzedAt: string
+    modelName: string
+    durationMs: number
+    input: {
+      generatedAt?: string
     }
   }
   error?: string
@@ -1788,6 +1847,9 @@ export default function WeatherListPage() {
   const [chengduLoading, setChengduLoading] = useState(true)
   const [chengduToggleLoading, setChengduToggleLoading] = useState(false)
   const [chengduError, setChengduError] = useState<string | null>(null)
+  const [chengduLlmData, setChengduLlmData] = useState<ChengduLlmAnalyzeResponse['data'] | null>(null)
+  const [chengduLlmLoading, setChengduLlmLoading] = useState(false)
+  const [chengduLlmError, setChengduLlmError] = useState<string | null>(null)
   const [anchorMetarRowsByCity, setAnchorMetarRowsByCity] = useState<Record<string, AnchorMetarRow[]>>({})
   const [anchorMetarDateByCity, setAnchorMetarDateByCity] = useState<Record<string, string>>({})
 
@@ -2069,6 +2131,28 @@ export default function WeatherListPage() {
       setChengduError(error instanceof Error ? error.message : '成都天气数据获取失败')
     } finally {
       setChengduLoading(false)
+    }
+  }
+
+  async function runChengduLlmAnalysis() {
+    try {
+      setChengduLlmLoading(true)
+      setChengduLlmError(null)
+      const response = await fetch('/api/weather/chengdu/llm-analyze', {
+        method: 'POST',
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as ChengduLlmAnalyzeResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '成都 LLM 分析失败')
+      }
+      setChengduLlmData(payload.data)
+      void loadAnchorMetarHistory('chengdu')
+    } catch (error) {
+      console.error('[weatherlist:chengdu:llm] analyze failed', error)
+      setChengduLlmError(error instanceof Error ? error.message : '成都 LLM 分析失败')
+    } finally {
+      setChengduLlmLoading(false)
     }
   }
 
@@ -4085,6 +4169,16 @@ export default function WeatherListPage() {
                 <button
                   onClick={(event) => {
                     event.stopPropagation()
+                    void runChengduLlmAnalysis()
+                  }}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                >
+                  <Sparkles className={`w-4 h-4 ${chengduLlmLoading ? 'animate-pulse' : ''}`} />
+                  {chengduLlmLoading ? '分析中...' : chengduLlmData ? '重新分析' : 'LLM 分析'}
+                </button>
+                <button
+                  onClick={(event) => {
+                    event.stopPropagation()
                     void toggleChengduCollection(!(chengduTask?.enabled === 1))
                   }}
                   disabled={chengduToggleLoading}
@@ -4130,6 +4224,166 @@ export default function WeatherListPage() {
                         </div>
                       )
                     })()}
+
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                      <div className="text-sm font-semibold text-emerald-900">3 小时残差路径</div>
+                      <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                        <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                          <div className="text-xs text-gray-500">当前 bias</div>
+                          <div className="mt-1 text-lg font-bold text-gray-900">
+                            {chengduData.shortHorizonProjection?.current_bias_c ?? '--'}°C
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                          <div className="text-xs text-gray-500">+1h</div>
+                          <div className="mt-1 text-lg font-bold text-gray-900">
+                            {chengduData.shortHorizonProjection?.predicted_temp_plus1h_c ?? '--'}°C
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                          <div className="text-xs text-gray-500">+2h</div>
+                          <div className="mt-1 text-lg font-bold text-gray-900">
+                            {chengduData.shortHorizonProjection?.predicted_temp_plus2h_c ?? '--'}°C
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                          <div className="text-xs text-gray-500">+3h</div>
+                          <div className="mt-1 text-lg font-bold text-gray-900">
+                            {chengduData.shortHorizonProjection?.predicted_temp_plus3h_c ?? '--'}°C
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm text-gray-700">
+                        <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                          <div>模型: {chengduData.shortHorizonProjection?.source_model ?? '--'}</div>
+                          <div className="mt-1">
+                            3h 追加升温: {chengduData.shortHorizonProjection?.predicted_additional_warming_3h_c ?? '--'}°C
+                          </div>
+                          <div className="mt-1">
+                            预测峰值: {chengduData.shortHorizonProjection?.predicted_peak_temp_c ?? '--'}°C
+                          </div>
+                          <div className="mt-1">
+                            目标桶: {chengduData.shortHorizonProjection?.projected_target_bucket_low ?? '--'}°C
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-white border border-emerald-100 p-3">
+                          <div>
+                            温度偏差: {chengduData.modelObservationAlignment?.temp_model_minus_obs ?? '--'}°C
+                          </div>
+                          <div className="mt-1">
+                            露点偏差: {chengduData.modelObservationAlignment?.dewpoint_model_minus_obs ?? '--'}°C
+                          </div>
+                          <div className="mt-1">
+                            风向差: {chengduData.modelObservationAlignment?.wind_dir_model_vs_obs_diff ?? '--'}°
+                          </div>
+                          <div className="mt-1">
+                            风速偏差: {chengduData.modelObservationAlignment?.wind_speed_model_minus_obs ?? '--'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-fuchsia-200 bg-gradient-to-r from-fuchsia-50 to-white p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <div className="flex items-center gap-2 text-sm font-semibold text-fuchsia-900">
+                            <Sparkles className="w-4 h-4" />
+                            Chengdu LLM 研判
+                          </div>
+                          <div className="mt-1 text-sm text-gray-600">
+                            基于成都专用 Prompt 和当前事实包，对 ZUUU 未来 1 到 3 小时升温链做解释性裁决。
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => void runChengduLlmAnalysis()}
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-fuchsia-600 text-white text-sm font-medium hover:bg-fuchsia-700 transition-colors"
+                        >
+                          <Sparkles className={`w-4 h-4 ${chengduLlmLoading ? 'animate-pulse' : ''}`} />
+                          {chengduLlmLoading ? '分析中...' : chengduLlmData ? '重新分析' : '开始分析'}
+                        </button>
+                      </div>
+
+                      {chengduLlmError ? (
+                        <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                          {chengduLlmError}
+                        </div>
+                      ) : null}
+
+                      {chengduLlmData ? (
+                        <div className="mt-4 space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">LLM 结论</div>
+                              <div className="mt-1 font-medium text-gray-900">
+                                {chengduLlmData.analysis.chain_assessment.summary}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">交易倾向</div>
+                              <div className="mt-1 font-mono text-gray-900">
+                                {chengduLlmData.analysis.trading_bias}
+                              </div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {tradingBiasZh(chengduLlmData.analysis.trading_bias)}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">置信度 / 模型信任</div>
+                              <div className="mt-1 font-mono text-gray-900">
+                                {chengduLlmData.analysis.chain_assessment.confidence} /{' '}
+                                {chengduLlmData.analysis.chain_assessment.model_trust}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs text-gray-500">调用信息</div>
+                              <div className="mt-1 text-gray-900">
+                                {chengduLlmData.modelName} / {chengduLlmData.durationMs}ms
+                              </div>
+                              <div className="text-xs text-gray-500 mt-1">
+                                {new Date(chengduLlmData.analyzedAt).toLocaleString('zh-CN')}
+                              </div>
+                            </div>
+                          </div>
+
+                          {!chengduLlmData.analysis.analysis_allowed ? (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                              当前不建议生产级判断：{chengduLlmData.analysis.blocking_reason || '数据或窗口受限'}
+                            </div>
+                          ) : null}
+
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">支持证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {chengduLlmData.analysis.supporting_evidence.length > 0 ? (
+                                  chengduLlmData.analysis.supporting_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无</div>
+                                )}
+                              </div>
+                            </div>
+                            <div className="rounded-lg bg-white border border-fuchsia-100 p-3">
+                              <div className="text-xs font-semibold text-gray-500 mb-2">破坏证据</div>
+                              <div className="space-y-1 text-gray-700">
+                                {chengduLlmData.analysis.disruptive_evidence.length > 0 ? (
+                                  chengduLlmData.analysis.disruptive_evidence.slice(0, 4).map((item) => (
+                                    <div key={item}>• {item}</div>
+                                  ))
+                                ) : (
+                                  <div>暂无</div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="mt-3 text-sm text-gray-600">
+                          这里会显示 DeepSeek 对成都升温链和数值路径可信度的裁决。
+                        </div>
+                      )}
+                    </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                       <div className="rounded-lg bg-violet-50 border border-violet-100 p-3">

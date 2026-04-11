@@ -166,6 +166,8 @@ export interface ChengduCollectionResult {
   geovis: ChengduGeovisSnapshot[]
   comparisons: ChengduComparison[]
   bestProxy: ChengduComparison | null
+  modelObservationAlignment: ChengduModelObservationAlignment | null
+  shortHorizonProjection: ChengduShortHorizonProjection | null
   chainAnalysis: ChengduChainAnalysis
   projection: ChengduProjection
   chainGroups: ChengduChainGroupView[]
@@ -299,6 +301,37 @@ export interface ChengduProjection {
   confidenceLabel: 'low' | 'medium' | 'high'
   thesis: string[]
   invalidations: string[]
+}
+
+export interface ChengduModelObservationAlignment {
+  temp_model_minus_obs: number | null
+  dewpoint_model_minus_obs: number | null
+  wind_dir_model_vs_obs_diff: number | null
+  wind_speed_model_minus_obs: number | null
+  cloud_model_minus_obs: number | null
+}
+
+export interface ChengduShortHorizonProjection {
+  anchor_station: string
+  source_model: string
+  current_obs_temp_c: number | null
+  current_model_temp_c: number | null
+  current_bias_c: number | null
+  decay_weights: {
+    plus1h: number
+    plus2h: number
+    plus3h: number
+  }
+  model_temp_plus1h_c: number | null
+  model_temp_plus2h_c: number | null
+  model_temp_plus3h_c: number | null
+  predicted_temp_plus1h_c: number | null
+  predicted_temp_plus2h_c: number | null
+  predicted_temp_plus3h_c: number | null
+  predicted_peak_temp_c: number | null
+  predicted_additional_warming_3h_c: number | null
+  projected_target_bucket_low: number | null
+  projected_target_bucket_high: number | null
 }
 
 function toNumber(value: unknown): number | null {
@@ -549,6 +582,73 @@ function computeModelTrust(model: ChengduModelState | null) {
   trust -= clamp(Math.abs(model.modelObservationTempBias ?? 0) / 8, 0, 0.22)
   trust -= clamp(Math.abs(model.modelObservationCloudBias ?? 0) / 100, 0, 0.12)
   return clamp(trust, 0.3, 0.85)
+}
+
+function computeChengduModelObservationAlignment(
+  anchor: ChengduMetarSnapshot,
+  model: ChengduModelState | null
+): ChengduModelObservationAlignment | null {
+  if (!model) return null
+  return {
+    temp_model_minus_obs:
+      model.modelTempNow !== null && anchor.tempC !== null ? roundOrNull(model.modelTempNow - anchor.tempC) : null,
+    dewpoint_model_minus_obs:
+      model.modelDewpointNow !== null && anchor.dewpointC !== null
+        ? roundOrNull(model.modelDewpointNow - anchor.dewpointC)
+        : null,
+    wind_dir_model_vs_obs_diff: angularDiff(model.modelWindDirNow, anchor.windDirDeg),
+    wind_speed_model_minus_obs:
+      model.modelWindSpeedNow !== null && anchor.windSpeedMps !== null
+        ? roundOrNull(model.modelWindSpeedNow - anchor.windSpeedMps)
+        : null,
+    cloud_model_minus_obs:
+      model.modelCloudNow !== null ? roundOrNull(model.modelCloudNow - anchor.cloudCode * 33) : null,
+  }
+}
+
+function buildChengduShortHorizonProjection(
+  anchor: ChengduMetarSnapshot,
+  model: ChengduModelState | null,
+  currentMaxSoFar: number | null
+): ChengduShortHorizonProjection | null {
+  if (!model) return null
+
+  const currentObs = anchor.tempC
+  const currentModel = model.modelTempNow
+  const currentBias = currentObs !== null && currentModel !== null ? roundOrNull(currentObs - currentModel) : null
+  const decay = { plus1h: 0.85, plus2h: 0.55, plus3h: 0.3 }
+  const predict = (base: number | null, weight: number) =>
+    base === null || currentBias === null ? null : roundOrNull(base + currentBias * weight)
+
+  const predicted1h = predict(model.modelTempPlus1h, decay.plus1h)
+  const predicted2h = predict(model.modelTempPlus2h, decay.plus2h)
+  const predicted3h = predict(model.modelTempPlus3h, decay.plus3h)
+  const candidatePeak = [currentMaxSoFar, predicted1h, predicted2h, predicted3h].filter(
+    (value): value is number => value !== null && Number.isFinite(value)
+  )
+  const predictedPeak = candidatePeak.length ? roundOrNull(Math.max(...candidatePeak)) : null
+  const additional3h =
+    predictedPeak !== null && currentMaxSoFar !== null ? roundOrNull(Math.max(0, predictedPeak - currentMaxSoFar)) : null
+  const targetBucket = settlementRoundC(predictedPeak)
+
+  return {
+    anchor_station: 'ZUUU',
+    source_model: model.modelLabel,
+    current_obs_temp_c: currentObs,
+    current_model_temp_c: currentModel,
+    current_bias_c: currentBias,
+    decay_weights: decay,
+    model_temp_plus1h_c: model.modelTempPlus1h,
+    model_temp_plus2h_c: model.modelTempPlus2h,
+    model_temp_plus3h_c: model.modelTempPlus3h,
+    predicted_temp_plus1h_c: predicted1h,
+    predicted_temp_plus2h_c: predicted2h,
+    predicted_temp_plus3h_c: predicted3h,
+    predicted_peak_temp_c: predictedPeak,
+    predicted_additional_warming_3h_c: additional3h,
+    projected_target_bucket_low: targetBucket,
+    projected_target_bucket_high: targetBucket,
+  }
 }
 
 function classifyPeakTimingLabel(hoursToPeak: number | null): ChengduModelState['peakTimingLabel'] {
@@ -1223,9 +1323,14 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
     ])
   ) as Record<string, WeatherObservationRow[]>
   const anchorState = computeStationTrendState(anchorRows)
+  const currentMaxSoFar = averageNullable(anchorRows.map((row) => row.temp_c ?? null) as Array<number | null>)
+    ? Math.max(...anchorRows.map((row) => row.temp_c).filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v)))
+    : null
   const airportRing = buildGroupRegionalState('airport_ring', '机场环', [rowsByKey.shuangliu || [], rowsByKey.zuuu_coord || []], anchorState)
   const westernPlain = buildGroupRegionalState('western_plain', '西侧平原', [rowsByKey.wenjiang || [], rowsByKey.pidu || []], anchorState)
   const urbanCore = buildGroupRegionalState('urban_core', '城区核心', [rowsByKey.chengdu || []], anchorState)
+  const modelObservationAlignment = computeChengduModelObservationAlignment(metar, model)
+  const shortHorizonProjection = buildChengduShortHorizonProjection(metar, model, currentMaxSoFar)
   const chainAnalysis = buildChengduChainAnalysis(anchorRows, model, airportRing, westernPlain, urbanCore)
   const projection = buildChengduProjection(anchorRows, anchorState, model, airportRing, westernPlain, chainAnalysis)
   const chainGroups: ChengduChainGroupView[] = [airportRing, westernPlain, urbanCore].map((item) => ({
@@ -1273,6 +1378,8 @@ export async function collectChengduWeather(): Promise<ChengduCollectionResult> 
     geovis,
     comparisons,
     bestProxy: ranked[0] || null,
+    modelObservationAlignment,
+    shortHorizonProjection,
     chainAnalysis,
     projection,
     chainGroups,
