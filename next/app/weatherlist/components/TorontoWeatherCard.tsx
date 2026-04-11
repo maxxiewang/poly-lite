@@ -137,7 +137,9 @@ export function TorontoWeatherCard({
         (() => {
           const projection = data.signalSummary.peak_window_projection
           const short = data.signalSummary.short_horizon_projection
+          const model = data.oracle.facts.modelState
           const modelAlignment = data.oracle.facts.modelObservationAlignment
+          const ensembleMembers = projection.ensemble_members ?? []
           return (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
@@ -214,6 +216,66 @@ export function TorontoWeatherCard({
                     <div className="mt-1 font-medium text-gray-900">
                       {formatMetric(data.signalSummary.weather_scores.model_trust_score, 2)}
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold text-cyan-900">NWP 路径面板</div>
+                    <div className="mt-1 text-xs text-gray-500">优先展示外部数值天气预报的短时温度路径、峰值时间和剩余升温空间</div>
+                  </div>
+                  <div className="text-xs text-gray-500">
+                    共识 {projection.model_consensus_score ?? '--'} / 成员 {ensembleMembers.length || (model ? 1 : 0)}
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+                  <HorizonCard label="NWP 当前" temp={model?.model_temp_now} />
+                  <HorizonCard label="NWP +1 小时" temp={model?.model_temp_plus1h ?? short?.predicted_temp_plus1h_c} />
+                  <HorizonCard label="NWP +2 小时" temp={model?.model_temp_plus2h ?? short?.predicted_temp_plus2h_c} />
+                  <HorizonCard label="NWP +3 小时" temp={model?.model_temp_plus3h ?? short?.predicted_temp_plus3h_c} />
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-4">
+                  <div className="rounded-lg border border-white bg-white p-3 text-sm text-gray-700">
+                    <div className="text-xs text-gray-500">主模型</div>
+                    <div className="mt-1 font-medium text-gray-900">{model?.model_label ?? short?.source_model ?? '--'}</div>
+                  </div>
+                  <div className="rounded-lg border border-white bg-white p-3 text-sm text-gray-700">
+                    <div className="text-xs text-gray-500">模型峰值时间</div>
+                    <div className="mt-1 font-medium text-gray-900">{formatTimeOnly(model?.model_peak_time)}</div>
+                  </div>
+                  <div className="rounded-lg border border-white bg-white p-3 text-sm text-gray-700">
+                    <div className="text-xs text-gray-500">剩余升温空间</div>
+                    <div className="mt-1 font-medium text-gray-900">{formatMetric(model?.remaining_model_warming)}°C</div>
+                  </div>
+                  <div className="rounded-lg border border-white bg-white p-3 text-sm text-gray-700">
+                    <div className="text-xs text-gray-500">短时趋势</div>
+                    <div className="mt-1 font-medium text-gray-900">
+                      1h {formatSignedMetric(model?.model_temp_trend_1h)}°C / 2h {formatSignedMetric(model?.model_temp_trend_2h)}°C
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 rounded-lg border border-cyan-100 bg-white p-3">
+                  <div className="mb-2 text-xs font-semibold text-gray-500">NWP 成员摘要</div>
+                  <div className="space-y-2 text-sm text-gray-700">
+                    {(ensembleMembers.length ? ensembleMembers : model ? [model] : []).map((member) => (
+                      <div key={member.model_key} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="font-medium text-gray-900">{member.model_label}</div>
+                          <div className="text-xs text-gray-500">{member.model_provider}</div>
+                        </div>
+                        <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-4">
+                          <div>峰值 {formatTimeOnly(member.model_peak_time)}</div>
+                          <div>剩余 {formatMetric(member.remaining_model_warming)}°C</div>
+                          <div>1h 趋势 {formatSignedMetric(member.model_temp_trend_1h)}°C</div>
+                          <div>2h 趋势 {formatSignedMetric(member.model_temp_trend_2h)}°C</div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

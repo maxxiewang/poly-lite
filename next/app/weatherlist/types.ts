@@ -649,7 +649,9 @@ export interface MadridWeatherResponse {
           }
         }
         modelState: {
+          model_key: string
           model_label: string
+          model_provider: string
           model_temp_now: number | null
           model_dewpoint_now: number | null
           model_wind_speed_now: number | null
@@ -815,11 +817,15 @@ export interface TorontoWeatherResponse {
           }
         }
         modelState: {
+          model_key: string
           model_label: string
+          model_provider: string
           model_temp_now?: number | null
           model_temp_plus1h?: number | null
           model_temp_plus2h?: number | null
           model_temp_plus3h?: number | null
+          model_temp_trend_1h?: number | null
+          model_temp_trend_2h?: number | null
           remaining_model_warming: number | null
           time_to_model_peak: number | null
           model_peak_time: string | null
