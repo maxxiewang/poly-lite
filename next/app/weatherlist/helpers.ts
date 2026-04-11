@@ -2,7 +2,6 @@
   BeijingWeatherResponse,
   ChengduWeatherResponse,
   MunichWeatherResponse,
-  TorontoWeatherResponse,
 } from './types'
 
 export function formatLocalTime(timezone: string): string {
@@ -264,52 +263,5 @@ export function buildMunichReadableSummary(data: NonNullable<MunichWeatherRespon
   return { headline, targetLine, modelLine, contextLine }
 }
 
-export function buildTorontoReadableSummaryZh(data: NonNullable<TorontoWeatherResponse['data']>) {
-  const { oracle, signalSummary } = data
-  const projection = signalSummary.peak_window_projection
-  const lake = oracle.facts.neighborStates.lakeBreezeSignalState
 
-  let headline = '当前判断：多伦多升温链暂时偏中性，先继续观察 CYYZ 与湖风切入的拉扯。'
-  if (oracle.citySpecificAnalysis.chainBias === 'supportive') {
-    headline = '当前判断：多伦多升温链仍偏延续，CYYZ 还没有被湖风彻底切离内陆升温背景。'
-  } else if (oracle.citySpecificAnalysis.chainBias === 'disruptive') {
-    headline = '当前判断：多伦多升温链偏向受阻，湖修饰空气可能正在压制 CYYZ 后续上冲空间。'
-  } else if (oracle.citySpecificAnalysis.chainBias === 'insufficient_data') {
-    headline = '当前判断：多伦多当前数据不足，暂时不适合做高置信度的日内升温链判断。'
-  }
 
-  const targetLine = `温度目标：当前温度 ${projection.current_temp_c ?? '--'}°C，当前已实现高点 ${
-    projection.current_max_so_far_c ?? '--'
-  }°C，基础目标桶 ${projection.projected_target_bucket_low ?? '--'}°C，上行目标桶 ${
-    projection.projected_target_bucket_high ?? '--'
-  }°C。`
-  const modelLine = oracle.facts.modelState
-    ? `模型峰值时间：${formatTimeOnly(oracle.facts.modelState.model_peak_time)}，距现在约 ${
-        oracle.facts.modelState.time_to_model_peak ?? '--'
-      } 小时，模型剩余升温空间约 ${oracle.facts.modelState.remaining_model_warming ?? '--'}°C。`
-    : '模型峰值时间：当前没有拿到可用的多模型峰值窗口。'
-  const contextLine = `分析窗口：${oracle.analysisContext.window_status}。CYYZ 最近 1 小时升温 ${
-    oracle.facts.stationState.warming_rate_1h ?? '--'
-  }°C，温露差 ${oracle.facts.stationState.spread_now ?? '--'}°C，湖风信号 ${lake.signal}（${lake.score}）。`
-
-  return { headline, targetLine, modelLine, contextLine }
-}
-
-export function buildTorontoObservationSummaryZh(data: NonNullable<TorontoWeatherResponse['data']>) {
-  const sources = data.oracle.diagnostics.observationSources
-  const keyEccc = sources.activeEcccStations
-    .filter((station) => ['XTO', 'WWB', 'OKN', 'TUX'].includes(station.stationId))
-    .map((station) => station.stationId)
-  const ecccLine = sources.activeEcccStations
-    .slice(0, 8)
-    .map((station) => `${station.stationId}/${station.ecccCode.toUpperCase()}`)
-    .join(', ')
-  const metarLine = sources.activeMetarStations.map((station) => station.stationId).join(', ')
-
-  return {
-    headline: `观测源组合：当前启用了 ${sources.activeEcccStations.length} 个 ECCC 站点和 ${sources.activeMetarStations.length} 个 METAR 锚点。`,
-    detail: `当前重点湖风和内陆对照站包括 ${keyEccc.length ? keyEccc.join(', ') : 'XTO, WWB, OKN, TUX'}。`,
-    ecccLine,
-    metarLine,
-  }
-}

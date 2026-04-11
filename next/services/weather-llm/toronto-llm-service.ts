@@ -3,7 +3,8 @@ import path from 'path'
 import { readFile } from 'fs/promises'
 import { z } from 'zod'
 import { agentConfig } from '@/agent/config'
-import { buildTorontoWeatherBundle, type TorontoWeatherBundle } from '@/services/toronto-oracle-service'
+import { buildTorontoWeatherBundle } from '@/services/toronto-oracle-service'
+import type { TorontoWeatherBundle } from '@/services/toronto-weather-service'
 
 const torontoLlmAnalysisSchema = z.object({
   analysis_allowed: z.boolean(),
@@ -14,6 +15,13 @@ const torontoLlmAnalysisSchema = z.object({
     model_trust: z.enum(['low', 'medium', 'high']),
     time_window_status: z.enum(['optimal', 'degraded', 'expired', 'pre_window']),
     anchor_station: z.string(),
+  }),
+  short_horizon_chain: z.object({
+    status: z.enum(['supportive', 'fragile', 'neutral', 'fading']),
+    summary: z.string(),
+    expected_temp_path: z.array(z.string()),
+    main_driver: z.string(),
+    main_risk: z.string(),
   }),
   supporting_evidence: z.array(z.string()),
   disruptive_evidence: z.array(z.string()),
@@ -41,12 +49,8 @@ function buildTorontoPromptInput(bundle: TorontoWeatherBundle) {
     analysisContext: bundle.oracle.analysisContext,
     dataSufficiency: bundle.oracle.dataSufficiency,
     facts: bundle.oracle.facts,
-    programAnalysis: {
-      citySpecificAnalysis: bundle.oracle.citySpecificAnalysis,
-      signalSummary: bundle.signalSummary,
-    },
-    chainGroups: bundle.chainGroups,
-    diagnostics: bundle.oracle.diagnostics,
+    citySpecificAnalysis: bundle.oracle.citySpecificAnalysis,
+    signalSummary: bundle.signalSummary,
   }
 }
 
@@ -81,7 +85,7 @@ function parseTorontoLlmAnalysis(content: string) {
 export async function runTorontoLlmAnalysis(): Promise<TorontoLlmRunResult> {
   const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
   if (!provider?.apiKey || !provider?.model) {
-    throw new Error('DEEPSEEK_OFFICIAL LLM 鏈厤缃紝璇锋鏌?DEEPSEEK_API_KEY 涓庢ā鍨嬮厤缃?)
+    throw new Error('DEEPSEEK_OFFICIAL LLM 未配置，请检查 DEEPSEEK_API_KEY 与模型配置。')
   }
 
   const [bundle, promptTemplate] = await Promise.all([
@@ -90,7 +94,7 @@ export async function runTorontoLlmAnalysis(): Promise<TorontoLlmRunResult> {
   ])
 
   const input = buildTorontoPromptInput(bundle)
-  const userPrompt = `${promptTemplate.trim()}\n\n璇峰垎鏋愪笅闈㈣繖浠?Toronto CYYZ 鍗囨俯閾句簨瀹炲寘锛屽苟涓斿彧杩斿洖 JSON銆俓n\n${JSON.stringify(input, null, 2)}`
+  const userPrompt = `${promptTemplate.trim()}\n\n请分析下面这份 Toronto CYYZ 升温链事实包，并且只返回 JSON。\n\n${JSON.stringify(input, null, 2)}`
   const systemPrompt =
     'You are a careful weather-market analyst. Follow the user instructions exactly and return valid JSON only.'
 

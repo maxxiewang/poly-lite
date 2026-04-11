@@ -862,26 +862,6 @@ export interface TorontoWeatherResponse {
         supportiveSignals: string[]
         disruptiveSignals: string[]
       }
-      diagnostics: {
-        observationSources: {
-          primarySource: 'eccc_past_conditions_plus_metar'
-          anchorStationId: string
-          anchorSourceMix: Array<'eccc' | 'metar'>
-          activeEcccStations: Array<{
-            stationId: string
-            name: string
-            ecccCode: string
-            zone: 'anchor' | 'lakeshore' | 'west_inland' | 'north_inland' | 'east_inland'
-            historyPoints: number
-          }>
-          activeMetarStations: Array<{
-            stationId: string
-            name: string
-            metarId: string
-            historyPoints: number
-          }>
-        }
-      }
     }
     signalSummary: {
       weather_scores: {
@@ -928,22 +908,7 @@ export interface TorontoWeatherResponse {
         projected_target_bucket_low: number
         projected_target_bucket_high: number
       } | null
-      thesis: string[]
-      invalidations: string[]
     }
-    chainGroups: Array<{
-      groupKey: string
-      groupLabel: string
-      stationCount: number
-      stationIds: string[]
-      tempMean: number | null
-      dewpointMean: number | null
-      spreadMean: number | null
-      tempDeltaVsAnchor: number | null
-      dewpointDeltaVsAnchor: number | null
-      tempTrend60mMean: number | null
-      cloudCodeMean: number | null
-    }>
   }
   error?: string
 }
@@ -960,6 +925,13 @@ export interface TorontoLlmAnalyzeResponse {
         model_trust: 'low' | 'medium' | 'high'
         time_window_status: 'optimal' | 'degraded' | 'expired' | 'pre_window'
         anchor_station: string
+      }
+      short_horizon_chain: {
+        status: 'supportive' | 'fragile' | 'neutral' | 'fading'
+        summary: string
+        expected_temp_path: string[]
+        main_driver: string
+        main_risk: string
       }
       supporting_evidence: string[]
       disruptive_evidence: string[]

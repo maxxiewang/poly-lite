@@ -168,15 +168,6 @@ export type TorontoWeatherBundle = {
       supportiveSignals: string[]
       disruptiveSignals: string[]
     }
-    diagnostics: {
-      observationSources: {
-        primarySource: 'eccc_past_conditions_plus_metar'
-        anchorStationId: string
-        anchorSourceMix: Array<'eccc' | 'metar'>
-        activeEcccStations: Array<{ stationId: string; name: string; ecccCode: string; zone: string; historyPoints: number }>
-        activeMetarStations: Array<{ stationId: string; name: string; metarId: string; historyPoints: number }>
-      }
-    }
   }
   signalSummary: {
     weather_scores: {
@@ -201,22 +192,7 @@ export type TorontoWeatherBundle = {
       ensemble_members: ModelMember[]
     }
     short_horizon_projection: ShortHorizonProjection | null
-    thesis: string[]
-    invalidations: string[]
   }
-  chainGroups: Array<{
-    groupKey: string
-    groupLabel: string
-    stationCount: number
-    stationIds: string[]
-    tempMean: number | null
-    dewpointMean: number | null
-    spreadMean: number | null
-    tempDeltaVsAnchor: number | null
-    dewpointDeltaVsAnchor: number | null
-    tempTrend60mMean: number | null
-    cloudCodeMean: number | null
-  }>
 }
 
 export interface TorontoBundleAssembly {
@@ -300,8 +276,6 @@ export function buildTorontoWeatherBundleFromAssembly(assembly: TorontoBundleAss
     modelState,
     modelObservationAlignment,
     shortHorizonProjection,
-    activeEcccStations,
-    activeMetarStations,
   } = assembly
 
   const { cYTZ, xTO, wWB, oKN, tUX, cYOO } = snapshots
@@ -475,15 +449,6 @@ export function buildTorontoWeatherBundleFromAssembly(assembly: TorontoBundleAss
         supportiveSignals,
         disruptiveSignals,
       },
-      diagnostics: {
-        observationSources: {
-          primarySource: 'eccc_past_conditions_plus_metar',
-          anchorStationId: TORONTO_STATION_ID,
-          anchorSourceMix: ['eccc', 'metar'],
-          activeEcccStations,
-          activeMetarStations,
-        },
-      },
     },
     signalSummary: {
       weather_scores: {
@@ -508,23 +473,6 @@ export function buildTorontoWeatherBundleFromAssembly(assembly: TorontoBundleAss
         ensemble_members: modelState?.ensemble_members ?? [],
       },
       short_horizon_projection: shortHorizonProjection,
-      thesis: supportiveSignals.slice(0, 4).length
-        ? supportiveSignals.slice(0, 4)
-        : ['The anchor does not currently have a strong continuation case'],
-      invalidations: [
-        'If CYYZ 1h warming turns zero or negative, the continuation case weakens',
-        'If dewpoint jumps and spread compresses, lake-modified air is likely gaining control',
-        'If inland stations stop warming while the anchor nears peak, further bucket migration becomes less likely',
-        'If the next METAR/SPECI keeps printing below the HRDPS-adjusted path, the 3-hour warming chain should be discounted',
-      ],
     },
-    chainGroups: [
-      { groupKey: 'lakeshore', groupLabel: 'Lakeshore watchers', stationCount: lakeshoreState.station_count, stationIds: lakeshoreState.station_ids, tempMean: lakeshoreState.temp_mean, dewpointMean: lakeshoreState.dewpoint_mean, spreadMean: lakeshoreState.spread_mean, tempDeltaVsAnchor: lakeshoreState.temp_delta_mean_vs_anchor, dewpointDeltaVsAnchor: lakeshoreState.dewpoint_delta_mean_vs_anchor, tempTrend60mMean: lakeshoreState.temp_trend_60m_mean, cloudCodeMean: lakeshoreState.cloud_code_mean },
-      { groupKey: 'lakefront_watch', groupLabel: 'Lakefront watch layer', stationCount: lakefrontWatchState.station_count, stationIds: lakefrontWatchState.station_ids, tempMean: lakefrontWatchState.temp_mean, dewpointMean: lakefrontWatchState.dewpoint_mean, spreadMean: lakefrontWatchState.spread_mean, tempDeltaVsAnchor: lakefrontWatchState.temp_delta_mean_vs_anchor, dewpointDeltaVsAnchor: lakefrontWatchState.dewpoint_delta_mean_vs_anchor, tempTrend60mMean: lakefrontWatchState.temp_trend_60m_mean, cloudCodeMean: lakefrontWatchState.cloud_code_mean },
-      { groupKey: 'inland_composite', groupLabel: 'Inland composite', stationCount: inlandCompositeState.station_count, stationIds: inlandCompositeState.station_ids, tempMean: inlandCompositeState.temp_mean, dewpointMean: inlandCompositeState.dewpoint_mean, spreadMean: inlandCompositeState.spread_mean, tempDeltaVsAnchor: inlandCompositeState.temp_delta_mean_vs_anchor, dewpointDeltaVsAnchor: inlandCompositeState.dewpoint_delta_mean_vs_anchor, tempTrend60mMean: inlandCompositeState.temp_trend_60m_mean, cloudCodeMean: inlandCompositeState.cloud_code_mean },
-      { groupKey: 'west_inland', groupLabel: 'West inland', stationCount: westInlandState.station_count, stationIds: westInlandState.station_ids, tempMean: westInlandState.temp_mean, dewpointMean: westInlandState.dewpoint_mean, spreadMean: westInlandState.spread_mean, tempDeltaVsAnchor: westInlandState.temp_delta_mean_vs_anchor, dewpointDeltaVsAnchor: westInlandState.dewpoint_delta_mean_vs_anchor, tempTrend60mMean: westInlandState.temp_trend_60m_mean, cloudCodeMean: westInlandState.cloud_code_mean },
-      { groupKey: 'north_inland', groupLabel: 'North inland', stationCount: northInlandState.station_count, stationIds: northInlandState.station_ids, tempMean: northInlandState.temp_mean, dewpointMean: northInlandState.dewpoint_mean, spreadMean: northInlandState.spread_mean, tempDeltaVsAnchor: northInlandState.temp_delta_mean_vs_anchor, dewpointDeltaVsAnchor: northInlandState.dewpoint_delta_mean_vs_anchor, tempTrend60mMean: northInlandState.temp_trend_60m_mean, cloudCodeMean: northInlandState.cloud_code_mean },
-      { groupKey: 'east_inland', groupLabel: 'East inland', stationCount: eastInlandState.station_count, stationIds: eastInlandState.station_ids, tempMean: eastInlandState.temp_mean, dewpointMean: eastInlandState.dewpoint_mean, spreadMean: eastInlandState.spread_mean, tempDeltaVsAnchor: eastInlandState.temp_delta_mean_vs_anchor, dewpointDeltaVsAnchor: eastInlandState.dewpoint_delta_mean_vs_anchor, tempTrend60mMean: eastInlandState.temp_trend_60m_mean, cloudCodeMean: eastInlandState.cloud_code_mean },
-    ],
   }
 }

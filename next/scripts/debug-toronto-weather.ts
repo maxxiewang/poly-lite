@@ -7,7 +7,7 @@ function fmt(value: unknown, digits = 2) {
 
 async function main() {
   const bundle = await buildTorontoWeatherBundle()
-  const { oracle, signalSummary, chainGroups } = bundle
+  const { oracle, signalSummary } = bundle
   const shortHorizon = signalSummary.short_horizon_projection
   console.log('Toronto weather signal report')
   console.log(`Anchor: ${oracle.stationId} (${oracle.cityName})`)
@@ -25,15 +25,10 @@ async function main() {
   for (const item of oracle.facts.neighborStates.lakeBreezeSignalState.supportiveSignals) console.log(`- ${item}`)
   console.log('Lake-breeze risks:')
   for (const item of oracle.facts.neighborStates.lakeBreezeSignalState.disruptiveSignals) console.log(`- ${item}`)
-  console.log('Thesis:')
-  for (const item of signalSummary.thesis) console.log(`- ${item}`)
-  console.log('Invalidations:')
-  for (const item of signalSummary.invalidations) console.log(`- ${item}`)
-  console.log('Chain groups:')
-  for (const group of chainGroups) console.log(`- ${group.groupKey}: stations=${group.stationCount} tempMean=${fmt(group.tempMean)} deltaVsAnchor=${fmt(group.tempDeltaVsAnchor)} trend60m=${fmt(group.tempTrend60mMean)}`)
-  console.log('Observation sources:')
-  console.log(`- ECCC: ${oracle.diagnostics.observationSources.activeEcccStations.map((station) => station.stationId).join(', ')}`)
-  console.log(`- METAR: ${oracle.diagnostics.observationSources.activeMetarStations.map((station) => station.stationId).join(', ')}`)
+  console.log('City supports:')
+  for (const item of oracle.citySpecificAnalysis.supportiveSignals) console.log(`- ${item}`)
+  console.log('City risks:')
+  for (const item of oracle.citySpecificAnalysis.disruptiveSignals) console.log(`- ${item}`)
 }
 
 main().catch((error) => {
