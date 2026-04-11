@@ -95,7 +95,14 @@ export function MadridNwpAnalysisPanel({
     <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 px-3 py-3 shadow-sm">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="px-1">
-          <h1 className="text-lg font-semibold text-gray-900">马德里</h1>
+          <a
+            href="https://aviationweather.gov/data/metar/?id=LEMD"
+            target="_blank"
+            rel="noreferrer"
+            className="text-lg font-semibold text-gray-900 hover:text-amber-700 hover:underline"
+          >
+            马德里 LEMD
+          </a>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
             <span className="rounded bg-white/80 px-1.5 py-0.5">高温区间 {formatMetric(data.marketView.high_temp_range_low_c)}°C - {formatMetric(data.marketView.high_temp_range_high_c)}°C</span>
             <span className="rounded bg-white/80 px-1.5 py-0.5">分歧 {formatMetric(data.marketView.high_temp_spread_c)}°C</span>
@@ -114,8 +121,6 @@ export function MadridNwpAnalysisPanel({
       </div>
 
       {error ? <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">{error}</div> : null}
-
-      <div className="mt-2 rounded-lg border border-white bg-white/80 px-2.5 py-2 text-xs leading-5 text-gray-700">{data.thesis}</div>
 
       <div className="mt-2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="divide-y divide-gray-100">
@@ -149,33 +154,38 @@ export function MadridNwpAnalysisPanel({
                 </div>
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600">
-                <span><span className="text-gray-400">当前温度:</span> <span className="font-medium text-gray-800">{formatMetric(model.current.temperature_2m)}°C</span></span>
-                <span><span className="text-gray-400">最低温:</span> <span className="font-medium text-gray-800">{formatMetric(model.daily?.temperature_2m_min)}°C</span></span>
-                <span><span className="text-gray-400">日振幅:</span> <span className="font-medium text-gray-800">{formatMetric(model.daily?.diurnal_range_c)}°C</span></span>
-                <span><span className="text-gray-400">峰值时刻:</span> <span className="font-medium text-gray-800">{formatHourMinute(model.intradayPeak.peak_time)}</span></span>
-                <span><span className="text-gray-400">当前有效时间:</span> <span className="font-medium text-gray-800">{formatHourMinute(model.freshness.latest_valid_time)}</span></span>
-                <span><span className="text-gray-400">刷新周期:</span> <span className="font-medium text-gray-800">{model.updateFrequencyHours}h</span></span>
-                <span><span className="text-gray-400">当前时效:</span> <span className="font-medium text-gray-800">{formatMetric(model.freshness.latest_valid_age_hours, 1)}h</span></span>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
+                <span><span className="text-gray-400">当前值:</span> <span className="font-medium text-gray-800">{formatMetric(model.current.temperature_2m)}°C</span></span>
+                <span><span className="text-gray-400">峰值:</span> <span className="font-medium text-gray-800">{formatHourMinute(model.intradayPeak.peak_time)}</span></span>
+                <span><span className="text-gray-400">有效:</span> <span className="font-medium text-gray-800">{formatHourMinute(model.freshness.latest_valid_time)}</span></span>
+                <span><span className="text-gray-400">周期:</span> <span className="font-medium text-gray-800">{model.updateFrequencyHours}h</span></span>
+                <span><span className="text-gray-400">时效:</span> <span className="font-medium text-gray-800">{formatMetric(model.freshness.latest_valid_age_hours, 1)}h</span></span>
               </div>
 
-              <div className="mt-2 flex items-center gap-1">
-                {model.nextHours.slice(0, 4).map((point, index) => (
-                  <div key={`${model.modelKey}-${point.time}`} className="flex-1 rounded bg-gray-50 px-1.5 py-1 text-center">
-                    <div className="text-[10px] text-gray-400">{index === 0 ? '当前' : `+${index}h`}</div>
+              <div className="mt-2 flex items-center gap-2">
+                {model.nextHours.slice(0, 4).map((point) => (
+                  <div key={`${model.modelKey}-${point.time}`} className="flex-1 rounded bg-gray-50 py-1.5 text-center">
                     <div className="text-[10px] text-gray-400">{formatHourMinute(point.time)}</div>
-                    <div className="text-xs font-medium text-gray-800">{formatMetric(point.temperature_2m)}°C</div>
+                    <div className="text-sm font-semibold text-gray-800">{formatMetric(point.temperature_2m)}°C</div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-gray-400">
-                <span>{model.freshness.note}</span>
-                <a href={model.sourceApi} target="_blank" rel="noreferrer" className="text-cyan-700 hover:text-cyan-800">
-                  Open-Meteo 接口
-                </a>
-              </div>
+
             </section>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-2 rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm">
+        <div className="mb-2 text-sm font-semibold text-gray-900">LEMD 最近 6 条 METAR</div>
+        <div className="space-y-1.5">
+          {data.metarRows.map((row) => (
+            <div key={row.observed_at_utc} className="flex items-center gap-3 rounded bg-gray-50 px-2 py-1.5">
+              <span className="whitespace-nowrap text-[11px] text-gray-500">{row.observed_at_local.slice(5)}</span>
+              <span className="whitespace-nowrap text-[11px] text-gray-500">{formatMetric(row.temp_c)}°C</span>
+              <span className="font-mono text-xs text-gray-700">{row.raw_text}</span>
+            </div>
           ))}
         </div>
       </div>

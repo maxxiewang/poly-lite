@@ -12,6 +12,12 @@
       high_temp_range_high_c: number | null
       high_temp_spread_c: number | null
     }
+    metarRows: Array<{
+      observed_at_utc: string
+      observed_at_local: string
+      temp_c: number | null
+      raw_text: string
+    }>
     models: Array<{
       modelKey: string
       modelLabel: string

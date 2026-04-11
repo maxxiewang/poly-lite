@@ -1,6 +1,8 @@
 ﻿const MADRID_TIMEZONE = 'Europe/Madrid'
 const MADRID_LATITUDE = 40.47
 const MADRID_LONGITUDE = -3.56
+const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
+const MADRID_METAR_STATION = 'LEMD'
 
 type OpenMeteoForecastResponse = {
   latitude: number
@@ -20,6 +22,13 @@ type OpenMeteoForecastResponse = {
     temperature_2m_max?: Array<number | null>
     temperature_2m_min?: Array<number | null>
   }
+}
+
+type AviationMetarRecord = {
+  icaoId?: string
+  obsTime?: number | string
+  rawOb?: string
+  temp?: number | null
 }
 
 export type MadridNwpOpinionPoint = {
@@ -71,6 +80,12 @@ export type MadridNwpOpinionPayload = {
     high_temp_range_high_c: number | null
     high_temp_spread_c: number | null
   }
+  metarRows: Array<{
+    observed_at_utc: string
+    observed_at_local: string
+    temp_c: number | null
+    raw_text: string
+  }>
   models: MadridNwpOpinionModel[]
 }
 
@@ -153,6 +168,48 @@ async function fetchJson<T>(url: string): Promise<T> {
     throw new Error(`Request failed: ${response.status} ${response.statusText}`)
   }
   return (await response.json()) as T
+}
+
+function toNum(value: unknown) {
+  if (value === null || value === undefined || value === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function formatLocalTimestamp(isoString: string, timeZone: string) {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })
+    .format(new Date(isoString))
+    .replace(' ', 'T')
+}
+
+async function fetchMadridMetarRows() {
+  const url = `${AVIATION_METAR_URL}?ids=${MADRID_METAR_STATION}&format=json&hours=24`
+  const records = await fetchJson<AviationMetarRecord[]>(url)
+
+  return records
+    .filter((record) => String(record.icaoId || '') === MADRID_METAR_STATION)
+    .map((record) => {
+      const obsTime = typeof record.obsTime === 'number' ? record.obsTime : Number(record.obsTime)
+      const observedAtUtc = Number.isFinite(obsTime) ? new Date(obsTime * 1000).toISOString() : null
+      return {
+        observed_at_utc: observedAtUtc ?? '',
+        observed_at_local: observedAtUtc ? formatLocalTimestamp(observedAtUtc, MADRID_TIMEZONE) : '',
+        temp_c: toNum(record.temp),
+        raw_text: typeof record.rawOb === 'string' ? record.rawOb : '',
+      }
+    })
+    .filter((row) => row.observed_at_utc && row.raw_text)
+    .sort((a, b) => new Date(b.observed_at_utc).getTime() - new Date(a.observed_at_utc).getTime())
+    .slice(0, 6)
 }
 
 function buildFreshness(latestValidTime: string | null, expectedUpdateIntervalHours: number, now: Date) {
@@ -292,7 +349,7 @@ function buildMadridNwpThesis(models: MadridNwpOpinionModel[]) {
 
   const low = Math.min(...maxTemps)
   const high = Math.max(...maxTemps)
-  return `当前这组 NWP 对马德里今天最高温的意见区间大致在 ${low.toFixed(1)}°C 到 ${high.toFixed(1)}°C，页面只围绕这组模型原生意见展开。`
+  return `当前这组 NWP 对马德里今天最高温的意见区间大致在 ${low.toFixed(1)}°C 到 ${high.toFixed(1)}°C。`
 }
 
 function buildMarketView(models: MadridNwpOpinionModel[]) {
@@ -321,22 +378,25 @@ export async function buildMadridNwpOpinionPayload(): Promise<MadridNwpOpinionPa
   const now = new Date()
   const localDate = getLocalDateString(now, MADRID_TIMEZONE)
 
-  const models = await Promise.all(
-    MODEL_SPECS.map(async (spec) => {
-      const params = new URLSearchParams({
-        latitude: String(MADRID_LATITUDE),
-        longitude: String(MADRID_LONGITUDE),
-        current: 'temperature_2m',
-        hourly: 'temperature_2m',
-        daily: 'temperature_2m_max,temperature_2m_min',
-        forecast_days: '2',
-        timezone: MADRID_TIMEZONE,
-      })
+  const [models, metarRows] = await Promise.all([
+    Promise.all(
+      MODEL_SPECS.map(async (spec) => {
+        const params = new URLSearchParams({
+          latitude: String(MADRID_LATITUDE),
+          longitude: String(MADRID_LONGITUDE),
+          current: 'temperature_2m',
+          hourly: 'temperature_2m',
+          daily: 'temperature_2m_max,temperature_2m_min',
+          forecast_days: '2',
+          timezone: MADRID_TIMEZONE,
+        })
 
-      const data = await fetchJson<OpenMeteoForecastResponse>(`${spec.endpoint}?${params.toString()}`)
-      return buildModelOpinion(spec, data, now, localDate)
-    }),
-  )
+        const data = await fetchJson<OpenMeteoForecastResponse>(`${spec.endpoint}?${params.toString()}`)
+        return buildModelOpinion(spec, data, now, localDate)
+      }),
+    ),
+    fetchMadridMetarRows(),
+  ])
 
   return {
     cityKey: 'madrid',
@@ -346,6 +406,7 @@ export async function buildMadridNwpOpinionPayload(): Promise<MadridNwpOpinionPa
     localDate,
     thesis: buildMadridNwpThesis(models),
     marketView: buildMarketView(models),
+    metarRows,
     models,
   }
 }
