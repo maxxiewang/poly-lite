@@ -92,7 +92,6 @@ export type BeijingNwpOpinionPayload = {
     raw_text: string
   }>
   models: BeijingNwpOpinionModel[]
-  supplementalModels: BeijingNwpOpinionModel[]
   geovisChinaSource: {
     label: string
     location: string
@@ -193,23 +192,6 @@ const MODEL_SPECS = [
     endpoint: 'https://api.open-meteo.com/v1/dwd-icon',
     docsUrl: 'https://open-meteo.com/en/docs/dwd-api',
     updateFrequencyHours: 3,
-  },
-] as const
-
-const SUPPLEMENTAL_MODEL_SPECS = [
-  {
-    key: 'jma_gsm',
-    label: 'JMA GSM',
-    endpoint: 'https://api.open-meteo.com/v1/jma',
-    docsUrl: 'https://open-meteo.com/en/docs/jma-api',
-    updateFrequencyHours: 6,
-  },
-  {
-    key: 'kma_gdps',
-    label: 'KMA GDPS',
-    endpoint: 'https://api.open-meteo.com/v1/kma',
-    docsUrl: 'https://open-meteo.com/en/docs/kma-api',
-    updateFrequencyHours: 6,
   },
 ] as const
 
@@ -578,25 +560,9 @@ export async function buildBeijingNwpOpinionPayload(): Promise<BeijingNwpOpinion
   const now = new Date()
   const localDate = getLocalDateString(now, BEIJING_TIMEZONE)
 
-  const [models, supplementalModels, metarRows, geovisChinaSource] = await Promise.all([
+  const [models, metarRows, geovisChinaSource] = await Promise.all([
     Promise.all(
       MODEL_SPECS.map(async (spec) => {
-        const params = new URLSearchParams({
-          latitude: String(BEIJING_LATITUDE),
-          longitude: String(BEIJING_LONGITUDE),
-          current: 'temperature_2m',
-          hourly: 'temperature_2m',
-          daily: 'temperature_2m_max,temperature_2m_min',
-          forecast_days: '2',
-          timezone: BEIJING_TIMEZONE,
-        })
-
-        const data = await fetchJson<OpenMeteoForecastResponse>(`${spec.endpoint}?${params.toString()}`)
-        return buildModelOpinion(spec, data, now, localDate)
-      }),
-    ),
-    Promise.all(
-      SUPPLEMENTAL_MODEL_SPECS.map(async (spec) => {
         const params = new URLSearchParams({
           latitude: String(BEIJING_LATITUDE),
           longitude: String(BEIJING_LONGITUDE),
@@ -625,7 +591,6 @@ export async function buildBeijingNwpOpinionPayload(): Promise<BeijingNwpOpinion
     marketView: buildMarketView(models),
     metarRows,
     models,
-    supplementalModels,
     geovisChinaSource,
   }
 }

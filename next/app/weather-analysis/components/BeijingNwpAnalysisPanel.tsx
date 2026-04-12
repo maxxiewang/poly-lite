@@ -130,7 +130,7 @@ export function BeijingNwpAnalysisPanel({
   return (
     <div className="rounded-xl border border-red-200 bg-gradient-to-br from-red-50 via-white to-orange-50 px-3 py-3 shadow-sm">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="px-1">
+        <div className="flex items-center gap-3 px-1">
           <a
             href={href}
             target="_blank"
@@ -139,7 +139,10 @@ export function BeijingNwpAnalysisPanel({
           >
             北京 ZBAA
           </a>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
+          <BeijingLocalTime isoString={data.generatedAt} timeZone={data.timezone} />
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
             <span className="rounded bg-white/80 px-1.5 py-0.5">
               高温区间 {formatMetric(data.marketView.high_temp_range_low_c)}°C -{' '}
               {formatMetric(data.marketView.high_temp_range_high_c)}°C
@@ -154,10 +157,6 @@ export function BeijingNwpAnalysisPanel({
               })}
             </span>
           </div>
-          <div className="mt-1 px-0.5 text-xs text-gray-600">{data.thesis}</div>
-        </div>
-        <div className="flex items-center gap-3">
-          <BeijingLocalTime isoString={data.generatedAt} timeZone={data.timezone} />
           <button
             onClick={onRefresh}
             className="inline-flex items-center justify-center rounded-lg bg-red-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-600"
@@ -166,6 +165,7 @@ export function BeijingNwpAnalysisPanel({
           </button>
         </div>
       </div>
+      <div className="mt-1 px-1 text-xs text-gray-600">{data.thesis}</div>
 
       {error ? (
         <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">{error}</div>
@@ -249,7 +249,7 @@ export function BeijingNwpAnalysisPanel({
                     </span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] text-gray-500">最高温</span>
+                    <span className="text-[10px] text-gray-500">日内最高温</span>
                     <span className="ml-1 text-sm font-semibold text-gray-700">
                       {formatMetric(data.geovisChinaSource.daily?.temperature_2m_max)}°C
                     </span>
@@ -337,15 +337,9 @@ export function BeijingNwpAnalysisPanel({
 
                 <div className="flex items-baseline gap-3">
                   <div className="text-right">
-                    <span className="text-[10px] text-gray-500">最高温</span>
+                    <span className="text-[10px] text-gray-500">日内最高温</span>
                     <span className="ml-1 text-base font-bold text-gray-900">
                       {formatMetric(model.daily?.temperature_2m_max)}°C
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-gray-500">到峰值</span>
-                    <span className="ml-1 text-sm font-semibold text-gray-700">
-                      {formatSignedMetric(model.intradayPeak.current_to_peak_delta_c)}°C
                     </span>
                   </div>
                 </div>
@@ -386,66 +380,6 @@ export function BeijingNwpAnalysisPanel({
               </div>
             </section>
           ))}
-
-          {data.supplementalModels.length ? (
-            <section className="p-2.5">
-              <div className="mb-2 flex items-center gap-2">
-                <div className="text-sm font-semibold text-gray-900">亚洲增强参考</div>
-                <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
-                  Frontend Only
-                </span>
-              </div>
-
-              <div className="grid gap-2 md:grid-cols-2">
-                {data.supplementalModels.map((model) => (
-                  <div key={model.modelKey} className="rounded-lg border border-gray-200 bg-gray-50 p-2.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <div className="text-sm font-semibold text-gray-900">{model.modelLabel}</div>
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${freshnessTone(model.freshness.status)}`}>
-                          {freshnessLabel(model.freshness.status)}
-                        </span>
-                      </div>
-                      <a
-                        href={model.docsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[10px] text-cyan-700 hover:text-cyan-800"
-                      >
-                        文档
-                      </a>
-                    </div>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
-                      <span>
-                        <span className="text-gray-400">最高温:</span>{' '}
-                        <span className="font-medium text-gray-800">{formatMetric(model.daily?.temperature_2m_max)}°C</span>
-                      </span>
-                      <span>
-                        <span className="text-gray-400">到峰值:</span>{' '}
-                        <span className="font-medium text-gray-800">
-                          {formatSignedMetric(model.intradayPeak.current_to_peak_delta_c)}°C
-                        </span>
-                      </span>
-                      <span>
-                        <span className="text-gray-400">峰值时刻:</span>{' '}
-                        <span className="font-medium text-gray-800">{formatHourMinute(model.intradayPeak.peak_time)}</span>
-                      </span>
-                    </div>
-
-                    <div className="mt-2 flex items-center gap-2">
-                      {model.nextHours.slice(0, 6).map((point) => (
-                        <div key={`${model.modelKey}-${point.time}`} className="flex-1 rounded bg-white py-1.5 text-center">
-                          <div className="text-[10px] text-gray-400">{formatHourMinute(point.time)}</div>
-                          <div className="text-sm font-semibold text-gray-800">{formatMetric(point.temperature_2m)}°C</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
         </div>
       </div>
 

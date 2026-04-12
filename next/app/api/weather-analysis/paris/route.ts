@@ -1,0 +1,25 @@
+import { NextResponse } from 'next/server'
+
+import { buildParisNwpOpinionPayload } from '@/services/weather-analysis/paris-nwp-service'
+
+export const dynamic = 'force-dynamic'
+
+export async function GET() {
+  try {
+    const data = await buildParisNwpOpinionPayload()
+    return NextResponse.json({
+      success: true,
+      data,
+    })
+  } catch (error) {
+    console.error('[weather-analysis][paris] failed to build NWP payload', error)
+    return NextResponse.json(
+      {
+        success: false,
+        error: '无法获取巴黎 LFPG NWP 数据',
+        detail: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 },
+    )
+  }
+}

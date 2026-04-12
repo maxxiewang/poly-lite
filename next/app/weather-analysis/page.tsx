@@ -10,13 +10,19 @@ import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/
 import { BeijingNwpAnalysisPanel } from './components/BeijingNwpAnalysisPanel'
 import { BuenosAiresNwpAnalysisPanel } from './components/BuenosAiresNwpAnalysisPanel'
 import { MadridNwpAnalysisPanel } from './components/MadridNwpAnalysisPanel'
+import { MoscowNwpAnalysisPanel } from './components/MoscowNwpAnalysisPanel'
+import { ParisNwpAnalysisPanel } from './components/ParisNwpAnalysisPanel'
 import { TorontoNwpAnalysisPanel } from './components/TorontoNwpAnalysisPanel'
+import { WarsawNwpAnalysisPanel } from './components/WarsawNwpAnalysisPanel'
 import type {
   BeijingLlmAnalyzeResponse,
   BeijingNwpAnalysisResponse,
   BuenosAiresNwpAnalysisResponse,
   MadridNwpAnalysisResponse,
+  MoscowNwpAnalysisResponse,
+  ParisNwpAnalysisResponse,
   TorontoNwpAnalysisResponse,
+  WarsawNwpAnalysisResponse,
 } from './types'
 
 function useCityTimeClocks() {
@@ -51,26 +57,38 @@ function useCityTimeClocks() {
 
 export default function WeatherAnalysisPage() {
   const [beijingData, setBeijingData] = useState<BeijingNwpAnalysisResponse['data'] | null>(null)
-  const [beijingLoading, setBeijingLoading] = useState(true)
+  const [beijingLoading, setBeijingLoading] = useState(false)
   const [beijingError, setBeijingError] = useState<string | null>(null)
   const [beijingLlmData, setBeijingLlmData] = useState<BeijingLlmAnalyzeResponse['data'] | null>(null)
   const [beijingLlmLoading, setBeijingLlmLoading] = useState(false)
   const [beijingLlmError, setBeijingLlmError] = useState<string | null>(null)
   const [buenosAiresData, setBuenosAiresData] = useState<BuenosAiresNwpAnalysisResponse['data'] | null>(null)
-  const [buenosAiresLoading, setBuenosAiresLoading] = useState(true)
+  const [buenosAiresLoading, setBuenosAiresLoading] = useState(false)
   const [buenosAiresError, setBuenosAiresError] = useState<string | null>(null)
   const [madridData, setMadridData] = useState<MadridNwpAnalysisResponse['data'] | null>(null)
-  const [madridLoading, setMadridLoading] = useState(true)
+  const [madridLoading, setMadridLoading] = useState(false)
   const [madridError, setMadridError] = useState<string | null>(null)
+  const [moscowData, setMoscowData] = useState<MoscowNwpAnalysisResponse['data'] | null>(null)
+  const [moscowLoading, setMoscowLoading] = useState(false)
+  const [moscowError, setMoscowError] = useState<string | null>(null)
+  const [parisData, setParisData] = useState<ParisNwpAnalysisResponse['data'] | null>(null)
+  const [parisLoading, setParisLoading] = useState(false)
+  const [parisError, setParisError] = useState<string | null>(null)
   const [torontoData, setTorontoData] = useState<TorontoNwpAnalysisResponse['data'] | null>(null)
-  const [torontoLoading, setTorontoLoading] = useState(true)
+  const [torontoLoading, setTorontoLoading] = useState(false)
   const [torontoError, setTorontoError] = useState<string | null>(null)
   const [showCityList, setShowCityList] = useState(false)
+  const [warsawData, setWarsawData] = useState<WarsawNwpAnalysisResponse['data'] | null>(null)
+  const [warsawLoading, setWarsawLoading] = useState(false)
+  const [warsawError, setWarsawError] = useState<string | null>(null)
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
   const beijingUrl = `https://polymarket.com/event/highest-temperature-in-beijing-on-${todayUrlDate}`
   const buenosAiresUrl = `https://polymarket.com/event/highest-temperature-in-buenos-aires-on-${todayUrlDate}`
   const madridUrl = `https://polymarket.com/event/highest-temperature-in-madrid-on-${todayUrlDate}`
+  const moscowUrl = `https://polymarket.com/event/highest-temperature-in-moscow-on-${todayUrlDate}`
+  const parisUrl = `https://polymarket.com/event/highest-temperature-in-paris-on-${todayUrlDate}`
   const torontoUrl = `https://polymarket.com/event/highest-temperature-in-toronto-on-${todayUrlDate}`
+  const warsawUrl = `https://polymarket.com/event/highest-temperature-in-warsaw-on-${todayUrlDate}`
 
   const loadBeijing = useCallback(async () => {
     try {
@@ -147,6 +165,42 @@ export default function WeatherAnalysisPage() {
     }
   }, [])
 
+  const loadMoscow = useCallback(async () => {
+    try {
+      setMoscowLoading(true)
+      setMoscowError(null)
+      const response = await fetch('/api/weather-analysis/moscow', { cache: 'no-store' })
+      const payload = (await response.json()) as MoscowNwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取莫斯科 NWP 数据')
+      }
+      setMoscowData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] moscow nwp load failed', loadError)
+      setMoscowError(loadError instanceof Error ? loadError.message : '无法获取莫斯科 NWP 数据')
+    } finally {
+      setMoscowLoading(false)
+    }
+  }, [])
+
+  const loadParis = useCallback(async () => {
+    try {
+      setParisLoading(true)
+      setParisError(null)
+      const response = await fetch('/api/weather-analysis/paris', { cache: 'no-store' })
+      const payload = (await response.json()) as ParisNwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取巴黎 NWP 数据')
+      }
+      setParisData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] paris nwp load failed', loadError)
+      setParisError(loadError instanceof Error ? loadError.message : '无法获取巴黎 NWP 数据')
+    } finally {
+      setParisLoading(false)
+    }
+  }, [])
+
   const loadToronto = useCallback(async () => {
     try {
       setTorontoLoading(true)
@@ -165,12 +219,40 @@ export default function WeatherAnalysisPage() {
     }
   }, [])
 
-  useEffect(() => {
-    void loadBeijing()
-    void loadBuenosAires()
-    void loadMadrid()
-    void loadToronto()
-  }, [loadBeijing, loadBuenosAires, loadMadrid, loadToronto])
+  const loadWarsaw = useCallback(async () => {
+    try {
+      setWarsawLoading(true)
+      setWarsawError(null)
+      const response = await fetch('/api/weather-analysis/warsaw', { cache: 'no-store' })
+      const payload = (await response.json()) as WarsawNwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取华沙 NWP 数据')
+      }
+      setWarsawData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] warsaw nwp load failed', loadError)
+      setWarsawError(loadError instanceof Error ? loadError.message : '无法获取华沙 NWP 数据')
+    } finally {
+      setWarsawLoading(false)
+    }
+  }, [])
+
+  const renderLoadCard = (cityId: number, label: string, onLoad: () => void) => (
+    <button
+      type="button"
+      onClick={onLoad}
+      className="w-full rounded-2xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-colors hover:border-teal-300 hover:bg-teal-50/40"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="text-base font-semibold text-gray-900">{label}</div>
+        <div className="shrink-0 text-right">
+          <div className="font-mono text-lg font-bold tracking-wide text-teal-600">
+            {currentTimes[cityId] || '--:--:--'}
+          </div>
+        </div>
+      </div>
+    </button>
+  )
 
   return (
     <PCLayout>
@@ -202,10 +284,12 @@ export default function WeatherAnalysisPage() {
               <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
                 正在加载北京 ZBAA NWP 最高温意见...
               </div>
-            ) : (
+            ) : beijingError ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
                 {beijingError || '当前没有可展示的北京 ZBAA 数据'}
               </div>
+            ) : (
+              renderLoadCard(4, '北京 ZBAA', () => void loadBeijing())
             )}
 
             {buenosAiresData ? (
@@ -220,10 +304,12 @@ export default function WeatherAnalysisPage() {
               <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
                 正在加载布宜诺斯艾利斯 NWP 最高温意见...
               </div>
-            ) : (
+            ) : buenosAiresError ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
                 {buenosAiresError || '当前没有可展示的布宜诺斯艾利斯数据'}
               </div>
+            ) : (
+              renderLoadCard(24, '布宜诺斯艾利斯 SAEZ', () => void loadBuenosAires())
             )}
 
             {torontoData ? (
@@ -238,10 +324,72 @@ export default function WeatherAnalysisPage() {
               <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
                 正在加载多伦多 NWP 最高温意见...
               </div>
-            ) : (
+            ) : torontoError ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
                 {torontoError || '当前没有可展示的多伦多数据'}
               </div>
+            ) : (
+              renderLoadCard(26, '多伦多 CYYZ', () => void loadToronto())
+            )}
+
+            {moscowData ? (
+              <MoscowNwpAnalysisPanel
+                data={moscowData}
+                loading={moscowLoading}
+                error={moscowError}
+                onRefresh={() => void loadMoscow()}
+                href={moscowUrl}
+              />
+            ) : moscowLoading ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+                正在加载莫斯科 NWP 最高温意见...
+              </div>
+            ) : moscowError ? (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                {moscowError || '当前没有可展示的莫斯科数据'}
+              </div>
+            ) : (
+              renderLoadCard(14, '莫斯科 UUWW', () => void loadMoscow())
+            )}
+
+            {warsawData ? (
+              <WarsawNwpAnalysisPanel
+                data={warsawData}
+                loading={warsawLoading}
+                error={warsawError}
+                onRefresh={() => void loadWarsaw()}
+                href={warsawUrl}
+              />
+            ) : warsawLoading ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+                正在加载华沙 NWP 最高温意见...
+              </div>
+            ) : warsawError ? (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                {warsawError || '当前没有可展示的华沙数据'}
+              </div>
+            ) : (
+              renderLoadCard(18, '华沙 EPWA', () => void loadWarsaw())
+            )}
+
+            {parisData ? (
+              <ParisNwpAnalysisPanel
+                data={parisData}
+                loading={parisLoading}
+                error={parisError}
+                onRefresh={() => void loadParis()}
+                href={parisUrl}
+              />
+            ) : parisLoading ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+                正在加载巴黎 NWP 最高温意见...
+              </div>
+            ) : parisError ? (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                {parisError || '当前没有可展示的巴黎数据'}
+              </div>
+            ) : (
+              renderLoadCard(19, '巴黎 LFPG', () => void loadParis())
             )}
 
             {madridData ? (
@@ -256,10 +404,12 @@ export default function WeatherAnalysisPage() {
               <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
                 正在加载马德里 NWP 最高温意见...
               </div>
-            ) : (
+            ) : madridError ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
                 {madridError || '当前没有可展示的马德里数据'}
               </div>
+            ) : (
+              renderLoadCard(22, '马德里 LEMD', () => void loadMadrid())
             )}
           </div>
         </div>

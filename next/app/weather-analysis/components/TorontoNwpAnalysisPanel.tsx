@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useEffect, useState } from 'react'
 import type { TorontoNwpAnalysisResponse } from '../types'
@@ -96,7 +96,7 @@ export function TorontoNwpAnalysisPanel({
   return (
     <div className="rounded-xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 px-3 py-3 shadow-sm">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="px-1">
+        <div className="flex items-center gap-3 px-1">
           <a
             href={href}
             target="_blank"
@@ -105,15 +105,14 @@ export function TorontoNwpAnalysisPanel({
           >
             多伦多 CYYZ
           </a>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
+          <TorontoLocalTime isoString={data.generatedAt} timeZone={data.timezone} />
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500">
             <span className="rounded bg-white/80 px-1.5 py-0.5">高温区间 {formatMetric(data.marketView.high_temp_range_low_c)}°C - {formatMetric(data.marketView.high_temp_range_high_c)}°C</span>
             <span className="rounded bg-white/80 px-1.5 py-0.5">分歧 {formatMetric(data.marketView.high_temp_spread_c)}°C</span>
             <span className="rounded bg-white/80 px-1.5 py-0.5">页面刷新 {new Date(data.generatedAt).toLocaleTimeString('zh-CN', { hour12: false })}</span>
           </div>
-          <div className="mt-1 px-0.5 text-xs text-gray-600">{data.thesis}</div>
-        </div>
-        <div className="flex items-center gap-3">
-          <TorontoLocalTime isoString={data.generatedAt} timeZone={data.timezone} />
           <button
             onClick={onRefresh}
             className="inline-flex items-center justify-center rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-sky-600"
@@ -122,6 +121,7 @@ export function TorontoNwpAnalysisPanel({
           </button>
         </div>
       </div>
+      <div className="mt-1 px-1 text-xs text-gray-600">{data.thesis}</div>
 
       {error ? <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">{error}</div> : null}
 
