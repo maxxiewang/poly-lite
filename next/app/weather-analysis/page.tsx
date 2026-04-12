@@ -8,6 +8,7 @@ import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 
 import { BeijingNwpAnalysisPanel } from './components/BeijingNwpAnalysisPanel'
+import { AifsEnsembleDemoPanel } from './components/AifsEnsembleDemoPanel'
 import { BuenosAiresNwpAnalysisPanel } from './components/BuenosAiresNwpAnalysisPanel'
 import { MadridNwpAnalysisPanel } from './components/MadridNwpAnalysisPanel'
 import { MexicoCityNwpAnalysisPanel } from './components/MexicoCityNwpAnalysisPanel'
@@ -290,6 +291,10 @@ export default function WeatherAnalysisPage() {
             currentTimes={currentTimes}
             todayUrlDate={todayUrlDate}
           />
+
+          <div className="mt-4">
+            <AifsEnsembleDemoPanel />
+          </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             {beijingData ? (
