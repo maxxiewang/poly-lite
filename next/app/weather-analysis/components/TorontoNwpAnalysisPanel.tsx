@@ -8,6 +8,7 @@ type TorontoNwpAnalysisPanelProps = {
   loading: boolean
   error: string | null
   onRefresh: () => void
+  href: string
 }
 
 function formatMetric(value: number | null | undefined, digits = 1) {
@@ -90,13 +91,14 @@ export function TorontoNwpAnalysisPanel({
   loading,
   error,
   onRefresh,
+  href,
 }: TorontoNwpAnalysisPanelProps) {
   return (
     <div className="rounded-xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 px-3 py-3 shadow-sm">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="px-1">
           <a
-            href="https://aviationweather.gov/data/metar/?id=CYYZ"
+            href={href}
             target="_blank"
             rel="noreferrer"
             className="text-lg font-semibold text-gray-900 hover:text-sky-700 hover:underline"

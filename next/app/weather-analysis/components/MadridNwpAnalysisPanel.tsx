@@ -1,4 +1,4 @@
-﻿'use client'
+﻿﻿'use client'
 
 import { useEffect, useState } from 'react'
 import type { MadridNwpAnalysisResponse } from '../types'
@@ -8,6 +8,7 @@ type MadridNwpAnalysisPanelProps = {
   loading: boolean
   error: string | null
   onRefresh: () => void
+  href: string
 }
 
 function formatMetric(value: number | null | undefined, digits = 1) {
@@ -90,13 +91,14 @@ export function MadridNwpAnalysisPanel({
   loading,
   error,
   onRefresh,
+  href,
 }: MadridNwpAnalysisPanelProps) {
   return (
     <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 px-3 py-3 shadow-sm">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="px-1">
           <a
-            href="https://aviationweather.gov/data/metar/?id=LEMD"
+            href={href}
             target="_blank"
             rel="noreferrer"
             className="text-lg font-semibold text-gray-900 hover:text-amber-700 hover:underline"

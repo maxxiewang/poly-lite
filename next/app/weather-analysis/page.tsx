@@ -7,9 +7,14 @@ import { CityTimeListCard } from '@/app/weatherlist/components/CityTimeListCard'
 import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 
+import { BuenosAiresNwpAnalysisPanel } from './components/BuenosAiresNwpAnalysisPanel'
 import { MadridNwpAnalysisPanel } from './components/MadridNwpAnalysisPanel'
 import { TorontoNwpAnalysisPanel } from './components/TorontoNwpAnalysisPanel'
-import type { MadridNwpAnalysisResponse, TorontoNwpAnalysisResponse } from './types'
+import type {
+  BuenosAiresNwpAnalysisResponse,
+  MadridNwpAnalysisResponse,
+  TorontoNwpAnalysisResponse,
+} from './types'
 
 function useCityTimeClocks() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
@@ -42,6 +47,9 @@ function useCityTimeClocks() {
 }
 
 export default function WeatherAnalysisPage() {
+  const [buenosAiresData, setBuenosAiresData] = useState<BuenosAiresNwpAnalysisResponse['data'] | null>(null)
+  const [buenosAiresLoading, setBuenosAiresLoading] = useState(true)
+  const [buenosAiresError, setBuenosAiresError] = useState<string | null>(null)
   const [madridData, setMadridData] = useState<MadridNwpAnalysisResponse['data'] | null>(null)
   const [madridLoading, setMadridLoading] = useState(true)
   const [madridError, setMadridError] = useState<string | null>(null)
@@ -50,6 +58,27 @@ export default function WeatherAnalysisPage() {
   const [torontoError, setTorontoError] = useState<string | null>(null)
   const [showCityList, setShowCityList] = useState(false)
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
+  const buenosAiresUrl = `https://polymarket.com/event/highest-temperature-in-buenos-aires-on-${todayUrlDate}`
+  const madridUrl = `https://polymarket.com/event/highest-temperature-in-madrid-on-${todayUrlDate}`
+  const torontoUrl = `https://polymarket.com/event/highest-temperature-in-toronto-on-${todayUrlDate}`
+
+  const loadBuenosAires = useCallback(async () => {
+    try {
+      setBuenosAiresLoading(true)
+      setBuenosAiresError(null)
+      const response = await fetch('/api/weather-analysis/buenos-aires', { cache: 'no-store' })
+      const payload = (await response.json()) as BuenosAiresNwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取布宜诺斯艾利斯 NWP 数据')
+      }
+      setBuenosAiresData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] buenos aires nwp load failed', loadError)
+      setBuenosAiresError(loadError instanceof Error ? loadError.message : '无法获取布宜诺斯艾利斯 NWP 数据')
+    } finally {
+      setBuenosAiresLoading(false)
+    }
+  }, [])
 
   const loadMadrid = useCallback(async () => {
     try {
@@ -88,9 +117,10 @@ export default function WeatherAnalysisPage() {
   }, [])
 
   useEffect(() => {
+    void loadBuenosAires()
     void loadMadrid()
     void loadToronto()
-  }, [loadMadrid, loadToronto])
+  }, [loadBuenosAires, loadMadrid, loadToronto])
 
   return (
     <PCLayout>
@@ -106,12 +136,31 @@ export default function WeatherAnalysisPage() {
           />
 
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            {buenosAiresData ? (
+              <BuenosAiresNwpAnalysisPanel
+                data={buenosAiresData}
+                loading={buenosAiresLoading}
+                error={buenosAiresError}
+                onRefresh={() => void loadBuenosAires()}
+                href={buenosAiresUrl}
+              />
+            ) : buenosAiresLoading ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+                正在加载布宜诺斯艾利斯 NWP 最高温意见...
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                {buenosAiresError || '当前没有可展示的布宜诺斯艾利斯数据'}
+              </div>
+            )}
+
             {torontoData ? (
               <TorontoNwpAnalysisPanel
                 data={torontoData}
                 loading={torontoLoading}
                 error={torontoError}
                 onRefresh={() => void loadToronto()}
+                href={torontoUrl}
               />
             ) : torontoLoading ? (
               <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
@@ -129,6 +178,7 @@ export default function WeatherAnalysisPage() {
                 loading={madridLoading}
                 error={madridError}
                 onRefresh={() => void loadMadrid()}
+                href={madridUrl}
               />
             ) : madridLoading ? (
               <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
@@ -145,4 +195,3 @@ export default function WeatherAnalysisPage() {
     </PCLayout>
   )
 }
-
