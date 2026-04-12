@@ -88,6 +88,8 @@ export function MexicoCityNwpAnalysisPanel({
   onRefresh,
   href,
 }: MexicoCityNwpAnalysisPanelProps) {
+  const [collapsed, setCollapsed] = useState(false)
+
   return (
     <div className="rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-lime-50 px-3 py-3 shadow-sm">
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
@@ -119,9 +121,17 @@ export function MexicoCityNwpAnalysisPanel({
           >
             {loading ? '刷新中...' : '刷新'}
           </button>
+          <button
+            onClick={() => setCollapsed((value) => !value)}
+            className="inline-flex items-center justify-center rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-50"
+          >
+            {collapsed ? '展开' : '折叠'}
+          </button>
         </div>
       </div>
 
+      {!collapsed ? (
+        <>
       {error ? <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700">{error}</div> : null}
 
       <div className="mt-2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -185,6 +195,8 @@ export function MexicoCityNwpAnalysisPanel({
           ))}
         </div>
       </div>
+        </>
+      ) : null}
     </div>
   )
 }
