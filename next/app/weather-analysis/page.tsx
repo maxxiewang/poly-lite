@@ -10,6 +10,7 @@ import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/
 import { BeijingNwpAnalysisPanel } from './components/BeijingNwpAnalysisPanel'
 import { BuenosAiresNwpAnalysisPanel } from './components/BuenosAiresNwpAnalysisPanel'
 import { MadridNwpAnalysisPanel } from './components/MadridNwpAnalysisPanel'
+import { MexicoCityNwpAnalysisPanel } from './components/MexicoCityNwpAnalysisPanel'
 import { MoscowNwpAnalysisPanel } from './components/MoscowNwpAnalysisPanel'
 import { ParisNwpAnalysisPanel } from './components/ParisNwpAnalysisPanel'
 import { TorontoNwpAnalysisPanel } from './components/TorontoNwpAnalysisPanel'
@@ -19,6 +20,7 @@ import type {
   BeijingNwpAnalysisResponse,
   BuenosAiresNwpAnalysisResponse,
   MadridNwpAnalysisResponse,
+  MexicoCityNwpAnalysisResponse,
   MoscowNwpAnalysisResponse,
   ParisNwpAnalysisResponse,
   TorontoNwpAnalysisResponse,
@@ -68,6 +70,9 @@ export default function WeatherAnalysisPage() {
   const [madridData, setMadridData] = useState<MadridNwpAnalysisResponse['data'] | null>(null)
   const [madridLoading, setMadridLoading] = useState(false)
   const [madridError, setMadridError] = useState<string | null>(null)
+  const [mexicoCityData, setMexicoCityData] = useState<MexicoCityNwpAnalysisResponse['data'] | null>(null)
+  const [mexicoCityLoading, setMexicoCityLoading] = useState(false)
+  const [mexicoCityError, setMexicoCityError] = useState<string | null>(null)
   const [moscowData, setMoscowData] = useState<MoscowNwpAnalysisResponse['data'] | null>(null)
   const [moscowLoading, setMoscowLoading] = useState(false)
   const [moscowError, setMoscowError] = useState<string | null>(null)
@@ -85,6 +90,7 @@ export default function WeatherAnalysisPage() {
   const beijingUrl = `https://polymarket.com/event/highest-temperature-in-beijing-on-${todayUrlDate}`
   const buenosAiresUrl = `https://polymarket.com/event/highest-temperature-in-buenos-aires-on-${todayUrlDate}`
   const madridUrl = `https://polymarket.com/event/highest-temperature-in-madrid-on-${todayUrlDate}`
+  const mexicoCityUrl = `https://polymarket.com/event/highest-temperature-in-mexico-city-on-${todayUrlDate}`
   const moscowUrl = `https://polymarket.com/event/highest-temperature-in-moscow-on-${todayUrlDate}`
   const parisUrl = `https://polymarket.com/event/highest-temperature-in-paris-on-${todayUrlDate}`
   const torontoUrl = `https://polymarket.com/event/highest-temperature-in-toronto-on-${todayUrlDate}`
@@ -180,6 +186,24 @@ export default function WeatherAnalysisPage() {
       setMoscowError(loadError instanceof Error ? loadError.message : '无法获取莫斯科 NWP 数据')
     } finally {
       setMoscowLoading(false)
+    }
+  }, [])
+
+  const loadMexicoCity = useCallback(async () => {
+    try {
+      setMexicoCityLoading(true)
+      setMexicoCityError(null)
+      const response = await fetch('/api/weather-analysis/mexico-city', { cache: 'no-store' })
+      const payload = (await response.json()) as MexicoCityNwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取墨西哥城 NWP 数据')
+      }
+      setMexicoCityData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] mexico city nwp load failed', loadError)
+      setMexicoCityError(loadError instanceof Error ? loadError.message : '无法获取墨西哥城 NWP 数据')
+    } finally {
+      setMexicoCityLoading(false)
     }
   }, [])
 
@@ -390,6 +414,26 @@ export default function WeatherAnalysisPage() {
               </div>
             ) : (
               renderLoadCard(19, '巴黎 LFPG', () => void loadParis())
+            )}
+
+            {mexicoCityData ? (
+              <MexicoCityNwpAnalysisPanel
+                data={mexicoCityData}
+                loading={mexicoCityLoading}
+                error={mexicoCityError}
+                onRefresh={() => void loadMexicoCity()}
+                href={mexicoCityUrl}
+              />
+            ) : mexicoCityLoading ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+                正在加载墨西哥城 NWP 最高温意见...
+              </div>
+            ) : mexicoCityError ? (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                {mexicoCityError || '当前没有可展示的墨西哥城数据'}
+              </div>
+            ) : (
+              renderLoadCard(34, '墨西哥城 MMMX', () => void loadMexicoCity())
             )}
 
             {madridData ? (
