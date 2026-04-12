@@ -967,6 +967,7 @@ export interface BeijingLlmAnalyzeResponse {
     analysis: {
       analysis_allowed: boolean
       blocking_reason: string
+      action?: 'NO_LOW' | 'NO_HIGH' | 'SKIP'
       chain_assessment: {
         summary: string
         confidence: 'low' | 'medium' | 'high'

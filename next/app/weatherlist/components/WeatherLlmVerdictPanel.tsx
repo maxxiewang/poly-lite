@@ -7,6 +7,7 @@ import { tradingBiasZh } from '../helpers'
 type SharedLlmAnalysis = {
   analysis_allowed: boolean
   blocking_reason: string
+  action?: 'NO_LOW' | 'NO_HIGH' | 'SKIP'
   chain_assessment: {
     summary: string
     confidence: 'low' | 'medium' | 'high'
@@ -82,6 +83,10 @@ export function WeatherLlmVerdictPanel({
               <div className="text-xs text-gray-500">交易倾向</div>
               <div className="mt-1 font-mono text-gray-900">{data.analysis.trading_bias}</div>
               <div className="mt-1 text-xs text-gray-500">{tradingBiasZh(data.analysis.trading_bias)}</div>
+            </div>
+            <div className="rounded-lg border border-fuchsia-100 bg-white p-3">
+              <div className="text-xs text-gray-500">Action</div>
+              <div className="mt-1 font-mono text-gray-900">{data.analysis.action || '--'}</div>
             </div>
             <div className="rounded-lg border border-fuchsia-100 bg-white p-3">
               <div className="text-xs text-gray-500">置信度 / 模型信任</div>

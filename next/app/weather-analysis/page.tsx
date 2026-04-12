@@ -7,10 +7,13 @@ import { CityTimeListCard } from '@/app/weatherlist/components/CityTimeListCard'
 import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 
+import { BeijingNwpAnalysisPanel } from './components/BeijingNwpAnalysisPanel'
 import { BuenosAiresNwpAnalysisPanel } from './components/BuenosAiresNwpAnalysisPanel'
 import { MadridNwpAnalysisPanel } from './components/MadridNwpAnalysisPanel'
 import { TorontoNwpAnalysisPanel } from './components/TorontoNwpAnalysisPanel'
 import type {
+  BeijingLlmAnalyzeResponse,
+  BeijingNwpAnalysisResponse,
   BuenosAiresNwpAnalysisResponse,
   MadridNwpAnalysisResponse,
   TorontoNwpAnalysisResponse,
@@ -47,6 +50,12 @@ function useCityTimeClocks() {
 }
 
 export default function WeatherAnalysisPage() {
+  const [beijingData, setBeijingData] = useState<BeijingNwpAnalysisResponse['data'] | null>(null)
+  const [beijingLoading, setBeijingLoading] = useState(true)
+  const [beijingError, setBeijingError] = useState<string | null>(null)
+  const [beijingLlmData, setBeijingLlmData] = useState<BeijingLlmAnalyzeResponse['data'] | null>(null)
+  const [beijingLlmLoading, setBeijingLlmLoading] = useState(false)
+  const [beijingLlmError, setBeijingLlmError] = useState<string | null>(null)
   const [buenosAiresData, setBuenosAiresData] = useState<BuenosAiresNwpAnalysisResponse['data'] | null>(null)
   const [buenosAiresLoading, setBuenosAiresLoading] = useState(true)
   const [buenosAiresError, setBuenosAiresError] = useState<string | null>(null)
@@ -58,9 +67,49 @@ export default function WeatherAnalysisPage() {
   const [torontoError, setTorontoError] = useState<string | null>(null)
   const [showCityList, setShowCityList] = useState(false)
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
+  const beijingUrl = `https://polymarket.com/event/highest-temperature-in-beijing-on-${todayUrlDate}`
   const buenosAiresUrl = `https://polymarket.com/event/highest-temperature-in-buenos-aires-on-${todayUrlDate}`
   const madridUrl = `https://polymarket.com/event/highest-temperature-in-madrid-on-${todayUrlDate}`
   const torontoUrl = `https://polymarket.com/event/highest-temperature-in-toronto-on-${todayUrlDate}`
+
+  const loadBeijing = useCallback(async () => {
+    try {
+      setBeijingLoading(true)
+      setBeijingError(null)
+      const response = await fetch('/api/weather-analysis/beijing', { cache: 'no-store' })
+      const payload = (await response.json()) as BeijingNwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取北京 ZBAA NWP 数据')
+      }
+      setBeijingData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] beijing nwp load failed', loadError)
+      setBeijingError(loadError instanceof Error ? loadError.message : '无法获取北京 ZBAA NWP 数据')
+    } finally {
+      setBeijingLoading(false)
+    }
+  }, [])
+
+  const loadBeijingLlm = useCallback(async () => {
+    try {
+      setBeijingLlmLoading(true)
+      setBeijingLlmError(null)
+      const response = await fetch('/api/weather/beijing/llm-analyze', {
+        method: 'POST',
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as BeijingLlmAnalyzeResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法运行北京 ZBAA 6h LLM 分析')
+      }
+      setBeijingLlmData(payload.data)
+    } catch (loadError) {
+      console.error('[weather-analysis] beijing llm load failed', loadError)
+      setBeijingLlmError(loadError instanceof Error ? loadError.message : '无法运行北京 ZBAA 6h LLM 分析')
+    } finally {
+      setBeijingLlmLoading(false)
+    }
+  }, [])
 
   const loadBuenosAires = useCallback(async () => {
     try {
@@ -117,10 +166,11 @@ export default function WeatherAnalysisPage() {
   }, [])
 
   useEffect(() => {
+    void loadBeijing()
     void loadBuenosAires()
     void loadMadrid()
     void loadToronto()
-  }, [loadBuenosAires, loadMadrid, loadToronto])
+  }, [loadBeijing, loadBuenosAires, loadMadrid, loadToronto])
 
   return (
     <PCLayout>
@@ -136,6 +186,28 @@ export default function WeatherAnalysisPage() {
           />
 
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            {beijingData ? (
+              <BeijingNwpAnalysisPanel
+                data={beijingData}
+                loading={beijingLoading}
+                error={beijingError}
+                llmData={beijingLlmData}
+                llmLoading={beijingLlmLoading}
+                llmError={beijingLlmError}
+                onRefresh={() => void loadBeijing()}
+                onRunLlm={() => void loadBeijingLlm()}
+                href={beijingUrl}
+              />
+            ) : beijingLoading ? (
+              <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500">
+                正在加载北京 ZBAA NWP 最高温意见...
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+                {beijingError || '当前没有可展示的北京 ZBAA 数据'}
+              </div>
+            )}
+
             {buenosAiresData ? (
               <BuenosAiresNwpAnalysisPanel
                 data={buenosAiresData}
