@@ -72,7 +72,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Fetch ECMWF open-data AIFS forecasts and compute the target local day's daily high temperature."
     )
-    parser.add_argument("--target-date", default="2026-04-13", help="Target local date in YYYY-MM-DD")
+    parser.add_argument("--target-date", default="2026-04-12", help="Target local date in YYYY-MM-DD")
     parser.add_argument("--timezone", default=BEIJING_TZ, help="Local timezone, default: Asia/Shanghai")
     parser.add_argument("--lat", type=float, default=BEIJING_LAT, help="Target latitude")
     parser.add_argument("--lon", type=float, default=BEIJING_LON, help="Target longitude")
@@ -171,6 +171,43 @@ def download_and_extract(
     return point
 
 
+def hydrate_points(
+    spec: dict[str, str],
+    points: list[StepPoint],
+    lat: float,
+    lon: float,
+) -> list[StepPoint]:
+    hydrated: list[StepPoint] = []
+    total = len(points)
+    for idx, point in enumerate(points, start=1):
+        print(
+            f"[{spec['name']}] processing {idx}/{total}: "
+            f"{point.source_date} {point.cycle} +{point.step}h -> {point.valid_local}",
+            flush=True,
+        )
+        hydrated_point = download_and_extract(spec, point, lat, lon)
+        if hydrated_point.error:
+            print(
+                f"[{spec['name']}] failed {idx}/{total}: "
+                f"{point.source_date} {point.cycle} +{point.step}h -> {hydrated_point.error}",
+                flush=True,
+            )
+        else:
+            if hydrated_point.temp_c is not None:
+                detail = f"{hydrated_point.temp_c:.3f}C"
+            elif hydrated_point.members:
+                detail = f"{len(hydrated_point.members)} members"
+            else:
+                detail = "ok"
+            print(
+                f"[{spec['name']}] done {idx}/{total}: "
+                f"{point.source_date} {point.cycle} +{point.step}h -> {detail}",
+                flush=True,
+            )
+        hydrated.append(hydrated_point)
+    return hydrated
+
+
 def summarize(points: list[StepPoint]) -> dict[str, Any]:
     succeeded = [point for point in points if point.error is None]
     failed = [point for point in points if point.error is not None]
@@ -244,7 +281,7 @@ def main() -> int:
             print()
             continue
 
-        hydrated = [download_and_extract(spec, point, args.lat, args.lon) for point in points]
+        hydrated = hydrate_points(spec, points, args.lat, args.lon)
         summary = summarize(hydrated)
 
         print(json.dumps({"model": name, **summary}, ensure_ascii=False))

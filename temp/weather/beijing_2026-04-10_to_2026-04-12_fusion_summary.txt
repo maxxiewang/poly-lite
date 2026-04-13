@@ -1,0 +1,72 @@
+Beijing ZBAA / 2026-04-10 to 2026-04-12 Fusion Summary
+
+Scope
+- City: Beijing
+- Anchor station: ZBAA
+- Local timezone: Asia/Shanghai
+- Dates covered: 2026-04-10, 2026-04-11, 2026-04-12
+- Data families:
+  1. Polymarket settlement
+  2. ZBAA METAR daily max
+  3. ECMWF official open-data availability and AIFS direct fetch attempts
+
+1. Day-by-day fused results
+
+2026-04-10
+- Polymarket settlement: 29°C
+- ZBAA METAR daily max: 29.0°C
+- Comparison: exact_match
+- ECMWF official directory availability:
+  aifs-single: available (HTTP 200 at model directory check)
+  aifs-ens: available (HTTP 200 at model directory check)
+- ECMWF AIFS direct daily-high fetch:
+  attempted with real official requests
+  result: interrupted by official source timeout/SSL instability before a clean daily-high result was returned
+
+2026-04-11
+- Polymarket settlement: 24°C or below
+- ZBAA METAR daily max: 22.0°C
+- Comparison: range_match
+- ECMWF official directory availability:
+  aifs-single: available (HTTP 200 at model directory check)
+  aifs-ens: available (HTTP 200 at model directory check)
+- ECMWF AIFS direct daily-high fetch:
+  attempted with real official requests
+  result: interrupted by official source timeout/SSL instability before a clean daily-high result was returned
+
+2026-04-12
+- Polymarket settlement: 27°C
+- ZBAA METAR daily max: 27.0°C
+- Comparison: exact_match
+- ECMWF official directory availability:
+  aifs-single: available (HTTP 200 at model directory check)
+  aifs-ens: available (HTTP 200 at model directory check)
+- ECMWF AIFS direct daily-high fetch:
+  attempted with real official requests
+  result: interrupted by official source SSL error while scanning required run/step files
+
+2. Supporting real-request outputs
+
+Polymarket + METAR comparison
+- 2026-04-10,29°C,29.0,exact_match
+- 2026-04-11,24°C or below,22.0,range_match
+- 2026-04-12,27°C,27.0,exact_match
+
+ECMWF official model-directory availability
+- 20260410 aifs-single 200
+- 20260410 aifs-ens 200
+- 20260411 aifs-single 200
+- 20260411 aifs-ens 200
+- 20260412 aifs-single 200
+- 20260412 aifs-ens 200
+
+ECMWF AIFS direct-fetch note
+- The direct-fetch script uses real official requests through `ecmwf.opendata.Client` plus official directory probing.
+- For this run, `data.ecmwf.int` produced timeout / SSL EOF failures during step discovery or file retrieval, so no stable AIFS daily-high value was recorded into this summary for 2026-04-10 to 2026-04-12.
+
+3. Final summary
+- Polymarket and ZBAA METAR align cleanly across all three days.
+- 2026-04-10: 29°C exact
+- 2026-04-11: settlement bucket is upper-bound style, METAR 22.0°C falls inside it
+- 2026-04-12: 27°C exact
+- Official ECMWF AIFS file roots exist for all three days, but this specific run did not complete a stable daily-high extraction because of upstream SSL/timeout instability.
