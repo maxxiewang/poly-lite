@@ -8,6 +8,8 @@ export interface City {
   countryEn: string
   timezone: string
   utcOffset: string
+  airportName?: string
+  airportCode?: string
 }
 
 export interface AnchorMetarRow {

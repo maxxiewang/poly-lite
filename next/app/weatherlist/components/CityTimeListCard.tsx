@@ -44,19 +44,42 @@ export function CityTimeListCard({
               <tr key={city.id} className="transition-colors hover:bg-gray-50/50">
                 <td className="px-3 py-1.5 text-center text-xs text-gray-500">{city.id}</td>
                 <td className="px-3 py-1.5">
-                  <a
-                    href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
-                      .toLowerCase()
-                      .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex cursor-pointer flex-wrap items-center gap-1.5 transition-colors hover:text-teal-600"
-                  >
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm text-gray-700">{city.country}</span>
-                    <span className="text-sm font-medium text-gray-900 hover:underline">{city.nameEn}</span>
+                    <a
+                      href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
+                        .toLowerCase()
+                        .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-gray-900 transition-colors hover:text-teal-600 hover:underline"
+                    >
+                      {city.nameEn}
+                    </a>
                     <span className="text-xs text-gray-300">|</span>
-                    <span className="text-sm text-gray-700">{city.nameCn}</span>
-                  </a>
+                    <a
+                      href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn
+                        .toLowerCase()
+                        .replace(/\s+/g, '-')}-on-${todayUrlDate}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-gray-700 transition-colors hover:text-teal-600 hover:underline"
+                    >
+                      {city.nameCn}
+                    </a>
+                    {city.airportName ? (
+                      <>
+                        <span className="text-xs text-gray-300">|</span>
+                        <span className="text-sm text-gray-700">{city.airportName}</span>
+                      </>
+                    ) : null}
+                    {city.airportCode ? (
+                      <>
+                        <span className="text-xs text-gray-300">|</span>
+                        <span className="font-mono text-[13px] text-teal-700">{city.airportCode}</span>
+                      </>
+                    ) : null}
+                  </div>
                 </td>
                 <td className="px-3 py-1.5 font-mono text-xs text-gray-500">{city.utcOffset}</td>
                 <td className="px-3 py-1.5 text-xs text-gray-500">{currentDates[city.id] || '--'}</td>
