@@ -10,6 +10,8 @@ export interface City {
   utcOffset: string
   airportName?: string
   airportCode?: string
+  latitude?: number
+  longitude?: number
 }
 
 export interface AnchorMetarRow {
