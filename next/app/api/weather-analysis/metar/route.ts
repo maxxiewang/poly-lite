@@ -37,11 +37,12 @@ function toLocalTimestamp(utcString: string, timezone: string) {
   if (Number.isNaN(date.getTime())) return null
 
   const parts = getLocalDateParts(date, timezone)
+  const normalizedHour = parts.hour === 24 ? 0 : parts.hour
   return {
     observed_at_utc: date.toISOString(),
-    observed_at_local: `${parts.year}-${parts.month}-${parts.day} ${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`,
+    observed_at_local: `${parts.year}-${parts.month}-${parts.day} ${String(normalizedHour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`,
     localDateKey: `${parts.year}-${parts.month}-${parts.day}`,
-    localHour: parts.hour,
+    localHour: normalizedHour,
   }
 }
 

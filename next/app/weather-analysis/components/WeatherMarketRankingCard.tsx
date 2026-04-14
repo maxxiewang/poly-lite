@@ -256,40 +256,36 @@ export function WeatherMarketRankingCard({
             </div>
           </div>
 
-          <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
-            <div className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
-              METAR Since 09:00
-            </div>
-
+          <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
             {metarLoading ? (
-              <div className="mt-3 rounded-2xl border border-slate-200 bg-white/80 px-3 py-4 text-[13px] text-slate-500">
+              <div className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
                 正在加载 METAR 报文...
               </div>
             ) : null}
 
             {metarError ? (
-              <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-4 text-[13px] text-rose-700">
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3 text-[13px] text-rose-700">
                 {metarError}
               </div>
             ) : null}
 
             {!metarLoading && !metarError && !(metarRows?.length) ? (
-              <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-white/70 px-3 py-4 text-[13px] text-slate-500">
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 px-3 py-3 text-[13px] text-slate-500">
                 今天早上 9 点后暂时没有可展示的 METAR 报文。
               </div>
             ) : null}
 
             {metarRows?.length ? (
-              <div className="mt-3 grid gap-2">
+              <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/90">
                 {metarRows.map((row) => (
                   <div
                     key={`${row.observed_at_utc}-${row.raw_text}`}
-                    className="rounded-2xl border border-white/70 bg-white/90 px-3 py-3"
+                    className="border-b border-slate-100 px-3 py-2 last:border-b-0"
                   >
-                    <div className="mb-1 text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                    <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
                       {row.observed_at_local}
                     </div>
-                    <div className="font-mono text-[12px] leading-5 text-slate-800 break-all">
+                    <div className="font-mono text-[12px] leading-4 text-slate-800 break-all">
                       {row.raw_text}
                     </div>
                   </div>
