@@ -114,7 +114,7 @@ export function WeatherMarketRankingCard({
       onToggle={onToggle}
       href={href}
       title={`${city.nameEn} | ${city.nameCn}`}
-      subtitle={`${city.airportName || 'Airport'} | ${city.airportCode || '--'} | ${localDate || '--'}`}
+      subtitle={`${city.airportCode || '--'} | ${localDate || '--'}`}
       localTime={localTime}
       headerClassName="bg-[linear-gradient(120deg,rgba(13,148,136,0.08),rgba(14,165,233,0.04),rgba(15,23,42,0.02))]"
       accentClassName="hover:text-teal-600"

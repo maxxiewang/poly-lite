@@ -2,7 +2,7 @@ import type { City } from './types'
 
 export const cities: City[] = [
   { id: 1, nameEn: 'Wellington', nameCn: '惠灵顿', country: '新西兰', countryEn: 'New Zealand', timezone: 'Pacific/Auckland', utcOffset: 'UTC+12', airportName: 'Wellington International Airport', airportCode: 'NZWN', latitude: -41.3271, longitude: 174.808 },
-  { id: 2, nameEn: 'Seoul', nameCn: '首尔', country: '韩国', countryEn: 'South Korea', timezone: 'Asia/Seoul', utcOffset: 'UTC+9', airportName: 'Seoul Gimpo Airport', airportCode: 'RKSS', latitude: 37.5583, longitude: 126.7906 },
+  { id: 2, nameEn: 'Seoul', nameCn: '首尔', country: '韩国', countryEn: 'South Korea', timezone: 'Asia/Seoul', utcOffset: 'UTC+9', airportName: 'Incheon International Airport', airportCode: 'RKSI', latitude: 37.4691, longitude: 126.4505 },
   { id: 3, nameEn: 'Tokyo', nameCn: '东京', country: '日本', countryEn: 'Japan', timezone: 'Asia/Tokyo', utcOffset: 'UTC+9', airportName: 'Tokyo Haneda Airport', airportCode: 'RJTT', latitude: 35.5494, longitude: 139.7798 },
   { id: 39, nameEn: 'Busan', nameCn: '釜山', country: '韩国', countryEn: 'South Korea', timezone: 'Asia/Seoul', utcOffset: 'UTC+9', airportName: 'Gimhae International Airport', airportCode: 'RKPK', latitude: 35.1796, longitude: 128.9382 },
   { id: 4, nameEn: 'Beijing', nameCn: '北京', country: '中国', countryEn: 'China', timezone: 'Asia/Shanghai', utcOffset: 'UTC+8', airportName: 'Beijing Capital Airport', airportCode: 'ZBAA', latitude: 40.0801, longitude: 116.5846 },
