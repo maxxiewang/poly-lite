@@ -65,14 +65,11 @@ type NwpAnalysisPanelProps = {
   onRefresh?: () => void
 }
 
+const TARGET_MODEL_KEYS = ['ecmwf_ifs', 'dwd_icon'] as const
+
 function formatTemp(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${value.toFixed(1)}°C`
-}
-
-function formatSignedTemp(value: number | null | undefined) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  return `${value > 0 ? '+' : ''}${value.toFixed(1)}°C`
 }
 
 function formatHourMinute(value: string | null | undefined) {
@@ -95,10 +92,6 @@ function freshnessLabel(status: NwpModel['freshness']['status']) {
   return '未知'
 }
 
-function isModelHighlighted(label: string) {
-  return /ECMWF|DWD|ICON/i.test(label)
-}
-
 function getDayTimeline(hourly: NwpHourlyPoint[], localDate: string) {
   const sameDay = hourly.filter((point) => point.time.startsWith(localDate))
   const daytime = sameDay.filter((point) => {
@@ -114,35 +107,27 @@ export function NwpAnalysisPanel({
   error,
   onRefresh,
 }: NwpAnalysisPanelProps) {
+  const models = TARGET_MODEL_KEYS
+    .map((key) => data.models.find((model) => model.modelKey === key))
+    .filter((model): model is NwpModel => Boolean(model))
+
   return (
     <div className="mt-4 overflow-hidden rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
-      <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 md:flex-row md:items-start md:justify-between">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="text-sm font-semibold uppercase tracking-[0.22em] text-slate-500">NWP Day View</div>
-            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-700">
-              {data.localDate}
-            </span>
+          <div className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">ECMWF + DWD</div>
+          <div className="mt-1 text-base font-semibold text-slate-950">
+            {data.cityName} {data.localDate} 当天逐小时模型
           </div>
-          <div className="mt-2 text-base font-semibold text-slate-950">{data.cityName} 当天逐小时模型走势</div>
-          <div className="mt-1 text-sm text-slate-600">{data.thesis}</div>
         </div>
 
-        <div className="flex items-center gap-2 self-start">
-          <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-right">
-            <div className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Spread</div>
-            <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-              {formatTemp(data.marketView.high_temp_spread_c)}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-teal-200 hover:text-teal-700"
-          >
-            {loading ? '刷新中...' : '刷新模型'}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="rounded-2xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-teal-200 hover:text-teal-700"
+        >
+          {loading ? '刷新中...' : '刷新模型'}
+        </button>
       </div>
 
       {error ? (
@@ -151,56 +136,48 @@ export function NwpAnalysisPanel({
         </div>
       ) : null}
 
-      <div className="grid gap-4 px-4 py-4 xl:grid-cols-[minmax(0,2fr)_320px]">
-        <div className="grid gap-3">
-          {data.models.map((model) => {
+      {!error && !models.length ? (
+        <div className="px-4 py-4">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+            这座城市当前接口里没有可展示的 ECMWF IFS / DWD ICON 数据。
+          </div>
+        </div>
+      ) : null}
+
+      {models.length ? (
+        <div className="grid gap-3 px-4 py-4 lg:grid-cols-2">
+          {models.map((model) => {
             const timeline = getDayTimeline(model.hourly, data.localDate)
             return (
               <section
                 key={model.modelKey}
                 className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]"
               >
-                <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 md:flex-row md:items-start md:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="text-lg font-semibold text-slate-950">{model.modelLabel}</div>
-                      <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${freshnessTone(model.freshness.status)}`}>
-                        {freshnessLabel(model.freshness.status)}
-                      </span>
-                      {isModelHighlighted(model.modelLabel) ? (
-                        <span className="rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700">
-                          ECMWF / DWD
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="mt-1 text-sm text-slate-500">
-                      更新周期 {model.updateFrequencyHours}h · 最新有效 {formatHourMinute(model.freshness.latest_valid_time)}
-                    </div>
+                <div className="border-b border-slate-100 px-4 py-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="text-lg font-semibold text-slate-950">{model.modelLabel}</div>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${freshnessTone(model.freshness.status)}`}>
+                      {freshnessLabel(model.freshness.status)}
+                    </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                  <div className="mt-3 grid grid-cols-3 gap-2">
                     <div className="rounded-2xl bg-slate-50 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Now</div>
+                      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Now</div>
                       <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
                         {formatTemp(model.current.temperature_2m)}
                       </div>
                     </div>
                     <div className="rounded-2xl bg-slate-50 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Max</div>
+                      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Max</div>
                       <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
                         {formatTemp(model.daily?.temperature_2m_max)}
                       </div>
                     </div>
                     <div className="rounded-2xl bg-slate-50 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Peak</div>
+                      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Peak</div>
                       <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
                         {formatHourMinute(model.intradayPeak.peak_time)}
-                      </div>
-                    </div>
-                    <div className="rounded-2xl bg-slate-50 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Delta</div>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                        {formatSignedTemp(model.intradayPeak.current_to_peak_delta_c)}
                       </div>
                     </div>
                   </div>
@@ -208,19 +185,19 @@ export function NwpAnalysisPanel({
 
                 <div className="px-4 py-4">
                   <div className="mb-3 flex items-center justify-between">
-                    <div className="text-sm font-medium text-slate-900">当天小时序列（06:00-23:00）</div>
+                    <div className="text-sm font-medium text-slate-900">06:00-23:00 小时序列</div>
                     <a
                       href={model.docsUrl}
                       target="_blank"
                       rel="noreferrer"
                       className="text-xs font-medium text-cyan-700 transition-colors hover:text-cyan-800"
                     >
-                      查看模型文档
+                      文档
                     </a>
                   </div>
 
                   {timeline.length ? (
-                    <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
+                    <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-4">
                       {timeline.map((point) => (
                         <div
                           key={`${model.modelKey}-${point.time}`}
@@ -229,7 +206,7 @@ export function NwpAnalysisPanel({
                           <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
                             {formatHourMinute(point.time)}
                           </div>
-                          <div className="mt-1 font-mono text-lg font-semibold text-slate-950">
+                          <div className="mt-1 font-mono text-base font-semibold text-slate-950">
                             {formatTemp(point.temperature_2m)}
                           </div>
                         </div>
@@ -237,7 +214,7 @@ export function NwpAnalysisPanel({
                     </div>
                   ) : (
                     <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
-                      这个模型当前没有返回 {data.localDate} 的完整小时序列。
+                      这个模型当前没有返回当天小时数据。
                     </div>
                   )}
                 </div>
@@ -245,42 +222,7 @@ export function NwpAnalysisPanel({
             )
           })}
         </div>
-
-        <aside className="grid gap-3 self-start">
-          <div className="rounded-[24px] border border-slate-200 bg-white px-4 py-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-            <div className="text-sm font-semibold text-slate-950">市场区间</div>
-            <div className="mt-3 grid gap-2">
-              <div className="rounded-2xl bg-slate-50 px-3 py-3">
-                <div className="text-[11px] uppercase tracking-[0.2em] text-slate-400">Low</div>
-                <div className="mt-1 font-mono text-lg font-semibold text-slate-900">
-                  {formatTemp(data.marketView.high_temp_range_low_c)}
-                </div>
-              </div>
-              <div className="rounded-2xl bg-slate-50 px-3 py-3">
-                <div className="text-[11px] uppercase tracking-[0.2em] text-slate-400">High</div>
-                <div className="mt-1 font-mono text-lg font-semibold text-slate-900">
-                  {formatTemp(data.marketView.high_temp_range_high_c)}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-[24px] border border-slate-200 bg-white px-4 py-4 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-            <div className="text-sm font-semibold text-slate-950">最新 METAR</div>
-            <div className="mt-3 space-y-2">
-              {data.metarRows.slice(0, 6).map((row) => (
-                <div key={row.observed_at_utc} className="rounded-2xl bg-slate-50 px-3 py-3">
-                  <div className="flex items-center justify-between gap-2 text-sm text-slate-700">
-                    <span>{formatHourMinute(row.observed_at_local)}</span>
-                    <span className="font-mono font-semibold text-slate-950">{formatTemp(row.temp_c)}</span>
-                  </div>
-                  <div className="mt-1 line-clamp-2 font-mono text-[11px] text-slate-500">{row.raw_text}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </aside>
-      </div>
+      ) : null}
     </div>
   )
 }
