@@ -8,6 +8,7 @@ import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 import type { City } from '@/app/weatherlist/types'
 
+import { NwpAnalysisPanel, type NwpPanelData } from './components/NwpAnalysisPanel'
 import { WeatherMarketRankingCard } from './components/WeatherMarketRankingCard'
 
 type MarketCard = {
@@ -80,6 +81,24 @@ type TafResponse = {
   detail?: string
 }
 
+type NwpAnalysisResponse = {
+  success: boolean
+  data?: NwpPanelData
+  error?: string
+  detail?: string
+}
+
+const CITY_NWP_ROUTE_MAP: Record<number, string> = {
+  4: 'beijing',
+  14: 'moscow',
+  18: 'warsaw',
+  19: 'paris',
+  22: 'madrid',
+  24: 'buenos-aires',
+  26: 'toronto',
+  34: 'mexico-city',
+}
+
 function useCityTimeClocks() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
@@ -124,6 +143,9 @@ export default function WeatherAnalysisPage() {
   const [tafLoadingMap, setTafLoadingMap] = useState<Record<number, boolean>>({})
   const [tafErrorMap, setTafErrorMap] = useState<Record<number, string | null>>({})
   const [tafMap, setTafMap] = useState<Record<number, NonNullable<TafResponse['taf']> | null>>({})
+  const [nwpLoadingMap, setNwpLoadingMap] = useState<Record<number, boolean>>({})
+  const [nwpErrorMap, setNwpErrorMap] = useState<Record<number, string | null>>({})
+  const [nwpDataMap, setNwpDataMap] = useState<Record<number, NwpPanelData | null>>({})
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
   const fallbackCities = cities
   const visibleCards = fallbackCities.map((city) => city.id)
@@ -135,6 +157,10 @@ export default function WeatherAnalysisPage() {
 
   function getLoadedCard(cityId: number) {
     return cards.find((card) => card.city.id === cityId)
+  }
+
+  function getNwpRoute(cityId: number) {
+    return CITY_NWP_ROUTE_MAP[cityId] ?? null
   }
 
   const fetchCityCard = async (cityId: number) => {
@@ -265,6 +291,44 @@ export default function WeatherAnalysisPage() {
     }
   }
 
+  const loadNwpAnalysis = async (cityId: number, forceRefresh = false) => {
+    const route = getNwpRoute(cityId)
+    if (!route) return
+    if (nwpLoadingMap[cityId]) return
+    if (!forceRefresh && nwpDataMap[cityId]) return
+
+    try {
+      setNwpLoadingMap((current) => ({ ...current, [cityId]: true }))
+      setNwpErrorMap((current) => ({ ...current, [cityId]: null }))
+      const response = await fetch(`/api/weather-analysis/${route}`, {
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as NwpAnalysisResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取当日模型数据')
+      }
+
+      setNwpDataMap((current) => ({ ...current, [cityId]: payload.data! }))
+    } catch (nwpError) {
+      console.error('[weather-analysis] failed to load nwp analysis', cityId, nwpError)
+      setNwpErrorMap((current) => ({
+        ...current,
+        [cityId]: nwpError instanceof Error ? nwpError.message : '无法获取当日模型数据',
+      }))
+    } finally {
+      setNwpLoadingMap((current) => ({ ...current, [cityId]: false }))
+    }
+  }
+
+  useEffect(() => {
+    fallbackCities.forEach((city) => {
+      if (!(expandedMap[city.id] ?? false)) return
+      if (!getNwpRoute(city.id)) return
+      if (nwpDataMap[city.id] || nwpLoadingMap[city.id]) return
+      void loadNwpAnalysis(city.id)
+    })
+  }, [expandedMap, fallbackCities, nwpDataMap, nwpLoadingMap])
+
   return (
     <PCLayout>
       <div className="min-h-[calc(100vh-80px)] bg-stone-50">
@@ -312,6 +376,10 @@ export default function WeatherAnalysisPage() {
                 success: true,
               }
               const expanded = expandedMap[city.id] ?? false
+              const nwpSupported = Boolean(getNwpRoute(card.city.id))
+              const nwpData = nwpDataMap[card.city.id] ?? null
+              const nwpLoading = Boolean(nwpLoadingMap[card.city.id])
+              const nwpError = nwpErrorMap[card.city.id] ?? null
 
               return (
               <WeatherMarketRankingCard
@@ -352,6 +420,24 @@ export default function WeatherAnalysisPage() {
                 tafError={tafErrorMap[card.city.id] ?? null}
                 taf={tafMap[card.city.id] ?? undefined}
                 topMarkets={card.data?.topMarkets}
+                details={
+                  expanded && nwpSupported ? (
+                    nwpData ? (
+                      <NwpAnalysisPanel
+                        data={nwpData}
+                        loading={nwpLoading}
+                        error={nwpError}
+                        onRefresh={() => void loadNwpAnalysis(card.city.id, true)}
+                      />
+                    ) : (
+                      <div className="mt-4 rounded-[28px] border border-slate-200 bg-white px-5 py-5 text-sm text-slate-500 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
+                        {nwpLoading
+                          ? '正在加载这座城市今天从早到晚的模型时序...'
+                          : nwpError || '准备加载当日模型数据...'}
+                      </div>
+                    )
+                  ) : null
+                }
               />
               )
             })}

@@ -61,6 +61,7 @@ type WeatherMarketRankingCardProps = {
     raw_text: string
   } | null
   topMarkets?: RankedMarket[]
+  details?: ReactNode
 }
 
 function formatPercent(value: number | null | undefined) {
@@ -378,6 +379,7 @@ export function WeatherMarketRankingCard({
   tafError,
   taf,
   topMarkets,
+  details,
 }: WeatherMarketRankingCardProps) {
   const grade = city.airportCode ? CITY_GRADE_MAP[city.airportCode] : undefined
   const gradeReason = city.airportCode ? CITY_GRADE_REASON_MAP[city.airportCode] : undefined
@@ -616,6 +618,8 @@ export function WeatherMarketRankingCard({
           </div>
         </>
       )}
+
+      {details}
     </WeatherCardShell>
   )
 }
