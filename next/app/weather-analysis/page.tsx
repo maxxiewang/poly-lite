@@ -59,6 +59,17 @@ type TomorrowForecastResponse = {
   detail?: string
 }
 
+type MetarResponse = {
+  success: boolean
+  rows?: Array<{
+    observed_at_utc: string
+    observed_at_local: string
+    raw_text: string
+  }>
+  error?: string
+  detail?: string
+}
+
 function useCityTimeClocks() {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
@@ -97,6 +108,9 @@ export default function WeatherAnalysisPage() {
   const [tomorrowLoadingMap, setTomorrowLoadingMap] = useState<Record<number, boolean>>({})
   const [tomorrowErrorMap, setTomorrowErrorMap] = useState<Record<number, string | null>>({})
   const [tomorrowDataMap, setTomorrowDataMap] = useState<Record<number, NonNullable<TomorrowForecastResponse['data']> | null>>({})
+  const [metarLoadingMap, setMetarLoadingMap] = useState<Record<number, boolean>>({})
+  const [metarErrorMap, setMetarErrorMap] = useState<Record<number, string | null>>({})
+  const [metarRowsMap, setMetarRowsMap] = useState<Record<number, NonNullable<MetarResponse['rows']> | null>>({})
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
   const fallbackCities = cities
   const visibleCards = fallbackCities.map((city) => city.id)
@@ -156,6 +170,33 @@ export default function WeatherAnalysisPage() {
       }
     } finally {
       setRefreshingMap((current) => ({ ...current, [cityId]: false }))
+    }
+  }
+
+  const loadMetarRows = async (cityId: number) => {
+    if (metarLoadingMap[cityId]) return
+
+    try {
+      setMetarLoadingMap((current) => ({ ...current, [cityId]: true }))
+      setMetarErrorMap((current) => ({ ...current, [cityId]: null }))
+      const response = await fetch(`/api/weather-analysis/metar?cityId=${cityId}`, {
+        cache: 'no-store',
+      })
+      const payload = (await response.json()) as MetarResponse
+
+      if (!response.ok || !payload.success || !payload.rows) {
+        throw new Error(payload.detail || payload.error || '无法获取 METAR 报文')
+      }
+
+      setMetarRowsMap((current) => ({ ...current, [cityId]: payload.rows! }))
+    } catch (metarError) {
+      console.error('[weather-analysis] failed to load metar rows', cityId, metarError)
+      setMetarErrorMap((current) => ({
+        ...current,
+        [cityId]: metarError instanceof Error ? metarError.message : '无法获取 METAR 报文',
+      }))
+    } finally {
+      setMetarLoadingMap((current) => ({ ...current, [cityId]: false }))
     }
   }
 
@@ -248,6 +289,9 @@ export default function WeatherAnalysisPage() {
                   if (nextExpanded && !getLoadedCard(card.city.id) && !refreshingMap[card.city.id]) {
                     void fetchCityCard(card.city.id)
                   }
+                  if (nextExpanded && !metarRowsMap[card.city.id] && !metarLoadingMap[card.city.id]) {
+                    void loadMetarRows(card.city.id)
+                  }
                 }}
                 onRefresh={() => void fetchCityCard(card.city.id)}
                 onLoadTomorrow={() => void loadTomorrowForecast(card.city.id)}
@@ -258,6 +302,9 @@ export default function WeatherAnalysisPage() {
                 tomorrowLoading={Boolean(tomorrowLoadingMap[card.city.id])}
                 tomorrowError={tomorrowErrorMap[card.city.id] ?? null}
                 tomorrowData={tomorrowDataMap[card.city.id] ?? null}
+                metarLoading={Boolean(metarLoadingMap[card.city.id])}
+                metarError={metarErrorMap[card.city.id] ?? null}
+                metarRows={metarRowsMap[card.city.id] ?? undefined}
                 topMarkets={card.data?.topMarkets}
               />
               )
