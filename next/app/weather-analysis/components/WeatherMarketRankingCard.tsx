@@ -137,10 +137,207 @@ const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
   KSEA: 'B',
 }
 
+const CITY_GRADE_REASON_MAP: Record<string, { summary: string; watch: string }> = {
+  NZWN: {
+    summary: '温带海洋性气候。库克海峡“风城”，狂风导致热量极难堆积，气流极其破碎。',
+    watch: '极其罕见的微风晴天，或稳定的北向暖平流输入。',
+  },
+  RKSI: {
+    summary: '温带季风气候。仁川机场位于人工岛，四面环水，海风效应是压制气温的核心变量。',
+    watch: '秋冬季节强冷/暖平流主导，气压梯度风强劲，完全覆盖海风效应。',
+  },
+  RJTT: {
+    summary: '亚热带季风气候。羽田机场填海造陆，东京湾的海风突变极易截断升温曲线。',
+    watch: '盛夏猛烈的太平洋高压下沉气流控制，或冬季强西北季风天。',
+  },
+  RKPK: {
+    summary: '亚热带季风沿海。受朝鲜海峡海陆热力性质差异影响，午后海风准时切断热量。',
+    watch: '受强烈的大陆气团控制，全天吹稳定的偏北风。',
+  },
+  ZBAA: {
+    summary: '温带季风气候。春季沙尘削弱辐射，夏季西北山区雷暴极易在午后下山砸中机场跑道。',
+    watch: '相对湿度极低 (<30%)，西风/西北风带来轻微下沉增温（焚风效应）。',
+  },
+  ZUUU: {
+    summary: '亚热带季风气候（盆地）。常年多云寡照，高层厚云 (OVC) 的微小缝隙透出阳光，就能导致百叶箱气温暴涨，这种光斑的移动轨迹极难量化预测。',
+    watch: '夏季罕见的连续多日受下沉气流控制的万里无云“烧烤天”。',
+  },
+  ZUCK: {
+    summary: '亚热带季风气候（盆地/山地）。“火炉”叠加极端湿度，夏季午后热雷雨盲盒频发，且山区地形极易触发局地涡流，变量极多。',
+    watch: '副高极度强盛且核心区完全覆盖四川盆地，掐断所有雷暴生成条件。',
+  },
+  ZSPD: {
+    summary: '亚热带季风气候。浦东机场直接靠海，海风一进场温度上限直接被锁死。',
+    watch: '出梅后的盛夏，副高核心区死死扣住，刮偏西/西南陆风。',
+  },
+  ZGSZ: {
+    summary: '亚热带季风沿海。高湿热，午后热雷雨和海风交织是破坏 Tmax 的主要因素。',
+    watch: '副热带高压极度强盛（强大下沉气流），完全抑制对流云与海风发展。',
+  },
+  RCSS: {
+    summary: '亚热带季风盆地。松山机场受淡水河谷海风倒灌及盆地午后热对流双重威胁。',
+    watch: '强烈的下沉气流（如台风外围环流），无云且极度干热。',
+  },
+  ZHHH: {
+    summary: '亚热带季风气候。夏季高温高湿，江汉平原地形下，午后极易爆出热对流积雨云打断升温。',
+    watch: '出梅后长期伏旱期，副高死锁，无任何高空冷涡系统干扰。',
+  },
+  VHHH: {
+    summary: '亚热带季风气候。赤鱲角填海机场，海陆风切换与高频的热带对流云团相互交织。',
+    watch: '台风逼近前的外围下沉气流控制，极度干热且无风。',
+  },
+  WSSS: {
+    summary: '赤道多雨气候。每天午后几乎都有热对流积雨云 (CB) 在机场附近生成，毫无时间规律可言。',
+    watch: '遭遇异常的大范围干旱期（如强厄尔尼诺引发），否则极难升档。',
+  },
+  WMKK: {
+    summary: '赤道热带雨林气候。雷暴 (TSRA) 发生率位居全球前列，暴雨瞬间摧毁升温曲线。',
+    watch: '极端异常的大尺度天气背景下，连续无对流的干旱日。',
+  },
+  WIHH: {
+    summary: '赤道多雨气候。强对流、城市热岛与爪哇海海风多方交锋，局地微气象如同难以预测的混沌系统。',
+    watch: '异常干旱期且东南信风极度强盛稳定。',
+  },
+  VILK: {
+    summary: '热带季风气候。旱季末期极端高温，但极易受沙尘蔽日、热雷暴及季风槽云系极其随机的干扰，导致气温意外跌落。',
+    watch: '毫无任何云层或高空沙尘遮挡的纯净烈日天。',
+  },
+  UUWW: {
+    summary: '温带大陆性气候。夏季日照极长，受阻塞高压控制时气温攀升极为标准。',
+    watch: '受深厚高压脊控制，雷达显示无午后热对流迹象。',
+  },
+  LTAC: {
+    summary: '半干旱高原气候。内陆高海拔，水汽极少，纯靠日照加热地表，升温线性。',
+    watch: '无高空槽过境，风速平稳。',
+  },
+  LTFM: {
+    summary: '地中海过渡气候。新机场紧贴黑海，极易受黑海海雾、海风及北方冷平流突袭。',
+    watch: '吹强盛的偏南风（陆风），且黑海无低云。',
+  },
+  OEJN: {
+    summary: '热带沙漠气候。极端干燥，完全由太阳短波辐射主导升温，几乎无水汽干扰热力学曲线。',
+    watch: '无沙尘暴 (BLDU)，纯晴天 (SKC)（闭眼 A 档）。',
+  },
+  LLBG: {
+    summary: '地中海沿岸。典型的沿海沙地，地中海海风每天下午准时切断升温。',
+    watch: '出现“哈马辛风”（Khamaseen，东部沙漠吹来的干热风，稳升 A 档）。',
+  },
+  EFHK: {
+    summary: '寒带海洋性。纬度高，受高压控制时天气系统移动极慢，辐射升温曲线极度平滑。',
+    watch: '晴朗或均匀的高云覆盖，且无锋面逼近。',
+  },
+  FACT: {
+    summary: '地中海气候。桌山地形导致的“开普医生”（强劲东南风）和局地涡流让升温充满变数。',
+    watch: '无风或微弱偏北风的晴天，高空无云层干扰。',
+  },
+  EPWA: {
+    summary: '温带大陆性气候。地形平坦，温差适中，天气系统稳定时升温极平稳。',
+    watch: '无锋面逼近的稳定晴天或少云天气。',
+  },
+  LFPG: {
+    summary: '温带海洋性向大陆性过渡。地处内陆平原，少有突发性强对流，气团性质均一稳定。',
+    watch: '11:00 METAR 温度符合预期曲线，全天无大风。',
+  },
+  LIMC: {
+    summary: '地中海气候（波河平原内陆）。夏季炎热且风速通常极小，热量容易稳定堆积。',
+    watch: '卫星图确认阿尔卑斯山区无雷暴云团向南移动侵扰。',
+  },
+  EDDM: {
+    summary: '温带大陆性气候。远离海岸线，辐射升温规律极强，气团稳定。',
+    watch: '无逆温层破坏，早晨无雾。',
+  },
+  LEMD: {
+    summary: '地中海内陆。夏季干热，云量极少，无海陆锋面干扰，典型的太阳辐射主导升温。',
+    watch: '夏季无云的晴天，风速极低（闭眼 A 档）。',
+  },
+  EHAM: {
+    summary: '温带海洋性气候。地势低洼靠海，受海风和北海低云快速移动的深刻影响。',
+    watch: '风向稳定为偏东/东南风（纯陆风），且全天无云。',
+  },
+  DNMM: {
+    summary: '热带干湿季气候。几内亚湾的湿气与内陆随机生成的飑线（Squall lines）随时突袭，破坏力极大。',
+    watch: '处于哈马坦风（Harmattan，撒哈拉干热风）强盛期的纯旱季。',
+  },
+  EGLC: {
+    summary: '温带海洋性气候。云量变化极其频繁，一块碎云遮蔽太阳 10-20 分钟即可压制当天的 Tmax 峰值。',
+    watch: '极其罕见的夏季高压脊控制，全天 CAVOK (无云且能见度极好)。',
+  },
+  SAEZ: {
+    summary: '亚热带季风性湿润气候。潘帕斯草原地形平坦开阔，无局地海陆风突变干扰。',
+    watch: '无潘佩罗冷锋（Pampero wind）过境的晴天。',
+  },
+  SBGR: {
+    summary: '亚热带高原气候。夏季午后雷阵雨（Pancadas de chuva）不仅频繁，且生成位置随机性极高。',
+    watch: '冬季干季受强冷空气扫过后的干冷大陆高压控制。',
+  },
+  CYYZ: {
+    summary: '温带大陆性气候。春夏秋三季，安大略湖的湖风是打断升温的最大杀手。',
+    watch: '强烈的偏北/西北风阻止湖风向内陆推进。',
+  },
+  KLGA: {
+    summary: '温带海洋性气候。拉瓜迪亚机场靠水，面临海风锋面日内突袭切断最高温的风险。',
+    watch: '深厚高压系统控制，风向持续保持为西北陆风。',
+  },
+  KMIA: {
+    summary: '热带季风气候。夏季每日下午 2-4 点雷雨盲盒，最高温完全取决于暴雨是 13:30 砸下来还是 14:30 砸下来。',
+    watch: '冬季少雨期，受大陆干冷气团控制时（勉强升 B 档）。',
+  },
+  MPMG: {
+    summary: '热带雨林/季风气候。极端高湿，午后强热带对流如同家常便饭，气温波动剧烈且不可控。',
+    watch: '极罕见的旱季连续晴好无风日。',
+  },
+  KATL: {
+    summary: '亚热带湿润气候。内陆但绝对湿度极高，典型的“桑拿天”，夏季午后气团雷暴频发。',
+    watch: '春秋季受大陆冷高压控制，空气极其干燥的晴天。',
+  },
+  KORD: {
+    summary: '大陆性气候受大湖影响。午后“湖风锋 (Lake Breeze Front)”一旦向内陆推进并覆盖机场，会瞬间打断升温。',
+    watch: '强盛的偏南或偏西风（陆风）死死压制湖风登陆。',
+  },
+  KAUS: {
+    summary: '亚热带湿润气候。德州丘陵地带，微地形易触发午后对流，且受海湾湿气影响大。',
+    watch: '同达拉斯，需处于完全无水汽输入的干热环境。',
+  },
+  KDAL: {
+    summary: '亚热带湿润气候。平原加热快，但易受墨西哥湾水汽北上引发的干线（Dryline）雷暴打断。',
+    watch: '受干冷气团完全控制，无水汽输入的高压天。',
+  },
+  KHOU: {
+    summary: '亚热带湿润气候。靠近墨西哥湾，海风锋面与极高湿度的雷暴双重夹击。',
+    watch: '冬季强冷锋彻底扫过后的干冷纯净晴天。',
+  },
+  MMMX: {
+    summary: '高原季风气候。海拔超 2200 米，6-9 月午后阵雨是铁律，辐射升温快但降水导致的断崖式下跌也快。',
+    watch: '旱季（11月-次年4月）完全无对流干扰的稳定晴天。',
+  },
+  KBKF: {
+    summary: '高海拔半干旱气候。落基山脉背风坡，夏季午后极易出现干雷暴（Virga），雨滴蒸发吸热导致底空气温瞬间骤降。',
+    watch: '大气层结极度稳定，雷达显示山区无任何对流单体发展。',
+  },
+  KLAX: {
+    summary: '地中海气候。机场直接贴海，Tmax 的唯一决定因素是“海风几点吹入跑道”。',
+    watch: '出现“圣安娜风”（离岸干热陆风，死锁海风，稳升 A 档）。',
+  },
+  KSFO: {
+    summary: '湾区微气象。紧贴水面，早晨平流雾（Marine Layer）彻底消散的时间精确决定当天的有效日照时长。',
+    watch: '早间卫星图确认外海及湾区完全无低云/大雾。',
+  },
+  KSEA: {
+    summary: '温带海洋性气候。普吉特海湾微气候，云层厚度变化和局地海风共同决定温度。',
+    watch: '夏季太平洋高压脊强势延伸至内陆，连续多日无云。',
+  },
+}
+
 function getGradeStyles(grade: 'A' | 'B' | 'C') {
   if (grade === 'A') return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   if (grade === 'B') return 'border-amber-200 bg-amber-50 text-amber-700'
   return 'border-rose-200 bg-rose-50 text-rose-700'
+}
+
+function getGradeLabel(grade: 'A' | 'B' | 'C') {
+  if (grade === 'A') return 'A 档'
+  if (grade === 'B') return 'B 档'
+  return 'C 档'
 }
 
 function renderTitle(city: City): ReactNode {
@@ -182,6 +379,9 @@ export function WeatherMarketRankingCard({
   taf,
   topMarkets,
 }: WeatherMarketRankingCardProps) {
+  const grade = city.airportCode ? CITY_GRADE_MAP[city.airportCode] : undefined
+  const gradeReason = city.airportCode ? CITY_GRADE_REASON_MAP[city.airportCode] : undefined
+
   return (
     <WeatherCardShell
       expanded={expanded}
@@ -340,6 +540,25 @@ export function WeatherMarketRankingCard({
           </div>
 
           <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+            {grade && gradeReason ? (
+              <div className="mb-3 rounded-2xl border border-slate-200 bg-white/85 px-3 py-3">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 text-[11px] font-semibold ${getGradeStyles(grade)}`}
+                  >
+                    {getGradeLabel(grade)}
+                  </span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Metar Focus</span>
+                </div>
+                <div className="mt-2 text-[13px] leading-5 text-slate-700">
+                  {gradeReason.summary}
+                </div>
+                <div className="mt-2 rounded-xl bg-slate-50 px-2.5 py-2 text-[12px] leading-5 text-slate-600">
+                  关键观察条件：{gradeReason.watch}
+                </div>
+              </div>
+            ) : null}
+
             {metarLoading || tafLoading ? (
               <div className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
                 正在加载机场报文...

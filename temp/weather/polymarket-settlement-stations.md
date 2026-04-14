@@ -13,7 +13,7 @@
 | 重庆 | Chongqing Jiangbei International Airport Station | `ZUCK` | Wunderground | 已核对 |
 | 上海 | Shanghai Pudong International Airport Station | `ZSPD` | Wunderground | 已核对 |
 | 深圳 | Shenzhen Bao'an International Airport Station | `ZGSZ` | Wunderground | 已核对 |
-| 台北 | Taipei Songshan Airport Station | `RCSS` | Wunderground | 近期规则页如此；更早期市场我也查到过 `RCTP` / Taoyuan，用 NOAA 结算，建议每次下单前再看当日规则 |
+| 台北 | Taipei Songshan Airport Station | `RCSS` | Wunderground | 截至 2026-04-14 我复核到的近期规则页已使用 `RCSS`；更早期市场我也查到过 `RCTP` / Taoyuan，用 NOAA 结算，建议每次下单前再看当日规则 |
 | 武汉 | Wuhan Tianhe International Airport Station | `ZHHH` | Wunderground | 已核对 |
 | 香港 | Hong Kong International Airport Station | `VHHH` | Wunderground | 已核对 |
 | 特拉维夫 | Ben Gurion Intl Airport Station | `LLBG` | Wunderground | 已核对 |
@@ -59,7 +59,7 @@
 ## 额外提醒
 
 - `台北` 是目前最需要小心的一个：我同时查到了旧市场用 `Taiwan Taoyuan International Airport / RCTP / NOAA`，以及近期市场用 `Taipei Songshan Airport / RCSS / Wunderground`。  
-  这说明 Polymarket 的站点选择曾经发生过变化。
+  这说明 Polymarket 的站点选择曾经发生过变化；截至 2026-04-14，我复核到 2026-04-03 / 2026-04-04 的部分市场仍见 `RCTP`，而 2026-04-05 之后的近期市场已多次使用 `RCSS`。
 - `丹佛` 不是大家最容易先想到的 `Denver Intl (KDEN)`，而是 `Buckley Space Force Base (KBKF)`。
 - `休斯顿` 不是 `IAH`，而是 `Hobby (KHOU)`。
 - `纽约` 当前核对到的是 `LaGuardia (KLGA)`，不是 `JFK` 也不是中央公园。
