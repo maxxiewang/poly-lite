@@ -133,6 +133,11 @@ function getChartPoints(points: NwpHourlyPoint[], width: number, height: number)
   return { linePath, areaPath, positions }
 }
 
+function getChartWidth(pointCount: number) {
+  if (pointCount <= 1) return 720
+  return Math.max(720, 24 + (pointCount - 1) * 56)
+}
+
 function getModelAccent(modelKey: string) {
   if (modelKey === 'ecmwf_ifs') {
     return {
@@ -201,7 +206,8 @@ export function NwpAnalysisPanel({
           {models.map((model) => {
             const timeline = getDayTimeline(model.hourly, data.localDate)
             const accent = getModelAccent(model.modelKey)
-            const chart = getChartPoints(timeline, 720, 180)
+            const chartWidth = getChartWidth(timeline.length)
+            const chart = getChartPoints(timeline, chartWidth, 180)
             return (
               <section
                 key={model.modelKey}
@@ -243,65 +249,73 @@ export function NwpAnalysisPanel({
                     </div>
                   </div>
 
-                  <div className="mt-4 overflow-hidden rounded-[20px] border border-white/80 bg-white/85 px-3 py-3">
+                  <div className="mt-4 rounded-[20px] border border-white/80 bg-white/85 px-3 py-3">
                     {timeline.length && chart.positions.length ? (
-                      <>
-                        <svg viewBox="0 0 720 180" className="h-44 w-full">
-                          <defs>
-                            <linearGradient id={`fill-${model.modelKey}`} x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="0%" stopColor={accent.fill.replace('0.16', '0.28')} />
-                              <stop offset="100%" stopColor={accent.fill.replace('0.16', '0.02')} />
-                            </linearGradient>
-                          </defs>
+                      <div className="overflow-x-auto pb-2">
+                        <div style={{ width: `${chartWidth}px` }}>
+                          <svg viewBox={`0 0 ${chartWidth} 180`} className="h-44 w-full">
+                            <defs>
+                              <linearGradient id={`fill-${model.modelKey}`} x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor={accent.fill.replace('0.16', '0.28')} />
+                                <stop offset="100%" stopColor={accent.fill.replace('0.16', '0.02')} />
+                              </linearGradient>
+                            </defs>
 
-                          <path d={chart.areaPath} fill={`url(#fill-${model.modelKey})`} />
+                            <path d={chart.areaPath} fill={`url(#fill-${model.modelKey})`} />
 
-                          {chart.positions.map((position) => (
-                            <line
-                              key={`${model.modelKey}-${position.label}-grid`}
-                              x1={position.x}
-                              y1="16"
-                              x2={position.x}
-                              y2="168"
-                              stroke="rgba(148, 163, 184, 0.14)"
-                              strokeDasharray="4 6"
+                            {chart.positions.map((position) => (
+                              <line
+                                key={`${model.modelKey}-${position.label}-grid`}
+                                x1={position.x}
+                                y1="16"
+                                x2={position.x}
+                                y2="168"
+                                stroke="rgba(148, 163, 184, 0.14)"
+                                strokeDasharray="4 6"
+                              />
+                            ))}
+
+                            <path
+                              d={chart.linePath}
+                              fill="none"
+                              stroke={accent.stroke}
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
                             />
-                          ))}
 
-                          <path
-                            d={chart.linePath}
-                            fill="none"
-                            stroke={accent.stroke}
-                            strokeWidth="4"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
+                            {chart.positions.map((position) => (
+                              <g key={`${model.modelKey}-${position.label}`}>
+                                <circle cx={position.x} cy={position.y} r="5" fill={accent.dot} />
+                                <circle cx={position.x} cy={position.y} r="2.5" fill="white" />
+                                <text
+                                  x={position.x}
+                                  y={Math.max(position.y - 12, 16)}
+                                  textAnchor="middle"
+                                  fontSize="11"
+                                  fill="#0f172a"
+                                >
+                                  {position.value.toFixed(1)}
+                                </text>
+                              </g>
+                            ))}
+                          </svg>
 
-                          {chart.positions.map((position) => (
-                            <g key={`${model.modelKey}-${position.label}`}>
-                              <circle cx={position.x} cy={position.y} r="5" fill={accent.dot} />
-                              <circle cx={position.x} cy={position.y} r="2.5" fill="white" />
-                              <text
-                                x={position.x}
-                                y={Math.max(position.y - 12, 16)}
-                                textAnchor="middle"
-                                fontSize="11"
-                                fill="#0f172a"
-                              >
-                                {position.value.toFixed(1)}
-                              </text>
-                            </g>
-                          ))}
-                        </svg>
-
-                        <div className="mt-1 grid grid-cols-4 gap-y-2 text-[11px] text-slate-500 sm:grid-cols-6 lg:grid-cols-8">
-                          {chart.positions.map((position) => (
-                            <div key={`${model.modelKey}-${position.label}-axis`} className="text-center">
-                              {position.label}
-                            </div>
-                          ))}
+                          <div
+                            className="mt-1 inline-grid gap-y-2 text-[11px] text-slate-500"
+                            style={{
+                              width: `${chartWidth}px`,
+                              gridTemplateColumns: `repeat(${chart.positions.length}, minmax(56px, 1fr))`,
+                            }}
+                          >
+                            {chart.positions.map((position) => (
+                              <div key={`${model.modelKey}-${position.label}-axis`} className="text-center">
+                                {position.label}
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                      </>
+                      </div>
                     ) : (
                       <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
                         这个模型当前没有返回当天小时数据。
