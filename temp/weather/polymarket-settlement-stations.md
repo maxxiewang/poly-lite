@@ -29,8 +29,16 @@
 | 新加坡 | Singapore Changi Airport Station | `WSSS` | Wunderground | 已核对 |
 | 惠灵顿 | Wellington Intl Airport Station | `NZWN` | Wunderground | 已核对 |
 | 东京 | Tokyo Haneda Airport Station | `RJTT` | Wunderground | 已核对 |
+| 釜山 | Gimhae Intl Airport Station | `RKPK` | Wunderground | 已核对 |
 | 巴黎 | Charles de Gaulle Airport Station | `LFPG` | Wunderground | 已核对 |
 | 华沙 | Warsaw Chopin Airport Station | `EPWA` | Wunderground | 已核对 |
+| 吉隆坡 | Kuala Lumpur Intl Airport Station | `WMKK` | Wunderground | 已核对 |
+| 雅加达 | Halim Perdanakusuma Intl Airport Station | `WIHH` | Wunderground | 不是 `WIII`，这一点要特别注意 |
+| 吉达 | King Abdulaziz International Airport Station | `OEJN` | Wunderground | 已核对 |
+| 赫尔辛基 | Helsinki Vantaa Airport Station | `EFHK` | Wunderground | 已核对 |
+| 开普敦 | Cape Town International Airport Station | `FACT` | Wunderground | 已核对 |
+| 阿姆斯特丹 | Amsterdam Airport Schiphol Station | `EHAM` | Wunderground | 已核对 |
+| 拉各斯 | Murtala Muhammed International Airport Station | `DNMM` | Wunderground | 已核对 |
 | 亚特兰大 | Hartsfield-Jackson International Airport Station | `KATL` | Wunderground | 已核对 |
 | 奥斯汀 | Austin-Bergstrom International Airport Station | `KAUS` | Wunderground | 已核对 |
 | 芝加哥 | Chicago O'Hare Intl Airport Station | `KORD` | Wunderground | 已核对 |
@@ -39,6 +47,7 @@
 | 休斯顿 | William P. Hobby Airport Station | `KHOU` | Wunderground | 不是 `KIAH`，这一点要特别注意 |
 | 洛杉矶 | Los Angeles International Airport Station | `KLAX` | Wunderground | 已核对 |
 | 迈阿密 | Miami Intl Airport Station | `KMIA` | Wunderground | 已核对 |
+| 巴拿马城 | Marcos A. Gelabert International Airport Station | `MPMG` | Wunderground | 不是 `MPTO`，这一点要特别注意 |
 | 纽约 | LaGuardia Airport Station | `KLGA` | Wunderground | 已核对 |
 | 旧金山 | San Francisco International Airport Station | `KSFO` | Wunderground | 已核对 |
 | 西雅图 | Seattle-Tacoma International Airport Station | `KSEA` | Wunderground | 已核对 |
@@ -54,3 +63,5 @@
 - `丹佛` 不是大家最容易先想到的 `Denver Intl (KDEN)`，而是 `Buckley Space Force Base (KBKF)`。
 - `休斯顿` 不是 `IAH`，而是 `Hobby (KHOU)`。
 - `纽约` 当前核对到的是 `LaGuardia (KLGA)`，不是 `JFK` 也不是中央公园。
+- `雅加达` 当前核对到的是 `Halim Perdanakusuma (WIHH)`，不是 `Soekarno-Hatta (WIII)`。
+- `巴拿马城` 当前核对到的是 `Marcos A. Gelabert (MPMG)`，不是 `Tocumen (MPTO)`。

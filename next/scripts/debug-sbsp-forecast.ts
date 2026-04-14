@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const API_BASE = 'https://api.tomorrow.io/v4/weather/forecast'
-const LOCATION_QUERY = 'Sao Paulo Congonhas Airport | SBSP'
+const LOCATION_QUERY = 'Sao Paulo-Guarulhos International Airport | SBGR'
 
 function requireEnv(name: string): string {
   const value = process.env[name]
@@ -37,19 +37,19 @@ async function main() {
 
   const payload = await response.json()
   const outputDir = path.resolve(process.cwd(), '..', 'temp')
-  const outputPath = path.join(outputDir, `tomorrow-sbsp-forecast-${timestampForFilename()}.json`)
+  const outputPath = path.join(outputDir, `tomorrow-sbgr-forecast-${timestampForFilename()}.json`)
 
   await mkdir(outputDir, { recursive: true })
   await writeFile(outputPath, JSON.stringify(payload, null, 2), 'utf8')
 
-  console.log('Tomorrow.io SBSP forecast saved')
+  console.log('Tomorrow.io SBGR forecast saved')
   console.log(`Query: ${LOCATION_QUERY}`)
   console.log(`Resolved location: ${payload.location?.name ?? 'unknown'} (${payload.location?.lat ?? '--'}, ${payload.location?.lon ?? '--'})`)
   console.log(`Output: ${outputPath}`)
 }
 
 main().catch((error) => {
-  console.error('debug-sbsp-forecast failed')
+  console.error('debug-sbgr-forecast failed')
   console.error(error)
   process.exit(1)
 })
