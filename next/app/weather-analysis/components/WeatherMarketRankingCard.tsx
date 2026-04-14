@@ -53,6 +53,12 @@ type WeatherMarketRankingCardProps = {
     observed_at_local: string
     raw_text: string
   }>
+  tafLoading?: boolean
+  tafError?: string | null
+  taf?: {
+    issued_at_utc: string | null
+    raw_text: string
+  } | null
   topMarkets?: RankedMarket[]
 }
 
@@ -97,6 +103,9 @@ export function WeatherMarketRankingCard({
   metarLoading = false,
   metarError,
   metarRows,
+  tafLoading = false,
+  tafError,
+  taf,
   topMarkets,
 }: WeatherMarketRankingCardProps) {
   return (
@@ -290,6 +299,41 @@ export function WeatherMarketRankingCard({
                     </div>
                   </div>
                 ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+            {tafLoading ? (
+              <div className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
+                正在加载最新 TAF 报文...
+              </div>
+            ) : null}
+
+            {tafError ? (
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3 text-[13px] text-rose-700">
+                {tafError}
+              </div>
+            ) : null}
+
+            {!tafLoading && !tafError && !taf ? (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 px-3 py-3 text-[13px] text-slate-500">
+                暂时没有可展示的最新 TAF 报文。
+              </div>
+            ) : null}
+
+            {taf ? (
+              <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/90">
+                <div className="px-3 py-2">
+                  {taf.issued_at_utc ? (
+                    <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                      {taf.issued_at_utc}
+                    </div>
+                  ) : null}
+                  <div className="font-mono text-[12px] leading-4 text-slate-800 break-all">
+                    {taf.raw_text}
+                  </div>
+                </div>
               </div>
             ) : null}
           </div>
