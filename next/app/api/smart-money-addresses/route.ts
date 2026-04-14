@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { smartMoneyAddressRepo } from '@/database/repositories/smart-money-address-repository'
 
-// 初始化表
-smartMoneyAddressRepo.initTable()
-
 /**
  * GET /api/smart-money-addresses
  * 获取所有聪明钱地址

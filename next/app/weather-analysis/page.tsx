@@ -100,6 +100,12 @@ export default function WeatherAnalysisPage() {
   const [tomorrowDataMap, setTomorrowDataMap] = useState<Record<number, NonNullable<TomorrowForecastResponse['data']> | null>>({})
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
   const fallbackCities = cities
+  const loadingCards: MarketCard[] = fallbackCities.map((city) => ({
+    city,
+    href: '#',
+    slug: '',
+    success: false,
+  }))
   const visibleCards = cards.length ? cards.map((card) => card.city.id) : fallbackCities.map((city) => city.id)
   const allExpanded = visibleCards.length > 0 && visibleCards.every((id) => expandedMap[id] ?? true)
 
@@ -117,11 +123,12 @@ export default function WeatherAnalysisPage() {
         if (!response.ok || !payload.success || !payload.cards) {
           throw new Error(payload.detail || payload.error || '无法获取天气盘口排行')
         }
+        const nextCards = payload.cards
 
-        setCards(payload.cards)
+        setCards(nextCards)
         setExpandedMap((current) => {
           const next = { ...current }
-          payload.cards.forEach((card) => {
+          nextCards.forEach((card) => {
             if (next[card.city.id] === undefined) next[card.city.id] = true
           })
           return next
@@ -229,7 +236,7 @@ export default function WeatherAnalysisPage() {
 
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             {(loading && !cards.length
-              ? fallbackCities.map((city) => ({ city, href: '#', slug: '', success: false }))
+              ? loadingCards
               : cards
             ).map((card) => (
               <WeatherMarketRankingCard

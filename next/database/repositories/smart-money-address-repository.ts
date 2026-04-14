@@ -11,7 +11,10 @@ export interface SmartMoneyAddress {
 }
 
 export class SmartMoneyAddressRepository {
+  private initialized = false
+
   initTable() {
+    if (this.initialized) return
     const db = getDatabase()
     db.exec(`
       CREATE TABLE IF NOT EXISTS smart_money_addresses (
@@ -29,12 +32,18 @@ export class SmartMoneyAddressRepository {
       CREATE INDEX IF NOT EXISTS idx_smart_money_addresses_active 
       ON smart_money_addresses(is_active)
     `)
+    this.initialized = true
+  }
+
+  private ensureInitialized() {
+    this.initTable()
   }
 
   /**
    * 获取所有聪明钱地址
    */
   getAll(): SmartMoneyAddress[] {
+    this.ensureInitialized()
     const db = getDatabase()
     return db.prepare('SELECT * FROM smart_money_addresses ORDER BY created_at DESC').all() as SmartMoneyAddress[]
   }
@@ -43,6 +52,7 @@ export class SmartMoneyAddressRepository {
    * 获取活跃的聪明钱地址
    */
   getActive(): SmartMoneyAddress[] {
+    this.ensureInitialized()
     const db = getDatabase()
     return db.prepare('SELECT * FROM smart_money_addresses WHERE is_active = 1 ORDER BY created_at DESC').all() as SmartMoneyAddress[]
   }
@@ -51,6 +61,7 @@ export class SmartMoneyAddressRepository {
    * 根据ID获取地址
    */
   getById(id: number): SmartMoneyAddress | undefined {
+    this.ensureInitialized()
     const db = getDatabase()
     return db.prepare('SELECT * FROM smart_money_addresses WHERE id = ?').get(id) as SmartMoneyAddress | undefined
   }
@@ -59,6 +70,7 @@ export class SmartMoneyAddressRepository {
    * 根据地址获取
    */
   getByAddress(address: string): SmartMoneyAddress | undefined {
+    this.ensureInitialized()
     const db = getDatabase()
     return db.prepare('SELECT * FROM smart_money_addresses WHERE address = ?').get(address) as SmartMoneyAddress | undefined
   }
@@ -67,6 +79,7 @@ export class SmartMoneyAddressRepository {
    * 添加新地址
    */
   create(data: Omit<SmartMoneyAddress, 'id' | 'created_at' | 'updated_at'>): SmartMoneyAddress {
+    this.ensureInitialized()
     const db = getDatabase()
     const now = new Date().toISOString()
     
@@ -82,6 +95,7 @@ export class SmartMoneyAddressRepository {
    * 更新地址
    */
   update(id: number, data: Partial<Omit<SmartMoneyAddress, 'id' | 'created_at'>>): SmartMoneyAddress | undefined {
+    this.ensureInitialized()
     const db = getDatabase()
     const now = new Date().toISOString()
     
@@ -120,6 +134,7 @@ export class SmartMoneyAddressRepository {
    * 切换地址活跃状态
    */
   toggleActive(id: number): SmartMoneyAddress | undefined {
+    this.ensureInitialized()
     const db = getDatabase()
     const address = this.getById(id)
     if (!address) return undefined
@@ -135,6 +150,7 @@ export class SmartMoneyAddressRepository {
    * 删除地址
    */
   delete(id: number): boolean {
+    this.ensureInitialized()
     const db = getDatabase()
     const result = db.prepare('DELETE FROM smart_money_addresses WHERE id = ?').run(id)
     return result.changes > 0
@@ -144,6 +160,7 @@ export class SmartMoneyAddressRepository {
    * 批量添加地址
    */
   batchCreate(addresses: Omit<SmartMoneyAddress, 'id' | 'created_at' | 'updated_at'>[]): number {
+    this.ensureInitialized()
     const db = getDatabase()
     const now = new Date().toISOString()
     let count = 0
