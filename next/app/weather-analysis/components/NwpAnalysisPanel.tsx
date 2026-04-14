@@ -101,6 +101,58 @@ function getDayTimeline(hourly: NwpHourlyPoint[], localDate: string) {
   return daytime.length ? daytime : sameDay
 }
 
+function getChartPoints(points: NwpHourlyPoint[], width: number, height: number) {
+  const valid = points.filter((point) => typeof point.temperature_2m === 'number' && Number.isFinite(point.temperature_2m))
+  if (!valid.length) return { linePath: '', areaPath: '', positions: [] as Array<{ x: number; y: number; label: string; value: number }> }
+
+  const values = valid.map((point) => point.temperature_2m as number)
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const range = Math.max(max - min, 1)
+  const innerWidth = width - 24
+  const innerHeight = height - 24
+
+  const positions = valid.map((point, index) => {
+    const x = 12 + (valid.length === 1 ? innerWidth / 2 : (index / (valid.length - 1)) * innerWidth)
+    const value = point.temperature_2m as number
+    const y = 12 + innerHeight - ((value - min) / range) * innerHeight
+    return {
+      x,
+      y,
+      value,
+      label: formatHourMinute(point.time),
+    }
+  })
+
+  const linePath = positions
+    .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
+    .join(' ')
+
+  const areaPath = `${linePath} L ${positions[positions.length - 1].x.toFixed(2)} ${(height - 12).toFixed(2)} L ${positions[0].x.toFixed(2)} ${(height - 12).toFixed(2)} Z`
+
+  return { linePath, areaPath, positions }
+}
+
+function getModelAccent(modelKey: string) {
+  if (modelKey === 'ecmwf_ifs') {
+    return {
+      stroke: '#0f766e',
+      fill: 'rgba(20, 184, 166, 0.16)',
+      dot: '#14b8a6',
+      soft: 'from-teal-50 via-white to-cyan-50',
+      border: 'border-teal-200',
+    }
+  }
+
+  return {
+    stroke: '#1d4ed8',
+    fill: 'rgba(59, 130, 246, 0.16)',
+    dot: '#3b82f6',
+    soft: 'from-sky-50 via-white to-indigo-50',
+    border: 'border-sky-200',
+  }
+}
+
 export function NwpAnalysisPanel({
   data,
   loading = false,
@@ -145,78 +197,129 @@ export function NwpAnalysisPanel({
       ) : null}
 
       {models.length ? (
-        <div className="grid gap-3 px-4 py-4 lg:grid-cols-2">
+        <div className="grid gap-3 px-4 py-4">
           {models.map((model) => {
             const timeline = getDayTimeline(model.hourly, data.localDate)
+            const accent = getModelAccent(model.modelKey)
+            const chart = getChartPoints(timeline, 720, 180)
             return (
               <section
                 key={model.modelKey}
-                className="overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.04)]"
+                className={`overflow-hidden rounded-[24px] border bg-gradient-to-br ${accent.soft} ${accent.border} shadow-[0_8px_24px_rgba(15,23,42,0.04)]`}
               >
-                <div className="border-b border-slate-100 px-4 py-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="text-lg font-semibold text-slate-950">{model.modelLabel}</div>
-                    <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${freshnessTone(model.freshness.status)}`}>
-                      {freshnessLabel(model.freshness.status)}
-                    </span>
-                  </div>
-
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    <div className="rounded-2xl bg-slate-50 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Now</div>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                        {formatTemp(model.current.temperature_2m)}
-                      </div>
-                    </div>
-                    <div className="rounded-2xl bg-slate-50 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Max</div>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                        {formatTemp(model.daily?.temperature_2m_max)}
-                      </div>
-                    </div>
-                    <div className="rounded-2xl bg-slate-50 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Peak</div>
-                      <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                        {formatHourMinute(model.intradayPeak.peak_time)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
                 <div className="px-4 py-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <div className="text-sm font-medium text-slate-900">06:00-23:00 小时序列</div>
+                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="text-lg font-semibold text-slate-950">{model.modelLabel}</div>
+                        <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${freshnessTone(model.freshness.status)}`}>
+                          {freshnessLabel(model.freshness.status)}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-sm text-slate-500">
+                        当天 06:00-23:00 温度走势
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-2xl bg-white/80 px-3 py-2">
+                        <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Now</div>
+                        <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                          {formatTemp(model.current.temperature_2m)}
+                        </div>
+                      </div>
+                      <div className="rounded-2xl bg-white/80 px-3 py-2">
+                        <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Max</div>
+                        <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                          {formatTemp(model.daily?.temperature_2m_max)}
+                        </div>
+                      </div>
+                      <div className="rounded-2xl bg-white/80 px-3 py-2">
+                        <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Peak</div>
+                        <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                          {formatHourMinute(model.intradayPeak.peak_time)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 overflow-hidden rounded-[20px] border border-white/80 bg-white/85 px-3 py-3">
+                    {timeline.length && chart.positions.length ? (
+                      <>
+                        <svg viewBox="0 0 720 180" className="h-44 w-full">
+                          <defs>
+                            <linearGradient id={`fill-${model.modelKey}`} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={accent.fill.replace('0.16', '0.28')} />
+                              <stop offset="100%" stopColor={accent.fill.replace('0.16', '0.02')} />
+                            </linearGradient>
+                          </defs>
+
+                          <path d={chart.areaPath} fill={`url(#fill-${model.modelKey})`} />
+
+                          {chart.positions.map((position) => (
+                            <line
+                              key={`${model.modelKey}-${position.label}-grid`}
+                              x1={position.x}
+                              y1="16"
+                              x2={position.x}
+                              y2="168"
+                              stroke="rgba(148, 163, 184, 0.14)"
+                              strokeDasharray="4 6"
+                            />
+                          ))}
+
+                          <path
+                            d={chart.linePath}
+                            fill="none"
+                            stroke={accent.stroke}
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+
+                          {chart.positions.map((position) => (
+                            <g key={`${model.modelKey}-${position.label}`}>
+                              <circle cx={position.x} cy={position.y} r="5" fill={accent.dot} />
+                              <circle cx={position.x} cy={position.y} r="2.5" fill="white" />
+                              <text
+                                x={position.x}
+                                y={Math.max(position.y - 12, 16)}
+                                textAnchor="middle"
+                                fontSize="11"
+                                fill="#0f172a"
+                              >
+                                {position.value.toFixed(1)}
+                              </text>
+                            </g>
+                          ))}
+                        </svg>
+
+                        <div className="mt-1 grid grid-cols-4 gap-y-2 text-[11px] text-slate-500 sm:grid-cols-6 lg:grid-cols-8">
+                          {chart.positions.map((position) => (
+                            <div key={`${model.modelKey}-${position.label}-axis`} className="text-center">
+                              {position.label}
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+                        这个模型当前没有返回当天小时数据。
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+                    <span>最新有效 {formatHourMinute(model.freshness.latest_valid_time)}</span>
                     <a
                       href={model.docsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs font-medium text-cyan-700 transition-colors hover:text-cyan-800"
+                      className="font-medium text-cyan-700 transition-colors hover:text-cyan-800"
                     >
                       文档
                     </a>
                   </div>
-
-                  {timeline.length ? (
-                    <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-4">
-                      {timeline.map((point) => (
-                        <div
-                          key={`${model.modelKey}-${point.time}`}
-                          className="rounded-2xl border border-slate-200 bg-[linear-gradient(145deg,#ffffff,#f8fbff)] px-3 py-3"
-                        >
-                          <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                            {formatHourMinute(point.time)}
-                          </div>
-                          <div className="mt-1 font-mono text-base font-semibold text-slate-950">
-                            {formatTemp(point.temperature_2m)}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
-                      这个模型当前没有返回当天小时数据。
-                    </div>
-                  )}
                 </div>
               </section>
             )
