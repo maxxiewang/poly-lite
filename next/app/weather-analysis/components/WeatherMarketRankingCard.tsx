@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { CloudSun, ExternalLink, MapPin, RefreshCw } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
@@ -86,6 +87,79 @@ function probabilityWidth(value: number | null | undefined) {
   return `${clamped * 100}%`
 }
 
+const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
+  NZWN: 'B',
+  RKSS: 'B',
+  RJTT: 'B',
+  RKPK: 'B',
+  ZBAA: 'B',
+  ZUUU: 'C',
+  ZUCK: 'C',
+  ZSSS: 'B',
+  ZGSZ: 'B',
+  RCSS: 'B',
+  ZHHH: 'B',
+  VHHH: 'B',
+  WSSS: 'C',
+  WMKK: 'C',
+  WIII: 'C',
+  VILK: 'C',
+  UUWW: 'A',
+  LTAC: 'A',
+  LTFM: 'B',
+  OEJN: 'A',
+  LLBG: 'B',
+  EFHK: 'A',
+  FACT: 'B',
+  EPWA: 'A',
+  LFPG: 'A',
+  LIML: 'A',
+  EDDM: 'A',
+  LEMD: 'A',
+  EHAM: 'B',
+  DNMM: 'C',
+  EGLL: 'B',
+  SAEZ: 'A',
+  SBSP: 'C',
+  CYYZ: 'B',
+  KJFK: 'B',
+  KMIA: 'C',
+  MPTO: 'C',
+  KATL: 'B',
+  KORD: 'B',
+  KAUS: 'B',
+  KDAL: 'B',
+  KIAH: 'B',
+  MMMX: 'C',
+  KDEN: 'B',
+  KLAX: 'B',
+  KSFO: 'B',
+  KSEA: 'B',
+}
+
+function getGradeStyles(grade: 'A' | 'B' | 'C') {
+  if (grade === 'A') return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  if (grade === 'B') return 'border-amber-200 bg-amber-50 text-amber-700'
+  return 'border-rose-200 bg-rose-50 text-rose-700'
+}
+
+function renderTitle(city: City): ReactNode {
+  const grade = city.airportCode ? CITY_GRADE_MAP[city.airportCode] : undefined
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span>{`${city.nameEn} | ${city.nameCn}`}</span>
+      {grade ? (
+        <span
+          className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 text-[11px] font-semibold ${getGradeStyles(grade)}`}
+        >
+          {grade}
+        </span>
+      ) : null}
+    </span>
+  )
+}
+
 export function WeatherMarketRankingCard({
   city,
   href,
@@ -113,7 +187,7 @@ export function WeatherMarketRankingCard({
       expanded={expanded}
       onToggle={onToggle}
       href={href}
-      title={`${city.nameEn} | ${city.nameCn}`}
+      title={renderTitle(city)}
       subtitle={`${city.airportCode || '--'} | ${localDate || '--'}`}
       localTime={localTime}
       headerClassName="bg-[linear-gradient(120deg,rgba(13,148,136,0.08),rgba(14,165,233,0.04),rgba(15,23,42,0.02))]"

@@ -7,7 +7,7 @@ type WeatherCardShellProps = {
   expanded: boolean
   onToggle: () => void
   href?: string
-  title: string
+  title: ReactNode
   subtitle?: string
   localTime?: string
   headerClassName: string
