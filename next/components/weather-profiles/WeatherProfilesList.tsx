@@ -93,7 +93,7 @@ export function WeatherProfilesList() {
     },
   })
 
-  const rawProfiles: WeatherProfile[] = data?.profiles || []
+  const rawProfiles = useMemo<WeatherProfile[]>(() => data?.profiles || [], [data?.profiles])
 
   // 前端筛选与排序
   const profiles = useMemo(() => {

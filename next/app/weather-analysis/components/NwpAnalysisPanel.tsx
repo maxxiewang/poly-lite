@@ -59,7 +59,7 @@ export type NwpPanelData = {
 }
 
 type NwpAnalysisPanelProps = {
-  data: NwpPanelData
+  data?: NwpPanelData | null
   loading?: boolean
   error?: string | null
   onRefresh?: () => void
@@ -103,7 +103,13 @@ function getDayTimeline(hourly: NwpHourlyPoint[], localDate: string) {
 
 function getChartPoints(points: NwpHourlyPoint[], width: number, height: number) {
   const valid = points.filter((point) => typeof point.temperature_2m === 'number' && Number.isFinite(point.temperature_2m))
-  if (!valid.length) return { linePath: '', areaPath: '', positions: [] as Array<{ x: number; y: number; label: string; value: number }> }
+  if (!valid.length) {
+    return {
+      linePath: '',
+      areaPath: '',
+      positions: [] as Array<{ x: number; y: number; label: string; value: number }>,
+    }
+  }
 
   const values = valid.map((point) => point.temperature_2m as number)
   const min = Math.min(...values)
@@ -164,9 +170,11 @@ export function NwpAnalysisPanel({
   error,
   onRefresh,
 }: NwpAnalysisPanelProps) {
-  const models = TARGET_MODEL_KEYS
-    .map((key) => data.models.find((model) => model.modelKey === key))
-    .filter((model): model is NwpModel => Boolean(model))
+  const models = data
+    ? TARGET_MODEL_KEYS
+        .map((key) => data.models.find((model) => model.modelKey === key))
+        .filter((model): model is NwpModel => Boolean(model))
+    : []
 
   return (
     <div className="mt-4 overflow-hidden rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
@@ -174,7 +182,7 @@ export function NwpAnalysisPanel({
         <div>
           <div className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">ECMWF + DWD</div>
           <div className="mt-1 text-base font-semibold text-slate-950">
-            {data.cityName} {data.localDate} 当天逐小时模型
+            {data ? `${data.cityName} ${data.localDate} 机场双模型曲线` : '机场双模型曲线'}
           </div>
         </div>
 
@@ -193,21 +201,38 @@ export function NwpAnalysisPanel({
         </div>
       ) : null}
 
-      {!error && !models.length ? (
+      {!error && loading ? (
         <div className="px-4 py-4">
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
-            这座城市当前接口里没有可展示的 ECMWF IFS / DWD ICON 数据。
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+            正在按机场坐标加载 `ECMWF IFS` 和 `DWD ICON` ...
           </div>
         </div>
       ) : null}
 
-      {models.length ? (
+      {!error && !loading && !data ? (
+        <div className="px-4 py-4">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+            这块区域已固定展示，等待机场双模型数据返回。
+          </div>
+        </div>
+      ) : null}
+
+      {!error && !loading && data && !models.length ? (
+        <div className="px-4 py-4">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
+            当前没有可展示的 `ECMWF IFS / DWD ICON` 数据。
+          </div>
+        </div>
+      ) : null}
+
+      {data && models.length ? (
         <div className="grid gap-3 px-4 py-4">
           {models.map((model) => {
             const timeline = getDayTimeline(model.hourly, data.localDate)
             const accent = getModelAccent(model.modelKey)
             const chartWidth = getChartWidth(timeline.length)
             const chart = getChartPoints(timeline, chartWidth, 180)
+
             return (
               <section
                 key={model.modelKey}
@@ -222,9 +247,7 @@ export function NwpAnalysisPanel({
                           {freshnessLabel(model.freshness.status)}
                         </span>
                       </div>
-                      <div className="mt-1 text-sm text-slate-500">
-                        当天 06:00-23:00 温度走势
-                      </div>
+                      <div className="mt-1 text-sm text-slate-500">当天 06:00-23:00 温度走势</div>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">

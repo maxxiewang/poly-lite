@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { CityTimeListCard } from '@/app/weatherlist/components/CityTimeListCard'
@@ -88,15 +88,24 @@ type NwpAnalysisResponse = {
   detail?: string
 }
 
-const CITY_NWP_ROUTE_MAP: Record<number, string> = {
-  4: 'beijing',
-  14: 'moscow',
-  18: 'warsaw',
-  19: 'paris',
-  22: 'madrid',
-  24: 'buenos-aires',
-  26: 'toronto',
-  34: 'mexico-city',
+async function readJsonResponse<T>(response: Response): Promise<T> {
+  const text = await response.text()
+  try {
+    return JSON.parse(text) as T
+  } catch {
+    throw new Error(`Non-JSON response (${response.status}): ${text.slice(0, 160)}`)
+  }
+}
+
+function formatIsoDateInTimeZone(timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  return `${get('year')}-${get('month')}-${get('day')}`
 }
 
 function useCityTimeClocks() {
@@ -157,10 +166,6 @@ export default function WeatherAnalysisPage() {
 
   function getLoadedCard(cityId: number) {
     return cards.find((card) => card.city.id === cityId)
-  }
-
-  function getNwpRoute(cityId: number) {
-    return CITY_NWP_ROUTE_MAP[cityId] ?? null
   }
 
   const fetchCityCard = async (cityId: number) => {
@@ -291,19 +296,19 @@ export default function WeatherAnalysisPage() {
     }
   }
 
-  const loadNwpAnalysis = async (cityId: number, forceRefresh = false) => {
-    const route = getNwpRoute(cityId)
-    if (!route) return
+  const loadNwpAnalysis = useCallback(async (cityId: number, forceRefresh = false) => {
     if (nwpLoadingMap[cityId]) return
     if (!forceRefresh && nwpDataMap[cityId]) return
 
     try {
       setNwpLoadingMap((current) => ({ ...current, [cityId]: true }))
       setNwpErrorMap((current) => ({ ...current, [cityId]: null }))
-      const response = await fetch(`/api/weather-analysis/${route}`, {
+      const city = fallbackCities.find((item) => item.id === cityId)
+      const date = city ? formatIsoDateInTimeZone(city.timezone) : new Date().toISOString().slice(0, 10)
+      const response = await fetch(`/api/weather-analysis/nwp?cityId=${cityId}&date=${date}`, {
         cache: 'no-store',
       })
-      const payload = (await response.json()) as NwpAnalysisResponse
+      const payload = await readJsonResponse<NwpAnalysisResponse>(response)
       if (!response.ok || !payload.success || !payload.data) {
         throw new Error(payload.detail || payload.error || '无法获取当日模型数据')
       }
@@ -318,16 +323,15 @@ export default function WeatherAnalysisPage() {
     } finally {
       setNwpLoadingMap((current) => ({ ...current, [cityId]: false }))
     }
-  }
+  }, [fallbackCities, nwpDataMap, nwpLoadingMap])
 
   useEffect(() => {
     fallbackCities.forEach((city) => {
       if (!(expandedMap[city.id] ?? false)) return
-      if (!getNwpRoute(city.id)) return
       if (nwpDataMap[city.id] || nwpLoadingMap[city.id]) return
       void loadNwpAnalysis(city.id)
     })
-  }, [expandedMap, fallbackCities, nwpDataMap, nwpLoadingMap])
+  }, [expandedMap, fallbackCities, nwpDataMap, nwpLoadingMap, loadNwpAnalysis])
 
   return (
     <PCLayout>
@@ -376,7 +380,6 @@ export default function WeatherAnalysisPage() {
                 success: true,
               }
               const expanded = expandedMap[city.id] ?? false
-              const nwpSupported = Boolean(getNwpRoute(card.city.id))
               const nwpData = nwpDataMap[card.city.id] ?? null
               const nwpLoading = Boolean(nwpLoadingMap[card.city.id])
               const nwpError = nwpErrorMap[card.city.id] ?? null
@@ -421,7 +424,7 @@ export default function WeatherAnalysisPage() {
                 taf={tafMap[card.city.id] ?? undefined}
                 topMarkets={card.data?.topMarkets}
                 details={
-                  expanded && nwpSupported ? (
+                  expanded ? (
                     nwpData ? (
                       <NwpAnalysisPanel
                         data={nwpData}
@@ -431,9 +434,7 @@ export default function WeatherAnalysisPage() {
                       />
                     ) : (
                       <div className="mt-4 rounded-[28px] border border-slate-200 bg-white px-5 py-5 text-sm text-slate-500 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-                        {nwpLoading
-                          ? '正在加载这座城市今天从早到晚的模型时序...'
-                          : nwpError || '准备加载当日模型数据...'}
+                        {nwpLoading ? '正在加载机场双模型曲线...' : nwpError || '准备加载机场双模型数据...'}
                       </div>
                     )
                   ) : null
