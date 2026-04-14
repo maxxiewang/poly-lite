@@ -222,11 +222,6 @@ export function WeatherMarketRankingCard({
                   </div>
 
                   <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2.5">
-                    <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Airport</div>
-                    <div className="mt-1.5 text-[13px] font-medium text-slate-900">{city.airportName || '--'}</div>
-                  </div>
-
-                  <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2.5">
                     <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Coords</div>
                     <div className="mt-1.5 font-mono text-[13px] text-slate-900">
                       {city.latitude?.toFixed(4) || '--'}, {city.longitude?.toFixed(4) || '--'}

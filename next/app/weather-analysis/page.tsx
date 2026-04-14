@@ -90,7 +90,6 @@ function useCityTimeClocks() {
 
 export default function WeatherAnalysisPage() {
   const [cards, setCards] = useState<MarketCard[]>([])
-  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showCityList, setShowCityList] = useState(false)
   const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({})
@@ -100,55 +99,23 @@ export default function WeatherAnalysisPage() {
   const [tomorrowDataMap, setTomorrowDataMap] = useState<Record<number, NonNullable<TomorrowForecastResponse['data']> | null>>({})
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
   const fallbackCities = cities
-  const loadingCards: MarketCard[] = fallbackCities.map((city) => ({
-    city,
-    href: '#',
-    slug: '',
-    success: false,
-  }))
-  const visibleCards = cards.length ? cards.map((card) => card.city.id) : fallbackCities.map((city) => city.id)
-  const allExpanded = visibleCards.length > 0 && visibleCards.every((id) => expandedMap[id] ?? true)
+  const visibleCards = fallbackCities.map((city) => city.id)
+  const allExpanded = visibleCards.length > 0 && visibleCards.every((id) => expandedMap[id] ?? false)
 
-  useEffect(() => {
-    if (!todayUrlDate) return
+  function buildCityEventSlug(cityNameEn: string, dateSlug: string) {
+    return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${dateSlug}`
+  }
 
-    const loadCards = async () => {
-      try {
-        setLoading(true)
-        setError(null)
-        const response = await fetch(`/api/weather-analysis/market-rankings?date=${todayUrlDate}`, {
-          cache: 'no-store',
-        })
-        const payload = (await response.json()) as WeatherMarketRankingResponse
-        if (!response.ok || !payload.success || !payload.cards) {
-          throw new Error(payload.detail || payload.error || '无法获取天气盘口排行')
-        }
-        const nextCards = payload.cards
+  function getLoadedCard(cityId: number) {
+    return cards.find((card) => card.city.id === cityId)
+  }
 
-        setCards(nextCards)
-        setExpandedMap((current) => {
-          const next = { ...current }
-          nextCards.forEach((card) => {
-            if (next[card.city.id] === undefined) next[card.city.id] = true
-          })
-          return next
-        })
-      } catch (loadError) {
-        console.error('[weather-analysis] failed to load market rankings', loadError)
-        setError(loadError instanceof Error ? loadError.message : '无法获取天气盘口排行')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    void loadCards()
-  }, [todayUrlDate])
-
-  const refreshCityCard = async (cityId: number) => {
+  const fetchCityCard = async (cityId: number) => {
     if (!todayUrlDate) return
 
     try {
       setRefreshingMap((current) => ({ ...current, [cityId]: true }))
+      setError(null)
       const response = await fetch(`/api/weather-analysis/market-rankings?date=${todayUrlDate}&cityId=${cityId}`, {
         cache: 'no-store',
       })
@@ -158,16 +125,35 @@ export default function WeatherAnalysisPage() {
       }
 
       const refreshedCard = payload.cards[0]
-      setCards((current) => current.map((card) => (card.city.id === cityId ? refreshedCard : card)))
+      setCards((current) => {
+        const existingIndex = current.findIndex((card) => card.city.id === cityId)
+        if (existingIndex === -1) return [...current, refreshedCard]
+
+        const next = [...current]
+        next[existingIndex] = refreshedCard
+        return next
+      })
     } catch (refreshError) {
       console.error('[weather-analysis] failed to refresh city market rankings', cityId, refreshError)
-      setCards((current) =>
-        current.map((card) =>
-          card.city.id === cityId
-            ? { ...card, success: false, error: refreshError instanceof Error ? refreshError.message : '无法刷新该城市盘口' }
-            : card,
-        ),
-      )
+      const fallbackCity = fallbackCities.find((city) => city.id === cityId)
+      if (fallbackCity) {
+        const fallbackCard: MarketCard = {
+          city: fallbackCity,
+          slug: todayUrlDate ? buildCityEventSlug(fallbackCity.nameEn, todayUrlDate) : '',
+          href: todayUrlDate ? `https://polymarket.com/event/${buildCityEventSlug(fallbackCity.nameEn, todayUrlDate)}` : '#',
+          success: false,
+          error: refreshError instanceof Error ? refreshError.message : '无法刷新该城市盘口',
+        }
+
+        setCards((current) => {
+          const existingIndex = current.findIndex((card) => card.city.id === cityId)
+          if (existingIndex === -1) return [...current, fallbackCard]
+
+          const next = [...current]
+          next[existingIndex] = fallbackCard
+          return next
+        })
+      }
     } finally {
       setRefreshingMap((current) => ({ ...current, [cityId]: false }))
     }
@@ -235,33 +221,47 @@ export default function WeatherAnalysisPage() {
           </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
-            {(loading && !cards.length
-              ? loadingCards
-              : cards
-            ).map((card) => (
+            {fallbackCities.map((city) => {
+              const loadedCard = getLoadedCard(city.id)
+              const fallbackSlug = todayUrlDate ? buildCityEventSlug(city.nameEn, todayUrlDate) : ''
+              const card = loadedCard ?? {
+                city,
+                href: fallbackSlug ? `https://polymarket.com/event/${fallbackSlug}` : '#',
+                slug: fallbackSlug,
+                success: true,
+              }
+              const expanded = expandedMap[city.id] ?? false
+
+              return (
               <WeatherMarketRankingCard
                 key={`${card.city.id}-${card.href}`}
                 city={card.city}
                 href={card.href}
-                expanded={expandedMap[card.city.id] ?? true}
-                onToggle={() =>
+                expanded={expanded}
+                onToggle={() => {
+                  const nextExpanded = !expanded
                   setExpandedMap((current) => ({
                     ...current,
-                    [card.city.id]: !(current[card.city.id] ?? true),
+                    [card.city.id]: nextExpanded,
                   }))
-                }
-                onRefresh={() => void refreshCityCard(card.city.id)}
+
+                  if (nextExpanded && !getLoadedCard(card.city.id) && !refreshingMap[card.city.id]) {
+                    void fetchCityCard(card.city.id)
+                  }
+                }}
+                onRefresh={() => void fetchCityCard(card.city.id)}
                 onLoadTomorrow={() => void loadTomorrowForecast(card.city.id)}
                 localDate={currentDates[card.city.id]}
                 localTime={currentTimes[card.city.id]}
-                loading={(loading && !card.data) || Boolean(refreshingMap[card.city.id])}
-                error={!loading && !card.success ? card.error || '暂无盘口数据' : null}
+                loading={Boolean(refreshingMap[card.city.id])}
+                error={!refreshingMap[card.city.id] && !card.success ? card.error || '暂无盘口数据' : null}
                 tomorrowLoading={Boolean(tomorrowLoadingMap[card.city.id])}
                 tomorrowError={tomorrowErrorMap[card.city.id] ?? null}
                 tomorrowData={tomorrowDataMap[card.city.id] ?? null}
                 topMarkets={card.data?.topMarkets}
               />
-            ))}
+              )
+            })}
           </div>
         </div>
       </div>
