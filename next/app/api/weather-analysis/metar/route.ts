@@ -84,7 +84,7 @@ export async function GET(request: Request) {
         }
       })
       .filter((row): row is NonNullable<typeof row> => Boolean(row))
-      .filter((row) => row.localDateKey === todayKey && row.localHour >= 9)
+      .filter((row) => row.localDateKey === todayKey && row.localHour >= 7)
       .sort((left, right) => right.observed_at_utc.localeCompare(left.observed_at_utc))
       .map(({ localDateKey, localHour, ...row }) => row)
 
