@@ -163,6 +163,11 @@ function getGeovisChart(points: Array<{ localTime: string; tem: number | null }>
   return { linePath, areaPath, positions }
 }
 
+function getGeovisChartWidth(pointCount: number) {
+  if (pointCount <= 1) return 720
+  return Math.max(720, 24 + (pointCount - 1) * 72)
+}
+
 const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
   NZWN: 'B',
   RKSI: 'B',
@@ -756,14 +761,14 @@ export function WeatherMarketRankingCard({
                   {geovisData.rows.length ? (
                     <div className="mt-3 rounded-[22px] border border-white/80 bg-white/90 px-3 py-3 shadow-[0_6px_18px_rgba(15,23,42,0.04)]">
                       {(() => {
-                        const chartWidth = Math.max(360, geovisData.rows.length * 78)
-                        const chartHeight = 220
+                        const chartWidth = getGeovisChartWidth(geovisData.rows.length)
+                        const chartHeight = 210
                         const chart = getGeovisChart(geovisData.rows, chartWidth, chartHeight)
 
                         return (
                           <>
                             <div className="overflow-x-auto">
-                              <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-56 min-w-full">
+                              <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-52 w-full min-w-[720px]">
                                 <defs>
                                   <linearGradient id={`geovis-fill-${city.id}`} x1="0" x2="0" y1="0" y2="1">
                                     <stop offset="0%" stopColor="rgba(14,165,233,0.24)" />
@@ -796,27 +801,24 @@ export function WeatherMarketRankingCard({
                                     <text x={position.x} y={position.y - 12} textAnchor="middle" className="fill-slate-700 text-[11px] font-medium">
                                       {formatMetric(position.tem)}°
                                     </text>
+                                    <text x={position.x} y={chartHeight - 2} textAnchor="middle" className="fill-slate-400 text-[10px]">
+                                      {position.time}
+                                    </text>
                                   </g>
                                 ))}
                               </svg>
                             </div>
 
-                            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                            <div className="mt-3 grid gap-2">
                               {geovisData.rows.map((row) => (
                                 <div
                                   key={`${city.id}-${row.time ?? row.localTime}`}
-                                  className="rounded-2xl bg-slate-50/90 px-3 py-2.5"
+                                  className="grid gap-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-[12px] text-slate-600 md:grid-cols-[72px_minmax(80px,120px)_1fr_1fr]"
                                 >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="font-mono text-[12px] font-semibold text-slate-700">{row.localTime}</div>
-                                    <div className="text-sm font-semibold text-slate-900">{row.wp || '--'}</div>
-                                  </div>
-                                  <div className="mt-1 text-[12px] text-slate-600">
-                                    风速 {row.ws ?? '--'}{row.ws_desc ? `（${row.ws_desc}）` : ''}
-                                  </div>
-                                  <div className="mt-1 text-[12px] text-slate-600">
-                                    风向 {row.wd ?? '--'}{row.wd_desc ? `（${row.wd_desc}）` : ''}
-                                  </div>
+                                  <div className="font-mono font-semibold text-slate-700">{row.localTime}</div>
+                                  <div className="font-medium text-slate-900">{row.wp || '--'}</div>
+                                  <div>风速 {row.ws ?? '--'}{row.ws_desc ? `（${row.ws_desc}）` : ''}</div>
+                                  <div>风向 {row.wd ?? '--'}{row.wd_desc ? `（${row.wd_desc}）` : ''}</div>
                                 </div>
                               ))}
                             </div>
