@@ -759,66 +759,130 @@ export function WeatherMarketRankingCard({
                   </div>
 
                   {geovisData.rows.length ? (
-                    <div className="mt-3 rounded-[22px] border border-white/80 bg-white/90 px-3 py-3 shadow-[0_6px_18px_rgba(15,23,42,0.04)]">
+                    <div className="mt-3">
                       {(() => {
                         const chartWidth = getGeovisChartWidth(geovisData.rows.length)
-                        const chartHeight = 210
+                        const chartHeight = 180
                         const chart = getGeovisChart(geovisData.rows, chartWidth, chartHeight)
+                        const latestRow = geovisData.rows[0] ?? null
+                        const peakRow = geovisData.rows.reduce<(typeof geovisData.rows)[number] | null>((best, row) => {
+                          if (row.tem === null || row.tem === undefined) return best
+                          if (!best || (best.tem ?? -999) < row.tem) return row
+                          return best
+                        }, null)
 
                         return (
                           <>
-                            <div className="overflow-x-auto">
-                              <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-52 w-full min-w-[720px]">
-                                <defs>
-                                  <linearGradient id={`geovis-fill-${city.id}`} x1="0" x2="0" y1="0" y2="1">
-                                    <stop offset="0%" stopColor="rgba(14,165,233,0.24)" />
-                                    <stop offset="100%" stopColor="rgba(14,165,233,0.02)" />
-                                  </linearGradient>
-                                </defs>
+                            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <div className="text-lg font-semibold text-slate-950">GEOVIS 逐小时曲线</div>
+                                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700">
+                                    当前至 18:00
+                                  </span>
+                                </div>
+                                <div className="mt-1 text-sm text-slate-500">经纬度点位温度走势与天气变化</div>
+                              </div>
 
-                                {[0.25, 0.5, 0.75].map((fraction) => (
-                                  <line
-                                    key={fraction}
-                                    x1="14"
-                                    x2={chartWidth - 14}
-                                    y1={(14 + (chartHeight - 28) * fraction).toFixed(2)}
-                                    y2={(14 + (chartHeight - 28) * fraction).toFixed(2)}
-                                    stroke="rgba(148,163,184,0.25)"
-                                    strokeDasharray="4 6"
-                                  />
-                                ))}
+                              <div className="grid grid-cols-3 gap-2">
+                                <div className="rounded-2xl bg-white/80 px-3 py-2">
+                                  <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Now</div>
+                                  <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                                    {formatTemp(latestRow?.tem)}
+                                  </div>
+                                </div>
+                                <div className="rounded-2xl bg-white/80 px-3 py-2">
+                                  <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Max</div>
+                                  <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                                    {formatTemp(peakRow?.tem)}
+                                  </div>
+                                </div>
+                                <div className="rounded-2xl bg-white/80 px-3 py-2">
+                                  <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Peak</div>
+                                  <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
+                                    {peakRow?.localTime || '--'}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
 
-                                {chart.areaPath ? (
-                                  <path d={chart.areaPath} fill={`url(#geovis-fill-${city.id})`} />
-                                ) : null}
-                                {chart.linePath ? (
-                                  <path d={chart.linePath} fill="none" stroke="#0ea5e9" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                                ) : null}
+                            <div className="mt-4 rounded-[20px] border border-white/80 bg-white/85 px-3 py-3">
+                              <div className="overflow-x-auto pb-2">
+                                <div style={{ width: `${chartWidth}px` }}>
+                                  <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-44 w-full">
+                                    <defs>
+                                      <linearGradient id={`geovis-fill-${city.id}`} x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="rgba(14,165,233,0.28)" />
+                                        <stop offset="100%" stopColor="rgba(14,165,233,0.02)" />
+                                      </linearGradient>
+                                    </defs>
 
-                                {chart.positions.map((position) => (
-                                  <g key={`${city.id}-${position.time}-${position.index}`}>
-                                    <circle cx={position.x} cy={position.y} r="4.5" fill="#0284c7" stroke="white" strokeWidth="2" />
-                                    <text x={position.x} y={position.y - 12} textAnchor="middle" className="fill-slate-700 text-[11px] font-medium">
-                                      {formatMetric(position.tem)}°
-                                    </text>
-                                    <text x={position.x} y={chartHeight - 2} textAnchor="middle" className="fill-slate-400 text-[10px]">
-                                      {position.time}
-                                    </text>
-                                  </g>
-                                ))}
-                              </svg>
+                                    {chart.areaPath ? <path d={chart.areaPath} fill={`url(#geovis-fill-${city.id})`} /> : null}
+
+                                    {chart.positions.map((position) => (
+                                      <line
+                                        key={`${city.id}-${position.time}-grid`}
+                                        x1={position.x}
+                                        y1="16"
+                                        x2={position.x}
+                                        y2="168"
+                                        stroke="rgba(148, 163, 184, 0.14)"
+                                        strokeDasharray="4 6"
+                                      />
+                                    ))}
+
+                                    {chart.linePath ? (
+                                      <path
+                                        d={chart.linePath}
+                                        fill="none"
+                                        stroke="#0ea5e9"
+                                        strokeWidth="4"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                      />
+                                    ) : null}
+
+                                    {chart.positions.map((position) => (
+                                      <g key={`${city.id}-${position.time}-${position.index}`}>
+                                        <circle cx={position.x} cy={position.y} r="5" fill="#0ea5e9" />
+                                        <circle cx={position.x} cy={position.y} r="2.5" fill="white" />
+                                        <text
+                                          x={position.x}
+                                          y={Math.max(position.y - 12, 16)}
+                                          textAnchor="middle"
+                                          fontSize="11"
+                                          fill="#0f172a"
+                                        >
+                                          {formatMetric(position.tem)}
+                                        </text>
+                                      </g>
+                                    ))}
+                                  </svg>
+
+                                  <div
+                                    className="mt-1 inline-grid gap-y-2 text-[11px] text-slate-500"
+                                    style={{
+                                      width: `${chartWidth}px`,
+                                      gridTemplateColumns: `repeat(${chart.positions.length}, minmax(64px, 1fr))`,
+                                    }}
+                                  >
+                                    {chart.positions.map((position) => (
+                                      <div key={`${city.id}-${position.time}-axis`} className="text-center">
+                                        {position.time}
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
                             </div>
 
                             <div className="mt-3 grid gap-2">
                               {geovisData.rows.map((row) => (
-                                <div
-                                  key={`${city.id}-${row.time ?? row.localTime}`}
-                                  className="grid gap-1 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 text-[12px] text-slate-600 md:grid-cols-[72px_minmax(80px,120px)_1fr_1fr]"
-                                >
-                                  <div className="font-mono font-semibold text-slate-700">{row.localTime}</div>
-                                  <div className="font-medium text-slate-900">{row.wp || '--'}</div>
-                                  <div>风速 {row.ws ?? '--'}{row.ws_desc ? `（${row.ws_desc}）` : ''}</div>
-                                  <div>风向 {row.wd ?? '--'}{row.wd_desc ? `（${row.wd_desc}）` : ''}</div>
+                                <div key={`${city.id}-${row.time ?? row.localTime}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                  <span className="font-mono font-medium text-slate-700">{row.localTime}</span>
+                                  <span className="font-medium text-slate-900">{row.wp || '--'}</span>
+                                  <span>风速 <span className="font-medium text-slate-700">{row.ws ?? '--'}{row.ws_desc ? `（${row.ws_desc}）` : ''}</span></span>
+                                  <span>风向 <span className="font-medium text-slate-700">{row.wd ?? '--'}{row.wd_desc ? `（${row.wd_desc}）` : ''}</span></span>
                                 </div>
                               ))}
                             </div>
