@@ -164,8 +164,8 @@ function getGeovisChart(points: Array<{ localTime: string; tem: number | null }>
 }
 
 function getGeovisChartWidth(pointCount: number) {
-  if (pointCount <= 1) return 720
-  return Math.max(720, 24 + (pointCount - 1) * 72)
+  if (pointCount <= 1) return 500
+  return Math.max(500, 24 + (pointCount - 1) * 72)
 }
 
 const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
@@ -878,13 +878,14 @@ export function WeatherMarketRankingCard({
 
                             <div className="mt-3 grid gap-2">
                               {geovisData.rows.map((row) => (
-                                <div key={`${city.id}-${row.time ?? row.localTime}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                                  <span className="font-mono font-medium text-slate-700">{row.localTime}</span>
-                                  <span className="font-medium text-slate-900">{row.wp || '--'}</span>
-                                  <span>风速 <span className="font-medium text-slate-700">{row.ws ?? '--'}{row.ws_desc ? `（${row.ws_desc}）` : ''}</span></span>
-                                  <span>风向 <span className="font-medium text-slate-700">{row.wd ?? '--'}{row.wd_desc ? `（${row.wd_desc}）` : ''}</span></span>
-                                </div>
-                              ))}
+                                  <div key={`${city.id}-${row.time ?? row.localTime}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                                    <span className="font-mono font-medium text-slate-700">{row.localTime}</span>
+                                    <span className="font-medium text-slate-900">{row.wp || '--'}</span>
+                                    <span>温度 <span className="font-medium text-slate-700">{formatTemp(row.tem)}</span></span>
+                                    <span>风速 <span className="font-medium text-slate-700">{row.ws ?? '--'}{row.ws_desc ? `（${row.ws_desc}）` : ''}</span></span>
+                                    <span>风向 <span className="font-medium text-slate-700">{row.wd ?? '--'}{row.wd_desc ? `（${row.wd_desc}）` : ''}</span></span>
+                                  </div>
+                                ))}
                             </div>
                           </>
                         )
