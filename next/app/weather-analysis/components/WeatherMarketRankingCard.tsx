@@ -40,6 +40,7 @@ type WeatherMarketRankingCardProps = {
   onToggle: () => void
   onRefresh?: () => void
   onLoadTomorrow?: () => void
+  onLoadGeovis?: () => void
   localDate?: string
   localTime?: string
   loading?: boolean
@@ -47,6 +48,31 @@ type WeatherMarketRankingCardProps = {
   tomorrowLoading?: boolean
   tomorrowError?: string | null
   tomorrowData?: TomorrowData | null
+  geovisLoading?: boolean
+  geovisError?: string | null
+  geovisData?: {
+    cityId: number
+    cityName: string
+    airportCode: string | null
+    timezone: string
+    generatedAt: string
+    requestTime: string | null
+    rangeLabel: string
+    coords: {
+      lat: number | null
+      lon: number | null
+    }
+    rows: Array<{
+      time: string | null
+      localTime: string
+      wp: string | null
+      tem: number | null
+      ws: number | null
+      ws_desc: string | null
+      wd: number | null
+      wd_desc: string | null
+    }>
+  } | null
   metarLoading?: boolean
   metarError?: string | null
   metarRows?: Array<{
@@ -86,6 +112,10 @@ function probabilityWidth(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '0%'
   const clamped = Math.max(0, Math.min(1, value))
   return `${clamped * 100}%`
+}
+
+function isShanghaiTimeZone(city: City) {
+  return city.timezone === 'Asia/Shanghai'
 }
 
 const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
@@ -365,6 +395,7 @@ export function WeatherMarketRankingCard({
   onToggle,
   onRefresh,
   onLoadTomorrow,
+  onLoadGeovis,
   localDate,
   localTime,
   loading = false,
@@ -372,6 +403,9 @@ export function WeatherMarketRankingCard({
   tomorrowLoading = false,
   tomorrowError,
   tomorrowData,
+  geovisLoading = false,
+  geovisError,
+  geovisData,
   metarLoading = false,
   metarError,
   metarRows,
@@ -396,6 +430,20 @@ export function WeatherMarketRankingCard({
       accentClassName="hover:text-teal-600"
       actions={
         <div className="flex items-center gap-2">
+          {isShanghaiTimeZone(city) ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation()
+                onLoadGeovis?.()
+              }}
+              className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-700 transition-all hover:border-red-300 hover:bg-red-100"
+              aria-label={`Request GEOVIS data for ${city.nameEn}`}
+              title="请求 GEOVIS 全国城市逐小时预报"
+            >
+              {geovisLoading ? 'GEOVIS...' : 'GEOVIS'}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={(event) => {
@@ -616,6 +664,91 @@ export function WeatherMarketRankingCard({
               </div>
             ) : null}
           </div>
+
+          {isShanghaiTimeZone(city) ? (
+            <div className="mt-3 rounded-[24px] border border-red-200 bg-[linear-gradient(180deg,#fff8f7,#fff1ee)] px-4 py-3 shadow-[0_8px_20px_rgba(127,29,29,0.05)]">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em] text-red-500">GEOVIS China Hourly</div>
+                  <div className="mt-1 text-sm font-semibold text-slate-900">
+                    当前到 18:00 逐小时预报
+                  </div>
+                </div>
+                <div className="text-right text-[12px] text-slate-500">
+                  <div>{geovisData?.rangeLabel || '点击上方 GEOVIS 按钮'}</div>
+                  <div className="font-mono">
+                    {city.latitude?.toFixed(4) || '--'}, {city.longitude?.toFixed(4) || '--'}
+                  </div>
+                </div>
+              </div>
+
+              {!geovisData && !geovisLoading && !geovisError ? (
+                <div className="mt-3 rounded-2xl border border-dashed border-red-200 bg-white/80 px-3 py-4 text-[13px] text-slate-500">
+                  点击上方 `GEOVIS` 按钮后，请求经纬度版逐小时预报，并展示当前到 18:00 的天气、温度和风场。
+                </div>
+              ) : null}
+
+              {geovisLoading ? (
+                <div className="mt-3 rounded-2xl border border-red-100 bg-white/85 px-3 py-4 text-[13px] text-slate-500">
+                  正在请求 GEOVIS 逐小时预报...
+                </div>
+              ) : null}
+
+              {geovisError ? (
+                <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-4 text-[13px] text-rose-700">
+                  {geovisError}
+                </div>
+              ) : null}
+
+              {geovisData ? (
+                <>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-slate-500">
+                    <span className="rounded-full bg-white/85 px-2.5 py-1">范围 {geovisData.rangeLabel}</span>
+                    <span className="rounded-full bg-white/85 px-2.5 py-1">更新 {geovisData.requestTime || '--'}</span>
+                    <span className="rounded-full bg-white/85 px-2.5 py-1">{geovisData.airportCode || city.airportCode || city.nameEn}</span>
+                  </div>
+
+                  {geovisData.rows.length ? (
+                    <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                      {geovisData.rows.map((row) => (
+                        <div
+                          key={`${city.id}-${row.time ?? row.localTime}`}
+                          className="rounded-[20px] border border-white/80 bg-white/90 px-3 py-3 shadow-[0_6px_18px_rgba(15,23,42,0.04)]"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">{row.localTime}</div>
+                              <div className="mt-1 text-sm font-semibold text-slate-900">{row.wp || '--'}</div>
+                            </div>
+                            <div className="font-mono text-2xl font-semibold text-slate-950">{formatTemp(row.tem)}</div>
+                          </div>
+
+                          <div className="mt-3 grid gap-2 text-[13px] text-slate-600">
+                            <div className="rounded-2xl bg-slate-50 px-2.5 py-2">
+                              <span className="text-slate-400">风速</span>
+                              <div className="mt-0.5 font-medium text-slate-900">
+                                {row.ws ?? '--'} {row.ws_desc ? `(${row.ws_desc})` : ''}
+                              </div>
+                            </div>
+                            <div className="rounded-2xl bg-slate-50 px-2.5 py-2">
+                              <span className="text-slate-400">风向</span>
+                              <div className="mt-0.5 font-medium text-slate-900">
+                                {row.wd ?? '--'} {row.wd_desc ? `(${row.wd_desc})` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="mt-3 rounded-2xl border border-dashed border-red-200 bg-white/80 px-3 py-4 text-[13px] text-slate-500">
+                      当前本地时间已经超过 18:00，或者今天 18:00 前没有可展示的小时数据。
+                    </div>
+                  )}
+                </>
+              ) : null}
+            </div>
+          ) : null}
         </>
       )}
 

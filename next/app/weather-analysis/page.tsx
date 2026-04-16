@@ -88,6 +88,35 @@ type NwpAnalysisResponse = {
   detail?: string
 }
 
+type GeovisResponse = {
+  success: boolean
+  data?: {
+    cityId: number
+    cityName: string
+    airportCode: string | null
+    timezone: string
+    generatedAt: string
+    requestTime: string | null
+    rangeLabel: string
+    coords: {
+      lat: number | null
+      lon: number | null
+    }
+    rows: Array<{
+      time: string | null
+      localTime: string
+      wp: string | null
+      tem: number | null
+      ws: number | null
+      ws_desc: string | null
+      wd: number | null
+      wd_desc: string | null
+    }>
+  }
+  error?: string
+  detail?: string
+}
+
 async function readJsonResponse<T>(response: Response): Promise<T> {
   const text = await response.text()
   try {
@@ -155,6 +184,9 @@ export default function WeatherAnalysisPage() {
   const [nwpLoadingMap, setNwpLoadingMap] = useState<Record<number, boolean>>({})
   const [nwpErrorMap, setNwpErrorMap] = useState<Record<number, string | null>>({})
   const [nwpDataMap, setNwpDataMap] = useState<Record<number, NwpPanelData | null>>({})
+  const [geovisLoadingMap, setGeovisLoadingMap] = useState<Record<number, boolean>>({})
+  const [geovisErrorMap, setGeovisErrorMap] = useState<Record<number, string | null>>({})
+  const [geovisDataMap, setGeovisDataMap] = useState<Record<number, NonNullable<GeovisResponse['data']> | null>>({})
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
   const fallbackCities = cities
   const visibleCards = fallbackCities.map((city) => city.id)
@@ -325,6 +357,33 @@ export default function WeatherAnalysisPage() {
     }
   }, [fallbackCities, nwpDataMap, nwpLoadingMap])
 
+  const loadGeovisForecast = async (cityId: number) => {
+    if (geovisLoadingMap[cityId]) return
+
+    try {
+      setGeovisLoadingMap((current) => ({ ...current, [cityId]: true }))
+      setGeovisErrorMap((current) => ({ ...current, [cityId]: null }))
+      const response = await fetch(`/api/weather-analysis/geovis?cityId=${cityId}`, {
+        cache: 'no-store',
+      })
+      const payload = await readJsonResponse<GeovisResponse>(response)
+
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取 GEOVIS 逐小时预报')
+      }
+
+      setGeovisDataMap((current) => ({ ...current, [cityId]: payload.data! }))
+    } catch (geovisError) {
+      console.error('[weather-analysis] failed to load geovis forecast', cityId, geovisError)
+      setGeovisErrorMap((current) => ({
+        ...current,
+        [cityId]: geovisError instanceof Error ? geovisError.message : '无法获取 GEOVIS 逐小时预报',
+      }))
+    } finally {
+      setGeovisLoadingMap((current) => ({ ...current, [cityId]: false }))
+    }
+  }
+
   useEffect(() => {
     fallbackCities.forEach((city) => {
       if (!(expandedMap[city.id] ?? false)) return
@@ -383,6 +442,9 @@ export default function WeatherAnalysisPage() {
               const nwpData = nwpDataMap[card.city.id] ?? null
               const nwpLoading = Boolean(nwpLoadingMap[card.city.id])
               const nwpError = nwpErrorMap[card.city.id] ?? null
+              const geovisData = geovisDataMap[card.city.id] ?? null
+              const geovisLoading = Boolean(geovisLoadingMap[card.city.id])
+              const geovisError = geovisErrorMap[card.city.id] ?? null
 
               return (
               <WeatherMarketRankingCard
@@ -409,6 +471,7 @@ export default function WeatherAnalysisPage() {
                 }}
                 onRefresh={() => void fetchCityCard(card.city.id)}
                 onLoadTomorrow={() => void loadTomorrowForecast(card.city.id)}
+                onLoadGeovis={() => void loadGeovisForecast(card.city.id)}
                 localDate={currentDates[card.city.id]}
                 localTime={currentTimes[card.city.id]}
                 loading={Boolean(refreshingMap[card.city.id])}
@@ -416,6 +479,9 @@ export default function WeatherAnalysisPage() {
                 tomorrowLoading={Boolean(tomorrowLoadingMap[card.city.id])}
                 tomorrowError={tomorrowErrorMap[card.city.id] ?? null}
                 tomorrowData={tomorrowDataMap[card.city.id] ?? null}
+                geovisLoading={geovisLoading}
+                geovisError={geovisError}
+                geovisData={geovisData}
                 metarLoading={Boolean(metarLoadingMap[card.city.id])}
                 metarError={metarErrorMap[card.city.id] ?? null}
                 metarRows={metarRowsMap[card.city.id] ?? undefined}

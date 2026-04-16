@@ -52,9 +52,9 @@ export function WeatherCardShell({
         </div>
 
         <div className="flex items-center gap-3">
-          {localTime ? <div className="text-lg font-mono font-bold text-gray-700">{localTime}</div> : null}
-          {actions}
           {expanded ? <ChevronDown className="w-5 h-5 text-gray-400" /> : <ChevronRight className="w-5 h-5 text-gray-400" />}
+          {actions}
+          {localTime ? <div className="text-lg font-mono font-bold text-gray-700">{localTime}</div> : null}
         </div>
       </div>
 
