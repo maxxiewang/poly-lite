@@ -8,12 +8,52 @@ export const dynamic = 'force-dynamic'
 
 type TomorrowForecastResponse = {
   timelines?: {
+    minutely?: Array<{
+      time: string
+      values: {
+        altimeterSetting?: number | null
+        cloudBase?: number | null
+        cloudCeiling?: number | null
+        cloudCover?: number | null
+        dewPoint?: number | null
+        evapotranspiration?: number | null
+        temperature?: number | null
+        temperatureApparent?: number | null
+        humidity?: number | null
+        precipitationProbability?: number | null
+        pressureSeaLevel?: number | null
+        pressureSurfaceLevel?: number | null
+        rainAccumulation?: number | null
+        rainIntensity?: number | null
+        visibility?: number | null
+        weatherCode?: number | null
+        windDirection?: number | null
+        windGust?: number | null
+        windSpeed?: number | null
+      }
+    }>
     hourly?: Array<{
       time: string
       values: {
+        altimeterSetting?: number | null
+        cloudBase?: number | null
+        cloudCeiling?: number | null
+        cloudCover?: number | null
+        dewPoint?: number | null
+        evapotranspiration?: number | null
         temperature?: number | null
         temperatureApparent?: number | null
+        humidity?: number | null
+        precipitationProbability?: number | null
+        pressureSeaLevel?: number | null
+        pressureSurfaceLevel?: number | null
+        rainAccumulation?: number | null
+        rainIntensity?: number | null
+        visibility?: number | null
         weatherCode?: number | null
+        windDirection?: number | null
+        windGust?: number | null
+        windSpeed?: number | null
       }
     }>
     daily?: Array<{
@@ -97,22 +137,24 @@ export async function GET(request: Request) {
     forecastUrl.searchParams.set('units', 'metric')
     forecastUrl.searchParams.set('apikey', apiKey)
 
-    const response = await fetch(forecastUrl, { cache: 'no-store' })
-    const payload = (await response.json()) as TomorrowForecastResponse
+    const forecastResponse = await fetch(forecastUrl, { cache: 'no-store' })
+    const payload = (await forecastResponse.json()) as TomorrowForecastResponse
 
-    if (!response.ok) {
+    if (!forecastResponse.ok) {
       return NextResponse.json(
         {
           success: false,
           error: 'Tomorrow.io request failed',
           detail: JSON.stringify(payload),
         },
-        { status: response.status },
+        { status: forecastResponse.status },
       )
     }
 
     const localToday = formatLocalDateKey(new Date().toISOString(), city.timezone)
-    const todayHourly = (payload.timelines?.hourly ?? [])
+    const rawMinutelyFirst = (payload.timelines?.minutely ?? [])[0] ?? null
+    const rawHourlyFirst = (payload.timelines?.hourly ?? [])[0] ?? null
+    const todayHourlyForecast = (payload.timelines?.hourly ?? [])
       .filter((entry) => formatLocalDateKey(entry.time, city.timezone) === localToday)
       .map((entry) => ({
         time: entry.time,
@@ -120,6 +162,8 @@ export async function GET(request: Request) {
         temperature: entry.values.temperature ?? null,
         apparent: entry.values.temperatureApparent ?? null,
       }))
+
+    const todayHourly = todayHourlyForecast
 
     const sortedPeakHours = [...todayHourly]
       .filter((entry) => typeof entry.temperature === 'number')
@@ -146,6 +190,24 @@ export async function GET(request: Request) {
         todayLowTempC: todayDaily?.values.temperatureMin ?? null,
         todayAvgTempC: todayDaily?.values.temperatureAvg ?? null,
         peakTimeLocal: peakHour?.localTime ?? null,
+        rawMinutelyFirst: rawMinutelyFirst
+          ? {
+              time: rawMinutelyFirst.time,
+              values: {
+                temperature: rawMinutelyFirst.values.temperature ?? null,
+              },
+            }
+          : null,
+        rawHourlyFirst: rawHourlyFirst
+          ? {
+              time: rawHourlyFirst.time,
+              values: {
+                temperature: rawHourlyFirst.values.temperature ?? null,
+              },
+            }
+          : null,
+        currentHour: null,
+        hourlyRows: todayHourly,
         peakHours: sortedPeakHours,
       },
     })

@@ -49,6 +49,18 @@ type TomorrowForecastResponse = {
     todayLowTempC: number | null
     todayAvgTempC: number | null
     peakTimeLocal: string | null
+    currentHour: {
+      time: string
+      localTime: string
+      temperature: number | null
+      apparent: number | null
+    } | null
+    hourlyRows: Array<{
+      time: string
+      localTime: string
+      temperature: number | null
+      apparent: number | null
+    }>
     peakHours: Array<{
       time: string
       localTime: string
@@ -65,6 +77,9 @@ type MetarResponse = {
   rows?: Array<{
     observed_at_utc: string
     observed_at_local: string
+    temp_c: number | null
+    dewpoint_c: number | null
+    spread_c: number | null
     raw_text: string
   }>
   error?: string

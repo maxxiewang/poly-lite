@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CloudSun, ExternalLink, MapPin, RefreshCw } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
@@ -25,6 +25,26 @@ type TomorrowData = {
   todayLowTempC: number | null
   todayAvgTempC: number | null
   peakTimeLocal: string | null
+  rawMinutelyFirst: {
+    time: string
+    values: Record<string, number | string | null>
+  } | null
+  rawHourlyFirst: {
+    time: string
+    values: Record<string, number | string | null>
+  } | null
+  currentHour: {
+    time: string
+    localTime: string
+    temperature: number | null
+    apparent: number | null
+  } | null
+  hourlyRows: Array<{
+    time: string
+    localTime: string
+    temperature: number | null
+    apparent: number | null
+  }>
   peakHours: Array<{
     time: string
     localTime: string
@@ -78,6 +98,9 @@ type WeatherMarketRankingCardProps = {
   metarRows?: Array<{
     observed_at_utc: string
     observed_at_local: string
+    temp_c: number | null
+    dewpoint_c: number | null
+    spread_c: number | null
     raw_text: string
   }>
   tafLoading?: boolean
@@ -119,8 +142,20 @@ function formatMetric(value: number | null | undefined, digits = 1) {
   return value.toFixed(digits)
 }
 
+function formatTomorrowSnapshotLine(label: string, snapshot: TomorrowData['rawMinutelyFirst'] | TomorrowData['rawHourlyFirst']) {
+  if (!snapshot) return `${label}: --`
+  const temperature = snapshot.values?.temperature
+  return `${snapshot.time}\n${typeof temperature === 'number' ? `${temperature.toFixed(2)}°C` : '--'}`
+}
+
 function isShanghaiTimeZone(city: City) {
   return city.timezone === 'Asia/Shanghai'
+}
+
+function formatTomorrowSnapshotTemperatureCompact(snapshot: TomorrowData['rawMinutelyFirst'] | TomorrowData['rawHourlyFirst']) {
+  const temperature = snapshot?.values?.temperature
+  if (typeof temperature !== 'number' || !Number.isFinite(temperature)) return '--'
+  return `${temperature.toFixed(2)}掳C`
 }
 
 function getGeovisChart(points: Array<{ localTime: string; tem: number | null }>, width: number, height: number) {
@@ -166,6 +201,143 @@ function getGeovisChart(points: Array<{ localTime: string; tem: number | null }>
 function getGeovisChartWidth(pointCount: number) {
   if (pointCount <= 1) return 500
   return Math.max(500, 24 + (pointCount - 1) * 72)
+}
+
+type MetarChartPoint = {
+  observed_at_utc: string
+  temp_c: number | null
+}
+
+type TomorrowChartPoint = {
+  time: string
+  temperature: number | null
+}
+
+function formatTimeInTimeZone(isoString: string, timeZone: string) {
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) return '--'
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date)
+}
+
+function toUtcMillis(isoString: string) {
+  const value = new Date(isoString).getTime()
+  return Number.isFinite(value) ? value : null
+}
+
+function formatUtcMillisInTimeZone(utcMillis: number, timeZone: string) {
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(utcMillis))
+}
+
+function getTemperatureBlendChart(
+  metarPoints: MetarChartPoint[],
+  tomorrowPoints: TomorrowChartPoint[],
+  timeZone: string,
+  width: number,
+  height: number,
+) {
+  const validMetarPoints = metarPoints.filter((point) => typeof point.temp_c === 'number' && Number.isFinite(point.temp_c))
+  const validTomorrowPoints = tomorrowPoints.filter(
+    (point) => typeof point.temperature === 'number' && Number.isFinite(point.temperature),
+  )
+
+  const emptyState = {
+    metarPath: '',
+    tomorrowPath: '',
+    metarPositions: [] as Array<{ x: number; y: number; label: string; value: number }>,
+    tomorrowPositions: [] as Array<{ x: number; y: number; label: string; value: number }>,
+    xPositions: [] as Array<{ x: number; label: string }>,
+  }
+
+  if (!validMetarPoints.length && !validTomorrowPoints.length) return emptyState
+
+  const allValues = [
+    ...validMetarPoints.map((point) => point.temp_c),
+    ...validTomorrowPoints.map((point) => point.temperature),
+  ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  if (!allValues.length) return emptyState
+
+  const min = Math.min(...allValues)
+  const max = Math.max(...allValues)
+  const range = Math.max(max - min, 1)
+  const innerWidth = width - 28
+  const innerHeight = height - 40
+  const orderedTimes = Array.from(
+    new Set([
+      ...validMetarPoints.map((point) => toUtcMillis(point.observed_at_utc)),
+      ...validTomorrowPoints.map((point) => toUtcMillis(point.time)),
+    ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))),
+  )
+    .sort((left, right) => left - right)
+  const pointCount = orderedTimes.length
+
+  if (!pointCount) return emptyState
+
+  const xPositions = orderedTimes.map((utcMillis, index) => {
+    const x = 14 + (pointCount === 1 ? innerWidth / 2 : (index / (pointCount - 1)) * innerWidth)
+    return {
+      x,
+      label: formatUtcMillisInTimeZone(utcMillis, timeZone),
+    }
+  })
+
+  const xByTime = new Map(orderedTimes.map((utcMillis, index) => [utcMillis, xPositions[index]?.x ?? 14]))
+
+  const metarPositions = validMetarPoints.map((point) => {
+    const value = point.temp_c as number
+    const utcMillis = toUtcMillis(point.observed_at_utc)
+    const x = utcMillis !== null ? (xByTime.get(utcMillis) ?? 14) : 14
+    const y = 20 + innerHeight - ((value - min) / range) * innerHeight
+    return {
+      x,
+      y,
+      value,
+      label: formatTimeInTimeZone(point.observed_at_utc, timeZone),
+    }
+  })
+
+  const tomorrowPositions = validTomorrowPoints.map((point) => {
+    const value = point.temperature as number
+    const utcMillis = toUtcMillis(point.time)
+    const x = utcMillis !== null ? (xByTime.get(utcMillis) ?? 14) : 14
+    const y = 20 + innerHeight - ((value - min) / range) * innerHeight
+    return {
+      x,
+      y,
+      value,
+      label: formatTimeInTimeZone(point.time, timeZone),
+    }
+  })
+
+  const metarPath = metarPositions
+    .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
+    .join(' ')
+
+  const tomorrowPath = tomorrowPositions
+    .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
+    .join(' ')
+
+  return {
+    metarPath,
+    tomorrowPath,
+    metarPositions,
+    tomorrowPositions,
+    xPositions,
+  }
+}
+
+function getMetarChartWidth(pointCount: number) {
+  if (pointCount <= 1) return 420
+  return Math.max(420, 24 + (pointCount - 1) * 64)
 }
 
 const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
@@ -409,6 +581,8 @@ const CITY_GRADE_REASON_MAP: Record<string, { summary: string; watch: string }> 
   },
 }
 
+void CITY_GRADE_REASON_MAP
+
 function getGradeStyles(grade: 'A' | 'B' | 'C') {
   if (grade === 'A') return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   if (grade === 'B') return 'border-amber-200 bg-amber-50 text-amber-700'
@@ -420,6 +594,8 @@ function getGradeLabel(grade: 'A' | 'B' | 'C') {
   if (grade === 'B') return 'B 档'
   return 'C 档'
 }
+
+void getGradeLabel
 
 function renderTitle(city: City): ReactNode {
   const grade = city.airportCode ? CITY_GRADE_MAP[city.airportCode] : undefined
@@ -465,8 +641,35 @@ export function WeatherMarketRankingCard({
   topMarkets,
   details,
 }: WeatherMarketRankingCardProps) {
-  const grade = city.airportCode ? CITY_GRADE_MAP[city.airportCode] : undefined
-  const gradeReason = city.airportCode ? CITY_GRADE_REASON_MAP[city.airportCode] : undefined
+  const [metarExpanded, setMetarExpanded] = useState(false)
+  const hasMoreMetarRows = (metarRows?.length ?? 0) > 3
+  const visibleMetarRows = metarExpanded ? metarRows ?? [] : (metarRows ?? []).slice(0, 3)
+  const metarChartRows = [...(metarRows ?? [])].reverse().map((row) => ({
+    observed_at_utc: row.observed_at_utc,
+    temp_c: row.temp_c,
+  }))
+  const tomorrowChartRows = (tomorrowData?.hourlyRows ?? []).map((row) => ({
+    time: row.time,
+    temperature: row.temperature,
+  }))
+  const blendedPointCount = new Set([
+    ...metarChartRows.map((row) => row.observed_at_utc),
+    ...tomorrowChartRows.map((row) => row.time),
+  ]).size
+  const metarChartWidth = getMetarChartWidth(blendedPointCount)
+  const metarChart = getTemperatureBlendChart(metarChartRows, tomorrowChartRows, city.timezone, metarChartWidth, 208)
+  const sharedXPositions = new Set(
+    metarChart.metarPositions
+      .flatMap((metarPosition) =>
+        metarChart.tomorrowPositions
+          .filter((tomorrowPosition) => Math.abs(tomorrowPosition.x - metarPosition.x) < 0.5)
+          .map(() => metarPosition.x.toFixed(2)),
+      ),
+  )
+
+  useEffect(() => {
+    setMetarExpanded(false)
+  }, [city.id, metarRows?.length])
 
   return (
     <WeatherCardShell
@@ -604,25 +807,24 @@ export function WeatherMarketRankingCard({
                 ) : null}
 
                 {tomorrowData ? (
-                  <div className="mt-3 grid gap-2.5">
-                    <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2.5">
-                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Today High</div>
-                      <div className="mt-1.5 font-mono text-2xl font-semibold text-slate-950">
-                        {formatTemp(tomorrowData.todayHighTempC)}
-                      </div>
-                      <div className="mt-1 text-[12px] text-slate-500">
-                        峰值时间 {tomorrowData.peakTimeLocal || '--'}
+                  <div className="mt-2.5 grid gap-1.5">
+                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2">
+                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">minutely[0]</div>
+                      <div className="mt-1 font-mono text-[12px] leading-4 text-slate-700 break-all">
+                        <div>{tomorrowData.rawMinutelyFirst?.time || '--'}</div>
+                        <div className="mt-0.5">{formatTomorrowSnapshotTemperatureCompact(tomorrowData.rawMinutelyFirst)}</div>
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2.5">
-                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Coords</div>
-                      <div className="mt-1.5 font-mono text-[13px] text-slate-900">
-                        {city.latitude?.toFixed(4) || '--'}, {city.longitude?.toFixed(4) || '--'}
+                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2">
+                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">hourly[0]</div>
+                      <div className="mt-1 font-mono text-[12px] leading-4 text-slate-700 break-all">
+                        <div>{tomorrowData.rawHourlyFirst?.time || '--'}</div>
+                        <div className="mt-0.5">{formatTomorrowSnapshotTemperatureCompact(tomorrowData.rawHourlyFirst)}</div>
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-3">
+                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
                       <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Peak Hours</div>
                       <div className="mt-2 grid gap-1.5">
                         {tomorrowData.peakHours.slice(0, 3).map((entry) => (
@@ -640,24 +842,22 @@ export function WeatherMarketRankingCard({
           </div>
 
           <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
-            {grade && gradeReason ? (
-              <div className="mb-3 rounded-2xl border border-slate-200 bg-white/85 px-3 py-3">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 text-[11px] font-semibold ${getGradeStyles(grade)}`}
-                  >
-                    {getGradeLabel(grade)}
-                  </span>
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">Metar Focus</span>
-                </div>
-                <div className="mt-2 text-[13px] leading-5 text-slate-700">
-                  {gradeReason.summary}
-                </div>
-                <div className="mt-2 rounded-xl bg-slate-50 px-2.5 py-2 text-[12px] leading-5 text-slate-600">
-                  关键观察条件：{gradeReason.watch}
-                </div>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR / TAF</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">Latest airport observations</div>
               </div>
-            ) : null}
+
+              {hasMoreMetarRows ? (
+                <button
+                  type="button"
+                  onClick={() => setMetarExpanded((value) => !value)}
+                  className="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-teal-200 hover:text-teal-700"
+                >
+                  {metarExpanded ? '收起' : `展开全部 (${metarRows?.length ?? 0})`}
+                </button>
+              ) : null}
+            </div>
 
             {metarLoading || tafLoading ? (
               <div className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
@@ -683,17 +883,131 @@ export function WeatherMarketRankingCard({
               </div>
             ) : null}
 
+            {!metarLoading && !metarError && metarRows?.length ? (
+              <div className="mb-3 rounded-2xl border border-white/70 bg-white/90 px-3 py-3">
+                {metarChart.xPositions.length ? (
+                  <div className="overflow-x-auto pb-2">
+                    <div style={{ width: `${metarChartWidth}px` }}>
+                      <svg viewBox={`0 0 ${metarChartWidth} 208`} className="h-52 w-full">
+                        {metarChart.xPositions.map((position) => (
+                          <line
+                            key={`metar-grid-${position.label}-${position.x}`}
+                            x1={position.x}
+                            y1="24"
+                            x2={position.x}
+                            y2="184"
+                            stroke="rgba(148, 163, 184, 0.16)"
+                            strokeDasharray="4 6"
+                          />
+                        ))}
+
+                        {metarChart.tomorrowPath ? (
+                          <path
+                            d={metarChart.tomorrowPath}
+                            fill="none"
+                            stroke="#2563eb"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeDasharray="6 5"
+                          />
+                        ) : null}
+
+                        {metarChart.metarPath ? (
+                          <path
+                            d={metarChart.metarPath}
+                            fill="none"
+                            stroke="#f97316"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        ) : null}
+
+                        {metarChart.tomorrowPositions.map((position, index) => (
+                          <g key={`tomorrow-temp-${position.label}`}>
+                            <circle cx={position.x} cy={position.y} r="3.5" fill="#2563eb" />
+                            <text
+                              x={position.x}
+                              y={sharedXPositions.has(position.x.toFixed(2))
+                                ? Math.min(Math.max(position.y + 18, 18), 190)
+                                : Math.min(Math.max(position.y + (index % 2 === 0 ? -14 : 18), 18), 190)}
+                              textAnchor="middle"
+                              fontSize="11"
+                              fill="#1d4ed8"
+                            >
+                              {position.value.toFixed(1)}
+                            </text>
+                          </g>
+                        ))}
+
+                        {metarChart.metarPositions.map((position, index) => (
+                          <g key={`metar-temp-${position.label}`}>
+                            <circle cx={position.x} cy={position.y} r="4.5" fill="#f97316" />
+                            <text
+                              x={position.x}
+                              y={sharedXPositions.has(position.x.toFixed(2))
+                                ? Math.min(Math.max(position.y - 14, 18), 190)
+                                : Math.min(Math.max(position.y + (index % 2 === 0 ? -14 : 18), 18), 190)}
+                              textAnchor="middle"
+                              fontSize="11"
+                              fill="#9a3412"
+                            >
+                              {position.value.toFixed(0)}
+                            </text>
+                          </g>
+                        ))}
+
+                      </svg>
+
+                      <div
+                        className="mt-1 inline-grid gap-y-2 text-[11px] text-slate-500"
+                        style={{
+                          width: `${metarChartWidth}px`,
+                          gridTemplateColumns: `repeat(${metarChart.xPositions.length}, minmax(56px, 1fr))`,
+                        }}
+                      >
+                        {metarChart.xPositions.map((position, index) => (
+                          <div key={`metar-axis-${position.label}-${position.x}`} className="text-center">
+                            {index > 0 && metarChart.xPositions[index - 1]?.label === position.label ? '' : position.label}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-slate-500">
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
+                        METAR
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
+                        Tomorrow.io
+                      </span>
+                    </div>
+
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
             {(metarRows?.length || taf) ? (
               <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/90">
-                {metarRows?.map((row) => (
+                {visibleMetarRows.map((row, index) => (
                   <div
                     key={`${row.observed_at_utc}-${row.raw_text}`}
-                    className="border-b border-slate-100 px-3 py-2"
+                    className={`${index === visibleMetarRows.length - 1 && !taf ? '' : 'border-b border-slate-100'} px-3 py-2`}
                   >
-                    <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                      {row.observed_at_local}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
+                        {row.observed_at_local}
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-slate-500">
+                        <span className="rounded-full bg-slate-50 px-2 py-0.5">Temp {formatMetric(row.temp_c, 0)}°</span>
+                        <span className="rounded-full bg-slate-50 px-2 py-0.5">Spread {formatMetric(row.spread_c, 0)}°</span>
+                      </div>
                     </div>
-                    <div className="font-mono text-[12px] leading-4 text-slate-800 break-all">
+                    <div className="mt-1 font-mono text-[12px] leading-4 text-slate-800 break-all">
                       {row.raw_text}
                     </div>
                   </div>

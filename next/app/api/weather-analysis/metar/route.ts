@@ -11,6 +11,36 @@ type AviationMetarRecord = {
   rawOb?: string
 }
 
+function parseSignedMetarNumber(token: string) {
+  if (!token) return null
+  const normalized = token.startsWith('M') ? `-${token.slice(1)}` : token
+  const value = Number(normalized)
+  return Number.isFinite(value) ? value : null
+}
+
+function parseMetarTemperaturePair(rawText: string) {
+  const match = rawText.match(/\s(M?\d{2})\/(M?\d{2})\s/)
+  if (!match) {
+    return {
+      temp_c: null,
+      dewpoint_c: null,
+      spread_c: null,
+    }
+  }
+
+  const tempC = parseSignedMetarNumber(match[1])
+  const dewpointC = parseSignedMetarNumber(match[2])
+
+  return {
+    temp_c: tempC,
+    dewpoint_c: dewpointC,
+    spread_c:
+      tempC !== null && dewpointC !== null && Number.isFinite(tempC - dewpointC)
+        ? Number((tempC - dewpointC).toFixed(1))
+        : null,
+  }
+}
+
 function getLocalDateParts(date: Date, timezone: string) {
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: timezone,
@@ -78,8 +108,10 @@ export async function GET(request: Request) {
       .map((record) => {
         const time = toLocalTimestamp(String(record.reportTime || ''), city.timezone)
         if (!time || !record.rawOb) return null
+        const metrics = parseMetarTemperaturePair(record.rawOb)
         return {
           ...time,
+          ...metrics,
           raw_text: record.rawOb,
         }
       })
