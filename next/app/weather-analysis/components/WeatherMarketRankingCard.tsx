@@ -103,12 +103,6 @@ type WeatherMarketRankingCardProps = {
     spread_c: number | null
     raw_text: string
   }>
-  tafLoading?: boolean
-  tafError?: string | null
-  taf?: {
-    issued_at_utc: string | null
-    raw_text: string
-  } | null
   topMarkets?: RankedMarket[]
   details?: ReactNode
 }
@@ -155,7 +149,7 @@ function isShanghaiTimeZone(city: City) {
 function formatTomorrowSnapshotTemperatureCompact(snapshot: TomorrowData['rawMinutelyFirst'] | TomorrowData['rawHourlyFirst']) {
   const temperature = snapshot?.values?.temperature
   if (typeof temperature !== 'number' || !Number.isFinite(temperature)) return '--'
-  return `${temperature.toFixed(2)}掳C`
+  return `${temperature.toFixed(2)}°C`
 }
 
 function getGeovisChart(points: Array<{ localTime: string; tem: number | null }>, width: number, height: number) {
@@ -635,9 +629,6 @@ export function WeatherMarketRankingCard({
   metarLoading = false,
   metarError,
   metarRows,
-  tafLoading = false,
-  tafError,
-  taf,
   topMarkets,
   details,
 }: WeatherMarketRankingCardProps) {
@@ -807,20 +798,18 @@ export function WeatherMarketRankingCard({
                 ) : null}
 
                 {tomorrowData ? (
-                  <div className="mt-2.5 grid gap-1.5">
-                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">minutely[0]</div>
-                      <div className="mt-1 font-mono text-[12px] leading-4 text-slate-700 break-all">
-                        <div>{tomorrowData.rawMinutelyFirst?.time || '--'}</div>
-                        <div className="mt-0.5">{formatTomorrowSnapshotTemperatureCompact(tomorrowData.rawMinutelyFirst)}</div>
+                  <div className="mt-2.5 grid gap-2">
+                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2.5">
+                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Today High</div>
+                      <div className="mt-1 font-mono text-lg font-semibold text-slate-900">
+                        {formatTemp(tomorrowData.todayHighTempC)}
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">hourly[0]</div>
-                      <div className="mt-1 font-mono text-[12px] leading-4 text-slate-700 break-all">
-                        <div>{tomorrowData.rawHourlyFirst?.time || '--'}</div>
-                        <div className="mt-0.5">{formatTomorrowSnapshotTemperatureCompact(tomorrowData.rawHourlyFirst)}</div>
+                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2.5">
+                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Peak Time</div>
+                      <div className="mt-1 text-sm font-medium text-slate-900">
+                        峰值时间 {tomorrowData.peakTimeLocal || '--'}
                       </div>
                     </div>
 
@@ -844,7 +833,7 @@ export function WeatherMarketRankingCard({
           <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR / TAF</div>
+                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR</div>
                 <div className="mt-1 text-sm font-semibold text-slate-900">Latest airport observations</div>
               </div>
 
@@ -859,7 +848,7 @@ export function WeatherMarketRankingCard({
               ) : null}
             </div>
 
-            {metarLoading || tafLoading ? (
+            {metarLoading ? (
               <div className="rounded-2xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
                 正在加载机场报文...
               </div>
@@ -871,13 +860,7 @@ export function WeatherMarketRankingCard({
               </div>
             ) : null}
 
-            {tafError ? (
-              <div className="mt-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-3 text-[13px] text-rose-700">
-                {tafError}
-              </div>
-            ) : null}
-
-            {!metarLoading && !tafLoading && !metarError && !tafError && !(metarRows?.length) && !taf ? (
+            {!metarLoading && !metarError && !(metarRows?.length) ? (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 px-3 py-3 text-[13px] text-slate-500">
                 暂时没有可展示的机场报文。
               </div>
@@ -991,12 +974,12 @@ export function WeatherMarketRankingCard({
               </div>
             ) : null}
 
-            {(metarRows?.length || taf) ? (
+            {metarRows?.length ? (
               <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/90">
                 {visibleMetarRows.map((row, index) => (
                   <div
                     key={`${row.observed_at_utc}-${row.raw_text}`}
-                    className={`${index === visibleMetarRows.length - 1 && !taf ? '' : 'border-b border-slate-100'} px-3 py-2`}
+                    className={`${index === visibleMetarRows.length - 1 ? '' : 'border-b border-slate-100'} px-3 py-2`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
@@ -1004,7 +987,6 @@ export function WeatherMarketRankingCard({
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-slate-500">
                         <span className="rounded-full bg-slate-50 px-2 py-0.5">Temp {formatMetric(row.temp_c, 0)}°</span>
-                        <span className="rounded-full bg-slate-50 px-2 py-0.5">Spread {formatMetric(row.spread_c, 0)}°</span>
                       </div>
                     </div>
                     <div className="mt-1 font-mono text-[12px] leading-4 text-slate-800 break-all">
@@ -1012,19 +994,6 @@ export function WeatherMarketRankingCard({
                     </div>
                   </div>
                 ))}
-
-                {taf ? (
-                  <div className="px-3 py-2">
-                    {taf.issued_at_utc ? (
-                      <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                        {taf.issued_at_utc}
-                      </div>
-                    ) : null}
-                    <div className="font-mono text-[12px] leading-4 text-slate-800 break-all">
-                      {taf.raw_text}
-                    </div>
-                  </div>
-                ) : null}
               </div>
             ) : null}
           </div>

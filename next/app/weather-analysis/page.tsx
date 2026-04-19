@@ -86,16 +86,6 @@ type MetarResponse = {
   detail?: string
 }
 
-type TafResponse = {
-  success: boolean
-  taf?: {
-    issued_at_utc: string | null
-    raw_text: string
-  } | null
-  error?: string
-  detail?: string
-}
-
 type NwpAnalysisResponse = {
   success: boolean
   data?: NwpPanelData
@@ -193,9 +183,6 @@ export default function WeatherAnalysisPage() {
   const [metarLoadingMap, setMetarLoadingMap] = useState<Record<number, boolean>>({})
   const [metarErrorMap, setMetarErrorMap] = useState<Record<number, string | null>>({})
   const [metarRowsMap, setMetarRowsMap] = useState<Record<number, NonNullable<MetarResponse['rows']> | null>>({})
-  const [tafLoadingMap, setTafLoadingMap] = useState<Record<number, boolean>>({})
-  const [tafErrorMap, setTafErrorMap] = useState<Record<number, string | null>>({})
-  const [tafMap, setTafMap] = useState<Record<number, NonNullable<TafResponse['taf']> | null>>({})
   const [nwpLoadingMap, setNwpLoadingMap] = useState<Record<number, boolean>>({})
   const [nwpErrorMap, setNwpErrorMap] = useState<Record<number, string | null>>({})
   const [nwpDataMap, setNwpDataMap] = useState<Record<number, NwpPanelData | null>>({})
@@ -290,34 +277,6 @@ export default function WeatherAnalysisPage() {
       setMetarLoadingMap((current) => ({ ...current, [cityId]: false }))
     }
   }
-
-  const loadTaf = async (cityId: number) => {
-    if (tafLoadingMap[cityId]) return
-
-    try {
-      setTafLoadingMap((current) => ({ ...current, [cityId]: true }))
-      setTafErrorMap((current) => ({ ...current, [cityId]: null }))
-      const response = await fetch(`/api/weather-analysis/taf?cityId=${cityId}`, {
-        cache: 'no-store',
-      })
-      const payload = (await response.json()) as TafResponse
-
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.detail || payload.error || '无法获取最新 TAF 报文')
-      }
-
-      setTafMap((current) => ({ ...current, [cityId]: payload.taf ?? null }))
-    } catch (tafError) {
-      console.error('[weather-analysis] failed to load taf', cityId, tafError)
-      setTafErrorMap((current) => ({
-        ...current,
-        [cityId]: tafError instanceof Error ? tafError.message : '无法获取最新 TAF 报文',
-      }))
-    } finally {
-      setTafLoadingMap((current) => ({ ...current, [cityId]: false }))
-    }
-  }
-
   const loadTomorrowForecast = async (cityId: number) => {
     if (tomorrowLoadingMap[cityId]) return
     try {
@@ -443,7 +402,7 @@ export default function WeatherAnalysisPage() {
             </button>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+          <div className="mt-4 grid gap-4">
             {fallbackCities.map((city) => {
               const loadedCard = getLoadedCard(city.id)
               const fallbackSlug = todayUrlDate ? buildCityEventSlug(city.nameEn, todayUrlDate) : ''
@@ -480,9 +439,6 @@ export default function WeatherAnalysisPage() {
                   if (nextExpanded && !metarRowsMap[card.city.id] && !metarLoadingMap[card.city.id]) {
                     void loadMetarRows(card.city.id)
                   }
-                  if (nextExpanded && tafMap[card.city.id] === undefined && !tafLoadingMap[card.city.id]) {
-                    void loadTaf(card.city.id)
-                  }
                 }}
                 onRefresh={() => void fetchCityCard(card.city.id)}
                 onLoadTomorrow={() => void loadTomorrowForecast(card.city.id)}
@@ -500,9 +456,6 @@ export default function WeatherAnalysisPage() {
                 metarLoading={Boolean(metarLoadingMap[card.city.id])}
                 metarError={metarErrorMap[card.city.id] ?? null}
                 metarRows={metarRowsMap[card.city.id] ?? undefined}
-                tafLoading={Boolean(tafLoadingMap[card.city.id])}
-                tafError={tafErrorMap[card.city.id] ?? null}
-                taf={tafMap[card.city.id] ?? undefined}
                 topMarkets={card.data?.topMarkets}
                 details={
                   expanded ? (
