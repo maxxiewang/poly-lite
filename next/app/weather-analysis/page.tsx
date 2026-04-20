@@ -49,6 +49,14 @@ type TomorrowForecastResponse = {
     todayLowTempC: number | null
     todayAvgTempC: number | null
     peakTimeLocal: string | null
+    rawMinutelyFirst: {
+      time: string
+      values: Record<string, number | string | null>
+    } | null
+    rawHourlyFirst: {
+      time: string
+      values: Record<string, number | string | null>
+    } | null
     currentHour: {
       time: string
       localTime: string
