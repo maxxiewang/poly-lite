@@ -37,6 +37,7 @@ type WeatherMarketRankingResponse = {
 
 type TomorrowForecastResponse = {
   success: boolean
+  runId?: number
   data?: {
     cityId: number
     date: string
@@ -75,6 +76,57 @@ type TomorrowForecastResponse = {
       temperature: number | null
       apparent: number | null
     }>
+  }
+  error?: string
+  detail?: string
+}
+
+type TomorrowTrackedCity = {
+  city_id: number
+  city_name: string
+  airport_code: string | null
+  timezone: string
+  enabled: number
+  interval_minutes: number
+  last_requested_at_utc: string | null
+  next_requested_at_utc: string | null
+  last_error: string | null
+  updated_at: string
+}
+
+type TomorrowTrackResponse = {
+  success: boolean
+  trackedCities?: TomorrowTrackedCity[]
+  trackedCity?: TomorrowTrackedCity | null
+  data?: TomorrowForecastResponse['data']
+  runId?: number
+  error?: string
+  detail?: string
+}
+
+type TomorrowHistoryRun = {
+  id: number
+  requestedAtUtc: string
+  requestedAtLocal: string
+  todayHighTempC: number | null
+  peakTempC: number | null
+  peakTimeLocal: string | null
+  source: string
+  points: Array<{
+    time: string
+    localTime: string
+    localDate: string
+    temperature: number | null
+    apparent: number | null
+  }>
+}
+
+type TomorrowHistoryResponse = {
+  success: boolean
+  data?: {
+    cityId: number
+    date: string
+    runs: TomorrowHistoryRun[]
   }
   error?: string
   detail?: string
@@ -188,6 +240,9 @@ export default function WeatherAnalysisPage() {
   const [tomorrowLoadingMap, setTomorrowLoadingMap] = useState<Record<number, boolean>>({})
   const [tomorrowErrorMap, setTomorrowErrorMap] = useState<Record<number, string | null>>({})
   const [tomorrowDataMap, setTomorrowDataMap] = useState<Record<number, NonNullable<TomorrowForecastResponse['data']> | null>>({})
+  const [tomorrowTrackedMap, setTomorrowTrackedMap] = useState<Record<number, TomorrowTrackedCity | null>>({})
+  const [tomorrowTrackingLoadingMap, setTomorrowTrackingLoadingMap] = useState<Record<number, boolean>>({})
+  const [tomorrowHistoryMap, setTomorrowHistoryMap] = useState<Record<number, TomorrowHistoryRun[]>>({})
   const [metarLoadingMap, setMetarLoadingMap] = useState<Record<number, boolean>>({})
   const [metarErrorMap, setMetarErrorMap] = useState<Record<number, string | null>>({})
   const [metarRowsMap, setMetarRowsMap] = useState<Record<number, NonNullable<MetarResponse['rows']> | null>>({})
@@ -285,6 +340,23 @@ export default function WeatherAnalysisPage() {
       setMetarLoadingMap((current) => ({ ...current, [cityId]: false }))
     }
   }
+
+  const loadTomorrowHistory = useCallback(async (cityId: number) => {
+    try {
+      const response = await fetch(`/api/weather-analysis/tomorrow-forecast/history?cityId=${cityId}&limit=6`, {
+        cache: 'no-store',
+      })
+      const payload = await readJsonResponse<TomorrowHistoryResponse>(response)
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取 Tomorrow.io 历史')
+      }
+
+      setTomorrowHistoryMap((current) => ({ ...current, [cityId]: payload.data!.runs }))
+    } catch (historyError) {
+      console.error('[weather-analysis] failed to load tomorrow history', cityId, historyError)
+    }
+  }, [])
+
   const loadTomorrowForecast = async (cityId: number) => {
     if (tomorrowLoadingMap[cityId]) return
     try {
@@ -299,6 +371,7 @@ export default function WeatherAnalysisPage() {
       }
 
       setTomorrowDataMap((current) => ({ ...current, [cityId]: payload.data! }))
+      void loadTomorrowHistory(cityId)
     } catch (tomorrowError) {
       console.error('[weather-analysis] failed to load tomorrow forecast', cityId, tomorrowError)
       setTomorrowErrorMap((current) => ({
@@ -307,6 +380,71 @@ export default function WeatherAnalysisPage() {
       }))
     } finally {
       setTomorrowLoadingMap((current) => ({ ...current, [cityId]: false }))
+    }
+  }
+
+  const loadTomorrowTrackedCities = useCallback(async () => {
+    try {
+      const response = await fetch('/api/weather-analysis/tomorrow-track', { cache: 'no-store' })
+      const payload = await readJsonResponse<TomorrowTrackResponse>(response)
+      if (!response.ok || !payload.success || !payload.trackedCities) {
+        throw new Error(payload.detail || payload.error || '无法获取 Tomorrow.io 追踪列表')
+      }
+
+      const trackedMap = payload.trackedCities.reduce<Record<number, TomorrowTrackedCity | null>>((next, item) => {
+          if (item.enabled) next[item.city_id] = item
+          return next
+        }, {})
+      setTomorrowTrackedMap(trackedMap)
+      Object.keys(trackedMap).forEach((cityId) => void loadTomorrowHistory(Number(cityId)))
+    } catch (trackError) {
+      console.error('[weather-analysis] failed to load tomorrow tracked cities', trackError)
+    }
+  }, [loadTomorrowHistory])
+
+  const toggleTomorrowTracking = async (cityId: number) => {
+    if (tomorrowTrackingLoadingMap[cityId]) return
+
+    try {
+      setTomorrowTrackingLoadingMap((current) => ({ ...current, [cityId]: true }))
+      setTomorrowErrorMap((current) => ({ ...current, [cityId]: null }))
+
+      if (tomorrowTrackedMap[cityId]) {
+        const response = await fetch(`/api/weather-analysis/tomorrow-track?cityId=${cityId}`, {
+          method: 'DELETE',
+        })
+        const payload = await readJsonResponse<TomorrowTrackResponse>(response)
+        if (!response.ok || !payload.success) {
+          throw new Error(payload.detail || payload.error || '无法停止 Tomorrow.io 追踪')
+        }
+
+        setTomorrowTrackedMap((current) => ({ ...current, [cityId]: null }))
+        return
+      }
+
+      const response = await fetch('/api/weather-analysis/tomorrow-track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cityId, intervalMinutes: 20 }),
+      })
+      const payload = await readJsonResponse<TomorrowTrackResponse>(response)
+      if (!response.ok || !payload.success || !payload.trackedCity) {
+        throw new Error(payload.detail || payload.error || '无法开启 Tomorrow.io 追踪')
+      }
+
+      setTomorrowTrackedMap((current) => ({ ...current, [cityId]: payload.trackedCity! }))
+      if (payload.data) {
+        setTomorrowDataMap((current) => ({ ...current, [cityId]: payload.data! }))
+      }
+      void loadTomorrowHistory(cityId)
+    } catch (trackError) {
+      console.error('[weather-analysis] failed to toggle tomorrow tracking', cityId, trackError)
+      setTomorrowErrorMap((current) => ({
+        ...current,
+        [cityId]: trackError instanceof Error ? trackError.message : '无法切换 Tomorrow.io 追踪',
+      }))
+    } finally {
+      setTomorrowTrackingLoadingMap((current) => ({ ...current, [cityId]: false }))
     }
   }
 
@@ -373,6 +511,10 @@ export default function WeatherAnalysisPage() {
       void loadNwpAnalysis(city.id)
     })
   }, [expandedMap, fallbackCities, nwpDataMap, nwpLoadingMap, loadNwpAnalysis])
+
+  useEffect(() => {
+    void loadTomorrowTrackedCities()
+  }, [loadTomorrowTrackedCities])
 
   return (
     <PCLayout>
@@ -450,6 +592,7 @@ export default function WeatherAnalysisPage() {
                 }}
                 onRefresh={() => void fetchCityCard(card.city.id)}
                 onLoadTomorrow={() => void loadTomorrowForecast(card.city.id)}
+                onToggleTomorrowTracking={() => void toggleTomorrowTracking(card.city.id)}
                 onLoadGeovis={() => void loadGeovisForecast(card.city.id)}
                 localDate={currentDates[card.city.id]}
                 localTime={currentTimes[card.city.id]}
@@ -458,6 +601,10 @@ export default function WeatherAnalysisPage() {
                 tomorrowLoading={Boolean(tomorrowLoadingMap[card.city.id])}
                 tomorrowError={tomorrowErrorMap[card.city.id] ?? null}
                 tomorrowData={tomorrowDataMap[card.city.id] ?? null}
+                tomorrowTracked={Boolean(tomorrowTrackedMap[card.city.id])}
+                tomorrowTrackingLoading={Boolean(tomorrowTrackingLoadingMap[card.city.id])}
+                tomorrowTrackedCity={tomorrowTrackedMap[card.city.id] ?? null}
+                tomorrowHistory={tomorrowHistoryMap[card.city.id] ?? []}
                 geovisLoading={geovisLoading}
                 geovisError={geovisError}
                 geovisData={geovisData}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { CloudSun, ExternalLink, MapPin, RefreshCw } from 'lucide-react'
+import { Bell, BellOff, CloudSun, ExternalLink, MapPin, RefreshCw } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
 import type { City } from '@/app/weatherlist/types'
@@ -60,6 +60,7 @@ type WeatherMarketRankingCardProps = {
   onToggle: () => void
   onRefresh?: () => void
   onLoadTomorrow?: () => void
+  onToggleTomorrowTracking?: () => void
   onLoadGeovis?: () => void
   localDate?: string
   localTime?: string
@@ -68,6 +69,21 @@ type WeatherMarketRankingCardProps = {
   tomorrowLoading?: boolean
   tomorrowError?: string | null
   tomorrowData?: TomorrowData | null
+  tomorrowTracked?: boolean
+  tomorrowTrackingLoading?: boolean
+  tomorrowTrackedCity?: {
+    last_requested_at_utc: string | null
+    next_requested_at_utc: string | null
+    last_error: string | null
+  } | null
+  tomorrowHistory?: Array<{
+    id: number
+    requestedAtLocal: string
+    todayHighTempC: number | null
+    peakTempC: number | null
+    peakTimeLocal: string | null
+    source: string
+  }>
   geovisLoading?: boolean
   geovisError?: string | null
   geovisData?: {
@@ -615,6 +631,7 @@ export function WeatherMarketRankingCard({
   onToggle,
   onRefresh,
   onLoadTomorrow,
+  onToggleTomorrowTracking,
   onLoadGeovis,
   localDate,
   localTime,
@@ -623,6 +640,10 @@ export function WeatherMarketRankingCard({
   tomorrowLoading = false,
   tomorrowError,
   tomorrowData,
+  tomorrowTracked = false,
+  tomorrowTrackingLoading = false,
+  tomorrowTrackedCity,
+  tomorrowHistory = [],
   geovisLoading = false,
   geovisError,
   geovisData,
@@ -698,6 +719,26 @@ export function WeatherMarketRankingCard({
             aria-label={`Load Tomorrow.io forecast for ${city.nameEn}`}
           >
             <CloudSun className={`h-4 w-4 ${tomorrowLoading ? 'animate-pulse' : ''}`} />
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              onToggleTomorrowTracking?.()
+            }}
+            className={`rounded-full border p-2 transition-all ${
+              tomorrowTracked
+                ? 'border-sky-200 bg-sky-50 text-sky-700 hover:border-sky-300'
+                : 'border-slate-200 bg-white/90 text-slate-500 hover:border-sky-200 hover:text-sky-600'
+            }`}
+            aria-label={`${tomorrowTracked ? 'Stop tracking' : 'Track'} Tomorrow.io forecast for ${city.nameEn}`}
+            title={tomorrowTracked ? '停止追踪 Tomorrow.io' : '追踪 Tomorrow.io'}
+          >
+            {tomorrowTracked ? (
+              <Bell className={`h-4 w-4 ${tomorrowTrackingLoading ? 'animate-pulse' : ''}`} />
+            ) : (
+              <BellOff className={`h-4 w-4 ${tomorrowTrackingLoading ? 'animate-pulse' : ''}`} />
+            )}
           </button>
           <button
             type="button"
@@ -800,6 +841,24 @@ export function WeatherMarketRankingCard({
                 {tomorrowData ? (
                   <div className="mt-2.5 grid gap-2">
                     <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Tracking</div>
+                        <span className={`text-[12px] font-medium ${tomorrowTracked ? 'text-sky-700' : 'text-slate-400'}`}>
+                          {tomorrowTracked ? '追踪中' : '未追踪'}
+                        </span>
+                      </div>
+                      {tomorrowTracked ? (
+                        <div className="mt-1 grid gap-0.5 text-[12px] text-slate-500">
+                          <div>最后 {tomorrowTrackedCity?.last_requested_at_utc || '--'}</div>
+                          <div>下次 {tomorrowTrackedCity?.next_requested_at_utc || '--'}</div>
+                          {tomorrowTrackedCity?.last_error ? (
+                            <div className="text-rose-600">{tomorrowTrackedCity.last_error}</div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2.5">
                       <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Today High</div>
                       <div className="mt-1 font-mono text-lg font-semibold text-slate-900">
                         {formatTemp(tomorrowData.todayHighTempC)}
@@ -824,6 +883,22 @@ export function WeatherMarketRankingCard({
                         ))}
                       </div>
                     </div>
+
+                    {tomorrowHistory.length ? (
+                      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
+                        <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">History</div>
+                        <div className="mt-2 grid gap-1.5">
+                          {tomorrowHistory.slice(0, 5).map((run) => (
+                            <div key={run.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-[12px] text-slate-600">
+                              <span className="truncate">{run.requestedAtLocal}</span>
+                              <span className="font-mono text-slate-900">
+                                {formatTemp(run.todayHighTempC)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
               </div>

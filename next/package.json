@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
+    "tomorrow-tracker": "tsx --env-file=.env.production scripts/tomorrow-tracker.ts",
     "auto-collect": "tsx --env-file=.env.production scripts/auto-collect.ts",
     "compare:munich": "tsx scripts/compare-munich-migration.ts",
     "debug:toronto": "tsx scripts/debug-toronto-weather.ts",
