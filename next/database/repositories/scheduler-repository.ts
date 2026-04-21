@@ -1,15 +1,7 @@
 import getDatabase from '../db'
 
 // 任务类型
-export type SchedulerType =
-  | 'auto_collect'
-  | 'profile_refresh'
-  | 'smart_money'
-  | 'monitor'
-  | 'official_leaderboard'
-  | 'event_sync'
-  | 'wallet_monitor'
-  | 'weather_collect'
+export type SchedulerType = 'auto_collect'
 
 export interface SchedulerLog {
   id?: number
@@ -66,14 +58,7 @@ export class SchedulerRepository {
     `)
     db.exec(`CREATE INDEX idx_scheduler_logs_type_timestamp ON scheduler_logs(type, timestamp DESC)`)
     // 初始化状态记录
-    const types: SchedulerType[] = [
-      'auto_collect',
-      'profile_refresh',
-      'official_leaderboard',
-      'event_sync',
-      'wallet_monitor',
-      'weather_collect',
-    ]
+    const types: SchedulerType[] = ['auto_collect']
     for (const type of types) {
       db.prepare('INSERT OR IGNORE INTO scheduler_status (type, is_running) VALUES (?, 0)').run(type)
     }

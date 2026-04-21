@@ -22,14 +22,14 @@ export async function GET(request: NextRequest) {
 /**
  * POST /api/scheduler
  * 启动/停止定时任务
- * body: { type: 'auto_collect' | 'profile_refresh', action: 'start' | 'stop' }
+ * body: { type: 'auto_collect', action: 'start' | 'stop' }
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { type = 'auto_collect', action } = body
 
-    if (!['auto_collect', 'profile_refresh'].includes(type)) {
+    if (type !== 'auto_collect') {
       return NextResponse.json({ error: '无效的任务类型' }, { status: 400 })
     }
 
