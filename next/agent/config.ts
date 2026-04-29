@@ -8,7 +8,7 @@ export const agentConfig = {
     DEEPSEEK_OFFICIAL: {
       name: 'DEEPSEEK_OFFICIAL',
       baseURL: 'https://api.deepseek.com',
-      model: 'deepseek-chat',
+      model: 'deepseek-v4-pro',
       apiKey: process.env.DEEPSEEK_API_KEY,
       reasoning: false,
     },
