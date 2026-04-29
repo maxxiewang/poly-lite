@@ -809,21 +809,38 @@ export function WeatherMarketRankingCard({
           </div>
 
           <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR</div>
                 <div className="mt-1 text-sm font-semibold text-slate-900">Latest airport observations</div>
               </div>
 
-              {hasMoreMetarRows ? (
-                <button
-                  type="button"
-                  onClick={() => setMetarExpanded((value) => !value)}
-                  className="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-teal-200 hover:text-teal-700"
-                >
-                  {metarExpanded ? '收起' : `展开全部 (${metarRows?.length ?? 0})`}
-                </button>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                {nwpPeakSummaries.map((summary) => (
+                  <div
+                    key={`nwp-peak-summary-${summary.key}`}
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-2.5 py-1.5 text-[12px] text-slate-600"
+                  >
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: summary.color }}
+                    />
+                    <span className="font-semibold text-slate-700">{summary.label}</span>
+                    <span className="font-mono font-semibold text-slate-950">{formatTemp(summary.temp)}</span>
+                    <span className="text-slate-400">{formatLocalModelTime(summary.time)}</span>
+                  </div>
+                ))}
+
+                {hasMoreMetarRows ? (
+                  <button
+                    type="button"
+                    onClick={() => setMetarExpanded((value) => !value)}
+                    className="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-teal-200 hover:text-teal-700"
+                  >
+                    {metarExpanded ? '收起' : `展开全部 (${metarRows?.length ?? 0})`}
+                  </button>
+                ) : null}
+              </div>
             </div>
 
             {metarLoading ? (
@@ -846,35 +863,6 @@ export function WeatherMarketRankingCard({
 
             {!metarLoading && !metarError && metarRows?.length ? (
               <div className="mb-3 rounded-2xl border border-white/70 bg-white/90 px-3 py-3">
-                {nwpPeakSummaries.length ? (
-                  <div className="mb-3 grid gap-2 md:grid-cols-2">
-                    {nwpPeakSummaries.map((summary) => (
-                      <div
-                        key={`nwp-peak-summary-${summary.key}`}
-                        className="rounded-2xl border border-slate-100 bg-slate-50/80 px-3 py-2.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: summary.color }}
-                            />
-                            <span className="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                              {summary.label}
-                            </span>
-                          </div>
-                          <span className="shrink-0 text-[12px] text-slate-500">
-                            {formatLocalModelTime(summary.time)}
-                          </span>
-                        </div>
-                        <div className="mt-1 font-mono text-lg font-semibold leading-none text-slate-950">
-                          {formatTemp(summary.temp)}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
                 {metarChart.xPositions.length ? (
                   <div className="overflow-x-auto pb-2">
                     <div style={{ width: `${metarChartWidth}px` }}>
