@@ -5,6 +5,7 @@ import { Bell, BellOff, CloudSun, ExternalLink, MapPin, RefreshCw } from 'lucide
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
 import type { City } from '@/app/weatherlist/types'
+import type { NwpPanelData } from './NwpAnalysisPanel'
 
 type RankedMarket = {
   id: string
@@ -119,6 +120,7 @@ type WeatherMarketRankingCardProps = {
     spread_c: number | null
     raw_text: string
   }>
+  nwpData?: NwpPanelData | null
   topMarkets?: RankedMarket[]
   details?: ReactNode
 }
@@ -223,126 +225,207 @@ type TomorrowChartPoint = {
   temperature: number | null
 }
 
-function formatTimeInTimeZone(isoString: string, timeZone: string) {
+type NwpChartPoint = {
+  time: string
+  temperature_2m: number | null
+}
+
+type TemperatureSeriesInput = {
+  key: string
+  label: string
+  color: string
+  strokeDasharray?: string
+  strokeWidth?: number
+  points: Array<{
+    timeKey: string | null
+    label: string
+    value: number | null
+  }>
+}
+
+function formatLocalPartsInTimeZone(isoString: string, timeZone: string) {
   const date = new Date(isoString)
-  if (Number.isNaN(date.getTime())) return '--'
-  return new Intl.DateTimeFormat('zh-CN', {
+  if (Number.isNaN(date.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).format(date)
+  }).formatToParts(date)
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '00'
+  const hour = get('hour') === '24' ? '00' : get('hour')
+  return {
+    key: `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`,
+    label: `${hour}:${get('minute')}`,
+  }
 }
 
-function toUtcMillis(isoString: string) {
-  const value = new Date(isoString).getTime()
-  return Number.isFinite(value) ? value : null
+function normalizeLocalTimeKey(value: string) {
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/)
+  if (!match) return null
+  return {
+    key: `${match[1]}T${match[2]}:${match[3]}`,
+    label: `${match[2]}:${match[3]}`,
+  }
 }
 
-function formatUtcMillisInTimeZone(utcMillis: number, timeZone: string) {
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(utcMillis))
+function buildTemperatureSeries(
+  metarPoints: MetarChartPoint[],
+  tomorrowPoints: TomorrowChartPoint[],
+  nwpModels: Array<{ modelKey: string; modelLabel: string; hourly: NwpChartPoint[] }>,
+  timeZone: string,
+) {
+  const nwpStyleByKey: Record<string, Pick<TemperatureSeriesInput, 'color' | 'strokeDasharray' | 'strokeWidth'>> = {
+    ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.5 },
+    dwd_icon: { color: '#7c3aed', strokeWidth: 2.5 },
+  }
+
+  return [
+    {
+      key: 'metar',
+      label: 'METAR',
+      color: '#f97316',
+      strokeWidth: 3,
+      points: metarPoints.map((point) => {
+        const local = formatLocalPartsInTimeZone(point.observed_at_utc, timeZone)
+        return {
+          timeKey: local?.key ?? null,
+          label: local?.label ?? '--',
+          value: point.temp_c,
+        }
+      }),
+    },
+    {
+      key: 'tomorrow',
+      label: 'Tomorrow.io',
+      color: '#2563eb',
+      strokeDasharray: '6 5',
+      strokeWidth: 2.5,
+      points: tomorrowPoints.map((point) => {
+        const local = formatLocalPartsInTimeZone(point.time, timeZone)
+        return {
+          timeKey: local?.key ?? null,
+          label: local?.label ?? '--',
+          value: point.temperature,
+        }
+      }),
+    },
+    ...nwpModels.map((model) => {
+      const style = nwpStyleByKey[model.modelKey] ?? { color: '#64748b', strokeDasharray: '4 4', strokeWidth: 2 }
+      return {
+        key: model.modelKey,
+        label: model.modelLabel,
+        ...style,
+        points: model.hourly.map((point) => {
+          const local = normalizeLocalTimeKey(point.time)
+          return {
+            timeKey: local?.key ?? null,
+            label: local?.label ?? '--',
+            value: point.temperature_2m,
+          }
+        }),
+      }
+    }),
+  ] satisfies TemperatureSeriesInput[]
 }
 
 function getTemperatureBlendChart(
-  metarPoints: MetarChartPoint[],
-  tomorrowPoints: TomorrowChartPoint[],
-  timeZone: string,
+  seriesInputs: TemperatureSeriesInput[],
   width: number,
   height: number,
 ) {
-  const validMetarPoints = metarPoints.filter((point) => typeof point.temp_c === 'number' && Number.isFinite(point.temp_c))
-  const validTomorrowPoints = tomorrowPoints.filter(
-    (point) => typeof point.temperature === 'number' && Number.isFinite(point.temperature),
-  )
+  const series = seriesInputs.map((input) => ({
+    ...input,
+    points: input.points.filter(
+      (point): point is { timeKey: string; label: string; value: number } =>
+        Boolean(point.timeKey) && typeof point.value === 'number' && Number.isFinite(point.value),
+    ),
+  }))
+  const visibleSeries = series.filter((item) => item.points.length)
+  const allValues = visibleSeries.flatMap((item) => item.points.map((point) => point.value))
+  const orderedTimes = Array.from(new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey)))).sort()
 
   const emptyState = {
-    metarPath: '',
-    tomorrowPath: '',
-    metarPositions: [] as Array<{ x: number; y: number; label: string; value: number }>,
-    tomorrowPositions: [] as Array<{ x: number; y: number; label: string; value: number }>,
+    series: [] as Array<
+      TemperatureSeriesInput & {
+        path: string
+        positions: Array<{ x: number; y: number; label: string; value: number; isPeak: boolean }>
+      }
+    >,
     xPositions: [] as Array<{ x: number; label: string }>,
   }
 
-  if (!validMetarPoints.length && !validTomorrowPoints.length) return emptyState
-
-  const allValues = [
-    ...validMetarPoints.map((point) => point.temp_c),
-    ...validTomorrowPoints.map((point) => point.temperature),
-  ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-  if (!allValues.length) return emptyState
+  if (!allValues.length || !orderedTimes.length) return emptyState
 
   const min = Math.min(...allValues)
   const max = Math.max(...allValues)
   const range = Math.max(max - min, 1)
   const innerWidth = width - 28
   const innerHeight = height - 40
-  const orderedTimes = Array.from(
-    new Set([
-      ...validMetarPoints.map((point) => toUtcMillis(point.observed_at_utc)),
-      ...validTomorrowPoints.map((point) => toUtcMillis(point.time)),
-    ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))),
-  )
-    .sort((left, right) => left - right)
   const pointCount = orderedTimes.length
-
-  if (!pointCount) return emptyState
-
-  const xPositions = orderedTimes.map((utcMillis, index) => {
+  const xPositions = orderedTimes.map((timeKey, index) => {
     const x = 14 + (pointCount === 1 ? innerWidth / 2 : (index / (pointCount - 1)) * innerWidth)
     return {
       x,
-      label: formatUtcMillisInTimeZone(utcMillis, timeZone),
+      label: timeKey.slice(11, 16),
     }
   })
-
-  const xByTime = new Map(orderedTimes.map((utcMillis, index) => [utcMillis, xPositions[index]?.x ?? 14]))
-
-  const metarPositions = validMetarPoints.map((point) => {
-    const value = point.temp_c as number
-    const utcMillis = toUtcMillis(point.observed_at_utc)
-    const x = utcMillis !== null ? (xByTime.get(utcMillis) ?? 14) : 14
-    const y = 20 + innerHeight - ((value - min) / range) * innerHeight
-    return {
-      x,
-      y,
-      value,
-      label: formatTimeInTimeZone(point.observed_at_utc, timeZone),
-    }
-  })
-
-  const tomorrowPositions = validTomorrowPoints.map((point) => {
-    const value = point.temperature as number
-    const utcMillis = toUtcMillis(point.time)
-    const x = utcMillis !== null ? (xByTime.get(utcMillis) ?? 14) : 14
-    const y = 20 + innerHeight - ((value - min) / range) * innerHeight
-    return {
-      x,
-      y,
-      value,
-      label: formatTimeInTimeZone(point.time, timeZone),
-    }
-  })
-
-  const metarPath = metarPositions
-    .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
-    .join(' ')
-
-  const tomorrowPath = tomorrowPositions
-    .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
-    .join(' ')
+  const xByTime = new Map(orderedTimes.map((timeKey, index) => [timeKey, xPositions[index]?.x ?? 14]))
 
   return {
-    metarPath,
-    tomorrowPath,
-    metarPositions,
-    tomorrowPositions,
+    series: visibleSeries.map((item) => {
+      const peakValue = Math.max(...item.points.map((point) => point.value))
+      const positions = item.points.map((point) => {
+        const x = xByTime.get(point.timeKey) ?? 14
+        const y = 20 + innerHeight - ((point.value - min) / range) * innerHeight
+        return {
+          x,
+          y,
+          value: point.value,
+          label: point.label,
+          isPeak: point.value === peakValue,
+        }
+      })
+      const path = positions
+        .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
+        .join(' ')
+
+      return {
+        ...item,
+        path,
+        positions,
+      }
+    }),
     xPositions,
   }
+}
+
+function getForecastLabelPosition(
+  position: { y: number },
+  index: number,
+  seriesIndex: number,
+  height: number,
+) {
+  const offset = seriesIndex % 2 === 0 ? -14 : 18
+  const stagger = index % 2 === 0 ? 0 : seriesIndex * 3
+  return Math.min(Math.max(position.y + offset + stagger, 18), height - 18)
+}
+
+function getSeriesDotRadius(seriesKey: string) {
+  return seriesKey === 'metar' ? 4.5 : 3.25
+}
+
+function getSeriesLabelDigits(seriesKey: string) {
+  return seriesKey === 'metar' ? 0 : 1
+}
+
+function shouldShowSeriesLabel(seriesKey: string, position: { isPeak: boolean }, index: number, total: number) {
+  if (seriesKey === 'metar') return true
+  if (!total) return false
+  return position.isPeak || index === 0 || index === total - 1
 }
 
 function getMetarChartWidth(pointCount: number) {
@@ -650,6 +733,7 @@ export function WeatherMarketRankingCard({
   metarLoading = false,
   metarError,
   metarRows,
+  nwpData,
   topMarkets,
   details,
 }: WeatherMarketRankingCardProps) {
@@ -664,20 +748,19 @@ export function WeatherMarketRankingCard({
     time: row.time,
     temperature: row.temperature,
   }))
+  const nwpChartModels = (nwpData?.models ?? [])
+    .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
+    .map((model) => ({
+      modelKey: model.modelKey,
+      modelLabel: model.modelLabel,
+      hourly: model.hourly,
+    }))
+  const temperatureSeries = buildTemperatureSeries(metarChartRows, tomorrowChartRows, nwpChartModels, city.timezone)
   const blendedPointCount = new Set([
-    ...metarChartRows.map((row) => row.observed_at_utc),
-    ...tomorrowChartRows.map((row) => row.time),
+    ...temperatureSeries.flatMap((series) => series.points.map((point) => point.timeKey).filter(Boolean)),
   ]).size
   const metarChartWidth = getMetarChartWidth(blendedPointCount)
-  const metarChart = getTemperatureBlendChart(metarChartRows, tomorrowChartRows, city.timezone, metarChartWidth, 208)
-  const sharedXPositions = new Set(
-    metarChart.metarPositions
-      .flatMap((metarPosition) =>
-        metarChart.tomorrowPositions
-          .filter((tomorrowPosition) => Math.abs(tomorrowPosition.x - metarPosition.x) < 0.5)
-          .map(() => metarPosition.x.toFixed(2)),
-      ),
-  )
+  const metarChart = getTemperatureBlendChart(temperatureSeries, metarChartWidth, 208)
 
   useEffect(() => {
     setMetarExpanded(false)
@@ -959,62 +1042,45 @@ export function WeatherMarketRankingCard({
                           />
                         ))}
 
-                        {metarChart.tomorrowPath ? (
-                          <path
-                            d={metarChart.tomorrowPath}
-                            fill="none"
-                            stroke="#2563eb"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeDasharray="6 5"
-                          />
-                        ) : null}
+                        {metarChart.series.map((series) =>
+                          series.path ? (
+                            <path
+                              key={`temperature-path-${series.key}`}
+                              d={series.path}
+                              fill="none"
+                              stroke={series.color}
+                              strokeWidth={series.strokeWidth ?? 2.5}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeDasharray={series.strokeDasharray}
+                            />
+                          ) : null,
+                        )}
 
-                        {metarChart.metarPath ? (
-                          <path
-                            d={metarChart.metarPath}
-                            fill="none"
-                            stroke="#f97316"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        ) : null}
-
-                        {metarChart.tomorrowPositions.map((position, index) => (
-                          <g key={`tomorrow-temp-${position.label}`}>
-                            <circle cx={position.x} cy={position.y} r="3.5" fill="#2563eb" />
-                            <text
-                              x={position.x}
-                              y={sharedXPositions.has(position.x.toFixed(2))
-                                ? Math.min(Math.max(position.y + 18, 18), 190)
-                                : Math.min(Math.max(position.y + (index % 2 === 0 ? -14 : 18), 18), 190)}
-                              textAnchor="middle"
-                              fontSize="11"
-                              fill="#1d4ed8"
-                            >
-                              {position.value.toFixed(1)}
-                            </text>
-                          </g>
-                        ))}
-
-                        {metarChart.metarPositions.map((position, index) => (
-                          <g key={`metar-temp-${position.label}`}>
-                            <circle cx={position.x} cy={position.y} r="4.5" fill="#f97316" />
-                            <text
-                              x={position.x}
-                              y={sharedXPositions.has(position.x.toFixed(2))
-                                ? Math.min(Math.max(position.y - 14, 18), 190)
-                                : Math.min(Math.max(position.y + (index % 2 === 0 ? -14 : 18), 18), 190)}
-                              textAnchor="middle"
-                              fontSize="11"
-                              fill="#9a3412"
-                            >
-                              {position.value.toFixed(0)}
-                            </text>
-                          </g>
-                        ))}
+                        {metarChart.series.map((series, seriesIndex) =>
+                          series.positions.map((position, index) => (
+                            <g key={`temperature-point-${series.key}-${position.label}-${index}`}>
+                              <circle
+                                cx={position.x}
+                                cy={position.y}
+                                r={getSeriesDotRadius(series.key)}
+                                fill={series.color}
+                                fillOpacity={series.key === 'metar' ? 1 : 0.88}
+                              />
+                              {shouldShowSeriesLabel(series.key, position, index, series.positions.length) ? (
+                                <text
+                                  x={position.x}
+                                  y={getForecastLabelPosition(position, index, seriesIndex, 208)}
+                                  textAnchor="middle"
+                                  fontSize="11"
+                                  fill={series.color}
+                                >
+                                  {position.value.toFixed(getSeriesLabelDigits(series.key))}
+                                </text>
+                              ) : null}
+                            </g>
+                          )),
+                        )}
 
                       </svg>
 
@@ -1034,14 +1100,12 @@ export function WeatherMarketRankingCard({
                     </div>
 
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
-                        METAR
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                        Tomorrow.io
-                      </span>
+                      {metarChart.series.map((series) => (
+                        <span key={`temperature-legend-${series.key}`} className="inline-flex items-center gap-1">
+                          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: series.color }} />
+                          {series.label}
+                        </span>
+                      ))}
                     </div>
 
                   </div>

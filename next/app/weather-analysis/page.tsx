@@ -611,6 +611,7 @@ export default function WeatherAnalysisPage() {
                 metarLoading={Boolean(metarLoadingMap[card.city.id])}
                 metarError={metarErrorMap[card.city.id] ?? null}
                 metarRows={metarRowsMap[card.city.id] ?? undefined}
+                nwpData={nwpData}
                 topMarkets={card.data?.topMarkets}
                 details={
                   expanded ? (
