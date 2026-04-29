@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Bell, BellOff, CloudSun, ExternalLink, MapPin, RefreshCw } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
@@ -579,9 +579,7 @@ export function WeatherMarketRankingCard({
   onRefreshNwp,
   topMarkets,
 }: WeatherMarketRankingCardProps) {
-  const [metarExpanded, setMetarExpanded] = useState(false)
-  const hasMoreMetarRows = (metarRows?.length ?? 0) > 3
-  const visibleMetarRows = metarExpanded ? metarRows ?? [] : (metarRows ?? []).slice(0, 3)
+  const visibleMetarRows = (metarRows ?? []).slice(0, 5)
   const metarChartRows = [...(metarRows ?? [])].reverse().map((row) => ({
     observed_at_utc: row.observed_at_utc,
     temp_c: row.temp_c,
@@ -615,10 +613,6 @@ export function WeatherMarketRankingCard({
   ]).size
   const metarChartWidth = getMetarChartWidth(blendedPointCount)
   const metarChart = getTemperatureBlendChart(temperatureSeries, metarChartWidth, METAR_CHART_HEIGHT)
-
-  useEffect(() => {
-    setMetarExpanded(false)
-  }, [city.id, metarRows?.length])
 
   return (
     <WeatherCardShell
@@ -701,18 +695,30 @@ export function WeatherMarketRankingCard({
         </div>
       ) : (
         <>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(220px,1fr)]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.9fr)]">
             <div className="grid gap-2.5">
               {(topMarkets ?? []).map((market) => (
                 <div
                   key={market.id}
-                  className="relative overflow-hidden rounded-[24px] border border-slate-200 bg-[linear-gradient(145deg,#ffffff,#f8fbff)] px-3.5 py-2.5 shadow-[0_8px_20px_rgba(15,23,42,0.04)]"
+                  className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(145deg,#ffffff,#f8fbff)] px-3.5 py-2.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]"
                 >
                   <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,rgba(13,148,136,0),rgba(13,148,136,0.5),rgba(14,165,233,0))]" />
 
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="grid grid-cols-[minmax(80px,0.18fr)_minmax(0,1fr)_auto] items-center gap-3">
+                    <div>
+                      <div className="font-mono text-xl font-semibold leading-none tracking-tight text-slate-950">
+                        {formatPercent(market.yesPrice)}
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full bg-[linear-gradient(90deg,#14b8a6,#0ea5e9)] transition-all duration-500"
+                          style={{ width: probabilityWidth(market.yesPrice) }}
+                        />
+                      </div>
+                    </div>
+
                     <div className="min-w-0">
-                      <div className="line-clamp-2 text-base font-semibold tracking-tight text-slate-950">
+                      <div className="line-clamp-2 text-sm font-semibold leading-5 tracking-tight text-slate-950">
                         {buildCompactMarketTitle(market)}
                       </div>
                     </div>
@@ -721,23 +727,10 @@ export function WeatherMarketRankingCard({
                       href={market.slug ? `https://polymarket.com/event/${market.slug}` : href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 rounded-2xl border border-slate-200 bg-white/90 p-1.5 text-slate-500 transition-all hover:border-teal-200 hover:text-teal-600"
+                      className="shrink-0 rounded-xl border border-slate-200 bg-white/90 p-1.5 text-slate-500 transition-all hover:border-teal-200 hover:text-teal-600"
                     >
                       <ExternalLink className="h-4 w-4" />
                     </a>
-                  </div>
-
-                  <div className="mt-2.5">
-                    <div className="font-mono text-[1.65rem] font-semibold leading-none tracking-tight text-slate-950">
-                      {formatPercent(market.yesPrice)}
-                    </div>
-
-                    <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-[linear-gradient(90deg,#14b8a6,#0ea5e9)] transition-all duration-500"
-                        style={{ width: probabilityWidth(market.yesPrice) }}
-                      />
-                    </div>
                   </div>
                 </div>
               ))}
@@ -749,12 +742,17 @@ export function WeatherMarketRankingCard({
               )}
             </div>
 
-            <div className="relative overflow-hidden rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#f8fbff,#f4f7fb)] px-4 py-4 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#f8fbff,#f4f7fb)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
               <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-sky-100/40 blur-2xl" />
               <div className="relative">
-                <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-900">
+                  <div className="inline-flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-sky-600" />
                   Tomorrow.io
+                  </div>
+                  <span className={`text-[12px] font-medium ${tomorrowTracked ? 'text-sky-700' : 'text-slate-400'}`}>
+                    {tomorrowTracked ? '追踪中' : '未追踪'}
+                  </span>
                 </div>
 
                 {!tomorrowData && !tomorrowLoading && !tomorrowError ? (
@@ -777,43 +775,36 @@ export function WeatherMarketRankingCard({
 
                 {tomorrowData ? (
                   <div className="mt-2.5 grid gap-2">
-                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Tracking</div>
-                        <span className={`text-[12px] font-medium ${tomorrowTracked ? 'text-sky-700' : 'text-slate-400'}`}>
-                          {tomorrowTracked ? '追踪中' : '未追踪'}
-                        </span>
+                    {tomorrowTracked ? (
+                      <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/70 bg-white/80 px-3 py-2 text-[12px] text-slate-500">
+                        <div className="truncate">最后 {tomorrowTrackedCity?.last_requested_at_utc || '--'}</div>
+                        <div className="truncate text-right">下次 {tomorrowTrackedCity?.next_requested_at_utc || '--'}</div>
+                        {tomorrowTrackedCity?.last_error ? (
+                          <div className="col-span-2 text-rose-600">{tomorrowTrackedCity.last_error}</div>
+                        ) : null}
                       </div>
-                      {tomorrowTracked ? (
-                        <div className="mt-1 grid gap-0.5 text-[12px] text-slate-500">
-                          <div>最后 {tomorrowTrackedCity?.last_requested_at_utc || '--'}</div>
-                          <div>下次 {tomorrowTrackedCity?.next_requested_at_utc || '--'}</div>
-                          {tomorrowTrackedCity?.last_error ? (
-                            <div className="text-rose-600">{tomorrowTrackedCity.last_error}</div>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
+                    ) : null}
 
-                    <div className="rounded-2xl border border-white/70 bg-white/85 px-3 py-2.5">
-                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Today High</div>
-                      <div className="mt-1 font-mono text-lg font-semibold text-slate-900">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl border border-white/70 bg-white/85 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.22em] text-slate-400">Today High</div>
+                        <div className="mt-1 font-mono text-lg font-semibold leading-none text-slate-900">
                         {formatTemp(tomorrowData.todayHighTempC)}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.22em] text-slate-400">Peak Time</div>
+                        <div className="mt-1 text-sm font-semibold leading-none text-slate-900">
+                          {tomorrowData.peakTimeLocal || '--'}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2.5">
-                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Peak Time</div>
-                      <div className="mt-1 text-sm font-medium text-slate-900">
-                        峰值时间 {tomorrowData.peakTimeLocal || '--'}
-                      </div>
-                    </div>
-
-                    <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
-                      <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Peak Hours</div>
-                      <div className="mt-2 grid gap-1.5">
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-[0.22em] text-slate-400">Peak Hours</div>
+                      <div className="mt-1.5 grid gap-1">
                         {tomorrowData.peakHours.slice(0, 3).map((entry) => (
-                          <div key={entry.time} className="flex items-center justify-between text-[13px] text-slate-600">
+                          <div key={entry.time} className="flex items-center justify-between text-[12px] text-slate-600">
                             <span>{entry.localTime}</span>
                             <span className="font-mono text-slate-900">{formatTemp(entry.temperature)}</span>
                           </div>
@@ -822,9 +813,9 @@ export function WeatherMarketRankingCard({
                     </div>
 
                     {tomorrowHistory.length ? (
-                      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
-                        <div className="text-[11px] uppercase tracking-[0.24em] text-slate-400">History</div>
-                        <div className="mt-2 grid gap-1.5">
+                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.22em] text-slate-400">History</div>
+                        <div className="mt-1.5 grid gap-1">
                           {tomorrowHistory.slice(0, 5).map((run) => (
                             <div key={run.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-[12px] text-slate-600">
                               <span className="truncate">{run.requestedAtLocal}</span>
@@ -882,15 +873,6 @@ export function WeatherMarketRankingCard({
                   {nwpLoading ? '模型刷新中' : '刷新模型'}
                 </button>
 
-                {hasMoreMetarRows ? (
-                  <button
-                    type="button"
-                    onClick={() => setMetarExpanded((value) => !value)}
-                    className="rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-teal-200 hover:text-teal-700"
-                  >
-                    {metarExpanded ? '收起' : `展开全部 (${metarRows?.length ?? 0})`}
-                  </button>
-                ) : null}
               </div>
             </div>
 
@@ -914,6 +896,29 @@ export function WeatherMarketRankingCard({
 
             {!metarLoading && !metarError && metarRows?.length ? (
               <div className="mb-3 rounded-2xl border border-white/70 bg-white/90 px-3 py-3">
+                {visibleMetarRows.length ? (
+                  <div className="mb-3 grid gap-2 lg:grid-cols-3">
+                    {visibleMetarRows.map((row) => (
+                      <div
+                        key={`${row.observed_at_utc}-${row.raw_text}`}
+                        className="rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-[10px] uppercase tracking-[0.16em] text-slate-400">
+                            {row.observed_at_local}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-900">
+                            {formatMetric(row.temp_c, 0)}°C
+                          </span>
+                        </div>
+                        <div className="mt-1 line-clamp-2 font-mono text-[11px] leading-4 text-slate-700">
+                          {row.raw_text}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
                 {metarChart.xPositions.length ? (
                   <div className="overflow-x-auto pb-2">
                     <div style={{ width: `${metarChartWidth}px` }}>
@@ -1001,28 +1006,6 @@ export function WeatherMarketRankingCard({
               </div>
             ) : null}
 
-            {metarRows?.length ? (
-              <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/90">
-                {visibleMetarRows.map((row, index) => (
-                  <div
-                    key={`${row.observed_at_utc}-${row.raw_text}`}
-                    className={`${index === visibleMetarRows.length - 1 ? '' : 'border-b border-slate-100'} px-3 py-2`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                        {row.observed_at_local}
-                      </div>
-                      <div className="flex flex-wrap items-center justify-end gap-2 text-[11px] text-slate-500">
-                        <span className="rounded-full bg-slate-50 px-2 py-0.5">Temp {formatMetric(row.temp_c, 0)}°</span>
-                      </div>
-                    </div>
-                    <div className="mt-1 font-mono text-[12px] leading-4 text-slate-800 break-all">
-                      {row.raw_text}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
           </div>
 
           {isShanghaiTimeZone(city) ? (
