@@ -153,6 +153,32 @@ type NwpAnalysisResponse = {
   detail?: string
 }
 
+type WeatherTrendAnalysis = {
+  ecmwf_trend_analysis: string
+  metar_observation_analysis: string
+  model_vs_reality: string
+  likely_high_temp_c: {
+    range: [number, number]
+    most_likely: number
+  }
+  likely_peak_time: string
+  key_factors: string[]
+  confidence: 'low' | 'medium' | 'high'
+  summary: string
+}
+
+type WeatherTrendResponse = {
+  success: boolean
+  data?: {
+    analysis: WeatherTrendAnalysis
+    analyzedAt: string
+    modelName: string
+    durationMs: number
+  }
+  error?: string
+  detail?: string
+}
+
 async function readJsonResponse<T>(response: Response): Promise<T> {
   const text = await response.text()
   try {
@@ -220,6 +246,9 @@ export default function WeatherAnalysisPage() {
   const [nwpLoadingMap, setNwpLoadingMap] = useState<Record<number, boolean>>({})
   const [nwpErrorMap, setNwpErrorMap] = useState<Record<number, string | null>>({})
   const [nwpDataMap, setNwpDataMap] = useState<Record<number, NwpPanelData | null>>({})
+  const [trendLoadingMap, setTrendLoadingMap] = useState<Record<number, boolean>>({})
+  const [trendErrorMap, setTrendErrorMap] = useState<Record<number, string | null>>({})
+  const [trendDataMap, setTrendDataMap] = useState<Record<number, NonNullable<WeatherTrendResponse['data']> | null>>({})
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
   const fallbackCities = cities
   const visibleCards = fallbackCities.map((city) => city.id)
@@ -445,6 +474,57 @@ export default function WeatherAnalysisPage() {
     }
   }, [fallbackCities, nwpDataMap, nwpLoadingMap])
 
+  const runTrendAnalysis = async (cityId: number) => {
+    if (trendLoadingMap[cityId]) return
+
+    try {
+      setTrendLoadingMap((current) => ({ ...current, [cityId]: true }))
+      setTrendErrorMap((current) => ({ ...current, [cityId]: null }))
+
+      const city = fallbackCities.find((item) => item.id === cityId)
+      const nwpData = nwpDataMap[cityId]
+      const metarRows = metarRowsMap[cityId] ?? []
+
+      if (!city) throw new Error('城市不存在')
+      if (!nwpData) throw new Error('请先等待 ECMWF 模型加载完成')
+      if (!metarRows.length) throw new Error('请先等待 METAR 实况加载完成')
+
+      const response = await fetch('/api/weather-analysis/llm-trend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({
+          city: {
+            id: city.id,
+            nameEn: city.nameEn,
+            nameCn: city.nameCn,
+            airportCode: city.airportCode ?? null,
+            airportName: city.airportName ?? null,
+            timezone: city.timezone,
+          },
+          localDate: currentDates[cityId] ?? null,
+          localTime: currentTimes[cityId] ?? null,
+          metarRows,
+          nwpData,
+        }),
+      })
+      const payload = await readJsonResponse<WeatherTrendResponse>(response)
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法生成 AI 趋势分析')
+      }
+
+      setTrendDataMap((current) => ({ ...current, [cityId]: payload.data! }))
+    } catch (trendError) {
+      console.error('[weather-analysis] failed to run trend analysis', cityId, trendError)
+      setTrendErrorMap((current) => ({
+        ...current,
+        [cityId]: trendError instanceof Error ? trendError.message : '无法生成 AI 趋势分析',
+      }))
+    } finally {
+      setTrendLoadingMap((current) => ({ ...current, [cityId]: false }))
+    }
+  }
+
   useEffect(() => {
     fallbackCities.forEach((city) => {
       if (!(expandedMap[city.id] ?? false)) return
@@ -549,6 +629,10 @@ export default function WeatherAnalysisPage() {
                 nwpLoading={nwpLoading}
                 nwpError={nwpError}
                 onRefreshNwp={() => void loadNwpAnalysis(card.city.id, true)}
+                trendLoading={Boolean(trendLoadingMap[card.city.id])}
+                trendError={trendErrorMap[card.city.id] ?? null}
+                trendData={trendDataMap[card.city.id] ?? null}
+                onAnalyzeTrend={() => void runTrendAnalysis(card.city.id)}
                 topMarkets={card.data?.topMarkets}
               />
               )

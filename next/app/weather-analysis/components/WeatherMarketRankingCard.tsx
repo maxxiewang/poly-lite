@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Bell, BellOff, CloudSun, ExternalLink, MapPin, RefreshCw } from 'lucide-react'
+import { Bell, BellOff, CloudSun, ExternalLink, MapPin, RefreshCw, Sparkles } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
 import type { City } from '@/app/weatherlist/types'
@@ -98,6 +98,27 @@ type WeatherMarketRankingCardProps = {
   nwpLoading?: boolean
   nwpError?: string | null
   onRefreshNwp?: () => void
+  trendLoading?: boolean
+  trendError?: string | null
+  trendData?: {
+    analysis: {
+      ecmwf_trend_analysis: string
+      metar_observation_analysis: string
+      model_vs_reality: string
+      likely_high_temp_c: {
+        range: [number, number]
+        most_likely: number
+      }
+      likely_peak_time: string
+      key_factors: string[]
+      confidence: 'low' | 'medium' | 'high'
+      summary: string
+    }
+    analyzedAt: string
+    modelName: string
+    durationMs: number
+  } | null
+  onAnalyzeTrend?: () => void
   topMarkets?: RankedMarket[]
 }
 
@@ -128,6 +149,20 @@ function probabilityWidth(value: number | null | undefined) {
 function formatMetric(value: number | null | undefined, digits = 1) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return value.toFixed(digits)
+}
+
+function getTrendConfidenceLabel(value: 'low' | 'medium' | 'high' | undefined) {
+  if (value === 'high') return '高'
+  if (value === 'medium') return '中'
+  if (value === 'low') return '低'
+  return '--'
+}
+
+function getTrendConfidenceClass(value: 'low' | 'medium' | 'high' | undefined) {
+  if (value === 'high') return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  if (value === 'medium') return 'border-amber-200 bg-amber-50 text-amber-700'
+  if (value === 'low') return 'border-slate-200 bg-slate-50 text-slate-600'
+  return 'border-slate-200 bg-slate-50 text-slate-500'
 }
 
 type MetarChartPoint = {
@@ -486,6 +521,10 @@ export function WeatherMarketRankingCard({
   nwpLoading = false,
   nwpError,
   onRefreshNwp,
+  trendLoading = false,
+  trendError,
+  trendData,
+  onAnalyzeTrend,
   topMarkets,
 }: WeatherMarketRankingCardProps) {
   const visibleMetarRows = (metarRows ?? []).slice(0, 5)
@@ -590,7 +629,7 @@ export function WeatherMarketRankingCard({
         </div>
       ) : (
         <>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(300px,1fr)_minmax(340px,1.15fr)]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(270px,0.95fr)_minmax(300px,1.05fr)_minmax(320px,1.1fr)]">
             <div className="grid gap-2.5">
               {(topMarkets ?? []).map((market) => (
                 <div
@@ -777,6 +816,98 @@ export function WeatherMarketRankingCard({
                   ))}
                 </div>
               ) : null}
+            </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f7fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
+              <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-teal-100/45 blur-2xl" />
+              <div className="relative">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-slate-900">AI 趋势分析</div>
+                    <div className="mt-0.5 text-[12px] text-slate-500">ECMWF + 机场实况</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onAnalyzeTrend}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-[12px] font-medium text-teal-700 transition-colors hover:border-teal-300 hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={trendLoading || !onAnalyzeTrend}
+                  >
+                    <Sparkles className={`h-3.5 w-3.5 ${trendLoading ? 'animate-pulse' : ''}`} />
+                    {trendLoading ? '分析中' : trendData ? '重新分析' : '开始分析'}
+                  </button>
+                </div>
+
+                {trendError ? (
+                  <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-[13px] text-rose-700">
+                    {trendError}
+                  </div>
+                ) : null}
+
+                {!trendData && !trendLoading && !trendError ? (
+                  <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-white/75 px-3 py-3 text-[13px] leading-5 text-slate-500">
+                    读取 ECMWF 模型与最近机场实况，生成今天剩余时段的最高温和峰值时间判断。
+                  </div>
+                ) : null}
+
+                {trendLoading ? (
+                  <div className="mt-3 rounded-xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
+                    正在让大模型解读今日趋势...
+                  </div>
+                ) : null}
+
+                {trendData ? (
+                  <div className="mt-3 grid gap-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="rounded-xl border border-white/70 bg-white/90 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">LIKELY HIGH</div>
+                        <div className="mt-1 font-mono text-lg font-semibold leading-none text-slate-950">
+                          {formatTemp(trendData.analysis.likely_high_temp_c.most_likely)}
+                        </div>
+                        <div className="mt-1 text-[11px] text-slate-500">
+                          {formatTemp(trendData.analysis.likely_high_temp_c.range[0])} -{' '}
+                          {formatTemp(trendData.analysis.likely_high_temp_c.range[1])}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">PEAK TIME</div>
+                        <div className="mt-1 text-sm font-semibold leading-5 text-slate-950">
+                          {trendData.analysis.likely_peak_time || '--'}
+                        </div>
+                        <span
+                          className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${getTrendConfidenceClass(
+                            trendData.analysis.confidence,
+                          )}`}
+                        >
+                          置信度 {getTrendConfidenceLabel(trendData.analysis.confidence)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">SUMMARY</div>
+                      <div className="mt-1 line-clamp-3 text-[12px] leading-5 text-slate-700">
+                        {trendData.analysis.summary}
+                      </div>
+                    </div>
+
+                    {trendData.analysis.key_factors.length ? (
+                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">FACTORS</div>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {trendData.analysis.key_factors.slice(0, 3).map((factor) => (
+                            <span
+                              key={factor}
+                              className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-600 shadow-sm"
+                            >
+                              {factor}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
 
