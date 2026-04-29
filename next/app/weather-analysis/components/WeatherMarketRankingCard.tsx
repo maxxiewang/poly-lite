@@ -883,9 +883,12 @@ export function WeatherMarketRankingCard({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
+                    <div className="group/summary relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
                       <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">SUMMARY</div>
                       <div className="mt-1 line-clamp-3 text-[12px] leading-5 text-slate-700">
+                        {trendData.analysis.summary}
+                      </div>
+                      <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/summary:block">
                         {trendData.analysis.summary}
                       </div>
                     </div>
