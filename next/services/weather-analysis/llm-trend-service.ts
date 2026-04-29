@@ -3,6 +3,17 @@ import { z } from 'zod'
 
 import { agentConfig } from '@/agent/config'
 
+function normalizeConfidence(value: unknown) {
+  if (typeof value !== 'string') return value
+  const normalized = value.trim().toLowerCase()
+
+  if (['high', '高', '较高', '很高', '高置信度'].includes(normalized)) return 'high'
+  if (['medium', 'mid', 'moderate', '中', '中等', '一般', '中置信度'].includes(normalized)) return 'medium'
+  if (['low', '低', '较低', '很低', '低置信度'].includes(normalized)) return 'low'
+
+  return value
+}
+
 const weatherTrendSchema = z.object({
   ecmwf_trend_analysis: z.string(),
   metar_observation_analysis: z.string(),
@@ -13,7 +24,7 @@ const weatherTrendSchema = z.object({
   }),
   likely_peak_time: z.string(),
   key_factors: z.array(z.string()),
-  confidence: z.enum(['low', 'medium', 'high']),
+  confidence: z.preprocess(normalizeConfidence, z.enum(['low', 'medium', 'high'])),
   summary: z.string(),
 })
 
