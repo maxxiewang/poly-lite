@@ -40,6 +40,8 @@ export type WeatherTrendRunResult = {
   modelName: string
   durationMs: number
   input: Record<string, unknown>
+  source: 'llm' | 'fallback' | 'mock'
+  fallbackReason?: string
 }
 
 type WeatherTrendInput = {
@@ -453,6 +455,28 @@ function compactEcmwfModel(input: WeatherTrendInput) {
   }
 }
 
+function isAbortError(error: unknown) {
+  if (!(error instanceof Error)) return false
+  return error.name === 'AbortError' || error.message.toLowerCase().includes('aborted')
+}
+
+async function createChatCompletionWithTimeout(
+  client: OpenAI,
+  requestParams: Parameters<typeof client.chat.completions.create>[0],
+  timeoutMs: number,
+) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+
+  try {
+    return (await client.chat.completions.create(requestParams, {
+      signal: controller.signal,
+    })) as OpenAI.Chat.Completions.ChatCompletion
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise<WeatherTrendRunResult> {
   const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
   if (!provider?.apiKey || !provider?.model) {
@@ -472,6 +496,7 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
       modelName: `${provider.model}:mock`,
       durationMs: Date.now() - startedAt,
       input: promptInput,
+      source: 'mock',
     }
   }
 
@@ -509,49 +534,61 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
     ],
   }
 
-  const completion = (await client.chat.completions.create(
-    requestParams,
-  )) as OpenAI.Chat.Completions.ChatCompletion
-  const response = completion.choices[0]?.message?.content || '{}'
   let parsed: WeatherTrendAnalysis
+  let source: WeatherTrendRunResult['source'] = 'llm'
+  let fallbackReason: string | undefined
   try {
+    const completion = await createChatCompletionWithTimeout(client, requestParams, 22_000)
+    const response = completion.choices[0]?.message?.content || '{}'
     parsed = parseWeatherTrendResponse(response)
   } catch (parseError) {
-    console.warn('[weather-analysis][llm-trend] retrying invalid llm json', {
-      error: parseError instanceof Error ? parseError.message : String(parseError),
-    })
-    const repairCompletion = (await client.chat.completions.create({
-      model: provider.model,
-      temperature: 0,
-      max_tokens: 3000,
-      messages: [
-        {
-          role: 'system',
-          content:
-            '你是一个机场天气分析师。只返回合法 JSON 对象，不要 Markdown，不要额外解释。所有 string 字段必须是有内容的中文短句，不能返回空字符串。',
-        },
-        {
-          role: 'user',
-          content: [
-            '上一次输出结构无效。请重新基于以下 Input 完整分析，不要只修复旧输出。',
-            '字段名必须完全符合这个结构：',
-            getWeatherTrendJsonShape(),
-            '分析要求：先读 METAR 当前天气，再读 ECMWF 风云雨湿和温度曲线，再比较实况与模型，最后基于 temperature_projection 解释 LIKELY HIGH。不要照抄 ECMWF peak。每个 string 字段控制在 60 个中文字以内，key_factors 最多 4 条。',
-            'Input:',
-            JSON.stringify(promptInput, null, 2),
-            '上一次无效输出，仅供参考：',
-            response,
-          ].join('\n\n'),
-        },
-      ],
-    })) as OpenAI.Chat.Completions.ChatCompletion
-    try {
-      parsed = parseWeatherTrendResponse(repairCompletion.choices[0]?.message?.content || '{}')
-    } catch (retryError) {
-      console.error('[weather-analysis][llm-trend] retry failed; using deterministic fallback', {
-        error: retryError instanceof Error ? retryError.message : String(retryError),
-      })
+    if (isAbortError(parseError)) {
+      console.warn('[weather-analysis][llm-trend] llm timed out; using deterministic fallback')
+      source = 'fallback'
+      fallbackReason = parseError instanceof Error ? parseError.message : String(parseError)
       parsed = buildFallbackWeatherTrendAnalysis(promptInput)
+    } else {
+      console.warn('[weather-analysis][llm-trend] retrying invalid llm json', {
+        error: parseError instanceof Error ? parseError.message : String(parseError),
+      })
+      fallbackReason = parseError instanceof Error ? parseError.message : String(parseError)
+      try {
+        const repairCompletion = await createChatCompletionWithTimeout(
+          client,
+          {
+            model: provider.model,
+            temperature: 0,
+            max_tokens: 3000,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  '你是一个机场天气分析师。只返回合法 JSON 对象，不要 Markdown，不要额外解释。所有 string 字段必须是有内容的中文短句，不能返回空字符串。',
+              },
+              {
+                role: 'user',
+                content: [
+                  '上一次输出结构无效或超时。请重新基于以下 Input 完整分析。',
+                  '字段名必须完全符合这个结构：',
+                  getWeatherTrendJsonShape(),
+                  '分析要求：先读 METAR 当前天气，再读 ECMWF 风云雨湿和温度曲线，再比较实况与模型，最后基于 temperature_projection 解释 LIKELY HIGH。不要照抄 ECMWF peak。每个 string 字段控制在 60 个中文字以内，key_factors 最多 4 条。',
+                  'Input:',
+                  JSON.stringify(promptInput, null, 2),
+                ].join('\n\n'),
+              },
+            ],
+          },
+          12_000,
+        )
+        parsed = parseWeatherTrendResponse(repairCompletion.choices[0]?.message?.content || '{}')
+      } catch (retryError) {
+        console.error('[weather-analysis][llm-trend] retry failed; using deterministic fallback', {
+          error: retryError instanceof Error ? retryError.message : String(retryError),
+        })
+        source = 'fallback'
+        fallbackReason = retryError instanceof Error ? retryError.message : String(retryError)
+        parsed = buildFallbackWeatherTrendAnalysis(promptInput)
+      }
     }
   }
 
@@ -561,5 +598,7 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
     modelName: provider.model,
     durationMs: Date.now() - startedAt,
     input: promptInput,
+    source,
+    fallbackReason,
   }
 }
