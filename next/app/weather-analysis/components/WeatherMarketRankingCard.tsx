@@ -590,7 +590,7 @@ export function WeatherMarketRankingCard({
         </div>
       ) : (
         <>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,0.8fr)_minmax(300px,0.95fr)]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(300px,1fr)_minmax(340px,1.15fr)]">
             <div className="grid gap-2.5">
               {(topMarkets ?? []).map((market) => (
                 <div
@@ -730,8 +730,7 @@ export function WeatherMarketRankingCard({
             <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR</div>
-                  <div className="mt-1 text-sm font-semibold text-slate-900">最近机场实况</div>
+                  <div className="text-sm font-semibold text-slate-900">最近机场实况</div>
                 </div>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
                   5条
@@ -784,8 +783,7 @@ export function WeatherMarketRankingCard({
           <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
             <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR</div>
-                <div className="mt-1 text-sm font-semibold text-slate-900">机场实况与模型温度曲线</div>
+                <div className="text-sm font-semibold text-slate-900">机场实况与模型温度曲线</div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 lg:justify-end">
