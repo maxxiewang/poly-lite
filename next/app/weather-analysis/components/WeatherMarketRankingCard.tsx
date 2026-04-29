@@ -121,8 +121,10 @@ type WeatherMarketRankingCardProps = {
     raw_text: string
   }>
   nwpData?: NwpPanelData | null
+  nwpLoading?: boolean
+  nwpError?: string | null
+  onRefreshNwp?: () => void
   topMarkets?: RankedMarket[]
-  details?: ReactNode
 }
 
 function formatPercent(value: number | null | undefined) {
@@ -428,6 +430,8 @@ function shouldShowSeriesLabel(seriesKey: string, position: { isPeak: boolean },
   return position.isPeak || index === 0 || index === total - 1
 }
 
+const METAR_CHART_HEIGHT = 260
+
 function formatLocalModelTime(value: string | null | undefined) {
   if (!value) return '--'
   const match = value.match(/T(\d{2}):(\d{2})/)
@@ -570,8 +574,10 @@ export function WeatherMarketRankingCard({
   metarError,
   metarRows,
   nwpData,
+  nwpLoading = false,
+  nwpError,
+  onRefreshNwp,
   topMarkets,
-  details,
 }: WeatherMarketRankingCardProps) {
   const [metarExpanded, setMetarExpanded] = useState(false)
   const hasMoreMetarRows = (metarRows?.length ?? 0) > 3
@@ -608,7 +614,7 @@ export function WeatherMarketRankingCard({
     ...temperatureSeries.flatMap((series) => series.points.map((point) => point.timeKey).filter(Boolean)),
   ]).size
   const metarChartWidth = getMetarChartWidth(blendedPointCount)
-  const metarChart = getTemperatureBlendChart(temperatureSeries, metarChartWidth, 208)
+  const metarChart = getTemperatureBlendChart(temperatureSeries, metarChartWidth, METAR_CHART_HEIGHT)
 
   useEffect(() => {
     setMetarExpanded(false)
@@ -840,7 +846,7 @@ export function WeatherMarketRankingCard({
             <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR</div>
-                <div className="mt-1 text-sm font-semibold text-slate-900">Latest airport observations</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">机场实况与模型温度曲线</div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 lg:justify-end">
@@ -858,6 +864,23 @@ export function WeatherMarketRankingCard({
                     <span className="text-slate-400">{formatLocalModelTime(summary.time)}</span>
                   </div>
                 ))}
+
+                {nwpError ? (
+                  <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[12px] text-rose-700">
+                    模型失败
+                  </span>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={onRefreshNwp}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-teal-200 hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  disabled={nwpLoading || !onRefreshNwp}
+                  title={nwpError || '刷新 ECMWF / DWD 模型'}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${nwpLoading ? 'animate-spin' : ''}`} />
+                  {nwpLoading ? '模型刷新中' : '刷新模型'}
+                </button>
 
                 {hasMoreMetarRows ? (
                   <button
@@ -894,14 +917,14 @@ export function WeatherMarketRankingCard({
                 {metarChart.xPositions.length ? (
                   <div className="overflow-x-auto pb-2">
                     <div style={{ width: `${metarChartWidth}px` }}>
-                      <svg viewBox={`0 0 ${metarChartWidth} 208`} className="h-52 w-full">
+                      <svg viewBox={`0 0 ${metarChartWidth} ${METAR_CHART_HEIGHT}`} className="h-64 w-full">
                         {metarChart.xPositions.map((position) => (
                           <line
                             key={`metar-grid-${position.label}-${position.x}`}
                             x1={position.x}
                             y1="24"
                             x2={position.x}
-                            y2="184"
+                            y2={METAR_CHART_HEIGHT - 24}
                             stroke="rgba(148, 163, 184, 0.16)"
                             strokeDasharray="4 6"
                           />
@@ -935,7 +958,7 @@ export function WeatherMarketRankingCard({
                               {shouldShowSeriesLabel(series.key, position, index, series.positions.length) ? (
                                 <text
                                   x={position.x}
-                                  y={getForecastLabelPosition(position, index, seriesIndex, 208)}
+                                  y={getForecastLabelPosition(position, index, seriesIndex, METAR_CHART_HEIGHT)}
                                   textAnchor="middle"
                                   fontSize="11"
                                   fill={series.color}
@@ -1190,7 +1213,6 @@ export function WeatherMarketRankingCard({
         </>
       )}
 
-      {details}
     </WeatherCardShell>
   )
 }

@@ -8,7 +8,7 @@ import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 import type { City } from '@/app/weatherlist/types'
 
-import { NwpAnalysisPanel, type NwpPanelData } from './components/NwpAnalysisPanel'
+import type { NwpPanelData } from './components/NwpAnalysisPanel'
 import { WeatherMarketRankingCard } from './components/WeatherMarketRankingCard'
 
 type MarketCard = {
@@ -612,23 +612,10 @@ export default function WeatherAnalysisPage() {
                 metarError={metarErrorMap[card.city.id] ?? null}
                 metarRows={metarRowsMap[card.city.id] ?? undefined}
                 nwpData={nwpData}
+                nwpLoading={nwpLoading}
+                nwpError={nwpError}
+                onRefreshNwp={() => void loadNwpAnalysis(card.city.id, true)}
                 topMarkets={card.data?.topMarkets}
-                details={
-                  expanded ? (
-                    nwpData ? (
-                      <NwpAnalysisPanel
-                        data={nwpData}
-                        loading={nwpLoading}
-                        error={nwpError}
-                        onRefresh={() => void loadNwpAnalysis(card.city.id, true)}
-                      />
-                    ) : (
-                      <div className="mt-4 rounded-[28px] border border-slate-200 bg-white px-5 py-5 text-sm text-slate-500 shadow-[0_8px_24px_rgba(15,23,42,0.04)]">
-                        {nwpLoading ? '正在加载机场双模型曲线...' : nwpError || '准备加载机场双模型数据...'}
-                      </div>
-                    )
-                  ) : null
-                }
               />
               )
             })}
