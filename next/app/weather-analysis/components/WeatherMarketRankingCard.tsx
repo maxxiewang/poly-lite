@@ -440,6 +440,31 @@ function getNwpSummaryColor(modelKey: string) {
   return '#64748b'
 }
 
+function getNwpDaytimePoints(hourly: NwpChartPoint[], localDate: string | undefined) {
+  const sameDay = localDate ? hourly.filter((point) => point.time.startsWith(localDate)) : hourly
+  const daytime = sameDay.filter((point) => {
+    const hour = Number(point.time.slice(11, 13))
+    return Number.isFinite(hour) && hour >= 6 && hour <= 23
+  })
+  return daytime.length ? daytime : sameDay
+}
+
+function getNwpDaytimePeak(hourly: NwpChartPoint[], localDate: string | undefined) {
+  return getNwpDaytimePoints(hourly, localDate).reduce<{ temp: number | null; time: string | null }>(
+    (best, point) => {
+      if (typeof point.temperature_2m !== 'number' || !Number.isFinite(point.temperature_2m)) return best
+      if (best.temp === null || point.temperature_2m > best.temp) {
+        return {
+          temp: point.temperature_2m,
+          time: point.time,
+        }
+      }
+      return best
+    },
+    { temp: null, time: null },
+  )
+}
+
 function getMetarChartWidth(pointCount: number) {
   if (pointCount <= 1) return 420
   return Math.max(420, 24 + (pointCount - 1) * 64)
@@ -564,17 +589,20 @@ export function WeatherMarketRankingCard({
     .map((model) => ({
       modelKey: model.modelKey,
       modelLabel: model.modelLabel,
-      hourly: model.hourly,
+      hourly: getNwpDaytimePoints(model.hourly, nwpData?.localDate),
     }))
   const nwpPeakSummaries = (nwpData?.models ?? [])
     .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
-    .map((model) => ({
-      key: model.modelKey,
-      label: model.modelLabel,
-      color: getNwpSummaryColor(model.modelKey),
-      temp: model.intradayPeak.peak_temp_c,
-      time: model.intradayPeak.peak_time,
-    }))
+    .map((model) => {
+      const peak = getNwpDaytimePeak(model.hourly, nwpData?.localDate)
+      return {
+        key: model.modelKey,
+        label: model.modelLabel,
+        color: getNwpSummaryColor(model.modelKey),
+        temp: peak.temp,
+        time: peak.time,
+      }
+    })
   const temperatureSeries = buildTemperatureSeries(metarChartRows, tomorrowChartRows, nwpChartModels, city.timezone)
   const blendedPointCount = new Set([
     ...temperatureSeries.flatMap((series) => series.points.map((point) => point.timeKey).filter(Boolean)),
