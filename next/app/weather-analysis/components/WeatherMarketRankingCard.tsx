@@ -62,7 +62,6 @@ type WeatherMarketRankingCardProps = {
   onRefresh?: () => void
   onLoadTomorrow?: () => void
   onToggleTomorrowTracking?: () => void
-  onLoadGeovis?: () => void
   localDate?: string
   localTime?: string
   loading?: boolean
@@ -85,31 +84,6 @@ type WeatherMarketRankingCardProps = {
     peakTimeLocal: string | null
     source: string
   }>
-  geovisLoading?: boolean
-  geovisError?: string | null
-  geovisData?: {
-    cityId: number
-    cityName: string
-    airportCode: string | null
-    timezone: string
-    generatedAt: string
-    requestTime: string | null
-    rangeLabel: string
-    coords: {
-      lat: number | null
-      lon: number | null
-    }
-    rows: Array<{
-      time: string | null
-      localTime: string
-      wp: string | null
-      tem: number | null
-      ws: number | null
-      ws_desc: string | null
-      wd: number | null
-      wd_desc: string | null
-    }>
-  } | null
   metarLoading?: boolean
   metarError?: string | null
   metarRows?: Array<{
@@ -154,67 +128,6 @@ function probabilityWidth(value: number | null | undefined) {
 function formatMetric(value: number | null | undefined, digits = 1) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return value.toFixed(digits)
-}
-
-function formatTomorrowSnapshotLine(label: string, snapshot: TomorrowData['rawMinutelyFirst'] | TomorrowData['rawHourlyFirst']) {
-  if (!snapshot) return `${label}: --`
-  const temperature = snapshot.values?.temperature
-  return `${snapshot.time}\n${typeof temperature === 'number' ? `${temperature.toFixed(2)}°C` : '--'}`
-}
-
-function isShanghaiTimeZone(city: City) {
-  return city.timezone === 'Asia/Shanghai'
-}
-
-function formatTomorrowSnapshotTemperatureCompact(snapshot: TomorrowData['rawMinutelyFirst'] | TomorrowData['rawHourlyFirst']) {
-  const temperature = snapshot?.values?.temperature
-  if (typeof temperature !== 'number' || !Number.isFinite(temperature)) return '--'
-  return `${temperature.toFixed(2)}°C`
-}
-
-function getGeovisChart(points: Array<{ localTime: string; tem: number | null }>, width: number, height: number) {
-  const valid = points
-    .map((point, index) => ({ ...point, index }))
-    .filter((point): point is { localTime: string; tem: number; index: number } => typeof point.tem === 'number' && Number.isFinite(point.tem))
-
-  if (!valid.length) {
-    return {
-      linePath: '',
-      areaPath: '',
-      positions: [] as Array<{ x: number; y: number; time: string; tem: number; index: number }>,
-    }
-  }
-
-  const values = valid.map((point) => point.tem)
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const range = Math.max(max - min, 1)
-  const innerWidth = width - 28
-  const innerHeight = height - 28
-
-  const positions = valid.map((point, order) => {
-    const x = 14 + (valid.length === 1 ? innerWidth / 2 : (order / (valid.length - 1)) * innerWidth)
-    const y = 14 + innerHeight - ((point.tem - min) / range) * innerHeight
-    return {
-      x,
-      y,
-      time: point.localTime,
-      tem: point.tem,
-      index: point.index,
-    }
-  })
-
-  const linePath = positions
-    .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
-    .join(' ')
-  const areaPath = `${linePath} L ${positions[positions.length - 1].x.toFixed(2)} ${(height - 14).toFixed(2)} L ${positions[0].x.toFixed(2)} ${(height - 14).toFixed(2)} Z`
-
-  return { linePath, areaPath, positions }
-}
-
-function getGeovisChartWidth(pointCount: number) {
-  if (pointCount <= 1) return 500
-  return Math.max(500, 24 + (pointCount - 1) * 72)
 }
 
 type MetarChartPoint = {
@@ -555,7 +468,6 @@ export function WeatherMarketRankingCard({
   onRefresh,
   onLoadTomorrow,
   onToggleTomorrowTracking,
-  onLoadGeovis,
   localDate,
   localTime,
   loading = false,
@@ -567,9 +479,6 @@ export function WeatherMarketRankingCard({
   tomorrowTrackingLoading = false,
   tomorrowTrackedCity,
   tomorrowHistory = [],
-  geovisLoading = false,
-  geovisError,
-  geovisData,
   metarLoading = false,
   metarError,
   metarRows,
@@ -626,20 +535,6 @@ export function WeatherMarketRankingCard({
       accentClassName="hover:text-teal-600"
       actions={
         <div className="flex items-center gap-2">
-          {isShanghaiTimeZone(city) ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation()
-                onLoadGeovis?.()
-              }}
-              className="rounded-full border border-slate-200 bg-white/90 p-2 text-slate-500 transition-all hover:border-teal-200 hover:text-teal-600"
-              aria-label={`Request GEOVIS data for ${city.nameEn}`}
-              title="请求 GEOVIS 全国城市逐小时预报"
-            >
-              <MapPin className={`h-4 w-4 ${geovisLoading ? 'animate-pulse' : ''}`} />
-            </button>
-          ) : null}
           <button
             type="button"
             onClick={(event) => {
@@ -695,7 +590,7 @@ export function WeatherMarketRankingCard({
         </div>
       ) : (
         <>
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.9fr)]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(260px,0.8fr)_minmax(300px,0.95fr)]">
             <div className="grid gap-2.5">
               {(topMarkets ?? []).map((market) => (
                 <div
@@ -747,8 +642,8 @@ export function WeatherMarketRankingCard({
               <div className="relative">
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-900">
                   <div className="inline-flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-sky-600" />
-                  Tomorrow.io
+                    <MapPin className="h-3.5 w-3.5 text-sky-600" />
+                    Tomorrow.io
                   </div>
                   <span className={`text-[12px] font-medium ${tomorrowTracked ? 'text-sky-700' : 'text-slate-400'}`}>
                     {tomorrowTracked ? '追踪中' : '未追踪'}
@@ -831,6 +726,59 @@ export function WeatherMarketRankingCard({
                 ) : null}
               </div>
             </div>
+
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">METAR</div>
+                  <div className="mt-1 text-sm font-semibold text-slate-900">最近机场实况</div>
+                </div>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                  5条
+                </span>
+              </div>
+
+              {metarLoading ? (
+                <div className="mt-3 rounded-xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
+                  正在加载机场报文...
+                </div>
+              ) : null}
+
+              {metarError ? (
+                <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-[13px] text-rose-700">
+                  {metarError}
+                </div>
+              ) : null}
+
+              {!metarLoading && !metarError && !visibleMetarRows.length ? (
+                <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-white/75 px-3 py-3 text-[13px] text-slate-500">
+                  暂时没有可展示的机场报文。
+                </div>
+              ) : null}
+
+              {!metarLoading && !metarError && visibleMetarRows.length ? (
+                <div className="mt-3 grid gap-1.5">
+                  {visibleMetarRows.map((row) => (
+                    <div
+                      key={`${row.observed_at_utc}-${row.raw_text}`}
+                      className="rounded-xl border border-slate-100 bg-white/85 px-3 py-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[10px] uppercase tracking-[0.16em] text-slate-400">
+                          {row.observed_at_local}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-900">
+                          {formatMetric(row.temp_c, 0)}°C
+                        </span>
+                      </div>
+                      <div className="mt-1 line-clamp-1 font-mono text-[11px] leading-4 text-slate-700">
+                        {row.raw_text}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#fafcff,#f5f8fc)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
@@ -896,29 +844,6 @@ export function WeatherMarketRankingCard({
 
             {!metarLoading && !metarError && metarRows?.length ? (
               <div className="mb-3 rounded-2xl border border-white/70 bg-white/90 px-3 py-3">
-                {visibleMetarRows.length ? (
-                  <div className="mb-3 grid gap-2 lg:grid-cols-3">
-                    {visibleMetarRows.map((row) => (
-                      <div
-                        key={`${row.observed_at_utc}-${row.raw_text}`}
-                        className="rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[10px] uppercase tracking-[0.16em] text-slate-400">
-                            {row.observed_at_local}
-                          </span>
-                          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-900">
-                            {formatMetric(row.temp_c, 0)}°C
-                          </span>
-                        </div>
-                        <div className="mt-1 line-clamp-2 font-mono text-[11px] leading-4 text-slate-700">
-                          {row.raw_text}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
                 {metarChart.xPositions.length ? (
                   <div className="overflow-x-auto pb-2">
                     <div style={{ width: `${metarChartWidth}px` }}>
@@ -1007,192 +932,6 @@ export function WeatherMarketRankingCard({
             ) : null}
 
           </div>
-
-          {isShanghaiTimeZone(city) ? (
-            <div className="mt-3 rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,#f7fbff,#eef6ff)] px-4 py-3 shadow-[0_8px_20px_rgba(15,23,42,0.04)]">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-600">GEOVIS China Hourly</div>
-                  <div className="mt-1 text-sm font-semibold text-slate-900">
-                    当前到 18:00 逐小时预报
-                  </div>
-                </div>
-                <div className="text-right text-[12px] text-slate-500">
-                  <div>{geovisData?.rangeLabel || '点击上方 GEOVIS 按钮'}</div>
-                  <div className="font-mono">
-                    {city.latitude?.toFixed(4) || '--'}, {city.longitude?.toFixed(4) || '--'}
-                  </div>
-                </div>
-              </div>
-
-              {!geovisData && !geovisLoading && !geovisError ? (
-                <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-white/80 px-3 py-4 text-[13px] text-slate-500">
-                  点击上方 `GEOVIS` 按钮后，请求经纬度版逐小时预报，并展示当前到 18:00 的天气、温度和风场。
-                </div>
-              ) : null}
-
-              {geovisLoading ? (
-                <div className="mt-3 rounded-2xl border border-slate-200 bg-white/85 px-3 py-4 text-[13px] text-slate-500">
-                  正在请求 GEOVIS 逐小时预报...
-                </div>
-              ) : null}
-
-              {geovisError ? (
-                <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-4 text-[13px] text-rose-700">
-                  {geovisError}
-                </div>
-              ) : null}
-
-              {geovisData ? (
-                <>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-slate-500">
-                    <span className="rounded-full bg-white/85 px-2.5 py-1">范围 {geovisData.rangeLabel}</span>
-                    <span className="rounded-full bg-white/85 px-2.5 py-1">更新 {geovisData.requestTime || '--'}</span>
-                    <span className="rounded-full bg-white/85 px-2.5 py-1">{geovisData.airportCode || city.airportCode || city.nameEn}</span>
-                  </div>
-
-                  {geovisData.rows.length ? (
-                    <div className="mt-3">
-                      {(() => {
-                        const chartWidth = getGeovisChartWidth(geovisData.rows.length)
-                        const chartHeight = 180
-                        const chart = getGeovisChart(geovisData.rows, chartWidth, chartHeight)
-                        const latestRow = geovisData.rows[0] ?? null
-                        const peakRow = geovisData.rows.reduce<(typeof geovisData.rows)[number] | null>((best, row) => {
-                          if (row.tem === null || row.tem === undefined) return best
-                          if (!best || (best.tem ?? -999) < row.tem) return row
-                          return best
-                        }, null)
-
-                        return (
-                          <>
-                            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                              <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <div className="text-lg font-semibold text-slate-950">GEOVIS 逐小时曲线</div>
-                                  <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700">
-                                    当前至 18:00
-                                  </span>
-                                </div>
-                                <div className="mt-1 text-sm text-slate-500">经纬度点位温度走势与天气变化</div>
-                              </div>
-
-                              <div className="grid grid-cols-3 gap-2">
-                                <div className="rounded-2xl bg-white/80 px-3 py-2">
-                                  <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Now</div>
-                                  <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                                    {formatTemp(latestRow?.tem)}
-                                  </div>
-                                </div>
-                                <div className="rounded-2xl bg-white/80 px-3 py-2">
-                                  <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Max</div>
-                                  <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                                    {formatTemp(peakRow?.tem)}
-                                  </div>
-                                </div>
-                                <div className="rounded-2xl bg-white/80 px-3 py-2">
-                                  <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">Peak</div>
-                                  <div className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                                    {peakRow?.localTime || '--'}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="mt-4 rounded-[20px] border border-white/80 bg-white/85 px-3 py-3">
-                              <div className="overflow-x-auto pb-2">
-                                <div style={{ width: `${chartWidth}px` }}>
-                                  <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} className="h-44 w-full">
-                                    <defs>
-                                      <linearGradient id={`geovis-fill-${city.id}`} x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="rgba(14,165,233,0.28)" />
-                                        <stop offset="100%" stopColor="rgba(14,165,233,0.02)" />
-                                      </linearGradient>
-                                    </defs>
-
-                                    {chart.areaPath ? <path d={chart.areaPath} fill={`url(#geovis-fill-${city.id})`} /> : null}
-
-                                    {chart.positions.map((position) => (
-                                      <line
-                                        key={`${city.id}-${position.time}-grid`}
-                                        x1={position.x}
-                                        y1="16"
-                                        x2={position.x}
-                                        y2="168"
-                                        stroke="rgba(148, 163, 184, 0.14)"
-                                        strokeDasharray="4 6"
-                                      />
-                                    ))}
-
-                                    {chart.linePath ? (
-                                      <path
-                                        d={chart.linePath}
-                                        fill="none"
-                                        stroke="#0ea5e9"
-                                        strokeWidth="4"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                      />
-                                    ) : null}
-
-                                    {chart.positions.map((position) => (
-                                      <g key={`${city.id}-${position.time}-${position.index}`}>
-                                        <circle cx={position.x} cy={position.y} r="5" fill="#0ea5e9" />
-                                        <circle cx={position.x} cy={position.y} r="2.5" fill="white" />
-                                        <text
-                                          x={position.x}
-                                          y={Math.max(position.y - 12, 16)}
-                                          textAnchor="middle"
-                                          fontSize="11"
-                                          fill="#0f172a"
-                                        >
-                                          {formatMetric(position.tem)}
-                                        </text>
-                                      </g>
-                                    ))}
-                                  </svg>
-
-                                  <div
-                                    className="mt-1 inline-grid gap-y-2 text-[11px] text-slate-500"
-                                    style={{
-                                      width: `${chartWidth}px`,
-                                      gridTemplateColumns: `repeat(${chart.positions.length}, minmax(64px, 1fr))`,
-                                    }}
-                                  >
-                                    {chart.positions.map((position) => (
-                                      <div key={`${city.id}-${position.time}-axis`} className="text-center">
-                                        {position.time}
-                                      </div>
-                                    ))}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="mt-3 grid gap-2">
-                              {geovisData.rows.map((row) => (
-                                  <div key={`${city.id}-${row.time ?? row.localTime}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                                    <span className="font-mono font-medium text-slate-700">{row.localTime}</span>
-                                    <span className="font-medium text-slate-900">{row.wp || '--'}</span>
-                                    <span>温度 <span className="font-medium text-slate-700">{formatTemp(row.tem)}</span></span>
-                                    <span>风速 <span className="font-medium text-slate-700">{row.ws ?? '--'}{row.ws_desc ? `（${row.ws_desc}）` : ''}</span></span>
-                                    <span>风向 <span className="font-medium text-slate-700">{row.wd ?? '--'}{row.wd_desc ? `（${row.wd_desc}）` : ''}</span></span>
-                                  </div>
-                                ))}
-                            </div>
-                          </>
-                        )
-                      })()}
-                    </div>
-                  ) : (
-                    <div className="mt-3 rounded-2xl border border-dashed border-slate-200 bg-white/80 px-3 py-4 text-[13px] text-slate-500">
-                      当前本地时间已经超过 18:00，或者今天 18:00 前没有可展示的小时数据。
-                    </div>
-                  )}
-                </>
-              ) : null}
-            </div>
-          ) : null}
         </>
       )}
 
