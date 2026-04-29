@@ -102,6 +102,10 @@ type WeatherMarketRankingCardProps = {
   trendError?: string | null
   trendData?: {
     analysis: {
+      station_weather_analysis: string
+      nwp_weather_drivers: string
+      warming_sustainability: string
+      likely_high_reasoning: string
       ecmwf_trend_analysis: string
       metar_observation_analysis: string
       model_vs_reality: string
@@ -858,7 +862,7 @@ export function WeatherMarketRankingCard({
                 {trendData ? (
                   <div className="mt-3 grid gap-2">
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl border border-white/70 bg-white/90 px-3 py-2">
+                      <div className="group/high relative rounded-xl border border-white/70 bg-white/90 px-3 py-2">
                         <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">LIKELY HIGH</div>
                         <div className="mt-1 font-mono text-lg font-semibold leading-none text-slate-950">
                           {formatTemp(trendData.analysis.likely_high_temp_c.most_likely)}
@@ -866,6 +870,9 @@ export function WeatherMarketRankingCard({
                         <div className="mt-1 text-[11px] text-slate-500">
                           {formatTemp(trendData.analysis.likely_high_temp_c.range[0])} -{' '}
                           {formatTemp(trendData.analysis.likely_high_temp_c.range[1])}
+                        </div>
+                        <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/high:block">
+                          {trendData.analysis.likely_high_reasoning}
                         </div>
                       </div>
                       <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
@@ -890,6 +897,27 @@ export function WeatherMarketRankingCard({
                       </div>
                       <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/summary:block">
                         {trendData.analysis.summary}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="group/station relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">STATION</div>
+                        <div className="mt-1 line-clamp-2 text-[12px] leading-5 text-slate-700">
+                          {trendData.analysis.station_weather_analysis}
+                        </div>
+                        <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/station:block">
+                          {trendData.analysis.station_weather_analysis}
+                        </div>
+                      </div>
+                      <div className="group/sustain relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
+                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">SUSTAIN</div>
+                        <div className="mt-1 line-clamp-2 text-[12px] leading-5 text-slate-700">
+                          {trendData.analysis.warming_sustainability}
+                        </div>
+                        <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/sustain:block">
+                          {trendData.analysis.warming_sustainability}
+                        </div>
                       </div>
                     </div>
 

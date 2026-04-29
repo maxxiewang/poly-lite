@@ -15,17 +15,21 @@ function normalizeConfidence(value: unknown) {
 }
 
 const weatherTrendSchema = z.object({
-  ecmwf_trend_analysis: z.string(),
-  metar_observation_analysis: z.string(),
-  model_vs_reality: z.string(),
+  station_weather_analysis: z.string().min(1),
+  nwp_weather_drivers: z.string().min(1),
+  warming_sustainability: z.string().min(1),
+  likely_high_reasoning: z.string().min(1),
+  ecmwf_trend_analysis: z.string().min(1),
+  metar_observation_analysis: z.string().min(1),
+  model_vs_reality: z.string().min(1),
   likely_high_temp_c: z.object({
     range: z.tuple([z.number(), z.number()]),
     most_likely: z.number(),
   }),
-  likely_peak_time: z.string(),
-  key_factors: z.array(z.string()),
+  likely_peak_time: z.string().min(1),
+  key_factors: z.array(z.string().min(1)).min(1),
   confidence: z.preprocess(normalizeConfidence, z.enum(['low', 'medium', 'high'])),
-  summary: z.string(),
+  summary: z.string().min(1),
 })
 
 export type WeatherTrendAnalysis = z.infer<typeof weatherTrendSchema>
@@ -58,6 +62,7 @@ type WeatherTrendInput = {
       current?: unknown
       daily?: unknown
       hourly?: unknown[]
+      nextHours?: unknown[]
       intradayPeak?: unknown
       freshness?: unknown
     }>
@@ -113,9 +118,236 @@ function parseWeatherTrendResponse(response: string) {
   return parsed.data
 }
 
+function toNumber(value: unknown) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null
+  return value
+}
+
+function round(value: number | null, digits = 1) {
+  if (value === null) return null
+  const factor = 10 ** digits
+  return Math.round(value * factor) / factor
+}
+
+function getString(value: unknown) {
+  return typeof value === 'string' ? value : null
+}
+
+function getRecordNumber(row: Record<string, unknown>, key: string) {
+  return toNumber(row[key])
+}
+
+function getMetarTime(row: Record<string, unknown>) {
+  return getString(row.observed_at_local) ?? getString(row.observed_at_utc)
+}
+
+function parseMetarRaw(raw: string | null) {
+  if (!raw) {
+    return {
+      wind: null,
+      visibility: null,
+      weather: [] as string[],
+      clouds: [] as string[],
+      altimeter: null,
+    }
+  }
+
+  const tokens = raw.split(/\s+/).filter(Boolean)
+  const wind = tokens.find((token) => /^(?:\d{3}|VRB)\d{2,3}(?:G\d{2,3})?(?:KT|MPS)$/.test(token)) ?? null
+  const visibility = tokens.find((token) => /^(?:\d{4}|CAVOK)$/.test(token)) ?? null
+  const weather = tokens.filter((token) => /^[-+]?((?:MI|PR|BC|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS))+$/.test(token))
+  const clouds = tokens.filter((token) => /^(FEW|SCT|BKN|OVC|NSC|NCD|SKC|CLR)\d{0,3}/.test(token))
+  const altimeter = tokens.find((token) => /^(Q\d{4}|A\d{4})$/.test(token)) ?? null
+
+  return { wind, visibility, weather, clouds, altimeter }
+}
+
+function getHourlyRows(model: { hourly?: unknown[]; nextHours?: unknown[] }) {
+  const source = Array.isArray(model.hourly) && model.hourly.length ? model.hourly : model.nextHours
+  return (Array.isArray(source) ? source : []).filter(isRecord)
+}
+
+function findClosestModelPoint(hourly: Array<Record<string, unknown>>, targetTime: string | null) {
+  if (!targetTime) return null
+  const normalizedTarget = targetTime.includes('T') ? targetTime.slice(0, 16) : targetTime.replace(' ', 'T').slice(0, 16)
+  const exact = hourly.find((point) => getString(point.time)?.slice(0, 16) === normalizedTarget)
+  if (exact) return exact
+
+  const targetDate = new Date(normalizedTarget).getTime()
+  if (!Number.isFinite(targetDate)) return null
+  return hourly.reduce<Record<string, unknown> | null>((best, point) => {
+    const time = getString(point.time)
+    if (!time) return best
+    const diff = Math.abs(new Date(time).getTime() - targetDate)
+    if (!Number.isFinite(diff)) return best
+    if (!best) return point
+    const bestTime = getString(best.time)
+    const bestDiff = bestTime ? Math.abs(new Date(bestTime).getTime() - targetDate) : Number.POSITIVE_INFINITY
+    return diff < bestDiff ? point : best
+  }, null)
+}
+
+function getPeakPoint(hourly: Array<Record<string, unknown>>) {
+  return hourly.reduce<Record<string, unknown> | null>((best, point) => {
+    const temp = getRecordNumber(point, 'temperature_2m')
+    if (temp === null) return best
+    const bestTemp = best ? getRecordNumber(best, 'temperature_2m') : null
+    return bestTemp === null || temp > bestTemp ? point : best
+  }, null)
+}
+
+function compactForecastPoint(point: Record<string, unknown>) {
+  return {
+    time: getString(point.time),
+    temperature_2m: getRecordNumber(point, 'temperature_2m'),
+    relative_humidity_2m: getRecordNumber(point, 'relative_humidity_2m'),
+    dew_point_2m: getRecordNumber(point, 'dew_point_2m'),
+    precipitation: getRecordNumber(point, 'precipitation'),
+    rain: getRecordNumber(point, 'rain'),
+    showers: getRecordNumber(point, 'showers'),
+    cloud_cover: getRecordNumber(point, 'cloud_cover'),
+    wind_speed_10m: getRecordNumber(point, 'wind_speed_10m'),
+    wind_direction_10m: getRecordNumber(point, 'wind_direction_10m'),
+    wind_gusts_10m: getRecordNumber(point, 'wind_gusts_10m'),
+    pressure_msl: getRecordNumber(point, 'pressure_msl'),
+  }
+}
+
+function buildAnalysisInput(input: WeatherTrendInput) {
+  const ecmwf = compactEcmwfModel(input)
+  if (!ecmwf) return null
+
+  const hourly = getHourlyRows(ecmwf)
+  const latestMetar = input.metarRows.find(isRecord) ?? null
+  const latestMetarTime = latestMetar ? getMetarTime(latestMetar) : null
+  const latestMetarTemp = latestMetar ? getRecordNumber(latestMetar, 'temp_c') : null
+  const latestMetarDewpoint = latestMetar ? getRecordNumber(latestMetar, 'dewpoint_c') : null
+  const latestMetarSpread = latestMetar ? getRecordNumber(latestMetar, 'spread_c') : null
+  const closestModelPoint = findClosestModelPoint(hourly, latestMetarTime)
+  const modelTempAtLatestMetar = closestModelPoint ? getRecordNumber(closestModelPoint, 'temperature_2m') : null
+  const currentBias = latestMetarTemp !== null && modelTempAtLatestMetar !== null ? round(latestMetarTemp - modelTempAtLatestMetar, 2) : null
+  const peakPoint = getPeakPoint(hourly)
+  const modelPeakTemp = peakPoint ? getRecordNumber(peakPoint, 'temperature_2m') : null
+  const modelPeakTime = peakPoint ? getString(peakPoint.time) : null
+  const recentMetars = input.metarRows.slice(0, 12).filter(isRecord)
+  const chronologicalMetars = [...recentMetars].reverse()
+  const firstTemp = chronologicalMetars.length ? getRecordNumber(chronologicalMetars[0], 'temp_c') : null
+  const lastTemp = chronologicalMetars.length ? getRecordNumber(chronologicalMetars[chronologicalMetars.length - 1], 'temp_c') : null
+  const tempTrendTotal = firstTemp !== null && lastTemp !== null ? round(lastTemp - firstTemp, 2) : null
+  const futureFromLatest = hourly.filter((point) => {
+    const time = getString(point.time)
+    if (!time || !latestMetarTime) return true
+    return time.slice(0, 16) >= latestMetarTime.replace(' ', 'T').slice(0, 16)
+  })
+  const futureClouds = futureFromLatest.map((point) => getRecordNumber(point, 'cloud_cover')).filter((value): value is number => value !== null)
+  const futurePrecip = futureFromLatest
+    .map((point) => (getRecordNumber(point, 'precipitation') ?? 0) + (getRecordNumber(point, 'rain') ?? 0) + (getRecordNumber(point, 'showers') ?? 0))
+    .filter((value) => Number.isFinite(value))
+  const maxFutureCloudCover = futureClouds.length ? round(Math.max(...futureClouds), 0) : null
+  const maxFuturePrecipMm = futurePrecip.length ? round(Math.max(...futurePrecip), 2) : null
+  const avgFutureCloudCover = futureClouds.length ? round(futureClouds.reduce((sum, item) => sum + item, 0) / futureClouds.length, 0) : null
+  const futureWindSpeeds = futureFromLatest.map((point) => getRecordNumber(point, 'wind_speed_10m')).filter((value): value is number => value !== null)
+  const maxFutureWindSpeed = futureWindSpeeds.length ? round(Math.max(...futureWindSpeeds), 1) : null
+
+  const biasWeight = currentBias === null ? 0 : Math.min(0.65, Math.max(0.25, recentMetars.length / 16))
+  const biasAdjustment = currentBias === null ? 0 : currentBias * biasWeight
+  const cloudAdjustment = maxFutureCloudCover !== null && maxFutureCloudCover >= 80 ? -0.6 : maxFutureCloudCover !== null && maxFutureCloudCover >= 60 ? -0.3 : 0
+  const precipAdjustment = maxFuturePrecipMm !== null && maxFuturePrecipMm > 0.2 ? -0.5 : 0
+  const dryAirAdjustment = latestMetarSpread !== null && latestMetarSpread >= 8 && maxFutureCloudCover !== null && maxFutureCloudCover <= 50 ? 0.2 : 0
+  const adjustedPeak =
+    modelPeakTemp === null
+      ? null
+      : round(modelPeakTemp + biasAdjustment + cloudAdjustment + precipAdjustment + dryAirAdjustment, 1)
+  const uncertainty =
+    recentMetars.length >= 5 && currentBias !== null && Math.abs(currentBias) <= 0.5 && maxFuturePrecipMm !== null && maxFuturePrecipMm <= 0.2
+      ? 0.6
+      : 1
+
+  const metarInterpretationInputs = {
+    latest: latestMetar
+      ? {
+          observed_at_local: getString(latestMetar.observed_at_local),
+          temp_c: latestMetarTemp,
+          dewpoint_c: latestMetarDewpoint,
+          spread_c: latestMetarSpread,
+          raw_text: getString(latestMetar.raw_text),
+          parsed: parseMetarRaw(getString(latestMetar.raw_text)),
+        }
+      : null,
+    recent: recentMetars.map((row) => ({
+      observed_at_local: getString(row.observed_at_local),
+      temp_c: getRecordNumber(row, 'temp_c'),
+      dewpoint_c: getRecordNumber(row, 'dewpoint_c'),
+      spread_c: getRecordNumber(row, 'spread_c'),
+      raw_text: getString(row.raw_text),
+      parsed: parseMetarRaw(getString(row.raw_text)),
+    })),
+    temp_trend_total_c: tempTrendTotal,
+  }
+
+  const nwpForecastInputs = {
+    modelKey: ecmwf.modelKey,
+    modelLabel: ecmwf.modelLabel,
+    current: isRecord(ecmwf.current) ? compactForecastPoint(ecmwf.current) : ecmwf.current,
+    daily: ecmwf.daily,
+    intradayPeak: ecmwf.intradayPeak,
+    freshness: ecmwf.freshness,
+    model_peak_c: modelPeakTemp,
+    model_peak_time: modelPeakTime,
+    hourly_weather_curve: hourly.map(compactForecastPoint),
+    future_weather_drivers: {
+      max_cloud_cover_pct: maxFutureCloudCover,
+      avg_cloud_cover_pct: avgFutureCloudCover,
+      max_precip_mm: maxFuturePrecipMm,
+      max_wind_speed_10m: maxFutureWindSpeed,
+    },
+  }
+
+  const comparisonInputs = {
+    model_point_near_latest_metar: closestModelPoint ? compactForecastPoint(closestModelPoint) : null,
+    current_temp_bias_c: currentBias,
+    metar_sample_count: recentMetars.length,
+    metar_temp_trend_total_c: tempTrendTotal,
+  }
+
+  const temperatureProjection = {
+    method: 'ECMWF peak + current METAR/model bias weighting + cloud/precip/dry-air risk adjustment',
+    model_peak_c: modelPeakTemp,
+    model_peak_time: modelPeakTime,
+    latest_metar_temp_c: latestMetarTemp,
+    model_temp_at_latest_metar_time_c: modelTempAtLatestMetar,
+    current_bias_c: currentBias,
+    bias_weight: round(biasWeight, 2),
+    adjustments_c: {
+      metar_model_bias: round(biasAdjustment, 2),
+      cloud_cover_risk: cloudAdjustment,
+      precipitation_risk: precipAdjustment,
+      dry_air_solar_efficiency: dryAirAdjustment,
+    },
+    adjusted_peak_baseline_c: adjustedPeak,
+    suggested_range_c: adjustedPeak === null ? null : [round(adjustedPeak - uncertainty, 1), round(adjustedPeak + uncertainty, 1)],
+    note: 'LLM must explain whether the warming path remains sustainable and may only deviate materially from this baseline if weather variables justify it.',
+  }
+
+  return {
+    city: input.city,
+    localDate: input.localDate ?? input.nwpData.localDate ?? null,
+    localTime: input.localTime,
+    month: (input.localDate ?? input.nwpData.localDate ?? '').slice(5, 7) || null,
+    metar_interpretation_inputs: metarInterpretationInputs,
+    nwp_forecast_inputs: nwpForecastInputs,
+    comparison_inputs: comparisonInputs,
+    temperature_projection: temperatureProjection,
+  }
+}
+
 function getWeatherTrendJsonShape() {
   return JSON.stringify(
     {
+      station_weather_analysis: 'string',
+      nwp_weather_drivers: 'string',
+      warming_sustainability: 'string',
+      likely_high_reasoning: 'string',
       ecmwf_trend_analysis: 'string',
       metar_observation_analysis: 'string',
       model_vs_reality: 'string',
@@ -134,41 +366,38 @@ function getWeatherTrendJsonShape() {
 }
 
 function buildMockWeatherTrendAnalysis(input: WeatherTrendInput): WeatherTrendAnalysis {
-  const ecmwf = compactEcmwfModel(input)
-  const hourly = Array.isArray(ecmwf?.hourly) ? ecmwf.hourly : []
-  const numericPoints = hourly
-    .map((point) => {
-      if (!isRecord(point)) return null
-      const temp = point.temperature_2m
-      const time = point.time
-      if (typeof temp !== 'number' || !Number.isFinite(temp) || typeof time !== 'string') return null
-      return { temp, time }
-    })
-    .filter((point): point is { temp: number; time: string } => Boolean(point))
-  const modelPeak = numericPoints.reduce<{ temp: number | null; time: string | null }>(
-    (best, point) => (best.temp === null || point.temp > best.temp ? { temp: point.temp, time: point.time } : best),
-    { temp: null, time: null },
-  )
-  const metarTemps = input.metarRows
-    .map((row) => row.temp_c)
-    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-  const latestMetar = metarTemps[0] ?? null
-  const mostLikely = modelPeak.temp ?? latestMetar ?? 0
+  const analysisInput = buildAnalysisInput(input)
+  const projection: Record<string, unknown> = isRecord(analysisInput?.temperature_projection)
+    ? analysisInput.temperature_projection
+    : {}
+  const mostLikely = toNumber(projection.adjusted_peak_baseline_c) ?? toNumber(projection.model_peak_c) ?? 0
+  const suggestedRange = Array.isArray(projection.suggested_range_c)
+    ? projection.suggested_range_c
+        .map((value: unknown) => toNumber(value))
+        .filter((value: number | null): value is number => value !== null)
+    : []
+  const modelPeakTime = getString(projection.model_peak_time)
 
   return {
-    ecmwf_trend_analysis: `MOCK: ECMWF 今日高点约在 ${modelPeak.time ?? '未知时间'}，模型峰值约 ${mostLikely.toFixed(1)}°C。`,
-    metar_observation_analysis: `MOCK: 最近机场实况温度为 ${
-      latestMetar === null ? '未知' : `${latestMetar.toFixed(1)}°C`
-    }，用于校验模型当前偏差。`,
-    model_vs_reality: 'MOCK: 当前实况与模型趋势方向基本一致，仍需关注午后云量、风向与边界层混合变化。',
+    station_weather_analysis:
+      'MOCK: 最新 METAR 显示站点处于少云、弱风、干空气环境，露点差支持日间继续有效升温。',
+    nwp_weather_drivers:
+      'MOCK: ECMWF 曲线给出午后峰值，同时输入包含云量、降水、风和湿度变量，用于判断升温是否会被打断。',
+    warming_sustainability:
+      'MOCK: 当前实况与模型接近，且没有明显降水或厚云信号，升温轨迹短时仍可持续。',
+    likely_high_reasoning:
+      'MOCK: LIKELY HIGH 使用 temperature_projection.adjusted_peak_baseline_c，而不是直接复制 ECMWF peak；修正来自实况偏差、云量/降水风险和干空气效率。',
+    ecmwf_trend_analysis: `MOCK: ECMWF 今日高点约在 ${modelPeakTime ?? '未知时间'}，修正基线约 ${mostLikely.toFixed(1)}°C。`,
+    metar_observation_analysis: 'MOCK: 最近机场实况用于校验模型当前偏差，并判断真实升温速度是否仍在延续。',
+    model_vs_reality: 'MOCK: 当前实况与模型趋势方向基本一致，暂未看到显著压制升温的变量。',
     likely_high_temp_c: {
-      range: [Number((mostLikely - 0.6).toFixed(1)), Number((mostLikely + 0.4).toFixed(1))],
+      range: suggestedRange.length === 2 ? [suggestedRange[0], suggestedRange[1]] : [Number((mostLikely - 0.6).toFixed(1)), Number((mostLikely + 0.6).toFixed(1))],
       most_likely: Number(mostLikely.toFixed(1)),
     },
-    likely_peak_time: modelPeak.time ? modelPeak.time.slice(11, 16) : '15:00-17:00',
-    key_factors: ['ECMWF 日内升温曲线', '最近 METAR 实况偏差', '月份与午后峰值窗口'],
+    likely_peak_time: modelPeakTime ? modelPeakTime.slice(11, 16) : '15:00-17:00',
+    key_factors: ['METAR 当前天气', 'ECMWF 风云雨湿变量', '实况-模型偏差修正'],
     confidence: 'medium',
-    summary: 'MOCK: 今天最高温大概率接近 ECMWF 峰值，若后续实况持续贴近或高于模型，最高温可能靠近区间上沿。',
+    summary: 'MOCK: 站点当前天气支持升温延续，最高温来自投影基线修正，而不是照抄 ECMWF 峰值。',
   }
 }
 
@@ -184,6 +413,7 @@ function compactEcmwfModel(input: WeatherTrendInput) {
     intradayPeak: model.intradayPeak ?? null,
     freshness: model.freshness ?? null,
     hourly: Array.isArray(model.hourly) ? model.hourly : [],
+    nextHours: Array.isArray(model.nextHours) ? model.nextHours : [],
   }
 }
 
@@ -193,18 +423,9 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
     throw new Error('DEEPSEEK_OFFICIAL is not configured. Check DEEPSEEK_API_KEY and model settings.')
   }
 
-  const ecmwf = compactEcmwfModel(input)
-  if (!ecmwf) {
+  const promptInput = buildAnalysisInput(input)
+  if (!promptInput) {
     throw new Error('ECMWF model data is missing.')
-  }
-
-  const promptInput = {
-    city: input.city,
-    localDate: input.localDate ?? input.nwpData.localDate ?? null,
-    localTime: input.localTime,
-    month: (input.localDate ?? input.nwpData.localDate ?? '').slice(5, 7) || null,
-    ecmwf,
-    metarRows: input.metarRows.slice(0, 12),
   }
 
   if (process.env.WEATHER_ANALYSIS_LLM_TREND_MOCK === '1') {
@@ -219,15 +440,16 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
   }
 
   const systemPrompt = [
-    '你是一个谨慎的机场最高温趋势分析师。',
-    '你只基于用户提供的 ECMWF 模型与 METAR 实况分析，不要编造外部天气数据。',
-    '目标是判断今天后续温度走势、可能最高温、峰值时间与关键影响因素。',
+    '你是一个谨慎的机场天气与最高温趋势分析师。',
+    '你只基于用户提供的 METAR 实况、ECMWF 模型变量和 temperature_projection 分析，不要编造外部天气数据。',
+    '你的价值不是照抄 ECMWF peak，而是解释站点当前天气、模型预测变量、实况-模型偏差，以及升温轨迹是否可持续。',
+    'LIKELY HIGH 必须基于 temperature_projection.adjusted_peak_baseline_c、suggested_range_c 和天气变量修正；如果偏离该基线超过 0.8°C，必须在 likely_high_reasoning 里明确说明原因。',
     '请用中文输出，必须只返回一个严格 JSON 对象，不要 Markdown，不要额外解释，不要包裹 data/analysis/result 外层字段。',
   ].join('\n')
 
   const userPrompt = [
     '请分析以下机场天气数据。',
-    '分析顺序：1) 先解读 ECMWF 今日趋势；2) 再解读 METAR 现有实况；3) 比较模型与实况；4) 给出今天可能最高温区间、最可能值、峰值时间与影响因素。',
+    '分析顺序：1) 解读 METAR 报文，说清当前站点天气；2) 解读 ECMWF 的温度、云量、降水、风、湿度/露点等变量；3) 对比实况与模型是否一致；4) 判断影响气温的变量是否支持升温持续；5) 基于 temperature_projection 推算 LIKELY HIGH，而不是直接照抄 ECMWF peak。',
     '必须返回且只能返回如下 JSON 结构，字段名必须完全一致：',
     getWeatherTrendJsonShape(),
     'Input:',
@@ -243,7 +465,7 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
   const requestParams: Parameters<typeof client.chat.completions.create>[0] = {
     model: provider.model,
     temperature: 0.2,
-    max_tokens: 1200,
+    max_tokens: 1600,
     response_format: { type: 'json_object' },
     messages: [
       { role: 'system', content: systemPrompt },
@@ -265,19 +487,24 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
     const repairCompletion = (await client.chat.completions.create({
       model: provider.model,
       temperature: 0,
-      max_tokens: 1200,
+      max_tokens: 1600,
       response_format: { type: 'json_object' },
       messages: [
         {
           role: 'system',
-          content: '你是 JSON 修复器。只返回合法 JSON 对象，不要 Markdown，不要额外解释。',
+          content:
+            '你是一个机场天气分析师。只返回合法 JSON 对象，不要 Markdown，不要额外解释。所有 string 字段必须是有内容的中文句子，不能返回空字符串。',
         },
         {
           role: 'user',
           content: [
-            '下面是一次天气分析模型的输出。请在不改变含义的前提下，修复为合法 JSON，并且字段名必须完全符合这个结构：',
+            '上一次输出结构无效。请重新基于以下 Input 完整分析，不要只修复旧输出。',
+            '字段名必须完全符合这个结构：',
             getWeatherTrendJsonShape(),
-            '原始输出：',
+            '分析要求：先读 METAR 当前天气，再读 ECMWF 风云雨湿和温度曲线，再比较实况与模型，最后基于 temperature_projection 解释 LIKELY HIGH。不要照抄 ECMWF peak。',
+            'Input:',
+            JSON.stringify(promptInput, null, 2),
+            '上一次无效输出，仅供参考：',
             response,
           ].join('\n\n'),
         },

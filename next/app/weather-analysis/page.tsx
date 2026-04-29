@@ -154,6 +154,10 @@ type NwpAnalysisResponse = {
 }
 
 type WeatherTrendAnalysis = {
+  station_weather_analysis: string
+  nwp_weather_drivers: string
+  warming_sustainability: string
+  likely_high_reasoning: string
   ecmwf_trend_analysis: string
   metar_observation_analysis: string
   model_vs_reality: string

@@ -8,10 +8,30 @@ type OpenMeteoForecastResponse = {
   current?: {
     time?: string
     temperature_2m?: number | null
+    relative_humidity_2m?: number | null
+    dew_point_2m?: number | null
+    precipitation?: number | null
+    rain?: number | null
+    showers?: number | null
+    cloud_cover?: number | null
+    wind_speed_10m?: number | null
+    wind_direction_10m?: number | null
+    wind_gusts_10m?: number | null
+    pressure_msl?: number | null
   }
   hourly?: {
     time?: string[]
     temperature_2m?: Array<number | null>
+    relative_humidity_2m?: Array<number | null>
+    dew_point_2m?: Array<number | null>
+    precipitation?: Array<number | null>
+    rain?: Array<number | null>
+    showers?: Array<number | null>
+    cloud_cover?: Array<number | null>
+    wind_speed_10m?: Array<number | null>
+    wind_direction_10m?: Array<number | null>
+    wind_gusts_10m?: Array<number | null>
+    pressure_msl?: Array<number | null>
   }
   daily?: {
     time?: string[]
@@ -114,8 +134,10 @@ export async function GET(request: Request) {
           latitude: String(city.latitude),
           longitude: String(city.longitude),
           timezone: city.timezone,
-          current: 'temperature_2m',
-          hourly: 'temperature_2m',
+          current:
+            'temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,rain,showers,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl',
+          hourly:
+            'temperature_2m,relative_humidity_2m,dew_point_2m,precipitation,rain,showers,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl',
           daily: 'temperature_2m_max,temperature_2m_min',
           start_date: localDate,
           end_date: localDate,
@@ -127,6 +149,16 @@ export async function GET(request: Request) {
         const hourly = hourlyTimes.map((time, index) => ({
           time,
           temperature_2m: hourlyTemps[index] ?? null,
+          relative_humidity_2m: toNum(data.hourly?.relative_humidity_2m?.[index]),
+          dew_point_2m: toNum(data.hourly?.dew_point_2m?.[index]),
+          precipitation: toNum(data.hourly?.precipitation?.[index]),
+          rain: toNum(data.hourly?.rain?.[index]),
+          showers: toNum(data.hourly?.showers?.[index]),
+          cloud_cover: toNum(data.hourly?.cloud_cover?.[index]),
+          wind_speed_10m: toNum(data.hourly?.wind_speed_10m?.[index]),
+          wind_direction_10m: toNum(data.hourly?.wind_direction_10m?.[index]),
+          wind_gusts_10m: toNum(data.hourly?.wind_gusts_10m?.[index]),
+          pressure_msl: toNum(data.hourly?.pressure_msl?.[index]),
         }))
 
         const latestValidTime = hourly.at(-1)?.time ?? data.current?.time ?? null
@@ -144,6 +176,16 @@ export async function GET(request: Request) {
           current: {
             time: data.current?.time ?? hourly[0]?.time ?? null,
             temperature_2m: toNum(data.current?.temperature_2m) ?? hourly[0]?.temperature_2m ?? null,
+            relative_humidity_2m: toNum(data.current?.relative_humidity_2m) ?? hourly[0]?.relative_humidity_2m ?? null,
+            dew_point_2m: toNum(data.current?.dew_point_2m) ?? hourly[0]?.dew_point_2m ?? null,
+            precipitation: toNum(data.current?.precipitation) ?? hourly[0]?.precipitation ?? null,
+            rain: toNum(data.current?.rain) ?? hourly[0]?.rain ?? null,
+            showers: toNum(data.current?.showers) ?? hourly[0]?.showers ?? null,
+            cloud_cover: toNum(data.current?.cloud_cover) ?? hourly[0]?.cloud_cover ?? null,
+            wind_speed_10m: toNum(data.current?.wind_speed_10m) ?? hourly[0]?.wind_speed_10m ?? null,
+            wind_direction_10m: toNum(data.current?.wind_direction_10m) ?? hourly[0]?.wind_direction_10m ?? null,
+            wind_gusts_10m: toNum(data.current?.wind_gusts_10m) ?? hourly[0]?.wind_gusts_10m ?? null,
+            pressure_msl: toNum(data.current?.pressure_msl) ?? hourly[0]?.pressure_msl ?? null,
           },
           daily: data.daily?.time?.[0]
             ? {
