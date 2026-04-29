@@ -367,8 +367,26 @@ function getWeatherTrendJsonShape() {
 
 function buildMockWeatherTrendAnalysis(input: WeatherTrendInput): WeatherTrendAnalysis {
   const analysisInput = buildAnalysisInput(input)
+  return buildFallbackWeatherTrendAnalysis(analysisInput)
+}
+
+function buildFallbackWeatherTrendAnalysis(analysisInput: ReturnType<typeof buildAnalysisInput>): WeatherTrendAnalysis {
   const projection: Record<string, unknown> = isRecord(analysisInput?.temperature_projection)
     ? analysisInput.temperature_projection
+    : {}
+  const metarInputs: Record<string, unknown> = isRecord(analysisInput?.metar_interpretation_inputs)
+    ? analysisInput.metar_interpretation_inputs
+    : {}
+  const nwpInputs: Record<string, unknown> = isRecord(analysisInput?.nwp_forecast_inputs)
+    ? analysisInput.nwp_forecast_inputs
+    : {}
+  const comparisonInputs: Record<string, unknown> = isRecord(analysisInput?.comparison_inputs)
+    ? analysisInput.comparison_inputs
+    : {}
+  const latestMetar: Record<string, unknown> = isRecord(metarInputs['latest']) ? metarInputs['latest'] : {}
+  const latestParsed: Record<string, unknown> = isRecord(latestMetar['parsed']) ? latestMetar['parsed'] : {}
+  const futureDrivers: Record<string, unknown> = isRecord(nwpInputs['future_weather_drivers'])
+    ? nwpInputs['future_weather_drivers']
     : {}
   const mostLikely = toNumber(projection.adjusted_peak_baseline_c) ?? toNumber(projection.model_peak_c) ?? 0
   const suggestedRange = Array.isArray(projection.suggested_range_c)
@@ -377,27 +395,45 @@ function buildMockWeatherTrendAnalysis(input: WeatherTrendInput): WeatherTrendAn
         .filter((value: number | null): value is number => value !== null)
     : []
   const modelPeakTime = getString(projection.model_peak_time)
+  const latestTemp = toNumber(latestMetar['temp_c'])
+  const latestDewpoint = toNumber(latestMetar['dewpoint_c'])
+  const latestSpread = toNumber(latestMetar['spread_c'])
+  const currentBias = toNumber(comparisonInputs['current_temp_bias_c'])
+  const maxCloud = toNumber(futureDrivers['max_cloud_cover_pct'])
+  const maxPrecip = toNumber(futureDrivers['max_precip_mm'])
+  const maxWind = toNumber(futureDrivers['max_wind_speed_10m'])
+  const wind = getString(latestParsed.wind) ?? '未知风'
+  const clouds = Array.isArray(latestParsed.clouds) && latestParsed.clouds.length ? latestParsed.clouds.join('/') : '无明确云量'
+  const weather = Array.isArray(latestParsed.weather) && latestParsed.weather.length ? latestParsed.weather.join('/') : '无显著天气现象'
+  const confidence: WeatherTrendAnalysis['confidence'] =
+    currentBias !== null && Math.abs(currentBias) <= 0.5 && (maxPrecip ?? 0) <= 0.2 ? 'high' : 'medium'
 
   return {
     station_weather_analysis:
-      'MOCK: 最新 METAR 显示站点处于少云、弱风、干空气环境，露点差支持日间继续有效升温。',
+      `最新 METAR 显示气温 ${latestTemp ?? '--'}°C，露点 ${latestDewpoint ?? '--'}°C，温度露点差 ${latestSpread ?? '--'}°C，风况 ${wind}，云况 ${clouds}，${weather}。`,
     nwp_weather_drivers:
-      'MOCK: ECMWF 曲线给出午后峰值，同时输入包含云量、降水、风和湿度变量，用于判断升温是否会被打断。',
+      `ECMWF 给出模型峰值 ${toNumber(projection.model_peak_c) ?? '--'}°C，后续最大云量约 ${maxCloud ?? '--'}%，最大降水约 ${maxPrecip ?? '--'}mm，最大10米风速约 ${maxWind ?? '--'}。`,
     warming_sustainability:
-      'MOCK: 当前实况与模型接近，且没有明显降水或厚云信号，升温轨迹短时仍可持续。',
+      `${maxPrecip !== null && maxPrecip > 0.2 ? '后续降水信号会压制升温，升温持续性偏弱。' : '后续无明显降水信号，'}${
+        maxCloud !== null && maxCloud >= 70 ? '云量偏高，升温可能受限。' : '云量不高，升温路径整体仍可持续。'
+      }`,
     likely_high_reasoning:
-      'MOCK: LIKELY HIGH 使用 temperature_projection.adjusted_peak_baseline_c，而不是直接复制 ECMWF peak；修正来自实况偏差、云量/降水风险和干空气效率。',
-    ecmwf_trend_analysis: `MOCK: ECMWF 今日高点约在 ${modelPeakTime ?? '未知时间'}，修正基线约 ${mostLikely.toFixed(1)}°C。`,
-    metar_observation_analysis: 'MOCK: 最近机场实况用于校验模型当前偏差，并判断真实升温速度是否仍在延续。',
-    model_vs_reality: 'MOCK: 当前实况与模型趋势方向基本一致，暂未看到显著压制升温的变量。',
+      `LIKELY HIGH 基于 temperature_projection.adjusted_peak_baseline_c=${mostLikely.toFixed(1)}°C；它由 ECMWF 峰值、当前实况-模型偏差 ${
+        currentBias ?? '--'
+      }°C、云量/降水风险和干空气效率共同修正得到，不是直接照抄 ECMWF peak。`,
+    ecmwf_trend_analysis: `ECMWF 今日高点约在 ${modelPeakTime ?? '未知时间'}，修正基线约 ${mostLikely.toFixed(1)}°C。`,
+    metar_observation_analysis: `最近机场实况显示当前气温 ${latestTemp ?? '--'}°C，露点差 ${latestSpread ?? '--'}°C，用于校验模型当前偏差并判断真实升温速度。`,
+    model_vs_reality: `当前实况与模型同时间偏差约 ${currentBias ?? '--'}°C，偏差越小表示模型温度曲线越可信。`,
     likely_high_temp_c: {
       range: suggestedRange.length === 2 ? [suggestedRange[0], suggestedRange[1]] : [Number((mostLikely - 0.6).toFixed(1)), Number((mostLikely + 0.6).toFixed(1))],
       most_likely: Number(mostLikely.toFixed(1)),
     },
     likely_peak_time: modelPeakTime ? modelPeakTime.slice(11, 16) : '15:00-17:00',
     key_factors: ['METAR 当前天气', 'ECMWF 风云雨湿变量', '实况-模型偏差修正'],
-    confidence: 'medium',
-    summary: 'MOCK: 站点当前天气支持升温延续，最高温来自投影基线修正，而不是照抄 ECMWF 峰值。',
+    confidence,
+    summary: `站点当前天气与 ECMWF 变量共同指向最高温约 ${mostLikely.toFixed(1)}°C，峰值时间约 ${
+      modelPeakTime ? modelPeakTime.slice(11, 16) : '15:00-17:00'
+    }，该数值来自投影基线修正。`,
   }
 }
 
@@ -444,6 +480,7 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
     '你只基于用户提供的 METAR 实况、ECMWF 模型变量和 temperature_projection 分析，不要编造外部天气数据。',
     '你的价值不是照抄 ECMWF peak，而是解释站点当前天气、模型预测变量、实况-模型偏差，以及升温轨迹是否可持续。',
     'LIKELY HIGH 必须基于 temperature_projection.adjusted_peak_baseline_c、suggested_range_c 和天气变量修正；如果偏离该基线超过 0.8°C，必须在 likely_high_reasoning 里明确说明原因。',
+    '每个 string 字段控制在 60 个中文字以内，key_factors 最多 4 条，每条不超过 18 个中文字，避免输出被截断。',
     '请用中文输出，必须只返回一个严格 JSON 对象，不要 Markdown，不要额外解释，不要包裹 data/analysis/result 外层字段。',
   ].join('\n')
 
@@ -465,8 +502,7 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
   const requestParams: Parameters<typeof client.chat.completions.create>[0] = {
     model: provider.model,
     temperature: 0.2,
-    max_tokens: 1600,
-    response_format: { type: 'json_object' },
+    max_tokens: 3000,
     messages: [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
@@ -487,13 +523,12 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
     const repairCompletion = (await client.chat.completions.create({
       model: provider.model,
       temperature: 0,
-      max_tokens: 1600,
-      response_format: { type: 'json_object' },
+      max_tokens: 3000,
       messages: [
         {
           role: 'system',
           content:
-            '你是一个机场天气分析师。只返回合法 JSON 对象，不要 Markdown，不要额外解释。所有 string 字段必须是有内容的中文句子，不能返回空字符串。',
+            '你是一个机场天气分析师。只返回合法 JSON 对象，不要 Markdown，不要额外解释。所有 string 字段必须是有内容的中文短句，不能返回空字符串。',
         },
         {
           role: 'user',
@@ -501,7 +536,7 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
             '上一次输出结构无效。请重新基于以下 Input 完整分析，不要只修复旧输出。',
             '字段名必须完全符合这个结构：',
             getWeatherTrendJsonShape(),
-            '分析要求：先读 METAR 当前天气，再读 ECMWF 风云雨湿和温度曲线，再比较实况与模型，最后基于 temperature_projection 解释 LIKELY HIGH。不要照抄 ECMWF peak。',
+            '分析要求：先读 METAR 当前天气，再读 ECMWF 风云雨湿和温度曲线，再比较实况与模型，最后基于 temperature_projection 解释 LIKELY HIGH。不要照抄 ECMWF peak。每个 string 字段控制在 60 个中文字以内，key_factors 最多 4 条。',
             'Input:',
             JSON.stringify(promptInput, null, 2),
             '上一次无效输出，仅供参考：',
@@ -510,7 +545,14 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
         },
       ],
     })) as OpenAI.Chat.Completions.ChatCompletion
-    parsed = parseWeatherTrendResponse(repairCompletion.choices[0]?.message?.content || '{}')
+    try {
+      parsed = parseWeatherTrendResponse(repairCompletion.choices[0]?.message?.content || '{}')
+    } catch (retryError) {
+      console.error('[weather-analysis][llm-trend] retry failed; using deterministic fallback', {
+        error: retryError instanceof Error ? retryError.message : String(retryError),
+      })
+      parsed = buildFallbackWeatherTrendAnalysis(promptInput)
+    }
   }
 
   return {
