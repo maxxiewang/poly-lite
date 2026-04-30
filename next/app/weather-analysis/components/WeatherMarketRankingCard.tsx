@@ -439,14 +439,26 @@ function getSecondsFromTimeLabel(value: string | null | undefined) {
 function formatPeakCountdown(peakTime: string | null | undefined, localTime: string | undefined) {
   const peakSeconds = getSecondsFromTimeLabel(peakTime)
   const currentSeconds = getSecondsFromTimeLabel(localTime)
-  if (peakSeconds === null || currentSeconds === null) return '--'
+  if (peakSeconds === null || currentSeconds === null) {
+    return {
+      label: '--',
+      expired: false,
+    }
+  }
 
   const diffSeconds = peakSeconds - currentSeconds
   const absMinutes = diffSeconds >= 0 ? Math.ceil(diffSeconds / 60) : Math.floor(Math.abs(diffSeconds) / 60)
   const hours = Math.floor(absMinutes / 60)
   const minutes = absMinutes % 60
   const label = `${hours}h${minutes.toString().padStart(2, '0')}m`
-  return diffSeconds >= 0 ? label : `已过 ${label}`
+  return {
+    label: diffSeconds >= 0 ? label : `已过 ${label}`,
+    expired: diffSeconds < 0,
+  }
+}
+
+function getPeakCountdownClassName(expired: boolean) {
+  return expired ? 'font-mono font-semibold text-rose-600' : 'font-mono font-semibold text-emerald-800'
 }
 
 function pickTemperatureByCurrentHour<T>(
@@ -831,7 +843,9 @@ export function WeatherMarketRankingCard({
                           距峰 {formatDeltaTemp(tomorrowPeakDelta)}
                         </span>
                         <span className="font-mono font-semibold text-sky-700">{tomorrowData.peakTimeLocal || '--'}</span>
-                        <span className="font-mono font-semibold text-rose-600">{tomorrowPeakCountdown}</span>
+                        <span className={getPeakCountdownClassName(tomorrowPeakCountdown.expired)}>
+                          {tomorrowPeakCountdown.label}
+                        </span>
                       </div>
                     </div>
 
@@ -1005,7 +1019,9 @@ export function WeatherMarketRankingCard({
                       距峰 {formatDeltaTemp(summary.delta)}
                     </span>
                     <span className="font-mono font-semibold text-sky-700">{formatLocalModelTime(summary.time)}</span>
-                    <span className="font-mono font-semibold text-rose-600">{summary.countdown}</span>
+                    <span className={getPeakCountdownClassName(summary.countdown.expired)}>
+                      {summary.countdown.label}
+                    </span>
                   </div>
                 ))}
 
