@@ -399,6 +399,103 @@ function getNwpDaytimePeak(hourly: NwpChartPoint[], localDate: string | undefine
   )
 }
 
+function getHourFromTimeLabel(value: string | null | undefined) {
+  if (!value) return null
+  const match = value.match(/(?:T|\s|^)(\d{1,2}):\d{2}/)
+  if (!match) return null
+  const hour = Number(match[1])
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null
+}
+
+function getSecondsFromTimeLabel(value: string | null | undefined) {
+  if (!value) return null
+  const match = value.match(/(?:T|\s|^)(\d{1,2}):(\d{2})(?::(\d{2}))?/)
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  const second = Number(match[3] ?? 0)
+  if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    !Number.isInteger(second) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59 ||
+    second < 0 ||
+    second > 59
+  ) {
+    return null
+  }
+  return hour * 3600 + minute * 60 + second
+}
+
+function formatPeakCountdown(peakTime: string | null | undefined, localTime: string | undefined) {
+  const peakSeconds = getSecondsFromTimeLabel(peakTime)
+  const currentSeconds = getSecondsFromTimeLabel(localTime)
+  if (peakSeconds === null || currentSeconds === null) return '--'
+
+  const diffSeconds = peakSeconds - currentSeconds
+  const absMinutes = diffSeconds >= 0 ? Math.ceil(diffSeconds / 60) : Math.floor(Math.abs(diffSeconds) / 60)
+  const hours = Math.floor(absMinutes / 60)
+  const minutes = absMinutes % 60
+  const label = `${hours}h${minutes.toString().padStart(2, '0')}m`
+  return diffSeconds >= 0 ? label : `已过 ${label}`
+}
+
+function pickTemperatureByCurrentHour<T>(
+  rows: T[],
+  localTime: string | undefined,
+  getTimeLabel: (row: T) => string | null | undefined,
+  getTemperature: (row: T) => number | null | undefined,
+) {
+  const currentHour = getHourFromTimeLabel(localTime)
+  if (currentHour === null) return null
+
+  const candidates = rows
+    .map((row) => {
+      const hour = getHourFromTimeLabel(getTimeLabel(row))
+      const temperature = getTemperature(row)
+      if (hour === null || typeof temperature !== 'number' || !Number.isFinite(temperature)) return null
+      return { hour, temperature }
+    })
+    .filter((row): row is { hour: number; temperature: number } => Boolean(row))
+
+  if (!candidates.length) return null
+
+  const exact = candidates.find((row) => row.hour === currentHour)
+  if (exact) return exact.temperature
+
+  const previous = candidates
+    .filter((row) => row.hour < currentHour)
+    .sort((left, right) => right.hour - left.hour)[0]
+  if (previous) return previous.temperature
+
+  return candidates.sort((left, right) => Math.abs(left.hour - currentHour) - Math.abs(right.hour - currentHour))[0]
+    ?.temperature ?? null
+}
+
+function getNwpCurrentCurveTemperature(hourly: NwpChartPoint[], localDate: string | undefined, localTime: string | undefined) {
+  const sameDay = localDate ? hourly.filter((point) => point.time.startsWith(localDate)) : hourly
+  return pickTemperatureByCurrentHour(
+    sameDay,
+    localTime,
+    (point) => point.time,
+    (point) => point.temperature_2m,
+  )
+}
+
+function getTomorrowCurrentCurveTemperature(data: TomorrowData | null | undefined, localTime: string | undefined) {
+  const hourlyTemperature = pickTemperatureByCurrentHour(
+    data?.hourlyRows ?? [],
+    localTime,
+    (point) => point.localTime,
+    (point) => point.temperature,
+  )
+  if (typeof hourlyTemperature === 'number' && Number.isFinite(hourlyTemperature)) return hourlyTemperature
+  return data?.currentHour?.temperature ?? null
+}
+
 function getMetarChartWidth(pointCount: number) {
   if (pointCount <= 1) return 420
   return Math.max(420, 24 + (pointCount - 1) * 64)
@@ -529,18 +626,20 @@ export function WeatherMarketRankingCard({
     .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
     .map((model) => {
       const peak = getNwpDaytimePeak(model.hourly, nwpData?.localDate)
+      const currentCurveTemp = getNwpCurrentCurveTemperature(model.hourly, nwpData?.localDate, localTime)
       return {
         key: model.modelKey,
         label: model.modelLabel,
         color: getNwpSummaryColor(model.modelKey),
         temp: peak.temp,
         time: peak.time,
+        countdown: formatPeakCountdown(peak.time, localTime),
         delta:
           typeof peak.temp === 'number' &&
           Number.isFinite(peak.temp) &&
-          typeof model.current?.temperature_2m === 'number' &&
-          Number.isFinite(model.current.temperature_2m)
-            ? peak.temp - model.current.temperature_2m
+          typeof currentCurveTemp === 'number' &&
+          Number.isFinite(currentCurveTemp)
+            ? peak.temp - currentCurveTemp
             : null,
       }
     })
@@ -550,13 +649,15 @@ export function WeatherMarketRankingCard({
   ]).size
   const metarChartWidth = getMetarChartWidth(blendedPointCount)
   const metarChart = getTemperatureBlendChart(temperatureSeries, metarChartWidth, METAR_CHART_HEIGHT)
+  const tomorrowCurrentCurveTemp = getTomorrowCurrentCurveTemperature(tomorrowData, localTime)
   const tomorrowPeakDelta =
     typeof tomorrowData?.todayHighTempC === 'number' &&
     Number.isFinite(tomorrowData.todayHighTempC) &&
-    typeof tomorrowData.currentHour?.temperature === 'number' &&
-    Number.isFinite(tomorrowData.currentHour.temperature)
-      ? tomorrowData.todayHighTempC - tomorrowData.currentHour.temperature
+    typeof tomorrowCurrentCurveTemp === 'number' &&
+    Number.isFinite(tomorrowCurrentCurveTemp)
+      ? tomorrowData.todayHighTempC - tomorrowCurrentCurveTemp
       : null
+  const tomorrowPeakCountdown = formatPeakCountdown(tomorrowData?.peakTimeLocal, localTime)
 
   return (
     <WeatherCardShell
@@ -722,6 +823,7 @@ export function WeatherMarketRankingCard({
                         </span>
                         <span className="font-mono text-slate-500">距峰 {formatDeltaTemp(tomorrowPeakDelta)}</span>
                         <span className="font-semibold text-slate-700">{tomorrowData.peakTimeLocal || '--'}</span>
+                        <span className="font-mono font-semibold text-rose-600">{tomorrowPeakCountdown}</span>
                       </div>
                     </div>
 
@@ -893,6 +995,7 @@ export function WeatherMarketRankingCard({
                     <span className="font-mono font-semibold text-slate-950">{formatTemp(summary.temp)}</span>
                     <span className="font-mono text-slate-500">距峰 {formatDeltaTemp(summary.delta)}</span>
                     <span className="text-slate-400">{formatLocalModelTime(summary.time)}</span>
+                    <span className="font-mono font-semibold text-rose-600">{summary.countdown}</span>
                   </div>
                 ))}
 

@@ -121,6 +121,14 @@ function compactForecastPoint(point: Record<string, unknown>) {
   }
 }
 
+function getHourFromTimeLabel(value: string | null | undefined) {
+  if (!value) return null
+  const match = value.match(/(?:T|\s|^)(\d{1,2}):\d{2}/)
+  if (!match) return null
+  const hour = Number(match[1])
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null
+}
+
 function compactEcmwfModel(input: WeatherTrendInput) {
   const model = input.nwpData.models?.find((item) => item.modelKey === 'ecmwf_ifs') ?? null
   if (!model) return null
@@ -139,23 +147,68 @@ function compactEcmwfModel(input: WeatherTrendInput) {
   }
 }
 
+function buildTemperatureChange(values: Array<number | null | undefined>) {
+  const valid = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  if (valid.length < 2) return null
+  return Number((valid[0] - valid[valid.length - 1]).toFixed(1))
+}
+
+function buildEcmwfWarmingChain(ecmwf: ReturnType<typeof compactEcmwfModel>, localTime: string | null | undefined) {
+  if (!ecmwf?.hourly?.length) return null
+
+  const currentHour = getHourFromTimeLabel(localTime)
+  const points = ecmwf.hourly
+    .map((point) => ({
+      ...point,
+      hour: getHourFromTimeLabel(point.time),
+    }))
+    .filter((point): point is typeof point & { hour: number } => point.hour !== null)
+
+  if (!points.length) return null
+
+  const centerHour = currentHour ?? points[0].hour
+  const before = points.filter((point) => point.hour < centerHour).slice(-3)
+  const current = points.find((point) => point.hour === centerHour) ?? null
+  const after = points.filter((point) => point.hour > centerHour).slice(0, 6)
+  const chain = [...before, ...(current ? [current] : []), ...after]
+
+  return {
+    currentLocalHour: currentHour,
+    aroundCurrent: chain,
+    tempChangeNext6hC: buildTemperatureChange([
+      after.at(-1)?.temperature_2m,
+      current?.temperature_2m ?? before.at(-1)?.temperature_2m,
+    ]),
+    tempChangePrevious3hC: buildTemperatureChange([
+      current?.temperature_2m ?? after[0]?.temperature_2m,
+      before[0]?.temperature_2m,
+    ]),
+  }
+}
+
 function buildAnalysisInput(input: WeatherTrendInput) {
   const ecmwf = compactEcmwfModel(input)
   if (!ecmwf) return null
+  const metar = input.metarRows.slice(0, 8).filter(isRecord).map((row) => ({
+    observed_at_local: getString(row.observed_at_local),
+    temp_c: getRecordNumber(row, 'temp_c'),
+    dewpoint_c: getRecordNumber(row, 'dewpoint_c'),
+    spread_c: getRecordNumber(row, 'spread_c'),
+    raw_text: getString(row.raw_text),
+    parsed: parseMetarRaw(getString(row.raw_text)),
+  }))
 
   return {
     city: input.city,
     localDate: input.localDate ?? input.nwpData.localDate ?? null,
     localTime: input.localTime,
-    metar: input.metarRows.slice(0, 8).filter(isRecord).map((row) => ({
-      observed_at_local: getString(row.observed_at_local),
-      temp_c: getRecordNumber(row, 'temp_c'),
-      dewpoint_c: getRecordNumber(row, 'dewpoint_c'),
-      spread_c: getRecordNumber(row, 'spread_c'),
-      raw_text: getString(row.raw_text),
-      parsed: parseMetarRaw(getString(row.raw_text)),
-    })),
     ecmwf,
+    metar,
+    derived: {
+      metarLatestMinusPreviousTempC: buildTemperatureChange([metar[0]?.temp_c, metar[1]?.temp_c]),
+      metarLatestMinusOldestTempC: buildTemperatureChange(metar.map((row) => row.temp_c)),
+      ecmwfWarmingChain: buildEcmwfWarmingChain(ecmwf, input.localTime),
+    },
   }
 }
 
@@ -176,12 +229,13 @@ function buildFallbackWeatherTrendAnalysis(input: ReturnType<typeof buildAnalysi
   const ecmwf: Record<string, unknown> = isRecord(input?.ecmwf) ? input.ecmwf : {}
   const current: Record<string, unknown> = isRecord(ecmwf['current']) ? ecmwf['current'] : {}
   const peak: Record<string, unknown> = isRecord(ecmwf['intradayPeak']) ? ecmwf['intradayPeak'] : {}
+  const derived: Record<string, unknown> = isRecord(input?.derived) ? input.derived : {}
   const rawWeather = Array.isArray(parsed['weather']) && parsed['weather'].length ? parsed['weather'].join('/') : '无显著天气现象'
   const clouds = Array.isArray(parsed['clouds']) && parsed['clouds'].length ? parsed['clouds'].join('/') : '未解析到云量'
 
   return {
     metar_weather_analysis: `最新 METAR 显示气温 ${latest['temp_c'] ?? '--'}°C，露点 ${latest['dewpoint_c'] ?? '--'}°C，风 ${parsed['wind'] ?? '--'}，能见度 ${parsed['visibility'] ?? '--'}，云量 ${clouds}，${rawWeather}。`,
-    ecmwf_forecast_analysis: `ECMWF 当前温度 ${current['temperature_2m'] ?? '--'}°C，云量 ${current['cloud_cover'] ?? '--'}%，降水 ${current['precipitation'] ?? '--'}mm，风速 ${current['wind_speed_10m'] ?? '--'}，模型日内峰值约 ${peak['peak_temp_c'] ?? peak['temperature_2m'] ?? '--'}°C。`,
+    ecmwf_forecast_analysis: `ECMWF 当前温度 ${current['temperature_2m'] ?? '--'}°C，峰值约 ${peak['peak_temp_c'] ?? peak['temperature_2m'] ?? '--'}°C；近段 METAR 变温 ${derived['metarLatestMinusOldestTempC'] ?? '--'}°C，用云量、降水、风和湿度判断升温链是否如期延续。`,
   }
 }
 
@@ -244,9 +298,11 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
           '用户会提供一个 Input 对象，包含 city、localDate、localTime、metar、ecmwf。',
           'metar 是最近机场实况报文数组，每条可能包含 observed_at_local、temp_c、dewpoint_c、spread_c、raw_text，以及 parsed.wind、parsed.visibility、parsed.weather、parsed.clouds、parsed.altimeter。',
           'ecmwf 是当天 ECMWF 模型数据，可能包含 current、daily、intradayPeak、freshness、hourly；hourly 里可能有 temperature_2m、relative_humidity_2m、dew_point_2m、precipitation、rain、showers、cloud_cover、wind_speed_10m、wind_direction_10m、wind_gusts_10m、pressure_msl。',
+          'derived 是服务端预处理的辅助信号，可能包含 metarLatestMinusPreviousTempC、metarLatestMinusOldestTempC、ecmwfWarmingChain；ecmwfWarmingChain.aroundCurrent 是当前本地小时前后若干小时的 ECMWF 链路。',
           '你的任务只有两部分：metar_weather_analysis 解读当前站点天气；ecmwf_forecast_analysis 解读 ECMWF 原本给出的当天走势。',
           'METAR 解读要优先说明风、能见度、天气现象、云量、温度/露点/露点差、气压；不要把 METAR 当成预报。',
-          'ECMWF 解读要说明模型对当天温度、云量、降水、湿度/露点、风、气压趋势的判断；如果某些字段缺失，就自然忽略。',
+          'ECMWF 解读要说明模型对当天温度、云量、降水、湿度/露点、风、气压趋势的判断；同时判断升温链是否仍在延续、升温逻辑有没有改变、是否出现云雨增强/风向风速变化/湿度露点抬升等异常抑温因素、是否大体如期进行。',
+          '升温链判断要基于 ecmwf.hourly 与 derived.ecmwfWarmingChain 的连续变化，不要只照抄 intradayPeak 的峰值数字。',
           '不要推算新的最高温，不要修正模型，不要给交易建议，不要比较 ECMWF 与其他模型，不要输出额外字段。',
           '必须只返回合法 JSON 对象，不要 Markdown，不要解释 JSON 之外的内容。',
         ].join('\n'),
@@ -256,7 +312,7 @@ export async function runWeatherTrendAnalysis(input: WeatherTrendInput): Promise
         content: [
           '请阅读下面的 Input，并返回 JSON。字段必须完全一致：',
           getWeatherTrendJsonShape(),
-          '写作要求：每个字段 80 个中文以内，句子要像给业务面板看的天气解读，简洁但不要机械罗列字段。',
+          '写作要求：每个字段 120 个中文以内，句子要像给业务面板看的天气解读，简洁但不要机械罗列字段；ecmwf_forecast_analysis 必须包含升温链是否延续、是否异常、是否如期进行的判断。',
           'Input:',
           JSON.stringify(promptInput, null, 2),
         ].join('\n\n'),
