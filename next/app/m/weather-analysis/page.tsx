@@ -9,7 +9,7 @@ export default function MobileWeatherAnalysisPage() {
   const weather = useWeatherAnalysis()
 
   return (
-    <div className="flex min-h-full flex-col bg-slate-50">
+    <div className="flex min-h-full w-full min-w-0 flex-col overflow-x-hidden bg-slate-50">
       <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -26,14 +26,14 @@ export default function MobileWeatherAnalysisPage() {
         </div>
       </div>
 
-      <div className="flex-1 px-3 py-3">
+      <div className="min-w-0 flex-1 px-3 py-3">
         {weather.error ? (
           <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-700">
             {weather.error}
           </div>
         ) : null}
 
-        <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3">
           {weather.cities.map((city) => {
             const card = weather.getDisplayCard(city)
             const expanded = weather.expandedMap[city.id] ?? false

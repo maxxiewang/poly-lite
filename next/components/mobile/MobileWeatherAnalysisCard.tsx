@@ -467,7 +467,7 @@ function MobileSection({
   children: React.ReactNode
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm">
+    <section className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
         {right}
@@ -557,7 +557,7 @@ export function MobileWeatherAnalysisCard({
   const chart = getTemperatureChart(series, chartWidth, CHART_HEIGHT)
 
   return (
-    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <article className="w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <button
         type="button"
         onClick={onToggle}
@@ -596,9 +596,9 @@ export function MobileWeatherAnalysisCard({
       </button>
 
       {expanded ? (
-        <div className="grid gap-3 bg-slate-50 px-3 py-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+        <div className="grid min-w-0 gap-3 bg-slate-50 px-3 py-3">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1">
               <ActionButton title="加载 Tomorrow.io" onClick={onLoadTomorrow}>
                 <CloudSun className={`h-4 w-4 ${tomorrowLoading ? 'animate-pulse' : ''}`} />
               </ActionButton>
@@ -646,10 +646,10 @@ export function MobileWeatherAnalysisCard({
             <>
               <MobileSection title="盘口">
                 {topMarkets.length ? (
-                  <div className="grid gap-2">
+                  <div className="grid min-w-0 gap-2">
                     {topMarkets.map((market) => (
-                      <div key={market.id} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                        <div className="grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2">
+                      <div key={market.id} className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                        <div className="grid min-w-0 grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-2">
                           <div>
                             <div className="font-mono text-lg font-semibold leading-none text-slate-950">
                               {formatPercent(market.yesPrice)}
@@ -696,13 +696,13 @@ export function MobileWeatherAnalysisCard({
                 {tomorrowLoading ? <div className="text-sm text-slate-500">正在请求 Tomorrow.io 预测...</div> : null}
                 {tomorrowError ? <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-700">{tomorrowError}</div> : null}
                 {tomorrowData ? (
-                  <div className="grid gap-2">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl bg-slate-50 px-3 py-2">
+                  <div className="grid min-w-0 gap-2">
+                    <div className="grid min-w-0 grid-cols-2 gap-2">
+                      <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2">
                         <div className="text-[11px] text-slate-500">今日高温</div>
                         <div className="mt-1 font-mono text-xl font-semibold text-slate-950">{formatTemp(tomorrowData.todayHighTempC)}</div>
                       </div>
-                      <div className="rounded-xl bg-slate-50 px-3 py-2">
+                      <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2">
                         <div className="text-[11px] text-slate-500">峰值时间</div>
                         <div className="mt-1 font-mono text-xl font-semibold text-sky-700">{tomorrowData.peakTimeLocal || '--'}</div>
                       </div>
@@ -714,14 +714,14 @@ export function MobileWeatherAnalysisCard({
                       <span className={countdownClassName(tomorrowPeakCountdown.expired)}>{tomorrowPeakCountdown.label}</span>
                     </div>
                     {tomorrowTracked ? (
-                      <div className="grid gap-1 rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-xs text-slate-600">
+                      <div className="grid min-w-0 gap-1 rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-xs text-slate-600">
                         <div className="truncate">最后 {tomorrowTrackedCity?.last_requested_at_utc || '--'}</div>
                         <div className="truncate">下次 {tomorrowTrackedCity?.next_requested_at_utc || '--'}</div>
                         {tomorrowTrackedCity?.last_error ? <div className="text-rose-600">{tomorrowTrackedCity.last_error}</div> : null}
                       </div>
                     ) : null}
                     {tomorrowData.peakHours.length ? (
-                      <div className="grid gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                      <div className="grid min-w-0 gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                         {tomorrowData.peakHours.slice(0, 3).map((entry) => (
                           <div key={entry.time} className="flex items-center justify-between">
                             <span>{entry.localTime}</span>
@@ -731,7 +731,7 @@ export function MobileWeatherAnalysisCard({
                       </div>
                     ) : null}
                     {tomorrowHistory.length ? (
-                      <div className="grid gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                      <div className="grid min-w-0 gap-1 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                         {tomorrowHistory.slice(0, 4).map((run) => (
                           <div key={run.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                             <span className="truncate">{run.requestedAtLocal}</span>
@@ -753,9 +753,9 @@ export function MobileWeatherAnalysisCard({
                   </div>
                 ) : null}
                 {!metarLoading && !metarError && visibleMetarRows.length ? (
-                  <div className="grid gap-2">
+                  <div className="grid min-w-0 gap-2">
                     {visibleMetarRows.map((row) => (
-                      <div key={`${row.observed_at_utc}-${row.raw_text}`} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
+                      <div key={`${row.observed_at_utc}-${row.raw_text}`} className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="truncate text-[11px] uppercase text-slate-400">{row.observed_at_local}</span>
                           <span className="shrink-0 rounded-full bg-white px-2 py-0.5 font-mono text-xs font-semibold text-slate-900">
@@ -778,12 +778,12 @@ export function MobileWeatherAnalysisCard({
                 ) : null}
                 {trendLoading ? <div className="text-sm text-slate-500">正在解读机场实况与 ECMWF...</div> : null}
                 {trendData ? (
-                  <div className="grid gap-2">
-                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                  <div className="grid min-w-0 gap-2">
+                    <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2">
                       <div className="text-[11px] uppercase tracking-wide text-slate-400">METAR</div>
                       <div className="mt-1 text-sm leading-5 text-slate-700">{trendData.analysis.metar_weather_analysis}</div>
                     </div>
-                    <div className="rounded-xl bg-slate-50 px-3 py-2">
+                    <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2">
                       <div className="text-[11px] uppercase tracking-wide text-slate-400">ECMWF</div>
                       <div className="mt-1 text-sm leading-5 text-slate-700">{trendData.analysis.ecmwf_forecast_analysis}</div>
                     </div>
@@ -796,7 +796,7 @@ export function MobileWeatherAnalysisCard({
                 right={nwpError ? <span className="text-xs text-rose-600">模型失败</span> : null}
               >
                 {nwpPeakSummaries.length ? (
-                  <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+                  <div className="mb-2 flex max-w-full gap-2 overflow-x-auto pb-1">
                     {nwpPeakSummaries.map((summary) => (
                       <div key={summary.key} className="min-w-[178px] rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                         <div className="flex items-center gap-1.5">
@@ -816,7 +816,7 @@ export function MobileWeatherAnalysisCard({
                 {nwpLoading ? <div className="mb-2 text-sm text-slate-500">正在刷新模型数据...</div> : null}
                 {nwpError ? <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-3 text-sm text-rose-700">{nwpError}</div> : null}
                 {chart.xPositions.length ? (
-                  <div className="overflow-x-auto pb-1">
+                  <div className="max-w-full overflow-x-auto pb-1">
                     <div style={{ width: `${chartWidth}px` }}>
                       <svg viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`} className="h-[210px] w-full">
                         {chart.xPositions.map((position) => (
