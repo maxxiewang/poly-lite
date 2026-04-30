@@ -123,6 +123,11 @@ function formatTemp(value: number | null | undefined) {
   return `${value.toFixed(1)}°C`
 }
 
+function formatDeltaTemp(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${value >= 0 ? '+' : ''}${value.toFixed(1)}°C`
+}
+
 function buildCompactMarketTitle(market: RankedMarket) {
   const compact = market.question
     .replace(/^Will the highest temperature in .*? be /i, '')
@@ -530,6 +535,13 @@ export function WeatherMarketRankingCard({
         color: getNwpSummaryColor(model.modelKey),
         temp: peak.temp,
         time: peak.time,
+        delta:
+          typeof peak.temp === 'number' &&
+          Number.isFinite(peak.temp) &&
+          typeof model.current?.temperature_2m === 'number' &&
+          Number.isFinite(model.current.temperature_2m)
+            ? peak.temp - model.current.temperature_2m
+            : null,
       }
     })
   const temperatureSeries = buildTemperatureSeries(metarChartRows, tomorrowChartRows, nwpChartModels, city.timezone)
@@ -538,6 +550,13 @@ export function WeatherMarketRankingCard({
   ]).size
   const metarChartWidth = getMetarChartWidth(blendedPointCount)
   const metarChart = getTemperatureBlendChart(temperatureSeries, metarChartWidth, METAR_CHART_HEIGHT)
+  const tomorrowPeakDelta =
+    typeof tomorrowData?.todayHighTempC === 'number' &&
+    Number.isFinite(tomorrowData.todayHighTempC) &&
+    typeof tomorrowData.currentHour?.temperature === 'number' &&
+    Number.isFinite(tomorrowData.currentHour.temperature)
+      ? tomorrowData.todayHighTempC - tomorrowData.currentHour.temperature
+      : null
 
   return (
     <WeatherCardShell
@@ -696,18 +715,13 @@ export function WeatherMarketRankingCard({
                       </div>
                     ) : null}
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl border border-white/70 bg-white/85 px-3 py-2">
-                        <div className="text-[10px] uppercase tracking-[0.22em] text-slate-400">Today High</div>
-                        <div className="mt-1 font-mono text-lg font-semibold leading-none text-slate-900">
-                        {formatTemp(tomorrowData.todayHighTempC)}
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
-                        <div className="text-[10px] uppercase tracking-[0.22em] text-slate-400">Peak Time</div>
-                        <div className="mt-1 text-sm font-semibold leading-none text-slate-900">
-                          {tomorrowData.peakTimeLocal || '--'}
-                        </div>
+                    <div className="rounded-xl border border-white/70 bg-white/85 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-600">
+                        <span className="font-mono text-lg font-semibold leading-none text-slate-950">
+                          {formatTemp(tomorrowData.todayHighTempC)}
+                        </span>
+                        <span className="font-mono text-slate-500">距峰 {formatDeltaTemp(tomorrowPeakDelta)}</span>
+                        <span className="font-semibold text-slate-700">{tomorrowData.peakTimeLocal || '--'}</span>
                       </div>
                     </div>
 
@@ -877,6 +891,7 @@ export function WeatherMarketRankingCard({
                     />
                     <span className="font-semibold text-slate-700">{summary.label}</span>
                     <span className="font-mono font-semibold text-slate-950">{formatTemp(summary.temp)}</span>
+                    <span className="font-mono text-slate-500">距峰 {formatDeltaTemp(summary.delta)}</span>
                     <span className="text-slate-400">{formatLocalModelTime(summary.time)}</span>
                   </div>
                 ))}
