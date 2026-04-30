@@ -374,6 +374,12 @@ function getNwpSummaryColor(modelKey: string) {
   return '#64748b'
 }
 
+function getCompactNwpLabel(modelKey: string, fallback: string) {
+  if (modelKey === 'ecmwf_ifs') return 'ECMWF'
+  if (modelKey === 'dwd_icon') return 'DWD'
+  return fallback
+}
+
 function getNwpDaytimePoints(hourly: NwpChartPoint[], localDate: string | undefined) {
   const sameDay = localDate ? hourly.filter((point) => point.time.startsWith(localDate)) : hourly
   const daytime = sameDay.filter((point) => {
@@ -629,7 +635,7 @@ export function WeatherMarketRankingCard({
       const currentCurveTemp = getNwpCurrentCurveTemperature(model.hourly, nwpData?.localDate, localTime)
       return {
         key: model.modelKey,
-        label: model.modelLabel,
+        label: getCompactNwpLabel(model.modelKey, model.modelLabel),
         color: getNwpSummaryColor(model.modelKey),
         temp: peak.temp,
         time: peak.time,
@@ -824,7 +830,7 @@ export function WeatherMarketRankingCard({
                         <span className="rounded-full bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-700">
                           距峰 {formatDeltaTemp(tomorrowPeakDelta)}
                         </span>
-                        <span className="font-semibold text-slate-700">{tomorrowData.peakTimeLocal || '--'}</span>
+                        <span className="font-mono font-semibold text-sky-700">{tomorrowData.peakTimeLocal || '--'}</span>
                         <span className="font-mono font-semibold text-rose-600">{tomorrowPeakCountdown}</span>
                       </div>
                     </div>
@@ -998,7 +1004,7 @@ export function WeatherMarketRankingCard({
                     <span className="rounded-full bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-700">
                       距峰 {formatDeltaTemp(summary.delta)}
                     </span>
-                    <span className="text-slate-400">{formatLocalModelTime(summary.time)}</span>
+                    <span className="font-mono font-semibold text-sky-700">{formatLocalModelTime(summary.time)}</span>
                     <span className="font-mono font-semibold text-rose-600">{summary.countdown}</span>
                   </div>
                 ))}
