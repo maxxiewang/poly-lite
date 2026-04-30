@@ -821,7 +821,9 @@ export function WeatherMarketRankingCard({
                         <span className="font-mono text-lg font-semibold leading-none text-slate-950">
                           {formatTemp(tomorrowData.todayHighTempC)}
                         </span>
-                        <span className="font-mono text-slate-500">距峰 {formatDeltaTemp(tomorrowPeakDelta)}</span>
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-700">
+                          距峰 {formatDeltaTemp(tomorrowPeakDelta)}
+                        </span>
                         <span className="font-semibold text-slate-700">{tomorrowData.peakTimeLocal || '--'}</span>
                         <span className="font-mono font-semibold text-rose-600">{tomorrowPeakCountdown}</span>
                       </div>
@@ -993,7 +995,9 @@ export function WeatherMarketRankingCard({
                     />
                     <span className="font-semibold text-slate-700">{summary.label}</span>
                     <span className="font-mono font-semibold text-slate-950">{formatTemp(summary.temp)}</span>
-                    <span className="font-mono text-slate-500">距峰 {formatDeltaTemp(summary.delta)}</span>
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-700">
+                      距峰 {formatDeltaTemp(summary.delta)}
+                    </span>
                     <span className="text-slate-400">{formatLocalModelTime(summary.time)}</span>
                     <span className="font-mono font-semibold text-rose-600">{summary.countdown}</span>
                   </div>
