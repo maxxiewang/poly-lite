@@ -102,21 +102,8 @@ type WeatherMarketRankingCardProps = {
   trendError?: string | null
   trendData?: {
     analysis: {
-      station_weather_analysis: string
-      nwp_weather_drivers: string
-      warming_sustainability: string
-      likely_high_reasoning: string
-      ecmwf_trend_analysis: string
-      metar_observation_analysis: string
-      model_vs_reality: string
-      likely_high_temp_c: {
-        range: [number, number]
-        most_likely: number
-      }
-      likely_peak_time: string
-      key_factors: string[]
-      confidence: 'low' | 'medium' | 'high'
-      summary: string
+      metar_weather_analysis: string
+      ecmwf_forecast_analysis: string
     }
     analyzedAt: string
     modelName: string
@@ -153,20 +140,6 @@ function probabilityWidth(value: number | null | undefined) {
 function formatMetric(value: number | null | undefined, digits = 1) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return value.toFixed(digits)
-}
-
-function getTrendConfidenceLabel(value: 'low' | 'medium' | 'high' | undefined) {
-  if (value === 'high') return '高'
-  if (value === 'medium') return '中'
-  if (value === 'low') return '低'
-  return '--'
-}
-
-function getTrendConfidenceClass(value: 'low' | 'medium' | 'high' | undefined) {
-  if (value === 'high') return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (value === 'medium') return 'border-amber-200 bg-amber-50 text-amber-700'
-  if (value === 'low') return 'border-slate-200 bg-slate-50 text-slate-600'
-  return 'border-slate-200 bg-slate-50 text-slate-500'
 }
 
 type MetarChartPoint = {
@@ -827,8 +800,8 @@ export function WeatherMarketRankingCard({
               <div className="relative">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">AI 趋势分析</div>
-                    <div className="mt-0.5 text-[12px] text-slate-500">ECMWF + 机场实况</div>
+                    <div className="text-sm font-semibold text-slate-900">AI 天气解读</div>
+                    <div className="mt-0.5 text-[12px] text-slate-500">METAR + ECMWF</div>
                   </div>
                   <button
                     type="button"
@@ -849,93 +822,37 @@ export function WeatherMarketRankingCard({
 
                 {!trendData && !trendLoading && !trendError ? (
                   <div className="mt-3 rounded-xl border border-dashed border-slate-200 bg-white/75 px-3 py-3 text-[13px] leading-5 text-slate-500">
-                    读取 ECMWF 模型与最近机场实况，生成今天剩余时段的最高温和峰值时间判断。
+                    读取最近机场实况和 ECMWF 模型，解读当前天气与模型原本的当天走势。
                   </div>
                 ) : null}
 
                 {trendLoading ? (
                   <div className="mt-3 rounded-xl border border-slate-200 bg-white/80 px-3 py-3 text-[13px] text-slate-500">
-                    正在让大模型解读今日趋势...
+                    正在解读机场实况与 ECMWF...
                   </div>
                 ) : null}
 
                 {trendData ? (
                   <div className="mt-3 grid gap-2">
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="group/high relative rounded-xl border border-white/70 bg-white/90 px-3 py-2">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">LIKELY HIGH</div>
-                        <div className="mt-1 font-mono text-lg font-semibold leading-none text-slate-950">
-                          {formatTemp(trendData.analysis.likely_high_temp_c.most_likely)}
-                        </div>
-                        <div className="mt-1 text-[11px] text-slate-500">
-                          {formatTemp(trendData.analysis.likely_high_temp_c.range[0])} -{' '}
-                          {formatTemp(trendData.analysis.likely_high_temp_c.range[1])}
-                        </div>
-                        <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/high:block">
-                          {trendData.analysis.likely_high_reasoning}
-                        </div>
-                      </div>
-                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">PEAK TIME</div>
-                        <div className="mt-1 text-sm font-semibold leading-5 text-slate-950">
-                          {trendData.analysis.likely_peak_time || '--'}
-                        </div>
-                        <span
-                          className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${getTrendConfidenceClass(
-                            trendData.analysis.confidence,
-                          )}`}
-                        >
-                          置信度 {getTrendConfidenceLabel(trendData.analysis.confidence)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="group/summary relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
-                      <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">SUMMARY</div>
+                    <div className="group/metar relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">METAR</div>
                       <div className="mt-1 line-clamp-3 text-[12px] leading-5 text-slate-700">
-                        {trendData.analysis.summary}
+                        {trendData.analysis.metar_weather_analysis}
                       </div>
-                      <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/summary:block">
-                        {trendData.analysis.summary}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="group/station relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">STATION</div>
-                        <div className="mt-1 line-clamp-2 text-[12px] leading-5 text-slate-700">
-                          {trendData.analysis.station_weather_analysis}
-                        </div>
-                        <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/station:block">
-                          {trendData.analysis.station_weather_analysis}
-                        </div>
-                      </div>
-                      <div className="group/sustain relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">SUSTAIN</div>
-                        <div className="mt-1 line-clamp-2 text-[12px] leading-5 text-slate-700">
-                          {trendData.analysis.warming_sustainability}
-                        </div>
-                        <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/sustain:block">
-                          {trendData.analysis.warming_sustainability}
-                        </div>
+                      <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/metar:block">
+                        {trendData.analysis.metar_weather_analysis}
                       </div>
                     </div>
 
-                    {trendData.analysis.key_factors.length ? (
-                      <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2">
-                        <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">FACTORS</div>
-                        <div className="mt-1 flex flex-wrap gap-1.5">
-                          {trendData.analysis.key_factors.slice(0, 3).map((factor) => (
-                            <span
-                              key={factor}
-                              className="rounded-full bg-white px-2 py-0.5 text-[11px] text-slate-600 shadow-sm"
-                            >
-                              {factor}
-                            </span>
-                          ))}
-                        </div>
+                    <div className="group/ecmwf relative rounded-xl border border-slate-100 bg-white/85 px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-[0.2em] text-slate-400">ECMWF</div>
+                      <div className="mt-1 line-clamp-3 text-[12px] leading-5 text-slate-700">
+                        {trendData.analysis.ecmwf_forecast_analysis}
                       </div>
-                    ) : null}
+                      <div className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] leading-5 text-slate-700 shadow-[0_16px_40px_rgba(15,23,42,0.14)] group-hover/ecmwf:block">
+                        {trendData.analysis.ecmwf_forecast_analysis}
+                      </div>
+                    </div>
                   </div>
                 ) : null}
               </div>

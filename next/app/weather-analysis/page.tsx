@@ -154,21 +154,8 @@ type NwpAnalysisResponse = {
 }
 
 type WeatherTrendAnalysis = {
-  station_weather_analysis: string
-  nwp_weather_drivers: string
-  warming_sustainability: string
-  likely_high_reasoning: string
-  ecmwf_trend_analysis: string
-  metar_observation_analysis: string
-  model_vs_reality: string
-  likely_high_temp_c: {
-    range: [number, number]
-    most_likely: number
-  }
-  likely_peak_time: string
-  key_factors: string[]
-  confidence: 'low' | 'medium' | 'high'
-  summary: string
+  metar_weather_analysis: string
+  ecmwf_forecast_analysis: string
 }
 
 type WeatherTrendResponse = {
@@ -514,7 +501,7 @@ export default function WeatherAnalysisPage() {
       })
       const payload = await readJsonResponse<WeatherTrendResponse>(response)
       if (!response.ok || !payload.success || !payload.data) {
-        throw new Error(payload.detail || payload.error || '无法生成 AI 趋势分析')
+        throw new Error(payload.detail || payload.error || '无法生成 AI 天气解读')
       }
 
       setTrendDataMap((current) => ({ ...current, [cityId]: payload.data! }))
@@ -522,7 +509,7 @@ export default function WeatherAnalysisPage() {
       console.error('[weather-analysis] failed to run trend analysis', cityId, trendError)
       setTrendErrorMap((current) => ({
         ...current,
-        [cityId]: trendError instanceof Error ? trendError.message : '无法生成 AI 趋势分析',
+        [cityId]: trendError instanceof Error ? trendError.message : '无法生成 AI 天气解读',
       }))
     } finally {
       setTrendLoadingMap((current) => ({ ...current, [cityId]: false }))
