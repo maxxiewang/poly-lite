@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
 
-import { weatherCityRepository, type WeatherCityRow } from '@/database/repositories/weather-city-repository'
+import { weatherCityRepository, type WeatherCityWithTradingLogs } from '@/database/repositories/weather-city-repository'
 
 export const dynamic = 'force-dynamic'
 
-function mapWeatherCity(row: WeatherCityRow) {
+function mapWeatherCity(row: WeatherCityWithTradingLogs) {
   return {
     id: row.legacy_id ?? row.id,
     dbId: row.id,
@@ -21,6 +21,13 @@ function mapWeatherCity(row: WeatherCityRow) {
     grade: row.grade,
     tradingNotesLog: row.latest_trading_note ?? row.trading_notes_log,
     tradingNoteUpdatedAt: row.latest_trading_note_at,
+    tradingLogs: row.trading_logs.map((log) => ({
+      id: log.id,
+      note: log.note,
+      source: log.source,
+      createdAt: log.created_at,
+      updatedAt: log.updated_at,
+    })),
     sortOrder: row.sort_order,
     isActive: Boolean(row.is_active),
     createdAt: row.created_at,

@@ -16,6 +16,7 @@ type TradingNoteResponse = {
   success: boolean
   tradingNotesLog?: string
   tradingNoteUpdatedAt?: string
+  tradingLog?: NonNullable<City['tradingLogs']>[number]
   error?: string
   detail?: string
 }
@@ -87,6 +88,9 @@ export function useWeatherCities() {
           ? {
               ...city,
               tradingNotesLog: payload.tradingNotesLog,
+              tradingLogs: payload.tradingLog
+                ? [payload.tradingLog, ...(city.tradingLogs ?? [])]
+                : city.tradingLogs,
             }
           : city,
       ),

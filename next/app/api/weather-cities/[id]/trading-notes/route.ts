@@ -26,6 +26,13 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       success: true,
       tradingNotesLog: log.note,
       tradingNoteUpdatedAt: log.created_at,
+      tradingLog: {
+        id: log.id,
+        note: log.note,
+        source: log.source,
+        createdAt: log.created_at,
+        updatedAt: log.updated_at,
+      },
     })
   } catch (error) {
     console.error('[weather-cities] failed to append trading note', error)

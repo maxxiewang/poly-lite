@@ -593,26 +593,18 @@ function renderTitle(city: City): ReactNode {
   )
 }
 
-function getTradingNotesPreview(value: string | null | undefined) {
-  const lines = (value ?? '')
-    .split(/\n+/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-  return lines.at(-1) ?? ''
-}
-
 function TradingNotesBox({
-  notes,
+  logs,
   onAppendTradingNote,
 }: {
-  notes?: string
+  logs?: NonNullable<City['tradingLogs']>
   onAppendTradingNote?: (note: string) => Promise<void> | void
 }) {
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const preview = getTradingNotesPreview(notes)
+  const visibleLogs = logs ?? []
 
   async function saveNote() {
     const trimmed = note.trim()
@@ -635,9 +627,22 @@ function TradingNotesBox({
     <div className="relative overflow-hidden rounded-2xl border border-amber-100 bg-[linear-gradient(180deg,#fffbeb,#ffffff)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className={`line-clamp-2 text-[13px] font-medium leading-6 ${preview ? 'text-slate-900' : 'text-slate-500'}`}>
-            {preview || '暂无交易感想。可以记录这座城市站交易过程中的判断、犹豫和复盘。'}
-          </div>
+          {visibleLogs.length ? (
+            <div className="grid max-h-40 gap-2 overflow-y-auto pr-1">
+              {visibleLogs.map((log) => (
+                <div key={log.id} className="rounded-xl border border-amber-100 bg-white/75 px-3 py-2">
+                  <div className="font-mono text-[11px] text-amber-700">{log.createdAt}</div>
+                  <div className="mt-1 whitespace-pre-wrap text-[13px] font-medium leading-6 text-slate-900">
+                    {log.note}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-[13px] font-medium leading-6 text-slate-500">
+              暂无交易感想。可以记录这座城市站交易过程中的判断、犹豫和复盘。
+            </div>
+          )}
         </div>
         {onAppendTradingNote ? (
           <button
@@ -838,7 +843,7 @@ export function WeatherMarketRankingCard({
         </div>
       ) : (
         <>
-          <TradingNotesBox notes={city.tradingNotesLog} onAppendTradingNote={onAppendTradingNote} />
+          <TradingNotesBox logs={city.tradingLogs} onAppendTradingNote={onAppendTradingNote} />
 
           <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(270px,0.95fr)_minmax(300px,1.05fr)_minmax(320px,1.1fr)]">
             <div className="grid gap-2.5">

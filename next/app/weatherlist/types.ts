@@ -15,6 +15,13 @@ export interface City {
   longitude?: number
   grade?: 'A' | 'B' | 'C' | string | null
   tradingNotesLog?: string
+  tradingLogs?: Array<{
+    id: number
+    note: string
+    source: string
+    createdAt: string
+    updatedAt: string
+  }>
 }
 
 export interface AnchorMetarRow {

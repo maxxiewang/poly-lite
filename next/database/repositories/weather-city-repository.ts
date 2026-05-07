@@ -32,6 +32,10 @@ export type WeatherCityTradingLogRow = {
   updated_at: string
 }
 
+export type WeatherCityWithTradingLogs = WeatherCityRow & {
+  trading_logs: WeatherCityTradingLogRow[]
+}
+
 let tablesInitialized = false
 
 export class WeatherCityRepository {
@@ -84,7 +88,8 @@ export class WeatherCityRepository {
 
   listActive() {
     this.ensureTables()
-    return getDatabase()
+    const db = getDatabase()
+    const cities = db
       .prepare(
         `SELECT
            weather_cities.*,
@@ -103,6 +108,30 @@ export class WeatherCityRepository {
          ORDER BY weather_cities.sort_order ASC, weather_cities.id ASC`,
       )
       .all() as WeatherCityRow[]
+
+    if (!cities.length) return [] as WeatherCityWithTradingLogs[]
+
+    const placeholders = cities.map(() => '?').join(', ')
+    const logs = db
+      .prepare(`
+        SELECT *
+        FROM weather_city_trading_logs
+        WHERE city_id IN (${placeholders})
+        ORDER BY created_at DESC, id DESC
+      `)
+      .all(...cities.map((city) => city.id)) as WeatherCityTradingLogRow[]
+
+    const logsByCity = new Map<number, WeatherCityTradingLogRow[]>()
+    for (const log of logs) {
+      const existing = logsByCity.get(log.city_id) ?? []
+      existing.push(log)
+      logsByCity.set(log.city_id, existing)
+    }
+
+    return cities.map((city) => ({
+      ...city,
+      trading_logs: logsByCity.get(city.id) ?? [],
+    }))
   }
 
   appendTradingNote(legacyId: number, note: string) {
