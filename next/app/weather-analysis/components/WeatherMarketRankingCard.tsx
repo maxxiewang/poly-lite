@@ -635,8 +635,7 @@ function TradingNotesBox({
     <div className="relative overflow-hidden rounded-2xl border border-amber-100 bg-[linear-gradient(180deg,#fffbeb,#ffffff)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-slate-900">交易感想</div>
-          <div className={`mt-1 line-clamp-2 text-[12px] leading-5 ${preview ? 'text-slate-700' : 'text-slate-400'}`}>
+          <div className={`line-clamp-2 text-[13px] font-medium leading-6 ${preview ? 'text-slate-900' : 'text-slate-500'}`}>
             {preview || '暂无交易感想。可以记录这座城市站交易过程中的判断、犹豫和复盘。'}
           </div>
         </div>
@@ -841,7 +840,7 @@ export function WeatherMarketRankingCard({
         <>
           <TradingNotesBox notes={city.tradingNotesLog} onAppendTradingNote={onAppendTradingNote} />
 
-          <div className="grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(270px,0.95fr)_minmax(300px,1.05fr)_minmax(320px,1.1fr)]">
+          <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(270px,0.95fr)_minmax(300px,1.05fr)_minmax(320px,1.1fr)]">
             <div className="grid gap-2.5">
               {(topMarkets ?? []).map((market) => (
                 <div

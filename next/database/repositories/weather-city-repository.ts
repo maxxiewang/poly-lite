@@ -19,6 +19,17 @@ export type WeatherCityRow = {
   sort_order: number
   created_at: string
   updated_at: string
+  latest_trading_note: string | null
+  latest_trading_note_at: string | null
+}
+
+export type WeatherCityTradingLogRow = {
+  id: number
+  city_id: number
+  note: string
+  source: string
+  created_at: string
+  updated_at: string
 }
 
 let tablesInitialized = false
@@ -55,6 +66,19 @@ export class WeatherCityRepository {
 
       CREATE INDEX IF NOT EXISTS idx_weather_cities_airport_code
         ON weather_cities(airport_code);
+
+      CREATE TABLE IF NOT EXISTS weather_city_trading_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        city_id INTEGER NOT NULL,
+        note TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'manual',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (city_id) REFERENCES weather_cities(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_city_trading_logs_city_time
+        ON weather_city_trading_logs(city_id, created_at DESC);
     `)
   }
 
@@ -62,30 +86,29 @@ export class WeatherCityRepository {
     this.ensureTables()
     return getDatabase()
       .prepare(
-        `SELECT *
+        `SELECT
+           weather_cities.*,
+           latest_log.note AS latest_trading_note,
+           latest_log.created_at AS latest_trading_note_at
          FROM weather_cities
-         WHERE is_active = 1
-         ORDER BY sort_order ASC, id ASC`,
+         LEFT JOIN weather_city_trading_logs latest_log
+           ON latest_log.id = (
+             SELECT id
+             FROM weather_city_trading_logs
+             WHERE city_id = weather_cities.id
+             ORDER BY created_at DESC, id DESC
+             LIMIT 1
+           )
+         WHERE weather_cities.is_active = 1
+         ORDER BY weather_cities.sort_order ASC, weather_cities.id ASC`,
       )
       .all() as WeatherCityRow[]
   }
 
-  appendTradingNote(legacyId: number, noteEntry: string) {
+  appendTradingNote(legacyId: number, note: string) {
     this.ensureTables()
     const db = getDatabase()
-    db.prepare(`
-      UPDATE weather_cities
-      SET trading_notes_log =
-            CASE
-              WHEN trading_notes_log IS NULL OR trading_notes_log = '' THEN ?
-              ELSE trading_notes_log || char(10) || char(10) || ?
-            END,
-          updated_at = datetime('now')
-      WHERE legacy_id = ?
-        AND is_active = 1
-    `).run(noteEntry, noteEntry, legacyId)
-
-    return db
+    const city = db
       .prepare(`
         SELECT *
         FROM weather_cities
@@ -94,6 +117,21 @@ export class WeatherCityRepository {
         LIMIT 1
       `)
       .get(legacyId) as WeatherCityRow | undefined
+
+    if (!city) return undefined
+
+    const result = db.prepare(`
+      INSERT INTO weather_city_trading_logs (city_id, note, source)
+      VALUES (?, ?, 'manual')
+    `).run(city.id, note)
+
+    return db
+      .prepare(`
+        SELECT *
+        FROM weather_city_trading_logs
+        WHERE id = ?
+      `)
+      .get(Number(result.lastInsertRowid)) as WeatherCityTradingLogRow
   }
 }
 

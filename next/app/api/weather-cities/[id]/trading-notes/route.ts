@@ -4,20 +4,6 @@ import { weatherCityRepository } from '@/database/repositories/weather-city-repo
 
 export const dynamic = 'force-dynamic'
 
-function formatTimestamp(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).formatToParts(date)
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '00'
-  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`
-}
-
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   try {
     const cityId = Number(params.id)
@@ -31,14 +17,15 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       return NextResponse.json({ success: false, error: 'note is required' }, { status: 400 })
     }
 
-    const city = weatherCityRepository.appendTradingNote(cityId, `[${formatTimestamp()}] ${note}`)
-    if (!city) {
+    const log = weatherCityRepository.appendTradingNote(cityId, note)
+    if (!log) {
       return NextResponse.json({ success: false, error: 'City not found' }, { status: 404 })
     }
 
     return NextResponse.json({
       success: true,
-      tradingNotesLog: city.trading_notes_log,
+      tradingNotesLog: log.note,
+      tradingNoteUpdatedAt: log.created_at,
     })
   } catch (error) {
     console.error('[weather-cities] failed to append trading note', error)

@@ -15,6 +15,7 @@ type WeatherCitiesResponse = {
 type TradingNoteResponse = {
   success: boolean
   tradingNotesLog?: string
+  tradingNoteUpdatedAt?: string
   error?: string
   detail?: string
 }
