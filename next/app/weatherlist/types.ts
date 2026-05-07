@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 export interface City {
   id: number
+  dbId?: number
   nameEn: string
   nameCn: string
   country: string
@@ -12,6 +13,8 @@ export interface City {
   airportCode?: string
   latitude?: number
   longitude?: number
+  grade?: 'A' | 'B' | 'C' | string | null
+  tradingNotesLog?: string
 }
 
 export interface AnchorMetarRow {

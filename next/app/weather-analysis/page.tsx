@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { CityTimeListCard } from '@/app/weatherlist/components/CityTimeListCard'
-import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 import type { City } from '@/app/weatherlist/types'
 
 import type { NwpPanelData } from './components/NwpAnalysisPanel'
 import { WeatherMarketRankingCard } from './components/WeatherMarketRankingCard'
+import { useWeatherCities } from './useWeatherCities'
 
 type MarketCard = {
   city: City
@@ -190,7 +190,7 @@ function formatIsoDateInTimeZone(timeZone: string) {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-function useCityTimeClocks() {
+function useCityTimeClocks(cityList: City[]) {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
   const [todayUrlDate, setTodayUrlDate] = useState<string>('')
@@ -202,7 +202,7 @@ function useCityTimeClocks() {
       const times: Record<number, string> = {}
       const dates: Record<number, string> = {}
 
-      cities.forEach((city) => {
+      cityList.forEach((city) => {
         times[city.id] = formatLocalTime(city.timezone)
         dates[city.id] = formatLocalDate(city.timezone)
       })
@@ -214,7 +214,7 @@ function useCityTimeClocks() {
     updateTimes()
     const interval = setInterval(updateTimes, 1000)
     return () => clearInterval(interval)
-  }, [])
+  }, [cityList])
 
   return { currentDates, currentTimes, todayUrlDate }
 }
@@ -240,8 +240,8 @@ export default function WeatherAnalysisPage() {
   const [trendLoadingMap, setTrendLoadingMap] = useState<Record<number, boolean>>({})
   const [trendErrorMap, setTrendErrorMap] = useState<Record<number, string | null>>({})
   const [trendDataMap, setTrendDataMap] = useState<Record<number, NonNullable<WeatherTrendResponse['data']> | null>>({})
-  const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
-  const fallbackCities = cities
+  const { cities: fallbackCities } = useWeatherCities()
+  const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks(fallbackCities)
   const visibleCards = fallbackCities.map((city) => city.id)
   const allExpanded = visibleCards.length > 0 && visibleCards.every((id) => expandedMap[id] ?? false)
 
@@ -535,7 +535,7 @@ export default function WeatherAnalysisPage() {
           <CityTimeListCard
             expanded={showCityList}
             onToggle={() => setShowCityList((value) => !value)}
-            cities={cities}
+            cities={fallbackCities}
             currentDates={currentDates}
             currentTimes={currentTimes}
             todayUrlDate={todayUrlDate}

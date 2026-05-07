@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { cities } from '@/app/weatherlist/cities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from './components/NwpAnalysisPanel'
+import { useWeatherCities } from './useWeatherCities'
 
 export type RankedMarket = {
   id: string
@@ -196,7 +196,7 @@ export function buildCityEventSlug(cityNameEn: string, dateSlug: string) {
   return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${dateSlug}`
 }
 
-function useCityTimeClocks() {
+function useCityTimeClocks(cityList: City[]) {
   const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
   const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
   const [todayUrlDate, setTodayUrlDate] = useState<string>('')
@@ -208,7 +208,7 @@ function useCityTimeClocks() {
       const times: Record<number, string> = {}
       const dates: Record<number, string> = {}
 
-      cities.forEach((city) => {
+      cityList.forEach((city) => {
         times[city.id] = formatLocalTime(city.timezone)
         dates[city.id] = formatLocalDate(city.timezone)
       })
@@ -220,7 +220,7 @@ function useCityTimeClocks() {
     updateTimes()
     const interval = setInterval(updateTimes, 1000)
     return () => clearInterval(interval)
-  }, [])
+  }, [cityList])
 
   return { currentDates, currentTimes, todayUrlDate }
 }
@@ -245,8 +245,8 @@ export function useWeatherAnalysis() {
   const [trendLoadingMap, setTrendLoadingMap] = useState<Record<number, boolean>>({})
   const [trendErrorMap, setTrendErrorMap] = useState<Record<number, string | null>>({})
   const [trendDataMap, setTrendDataMap] = useState<Record<number, WeatherTrendData | null>>({})
-  const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks()
-  const fallbackCities = cities
+  const { cities: fallbackCities } = useWeatherCities()
+  const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks(fallbackCities)
   const visibleCards = fallbackCities.map((city) => city.id)
   const allExpanded = visibleCards.length > 0 && visibleCards.every((id) => expandedMap[id] ?? false)
 
