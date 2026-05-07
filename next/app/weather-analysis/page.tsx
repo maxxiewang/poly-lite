@@ -574,57 +574,58 @@ export default function WeatherAnalysisPage() {
                 slug: fallbackSlug,
                 success: true,
               }
-              const expanded = expandedMap[city.id] ?? false
-              const nwpData = nwpDataMap[card.city.id] ?? null
-              const nwpLoading = Boolean(nwpLoadingMap[card.city.id])
-              const nwpError = nwpErrorMap[card.city.id] ?? null
+              const cityId = city.id
+              const expanded = expandedMap[cityId] ?? false
+              const nwpData = nwpDataMap[cityId] ?? null
+              const nwpLoading = Boolean(nwpLoadingMap[cityId])
+              const nwpError = nwpErrorMap[cityId] ?? null
 
               return (
               <WeatherMarketRankingCard
-                key={`${card.city.id}-${card.href}`}
-                city={card.city}
+                key={`${cityId}-${card.href}`}
+                city={city}
                 href={card.href}
                 expanded={expanded}
                 onToggle={() => {
                   const nextExpanded = !expanded
                   setExpandedMap((current) => ({
                     ...current,
-                    [card.city.id]: nextExpanded,
+                    [cityId]: nextExpanded,
                   }))
 
-                  if (nextExpanded && !getLoadedCard(card.city.id) && !refreshingMap[card.city.id]) {
-                    void fetchCityCard(card.city.id)
+                  if (nextExpanded && !getLoadedCard(cityId) && !refreshingMap[cityId]) {
+                    void fetchCityCard(cityId)
                   }
-                  if (nextExpanded && !metarRowsMap[card.city.id] && !metarLoadingMap[card.city.id]) {
-                    void loadMetarRows(card.city.id)
+                  if (nextExpanded && !metarRowsMap[cityId] && !metarLoadingMap[cityId]) {
+                    void loadMetarRows(cityId)
                   }
                 }}
-                onRefresh={() => void fetchCityCard(card.city.id)}
-                onLoadTomorrow={() => void loadTomorrowForecast(card.city.id)}
-                onToggleTomorrowTracking={() => void toggleTomorrowTracking(card.city.id)}
-                localDate={currentDates[card.city.id]}
-                localTime={currentTimes[card.city.id]}
-                loading={Boolean(refreshingMap[card.city.id])}
-                error={!refreshingMap[card.city.id] && !card.success ? card.error || '暂无盘口数据' : null}
-                tomorrowLoading={Boolean(tomorrowLoadingMap[card.city.id])}
-                tomorrowError={tomorrowErrorMap[card.city.id] ?? null}
-                tomorrowData={tomorrowDataMap[card.city.id] ?? null}
-                tomorrowTracked={Boolean(tomorrowTrackedMap[card.city.id])}
-                tomorrowTrackingLoading={Boolean(tomorrowTrackingLoadingMap[card.city.id])}
-                tomorrowTrackedCity={tomorrowTrackedMap[card.city.id] ?? null}
-                tomorrowHistory={tomorrowHistoryMap[card.city.id] ?? []}
-                metarLoading={Boolean(metarLoadingMap[card.city.id])}
-                metarError={metarErrorMap[card.city.id] ?? null}
-                metarRows={metarRowsMap[card.city.id] ?? undefined}
+                onRefresh={() => void fetchCityCard(cityId)}
+                onLoadTomorrow={() => void loadTomorrowForecast(cityId)}
+                onToggleTomorrowTracking={() => void toggleTomorrowTracking(cityId)}
+                localDate={currentDates[cityId]}
+                localTime={currentTimes[cityId]}
+                loading={Boolean(refreshingMap[cityId])}
+                error={!refreshingMap[cityId] && !card.success ? card.error || '暂无盘口数据' : null}
+                tomorrowLoading={Boolean(tomorrowLoadingMap[cityId])}
+                tomorrowError={tomorrowErrorMap[cityId] ?? null}
+                tomorrowData={tomorrowDataMap[cityId] ?? null}
+                tomorrowTracked={Boolean(tomorrowTrackedMap[cityId])}
+                tomorrowTrackingLoading={Boolean(tomorrowTrackingLoadingMap[cityId])}
+                tomorrowTrackedCity={tomorrowTrackedMap[cityId] ?? null}
+                tomorrowHistory={tomorrowHistoryMap[cityId] ?? []}
+                metarLoading={Boolean(metarLoadingMap[cityId])}
+                metarError={metarErrorMap[cityId] ?? null}
+                metarRows={metarRowsMap[cityId] ?? undefined}
                 nwpData={nwpData}
                 nwpLoading={nwpLoading}
                 nwpError={nwpError}
-                onRefreshNwp={() => void loadNwpAnalysis(card.city.id, true)}
-                trendLoading={Boolean(trendLoadingMap[card.city.id])}
-                trendError={trendErrorMap[card.city.id] ?? null}
-                trendData={trendDataMap[card.city.id] ?? null}
-                onAnalyzeTrend={() => void runTrendAnalysis(card.city.id)}
-                onAppendTradingNote={(note) => appendTradingNote(card.city.id, note)}
+                onRefreshNwp={() => void loadNwpAnalysis(cityId, true)}
+                trendLoading={Boolean(trendLoadingMap[cityId])}
+                trendError={trendErrorMap[cityId] ?? null}
+                trendData={trendDataMap[cityId] ?? null}
+                onAnalyzeTrend={() => void runTrendAnalysis(cityId)}
+                onAppendTradingNote={(note) => appendTradingNote(cityId, note)}
                 topMarkets={card.data?.topMarkets}
               />
               )

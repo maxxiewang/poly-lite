@@ -839,6 +839,8 @@ export function WeatherMarketRankingCard({
         </div>
       ) : (
         <>
+          <TradingNotesBox notes={city.tradingNotesLog} onAppendTradingNote={onAppendTradingNote} />
+
           <div className="grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(270px,0.95fr)_minmax(300px,1.05fr)_minmax(320px,1.1fr)]">
             <div className="grid gap-2.5">
               {(topMarkets ?? []).map((market) => (
@@ -976,10 +978,7 @@ export function WeatherMarketRankingCard({
               </div>
             </div>
 
-            <div className="grid gap-3">
-              <TradingNotesBox notes={city.tradingNotesLog} onAppendTradingNote={onAppendTradingNote} />
-
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-sm font-semibold text-slate-900">最近机场实况</div>
@@ -1029,7 +1028,6 @@ export function WeatherMarketRankingCard({
                   ))}
                 </div>
               ) : null}
-              </div>
             </div>
 
             <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f7fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
