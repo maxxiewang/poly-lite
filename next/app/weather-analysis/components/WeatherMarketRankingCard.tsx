@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Bell, BellOff, CloudSun, ExternalLink, MapPin, RefreshCw, Sparkles } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
@@ -110,6 +110,7 @@ type WeatherMarketRankingCardProps = {
     durationMs: number
   } | null
   onAnalyzeTrend?: () => void
+  onAppendTradingNote?: (note: string) => Promise<void> | void
   topMarkets?: RankedMarket[]
 }
 
@@ -592,6 +593,99 @@ function renderTitle(city: City): ReactNode {
   )
 }
 
+function getTradingNotesPreview(value: string | null | undefined) {
+  const lines = (value ?? '')
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return lines.at(-1) ?? ''
+}
+
+function TradingNotesBox({
+  notes,
+  onAppendTradingNote,
+}: {
+  notes?: string
+  onAppendTradingNote?: (note: string) => Promise<void> | void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [note, setNote] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const preview = getTradingNotesPreview(notes)
+
+  async function saveNote() {
+    const trimmed = note.trim()
+    if (!trimmed || saving) return
+
+    try {
+      setSaving(true)
+      setError(null)
+      await onAppendTradingNote?.(trimmed)
+      setNote('')
+      setEditing(false)
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : '保存失败')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-amber-100 bg-[linear-gradient(180deg,#fffbeb,#ffffff)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-slate-900">交易感想</div>
+          <div className={`mt-1 line-clamp-2 text-[12px] leading-5 ${preview ? 'text-slate-700' : 'text-slate-400'}`}>
+            {preview || '暂无交易感想。可以记录这座城市站交易过程中的判断、犹豫和复盘。'}
+          </div>
+        </div>
+        {onAppendTradingNote ? (
+          <button
+            type="button"
+            onClick={() => setEditing((value) => !value)}
+            className="shrink-0 rounded-full border border-amber-200 bg-white px-2.5 py-1 text-[12px] font-medium text-amber-700 transition-colors hover:border-amber-300 hover:bg-amber-50"
+          >
+            {editing ? '收起' : '+ 记录'}
+          </button>
+        ) : null}
+      </div>
+
+      {editing ? (
+        <div className="mt-3 grid gap-2">
+          <textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="写下本次交易过程中的感想..."
+            className="min-h-20 rounded-xl border border-amber-100 bg-white px-3 py-2 text-[13px] leading-5 text-slate-700 outline-none transition-colors focus:border-amber-300"
+          />
+          {error ? <div className="text-[12px] text-rose-600">{error}</div> : null}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void saveNote()}
+              disabled={!note.trim() || saving}
+              className="rounded-full bg-amber-600 px-3 py-1.5 text-[12px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving ? '保存中' : '保存'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(false)
+                setError(null)
+              }}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-medium text-slate-500"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 export function WeatherMarketRankingCard({
   city,
   href,
@@ -622,6 +716,7 @@ export function WeatherMarketRankingCard({
   trendError,
   trendData,
   onAnalyzeTrend,
+  onAppendTradingNote,
   topMarkets,
 }: WeatherMarketRankingCardProps) {
   const visibleMetarRows = (metarRows ?? []).slice(0, 5)
@@ -881,7 +976,10 @@ export function WeatherMarketRankingCard({
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
+            <div className="grid gap-3">
+              <TradingNotesBox notes={city.tradingNotesLog} onAppendTradingNote={onAppendTradingNote} />
+
+              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <div className="text-sm font-semibold text-slate-900">最近机场实况</div>
@@ -931,6 +1029,7 @@ export function WeatherMarketRankingCard({
                   ))}
                 </div>
               ) : null}
+              </div>
             </div>
 
             <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f7fafc)] px-3.5 py-3.5 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">

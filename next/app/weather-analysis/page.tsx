@@ -240,7 +240,7 @@ export default function WeatherAnalysisPage() {
   const [trendLoadingMap, setTrendLoadingMap] = useState<Record<number, boolean>>({})
   const [trendErrorMap, setTrendErrorMap] = useState<Record<number, string | null>>({})
   const [trendDataMap, setTrendDataMap] = useState<Record<number, NonNullable<WeatherTrendResponse['data']> | null>>({})
-  const { cities: fallbackCities } = useWeatherCities()
+  const { appendTradingNote, cities: fallbackCities } = useWeatherCities()
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks(fallbackCities)
   const visibleCards = fallbackCities.map((city) => city.id)
   const allExpanded = visibleCards.length > 0 && visibleCards.every((id) => expandedMap[id] ?? false)
@@ -624,6 +624,7 @@ export default function WeatherAnalysisPage() {
                 trendError={trendErrorMap[card.city.id] ?? null}
                 trendData={trendDataMap[card.city.id] ?? null}
                 onAnalyzeTrend={() => void runTrendAnalysis(card.city.id)}
+                onAppendTradingNote={(note) => appendTradingNote(card.city.id, note)}
                 topMarkets={card.data?.topMarkets}
               />
               )

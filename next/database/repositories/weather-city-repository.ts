@@ -69,6 +69,32 @@ export class WeatherCityRepository {
       )
       .all() as WeatherCityRow[]
   }
+
+  appendTradingNote(legacyId: number, noteEntry: string) {
+    this.ensureTables()
+    const db = getDatabase()
+    db.prepare(`
+      UPDATE weather_cities
+      SET trading_notes_log =
+            CASE
+              WHEN trading_notes_log IS NULL OR trading_notes_log = '' THEN ?
+              ELSE trading_notes_log || char(10) || char(10) || ?
+            END,
+          updated_at = datetime('now')
+      WHERE legacy_id = ?
+        AND is_active = 1
+    `).run(noteEntry, noteEntry, legacyId)
+
+    return db
+      .prepare(`
+        SELECT *
+        FROM weather_cities
+        WHERE legacy_id = ?
+          AND is_active = 1
+        LIMIT 1
+      `)
+      .get(legacyId) as WeatherCityRow | undefined
+  }
 }
 
 export const weatherCityRepository = new WeatherCityRepository()

@@ -12,6 +12,13 @@ type WeatherCitiesResponse = {
   detail?: string
 }
 
+type TradingNoteResponse = {
+  success: boolean
+  tradingNotesLog?: string
+  error?: string
+  detail?: string
+}
+
 async function readJsonResponse<T>(response: Response): Promise<T> {
   const text = await response.text()
   try {
@@ -61,7 +68,32 @@ export function useWeatherCities() {
     }
   }, [])
 
+  async function appendTradingNote(cityId: number, note: string) {
+    const response = await fetch(`/api/weather-cities/${cityId}/trading-notes`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ note }),
+    })
+    const payload = await readJsonResponse<TradingNoteResponse>(response)
+    if (!response.ok || !payload.success || typeof payload.tradingNotesLog !== 'string') {
+      throw new Error(payload.detail || payload.error || '无法保存交易感想')
+    }
+
+    setWeatherCities((current) =>
+      current.map((city) =>
+        city.id === cityId
+          ? {
+              ...city,
+              tradingNotesLog: payload.tradingNotesLog,
+            }
+          : city,
+      ),
+    )
+  }
+
   return {
+    appendTradingNote,
     cities: weatherCities,
     weatherCitiesError,
     weatherCitiesLoading,
