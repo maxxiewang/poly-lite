@@ -162,6 +162,51 @@ export class WeatherCityRepository {
       `)
       .get(Number(result.lastInsertRowid)) as WeatherCityTradingLogRow
   }
+
+  updateTradingNote(legacyId: number, logId: number, note: string) {
+    this.ensureTables()
+    const db = getDatabase()
+    const result = db.prepare(`
+      UPDATE weather_city_trading_logs
+      SET note = ?,
+          updated_at = datetime('now')
+      WHERE id = ?
+        AND city_id = (
+          SELECT id
+          FROM weather_cities
+          WHERE legacy_id = ?
+            AND is_active = 1
+          LIMIT 1
+        )
+    `).run(note, logId, legacyId)
+
+    if (!result.changes) return undefined
+
+    return db
+      .prepare(`
+        SELECT *
+        FROM weather_city_trading_logs
+        WHERE id = ?
+      `)
+      .get(logId) as WeatherCityTradingLogRow
+  }
+
+  deleteTradingNote(legacyId: number, logId: number) {
+    this.ensureTables()
+    const result = getDatabase().prepare(`
+      DELETE FROM weather_city_trading_logs
+      WHERE id = ?
+        AND city_id = (
+          SELECT id
+          FROM weather_cities
+          WHERE legacy_id = ?
+            AND is_active = 1
+          LIMIT 1
+        )
+    `).run(logId, legacyId)
+
+    return result.changes > 0
+  }
 }
 
 export const weatherCityRepository = new WeatherCityRepository()

@@ -97,9 +97,63 @@ export function useWeatherCities() {
     )
   }
 
+  async function updateTradingNote(cityId: number, logId: number, note: string) {
+    const response = await fetch(`/api/weather-cities/${cityId}/trading-notes/${logId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ note }),
+    })
+    const payload = await readJsonResponse<TradingNoteResponse>(response)
+    if (!response.ok || !payload.success || !payload.tradingLog) {
+      throw new Error(payload.detail || payload.error || '无法修改交易感想')
+    }
+    const updatedLog = payload.tradingLog
+
+    setWeatherCities((current) =>
+      current.map((city) =>
+        city.id === cityId
+          ? {
+              ...city,
+              tradingLogs: (city.tradingLogs ?? []).map((log) =>
+                log.id === logId ? updatedLog : log,
+              ),
+              tradingNotesLog:
+                city.tradingLogs?.[0]?.id === logId ? updatedLog.note : city.tradingNotesLog,
+            }
+          : city,
+      ),
+    )
+  }
+
+  async function deleteTradingNote(cityId: number, logId: number) {
+    const response = await fetch(`/api/weather-cities/${cityId}/trading-notes/${logId}`, {
+      method: 'DELETE',
+      cache: 'no-store',
+    })
+    const payload = await readJsonResponse<{ success: boolean; error?: string; detail?: string }>(response)
+    if (!response.ok || !payload.success) {
+      throw new Error(payload.detail || payload.error || '无法删除交易感想')
+    }
+
+    setWeatherCities((current) =>
+      current.map((city) => {
+        if (city.id !== cityId) return city
+        const tradingLogs = (city.tradingLogs ?? []).filter((log) => log.id !== logId)
+        return {
+          ...city,
+          tradingLogs,
+          tradingNotesLog: tradingLogs[0]?.note ?? '',
+        }
+      }),
+    )
+  }
+
   return {
     appendTradingNote,
     cities: weatherCities,
+    deleteTradingNote,
+    updateTradingNote,
     weatherCitiesError,
     weatherCitiesLoading,
   }

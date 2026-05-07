@@ -111,6 +111,8 @@ type WeatherMarketRankingCardProps = {
   } | null
   onAnalyzeTrend?: () => void
   onAppendTradingNote?: (note: string) => Promise<void> | void
+  onUpdateTradingNote?: (logId: number, note: string) => Promise<void> | void
+  onDeleteTradingNote?: (logId: number) => Promise<void> | void
   topMarkets?: RankedMarket[]
 }
 
@@ -596,13 +598,20 @@ function renderTitle(city: City): ReactNode {
 function TradingNotesBox({
   logs,
   onAppendTradingNote,
+  onUpdateTradingNote,
+  onDeleteTradingNote,
 }: {
   logs?: NonNullable<City['tradingLogs']>
   onAppendTradingNote?: (note: string) => Promise<void> | void
+  onUpdateTradingNote?: (logId: number, note: string) => Promise<void> | void
+  onDeleteTradingNote?: (logId: number) => Promise<void> | void
 }) {
   const [editing, setEditing] = useState(false)
+  const [editingLogId, setEditingLogId] = useState<number | null>(null)
   const [note, setNote] = useState('')
+  const [editNote, setEditNote] = useState('')
   const [saving, setSaving] = useState(false)
+  const [mutatingLogId, setMutatingLogId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const visibleLogs = logs ?? []
 
@@ -623,30 +632,112 @@ function TradingNotesBox({
     }
   }
 
+  async function saveEdit(logId: number) {
+    const trimmed = editNote.trim()
+    if (!trimmed || mutatingLogId) return
+
+    try {
+      setMutatingLogId(logId)
+      setError(null)
+      await onUpdateTradingNote?.(logId, trimmed)
+      setEditingLogId(null)
+      setEditNote('')
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : '修改失败')
+    } finally {
+      setMutatingLogId(null)
+    }
+  }
+
+  async function deleteLog(logId: number) {
+    if (mutatingLogId) return
+    if (!window.confirm('确认删除这条交易感想？')) return
+
+    try {
+      setMutatingLogId(logId)
+      setError(null)
+      await onDeleteTradingNote?.(logId)
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : '删除失败')
+    } finally {
+      setMutatingLogId(null)
+    }
+  }
+
   return (
     <div className="relative overflow-hidden rounded-2xl border border-amber-100 bg-[linear-gradient(180deg,#fffbeb,#ffffff)] px-5 py-4 shadow-[0_8px_18px_rgba(15,23,42,0.035)]">
-      <div className="grid gap-3">
-        <div className="flex items-center justify-end">
-          {onAppendTradingNote ? (
-            <button
-              type="button"
-              onClick={() => setEditing((value) => !value)}
-              className="shrink-0 rounded-full border border-amber-200 bg-white px-3 py-1.5 text-[12px] font-medium text-amber-700 transition-colors hover:border-amber-300 hover:bg-amber-50"
-            >
-              {editing ? '收起' : '+ 记录'}
-            </button>
-          ) : null}
-        </div>
+      {onAppendTradingNote ? (
+        <button
+          type="button"
+          onClick={() => setEditing((value) => !value)}
+          className="absolute right-4 top-3 z-10 rounded-full border border-amber-200 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-amber-700 opacity-70 transition hover:border-amber-300 hover:bg-amber-50 hover:opacity-100"
+        >
+          {editing ? '收起' : '+ 记录'}
+        </button>
+      ) : null}
 
+      <div className="grid gap-3">
         <div className="min-w-0">
           {visibleLogs.length ? (
-            <div className="grid max-h-40 gap-2 overflow-y-auto pr-1">
+            <div className="grid max-h-40 gap-2 overflow-y-auto pr-16">
               {visibleLogs.map((log) => (
-                <div key={log.id} className="rounded-xl border border-amber-100 bg-white/80 px-4 py-3">
-                  <div className="font-mono text-[12px] font-semibold text-amber-700">{log.createdAt}</div>
-                  <div className="mt-1 whitespace-pre-wrap text-[14px] font-semibold leading-6 text-slate-900">
-                    {log.note}
+                <div key={log.id} className="group/log rounded-xl border border-amber-100 bg-white/80 px-4 py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="font-mono text-[12px] font-semibold text-amber-700">{log.createdAt}</div>
+                    <div className="flex shrink-0 items-center gap-2 opacity-0 transition-opacity group-hover/log:opacity-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingLogId(log.id)
+                          setEditNote(log.note)
+                        }}
+                        className="text-[11px] font-medium text-slate-500 hover:text-amber-700"
+                      >
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteLog(log.id)}
+                        disabled={mutatingLogId === log.id}
+                        className="text-[11px] font-medium text-slate-400 hover:text-rose-600 disabled:opacity-50"
+                      >
+                        删除
+                      </button>
+                    </div>
                   </div>
+                  {editingLogId === log.id ? (
+                    <div className="mt-2 grid gap-2">
+                      <textarea
+                        value={editNote}
+                        onChange={(event) => setEditNote(event.target.value)}
+                        className="min-h-20 rounded-xl border border-amber-100 bg-white px-3 py-2 text-[13px] leading-5 text-slate-700 outline-none transition-colors focus:border-amber-300"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void saveEdit(log.id)}
+                          disabled={!editNote.trim() || mutatingLogId === log.id}
+                          className="rounded-full bg-amber-600 px-3 py-1 text-[11px] font-medium text-white disabled:opacity-50"
+                        >
+                          保存
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingLogId(null)
+                            setEditNote('')
+                          }}
+                          className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-medium text-slate-500"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-1 whitespace-pre-wrap text-[14px] font-semibold leading-6 text-slate-900">
+                      {log.note}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -724,6 +815,8 @@ export function WeatherMarketRankingCard({
   trendData,
   onAnalyzeTrend,
   onAppendTradingNote,
+  onUpdateTradingNote,
+  onDeleteTradingNote,
   topMarkets,
 }: WeatherMarketRankingCardProps) {
   const visibleMetarRows = (metarRows ?? []).slice(0, 5)
@@ -846,7 +939,12 @@ export function WeatherMarketRankingCard({
         </div>
       ) : (
         <>
-          <TradingNotesBox logs={city.tradingLogs} onAppendTradingNote={onAppendTradingNote} />
+          <TradingNotesBox
+            logs={city.tradingLogs}
+            onAppendTradingNote={onAppendTradingNote}
+            onUpdateTradingNote={onUpdateTradingNote}
+            onDeleteTradingNote={onDeleteTradingNote}
+          />
 
           <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,0.8fr)_minmax(270px,0.95fr)_minmax(300px,1.05fr)_minmax(320px,1.1fr)]">
             <div className="grid gap-2.5">
