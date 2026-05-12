@@ -1,12 +1,389 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  ExternalLink,
+  Filter,
+  Gauge,
+  Radio,
+  RefreshCw,
+  Search,
+  Wifi,
+  WifiOff,
+} from 'lucide-react'
+import {
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+
 import { PCLayout } from '@/components/layout/PCLayout'
+import type { WeatherMarketCitySnapshot, WeatherMarketSnapshot } from '@/services/weather-market/types'
+
+type SortMode = 'opportunity' | 'jump' | 'price' | 'timezone'
+type FilterMode = 'all' | 'stable' | 'alerts' | 'missing'
+
+function formatPercent(value: number | null | undefined, digits = 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${(value * 100).toFixed(digits)}%`
+}
+
+function formatSignedPercent(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${(value * 100).toFixed(1)}%`
+}
+
+function formatNumber(value: number | null | undefined, digits = 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return value.toFixed(digits)
+}
+
+function formatTime(value: string | null | undefined) {
+  if (!value) return '--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '--'
+  return date.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+
+function statusLabel(snapshot: WeatherMarketSnapshot | null) {
+  if (!snapshot) return '连接中'
+  if (snapshot.discoveryStatus === 'discovering') return '发现市场中'
+  if (snapshot.wsStatus === 'open') return 'WebSocket 已连接'
+  if (snapshot.wsStatus === 'connecting') return 'WebSocket 连接中'
+  if (snapshot.wsStatus === 'error') return 'WebSocket 异常'
+  return '等待行情'
+}
+
+function getAlertStyle(kind: string) {
+  if (kind === 'surge' || kind === 'breakout_70' || kind === 'locked_90') {
+    return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+  }
+  if (kind === 'drop' || kind === 'breakdown_70') {
+    return 'border-rose-200 bg-rose-50 text-rose-700'
+  }
+  return 'border-amber-200 bg-amber-50 text-amber-700'
+}
+
+function CitySparkline({ city }: { city: WeatherMarketCitySnapshot }) {
+  const leader = city.leader
+  const rows = leader?.history.map((point) => ({
+    time: formatTime(point.t),
+    price: Number((point.p * 100).toFixed(2)),
+  })) ?? []
+
+  if (rows.length < 2) {
+    return <div className="flex h-20 items-center justify-center text-xs text-slate-400">等待 WS tick</div>
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height={80}>
+      <LineChart data={rows} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+        <XAxis dataKey="time" hide />
+        <YAxis hide domain={['dataMin - 2', 'dataMax + 2']} />
+        <Tooltip
+          formatter={(value) => [`${value}%`, '概率']}
+          labelFormatter={(label) => `时间 ${label}`}
+          contentStyle={{ borderRadius: 8, borderColor: '#e2e8f0', fontSize: 12 }}
+        />
+        <Line
+          type="monotone"
+          dataKey="price"
+          stroke={leader?.changeSession != null && leader.changeSession < 0 ? '#e11d48' : '#2563eb'}
+          strokeWidth={2.5}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  )
+}
+
+function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
+  const leader = city.leader
+  const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
+
+  return (
+    <div className="border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50">
+      <div className="grid grid-cols-[minmax(180px,1.4fr)_minmax(190px,1.5fr)_110px_110px_110px_100px_180px] items-center gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <div className={`h-2.5 w-2.5 rounded-full ${city.status === 'active' ? 'bg-emerald-500' : city.status === 'missing' ? 'bg-slate-300' : 'bg-rose-500'}`} />
+            <div className="truncate text-sm font-semibold text-slate-900">{city.city.nameEn}</div>
+            <div className="text-xs text-slate-400">{city.city.nameCn}</div>
+          </div>
+          <div className="mt-1 truncate text-xs text-slate-500">
+            {city.city.airportCode || '--'} · {city.city.utcOffset || city.city.timezone}
+          </div>
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <div className="truncate text-sm font-medium text-slate-800">{leader?.label ?? (city.error || '未发现今日事件')}</div>
+            {city.eventFound ? (
+              <a href={city.href} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-slate-700">
+                <ExternalLink size={14} />
+              </a>
+            ) : null}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {city.outcomes.slice(0, 4).map((outcome) => (
+              <span key={outcome.assetId} className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600">
+                {outcome.label} {formatPercent(outcome.currentPrice)}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div className="text-lg font-semibold text-slate-950">{formatPercent(leader?.currentPrice)}</div>
+          <div className="text-xs text-slate-400">当前概率</div>
+        </div>
+
+        <div>
+          <div className={`inline-flex items-center gap-1 text-sm font-semibold ${(leader?.changeSession ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            {(leader?.changeSession ?? 0) >= 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
+            {formatSignedPercent(leader?.changeSession)}
+          </div>
+          <div className="text-xs text-slate-400">本次会话</div>
+        </div>
+
+        <div>
+          <div className={`text-sm font-semibold ${(leader?.change1m ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            {formatSignedPercent(leader?.change1m)}
+          </div>
+          <div className="text-xs text-slate-400">1 分钟</div>
+        </div>
+
+        <div>
+          <div className="text-sm font-semibold text-slate-800">{formatPercent(leader?.spread, 1)}</div>
+          <div className="text-xs text-slate-400">价差</div>
+        </div>
+
+        <div>
+          <CitySparkline city={city} />
+        </div>
+      </div>
+
+      {(hasAlert || city.stableCandidate) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {city.stableCandidate ? (
+            <span className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
+              <Gauge size={13} />
+              70% 稳定候选 · {formatNumber(leader?.stabilityScore, 0)}
+            </span>
+          ) : null}
+          {city.outcomes.flatMap((outcome) =>
+            outcome.alertTags.map((tag) => (
+              <span key={`${outcome.assetId}-${tag}`} className={`rounded border px-2 py-1 text-xs font-medium ${getAlertStyle(tag)}`}>
+                {outcome.label} · {tag}
+              </span>
+            )),
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function WeatherMarketPage() {
+  const [snapshot, setSnapshot] = useState<WeatherMarketSnapshot | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [sortMode, setSortMode] = useState<SortMode>('opportunity')
+  const [filterMode, setFilterMode] = useState<FilterMode>('all')
+
+  useEffect(() => {
+    const source = new EventSource('/api/weather-market/stream')
+
+    source.addEventListener('snapshot', (event) => {
+      const payload = JSON.parse((event as MessageEvent).data) as WeatherMarketSnapshot
+      setSnapshot(payload)
+      setError(null)
+    })
+
+    source.addEventListener('error', () => {
+      setError('实时行情连接中断，浏览器会自动重连')
+    })
+
+    return () => source.close()
+  }, [])
+
+  async function refreshDiscovery() {
+    try {
+      setError(null)
+      const response = await fetch('/api/weather-market/snapshot?refresh=1', { cache: 'no-store' })
+      const payload = (await response.json()) as WeatherMarketSnapshot
+      setSnapshot(payload)
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || '刷新失败')
+      }
+    } catch (refreshError) {
+      setError(refreshError instanceof Error ? refreshError.message : '刷新失败')
+    }
+  }
+
+  const filteredCities = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase()
+    return [...(snapshot?.cities ?? [])]
+      .filter((city) => {
+        if (normalizedQuery) {
+          const haystack = `${city.city.nameEn} ${city.city.nameCn} ${city.city.airportCode ?? ''}`.toLowerCase()
+          if (!haystack.includes(normalizedQuery)) return false
+        }
+        if (filterMode === 'stable') return city.stableCandidate
+        if (filterMode === 'alerts') return city.outcomes.some((outcome) => outcome.alertTags.length > 0)
+        if (filterMode === 'missing') return city.status !== 'active'
+        return true
+      })
+      .sort((left, right) => {
+        if (sortMode === 'jump') return right.maxJumpScore - left.maxJumpScore
+        if (sortMode === 'price') return (right.leader?.currentPrice ?? -1) - (left.leader?.currentPrice ?? -1)
+        if (sortMode === 'timezone') return (left.city.id ?? 0) - (right.city.id ?? 0)
+        const leftScore = (left.stableCandidate ? 100 : 0) + (left.leader?.stabilityScore ?? 0) + left.maxJumpScore * 100
+        const rightScore = (right.stableCandidate ? 100 : 0) + (right.leader?.stabilityScore ?? 0) + right.maxJumpScore * 100
+        return rightScore - leftScore
+      })
+  }, [filterMode, query, snapshot?.cities, sortMode])
+
   return (
     <PCLayout>
-      <div className="min-h-[calc(100vh-80px)] bg-stone-50">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500">
-            天气市场页面占位
+      <div className="min-h-[calc(100vh-64px)] bg-slate-100">
+        <div className="mx-auto max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Radio className="text-blue-600" size={22} />
+                <h1 className="text-xl font-semibold text-slate-950">天气市场</h1>
+                <span className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium ${snapshot?.wsStatus === 'open' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
+                  {snapshot?.wsStatus === 'open' ? <Wifi size={13} /> : <WifiOff size={13} />}
+                  {statusLabel(snapshot)}
+                </span>
+              </div>
+              <div className="mt-1 text-sm text-slate-500">
+                {snapshot?.dateSlug ?? 'today'} · {snapshot ? `更新 ${formatTime(snapshot.generatedAt)}` : '正在启动实时行情'}
+              </div>
+            </div>
+
+            <button
+              onClick={() => void refreshDiscovery()}
+              className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              <RefreshCw size={16} />
+              重新发现
+            </button>
+          </div>
+
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {[
+              ['城市', snapshot?.cityCount ?? 0],
+              ['活跃事件', snapshot?.eventCount ?? 0],
+              ['温度档', snapshot?.outcomeCount ?? 0],
+              ['70%候选', snapshot?.stableCandidateCount ?? 0],
+              ['异动标签', snapshot?.alertCount ?? 0],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+                <div className="text-xs text-slate-500">{label}</div>
+                <div className="mt-1 text-2xl font-semibold text-slate-950">{value}</div>
+              </div>
+            ))}
+          </div>
+
+          {error || snapshot?.wsError ? (
+            <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <AlertTriangle size={16} />
+              {error || snapshot?.wsError}
+            </div>
+          ) : null}
+
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="relative min-w-[260px] flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜索城市或机场"
+                className="h-10 w-full rounded-md border border-slate-200 pl-9 pr-3 text-sm outline-none focus:border-blue-400"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Filter size={16} className="text-slate-400" />
+              {(['all', 'stable', 'alerts', 'missing'] as FilterMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  onClick={() => setFilterMode(mode)}
+                  className={`rounded-md px-3 py-2 text-sm font-medium ${filterMode === mode ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                >
+                  {mode === 'all' ? '全部' : mode === 'stable' ? '70%候选' : mode === 'alerts' ? '异动' : '未发现'}
+                </button>
+              ))}
+            </div>
+
+            <select
+              value={sortMode}
+              onChange={(event) => setSortMode(event.target.value as SortMode)}
+              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400"
+            >
+              <option value="opportunity">机会优先</option>
+              <option value="jump">异动优先</option>
+              <option value="price">概率优先</option>
+              <option value="timezone">城市顺序</option>
+            </select>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
+            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <div className="grid grid-cols-[minmax(180px,1.4fr)_minmax(190px,1.5fr)_110px_110px_110px_100px_180px] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
+                <div>城市</div>
+                <div>领先档位</div>
+                <div>概率</div>
+                <div>会话变化</div>
+                <div>1m</div>
+                <div>价差</div>
+                <div>曲线</div>
+              </div>
+              {filteredCities.length ? (
+                filteredCities.map((city) => <CityRow key={city.city.id} city={city} />)
+              ) : (
+                <div className="flex h-64 items-center justify-center text-sm text-slate-500">
+                  {snapshot ? '没有符合条件的城市' : '正在等待天气市场 WebSocket 快照'}
+                </div>
+              )}
+            </div>
+
+            <aside className="rounded-lg border border-slate-200 bg-white">
+              <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
+                <Activity size={17} className="text-rose-500" />
+                <div className="text-sm font-semibold text-slate-900">实时异动</div>
+              </div>
+              <div className="max-h-[720px] overflow-auto p-3">
+                {snapshot?.alerts.length ? (
+                  <div className="space-y-2">
+                    {snapshot.alerts.map((alert) => (
+                      <div key={alert.id} className={`rounded-md border px-3 py-2 ${getAlertStyle(alert.kind)}`}>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="text-sm font-semibold">{alert.cityName}</div>
+                          <div className="text-xs opacity-70">{formatTime(alert.at)}</div>
+                        </div>
+                        <div className="mt-1 text-xs">
+                          {alert.label} · {alert.detail}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex h-40 items-center justify-center text-sm text-slate-400">暂无异动标签</div>
+                )}
+              </div>
+            </aside>
           </div>
         </div>
       </div>

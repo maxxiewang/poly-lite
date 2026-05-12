@@ -1,0 +1,607 @@
+import { weatherCityRepository, type WeatherCityWithTradingLogs } from '@/database/repositories/weather-city-repository'
+import type { City } from '@/app/weatherlist/types'
+import type {
+  WeatherMarketAlertKind,
+  WeatherMarketCitySnapshot,
+  WeatherMarketOutcomeSnapshot,
+  WeatherMarketSnapshot,
+} from './types'
+
+const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
+const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
+const MAX_HISTORY_POINTS = 240
+
+type GammaMarket = {
+  id?: string
+  question?: string
+  slug?: string
+  groupItemTitle?: string
+  outcomePrices?: string | unknown[]
+  outcomes?: string | unknown[]
+  clobTokenIds?: string | unknown[]
+  conditionId?: string
+  volume?: number | string
+  volumeNum?: number
+  liquidity?: number | string
+  liquidityNum?: number
+  active?: boolean
+  closed?: boolean
+  archived?: boolean
+  acceptingOrders?: boolean
+  updatedAt?: string
+}
+
+type GammaEvent = {
+  id?: string
+  slug?: string
+  title?: string
+  markets?: GammaMarket[]
+}
+
+type DiscoveredOutcome = {
+  city: City
+  eventId: string
+  eventTitle: string
+  eventSlug: string
+  eventHref: string
+  marketId: string
+  conditionId: string | null
+  assetId: string
+  label: string
+  question: string
+  slug: string
+  yesPrice: number | null
+  volume: number | null
+  liquidity: number | null
+  acceptingOrders: boolean
+  active: boolean
+  updatedAt: string | null
+}
+
+type RuntimeOutcome = DiscoveredOutcome & {
+  bestBid: number | null
+  bestAsk: number | null
+  mid: number | null
+  lastTradePrice: number | null
+  lastWsAt: string | null
+  firstSeenPrice: number | null
+  history: Array<{ t: string; p: number }>
+}
+
+type RuntimeCity = {
+  city: City
+  eventFound: boolean
+  eventId: string | null
+  eventTitle: string | null
+  eventSlug: string
+  href: string
+  status: 'active' | 'missing' | 'error'
+  error: string | null
+  assetIds: string[]
+}
+
+function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
+  return {
+    id: row.legacy_id ?? row.id,
+    dbId: row.id,
+    nameEn: row.name_en,
+    nameCn: row.name_cn,
+    country: row.country,
+    countryEn: row.country_en,
+    timezone: row.timezone,
+    utcOffset: row.utc_offset ?? '',
+    airportName: row.airport_name ?? undefined,
+    airportCode: row.airport_code ?? undefined,
+    latitude: row.latitude ?? undefined,
+    longitude: row.longitude ?? undefined,
+    grade: row.grade,
+    tradingNotesLog: row.latest_trading_note ?? row.trading_notes_log,
+    tradingLogs: row.trading_logs.map((log) => ({
+      id: log.id,
+      note: log.note,
+      source: log.source,
+      createdAt: log.created_at,
+      updatedAt: log.updated_at,
+    })),
+  }
+}
+
+function getFormattedDateForUrl(date = new Date()) {
+  const months = [
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
+  ]
+  return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
+}
+
+function buildCityEventSlug(cityNameEn: string, dateSlug: string) {
+  return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${dateSlug}`
+}
+
+function toNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+function parseJsonArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function parseOutcomePrices(value: unknown) {
+  const parsed = parseJsonArray(value)
+  return {
+    yesPrice: toNumber(parsed[0]),
+    noPrice: toNumber(parsed[1]),
+  }
+}
+
+function compactMarketLabel(market: GammaMarket) {
+  const raw = market.groupItemTitle || market.question || 'Unknown'
+  return raw
+    .replace(/^Will the highest temperature in .*? be /i, '')
+    .replace(/\?$/, '')
+    .replace(/\s+on\s+[A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?$/i, '')
+}
+
+function getCurrentPrice(outcome: RuntimeOutcome) {
+  if (outcome.mid != null) return outcome.mid
+  if (outcome.bestBid != null && outcome.bestAsk != null) return (outcome.bestBid + outcome.bestAsk) / 2
+  if (outcome.lastTradePrice != null) return outcome.lastTradePrice
+  if (outcome.yesPrice != null) return outcome.yesPrice
+  if (outcome.bestAsk != null) return outcome.bestAsk
+  return outcome.bestBid
+}
+
+function getChangeSince(history: RuntimeOutcome['history'], ms: number, current: number | null) {
+  if (current == null) return null
+  const cutoff = Date.now() - ms
+  const point = [...history].reverse().find((item) => new Date(item.t).getTime() <= cutoff) ?? history[0]
+  return point ? current - point.p : null
+}
+
+function formatPct(value: number | null) {
+  if (value == null) return '--'
+  return `${Math.round(value * 100)}%`
+}
+
+function buildAlertTags(outcome: RuntimeOutcome, current: number | null, spread: number | null) {
+  const tags: WeatherMarketAlertKind[] = []
+  const change1m = getChangeSince(outcome.history, 60_000, current)
+  const change5m = getChangeSince(outcome.history, 5 * 60_000, current)
+  const previous = outcome.history.length >= 2 ? outcome.history[outcome.history.length - 2].p : outcome.firstSeenPrice
+
+  if (change1m != null && change1m >= 0.08) tags.push('surge')
+  if (change1m != null && change1m <= -0.08) tags.push('drop')
+  if (previous != null && previous < 0.7 && current != null && current >= 0.7) tags.push('breakout_70')
+  if (previous != null && previous >= 0.7 && current != null && current < 0.7) tags.push('breakdown_70')
+  if (current != null && current >= 0.9) tags.push('locked_90')
+  if (spread != null && spread >= 0.08) tags.push('wide_spread')
+  if (!outcome.active || !outcome.acceptingOrders) tags.push('inactive')
+
+  if (change5m != null && change5m >= 0.12 && !tags.includes('surge')) tags.push('surge')
+  if (change5m != null && change5m <= -0.12 && !tags.includes('drop')) tags.push('drop')
+
+  return tags
+}
+
+async function fetchEventBySlug(slug: string): Promise<GammaEvent | null> {
+  const response = await fetch(`${GAMMA_EVENTS_API}?slug=${encodeURIComponent(slug)}`, {
+    cache: 'no-store',
+    headers: { 'User-Agent': 'poly-lite-weather-market/0.1' },
+  })
+  if (!response.ok) throw new Error(`Gamma API returned ${response.status}`)
+
+  const payload = (await response.json()) as GammaEvent[]
+  return payload[0] ?? null
+}
+
+class WeatherMarketService {
+  private discoveryStatus: WeatherMarketSnapshot['discoveryStatus'] = 'idle'
+  private wsStatus: WeatherMarketSnapshot['wsStatus'] = 'idle'
+  private wsError: string | null = null
+  private dateSlug = getFormattedDateForUrl()
+  private cities = new Map<number, RuntimeCity>()
+  private outcomes = new Map<string, RuntimeOutcome>()
+  private ws: WebSocket | null = null
+  private discoveryPromise: Promise<void> | null = null
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private lastConnectAssetKey = ''
+
+  async ensureStarted(options: { forceDiscover?: boolean } = {}) {
+    const nextDateSlug = getFormattedDateForUrl()
+    if (nextDateSlug !== this.dateSlug) {
+      this.dateSlug = nextDateSlug
+      options.forceDiscover = true
+    }
+
+    if (options.forceDiscover || this.discoveryStatus === 'idle' || this.discoveryStatus === 'error') {
+      await this.discover()
+    }
+
+    if (this.outcomes.size && this.wsStatus !== 'open' && this.wsStatus !== 'connecting') {
+      this.connectWs()
+    }
+  }
+
+  async discover() {
+    if (this.discoveryPromise) return this.discoveryPromise
+
+    this.discoveryPromise = this.runDiscovery().finally(() => {
+      this.discoveryPromise = null
+    })
+    return this.discoveryPromise
+  }
+
+  getSnapshot(): WeatherMarketSnapshot {
+    const citySnapshots = Array.from(this.cities.values()).map((cityState) => {
+      const outcomes = cityState.assetIds
+        .map((assetId) => this.outcomes.get(assetId))
+        .filter((outcome): outcome is RuntimeOutcome => Boolean(outcome))
+        .map((outcome) => this.toOutcomeSnapshot(outcome))
+        .sort((left, right) => (right.currentPrice ?? -1) - (left.currentPrice ?? -1))
+
+      const leader = outcomes[0] ?? null
+      const stableCandidate = Boolean(leader?.currentPrice != null && leader.currentPrice >= 0.7 && leader.spread != null && leader.spread <= 0.05)
+      const maxJumpScore = outcomes.reduce((max, outcome) => Math.max(max, outcome.jumpScore), 0)
+      const updatedAt = outcomes
+        .map((outcome) => outcome.lastWsAt || outcome.updatedAt)
+        .filter((value): value is string => Boolean(value))
+        .sort()
+        .at(-1) ?? null
+
+      return {
+        city: cityState.city,
+        eventFound: cityState.eventFound,
+        eventId: cityState.eventId,
+        eventTitle: cityState.eventTitle,
+        eventSlug: cityState.eventSlug,
+        href: cityState.href,
+        status: cityState.status,
+        error: cityState.error,
+        outcomes,
+        leader,
+        stableCandidate,
+        maxJumpScore,
+        updatedAt,
+      } satisfies WeatherMarketCitySnapshot
+    })
+
+    const alerts = citySnapshots
+      .flatMap((city) =>
+        city.outcomes.flatMap((outcome) =>
+          outcome.alertTags.map((kind) => ({
+            id: `${city.city.id}-${outcome.assetId}-${kind}`,
+            kind,
+            cityName: city.city.nameEn,
+            label: outcome.label,
+            price: outcome.currentPrice,
+            detail: this.describeAlert(kind, outcome),
+            at: outcome.lastWsAt || outcome.updatedAt || new Date().toISOString(),
+          })),
+        ),
+      )
+      .slice(0, 80)
+
+    return {
+      success: true,
+      dateSlug: this.dateSlug,
+      generatedAt: new Date().toISOString(),
+      discoveryStatus: this.discoveryStatus,
+      wsStatus: this.wsStatus,
+      wsError: this.wsError,
+      cityCount: citySnapshots.length,
+      eventCount: citySnapshots.filter((city) => city.eventFound).length,
+      outcomeCount: this.outcomes.size,
+      stableCandidateCount: citySnapshots.filter((city) => city.stableCandidate).length,
+      alertCount: alerts.length,
+      cities: citySnapshots,
+      alerts,
+    }
+  }
+
+  private async runDiscovery() {
+    this.discoveryStatus = 'discovering'
+    this.wsError = null
+    const dbCities = weatherCityRepository.listActive().map(mapWeatherCity)
+    const nextCities = new Map<number, RuntimeCity>()
+    const nextOutcomes = new Map<string, RuntimeOutcome>()
+
+    await Promise.all(
+      dbCities.map(async (city) => {
+        const eventSlug = buildCityEventSlug(city.nameEn, this.dateSlug)
+        const href = `https://polymarket.com/event/${eventSlug}`
+
+        try {
+          const event = await fetchEventBySlug(eventSlug)
+          if (!event?.id) {
+            nextCities.set(city.id, {
+              city,
+              eventFound: false,
+              eventId: null,
+              eventTitle: null,
+              eventSlug,
+              href,
+              status: 'missing',
+              error: 'No event found',
+              assetIds: [],
+            })
+            return
+          }
+
+          const discovered = this.extractOutcomes(city, event, eventSlug, href)
+          nextCities.set(city.id, {
+            city,
+            eventFound: true,
+            eventId: event.id,
+            eventTitle: event.title ?? null,
+            eventSlug,
+            href,
+            status: 'active',
+            error: null,
+            assetIds: discovered.map((outcome) => outcome.assetId),
+          })
+
+          discovered.forEach((outcome) => {
+            const existing = this.outcomes.get(outcome.assetId)
+            const currentPrice = existing ? getCurrentPrice(existing) : outcome.yesPrice
+            nextOutcomes.set(outcome.assetId, {
+              ...outcome,
+              bestBid: existing?.bestBid ?? null,
+              bestAsk: existing?.bestAsk ?? null,
+              mid: existing?.mid ?? null,
+              lastTradePrice: existing?.lastTradePrice ?? null,
+              lastWsAt: existing?.lastWsAt ?? null,
+              firstSeenPrice: existing?.firstSeenPrice ?? currentPrice,
+              history: existing?.history ?? (currentPrice == null ? [] : [{ t: new Date().toISOString(), p: currentPrice }]),
+            })
+          })
+        } catch (error) {
+          nextCities.set(city.id, {
+            city,
+            eventFound: false,
+            eventId: null,
+            eventTitle: null,
+            eventSlug,
+            href,
+            status: 'error',
+            error: error instanceof Error ? error.message : 'Unknown error',
+            assetIds: [],
+          })
+        }
+      }),
+    )
+
+    this.cities = nextCities
+    this.outcomes = nextOutcomes
+    this.discoveryStatus = 'ready'
+    this.connectWs()
+  }
+
+  private extractOutcomes(city: City, event: GammaEvent, eventSlug: string, eventHref: string) {
+    return (event.markets ?? [])
+      .filter((market) => market.id && market.active && !market.archived && !market.closed)
+      .map((market) => {
+        const tokenIds = parseJsonArray(market.clobTokenIds).map(String)
+        const outcomes = parseJsonArray(market.outcomes).map(String)
+        const yesIndex = Math.max(0, outcomes.findIndex((outcome) => outcome.toLowerCase() === 'yes'))
+        const assetId = tokenIds[yesIndex] || tokenIds[0]
+        if (!assetId) return null
+        const { yesPrice } = parseOutcomePrices(market.outcomePrices)
+        return {
+          city,
+          eventId: event.id!,
+          eventTitle: event.title ?? '',
+          eventSlug,
+          eventHref,
+          marketId: market.id!,
+          conditionId: market.conditionId ?? null,
+          assetId,
+          label: compactMarketLabel(market),
+          question: market.question ?? '',
+          slug: market.slug ?? '',
+          yesPrice,
+          volume: market.volumeNum ?? toNumber(market.volume),
+          liquidity: market.liquidityNum ?? toNumber(market.liquidity),
+          acceptingOrders: Boolean(market.acceptingOrders),
+          active: Boolean(market.active && !market.archived && !market.closed),
+          updatedAt: market.updatedAt ?? null,
+        } satisfies DiscoveredOutcome
+      })
+      .filter((outcome): outcome is DiscoveredOutcome => Boolean(outcome))
+  }
+
+  private connectWs() {
+    const assetIds = Array.from(this.outcomes.keys())
+    if (!assetIds.length) return
+
+    const assetKey = assetIds.join(',')
+    if (this.wsStatus === 'open' && assetKey === this.lastConnectAssetKey) return
+
+    this.lastConnectAssetKey = assetKey
+    this.wsStatus = 'connecting'
+    this.ws?.close()
+    this.ws = new WebSocket(CLOB_MARKET_WS)
+
+    this.ws.onopen = () => {
+      this.wsStatus = 'open'
+      this.wsError = null
+      this.ws?.send(JSON.stringify({ assets_ids: assetIds, type: 'market' }))
+    }
+
+    this.ws.onmessage = (event) => {
+      this.handleWsMessage(String(event.data))
+    }
+
+    this.ws.onerror = () => {
+      this.wsStatus = 'error'
+      this.wsError = 'Polymarket market WebSocket error'
+    }
+
+    this.ws.onclose = () => {
+      this.wsStatus = 'closed'
+      if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = setTimeout(() => this.connectWs(), 5000)
+    }
+  }
+
+  private handleWsMessage(raw: string) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return
+    }
+
+    const messages = Array.isArray(parsed) ? parsed : [parsed]
+    messages.forEach((message) => {
+      if (!message || typeof message !== 'object') return
+      const record = message as Record<string, unknown>
+      const eventType = String(record.event_type || record.type || '')
+
+      if (eventType === 'book') {
+        const assetId = String(record.asset_id || record.assetId || '')
+        const outcome = this.outcomes.get(assetId)
+        if (!outcome) return
+        const bids = Array.isArray(record.bids) ? record.bids : []
+        const asks = Array.isArray(record.asks) ? record.asks : []
+        outcome.bestBid = this.extractBestPrice(bids, 'bid')
+        outcome.bestAsk = this.extractBestPrice(asks, 'ask')
+        this.recordPrice(outcome)
+        return
+      }
+
+      if (eventType === 'price_change') {
+        const changes = Array.isArray(record.changes) ? record.changes : []
+        changes.forEach((change) => {
+          if (!change || typeof change !== 'object') return
+          const next = change as Record<string, unknown>
+          const assetId = String(next.asset_id || next.assetId || '')
+          const outcome = this.outcomes.get(assetId)
+          if (!outcome) return
+          const side = String(next.side || '').toUpperCase()
+          const price = toNumber(next.price)
+          if (price == null) return
+          if (side === 'BUY') outcome.bestBid = price
+          if (side === 'SELL') outcome.bestAsk = price
+          this.recordPrice(outcome)
+        })
+        return
+      }
+
+      if (eventType === 'last_trade_price') {
+        const assetId = String(record.asset_id || record.assetId || '')
+        const outcome = this.outcomes.get(assetId)
+        if (!outcome) return
+        outcome.lastTradePrice = toNumber(record.price)
+        this.recordPrice(outcome)
+      }
+    })
+  }
+
+  private extractBestPrice(levels: unknown[], side: 'bid' | 'ask') {
+    const prices = levels
+      .map((level) => {
+        if (!level || typeof level !== 'object') return null
+        return toNumber((level as Record<string, unknown>).price)
+      })
+      .filter((price): price is number => price != null)
+    if (!prices.length) return null
+    return side === 'bid' ? Math.max(...prices) : Math.min(...prices)
+  }
+
+  private recordPrice(outcome: RuntimeOutcome) {
+    const now = new Date().toISOString()
+    outcome.lastWsAt = now
+    outcome.mid = outcome.bestBid != null && outcome.bestAsk != null ? (outcome.bestBid + outcome.bestAsk) / 2 : null
+    const currentPrice = getCurrentPrice(outcome)
+    if (currentPrice == null) return
+    if (outcome.firstSeenPrice == null) outcome.firstSeenPrice = currentPrice
+
+    const last = outcome.history[outcome.history.length - 1]
+    if (!last || Math.abs(last.p - currentPrice) >= 0.0001) {
+      outcome.history.push({ t: now, p: currentPrice })
+      if (outcome.history.length > MAX_HISTORY_POINTS) {
+        outcome.history = outcome.history.slice(-MAX_HISTORY_POINTS)
+      }
+    }
+  }
+
+  private toOutcomeSnapshot(outcome: RuntimeOutcome): WeatherMarketOutcomeSnapshot {
+    const currentPrice = getCurrentPrice(outcome)
+    const spread = outcome.bestBid != null && outcome.bestAsk != null ? Math.max(0, outcome.bestAsk - outcome.bestBid) : null
+    const change1m = getChangeSince(outcome.history, 60_000, currentPrice)
+    const change5m = getChangeSince(outcome.history, 5 * 60_000, currentPrice)
+    const changeSession = currentPrice != null && outcome.firstSeenPrice != null ? currentPrice - outcome.firstSeenPrice : null
+    const jumpScore = Math.max(Math.abs(change1m ?? 0), Math.abs(change5m ?? 0))
+    const stabilityScore = currentPrice == null ? 0 : Math.max(0, Math.min(100, currentPrice * 100 - (spread ?? 0.08) * 250 - Math.abs(change1m ?? 0) * 80))
+    const alertTags = buildAlertTags(outcome, currentPrice, spread)
+
+    return {
+      assetId: outcome.assetId,
+      marketId: outcome.marketId,
+      conditionId: outcome.conditionId,
+      label: outcome.label,
+      question: outcome.question,
+      slug: outcome.slug,
+      yesPrice: outcome.yesPrice,
+      bestBid: outcome.bestBid,
+      bestAsk: outcome.bestAsk,
+      mid: outcome.mid,
+      lastTradePrice: outcome.lastTradePrice,
+      currentPrice,
+      spread,
+      volume: outcome.volume,
+      liquidity: outcome.liquidity,
+      acceptingOrders: outcome.acceptingOrders,
+      active: outcome.active,
+      updatedAt: outcome.updatedAt,
+      lastWsAt: outcome.lastWsAt,
+      firstSeenPrice: outcome.firstSeenPrice,
+      changeSession,
+      change1m,
+      change5m,
+      jumpScore,
+      stabilityScore,
+      alertTags,
+      history: outcome.history,
+    }
+  }
+
+  private describeAlert(kind: WeatherMarketAlertKind, outcome: WeatherMarketOutcomeSnapshot) {
+    if (kind === 'surge') return `短线拉升至 ${formatPct(outcome.currentPrice)}`
+    if (kind === 'drop') return `短线回落至 ${formatPct(outcome.currentPrice)}`
+    if (kind === 'breakout_70') return `突破 70%：${formatPct(outcome.currentPrice)}`
+    if (kind === 'breakdown_70') return `跌破 70%：${formatPct(outcome.currentPrice)}`
+    if (kind === 'locked_90') return `接近锁定：${formatPct(outcome.currentPrice)}`
+    if (kind === 'wide_spread') return `价差偏宽：${formatPct(outcome.spread)}`
+    return '盘口暂不可交易'
+  }
+}
+
+const globalForWeatherMarket = globalThis as typeof globalThis & {
+  __weatherMarketService?: WeatherMarketService
+}
+
+export const weatherMarketService = globalForWeatherMarket.__weatherMarketService ?? new WeatherMarketService()
+globalForWeatherMarket.__weatherMarketService = weatherMarketService
