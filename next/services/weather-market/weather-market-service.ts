@@ -186,6 +186,17 @@ function formatPct(value: number | null) {
   return `${Math.round(value * 100)}%`
 }
 
+function getAlertPriority(kind: WeatherMarketAlertKind) {
+  if (kind === 'unlock_95') return 100
+  if (kind === 'breakdown_70') return 90
+  if (kind === 'drop') return 80
+  if (kind === 'surge') return 70
+  if (kind === 'breakout_70') return 60
+  if (kind === 'wide_spread') return 20
+  if (kind === 'locked_90') return 10
+  return 0
+}
+
 function buildAlertTags(outcome: RuntimeOutcome, current: number | null, spread: number | null) {
   const tags: WeatherMarketAlertKind[] = []
   const change1m = getChangeSince(outcome.history, 60_000, current)
@@ -296,18 +307,30 @@ class WeatherMarketService {
     const alerts = citySnapshots
       .flatMap((city) =>
         city.outcomes.flatMap((outcome) =>
-          outcome.alertTags.map((kind) => ({
+          outcome.alertTags
+            .filter((kind) => kind !== 'wide_spread' && kind !== 'locked_90')
+            .map((kind) => ({
             id: `${city.city.id}-${outcome.assetId}-${kind}`,
             kind,
             cityName: city.city.nameEn,
             label: outcome.label,
             price: outcome.currentPrice,
             detail: this.describeAlert(kind, outcome),
+            priority: getAlertPriority(kind),
+            jumpScore: outcome.jumpScore,
             at: outcome.lastWsAt || outcome.updatedAt || new Date().toISOString(),
           })),
         ),
       )
+      .sort((left, right) => {
+        const priorityDelta = right.priority - left.priority
+        if (priorityDelta !== 0) return priorityDelta
+        const jumpDelta = right.jumpScore - left.jumpScore
+        if (jumpDelta !== 0) return jumpDelta
+        return right.at.localeCompare(left.at)
+      })
       .slice(0, 80)
+      .map(({ priority, jumpScore, ...alert }) => alert)
 
     return {
       success: true,

@@ -299,21 +299,6 @@ export default function WeatherMarketPage() {
             </button>
           </div>
 
-          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-            {[
-              ['城市', snapshot?.cityCount ?? 0],
-              ['活跃事件', snapshot?.eventCount ?? 0],
-              ['温度档', snapshot?.outcomeCount ?? 0],
-              ['70%候选', snapshot?.stableCandidateCount ?? 0],
-              ['异动标签', snapshot?.alertCount ?? 0],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-                <div className="text-xs text-slate-500">{label}</div>
-                <div className="mt-1 text-2xl font-semibold text-slate-950">{value}</div>
-              </div>
-            ))}
-          </div>
-
           {error || snapshot?.wsError ? (
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               <AlertTriangle size={16} />
