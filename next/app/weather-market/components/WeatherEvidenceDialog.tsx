@@ -1,0 +1,496 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import { RefreshCw, X } from 'lucide-react'
+
+import type { City } from '@/app/weatherlist/types'
+import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
+
+type MetarRow = {
+  observed_at_utc: string
+  observed_at_local: string
+  temp_c: number | null
+  dewpoint_c: number | null
+  spread_c: number | null
+  raw_text: string
+}
+
+type MetarResponse = {
+  success: boolean
+  rows?: MetarRow[]
+  error?: string
+  detail?: string
+}
+
+type NwpResponse = {
+  success: boolean
+  data?: NwpPanelData
+  error?: string
+  detail?: string
+}
+
+type ChartSeries = {
+  key: string
+  label: string
+  color: string
+  strokeDasharray?: string
+  strokeWidth?: number
+  points: Array<{
+    timeKey: string | null
+    label: string
+    value: number | null
+  }>
+}
+
+const CHART_HEIGHT = 270
+
+function formatTemp(value: number | null | undefined, digits = 1) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${value.toFixed(digits)}°C`
+}
+
+function formatDeltaTemp(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${value >= 0 ? '+' : ''}${value.toFixed(1)}°C`
+}
+
+function formatModelTime(value: string | null | undefined) {
+  if (!value) return '--'
+  const match = value.match(/T(\d{2}):(\d{2})/)
+  return match ? `${match[1]}:${match[2]}` : value
+}
+
+function formatLocalPartsInTimeZone(isoString: string, timeZone: string) {
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) return null
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date)
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '00'
+  const hour = get('hour') === '24' ? '00' : get('hour')
+  return {
+    key: `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`,
+    label: `${hour}:${get('minute')}`,
+  }
+}
+
+function normalizeLocalTimeKey(value: string) {
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/)
+  if (!match) return null
+  return {
+    key: `${match[1]}T${match[2]}:${match[3]}`,
+    label: `${match[2]}:${match[3]}`,
+  }
+}
+
+function getChartWidth(pointCount: number) {
+  if (pointCount <= 1) return 720
+  return Math.max(720, 36 + (pointCount - 1) * 58)
+}
+
+function getDaytimePoints(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
+  const sameDay = localDate ? hourly.filter((point) => point.time.startsWith(localDate)) : hourly
+  const daytime = sameDay.filter((point) => {
+    const hour = Number(point.time.slice(11, 13))
+    return Number.isFinite(hour) && hour >= 6 && hour <= 23
+  })
+  return daytime.length ? daytime : sameDay
+}
+
+function getPeak(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
+  return getDaytimePoints(hourly, localDate).reduce<{ temp: number | null; time: string | null }>(
+    (best, point) => {
+      if (typeof point.temperature_2m !== 'number' || !Number.isFinite(point.temperature_2m)) return best
+      if (best.temp === null || point.temperature_2m > best.temp) {
+        return { temp: point.temperature_2m, time: point.time }
+      }
+      return best
+    },
+    { temp: null, time: null },
+  )
+}
+
+function getSecondsFromTimeLabel(value: string | null | undefined) {
+  if (!value) return null
+  const match = value.match(/(?:T|\s|^)(\d{1,2}):(\d{2})(?::(\d{2}))?/)
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  const second = Number(match[3] ?? 0)
+  if (!Number.isInteger(hour) || !Number.isInteger(minute) || !Number.isInteger(second)) return null
+  return hour * 3600 + minute * 60 + second
+}
+
+function formatPeakCountdown(peakTime: string | null | undefined, currentLocalTime: string | null) {
+  const peakSeconds = getSecondsFromTimeLabel(peakTime)
+  const currentSeconds = getSecondsFromTimeLabel(currentLocalTime)
+  if (peakSeconds === null || currentSeconds === null) {
+    return { label: '--', expired: false }
+  }
+  const diffSeconds = peakSeconds - currentSeconds
+  const absMinutes = diffSeconds >= 0 ? Math.ceil(diffSeconds / 60) : Math.floor(Math.abs(diffSeconds) / 60)
+  const hours = Math.floor(absMinutes / 60)
+  const minutes = absMinutes % 60
+  const label = `${hours}h${minutes.toString().padStart(2, '0')}m`
+  return {
+    label: diffSeconds >= 0 ? label : `已过 ${label}`,
+    expired: diffSeconds < 0,
+  }
+}
+
+function getCurrentLocalTime(timeZone: string) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(new Date())
+}
+
+function pickCurrentCurveTemp(
+  hourly: Array<{ time: string; temperature_2m: number | null }>,
+  localDate: string | undefined,
+  currentLocalTime: string | null,
+) {
+  const currentHour = currentLocalTime ? Number(currentLocalTime.slice(0, 2)) : null
+  if (currentHour === null || !Number.isFinite(currentHour)) return null
+  const sameDay = localDate ? hourly.filter((point) => point.time.startsWith(localDate)) : hourly
+  const candidates = sameDay
+    .map((point) => ({
+      hour: Number(point.time.slice(11, 13)),
+      temp: point.temperature_2m,
+    }))
+    .filter((point): point is { hour: number; temp: number } => Number.isFinite(point.hour) && typeof point.temp === 'number')
+  return candidates.find((point) => point.hour === currentHour)?.temp ?? candidates.find((point) => point.hour < currentHour)?.temp ?? null
+}
+
+function buildSeries(metarRows: MetarRow[], nwpData: NwpPanelData | null, city: City): ChartSeries[] {
+  const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
+    ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.75 },
+    dwd_icon: { color: '#7c3aed', strokeWidth: 2.75 },
+  }
+  const localDate = nwpData?.localDate
+  return [
+    {
+      key: 'metar',
+      label: 'METAR',
+      color: '#f97316',
+      strokeWidth: 3,
+      points: [...metarRows].reverse().map((row) => {
+        const local = formatLocalPartsInTimeZone(row.observed_at_utc, city.timezone)
+        return {
+          timeKey: local?.key ?? null,
+          label: local?.label ?? '--',
+          value: row.temp_c,
+        }
+      }),
+    },
+    ...(nwpData?.models ?? [])
+      .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
+      .map((model) => {
+        const style = nwpStyles[model.modelKey] ?? { color: '#64748b', strokeWidth: 2 }
+        return {
+          key: model.modelKey,
+          label: model.modelKey === 'ecmwf_ifs' ? 'ECMWF' : 'DWD',
+          ...style,
+          points: getDaytimePoints(model.hourly, localDate).map((point) => {
+            const local = normalizeLocalTimeKey(point.time)
+            return {
+              timeKey: local?.key ?? null,
+              label: local?.label ?? '--',
+              value: point.temperature_2m,
+            }
+          }),
+        }
+      }),
+  ]
+}
+
+function buildChart(seriesInputs: ChartSeries[], width: number, height: number) {
+  const series = seriesInputs.map((input) => ({
+    ...input,
+    points: input.points.filter(
+      (point): point is { timeKey: string; label: string; value: number } =>
+        Boolean(point.timeKey) && typeof point.value === 'number' && Number.isFinite(point.value),
+    ),
+  }))
+  const visibleSeries = series.filter((item) => item.points.length)
+  const allValues = visibleSeries.flatMap((item) => item.points.map((point) => point.value))
+  const orderedTimes = Array.from(new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey)))).sort()
+  if (!allValues.length || !orderedTimes.length) {
+    return { series: [], xPositions: [] as Array<{ x: number; label: string }> }
+  }
+
+  const min = Math.min(...allValues)
+  const max = Math.max(...allValues)
+  const range = Math.max(max - min, 1)
+  const innerWidth = width - 32
+  const innerHeight = height - 48
+  const xPositions = orderedTimes.map((timeKey, index) => ({
+    x: 16 + (orderedTimes.length === 1 ? innerWidth / 2 : (index / (orderedTimes.length - 1)) * innerWidth),
+    label: timeKey.slice(11, 16),
+  }))
+  const xByTime = new Map(orderedTimes.map((timeKey, index) => [timeKey, xPositions[index]?.x ?? 16]))
+
+  return {
+    series: visibleSeries.map((item) => {
+      const peakValue = Math.max(...item.points.map((point) => point.value))
+      const positions = item.points.map((point) => {
+        const x = xByTime.get(point.timeKey) ?? 16
+        const y = 22 + innerHeight - ((point.value - min) / range) * innerHeight
+        return { x, y, value: point.value, label: point.label, isPeak: point.value === peakValue }
+      })
+      return {
+        ...item,
+        path: positions
+          .map((position, index) => `${index === 0 ? 'M' : 'L'} ${position.x.toFixed(2)} ${position.y.toFixed(2)}`)
+          .join(' '),
+        positions,
+      }
+    }),
+    xPositions,
+  }
+}
+
+export function WeatherEvidenceDialog({
+  city,
+  onClose,
+}: {
+  city: City | null
+  onClose: () => void
+}) {
+  const [metarRows, setMetarRows] = useState<MetarRow[]>([])
+  const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function loadEvidence(force = false) {
+    if (!city || (loading && !force)) return
+    try {
+      setLoading(true)
+      setError(null)
+      const date = new Intl.DateTimeFormat('en-CA', {
+        timeZone: city.timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date())
+      const [metarResponse, nwpResponse] = await Promise.all([
+        fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
+        fetch(`/api/weather-analysis/nwp?cityId=${city.id}&date=${date}`, { cache: 'no-store' }),
+      ])
+      const metarPayload = (await metarResponse.json()) as MetarResponse
+      const nwpPayload = (await nwpResponse.json()) as NwpResponse
+      if (!metarResponse.ok || !metarPayload.success || !metarPayload.rows) {
+        throw new Error(metarPayload.detail || metarPayload.error || '无法获取 METAR')
+      }
+      if (!nwpResponse.ok || !nwpPayload.success || !nwpPayload.data) {
+        throw new Error(nwpPayload.detail || nwpPayload.error || '无法获取 ECMWF / DWD')
+      }
+      setMetarRows(metarPayload.rows)
+      setNwpData(nwpPayload.data)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : '加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!city) return
+    setMetarRows([])
+    setNwpData(null)
+    void loadEvidence(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city?.id])
+
+  const currentLocalTime = city ? getCurrentLocalTime(city.timezone) : null
+  const summaries = useMemo(() => {
+    if (!nwpData || !city) return []
+    return nwpData.models
+      .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
+      .map((model) => {
+        const peak = getPeak(model.hourly, nwpData.localDate)
+        const currentTemp = pickCurrentCurveTemp(model.hourly, nwpData.localDate, currentLocalTime)
+        return {
+          key: model.modelKey,
+          label: model.modelKey === 'ecmwf_ifs' ? 'ECMWF' : 'DWD',
+          color: model.modelKey === 'ecmwf_ifs' ? '#0f766e' : '#7c3aed',
+          temp: peak.temp,
+          time: peak.time,
+          delta:
+            typeof peak.temp === 'number' && typeof currentTemp === 'number'
+              ? peak.temp - currentTemp
+              : model.intradayPeak.current_to_peak_delta_c,
+          countdown: formatPeakCountdown(peak.time, currentLocalTime),
+        }
+      })
+  }, [city, currentLocalTime, nwpData])
+
+  const series = city ? buildSeries(metarRows, nwpData, city) : []
+  const pointCount = new Set(series.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
+  const chartWidth = getChartWidth(pointCount)
+  const chart = buildChart(series, chartWidth, CHART_HEIGHT)
+
+  if (!city) return null
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
+      <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+          <div>
+            <div className="text-sm font-semibold text-slate-500">机场实况与模型温度曲线</div>
+            <div className="mt-1 text-lg font-semibold text-slate-950">
+              {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadEvidence(true)}
+              className="inline-flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+              刷新
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div className="max-h-[calc(92vh-82px)] overflow-auto px-5 py-4">
+          {error ? (
+            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+          ) : null}
+
+          <div className="mb-4 flex flex-wrap gap-2">
+            {summaries.map((summary) => (
+              <div key={summary.key} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: summary.color }} />
+                <span className="font-semibold text-slate-800">{summary.label}</span>
+                <span className="font-mono font-semibold text-slate-950">{formatTemp(summary.temp)}</span>
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-700">
+                  距峰 {formatDeltaTemp(summary.delta)}
+                </span>
+                <span className="font-mono font-semibold text-sky-700">{formatModelTime(summary.time)}</span>
+                <span className={summary.countdown.expired ? 'font-mono font-semibold text-rose-600' : 'font-mono font-semibold text-emerald-700'}>
+                  {summary.countdown.label}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {loading && !nwpData ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+              正在加载机场实况、ECMWF 与 DWD...
+            </div>
+          ) : null}
+
+          {!loading && !error && !chart.series.length ? (
+            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+              暂无可绘制的实况或模型温度曲线。
+            </div>
+          ) : null}
+
+          {chart.series.length ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+              <div className="mb-2 flex flex-wrap gap-3 text-xs text-slate-600">
+                {chart.series.map((item) => (
+                  <span key={item.key} className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                    {item.label}
+                  </span>
+                ))}
+              </div>
+              <div className="overflow-x-auto pb-2">
+                <div style={{ width: `${chartWidth}px` }}>
+                  <svg viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`} className="h-[270px] w-full">
+                    {chart.xPositions.map((position) => (
+                      <line
+                        key={`${position.label}-${position.x}`}
+                        x1={position.x}
+                        y1="24"
+                        x2={position.x}
+                        y2={CHART_HEIGHT - 28}
+                        stroke="rgba(148,163,184,0.18)"
+                        strokeDasharray="4 6"
+                      />
+                    ))}
+                    {chart.series.map((item) => (
+                      <path
+                        key={item.key}
+                        d={item.path}
+                        fill="none"
+                        stroke={item.color}
+                        strokeWidth={item.strokeWidth ?? 2.5}
+                        strokeDasharray={item.strokeDasharray}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    ))}
+                    {chart.series.map((item, seriesIndex) =>
+                      item.positions.map((position, index) => (
+                        <g key={`${item.key}-${position.label}-${index}`}>
+                          <circle cx={position.x} cy={position.y} r={item.key === 'metar' ? 4.5 : 3.25} fill={item.color} />
+                          {(item.key === 'metar' || position.isPeak || index === 0 || index === item.positions.length - 1) ? (
+                            <text
+                              x={position.x}
+                              y={Math.min(Math.max(position.y + (seriesIndex % 2 === 0 ? -12 : 18), 18), CHART_HEIGHT - 18)}
+                              textAnchor="middle"
+                              className="fill-slate-700 text-[10px] font-semibold"
+                            >
+                              {formatTemp(position.value, item.key === 'metar' ? 0 : 1)}
+                            </text>
+                          ) : null}
+                        </g>
+                      )),
+                    )}
+                    {chart.xPositions.map((position) => (
+                      <text
+                        key={`label-${position.label}-${position.x}`}
+                        x={position.x}
+                        y={CHART_HEIGHT - 8}
+                        textAnchor="middle"
+                        className="fill-slate-400 text-[10px]"
+                      >
+                        {position.label}
+                      </text>
+                    ))}
+                  </svg>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="mt-4 rounded-xl border border-slate-200 bg-white">
+            <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">最近 METAR</div>
+            <div className="divide-y divide-slate-100">
+              {metarRows.slice(0, 8).map((row) => (
+                <div key={`${row.observed_at_utc}-${row.raw_text}`} className="grid grid-cols-[110px_80px_1fr] gap-3 px-4 py-2 text-sm">
+                  <div className="font-mono text-slate-500">{row.observed_at_local.slice(11, 16)}</div>
+                  <div className="font-semibold text-slate-900">{formatTemp(row.temp_c)}</div>
+                  <div className="truncate font-mono text-xs text-slate-500">{row.raw_text}</div>
+                </div>
+              ))}
+              {!metarRows.length ? (
+                <div className="px-4 py-4 text-sm text-slate-500">暂无 METAR。</div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -26,6 +26,8 @@ import {
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import type { WeatherMarketCitySnapshot, WeatherMarketSnapshot } from '@/services/weather-market/types'
+import { WeatherEvidenceDialog } from './components/WeatherEvidenceDialog'
+import type { City } from '@/app/weatherlist/types'
 
 type SortMode = 'opportunity' | 'probability' | 'jump' | 'price' | 'timezone'
 type FilterMode = 'all' | 'stable' | 'alerts' | 'missing'
@@ -108,12 +110,16 @@ function CitySparkline({ city }: { city: WeatherMarketCitySnapshot }) {
   )
 }
 
-function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
+function CityRow({ city, onOpenEvidence }: { city: WeatherMarketCitySnapshot; onOpenEvidence: (city: City) => void }) {
   const leader = city.leader
   const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
 
   return (
-    <div className="border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50">
+    <div
+      className="cursor-pointer border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50"
+      onClick={() => onOpenEvidence(city.city)}
+      title="查看机场实况与模型温度曲线"
+    >
       <div className="grid grid-cols-[minmax(170px,1.15fr)_190px_minmax(260px,1.7fr)_105px_105px_90px] items-center gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -135,7 +141,13 @@ function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
             <div className="truncate text-sm font-semibold text-slate-900">{leader?.label ?? (city.error || '未发现今日事件')}</div>
             <div className="shrink-0 text-2xl font-bold tabular-nums text-slate-950">{formatPercent(leader?.currentPrice)}</div>
             {city.eventFound ? (
-              <a href={city.href} target="_blank" rel="noreferrer" className="shrink-0 text-slate-400 hover:text-slate-700">
+              <a
+                href={city.href}
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0 text-slate-400 hover:text-slate-700"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <ExternalLink size={14} />
               </a>
             ) : null}
@@ -200,6 +212,7 @@ export default function WeatherMarketPage() {
   const [query, setQuery] = useState('')
   const [sortMode, setSortMode] = useState<SortMode>('opportunity')
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
+  const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
 
   useEffect(() => {
     const source = new EventSource('/api/weather-market/stream')
@@ -356,7 +369,9 @@ export default function WeatherMarketPage() {
                 <div>价差</div>
               </div>
               {filteredCities.length ? (
-                filteredCities.map((city) => <CityRow key={city.city.id} city={city} />)
+                filteredCities.map((city) => (
+                  <CityRow key={city.city.id} city={city} onOpenEvidence={setEvidenceCity} />
+                ))
               ) : (
                 <div className="flex h-64 items-center justify-center text-sm text-slate-500">
                   {snapshot ? '没有符合条件的城市' : '正在等待天气市场 WebSocket 快照'}
@@ -392,6 +407,8 @@ export default function WeatherMarketPage() {
           </div>
         </div>
       </div>
+
+      <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
     </PCLayout>
   )
 }
