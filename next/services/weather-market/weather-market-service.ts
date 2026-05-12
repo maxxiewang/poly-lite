@@ -257,11 +257,15 @@ class WeatherMarketService {
 
   getSnapshot(): WeatherMarketSnapshot {
     const citySnapshots = Array.from(this.cities.values()).map((cityState) => {
-      const outcomes = cityState.assetIds
+      const allOutcomes = cityState.assetIds
         .map((assetId) => this.outcomes.get(assetId))
         .filter((outcome): outcome is RuntimeOutcome => Boolean(outcome))
         .map((outcome) => this.toOutcomeSnapshot(outcome))
         .sort((left, right) => (right.currentPrice ?? -1) - (left.currentPrice ?? -1))
+      const outcomes = allOutcomes.filter((outcome) => {
+        const price = outcome.currentPrice ?? outcome.yesPrice ?? 0
+        return price < LOCKED_PRICE_THRESHOLD || outcome.alertTags.includes('unlock_95')
+      })
 
       const leader = outcomes[0] ?? null
       const stableCandidate = Boolean(leader?.currentPrice != null && leader.currentPrice >= 0.7 && leader.spread != null && leader.spread <= 0.05)

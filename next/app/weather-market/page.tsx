@@ -235,10 +235,9 @@ export default function WeatherMarketPage() {
     const normalizedQuery = query.trim().toLowerCase()
     return [...(snapshot?.cities ?? [])]
       .filter((city) => {
-        const visibleOutcomes = city.outcomes.filter((outcome) => (outcome.currentPrice ?? outcome.yesPrice ?? 0) < LOCKED_PRICE_THRESHOLD)
-        const hasVisibleOutcome = visibleOutcomes.length > 0
+        const hasVisibleOutcome = city.outcomes.length > 0
         const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
-        if (filterMode !== 'missing' && city.status === 'active' && !hasVisibleOutcome && !hasAlert) return false
+        if (filterMode !== 'missing' && city.status === 'active' && !hasVisibleOutcome) return false
         if (normalizedQuery) {
           const haystack = `${city.city.nameEn} ${city.city.nameCn} ${city.city.airportCode ?? ''}`.toLowerCase()
           if (!haystack.includes(normalizedQuery)) return false
