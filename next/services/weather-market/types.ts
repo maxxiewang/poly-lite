@@ -5,6 +5,7 @@ export type WeatherMarketAlertKind =
   | 'drop'
   | 'breakout_70'
   | 'breakdown_70'
+  | 'unlock_95'
   | 'locked_90'
   | 'wide_spread'
   | 'inactive'

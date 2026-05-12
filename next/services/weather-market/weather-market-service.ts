@@ -10,6 +10,7 @@ import type {
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
 const MAX_HISTORY_POINTS = 240
+const LOCKED_PRICE_THRESHOLD = 0.95
 
 type GammaMarket = {
   id?: string
@@ -195,6 +196,7 @@ function buildAlertTags(outcome: RuntimeOutcome, current: number | null, spread:
   if (change1m != null && change1m <= -0.08) tags.push('drop')
   if (previous != null && previous < 0.7 && current != null && current >= 0.7) tags.push('breakout_70')
   if (previous != null && previous >= 0.7 && current != null && current < 0.7) tags.push('breakdown_70')
+  if (previous != null && previous >= LOCKED_PRICE_THRESHOLD && current != null && current < LOCKED_PRICE_THRESHOLD) tags.push('unlock_95')
   if (current != null && current >= 0.9) tags.push('locked_90')
   if (spread != null && spread >= 0.08) tags.push('wide_spread')
   if (!outcome.active || !outcome.acceptingOrders) tags.push('inactive')
@@ -605,6 +607,7 @@ class WeatherMarketService {
     if (kind === 'drop') return `短线回落至 ${formatPct(outcome.currentPrice)}`
     if (kind === 'breakout_70') return `突破 70%：${formatPct(outcome.currentPrice)}`
     if (kind === 'breakdown_70') return `跌破 70%：${formatPct(outcome.currentPrice)}`
+    if (kind === 'unlock_95') return `从锁定区滑落：${formatPct(outcome.currentPrice)}`
     if (kind === 'locked_90') return `接近锁定：${formatPct(outcome.currentPrice)}`
     if (kind === 'wide_spread') return `价差偏宽：${formatPct(outcome.spread)}`
     return '盘口暂不可交易'

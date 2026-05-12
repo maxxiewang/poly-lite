@@ -29,6 +29,7 @@ import type { WeatherMarketCitySnapshot, WeatherMarketSnapshot } from '@/service
 
 type SortMode = 'opportunity' | 'probability' | 'jump' | 'price' | 'timezone'
 type FilterMode = 'all' | 'stable' | 'alerts' | 'missing'
+const LOCKED_PRICE_THRESHOLD = 0.95
 
 function formatPercent(value: number | null | undefined, digits = 0) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
@@ -67,7 +68,7 @@ function getAlertStyle(kind: string) {
   if (kind === 'surge' || kind === 'breakout_70' || kind === 'locked_90') {
     return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   }
-  if (kind === 'drop' || kind === 'breakdown_70') {
+  if (kind === 'drop' || kind === 'breakdown_70' || kind === 'unlock_95') {
     return 'border-rose-200 bg-rose-50 text-rose-700'
   }
   return 'border-amber-200 bg-amber-50 text-amber-700'
@@ -140,7 +141,10 @@ function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
             ) : null}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {city.outcomes.slice(0, 4).map((outcome) => (
+            {city.outcomes
+              .filter((outcome) => outcome.assetId !== leader?.assetId)
+              .slice(0, 4)
+              .map((outcome) => (
               <span key={outcome.assetId} className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600">
                 {outcome.label} {formatPercent(outcome.currentPrice)}
               </span>
@@ -231,12 +235,16 @@ export default function WeatherMarketPage() {
     const normalizedQuery = query.trim().toLowerCase()
     return [...(snapshot?.cities ?? [])]
       .filter((city) => {
+        const visibleOutcomes = city.outcomes.filter((outcome) => (outcome.currentPrice ?? outcome.yesPrice ?? 0) < LOCKED_PRICE_THRESHOLD)
+        const hasVisibleOutcome = visibleOutcomes.length > 0
+        const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
+        if (filterMode !== 'missing' && city.status === 'active' && !hasVisibleOutcome && !hasAlert) return false
         if (normalizedQuery) {
           const haystack = `${city.city.nameEn} ${city.city.nameCn} ${city.city.airportCode ?? ''}`.toLowerCase()
           if (!haystack.includes(normalizedQuery)) return false
         }
-        if (filterMode === 'stable') return city.stableCandidate
-        if (filterMode === 'alerts') return city.outcomes.some((outcome) => outcome.alertTags.length > 0)
+        if (filterMode === 'stable') return city.stableCandidate && hasVisibleOutcome
+        if (filterMode === 'alerts') return hasAlert
         if (filterMode === 'missing') return city.status !== 'active'
         return true
       })
