@@ -1,0 +1,10 @@
+{
+  "city": "Beijing",
+  "dateSlug": "may-12-2026",
+  "slug": "highest-temperature-in-beijing-on-may-12-2026",
+  "href": "https://polymarket.com/event/highest-temperature-in-beijing-on-may-12-2026",
+  "fetchedAt": "2026-05-12T01:51:29.777Z",
+  "success": false,
+  "error": "fetch failed",
+  "stack": "TypeError: fetch failed\n    at node:internal/deps/undici/undici:13510:13\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async fetchEventBySlug (/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/temp/fetch-polymarket-beijing.js:33:20)\n    at async main (/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/temp/fetch-polymarket-beijing.js:67:19)"
+}
