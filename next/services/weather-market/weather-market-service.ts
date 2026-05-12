@@ -11,6 +11,7 @@ const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
 const MAX_HISTORY_POINTS = 240
 const LOCKED_PRICE_THRESHOLD = 0.95
+const DEAD_PRICE_THRESHOLD = 0.05
 
 type GammaMarket = {
   id?: string
@@ -273,10 +274,16 @@ class WeatherMarketService {
         .filter((outcome): outcome is RuntimeOutcome => Boolean(outcome))
         .map((outcome) => this.toOutcomeSnapshot(outcome))
         .sort((left, right) => (right.currentPrice ?? -1) - (left.currentPrice ?? -1))
-      const outcomes = allOutcomes.filter((outcome) => {
+      const displayableOutcomes = allOutcomes.filter((outcome) => {
         const price = outcome.currentPrice ?? outcome.yesPrice ?? 0
-        return price < LOCKED_PRICE_THRESHOLD || outcome.alertTags.includes('unlock_95')
+        return price > DEAD_PRICE_THRESHOLD && price < LOCKED_PRICE_THRESHOLD
       })
+      const alertOutcomes = allOutcomes.filter((outcome) => {
+        return outcome.alertTags.some((tag) => tag !== 'wide_spread' && tag !== 'locked_90')
+      })
+      const outcomes = Array.from(
+        new Map([...displayableOutcomes, ...alertOutcomes].map((outcome) => [outcome.assetId, outcome])).values(),
+      )
 
       const leader = outcomes[0] ?? null
       const stableCandidate = Boolean(leader?.currentPrice != null && leader.currentPrice >= 0.7 && leader.spread != null && leader.spread <= 0.05)

@@ -31,7 +31,6 @@ import type { City } from '@/app/weatherlist/types'
 
 type SortMode = 'opportunity' | 'probability' | 'jump' | 'price' | 'timezone'
 type FilterMode = 'all' | 'stable' | 'alerts' | 'missing'
-const LOCKED_PRICE_THRESHOLD = 0.95
 
 function formatPercent(value: number | null | undefined, digits = 0) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
