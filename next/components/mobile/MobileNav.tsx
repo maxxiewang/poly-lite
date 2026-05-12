@@ -1,11 +1,11 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Clock, Eye, CloudSun } from 'lucide-react'
+import { Home, Radio, Eye, CloudSun } from 'lucide-react'
 
 const navItems = [
   { href: '/m', label: '比赛', icon: Home },
-  { href: '/m/weatherlist', label: '城市时间', icon: Clock },
+  { href: '/m/weatherlist', label: '天气市场', icon: Radio },
   { href: '/m/monitor', label: '监控', icon: Eye },
   { href: '/m/weather-analysis', label: '天气分析', icon: CloudSun },
 ]
