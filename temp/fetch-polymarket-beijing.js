@@ -2,6 +2,8 @@ const fs = require('fs')
 const path = require('path')
 const https = require('https')
 
+require('./local-proxy-bootstrap.cjs')
+
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 
 function getFormattedDateForUrl(date = new Date()) {
