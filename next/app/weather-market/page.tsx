@@ -56,6 +56,20 @@ function formatTime(value: string | null | undefined) {
   return date.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
+function formatCityClock(timeZone: string, date = new Date()) {
+  const parts = new Intl.DateTimeFormat('zh-CN', {
+    timeZone,
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(date)
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  return `${get('month')}.${get('day')} · ${get('hour')}:${get('minute')}:${get('second')}`
+}
+
 function statusLabel(snapshot: WeatherMarketSnapshot | null) {
   if (!snapshot) return '连接中'
   if (snapshot.discoveryStatus === 'discovering') return '发现市场中'
@@ -110,7 +124,15 @@ function CitySparkline({ city }: { city: WeatherMarketCitySnapshot }) {
   )
 }
 
-function CityRow({ city, onOpenEvidence }: { city: WeatherMarketCitySnapshot; onOpenEvidence: (city: City) => void }) {
+function CityRow({
+  city,
+  localClock,
+  onOpenEvidence,
+}: {
+  city: WeatherMarketCitySnapshot
+  localClock: string
+  onOpenEvidence: (city: City) => void
+}) {
   const leader = city.leader
   const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
 
@@ -128,7 +150,7 @@ function CityRow({ city, onOpenEvidence }: { city: WeatherMarketCitySnapshot; on
             <div className="text-xs text-slate-400">{city.city.nameCn}</div>
           </div>
           <div className="mt-1 truncate text-xs text-slate-500">
-            {city.city.airportCode || '--'} · {city.city.utcOffset || city.city.timezone}
+            {localClock} · {city.city.airportCode || '--'}
           </div>
         </div>
 
@@ -213,6 +235,8 @@ export default function WeatherMarketPage() {
   const [sortMode, setSortMode] = useState<SortMode>('opportunity')
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [clockTick, setClockTick] = useState(0)
+  const clockNow = useMemo(() => new Date(), [clockTick])
 
   useEffect(() => {
     const source = new EventSource('/api/weather-market/stream')
@@ -228,6 +252,11 @@ export default function WeatherMarketPage() {
     })
 
     return () => source.close()
+  }, [])
+
+  useEffect(() => {
+    const interval = setInterval(() => setClockTick((value) => value + 1), 1000)
+    return () => clearInterval(interval)
   }, [])
 
   async function refreshDiscovery() {
@@ -355,7 +384,12 @@ export default function WeatherMarketPage() {
               </div>
               {filteredCities.length ? (
                 filteredCities.map((city) => (
-                  <CityRow key={city.city.id} city={city} onOpenEvidence={setEvidenceCity} />
+                  <CityRow
+                    key={city.city.id}
+                    city={city}
+                    localClock={formatCityClock(city.city.timezone, clockNow)}
+                    onOpenEvidence={setEvidenceCity}
+                  />
                 ))
               ) : (
                 <div className="flex h-64 items-center justify-center text-sm text-slate-500">
