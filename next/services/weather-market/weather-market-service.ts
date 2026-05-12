@@ -436,29 +436,41 @@ class WeatherMarketService {
     if (!assetIds.length) return
 
     const assetKey = assetIds.join(',')
-    if (this.wsStatus === 'open' && assetKey === this.lastConnectAssetKey) return
+    if ((this.wsStatus === 'open' || this.wsStatus === 'connecting') && assetKey === this.lastConnectAssetKey) return
 
     this.lastConnectAssetKey = assetKey
     this.wsStatus = 'connecting'
-    this.ws?.close()
-    this.ws = new WebSocket(CLOB_MARKET_WS)
-
-    this.ws.onopen = () => {
-      this.wsStatus = 'open'
-      this.wsError = null
-      this.ws?.send(JSON.stringify({ assets_ids: assetIds, type: 'market' }))
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
     }
 
-    this.ws.onmessage = (event) => {
+    const previousSocket = this.ws
+    previousSocket?.close()
+
+    const socket = new WebSocket(CLOB_MARKET_WS)
+    this.ws = socket
+
+    socket.onopen = () => {
+      if (this.ws !== socket) return
+      this.wsStatus = 'open'
+      this.wsError = null
+      socket.send(JSON.stringify({ assets_ids: assetIds, type: 'market' }))
+    }
+
+    socket.onmessage = (event) => {
+      if (this.ws !== socket) return
       this.handleWsMessage(String(event.data))
     }
 
-    this.ws.onerror = () => {
+    socket.onerror = () => {
+      if (this.ws !== socket) return
       this.wsStatus = 'error'
       this.wsError = 'Polymarket market WebSocket error'
     }
 
-    this.ws.onclose = () => {
+    socket.onclose = () => {
+      if (this.ws !== socket) return
       this.wsStatus = 'closed'
       if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
       this.reconnectTimer = setTimeout(() => this.connectWs(), 5000)

@@ -11,7 +11,7 @@ export function Navigation() {
     { href: '/', label: '天气市场' },
     // { href: '/events', label: '比赛' },
     // { href: '/monitor', label: '监控' },
-    { href: '/weatherlist', label: '天气分析' },
+    // { href: '/weatherlist', label: '天气分析' },
     // { href: '/profiles', label: '用户列表' },
     // { href: '/weather-profiles', label: '天气钱包' },
     { href: '/weather-analysis', label: '气象分析' },
@@ -49,9 +49,7 @@ export function Navigation() {
                     key={link.href}
                     href={link.href}
                     className={`inline-flex items-center justify-center px-4 py-2 rounded-lg text-[14px] font-medium transition-all duration-200 relative overflow-hidden cursor-pointer ${
-                      isActive
-                        ? 'bg-teal-50 text-teal-700'
-                        : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                      isActive ? 'bg-teal-50 text-teal-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                     }`}
                   >
                     {link.label}

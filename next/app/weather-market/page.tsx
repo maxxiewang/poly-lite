@@ -27,7 +27,7 @@ import {
 import { PCLayout } from '@/components/layout/PCLayout'
 import type { WeatherMarketCitySnapshot, WeatherMarketSnapshot } from '@/services/weather-market/types'
 
-type SortMode = 'opportunity' | 'jump' | 'price' | 'timezone'
+type SortMode = 'opportunity' | 'probability' | 'jump' | 'price' | 'timezone'
 type FilterMode = 'all' | 'stable' | 'alerts' | 'missing'
 
 function formatPercent(value: number | null | undefined, digits = 0) {
@@ -59,7 +59,8 @@ function statusLabel(snapshot: WeatherMarketSnapshot | null) {
   if (snapshot.wsStatus === 'open') return 'WebSocket 已连接'
   if (snapshot.wsStatus === 'connecting') return 'WebSocket 连接中'
   if (snapshot.wsStatus === 'error') return 'WebSocket 异常'
-  return '等待行情'
+  if (snapshot.wsStatus === 'closed') return 'WebSocket 重连中'
+  return snapshot.outcomeCount > 0 ? '等待 WS tick' : '等待市场发现'
 }
 
 function getAlertStyle(kind: string) {
@@ -112,7 +113,7 @@ function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
 
   return (
     <div className="border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50">
-      <div className="grid grid-cols-[minmax(180px,1.4fr)_minmax(190px,1.5fr)_110px_110px_110px_100px_180px] items-center gap-4">
+      <div className="grid grid-cols-[minmax(170px,1.15fr)_190px_minmax(260px,1.7fr)_105px_105px_90px] items-center gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <div className={`h-2.5 w-2.5 rounded-full ${city.status === 'active' ? 'bg-emerald-500' : city.status === 'missing' ? 'bg-slate-300' : 'bg-rose-500'}`} />
@@ -124,11 +125,16 @@ function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
           </div>
         </div>
 
+        <div>
+          <CitySparkline city={city} />
+        </div>
+
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="truncate text-sm font-medium text-slate-800">{leader?.label ?? (city.error || '未发现今日事件')}</div>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <div className="truncate text-sm font-semibold text-slate-900">{leader?.label ?? (city.error || '未发现今日事件')}</div>
+            <div className="shrink-0 text-2xl font-bold tabular-nums text-slate-950">{formatPercent(leader?.currentPrice)}</div>
             {city.eventFound ? (
-              <a href={city.href} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-slate-700">
+              <a href={city.href} target="_blank" rel="noreferrer" className="shrink-0 text-slate-400 hover:text-slate-700">
                 <ExternalLink size={14} />
               </a>
             ) : null}
@@ -140,11 +146,6 @@ function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
               </span>
             ))}
           </div>
-        </div>
-
-        <div>
-          <div className="text-lg font-semibold text-slate-950">{formatPercent(leader?.currentPrice)}</div>
-          <div className="text-xs text-slate-400">当前概率</div>
         </div>
 
         <div>
@@ -165,10 +166,6 @@ function CityRow({ city }: { city: WeatherMarketCitySnapshot }) {
         <div>
           <div className="text-sm font-semibold text-slate-800">{formatPercent(leader?.spread, 1)}</div>
           <div className="text-xs text-slate-400">价差</div>
-        </div>
-
-        <div>
-          <CitySparkline city={city} />
         </div>
       </div>
 
@@ -245,7 +242,8 @@ export default function WeatherMarketPage() {
       })
       .sort((left, right) => {
         if (sortMode === 'jump') return right.maxJumpScore - left.maxJumpScore
-        if (sortMode === 'price') return (right.leader?.currentPrice ?? -1) - (left.leader?.currentPrice ?? -1)
+        if (sortMode === 'probability') return (right.leader?.currentPrice ?? -1) - (left.leader?.currentPrice ?? -1)
+        if (sortMode === 'price') return (right.leader?.spread ?? 1) - (left.leader?.spread ?? 1)
         if (sortMode === 'timezone') return (left.city.id ?? 0) - (right.city.id ?? 0)
         const leftScore = (left.stableCandidate ? 100 : 0) + (left.leader?.stabilityScore ?? 0) + left.maxJumpScore * 100
         const rightScore = (right.stableCandidate ? 100 : 0) + (right.leader?.stabilityScore ?? 0) + right.maxJumpScore * 100
@@ -333,22 +331,22 @@ export default function WeatherMarketPage() {
               className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400"
             >
               <option value="opportunity">机会优先</option>
+              <option value="probability">概率排序</option>
               <option value="jump">异动优先</option>
-              <option value="price">概率优先</option>
+              <option value="price">价差优先</option>
               <option value="timezone">城市顺序</option>
             </select>
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
-            <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="grid grid-cols-[minmax(180px,1.4fr)_minmax(190px,1.5fr)_110px_110px_110px_100px_180px] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <div className="grid grid-cols-[minmax(170px,1.15fr)_190px_minmax(260px,1.7fr)_105px_105px_90px] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
                 <div>城市</div>
-                <div>领先档位</div>
-                <div>概率</div>
+                <div>曲线</div>
+                <div>领先档位 / 概率</div>
                 <div>会话变化</div>
                 <div>1m</div>
                 <div>价差</div>
-                <div>曲线</div>
               </div>
               {filteredCities.length ? (
                 filteredCities.map((city) => <CityRow key={city.city.id} city={city} />)
