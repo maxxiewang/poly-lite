@@ -136,20 +136,21 @@ function CityRow({
   const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
 
   return (
-    <div
-      className="cursor-pointer border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50"
-      onClick={() => onOpenEvidence(city.city)}
-      title="查看机场实况与模型温度曲线"
-    >
+    <div className="border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50">
       <div className="grid grid-cols-[minmax(170px,1.15fr)_190px_minmax(260px,1.7fr)_105px_105px_90px] items-center gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="flex min-w-0 items-center gap-2 text-left"
+            onClick={() => onOpenEvidence(city.city)}
+            title="查看机场实况与模型温度曲线"
+          >
             <div className={`h-2.5 w-2.5 rounded-full ${city.status === 'active' ? 'bg-emerald-500' : city.status === 'missing' ? 'bg-slate-300' : 'bg-rose-500'}`} />
             <div className="truncate text-sm font-semibold text-slate-900">{city.city.nameEn}</div>
             <div className="text-xs text-slate-400">{city.city.nameCn}</div>
-          </div>
+          </button>
           <div className="mt-1 truncate text-xs text-slate-500">
-            {localClock} · {city.city.airportCode || '--'}
+            {city.city.airportCode || '--'} · {localClock}
           </div>
         </div>
 
