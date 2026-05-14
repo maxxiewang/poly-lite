@@ -53,6 +53,7 @@ export type WeatherMarketCitySnapshot = {
   status: 'active' | 'missing' | 'error'
   error: string | null
   outcomes: WeatherMarketOutcomeSnapshot[]
+  chartOutcomes: WeatherMarketOutcomeSnapshot[]
   leader: WeatherMarketOutcomeSnapshot | null
   stableCandidate: boolean
   maxJumpScore: number

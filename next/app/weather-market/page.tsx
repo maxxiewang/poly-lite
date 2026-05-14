@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
   ExternalLink,
   Filter,
   Gauge,
@@ -35,12 +33,6 @@ type FilterMode = 'all' | 'stable' | 'alerts' | 'missing'
 function formatPercent(value: number | null | undefined, digits = 0) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${(value * 100).toFixed(digits)}%`
-}
-
-function formatSignedPercent(value: number | null | undefined) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  const sign = value > 0 ? '+' : ''
-  return `${sign}${(value * 100).toFixed(1)}%`
 }
 
 function formatNumber(value: number | null | undefined, digits = 0) {
@@ -89,37 +81,73 @@ function getAlertStyle(kind: string) {
   return 'border-amber-200 bg-amber-50 text-amber-700'
 }
 
+const CHART_COLORS = ['#60a5fa', '#3b82f6', '#f5b700']
+
 function CitySparkline({ city }: { city: WeatherMarketCitySnapshot }) {
-  const leader = city.leader
-  const rows = leader?.history.map((point) => ({
-    time: formatTime(point.t),
-    price: Number((point.p * 100).toFixed(2)),
-  })) ?? []
+  const chartOutcomes = city.chartOutcomes.length ? city.chartOutcomes : city.outcomes.slice(0, 3)
+  const labelByKey = new Map(chartOutcomes.map((outcome, index) => [`p${index}`, outcome.label]))
+  const rowsByTime = new Map<string, Record<string, number | string>>()
+
+  chartOutcomes.forEach((outcome, index) => {
+    outcome.history.forEach((point) => {
+      const row = rowsByTime.get(point.t) ?? { t: point.t, time: formatTime(point.t) }
+      row[`p${index}`] = Number((point.p * 100).toFixed(2))
+      rowsByTime.set(point.t, row)
+    })
+  })
+
+  const rows = Array.from(rowsByTime.values()).sort((left, right) => {
+    return new Date(String(left.t)).getTime() - new Date(String(right.t)).getTime()
+  })
 
   if (rows.length < 2) {
-    return <div className="flex h-20 items-center justify-center text-xs text-slate-400">等待 WS tick</div>
+    return <div className="flex h-36 items-center justify-center text-xs text-slate-400">等待 WS tick</div>
   }
 
   return (
-    <ResponsiveContainer width="100%" height={80}>
-      <LineChart data={rows} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-        <XAxis dataKey="time" hide />
-        <YAxis hide domain={['dataMin - 2', 'dataMax + 2']} />
-        <Tooltip
-          formatter={(value) => [`${value}%`, '概率']}
-          labelFormatter={(label) => `时间 ${label}`}
-          contentStyle={{ borderRadius: 8, borderColor: '#e2e8f0', fontSize: 12 }}
-        />
-        <Line
-          type="monotone"
-          dataKey="price"
-          stroke={leader?.changeSession != null && leader.changeSession < 0 ? '#e11d48' : '#2563eb'}
-          strokeWidth={2.5}
-          dot={false}
-          isAnimationActive={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="h-40 w-full">
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+        {chartOutcomes.map((outcome, index) => (
+          <div key={outcome.assetId} className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[index] }} />
+            <span className="max-w-[150px] truncate">{outcome.label}</span>
+            <span className="font-semibold tabular-nums text-slate-800">{formatPercent(outcome.currentPrice)}</span>
+          </div>
+        ))}
+      </div>
+      <ResponsiveContainer width="100%" height={128}>
+        <LineChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
+          <XAxis dataKey="time" hide />
+          <YAxis
+            orientation="right"
+            domain={[0, 100]}
+            ticks={[0, 25, 50, 75, 100]}
+            tickFormatter={(value) => `${value}%`}
+            axisLine={false}
+            tickLine={false}
+            width={38}
+            tick={{ fill: '#64748b', fontSize: 12 }}
+          />
+          <Tooltip
+            formatter={(value, name) => [`${value}%`, labelByKey.get(String(name)) ?? '概率']}
+            labelFormatter={(label) => `时间 ${label}`}
+            contentStyle={{ borderRadius: 8, borderColor: '#e2e8f0', fontSize: 12 }}
+          />
+          {chartOutcomes.map((outcome, index) => (
+            <Line
+              key={outcome.assetId}
+              type="monotone"
+              dataKey={`p${index}`}
+              stroke={CHART_COLORS[index]}
+              strokeWidth={2.4}
+              dot={false}
+              connectNulls
+              isAnimationActive={false}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
   )
 }
 
@@ -137,7 +165,7 @@ function CityRow({
 
   return (
     <div className="border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50">
-      <div className="grid grid-cols-[minmax(170px,1.15fr)_190px_minmax(260px,1.7fr)_105px_105px_90px] items-center gap-4">
+      <div className="grid grid-cols-[minmax(170px,0.75fr)_minmax(460px,2fr)_minmax(250px,0.95fr)] items-center gap-5">
         <div className="min-w-0">
           <button
             type="button"
@@ -154,7 +182,7 @@ function CityRow({
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <CitySparkline city={city} />
         </div>
 
@@ -186,25 +214,6 @@ function CityRow({
           </div>
         </div>
 
-        <div>
-          <div className={`inline-flex items-center gap-1 text-sm font-semibold ${(leader?.changeSession ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-            {(leader?.changeSession ?? 0) >= 0 ? <ArrowUpRight size={15} /> : <ArrowDownRight size={15} />}
-            {formatSignedPercent(leader?.changeSession)}
-          </div>
-          <div className="text-xs text-slate-400">本次会话</div>
-        </div>
-
-        <div>
-          <div className={`text-sm font-semibold ${(leader?.change1m ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-            {formatSignedPercent(leader?.change1m)}
-          </div>
-          <div className="text-xs text-slate-400">1 分钟</div>
-        </div>
-
-        <div>
-          <div className="text-sm font-semibold text-slate-800">{formatPercent(leader?.spread, 1)}</div>
-          <div className="text-xs text-slate-400">价差</div>
-        </div>
       </div>
 
       {(hasAlert || city.stableCandidate) && (
@@ -235,8 +244,7 @@ export default function WeatherMarketPage() {
   const [sortMode, setSortMode] = useState<SortMode>('opportunity')
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
-  const [clockTick, setClockTick] = useState(0)
-  const clockNow = useMemo(() => new Date(), [clockTick])
+  const [clockNow, setClockNow] = useState(() => new Date())
 
   useEffect(() => {
     const source = new EventSource('/api/weather-market/stream')
@@ -255,7 +263,7 @@ export default function WeatherMarketPage() {
   }, [])
 
   useEffect(() => {
-    const interval = setInterval(() => setClockTick((value) => value + 1), 1000)
+    const interval = setInterval(() => setClockNow(new Date()), 1000)
     return () => clearInterval(interval)
   }, [])
 
@@ -374,13 +382,10 @@ export default function WeatherMarketPage() {
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
           <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <div className="grid grid-cols-[minmax(170px,1.15fr)_190px_minmax(260px,1.7fr)_105px_105px_90px] gap-4 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
+              <div className="grid grid-cols-[minmax(170px,0.75fr)_minmax(460px,2fr)_minmax(250px,0.95fr)] gap-5 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
                 <div>城市</div>
-                <div>曲线</div>
+                <div>前三档动态</div>
                 <div>领先档位 / 概率</div>
-                <div>会话变化</div>
-                <div>1m</div>
-                <div>价差</div>
               </div>
               {filteredCities.length ? (
                 filteredCities.map((city) => (

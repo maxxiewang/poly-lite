@@ -285,7 +285,8 @@ class WeatherMarketService {
         new Map([...displayableOutcomes, ...alertOutcomes].map((outcome) => [outcome.assetId, outcome])).values(),
       )
 
-      const leader = outcomes[0] ?? null
+      const chartOutcomes = allOutcomes.slice(0, 3)
+      const leader = allOutcomes[0] ?? null
       const stableCandidate = Boolean(leader?.currentPrice != null && leader.currentPrice >= 0.7 && leader.spread != null && leader.spread <= 0.05)
       const maxJumpScore = outcomes.reduce((max, outcome) => Math.max(max, outcome.jumpScore), 0)
       const updatedAt = outcomes
@@ -304,6 +305,7 @@ class WeatherMarketService {
         status: cityState.status,
         error: cityState.error,
         outcomes,
+        chartOutcomes,
         leader,
         stableCandidate,
         maxJumpScore,
