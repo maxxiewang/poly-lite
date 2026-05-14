@@ -257,17 +257,17 @@ function CityRow({
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: CHART_COLORS[index] ?? '#94a3b8' }}
                         />
-                        <div className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800">{outcome.label}</div>
+                        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                          <span className="truncate text-xs font-medium text-slate-800">{outcome.label}</span>
+                          <span className={`w-9 shrink-0 text-[10px] font-semibold ${fastMove == null ? 'text-transparent' : fastMove >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                            {fastMove == null ? '--' : fastMove >= 0 ? '快拉' : '快跌'}
+                          </span>
+                        </div>
                         <div className="shrink-0 text-sm font-bold tabular-nums text-slate-950">{formatPercent(outcome.currentPrice)}</div>
                         <div className={`w-14 shrink-0 text-right text-[11px] tabular-nums ${(outcome.change5m ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                           {formatSignedPercent(outcome.change5m)}
                         </div>
                       </div>
-                      {fastMove != null ? (
-                        <div className={`mt-1 inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold ${fastMove >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                          {fastMove >= 0 ? '快拉' : '快跌'} {formatSignedPercent(fastMove)} / 1m
-                        </div>
-                      ) : null}
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
                         <div
                           className="h-full rounded-full"
