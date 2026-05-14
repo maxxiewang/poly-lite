@@ -824,11 +824,10 @@ class WeatherMarketService {
           const assetId = String(next.asset_id || next.assetId || '')
           const outcome = this.outcomes.get(assetId)
           if (!outcome) return
-          const side = String(next.side || '').toUpperCase()
-          const price = toNumber(next.price)
-          if (price == null) return
-          if (side === 'BUY') outcome.bestBid = price
-          if (side === 'SELL') outcome.bestAsk = price
+          const bestBid = toNumber(next.best_bid)
+          const bestAsk = toNumber(next.best_ask)
+          if (bestBid != null) outcome.bestBid = bestBid
+          if (bestAsk != null) outcome.bestAsk = bestAsk
           this.recordPrice(outcome)
         })
         return
