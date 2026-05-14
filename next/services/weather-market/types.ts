@@ -10,6 +10,13 @@ export type WeatherMarketAlertKind =
   | 'wide_spread'
   | 'inactive'
 
+export type WeatherMarketTradingSignalKind =
+  | 'bucket_shift_up'
+  | 'bucket_shift_down'
+  | 'surge'
+  | 'drop'
+  | 'unlock_95'
+
 export type WeatherMarketOutcomeSnapshot = {
   assetId: string
   marketId: string
@@ -73,6 +80,23 @@ export type WeatherMarketSnapshot = {
   stableCandidateCount: number
   alertCount: number
   cities: WeatherMarketCitySnapshot[]
+  tradingSignals: Array<{
+    id: string
+    kind: WeatherMarketTradingSignalKind
+    cityName: string
+    title: string
+    detail: string
+    primaryLabel: string
+    primaryPrice: number | null
+    primaryChange1m: number | null
+    primaryChange5m: number | null
+    secondaryLabel?: string
+    secondaryPrice?: number | null
+    secondaryChange1m?: number | null
+    secondaryChange5m?: number | null
+    priority: number
+    at: string
+  }>
   alerts: Array<{
     id: string
     kind: WeatherMarketAlertKind

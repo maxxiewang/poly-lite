@@ -5,6 +5,7 @@ import type {
   WeatherMarketCitySnapshot,
   WeatherMarketOutcomeSnapshot,
   WeatherMarketSnapshot,
+  WeatherMarketTradingSignalKind,
 } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
@@ -95,6 +96,13 @@ type PriceHistoryPoint = {
 type BatchPriceHistoryResponse = {
   history?: Record<string, PriceHistoryPoint[]> | Array<{ market?: string; asset_id?: string; history?: PriceHistoryPoint[] }>
 }
+
+type BucketInfo = {
+  value: number
+  kind: 'below' | 'exact' | 'above' | 'range'
+}
+
+type TradingSignalDraft = WeatherMarketSnapshot['tradingSignals'][number]
 
 function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
   return {
@@ -238,6 +246,37 @@ function getHistoryForAsset(payload: BatchPriceHistoryResponse, assetId: string)
   return history[assetId] ?? []
 }
 
+function parseBucketInfo(label: string): BucketInfo | null {
+  const normalized = label.toLowerCase()
+  const values = Array.from(normalized.matchAll(/-?\d+(?:\.\d+)?/g))
+    .map((match) => Number(match[0]))
+    .filter((value) => Number.isFinite(value))
+  if (!values.length) return null
+  if (normalized.includes('below') || normalized.includes('or less') || normalized.includes('or lower')) {
+    return { value: values[0], kind: 'below' }
+  }
+  if (normalized.includes('above') || normalized.includes('or more') || normalized.includes('or higher')) {
+    return { value: values[0], kind: 'above' }
+  }
+  if (values.length >= 2) {
+    return { value: Math.max(...values), kind: 'range' }
+  }
+  return { value: values[0], kind: 'exact' }
+}
+
+function formatSignedPct(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${(value * 100).toFixed(1)}%`
+}
+
+function getSignalStyleKind(kind: WeatherMarketAlertKind): WeatherMarketTradingSignalKind | null {
+  if (kind === 'surge') return 'surge'
+  if (kind === 'drop') return 'drop'
+  if (kind === 'unlock_95') return 'unlock_95'
+  return null
+}
+
 function getAlertPriority(kind: WeatherMarketAlertKind) {
   if (kind === 'unlock_95') return 100
   if (kind === 'breakdown_70') return 90
@@ -319,6 +358,7 @@ class WeatherMarketService {
   }
 
   getSnapshot(): WeatherMarketSnapshot {
+    const tradingSignals: TradingSignalDraft[] = []
     const citySnapshots = Array.from(this.cities.values()).map((cityState) => {
       const allOutcomes = cityState.assetIds
         .map((assetId) => this.outcomes.get(assetId))
@@ -338,6 +378,7 @@ class WeatherMarketService {
 
       const chartOutcomes = allOutcomes.slice(0, 3)
       const leader = allOutcomes[0] ?? null
+      tradingSignals.push(...this.buildTradingSignals(cityState, allOutcomes))
       const stableCandidate = Boolean(leader?.currentPrice != null && leader.currentPrice >= 0.7 && leader.spread != null && leader.spread <= 0.05)
       const maxJumpScore = outcomes.reduce((max, outcome) => Math.max(max, outcome.jumpScore), 0)
       const updatedAt = outcomes
@@ -392,6 +433,14 @@ class WeatherMarketService {
       .slice(0, 80)
       .map(({ priority, jumpScore, ...alert }) => alert)
 
+    const sortedTradingSignals = tradingSignals
+      .sort((left, right) => {
+        const priorityDelta = right.priority - left.priority
+        if (priorityDelta !== 0) return priorityDelta
+        return right.at.localeCompare(left.at)
+      })
+      .slice(0, 80)
+
     return {
       success: true,
       dateSlug: this.dateSlug,
@@ -405,8 +454,84 @@ class WeatherMarketService {
       stableCandidateCount: citySnapshots.filter((city) => city.stableCandidate).length,
       alertCount: alerts.length,
       cities: citySnapshots,
+      tradingSignals: sortedTradingSignals,
       alerts,
     }
+  }
+
+  private buildTradingSignals(cityState: RuntimeCity, allOutcomes: WeatherMarketOutcomeSnapshot[]) {
+    const signals: TradingSignalDraft[] = []
+    const at = allOutcomes
+      .map((outcome) => outcome.lastWsAt || outcome.updatedAt)
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? new Date().toISOString()
+
+    const bucketed = allOutcomes
+      .map((outcome) => ({ outcome, bucket: parseBucketInfo(outcome.label) }))
+      .filter((item): item is { outcome: WeatherMarketOutcomeSnapshot; bucket: BucketInfo } => {
+        return Boolean(item.bucket && item.outcome.currentPrice != null)
+      })
+      .sort((left, right) => left.bucket.value - right.bucket.value)
+
+    for (let index = 0; index < bucketed.length - 1; index += 1) {
+      const lower = bucketed[index].outcome
+      const upper = bucketed[index + 1].outcome
+      const upperChange5m = upper.change5m ?? 0
+      const lowerChange5m = lower.change5m ?? 0
+      const upperChange1m = upper.change1m ?? 0
+      const lowerChange1m = lower.change1m ?? 0
+      const upperPrice = upper.currentPrice ?? 0
+      const lowerPrice = lower.currentPrice ?? 0
+      const priceGap = Math.abs(upperPrice - lowerPrice)
+      const isConfirmedShift = upperChange5m >= 0.08 && lowerChange5m <= -0.08 && upperPrice >= 0.2 && priceGap <= 0.35
+      const isEmergencyShift = upperChange1m >= 0.06 && lowerChange1m <= -0.06 && upperPrice >= 0.12 && priceGap <= 0.45
+
+      if (isConfirmedShift || isEmergencyShift) {
+        signals.push({
+          id: `${cityState.city.id}-${lower.assetId}-${upper.assetId}-bucket-shift-up`,
+          kind: 'bucket_shift_up',
+          cityName: cityState.city.nameEn,
+          title: `上跳迁移 ${lower.label} -> ${upper.label}`,
+          detail: `${upper.label} ${formatSignedPct(upper.change5m)} / 5m，${lower.label} ${formatSignedPct(lower.change5m)} / 5m`,
+          primaryLabel: upper.label,
+          primaryPrice: upper.currentPrice,
+          primaryChange1m: upper.change1m,
+          primaryChange5m: upper.change5m,
+          secondaryLabel: lower.label,
+          secondaryPrice: lower.currentPrice,
+          secondaryChange1m: lower.change1m,
+          secondaryChange5m: lower.change5m,
+          priority: isEmergencyShift ? 150 : 140,
+          at,
+        })
+      }
+    }
+
+    allOutcomes.forEach((outcome) => {
+      const importantTags = outcome.alertTags
+        .map(getSignalStyleKind)
+        .filter((kind): kind is WeatherMarketTradingSignalKind => Boolean(kind))
+
+      importantTags.forEach((kind) => {
+        const priority = kind === 'unlock_95' ? 120 : kind === 'drop' ? 80 : 70
+        signals.push({
+          id: `${cityState.city.id}-${outcome.assetId}-${kind}`,
+          kind,
+          cityName: cityState.city.nameEn,
+          title: kind === 'unlock_95' ? `${outcome.label} 锁定滑落` : kind === 'drop' ? `${outcome.label} 急跌` : `${outcome.label} 急拉`,
+          detail: this.describeAlert(kind === 'unlock_95' ? 'unlock_95' : kind === 'drop' ? 'drop' : 'surge', outcome),
+          primaryLabel: outcome.label,
+          primaryPrice: outcome.currentPrice,
+          primaryChange1m: outcome.change1m,
+          primaryChange5m: outcome.change5m,
+          priority,
+          at: outcome.lastWsAt || outcome.updatedAt || at,
+        })
+      })
+    })
+
+    return signals
   }
 
   private async runDiscovery() {

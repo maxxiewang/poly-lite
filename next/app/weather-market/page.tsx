@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   ExternalLink,
   Filter,
-  Gauge,
   Radio,
   RefreshCw,
   Search,
@@ -36,9 +35,10 @@ function formatPercent(value: number | null | undefined, digits = 0) {
   return `${(value * 100).toFixed(digits)}%`
 }
 
-function formatNumber(value: number | null | undefined, digits = 0) {
+function formatSignedPercent(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  return value.toFixed(digits)
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${(value * 100).toFixed(1)}%`
 }
 
 function formatTime(value: string | null | undefined) {
@@ -72,17 +72,25 @@ function statusLabel(snapshot: WeatherMarketSnapshot | null) {
   return snapshot.outcomeCount > 0 ? '等待 WS tick' : '等待市场发现'
 }
 
-function getAlertStyle(kind: string) {
-  if (kind === 'surge' || kind === 'breakout_70' || kind === 'locked_90') {
-    return 'border-emerald-200 bg-emerald-50 text-emerald-700'
+function getSignalStyle(kind: string) {
+  if (kind === 'bucket_shift_up') {
+    return 'border-orange-200 bg-orange-50 text-orange-800'
   }
-  if (kind === 'drop' || kind === 'breakdown_70' || kind === 'unlock_95') {
+  if (kind === 'bucket_shift_down' || kind === 'drop' || kind === 'unlock_95') {
     return 'border-rose-200 bg-rose-50 text-rose-700'
   }
-  return 'border-amber-200 bg-amber-50 text-amber-700'
+  return 'border-emerald-200 bg-emerald-50 text-emerald-700'
 }
 
-const CHART_COLORS = ['#60a5fa', '#3b82f6', '#f5b700']
+function signalKindLabel(kind: string) {
+  if (kind === 'bucket_shift_up') return '上跳迁移'
+  if (kind === 'bucket_shift_down') return '下跳迁移'
+  if (kind === 'unlock_95') return '解锁风险'
+  if (kind === 'drop') return '急跌'
+  return '急拉'
+}
+
+const CHART_COLORS = ['#60a5fa', '#4f46e5', '#f59e0b']
 
 function CitySparkline({ city }: { city: WeatherMarketCitySnapshot }) {
   const chartOutcomes = city.chartOutcomes.length ? city.chartOutcomes : city.outcomes.slice(0, 3)
@@ -163,7 +171,6 @@ function CityRow({
   onOpenEvidence: (city: City) => void
 }) {
   const leader = city.leader
-  const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
 
   return (
     <div className="border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50">
@@ -218,23 +225,6 @@ function CityRow({
 
       </div>
 
-      {(hasAlert || city.stableCandidate) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {city.stableCandidate ? (
-            <span className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
-              <Gauge size={13} />
-              70% 稳定候选 · {formatNumber(leader?.stabilityScore, 0)}
-            </span>
-          ) : null}
-          {city.outcomes.flatMap((outcome) =>
-            outcome.alertTags.map((tag) => (
-              <span key={`${outcome.assetId}-${tag}`} className={`rounded border px-2 py-1 text-xs font-medium ${getAlertStyle(tag)}`}>
-                {outcome.label} · {tag}
-              </span>
-            )),
-          )}
-        </div>
-      )}
     </div>
   )
 }
@@ -285,17 +275,18 @@ export default function WeatherMarketPage() {
 
   const filteredCities = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
+    const signalCityNames = new Set((snapshot?.tradingSignals ?? []).map((signal) => signal.cityName))
     return [...(snapshot?.cities ?? [])]
       .filter((city) => {
         const hasVisibleOutcome = city.outcomes.length > 0
-        const hasAlert = city.outcomes.some((outcome) => outcome.alertTags.length > 0)
+        const hasSignal = signalCityNames.has(city.city.nameEn)
         if (filterMode !== 'missing' && city.status === 'active' && !hasVisibleOutcome) return false
         if (normalizedQuery) {
           const haystack = `${city.city.nameEn} ${city.city.nameCn} ${city.city.airportCode ?? ''}`.toLowerCase()
           if (!haystack.includes(normalizedQuery)) return false
         }
         if (filterMode === 'stable') return city.stableCandidate && hasVisibleOutcome
-        if (filterMode === 'alerts') return hasAlert
+        if (filterMode === 'alerts') return hasSignal
         if (filterMode === 'missing') return city.status !== 'active'
         return true
       })
@@ -308,7 +299,7 @@ export default function WeatherMarketPage() {
         const rightScore = (right.stableCandidate ? 100 : 0) + (right.leader?.stabilityScore ?? 0) + right.maxJumpScore * 100
         return rightScore - leftScore
       })
-  }, [filterMode, query, snapshot?.cities, sortMode])
+  }, [filterMode, query, snapshot?.cities, snapshot?.tradingSignals, sortMode])
 
   return (
     <PCLayout>
@@ -408,25 +399,54 @@ export default function WeatherMarketPage() {
             <aside className="rounded-lg border border-slate-200 bg-white">
               <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
                 <Activity size={17} className="text-rose-500" />
-                <div className="text-sm font-semibold text-slate-900">实时异动</div>
+                <div className="text-sm font-semibold text-slate-900">交易异动</div>
               </div>
               <div className="max-h-[720px] overflow-auto p-3">
-                {snapshot?.alerts.length ? (
+                {snapshot?.tradingSignals?.length ? (
                   <div className="space-y-2">
-                    {snapshot.alerts.map((alert) => (
-                      <div key={alert.id} className={`rounded-md border px-3 py-2 ${getAlertStyle(alert.kind)}`}>
+                    {snapshot.tradingSignals.map((signal) => (
+                      <div key={signal.id} className={`rounded-md border px-3 py-2 ${getSignalStyle(signal.kind)}`}>
                         <div className="flex items-center justify-between gap-3">
-                          <div className="text-sm font-semibold">{alert.cityName}</div>
-                          <div className="text-xs opacity-70">{formatTime(alert.at)}</div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded bg-white/70 px-1.5 py-0.5 text-[11px] font-semibold">{signalKindLabel(signal.kind)}</span>
+                              <span className="truncate text-sm font-semibold">{signal.cityName}</span>
+                            </div>
+                            <div className="mt-1 text-xs font-semibold">{signal.title}</div>
+                          </div>
+                          <div className="shrink-0 text-xs opacity-70">{formatTime(signal.at)}</div>
                         </div>
-                        <div className="mt-1 text-xs">
-                          {alert.label} · {alert.detail}
+                        <div className="mt-2 text-xs">
+                          {signal.detail}
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                          <div className="rounded bg-white/70 px-2 py-1">
+                            <div className="truncate font-medium">{signal.primaryLabel}</div>
+                            <div className="mt-0.5 flex items-center justify-between gap-2 tabular-nums">
+                              <span>{formatPercent(signal.primaryPrice)}</span>
+                              <span>{formatSignedPercent(signal.primaryChange5m)}</span>
+                            </div>
+                          </div>
+                          {signal.secondaryLabel ? (
+                            <div className="rounded bg-white/70 px-2 py-1">
+                              <div className="truncate font-medium">{signal.secondaryLabel}</div>
+                              <div className="mt-0.5 flex items-center justify-between gap-2 tabular-nums">
+                                <span>{formatPercent(signal.secondaryPrice)}</span>
+                                <span>{formatSignedPercent(signal.secondaryChange5m)}</span>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="rounded bg-white/50 px-2 py-1 opacity-70">
+                              <div>1m</div>
+                              <div className="mt-0.5 tabular-nums">{formatSignedPercent(signal.primaryChange1m)}</div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="flex h-40 items-center justify-center text-sm text-slate-400">暂无异动标签</div>
+                  <div className="flex h-40 items-center justify-center text-sm text-slate-400">暂无交易异动</div>
                 )}
               </div>
             </aside>
