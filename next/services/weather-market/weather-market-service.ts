@@ -716,7 +716,7 @@ class WeatherMarketService {
       if (this.ws !== socket) return
       this.wsStatus = 'open'
       this.wsError = null
-      socket.send(JSON.stringify({ assets_ids: assetIds, type: 'market' }))
+      socket.send(JSON.stringify({ assets_ids: assetIds, type: 'market', custom_feature_enabled: true }))
     }
 
     socket.onmessage = (event) => {
@@ -730,9 +730,10 @@ class WeatherMarketService {
       this.wsError = 'Polymarket market WebSocket error'
     }
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       if (this.ws !== socket) return
       this.wsStatus = 'closed'
+      this.wsError = event.reason || `Polymarket market WebSocket closed (${event.code})`
       if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
       this.reconnectTimer = setTimeout(() => this.connectWs(), 5000)
     }
@@ -765,7 +766,11 @@ class WeatherMarketService {
       }
 
       if (eventType === 'price_change') {
-        const changes = Array.isArray(record.changes) ? record.changes : []
+        const changes = Array.isArray(record.price_changes)
+          ? record.price_changes
+          : Array.isArray(record.changes)
+            ? record.changes
+            : []
         changes.forEach((change) => {
           if (!change || typeof change !== 'object') return
           const next = change as Record<string, unknown>
@@ -779,6 +784,16 @@ class WeatherMarketService {
           if (side === 'SELL') outcome.bestAsk = price
           this.recordPrice(outcome)
         })
+        return
+      }
+
+      if (eventType === 'best_bid_ask') {
+        const assetId = String(record.asset_id || record.assetId || '')
+        const outcome = this.outcomes.get(assetId)
+        if (!outcome) return
+        outcome.bestBid = toNumber(record.best_bid)
+        outcome.bestAsk = toNumber(record.best_ask)
+        this.recordPrice(outcome)
         return
       }
 
