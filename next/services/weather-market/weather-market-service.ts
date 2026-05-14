@@ -103,6 +103,10 @@ type BucketInfo = {
 }
 
 type TradingSignalDraft = WeatherMarketSnapshot['tradingSignals'][number]
+export type WeatherMarketRegion = 'asia' | 'europe' | 'americas' | 'other' | 'all'
+
+const DEFAULT_REGIONS: WeatherMarketRegion[] = ['asia']
+const REGION_ORDER: WeatherMarketRegion[] = ['asia', 'europe', 'americas', 'other']
 
 function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
   return {
@@ -150,6 +154,36 @@ function getFormattedDateForUrl(date = new Date()) {
 
 function buildCityEventSlug(cityNameEn: string, dateSlug: string) {
   return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${dateSlug}`
+}
+
+export function normalizeWeatherMarketRegions(input?: string | string[] | null): WeatherMarketRegion[] {
+  const rawItems = Array.isArray(input) ? input : typeof input === 'string' ? input.split(',') : []
+  const regions = rawItems
+    .map((item) => item.trim().toLowerCase())
+    .filter((item): item is WeatherMarketRegion => {
+      return item === 'asia' || item === 'europe' || item === 'americas' || item === 'other' || item === 'all'
+    })
+
+  if (!regions.length) return DEFAULT_REGIONS
+  if (regions.includes('all')) return ['all']
+  const selected = REGION_ORDER.filter((region) => regions.includes(region))
+  return selected.length ? selected : DEFAULT_REGIONS
+}
+
+function getRegionKey(regions: WeatherMarketRegion[]) {
+  return regions.includes('all') ? 'all' : REGION_ORDER.filter((region) => regions.includes(region)).join(',')
+}
+
+function getCityRegion(city: City): WeatherMarketRegion {
+  if (city.timezone.startsWith('Asia/')) return 'asia'
+  if (city.timezone.startsWith('Europe/')) return 'europe'
+  if (city.timezone.startsWith('America/')) return 'americas'
+  return 'other'
+}
+
+function cityMatchesRegions(city: City, regions: WeatherMarketRegion[]) {
+  if (regions.includes('all')) return true
+  return regions.includes(getCityRegion(city))
 }
 
 function toNumber(value: unknown): number | null {
@@ -331,8 +365,18 @@ class WeatherMarketService {
   private discoveryPromise: Promise<void> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private lastConnectAssetKey = ''
+  private activeRegions: WeatherMarketRegion[] = DEFAULT_REGIONS
+  private activeRegionKey = getRegionKey(DEFAULT_REGIONS)
 
-  async ensureStarted(options: { forceDiscover?: boolean } = {}) {
+  async ensureStarted(options: { forceDiscover?: boolean; regions?: WeatherMarketRegion[] } = {}) {
+    const nextRegions = normalizeWeatherMarketRegions(options.regions ?? this.activeRegions)
+    const nextRegionKey = getRegionKey(nextRegions)
+    if (nextRegionKey !== this.activeRegionKey) {
+      this.activeRegions = nextRegions
+      this.activeRegionKey = nextRegionKey
+      options.forceDiscover = true
+    }
+
     const nextDateSlug = getFormattedDateForUrl()
     if (nextDateSlug !== this.dateSlug) {
       this.dateSlug = nextDateSlug
@@ -537,7 +581,10 @@ class WeatherMarketService {
   private async runDiscovery() {
     this.discoveryStatus = 'discovering'
     this.wsError = null
-    const dbCities = weatherCityRepository.listActive().map(mapWeatherCity)
+    const dbCities = weatherCityRepository
+      .listActive()
+      .map(mapWeatherCity)
+      .filter((city) => cityMatchesRegions(city, this.activeRegions))
     const nextCities = new Map<number, RuntimeCity>()
     const nextOutcomes = new Map<string, RuntimeOutcome>()
 

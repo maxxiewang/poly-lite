@@ -1,9 +1,11 @@
-import { weatherMarketService } from '@/services/weather-market/weather-market-service'
+import { normalizeWeatherMarketRegions, weatherMarketService } from '@/services/weather-market/weather-market-service'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const regions = normalizeWeatherMarketRegions(searchParams.get('regions'))
   const encoder = new TextEncoder()
   let interval: ReturnType<typeof setInterval> | null = null
   let closed = false
@@ -16,7 +18,7 @@ export async function GET() {
       }
 
       try {
-        await weatherMarketService.ensureStarted()
+        await weatherMarketService.ensureStarted({ regions })
         send('snapshot', weatherMarketService.getSnapshot())
       } catch (error) {
         send('error', {

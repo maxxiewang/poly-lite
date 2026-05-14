@@ -27,8 +27,20 @@ import type { WeatherMarketCitySnapshot, WeatherMarketSnapshot } from '@/service
 import { WeatherEvidenceDialog } from './components/WeatherEvidenceDialog'
 import type { City } from '@/app/weatherlist/types'
 
-type SortMode = 'opportunity' | 'probability' | 'jump' | 'price' | 'timezone'
 type FilterMode = 'all' | 'stable' | 'alerts' | 'missing'
+type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
+
+const REGION_OPTIONS: Array<{ value: RegionMode; label: string }> = [
+  { value: 'asia', label: '亚洲' },
+  { value: 'europe', label: '欧洲' },
+  { value: 'americas', label: '美洲' },
+  { value: 'other', label: '其他' },
+  { value: 'all', label: '全部' },
+]
+
+function getRegionsParam(regions: RegionMode[]) {
+  return regions.includes('all') ? 'all' : regions.join(',')
+}
 
 function formatPercent(value: number | null | undefined, digits = 0) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
@@ -233,13 +245,14 @@ export default function WeatherMarketPage() {
   const [snapshot, setSnapshot] = useState<WeatherMarketSnapshot | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
-  const [sortMode, setSortMode] = useState<SortMode>('opportunity')
+  const [regions, setRegions] = useState<RegionMode[]>(['asia'])
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [clockNow, setClockNow] = useState(() => new Date())
+  const regionsParam = useMemo(() => getRegionsParam(regions), [regions])
 
   useEffect(() => {
-    const source = new EventSource('/api/weather-market/stream')
+    const source = new EventSource(`/api/weather-market/stream?regions=${encodeURIComponent(regionsParam)}`)
 
     source.addEventListener('snapshot', (event) => {
       const payload = JSON.parse((event as MessageEvent).data) as WeatherMarketSnapshot
@@ -252,7 +265,7 @@ export default function WeatherMarketPage() {
     })
 
     return () => source.close()
-  }, [])
+  }, [regionsParam])
 
   useEffect(() => {
     const interval = setInterval(() => setClockNow(new Date()), 1000)
@@ -262,7 +275,7 @@ export default function WeatherMarketPage() {
   async function refreshDiscovery() {
     try {
       setError(null)
-      const response = await fetch('/api/weather-market/snapshot?refresh=1', { cache: 'no-store' })
+      const response = await fetch(`/api/weather-market/snapshot?refresh=1&regions=${encodeURIComponent(regionsParam)}`, { cache: 'no-store' })
       const payload = (await response.json()) as WeatherMarketSnapshot
       setSnapshot(payload)
       if (!response.ok || !payload.success) {
@@ -271,6 +284,15 @@ export default function WeatherMarketPage() {
     } catch (refreshError) {
       setError(refreshError instanceof Error ? refreshError.message : '刷新失败')
     }
+  }
+
+  function toggleRegion(region: RegionMode) {
+    setRegions((current) => {
+      if (region === 'all') return ['all']
+      const base = current.includes('all') ? [] : current
+      const next = base.includes(region) ? base.filter((item) => item !== region) : [...base, region]
+      return next.length ? next : ['asia']
+    })
   }
 
   const filteredCities = useMemo(() => {
@@ -291,15 +313,9 @@ export default function WeatherMarketPage() {
         return true
       })
       .sort((left, right) => {
-        if (sortMode === 'jump') return right.maxJumpScore - left.maxJumpScore
-        if (sortMode === 'probability') return (right.leader?.currentPrice ?? -1) - (left.leader?.currentPrice ?? -1)
-        if (sortMode === 'price') return (right.leader?.spread ?? 1) - (left.leader?.spread ?? 1)
-        if (sortMode === 'timezone') return (left.city.id ?? 0) - (right.city.id ?? 0)
-        const leftScore = (left.stableCandidate ? 100 : 0) + (left.leader?.stabilityScore ?? 0) + left.maxJumpScore * 100
-        const rightScore = (right.stableCandidate ? 100 : 0) + (right.leader?.stabilityScore ?? 0) + right.maxJumpScore * 100
-        return rightScore - leftScore
+        return (left.city.id ?? 0) - (right.city.id ?? 0)
       })
-  }, [filterMode, query, snapshot?.cities, snapshot?.tradingSignals, sortMode])
+  }, [filterMode, query, snapshot?.cities, snapshot?.tradingSignals])
 
   return (
     <PCLayout>
@@ -337,6 +353,25 @@ export default function WeatherMarketPage() {
           ) : null}
 
           <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-slate-500">城市组</span>
+              {REGION_OPTIONS.map((option) => {
+                const selected = regions.includes(option.value)
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => toggleRegion(option.value)}
+                    className={`rounded-md px-3 py-2 text-sm font-medium ${
+                      selected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+
             <div className="relative min-w-[260px] flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
               <input
@@ -360,17 +395,9 @@ export default function WeatherMarketPage() {
               ))}
             </div>
 
-            <select
-              value={sortMode}
-              onChange={(event) => setSortMode(event.target.value as SortMode)}
-              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-400"
-            >
-              <option value="opportunity">机会优先</option>
-              <option value="probability">概率排序</option>
-              <option value="jump">异动优先</option>
-              <option value="price">价差优先</option>
-              <option value="timezone">城市顺序</option>
-            </select>
+            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500">
+              城市顺序
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_340px]">
