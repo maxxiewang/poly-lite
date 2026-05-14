@@ -8,8 +8,11 @@ import type {
 } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
+const CLOB_BATCH_PRICE_HISTORY_API = 'https://clob.polymarket.com/batch-prices-history'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
-const MAX_HISTORY_POINTS = 240
+const MAX_HISTORY_POINTS = 720
+const PRICE_HISTORY_LOOKBACK_MS = 36 * 60 * 60 * 1000
+const PRICE_HISTORY_FIDELITY_MINUTES = 5
 const LOCKED_PRICE_THRESHOLD = 0.95
 const DEAD_PRICE_THRESHOLD = 0.05
 
@@ -80,6 +83,17 @@ type RuntimeCity = {
   status: 'active' | 'missing' | 'error'
   error: string | null
   assetIds: string[]
+}
+
+type PriceHistoryPoint = {
+  t?: number | string
+  p?: number | string
+  timestamp?: number | string
+  price?: number | string
+}
+
+type BatchPriceHistoryResponse = {
+  history?: Record<string, PriceHistoryPoint[]> | Array<{ market?: string; asset_id?: string; history?: PriceHistoryPoint[] }>
 }
 
 function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
@@ -185,6 +199,43 @@ function getChangeSince(history: RuntimeOutcome['history'], ms: number, current:
 function formatPct(value: number | null) {
   if (value == null) return '--'
   return `${Math.round(value * 100)}%`
+}
+
+function normalizeHistoryPoint(point: PriceHistoryPoint): { t: string; p: number } | null {
+  const rawTime = toNumber(point.t ?? point.timestamp)
+  const price = toNumber(point.p ?? point.price)
+  if (rawTime == null || price == null) return null
+  const timeMs = rawTime > 10_000_000_000 ? rawTime : rawTime * 1000
+  const time = new Date(timeMs)
+  if (Number.isNaN(time.getTime())) return null
+  return { t: time.toISOString(), p: price }
+}
+
+function mergeHistory(
+  historical: RuntimeOutcome['history'],
+  realtime: RuntimeOutcome['history'],
+  currentPrice: number | null,
+) {
+  const byTime = new Map<string, { t: string; p: number }>()
+  historical.forEach((point) => byTime.set(point.t, point))
+  realtime.forEach((point) => byTime.set(point.t, point))
+  if (currentPrice != null) {
+    const now = new Date().toISOString()
+    byTime.set(now, { t: now, p: currentPrice })
+  }
+  return Array.from(byTime.values())
+    .filter((point) => Number.isFinite(point.p))
+    .sort((left, right) => new Date(left.t).getTime() - new Date(right.t).getTime())
+    .slice(-MAX_HISTORY_POINTS)
+}
+
+function getHistoryForAsset(payload: BatchPriceHistoryResponse, assetId: string) {
+  const history = payload.history
+  if (!history) return []
+  if (Array.isArray(history)) {
+    return history.find((item) => item.market === assetId || item.asset_id === assetId)?.history ?? []
+  }
+  return history[assetId] ?? []
 }
 
 function getAlertPriority(kind: WeatherMarketAlertKind) {
@@ -432,8 +483,55 @@ class WeatherMarketService {
 
     this.cities = nextCities
     this.outcomes = nextOutcomes
+    await this.hydratePriceHistory()
     this.discoveryStatus = 'ready'
     this.connectWs()
+  }
+
+  private async hydratePriceHistory() {
+    const outcomes = Array.from(this.outcomes.values())
+    if (!outcomes.length) return
+
+    const endTs = Math.floor(Date.now() / 1000)
+    const startTs = Math.floor((Date.now() - PRICE_HISTORY_LOOKBACK_MS) / 1000)
+    const chunks: RuntimeOutcome[][] = []
+    for (let index = 0; index < outcomes.length; index += 20) {
+      chunks.push(outcomes.slice(index, index + 20))
+    }
+
+    await Promise.all(
+      chunks.map(async (chunk) => {
+        try {
+          const response = await fetch(CLOB_BATCH_PRICE_HISTORY_API, {
+            method: 'POST',
+            cache: 'no-store',
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'poly-lite-weather-market/0.1',
+            },
+            body: JSON.stringify({
+              markets: chunk.map((outcome) => outcome.assetId),
+              start_ts: startTs,
+              end_ts: endTs,
+              interval: 'all',
+              fidelity: PRICE_HISTORY_FIDELITY_MINUTES,
+            }),
+          })
+          if (!response.ok) return
+          const payload = (await response.json()) as BatchPriceHistoryResponse
+          chunk.forEach((outcome) => {
+            const rawPoints = getHistoryForAsset(payload, outcome.assetId)
+            const historical = rawPoints
+              .map(normalizeHistoryPoint)
+              .filter((point): point is { t: string; p: number } => Boolean(point))
+            if (!historical.length) return
+            outcome.history = mergeHistory(historical, outcome.history, getCurrentPrice(outcome))
+          })
+        } catch {
+          // History is a chart enhancement; the live WS stream should continue even if it fails.
+        }
+      }),
+    )
   }
 
   private extractOutcomes(city: City, event: GammaEvent, eventSlug: string, eventHref: string) {

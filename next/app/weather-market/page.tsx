@@ -14,6 +14,7 @@ import {
   WifiOff,
 } from 'lucide-react'
 import {
+  CartesianGrid,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -117,6 +118,7 @@ function CitySparkline({ city }: { city: WeatherMarketCitySnapshot }) {
       </div>
       <ResponsiveContainer width="100%" height={128}>
         <LineChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} stroke="#cbd5e1" strokeDasharray="1 6" />
           <XAxis dataKey="time" hide />
           <YAxis
             orientation="right"
