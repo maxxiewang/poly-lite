@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ExternalLink,
   Filter,
+  Pin,
   Radio,
   RefreshCw,
   Search,
@@ -177,27 +178,44 @@ function CityRow({
   city,
   localClock,
   onOpenEvidence,
+  isPinned,
+  onTogglePin,
 }: {
   city: WeatherMarketCitySnapshot
   localClock: string
   onOpenEvidence: (city: City) => void
+  isPinned: boolean
+  onTogglePin: (cityId: number) => void
 }) {
   const leader = city.leader
+  const marketRows = (city.chartOutcomes.length ? city.chartOutcomes : city.outcomes).slice(0, 4)
 
   return (
     <div className="border-b border-slate-100 bg-white px-4 py-3 last:border-b-0 hover:bg-slate-50">
       <div className="grid grid-cols-[minmax(170px,0.75fr)_minmax(460px,2fr)_minmax(250px,0.95fr)] items-center gap-5">
         <div className="min-w-0">
-          <button
-            type="button"
-            className="flex min-w-0 items-center gap-2 text-left"
-            onClick={() => onOpenEvidence(city.city)}
-            title="查看机场实况与模型温度曲线"
-          >
-            <div className={`h-2.5 w-2.5 rounded-full ${city.status === 'active' ? 'bg-emerald-500' : city.status === 'missing' ? 'bg-slate-300' : 'bg-rose-500'}`} />
-            <div className="truncate text-sm font-semibold text-slate-900">{city.city.nameEn}</div>
-            <div className="text-xs text-slate-400">{city.city.nameCn}</div>
-          </button>
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onTogglePin(city.city.id)}
+              title={isPinned ? '取消置顶' : '置顶城市'}
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                isPinned ? 'border-blue-200 bg-blue-50 text-blue-600' : 'border-slate-200 bg-white text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              <Pin size={14} className={isPinned ? 'fill-current' : ''} />
+            </button>
+            <button
+              type="button"
+              className="flex min-w-0 items-center gap-2 text-left"
+              onClick={() => onOpenEvidence(city.city)}
+              title="查看机场实况与模型温度曲线"
+            >
+              <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${city.status === 'active' ? 'bg-emerald-500' : city.status === 'missing' ? 'bg-slate-300' : 'bg-rose-500'}`} />
+              <div className="truncate text-sm font-semibold text-slate-900">{city.city.nameEn}</div>
+              <div className="shrink-0 text-xs text-slate-400">{city.city.nameCn}</div>
+            </button>
+          </div>
           <div className="mt-1 truncate text-xs text-slate-500">
             {city.city.airportCode || '--'} · {localClock}
           </div>
@@ -208,30 +226,57 @@ function CityRow({
         </div>
 
         <div className="min-w-0">
-          <div className="flex min-w-0 items-baseline gap-2">
-            <div className="truncate text-sm font-semibold text-slate-900">{leader?.label ?? (city.error || '未发现今日事件')}</div>
-            <div className="shrink-0 text-2xl font-bold tabular-nums text-slate-950">{formatPercent(leader?.currentPrice)}</div>
-            {city.eventFound ? (
-              <a
-                href={city.href}
-                target="_blank"
-                rel="noreferrer"
-                className="shrink-0 text-slate-400 hover:text-slate-700"
-                onClick={(event) => event.stopPropagation()}
-              >
-                <ExternalLink size={14} />
-              </a>
-            ) : null}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {city.outcomes
-              .filter((outcome) => outcome.assetId !== leader?.assetId)
-              .slice(0, 4)
-              .map((outcome) => (
-              <span key={outcome.assetId} className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-600">
-                {outcome.label} {formatPercent(outcome.currentPrice)}
-              </span>
-            ))}
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-2">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-slate-500">盘口排行</div>
+              {city.eventFound ? (
+                <a
+                  href={city.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 text-slate-400 hover:text-slate-700"
+                  onClick={(event) => event.stopPropagation()}
+                  title="打开 Polymarket"
+                >
+                  <ExternalLink size={14} />
+                </a>
+              ) : null}
+            </div>
+            <div className="space-y-1.5">
+              {marketRows.length ? (
+                marketRows.map((outcome, index) => {
+                  const pricePct = typeof outcome.currentPrice === 'number' ? Math.max(0, Math.min(100, outcome.currentPrice * 100)) : 0
+                  return (
+                    <div key={outcome.assetId} className={`rounded-md border px-2 py-1.5 ${index === 0 ? 'border-blue-200 bg-white' : 'border-slate-200 bg-white/80'}`}>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: CHART_COLORS[index] ?? '#94a3b8' }}
+                        />
+                        <div className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800">{outcome.label}</div>
+                        <div className="shrink-0 text-sm font-bold tabular-nums text-slate-950">{formatPercent(outcome.currentPrice)}</div>
+                        <div className={`w-14 shrink-0 text-right text-[11px] tabular-nums ${(outcome.change5m ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                          {formatSignedPercent(outcome.change5m)}
+                        </div>
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${pricePct}%`,
+                            backgroundColor: CHART_COLORS[index] ?? '#94a3b8',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })
+              ) : (
+                <div className="rounded-md border border-slate-200 bg-white px-2 py-3 text-xs text-slate-400">
+                  {leader?.label ?? city.error ?? '未发现今日事件'}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -248,6 +293,7 @@ export default function WeatherMarketPage() {
   const [regions, setRegions] = useState<RegionMode[]>(['asia'])
   const [filterMode, setFilterMode] = useState<FilterMode>('all')
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [clockNow, setClockNow] = useState(() => new Date())
   const regionsParam = useMemo(() => getRegionsParam(regions), [regions])
 
@@ -295,6 +341,12 @@ export default function WeatherMarketPage() {
     })
   }
 
+  function togglePinnedCity(cityId: number) {
+    setPinnedCityIds((current) => {
+      return current.includes(cityId) ? current.filter((id) => id !== cityId) : [...current, cityId]
+    })
+  }
+
   const filteredCities = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
     const signalCityNames = new Set((snapshot?.tradingSignals ?? []).map((signal) => signal.cityName))
@@ -313,9 +365,15 @@ export default function WeatherMarketPage() {
         return true
       })
       .sort((left, right) => {
+        const leftPinned = pinnedCityIds.includes(left.city.id)
+        const rightPinned = pinnedCityIds.includes(right.city.id)
+        if (leftPinned !== rightPinned) return leftPinned ? -1 : 1
+        if (leftPinned && rightPinned) {
+          return pinnedCityIds.indexOf(left.city.id) - pinnedCityIds.indexOf(right.city.id)
+        }
         return (left.city.id ?? 0) - (right.city.id ?? 0)
       })
-  }, [filterMode, query, snapshot?.cities, snapshot?.tradingSignals])
+  }, [filterMode, pinnedCityIds, query, snapshot?.cities, snapshot?.tradingSignals])
 
   return (
     <PCLayout>
@@ -414,6 +472,8 @@ export default function WeatherMarketPage() {
                     city={city}
                     localClock={formatCityClock(city.city.timezone, clockNow)}
                     onOpenEvidence={setEvidenceCity}
+                    isPinned={pinnedCityIds.includes(city.city.id)}
+                    onTogglePin={togglePinnedCity}
                   />
                 ))
               ) : (
