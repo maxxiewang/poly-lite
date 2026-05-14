@@ -12,6 +12,7 @@ const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_BATCH_PRICE_HISTORY_API = 'https://clob.polymarket.com/batch-prices-history'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
 const MAX_HISTORY_POINTS = 720
+const CHART_SAMPLE_MS = 60_000
 const PRICE_HISTORY_LOOKBACK_MS = 36 * 60 * 60 * 1000
 const PRICE_HISTORY_FIDELITY_MINUTES = 5
 const LOCKED_PRICE_THRESHOLD = 0.95
@@ -72,6 +73,7 @@ type RuntimeOutcome = DiscoveredOutcome & {
   lastWsAt: string | null
   firstSeenPrice: number | null
   history: Array<{ t: string; p: number }>
+  tickHistory: Array<{ t: string; p: number }>
 }
 
 type RuntimeCity = {
@@ -236,6 +238,11 @@ function getChangeSince(history: RuntimeOutcome['history'], ms: number, current:
   const cutoff = Date.now() - ms
   const point = [...history].reverse().find((item) => new Date(item.t).getTime() <= cutoff) ?? history[0]
   return point ? current - point.p : null
+}
+
+function trimRecentHistory(history: RuntimeOutcome['history'], ms: number) {
+  const cutoff = Date.now() - ms
+  return history.filter((item) => new Date(item.t).getTime() >= cutoff)
 }
 
 function formatPct(value: number | null) {
@@ -635,6 +642,7 @@ class WeatherMarketService {
               lastWsAt: existing?.lastWsAt ?? null,
               firstSeenPrice: existing?.firstSeenPrice ?? currentPrice,
               history: existing?.history ?? (currentPrice == null ? [] : [{ t: new Date().toISOString(), p: currentPrice }]),
+              tickHistory: existing?.tickHistory ?? (currentPrice == null ? [] : [{ t: new Date().toISOString(), p: currentPrice }]),
             })
           })
         } catch (error) {
@@ -866,26 +874,36 @@ class WeatherMarketService {
 
   private recordPrice(outcome: RuntimeOutcome) {
     const now = new Date().toISOString()
+    const nowMs = Date.now()
     outcome.lastWsAt = now
     outcome.mid = outcome.bestBid != null && outcome.bestAsk != null ? (outcome.bestBid + outcome.bestAsk) / 2 : null
     const currentPrice = getCurrentPrice(outcome)
     if (currentPrice == null) return
     if (outcome.firstSeenPrice == null) outcome.firstSeenPrice = currentPrice
 
+    const lastTick = outcome.tickHistory[outcome.tickHistory.length - 1]
+    if (!lastTick || Math.abs(lastTick.p - currentPrice) >= 0.0001) {
+      outcome.tickHistory.push({ t: now, p: currentPrice })
+      outcome.tickHistory = trimRecentHistory(outcome.tickHistory, 10 * 60_000)
+    }
+
     const last = outcome.history[outcome.history.length - 1]
-    if (!last || Math.abs(last.p - currentPrice) >= 0.0001) {
+    const lastTime = last ? new Date(last.t).getTime() : 0
+    if (!last || nowMs - lastTime >= CHART_SAMPLE_MS) {
       outcome.history.push({ t: now, p: currentPrice })
       if (outcome.history.length > MAX_HISTORY_POINTS) {
         outcome.history = outcome.history.slice(-MAX_HISTORY_POINTS)
       }
+    } else if (Math.abs(last.p - currentPrice) >= 0.0001) {
+      last.p = currentPrice
     }
   }
 
   private toOutcomeSnapshot(outcome: RuntimeOutcome): WeatherMarketOutcomeSnapshot {
     const currentPrice = getCurrentPrice(outcome)
     const spread = outcome.bestBid != null && outcome.bestAsk != null ? Math.max(0, outcome.bestAsk - outcome.bestBid) : null
-    const change1m = getChangeSince(outcome.history, 60_000, currentPrice)
-    const change5m = getChangeSince(outcome.history, 5 * 60_000, currentPrice)
+    const change1m = getChangeSince(outcome.tickHistory, 60_000, currentPrice)
+    const change5m = getChangeSince(outcome.tickHistory, 5 * 60_000, currentPrice)
     const changeSession = currentPrice != null && outcome.firstSeenPrice != null ? currentPrice - outcome.firstSeenPrice : null
     const jumpScore = Math.max(Math.abs(change1m ?? 0), Math.abs(change5m ?? 0))
     const stabilityScore = currentPrice == null ? 0 : Math.max(0, Math.min(100, currentPrice * 100 - (spread ?? 0.08) * 250 - Math.abs(change1m ?? 0) * 80))

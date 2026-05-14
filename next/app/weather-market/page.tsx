@@ -246,6 +246,10 @@ function CityRow({
               {marketRows.length ? (
                 marketRows.map((outcome, index) => {
                   const pricePct = typeof outcome.currentPrice === 'number' ? Math.max(0, Math.min(100, outcome.currentPrice * 100)) : 0
+                  const fastMove =
+                    typeof outcome.change1m === 'number' && Math.abs(outcome.change1m) >= 0.05
+                      ? outcome.change1m
+                      : null
                   return (
                     <div key={outcome.assetId} className={`rounded-md border px-2 py-1.5 ${index === 0 ? 'border-blue-200 bg-white' : 'border-slate-200 bg-white/80'}`}>
                       <div className="flex items-center gap-2">
@@ -259,6 +263,11 @@ function CityRow({
                           {formatSignedPercent(outcome.change5m)}
                         </div>
                       </div>
+                      {fastMove != null ? (
+                        <div className={`mt-1 inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold ${fastMove >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                          {fastMove >= 0 ? '快拉' : '快跌'} {formatSignedPercent(fastMove)} / 1m
+                        </div>
+                      ) : null}
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
                         <div
                           className="h-full rounded-full"
