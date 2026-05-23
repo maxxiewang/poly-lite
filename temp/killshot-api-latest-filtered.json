@@ -1,0 +1,1006 @@
+﻿{
+    "success":  true,
+    "dateSlug":  "may-23-2026",
+    "generatedAt":  "2026-05-23T05:09:26.068Z",
+    "scannedCityCount":  47,
+    "eventCount":  45,
+    "candidateCount":  2,
+    "candidates":  [
+                       {
+                           "id":  "10-509227-2319992",
+                           "city":  {
+                                        "id":  10,
+                                        "nameEn":  "Wuhan",
+                                        "nameCn":  "æ­¦æ±",
+                                        "country":  "ä¸­å½",
+                                        "countryEn":  "China",
+                                        "timezone":  "Asia/Shanghai",
+                                        "utcOffset":  "UTC+8",
+                                        "airportName":  "Wuhan Tianhe Airport",
+                                        "airportCode":  "ZHHH",
+                                        "latitude":  30.7748,
+                                        "longitude":  114.2081
+                                    },
+                           "eventId":  "509227",
+                           "eventTitle":  "Highest temperature in Wuhan on May 23?",
+                           "eventSlug":  "highest-temperature-in-wuhan-on-may-23-2026",
+                           "href":  "https://polymarket.com/event/highest-temperature-in-wuhan-on-may-23-2026",
+                           "status":  "match",
+                           "score":  80,
+                           "target":  {
+                                          "marketId":  "2319992",
+                                          "conditionId":  "0xee1fad23dd17e06143afd8a42089ce49cb77f9d16a5accdbbfff46e175c1c26f",
+                                          "question":  "Will the highest temperature in Wuhan be 29Â°C on May 23?",
+                                          "label":  "29Â°C",
+                                          "slug":  "highest-temperature-in-wuhan-on-may-23-2026-29c",
+                                          "tempC":  29,
+                                          "kind":  "exact",
+                                          "yesAssetId":  "44705690639259163355229901344472790935418672808245314661060396164063560010576",
+                                          "noAssetId":  "76545110858376142752527105651433092495343984919405865967078116725432109495798",
+                                          "yesPrice":  0.1625,
+                                          "noPrice":  0.8375,
+                                          "volume":  1563.798004,
+                                          "liquidity":  327.80697,
+                                          "active":  true,
+                                          "acceptingOrders":  true,
+                                          "updatedAt":  "2026-05-23T05:04:16.902395Z"
+                                      },
+                           "hot":  {
+                                       "marketId":  "2319993",
+                                       "conditionId":  "0x339e2de05611a8ab36160a8580d0183ad9eadcc36da8c121a4d0945d60f77418",
+                                       "question":  "Will the highest temperature in Wuhan be 30Â°C on May 23?",
+                                       "label":  "30Â°C",
+                                       "slug":  "highest-temperature-in-wuhan-on-may-23-2026-30c",
+                                       "tempC":  30,
+                                       "kind":  "exact",
+                                       "yesAssetId":  "1762697536834559186899880831083873006645153003692636413079741091734039134275",
+                                       "noAssetId":  "60946180600842752422871973498467032954578002351688207018700585705621258971596",
+                                       "yesPrice":  0.425,
+                                       "noPrice":  0.575,
+                                       "volume":  1430.7022159999997,
+                                       "liquidity":  201.5096,
+                                       "active":  true,
+                                       "acceptingOrders":  true,
+                                       "updatedAt":  "2026-05-23T04:56:22.085915Z"
+                                   },
+                           "upper":  {
+                                         "marketId":  "2319994",
+                                         "conditionId":  "0xc519624b8bae9a3ed31668a6f0c8ab7cc28cd17a92474351c98056a052f32e11",
+                                         "question":  "Will the highest temperature in Wuhan be 31Â°C on May 23?",
+                                         "label":  "31Â°C",
+                                         "slug":  "highest-temperature-in-wuhan-on-may-23-2026-31c",
+                                         "tempC":  31,
+                                         "kind":  "exact",
+                                         "yesAssetId":  "26377698064952717856914142030896884240817123872014351025847296635349606072631",
+                                         "noAssetId":  "112494991727800733981067138624712396629708997804313114826779095793115030221382",
+                                         "yesPrice":  0.31,
+                                         "noPrice":  0.69,
+                                         "volume":  1441.862633,
+                                         "liquidity":  175.3801,
+                                         "active":  true,
+                                         "acceptingOrders":  true,
+                                         "updatedAt":  "2026-05-23T05:05:58.583859Z"
+                                     },
+                           "openBucketCount":  9,
+                           "allBucketCount":  11,
+                           "targetNoPrice":  0.8375,
+                           "hotYesPrice":  0.425,
+                           "hotNoPrice":  0.575,
+                           "upperYesPrice":  0.31,
+                           "hotnessScore":  81,
+                           "meatScore":  100,
+                           "reasons":  [
+                                           "target no 84c",
+                                           "next bucket 43% yes",
+                                           "upper bucket 31% yes",
+                                           "next hotter +26pp",
+                                           "volume $2,995"
+                                       ],
+                           "scannedAt":  "2026-05-23T05:09:25.324Z"
+                       },
+                       {
+                           "id":  "6-509225-2319970",
+                           "city":  {
+                                        "id":  6,
+                                        "nameEn":  "Chongqing",
+                                        "nameCn":  "éåº",
+                                        "country":  "ä¸­å½",
+                                        "countryEn":  "China",
+                                        "timezone":  "Asia/Shanghai",
+                                        "utcOffset":  "UTC+8",
+                                        "airportName":  "Chongqing Jiangbei Airport",
+                                        "airportCode":  "ZUCK",
+                                        "latitude":  29.7192,
+                                        "longitude":  106.6417
+                                    },
+                           "eventId":  "509225",
+                           "eventTitle":  "Highest temperature in Chongqing on May 23?",
+                           "eventSlug":  "highest-temperature-in-chongqing-on-may-23-2026",
+                           "href":  "https://polymarket.com/event/highest-temperature-in-chongqing-on-may-23-2026",
+                           "status":  "match",
+                           "score":  76,
+                           "target":  {
+                                          "marketId":  "2319970",
+                                          "conditionId":  "0x1382d0aeec5953c2dea30ac09d4ec48b7304bf94f2cc6c4b9bab7f3675b652cf",
+                                          "question":  "Will the highest temperature in Chongqing be 29Â°C on May 23?",
+                                          "label":  "29Â°C",
+                                          "slug":  "highest-temperature-in-chongqing-on-may-23-2026-29c",
+                                          "tempC":  29,
+                                          "kind":  "exact",
+                                          "yesAssetId":  "61557680263073664381030003436450119446762270597762632518210119236234685880869",
+                                          "noAssetId":  "55931189892622808630863278082640860180418169426980627612578854770912677241143",
+                                          "yesPrice":  0.125,
+                                          "noPrice":  0.875,
+                                          "volume":  1774.1407109999998,
+                                          "liquidity":  301.73383,
+                                          "active":  true,
+                                          "acceptingOrders":  true,
+                                          "updatedAt":  "2026-05-23T05:04:21.891946Z"
+                                      },
+                           "hot":  {
+                                       "marketId":  "2319971",
+                                       "conditionId":  "0xef3cbe086adbad5c4b2fb8b393fa7945b3b9027c026d78c3125d821029953ed5",
+                                       "question":  "Will the highest temperature in Chongqing be 30Â°C on May 23?",
+                                       "label":  "30Â°C",
+                                       "slug":  "highest-temperature-in-chongqing-on-may-23-2026-30c",
+                                       "tempC":  30,
+                                       "kind":  "exact",
+                                       "yesAssetId":  "80407178061755973785285402184620201198023309881586257160473801306562231604913",
+                                       "noAssetId":  "110103143391570064044848225654014696321363969675261097863776783976428369755979",
+                                       "yesPrice":  0.405,
+                                       "noPrice":  0.595,
+                                       "volume":  777.7545770000002,
+                                       "liquidity":  216.5535,
+                                       "active":  true,
+                                       "acceptingOrders":  true,
+                                       "updatedAt":  "2026-05-23T04:56:15.263171Z"
+                                   },
+                           "upper":  {
+                                         "marketId":  "2319972",
+                                         "conditionId":  "0x8c2547d8d2ebe47453dc6d607bda51a5fa72d294dd4e641aa3214ef5af9ea2b9",
+                                         "question":  "Will the highest temperature in Chongqing be 31Â°C on May 23?",
+                                         "label":  "31Â°C",
+                                         "slug":  "highest-temperature-in-chongqing-on-may-23-2026-31c",
+                                         "tempC":  31,
+                                         "kind":  "exact",
+                                         "yesAssetId":  "108689650904304102346017557258618845912617930502459299614334894451062779413374",
+                                         "noAssetId":  "98947621718405619783910959017194255811408064370431394864552846979933251614432",
+                                         "yesPrice":  0.29,
+                                         "noPrice":  0.71,
+                                         "volume":  540.2070560000001,
+                                         "liquidity":  210.4914,
+                                         "active":  true,
+                                         "acceptingOrders":  true,
+                                         "updatedAt":  "2026-05-23T04:55:17.514933Z"
+                                     },
+                           "openBucketCount":  9,
+                           "allBucketCount":  11,
+                           "targetNoPrice":  0.875,
+                           "hotYesPrice":  0.405,
+                           "hotNoPrice":  0.595,
+                           "upperYesPrice":  0.29,
+                           "hotnessScore":  75,
+                           "meatScore":  89,
+                           "reasons":  [
+                                           "target no 88c",
+                                           "next bucket 41% yes",
+                                           "upper bucket 29% yes",
+                                           "next hotter +28pp",
+                                           "volume $2,552"
+                                       ],
+                           "scannedAt":  "2026-05-23T05:09:25.241Z"
+                       }
+                   ],
+    "misses":  [
+                   {
+                       "city":  {
+                                    "id":  1,
+                                    "nameEn":  "Wellington",
+                                    "nameCn":  "æ çµé¡¿",
+                                    "country":  "æ°è¥¿å\u0085°",
+                                    "countryEn":  "New Zealand",
+                                    "timezone":  "Pacific/Auckland",
+                                    "utcOffset":  "UTC+12",
+                                    "airportName":  "Wellington International Airport",
+                                    "airportCode":  "NZWN",
+                                    "latitude":  -41.3271,
+                                    "longitude":  174.808
+                                },
+                       "eventSlug":  "highest-temperature-in-wellington-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-wellington-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  2,
+                                    "nameEn":  "Seoul",
+                                    "nameCn":  "é¦å°",
+                                    "country":  "é©å½",
+                                    "countryEn":  "South Korea",
+                                    "timezone":  "Asia/Seoul",
+                                    "utcOffset":  "UTC+9",
+                                    "airportName":  "Incheon International Airport",
+                                    "airportCode":  "RKSI",
+                                    "latitude":  37.4691,
+                                    "longitude":  126.4505
+                                },
+                       "eventSlug":  "highest-temperature-in-seoul-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-seoul-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  3,
+                                    "nameEn":  "Tokyo",
+                                    "nameCn":  "ä¸äº¬",
+                                    "country":  "æ¥æ¬",
+                                    "countryEn":  "Japan",
+                                    "timezone":  "Asia/Tokyo",
+                                    "utcOffset":  "UTC+9",
+                                    "airportName":  "Tokyo Haneda Airport",
+                                    "airportCode":  "RJTT",
+                                    "latitude":  35.5494,
+                                    "longitude":  139.7798
+                                },
+                       "eventSlug":  "highest-temperature-in-tokyo-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-tokyo-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  39,
+                                    "nameEn":  "Busan",
+                                    "nameCn":  "éå±±",
+                                    "country":  "é©å½",
+                                    "countryEn":  "South Korea",
+                                    "timezone":  "Asia/Seoul",
+                                    "utcOffset":  "UTC+9",
+                                    "airportName":  "Gimhae International Airport",
+                                    "airportCode":  "RKPK",
+                                    "latitude":  35.1796,
+                                    "longitude":  128.9382
+                                },
+                       "eventSlug":  "highest-temperature-in-busan-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-busan-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  4,
+                                    "nameEn":  "Beijing",
+                                    "nameCn":  "åäº¬",
+                                    "country":  "ä¸­å½",
+                                    "countryEn":  "China",
+                                    "timezone":  "Asia/Shanghai",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Beijing Capital Airport",
+                                    "airportCode":  "ZBAA",
+                                    "latitude":  40.0801,
+                                    "longitude":  116.5846
+                                },
+                       "eventSlug":  "highest-temperature-in-beijing-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-beijing-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  5,
+                                    "nameEn":  "Chengdu",
+                                    "nameCn":  "æé½",
+                                    "country":  "ä¸­å½",
+                                    "countryEn":  "China",
+                                    "timezone":  "Asia/Shanghai",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Chengdu Shuangliu Airport",
+                                    "airportCode":  "ZUUU",
+                                    "latitude":  30.5785,
+                                    "longitude":  103.9471
+                                },
+                       "eventSlug":  "highest-temperature-in-chengdu-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-chengdu-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  7,
+                                    "nameEn":  "Shanghai",
+                                    "nameCn":  "ä¸æµ·",
+                                    "country":  "ä¸­å½",
+                                    "countryEn":  "China",
+                                    "timezone":  "Asia/Shanghai",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Shanghai Pudong International Airport",
+                                    "airportCode":  "ZSPD",
+                                    "latitude":  31.1478,
+                                    "longitude":  121.7981
+                                },
+                       "eventSlug":  "highest-temperature-in-shanghai-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-shanghai-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  8,
+                                    "nameEn":  "Shenzhen",
+                                    "nameCn":  "æ·±å³",
+                                    "country":  "ä¸­å½",
+                                    "countryEn":  "China",
+                                    "timezone":  "Asia/Shanghai",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Shenzhen Bao\u0027an Airport",
+                                    "airportCode":  "ZGSZ",
+                                    "latitude":  22.6393,
+                                    "longitude":  113.8107
+                                },
+                       "eventSlug":  "highest-temperature-in-shenzhen-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-shenzhen-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  9,
+                                    "nameEn":  "Taipei",
+                                    "nameCn":  "å°å",
+                                    "country":  "ä¸­å½",
+                                    "countryEn":  "China",
+                                    "timezone":  "Asia/Taipei",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Taipei Songshan Airport",
+                                    "airportCode":  "RCSS",
+                                    "latitude":  25.0697,
+                                    "longitude":  121.5525
+                                },
+                       "eventSlug":  "highest-temperature-in-taipei-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-taipei-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  11,
+                                    "nameEn":  "Hong Kong",
+                                    "nameCn":  "é¦æ¸¯",
+                                    "country":  "ä¸­å½é¦æ¸¯",
+                                    "countryEn":  "Hong Kong",
+                                    "timezone":  "Asia/Hong_Kong",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Hong Kong International Airport",
+                                    "airportCode":  "VHHH",
+                                    "latitude":  22.308,
+                                    "longitude":  113.9185
+                                },
+                       "eventSlug":  "highest-temperature-in-hong-kong-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-hong-kong-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  12,
+                                    "nameEn":  "Singapore",
+                                    "nameCn":  "æ°å å¡",
+                                    "country":  "æ°å å¡",
+                                    "countryEn":  "Singapore",
+                                    "timezone":  "Asia/Singapore",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Singapore Changi Airport",
+                                    "airportCode":  "WSSS",
+                                    "latitude":  1.3644,
+                                    "longitude":  103.9915
+                                },
+                       "eventSlug":  "highest-temperature-in-singapore-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-singapore-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  40,
+                                    "nameEn":  "Kuala Lumpur",
+                                    "nameCn":  "åéå¡",
+                                    "country":  "é©¬æ¥è¥¿äº",
+                                    "countryEn":  "Malaysia",
+                                    "timezone":  "Asia/Kuala_Lumpur",
+                                    "utcOffset":  "UTC+8",
+                                    "airportName":  "Kuala Lumpur International Airport",
+                                    "airportCode":  "WMKK",
+                                    "latitude":  2.7456,
+                                    "longitude":  101.7072
+                                },
+                       "eventSlug":  "highest-temperature-in-kuala-lumpur-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-kuala-lumpur-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  41,
+                                    "nameEn":  "Jakarta",
+                                    "nameCn":  "é\u0085å è¾¾",
+                                    "country":  "å°åº¦å°¼è¥¿äº",
+                                    "countryEn":  "Indonesia",
+                                    "timezone":  "Asia/Jakarta",
+                                    "utcOffset":  "UTC+7",
+                                    "airportName":  "Halim Perdanakusuma International Airport",
+                                    "airportCode":  "WIHH",
+                                    "latitude":  -6.2672,
+                                    "longitude":  106.8917
+                                },
+                       "eventSlug":  "highest-temperature-in-jakarta-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-jakarta-on-may-23-2026",
+                       "reason":  "No event found"
+                   },
+                   {
+                       "city":  {
+                                    "id":  13,
+                                    "nameEn":  "Lucknow",
+                                    "nameCn":  "åå\u0085ç",
+                                    "country":  "å°åº¦",
+                                    "countryEn":  "India",
+                                    "timezone":  "Asia/Kolkata",
+                                    "utcOffset":  "UTC+5:30",
+                                    "airportName":  "Lucknow Airport",
+                                    "airportCode":  "VILK",
+                                    "latitude":  26.7606,
+                                    "longitude":  80.8893
+                                },
+                       "eventSlug":  "highest-temperature-in-lucknow-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-lucknow-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  14,
+                                    "nameEn":  "Moscow",
+                                    "nameCn":  "è«æ¯ç§",
+                                    "country":  "ä¿ç½æ¯",
+                                    "countryEn":  "Russia",
+                                    "timezone":  "Europe/Moscow",
+                                    "utcOffset":  "UTC+3",
+                                    "airportName":  "Moscow Vnukovo Airport",
+                                    "airportCode":  "UUWW",
+                                    "latitude":  55.5915,
+                                    "longitude":  37.2615
+                                },
+                       "eventSlug":  "highest-temperature-in-moscow-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-moscow-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  15,
+                                    "nameEn":  "Ankara",
+                                    "nameCn":  "å®å¡æ",
+                                    "country":  "åè³å\u0085¶",
+                                    "countryEn":  "Turkey",
+                                    "timezone":  "Europe/Istanbul",
+                                    "utcOffset":  "UTC+3",
+                                    "airportName":  "Ankara Esenboga Airport",
+                                    "airportCode":  "LTAC",
+                                    "latitude":  40.1281,
+                                    "longitude":  32.9951
+                                },
+                       "eventSlug":  "highest-temperature-in-ankara-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-ankara-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  16,
+                                    "nameEn":  "Istanbul",
+                                    "nameCn":  "ä¼æ¯å¦å¸å°",
+                                    "country":  "åè³å\u0085¶",
+                                    "countryEn":  "Turkey",
+                                    "timezone":  "Europe/Istanbul",
+                                    "utcOffset":  "UTC+3",
+                                    "airportName":  "Istanbul Airport",
+                                    "airportCode":  "LTFM",
+                                    "latitude":  41.2753,
+                                    "longitude":  28.7519
+                                },
+                       "eventSlug":  "highest-temperature-in-istanbul-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-istanbul-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  42,
+                                    "nameEn":  "Jeddah",
+                                    "nameCn":  "åè¾¾",
+                                    "country":  "æ²ç¹é¿æä¼¯",
+                                    "countryEn":  "Saudi Arabia",
+                                    "timezone":  "Asia/Riyadh",
+                                    "utcOffset":  "UTC+3",
+                                    "airportName":  "King Abdulaziz International Airport",
+                                    "airportCode":  "OEJN",
+                                    "latitude":  21.6702,
+                                    "longitude":  39.1525
+                                },
+                       "eventSlug":  "highest-temperature-in-jeddah-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-jeddah-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  17,
+                                    "nameEn":  "Tel Aviv",
+                                    "nameCn":  "ç¹æç»´å¤«",
+                                    "country":  "ä»¥è²å",
+                                    "countryEn":  "Israel",
+                                    "timezone":  "Asia/Jerusalem",
+                                    "utcOffset":  "UTC+2",
+                                    "airportName":  "Ben Gurion Airport",
+                                    "airportCode":  "LLBG",
+                                    "latitude":  32.0114,
+                                    "longitude":  34.8867
+                                },
+                       "eventSlug":  "highest-temperature-in-tel-aviv-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-tel-aviv-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  43,
+                                    "nameEn":  "Helsinki",
+                                    "nameCn":  "èµ«å°è¾åº",
+                                    "country":  "è¬å\u0085°",
+                                    "countryEn":  "Finland",
+                                    "timezone":  "Europe/Helsinki",
+                                    "utcOffset":  "UTC+2",
+                                    "airportName":  "Helsinki Airport",
+                                    "airportCode":  "EFHK",
+                                    "latitude":  60.3172,
+                                    "longitude":  24.9633
+                                },
+                       "eventSlug":  "highest-temperature-in-helsinki-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-helsinki-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  44,
+                                    "nameEn":  "Cape Town",
+                                    "nameCn":  "å¼æ®æ¦",
+                                    "country":  "åé",
+                                    "countryEn":  "South Africa",
+                                    "timezone":  "Africa/Johannesburg",
+                                    "utcOffset":  "UTC+2",
+                                    "airportName":  "Cape Town International Airport",
+                                    "airportCode":  "FACT",
+                                    "latitude":  -33.97,
+                                    "longitude":  18.5975
+                                },
+                       "eventSlug":  "highest-temperature-in-cape-town-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-cape-town-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  18,
+                                    "nameEn":  "Warsaw",
+                                    "nameCn":  "åæ²",
+                                    "country":  "æ³¢å\u0085°",
+                                    "countryEn":  "Poland",
+                                    "timezone":  "Europe/Warsaw",
+                                    "utcOffset":  "UTC+1",
+                                    "airportName":  "Warsaw Chopin Airport",
+                                    "airportCode":  "EPWA",
+                                    "latitude":  52.1657,
+                                    "longitude":  20.9671
+                                },
+                       "eventSlug":  "highest-temperature-in-warsaw-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-warsaw-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  19,
+                                    "nameEn":  "Paris",
+                                    "nameCn":  "å·´é»",
+                                    "country":  "æ³å½",
+                                    "countryEn":  "France",
+                                    "timezone":  "Europe/Paris",
+                                    "utcOffset":  "UTC+1",
+                                    "airportName":  "Paris Charles de Gaulle Airport",
+                                    "airportCode":  "LFPG",
+                                    "latitude":  49.0097,
+                                    "longitude":  2.5479
+                                },
+                       "eventSlug":  "highest-temperature-in-paris-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-paris-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  20,
+                                    "nameEn":  "Milan",
+                                    "nameCn":  "ç±³å\u0085°",
+                                    "country":  "æå¤§å©",
+                                    "countryEn":  "Italy",
+                                    "timezone":  "Europe/Rome",
+                                    "utcOffset":  "UTC+1",
+                                    "airportName":  "Milano Malpensa Airport",
+                                    "airportCode":  "LIMC",
+                                    "latitude":  45.6286,
+                                    "longitude":  8.7236
+                                },
+                       "eventSlug":  "highest-temperature-in-milan-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-milan-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  21,
+                                    "nameEn":  "Munich",
+                                    "nameCn":  "æ\u0085å°¼é»",
+                                    "country":  "å¾·å½",
+                                    "countryEn":  "Germany",
+                                    "timezone":  "Europe/Berlin",
+                                    "utcOffset":  "UTC+1",
+                                    "airportName":  "Munich Airport",
+                                    "airportCode":  "EDDM",
+                                    "latitude":  48.3538,
+                                    "longitude":  11.7861
+                                },
+                       "eventSlug":  "highest-temperature-in-munich-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-munich-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  22,
+                                    "nameEn":  "Madrid",
+                                    "nameCn":  "é©¬å¾·é",
+                                    "country":  "è¥¿ç­ç",
+                                    "countryEn":  "Spain",
+                                    "timezone":  "Europe/Madrid",
+                                    "utcOffset":  "UTC+1",
+                                    "airportName":  "Adolfo Suarez Madrid-Barajas Airport",
+                                    "airportCode":  "LEMD",
+                                    "latitude":  40.4722,
+                                    "longitude":  -3.5608
+                                },
+                       "eventSlug":  "highest-temperature-in-madrid-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-madrid-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  45,
+                                    "nameEn":  "Amsterdam",
+                                    "nameCn":  "é¿å§æ¯ç¹ä¸¹",
+                                    "country":  "è·å\u0085°",
+                                    "countryEn":  "Netherlands",
+                                    "timezone":  "Europe/Amsterdam",
+                                    "utcOffset":  "UTC+1",
+                                    "airportName":  "Amsterdam Airport Schiphol",
+                                    "airportCode":  "EHAM",
+                                    "latitude":  52.3105,
+                                    "longitude":  4.7683
+                                },
+                       "eventSlug":  "highest-temperature-in-amsterdam-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-amsterdam-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  46,
+                                    "nameEn":  "Lagos",
+                                    "nameCn":  "æåæ¯",
+                                    "country":  "å°¼æ¥å©äº",
+                                    "countryEn":  "Nigeria",
+                                    "timezone":  "Africa/Lagos",
+                                    "utcOffset":  "UTC+1",
+                                    "airportName":  "Murtala Muhammed International Airport",
+                                    "airportCode":  "DNMM",
+                                    "latitude":  6.5774,
+                                    "longitude":  3.3212
+                                },
+                       "eventSlug":  "highest-temperature-in-lagos-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-lagos-on-may-23-2026",
+                       "reason":  "No event found"
+                   },
+                   {
+                       "city":  {
+                                    "id":  23,
+                                    "nameEn":  "London",
+                                    "nameCn":  "ä¼¦æ¦",
+                                    "country":  "è±å½",
+                                    "countryEn":  "UK",
+                                    "timezone":  "Europe/London",
+                                    "utcOffset":  "UTC+0",
+                                    "airportName":  "London City Airport",
+                                    "airportCode":  "EGLC",
+                                    "latitude":  51.5053,
+                                    "longitude":  0.0553
+                                },
+                       "eventSlug":  "highest-temperature-in-london-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-london-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  24,
+                                    "nameEn":  "Buenos Aires",
+                                    "nameCn":  "å¸å®è¯ºæ¯è¾å©æ¯",
+                                    "country":  "é¿æ ¹å»·",
+                                    "countryEn":  "Argentina",
+                                    "timezone":  "America/Argentina/Buenos_Aires",
+                                    "utcOffset":  "UTC-3",
+                                    "airportName":  "Ezeiza International Airport",
+                                    "airportCode":  "SAEZ",
+                                    "latitude":  -34.8222,
+                                    "longitude":  -58.5358
+                                },
+                       "eventSlug":  "highest-temperature-in-buenos-aires-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-buenos-aires-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  25,
+                                    "nameEn":  "Sao Paulo",
+                                    "nameCn":  "å£ä¿ç½",
+                                    "country":  "å·´è¥¿",
+                                    "countryEn":  "Brazil",
+                                    "timezone":  "America/Sao_Paulo",
+                                    "utcOffset":  "UTC-3",
+                                    "airportName":  "Sao Paulo-Guarulhos International Airport",
+                                    "airportCode":  "SBGR",
+                                    "latitude":  -23.4294,
+                                    "longitude":  -46.4686
+                                },
+                       "eventSlug":  "highest-temperature-in-sao-paulo-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-sao-paulo-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  26,
+                                    "nameEn":  "Toronto",
+                                    "nameCn":  "å¤ä¼¦å¤",
+                                    "country":  "å æ¿å¤§",
+                                    "countryEn":  "Canada",
+                                    "timezone":  "America/Toronto",
+                                    "utcOffset":  "UTC-5",
+                                    "airportName":  "Toronto Pearson Airport",
+                                    "airportCode":  "CYYZ",
+                                    "latitude":  43.6777,
+                                    "longitude":  -79.6248
+                                },
+                       "eventSlug":  "highest-temperature-in-toronto-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-toronto-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  27,
+                                    "nameEn":  "NYC",
+                                    "nameCn":  "çº½çº¦",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/New_York",
+                                    "utcOffset":  "UTC-5",
+                                    "airportName":  "LaGuardia Airport",
+                                    "airportCode":  "KLGA",
+                                    "latitude":  40.7747,
+                                    "longitude":  -73.8719
+                                },
+                       "eventSlug":  "highest-temperature-in-nyc-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-nyc-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  28,
+                                    "nameEn":  "Miami",
+                                    "nameCn":  "è¿é¿å¯",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/New_York",
+                                    "utcOffset":  "UTC-5",
+                                    "airportName":  "Miami International Airport",
+                                    "airportCode":  "KMIA",
+                                    "latitude":  25.7959,
+                                    "longitude":  -80.287
+                                },
+                       "eventSlug":  "highest-temperature-in-miami-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-miami-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  47,
+                                    "nameEn":  "Panama City",
+                                    "nameCn":  "å·´æ¿é©¬å",
+                                    "country":  "å·´æ¿é©¬",
+                                    "countryEn":  "Panama",
+                                    "timezone":  "America/Panama",
+                                    "utcOffset":  "UTC-5",
+                                    "airportName":  "Marcos A. Gelabert International Airport",
+                                    "airportCode":  "MPMG",
+                                    "latitude":  8.97334,
+                                    "longitude":  -79.555603
+                                },
+                       "eventSlug":  "highest-temperature-in-panama-city-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-panama-city-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  29,
+                                    "nameEn":  "Atlanta",
+                                    "nameCn":  "äºç¹å\u0085°å¤§",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/New_York",
+                                    "utcOffset":  "UTC-5",
+                                    "airportName":  "Hartsfield-Jackson Atlanta Airport",
+                                    "airportCode":  "KATL",
+                                    "latitude":  33.6407,
+                                    "longitude":  -84.4277
+                                },
+                       "eventSlug":  "highest-temperature-in-atlanta-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-atlanta-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  30,
+                                    "nameEn":  "Chicago",
+                                    "nameCn":  "èå å¥",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Chicago",
+                                    "utcOffset":  "UTC-6",
+                                    "airportName":  "Chicago O\u0027Hare Airport",
+                                    "airportCode":  "KORD",
+                                    "latitude":  41.9742,
+                                    "longitude":  -87.9073
+                                },
+                       "eventSlug":  "highest-temperature-in-chicago-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-chicago-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  31,
+                                    "nameEn":  "Austin",
+                                    "nameCn":  "å¥¥æ¯æ±",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Chicago",
+                                    "utcOffset":  "UTC-6",
+                                    "airportName":  "Austin-Bergstrom Airport",
+                                    "airportCode":  "KAUS",
+                                    "latitude":  30.1975,
+                                    "longitude":  -97.6664
+                                },
+                       "eventSlug":  "highest-temperature-in-austin-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-austin-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  32,
+                                    "nameEn":  "Dallas",
+                                    "nameCn":  "è¾¾ææ¯",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Chicago",
+                                    "utcOffset":  "UTC-6",
+                                    "airportName":  "Dallas Love Field",
+                                    "airportCode":  "KDAL",
+                                    "latitude":  32.8471,
+                                    "longitude":  -96.8517
+                                },
+                       "eventSlug":  "highest-temperature-in-dallas-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-dallas-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  33,
+                                    "nameEn":  "Houston",
+                                    "nameCn":  "ä¼æ¯é¡¿",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Chicago",
+                                    "utcOffset":  "UTC-6",
+                                    "airportName":  "William P. Hobby Airport",
+                                    "airportCode":  "KHOU",
+                                    "latitude":  29.6456,
+                                    "longitude":  -95.2789
+                                },
+                       "eventSlug":  "highest-temperature-in-houston-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-houston-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  34,
+                                    "nameEn":  "Mexico City",
+                                    "nameCn":  "å¢¨è¥¿å¥å",
+                                    "country":  "å¢¨è¥¿å¥",
+                                    "countryEn":  "Mexico",
+                                    "timezone":  "America/Mexico_City",
+                                    "utcOffset":  "UTC-6",
+                                    "airportName":  "Mexico City International Airport",
+                                    "airportCode":  "MMMX",
+                                    "latitude":  19.4361,
+                                    "longitude":  -99.0719
+                                },
+                       "eventSlug":  "highest-temperature-in-mexico-city-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-mexico-city-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  35,
+                                    "nameEn":  "Denver",
+                                    "nameCn":  "ä¸¹ä½",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Denver",
+                                    "utcOffset":  "UTC-7",
+                                    "airportName":  "Buckley Space Force Base",
+                                    "airportCode":  "KBKF",
+                                    "latitude":  39.71,
+                                    "longitude":  -104.7575
+                                },
+                       "eventSlug":  "highest-temperature-in-denver-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-denver-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  36,
+                                    "nameEn":  "Los Angeles",
+                                    "nameCn":  "æ´æç¶",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Los_Angeles",
+                                    "utcOffset":  "UTC-8",
+                                    "airportName":  "Los Angeles International Airport",
+                                    "airportCode":  "KLAX",
+                                    "latitude":  33.9416,
+                                    "longitude":  -118.4085
+                                },
+                       "eventSlug":  "highest-temperature-in-los-angeles-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-los-angeles-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  37,
+                                    "nameEn":  "San Francisco",
+                                    "nameCn":  "æ§éå±±",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Los_Angeles",
+                                    "utcOffset":  "UTC-8",
+                                    "airportName":  "San Francisco International Airport",
+                                    "airportCode":  "KSFO",
+                                    "latitude":  37.6213,
+                                    "longitude":  -122.379
+                                },
+                       "eventSlug":  "highest-temperature-in-san-francisco-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-san-francisco-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   },
+                   {
+                       "city":  {
+                                    "id":  38,
+                                    "nameEn":  "Seattle",
+                                    "nameCn":  "è¥¿é\u0085å¾",
+                                    "country":  "ç¾å½",
+                                    "countryEn":  "USA",
+                                    "timezone":  "America/Los_Angeles",
+                                    "utcOffset":  "UTC-8",
+                                    "airportName":  "Seattle-Tacoma Airport",
+                                    "airportCode":  "KSEA",
+                                    "latitude":  47.4502,
+                                    "longitude":  -122.3088
+                                },
+                       "eventSlug":  "highest-temperature-in-seattle-on-may-23-2026",
+                       "href":  "https://polymarket.com/event/highest-temperature-in-seattle-on-may-23-2026",
+                       "reason":  "No lowest-open killshot structure"
+                   }
+               ]
+}
