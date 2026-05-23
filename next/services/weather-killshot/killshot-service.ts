@@ -235,24 +235,19 @@ function getMeatScore(noPrice: number | null) {
   return Math.max(0, 100 - (noPrice - 0.84) * 260)
 }
 
-function scoreCandidate(target: KillshotBucket, hot: KillshotBucket, upper: KillshotBucket | null) {
+function scoreCandidate(target: KillshotBucket, hot: KillshotBucket) {
   const hotnessScore = getHotnessScore(hot)
   const meatScore = getMeatScore(target.noPrice)
   const focusLiftScore =
     target.yesPrice != null && hot.yesPrice != null
       ? Math.max(0, Math.min(100, (hot.yesPrice - target.yesPrice) * 300))
       : 0
-  const upperDropScore =
-    upper?.yesPrice != null && hot.yesPrice != null
-      ? Math.max(0, Math.min(100, (hot.yesPrice - upper.yesPrice) * 260))
-      : 45
   const liquidityScore = Math.min(100, Math.log10(Math.max(1, target.volume ?? 0) + Math.max(1, hot.volume ?? 0)) * 22)
-  const score = Math.round(hotnessScore * 0.28 + meatScore * 0.32 + focusLiftScore * 0.2 + upperDropScore * 0.12 + liquidityScore * 0.08)
+  const score = Math.round(hotnessScore * 0.32 + meatScore * 0.4 + focusLiftScore * 0.2 + liquidityScore * 0.08)
 
   const reasons: string[] = []
   if (target.noPrice != null) reasons.push(`target no ${(target.noPrice * 100).toFixed(0)}c`)
   if (hot.yesPrice != null) reasons.push(`next bucket ${(hot.yesPrice * 100).toFixed(0)}% yes`)
-  if (upper?.yesPrice != null) reasons.push(`upper bucket ${(upper.yesPrice * 100).toFixed(0)}% yes`)
   if (focusLiftScore > 0) reasons.push(`next hotter +${Math.round(((hot.yesPrice ?? 0) - (target.yesPrice ?? 0)) * 100)}pp`)
   if ((target.volume ?? 0) > 0 || (hot.volume ?? 0) > 0) reasons.push(`volume $${Math.round((target.volume ?? 0) + (hot.volume ?? 0)).toLocaleString()}`)
 
@@ -276,7 +271,6 @@ function buildCandidate(city: City, event: GammaEvent, eventSlug: string, href: 
   const targetNo = target.noPrice
   const targetYes = target.yesPrice
   const hotYes = hot.yesPrice
-  const upperYes = upper?.yesPrice ?? null
 
   if (targetNo == null || targetYes == null || hotYes == null) return null
   if (targetNo < 0.45 || targetNo > 0.95) return null
@@ -284,11 +278,10 @@ function buildCandidate(city: City, event: GammaEvent, eventSlug: string, href: 
   if (targetYes < 0.02 && hotYes < 0.12) return null
   if (targetYes > 0.80 && hotYes > 0.80) return null
 
-  const scored = scoreCandidate(target, hot, upper)
+  const scored = scoreCandidate(target, hot)
   const focusLift = hotYes - targetYes
-  const upperGap = upperYes == null ? null : hotYes - upperYes
   const status: KillshotCandidate['status'] =
-    scored.score >= 72 && targetNo <= 0.84 && focusLift >= 0.08 && (upperGap == null || upperGap >= 0.04)
+    scored.score >= 72 && targetNo <= 0.84 && focusLift >= 0.08
       ? 'match'
       : scored.score >= 45 || focusLift >= 0.04 || scored.meatScore >= 55
         ? 'watch'
