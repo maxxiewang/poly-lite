@@ -8,11 +8,10 @@ import {
   Gauge,
   RefreshCw,
   Search,
-  Target,
 } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
-import type { KillshotCandidate, KillshotScanResult } from '@/services/weather-killshot/types'
+import type { KillshotBucket, KillshotCandidate, KillshotScanResult } from '@/services/weather-killshot/types'
 
 type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
 type StatusMode = 'all' | 'match' | 'watch'
@@ -33,7 +32,7 @@ function getRegionsParam(regions: RegionMode[]) {
 
 function formatPrice(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  return `${Math.round(value * 100)}c`
+  return `$${value.toFixed(2)}`
 }
 
 function formatPercent(value: number | null | undefined) {
@@ -65,12 +64,62 @@ function getStatusLabel(status: KillshotCandidate['status']) {
   return '偏弱'
 }
 
+function getPolymarketTradeUrl(assetId: string | null, slug: string) {
+  if (!assetId) return `https://polymarket.com/event/${slug}`
+  return `https://polymarket.com/event/${slug}?tid=${assetId}`
+}
+
+function MarketRow({ bucket, slug }: { bucket: KillshotBucket; slug: string }) {
+  const yesUrl = getPolymarketTradeUrl(bucket.yesAssetId, slug)
+  const noUrl = getPolymarketTradeUrl(bucket.noAssetId, slug)
+  const yesPrice = bucket.yesPrice ?? 0
+  const noPrice = bucket.noPrice ?? 0
+
+  return (
+    <div className="flex items-center justify-between gap-3 py-2">
+      <div className="min-w-[80px]">
+        <div className="text-sm font-semibold text-slate-950">{bucket.tempC}°C</div>
+        <div className="text-xs text-slate-400">{formatMoney(bucket.volume)} Vol.</div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <div className="text-lg font-bold tabular-nums text-slate-950">{formatPercent(bucket.yesPrice)}</div>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <a
+          href={yesUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600"
+        >
+          Buy Yes {formatPrice(bucket.yesPrice)}
+        </a>
+        <a
+          href={noUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 rounded-md bg-rose-400 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
+        >
+          Buy No {formatPrice(bucket.noPrice)}
+        </a>
+      </div>
+    </div>
+  )
+}
+
 function CandidateRow({ candidate }: { candidate: KillshotCandidate }) {
   const totalVolume = (candidate.target.volume ?? 0) + (candidate.hot.volume ?? 0)
 
+  const buckets = [
+    candidate.target,
+    candidate.hot,
+    ...(candidate.upper ? [candidate.upper] : []),
+  ]
+
   return (
     <article className="border-b border-slate-100 bg-white px-4 py-4 last:border-b-0 hover:bg-slate-50">
-      <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(360px,1.5fr)_minmax(260px,1fr)_160px] items-center gap-5">
+      <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(420px,1.6fr)_minmax(200px,0.8fr)_160px] items-start gap-5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className={`inline-flex rounded border px-2 py-1 text-xs font-semibold ${getStatusStyle(candidate.status)}`}>
@@ -84,29 +133,10 @@ function CandidateRow({ candidate }: { candidate: KillshotCandidate }) {
           </div>
         </div>
 
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Target size={16} className="text-rose-500" />
-            <div className="text-sm font-semibold text-slate-950">
-              斩杀 {candidate.target.tempC}C No
-            </div>
-            <div className="rounded bg-rose-50 px-2 py-1 text-lg font-bold tabular-nums text-rose-600">
-              {formatPrice(candidate.targetNoPrice)}
-            </div>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
-            <span className="rounded border border-slate-200 bg-white px-2 py-1">
-              A最低开放: {candidate.target.label} / Yes {formatPercent(candidate.target.yesPrice)}
-            </span>
-            <span className="rounded border border-slate-200 bg-white px-2 py-1">
-              B热点: {candidate.hot.label} / Yes {formatPercent(candidate.hotYesPrice)}
-            </span>
-            {candidate.upper ? (
-              <span className="rounded border border-slate-200 bg-white px-2 py-1">
-                C上方: {candidate.upper.label} / Yes {formatPercent(candidate.upperYesPrice)}
-              </span>
-            ) : null}
-          </div>
+        <div className="min-w-0 divide-y divide-slate-100">
+          {buckets.map((bucket) => (
+            <MarketRow key={bucket.marketId} bucket={bucket} slug={candidate.eventSlug} />
+          ))}
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -207,7 +237,7 @@ export default function WeatherMarketPage() {
             <div>
               <div className="flex items-center gap-2">
                 <Crosshair className="text-rose-600" size={22} />
-                <h1 className="text-xl font-semibold text-slate-950">最低档 No 斩杀雷达</h1>
+                <h1 className="text-xl font-semibold text-slate-950">天气雷达</h1>
                 <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600">
                   <Gauge size={13} />
                   60s 低频扫描
@@ -283,9 +313,9 @@ export default function WeatherMarketPage() {
           </div>
 
           <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(360px,1.5fr)_minmax(260px,1fr)_160px] gap-5 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
+            <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(420px,1.6fr)_minmax(200px,0.8fr)_160px] gap-5 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
               <div>城市</div>
-              <div>A最低开放档 / B热点档</div>
+              <div>市场档位</div>
               <div>结构分</div>
               <div className="text-right">原因 / 链接</div>
             </div>
@@ -294,7 +324,7 @@ export default function WeatherMarketPage() {
               candidates.map((candidate) => <CandidateRow key={candidate.id} candidate={candidate} />)
             ) : (
               <div className="flex h-64 items-center justify-center px-6 text-center text-sm text-slate-500">
-                {snapshot ? '当前没有命中的最低开放档 No 斩杀结构。可以切换区域或稍后重新扫描。' : '正在扫描当天盘口结构...'}
+                {snapshot ? '当前没有命中的最低开放档 No 结构。可以切换区域或稍后重新扫描。' : '正在扫描当天盘口结构...'}
               </div>
             )}
           </div>
