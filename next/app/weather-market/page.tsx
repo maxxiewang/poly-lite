@@ -7,7 +7,6 @@ import { PCLayout } from '@/components/layout/PCLayout'
 import type { KillshotBucket, KillshotCandidate, KillshotScanResult } from '@/services/weather-killshot/types'
 
 type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
-type StatusMode = 'all' | 'match' | 'watch'
 
 const REGION_OPTIONS: Array<{ value: RegionMode; label: string }> = [
   { value: 'asia', label: '亚洲' },
@@ -43,18 +42,6 @@ function formatTime(value: string | null | undefined) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return '--'
   return date.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
-}
-
-function getStatusStyle(status: KillshotCandidate['status']) {
-  if (status === 'match') return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === 'watch') return 'border-amber-200 bg-amber-50 text-amber-700'
-  return 'border-slate-200 bg-slate-50 text-slate-500'
-}
-
-function getStatusLabel(status: KillshotCandidate['status']) {
-  if (status === 'match') return '命中'
-  if (status === 'watch') return '观察'
-  return '偏弱'
 }
 
 function getPolymarketTradeUrl(assetId: string | null, slug: string) {
@@ -102,27 +89,18 @@ function MarketRow({ bucket, slug }: { bucket: KillshotBucket; slug: string }) {
 }
 
 function CandidateRow({ candidate }: { candidate: KillshotCandidate }) {
-  const totalVolume = (candidate.target.volume ?? 0) + (candidate.hot.volume ?? 0)
-
   const buckets = [candidate.target, candidate.hot, ...(candidate.upper ? [candidate.upper] : [])]
 
   return (
     <article className="border-b border-slate-100 bg-white px-4 py-4 last:border-b-0 hover:bg-slate-50">
-      <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(420px,1.6fr)_minmax(200px,0.8fr)_160px] items-start gap-5">
+      <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(420px,1.6fr)_160px] items-start gap-5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span
-              className={`inline-flex rounded border px-2 py-1 text-xs font-semibold ${getStatusStyle(
-                candidate.status
-              )}`}
-            >
-              {getStatusLabel(candidate.status)}
-            </span>
             <div className="truncate text-sm font-semibold text-slate-950">{candidate.city.nameEn}</div>
             <div className="shrink-0 text-xs text-slate-400">{candidate.city.nameCn}</div>
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            {candidate.city.airportCode || '--'} / score {candidate.score} / {formatTime(candidate.scannedAt)}
+            {candidate.city.airportCode || '--'} / {formatTime(candidate.scannedAt)}
           </div>
         </div>
 
@@ -132,29 +110,7 @@ function CandidateRow({ candidate }: { candidate: KillshotCandidate }) {
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-md border border-slate-200 bg-white px-2 py-2">
-            <div className="text-sm font-bold tabular-nums text-slate-950">{candidate.meatScore}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">A No肉</div>
-          </div>
-          <div className="rounded-md border border-slate-200 bg-white px-2 py-2">
-            <div className="text-sm font-bold tabular-nums text-slate-950">{candidate.hotnessScore}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">B热度</div>
-          </div>
-          <div className="rounded-md border border-slate-200 bg-white px-2 py-2">
-            <div className="text-sm font-bold tabular-nums text-slate-950">{formatMoney(totalVolume)}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">A+B量</div>
-          </div>
-        </div>
-
         <div className="flex items-center justify-end gap-3">
-          <div className="min-w-0 text-right text-xs text-slate-500">
-            {candidate.reasons.slice(0, 2).map((reason) => (
-              <div key={reason} className="truncate">
-                {reason}
-              </div>
-            ))}
-          </div>
           <a
             href={candidate.href}
             target="_blank"
@@ -176,7 +132,6 @@ export default function WeatherMarketPage() {
   const [loading, setLoading] = useState(false)
   const [query, setQuery] = useState('')
   const [regions, setRegions] = useState<RegionMode[]>(['all'])
-  const [statusMode, setStatusMode] = useState<StatusMode>('all')
   const regionsParam = useMemo(() => getRegionsParam(regions), [regions])
 
   const loadCandidates = useCallback(
@@ -222,15 +177,13 @@ export default function WeatherMarketPage() {
   const candidates = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
     return [...(snapshot?.candidates ?? [])].filter((candidate) => {
-      if (statusMode === 'match' && candidate.status !== 'match') return false
-      if (statusMode === 'watch' && candidate.status === 'weak') return false
       if (!normalizedQuery) return true
       const haystack = `${candidate.city.nameEn} ${candidate.city.nameCn} ${
         candidate.city.airportCode ?? ''
       }`.toLowerCase()
       return haystack.includes(normalizedQuery)
     })
-  }, [query, snapshot?.candidates, statusMode])
+  }, [query, snapshot?.candidates])
 
   return (
     <PCLayout>
@@ -298,20 +251,6 @@ export default function WeatherMarketPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              {(['all', 'match', 'watch'] as StatusMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  onClick={() => setStatusMode(mode)}
-                  className={`rounded-md px-3 py-2 text-sm font-medium ${
-                    statusMode === mode ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {mode === 'all' ? '全部' : mode === 'match' ? '命中' : '观察以上'}
-                </button>
-              ))}
-            </div>
-
             <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500">
               扫描 {snapshot?.scannedCityCount ?? 0} / 事件 {snapshot?.eventCount ?? 0} / 候选{' '}
               {snapshot?.candidateCount ?? 0}
@@ -319,11 +258,10 @@ export default function WeatherMarketPage() {
           </div>
 
           <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(420px,1.6fr)_minmax(200px,0.8fr)_160px] gap-5 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
+            <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(420px,1.6fr)_160px] gap-5 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-500">
               <div>城市</div>
               <div>市场档位</div>
-              <div>结构分</div>
-              <div className="text-right">原因 / 链接</div>
+              <div className="text-right">链接</div>
             </div>
 
             {candidates.length ? (

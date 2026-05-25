@@ -28,8 +28,6 @@ export type KillshotCandidate = {
   eventTitle: string
   eventSlug: string
   href: string
-  status: 'match' | 'watch' | 'weak'
-  score: number
   target: KillshotBucket
   hot: KillshotBucket
   upper: KillshotBucket | null
@@ -39,9 +37,6 @@ export type KillshotCandidate = {
   hotYesPrice: number | null
   hotNoPrice: number | null
   upperYesPrice: number | null
-  hotnessScore: number
-  meatScore: number
-  reasons: string[]
   scannedAt: string
 }
 

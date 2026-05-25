@@ -268,24 +268,9 @@ function buildCandidate(city: City, event: GammaEvent, eventSlug: string, href: 
   const target = openBuckets[0]
   const hot = openBuckets[1]
   const upper = openBuckets[2] ?? null
-  const targetNo = target.noPrice
-  const targetYes = target.yesPrice
-  const hotYes = hot.yesPrice
 
-  if (targetNo == null || targetYes == null || hotYes == null) return null
-  if (targetNo < 0.45 || targetNo > 0.95) return null
-  if (hotYes < 0.05 || hotYes > 0.95) return null
-  if (targetYes < 0.02 && hotYes < 0.12) return null
-  if (targetYes > 0.80 && hotYes > 0.80) return null
-
-  const scored = scoreCandidate(target, hot)
-  const focusLift = hotYes - targetYes
-  const status: KillshotCandidate['status'] =
-    scored.score >= 72 && targetNo <= 0.84 && focusLift >= 0.08
-      ? 'match'
-      : scored.score >= 45 || focusLift >= 0.04 || scored.meatScore >= 55
-        ? 'watch'
-        : 'weak'
+  if (target.noPrice == null || target.yesPrice == null || hot.yesPrice == null) return null
+  if (target.noPrice < 0.45 || target.noPrice > 0.95) return null
 
   return {
     id: `${city.id}-${event.id}-${target.marketId}`,
@@ -294,8 +279,6 @@ function buildCandidate(city: City, event: GammaEvent, eventSlug: string, href: 
     eventTitle: event.title ?? '',
     eventSlug,
     href,
-    status,
-    score: scored.score,
     target,
     hot,
     upper,
@@ -305,9 +288,6 @@ function buildCandidate(city: City, event: GammaEvent, eventSlug: string, href: 
     hotYesPrice: hot.yesPrice,
     hotNoPrice: hot.noPrice,
     upperYesPrice: upper?.yesPrice ?? null,
-    hotnessScore: scored.hotnessScore,
-    meatScore: scored.meatScore,
-    reasons: scored.reasons,
     scannedAt: new Date().toISOString(),
   }
 }
@@ -389,7 +369,7 @@ class WeatherKillshotService {
       scannedCityCount: scanCities.length,
       eventCount,
       candidateCount: candidates.length,
-      candidates: candidates.sort((left, right) => right.score - left.score),
+      candidates,
       misses,
     }
 
