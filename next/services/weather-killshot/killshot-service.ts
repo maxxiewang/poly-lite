@@ -270,7 +270,8 @@ function scoreCandidate(target: KillshotBucket, hot: KillshotBucket) {
 function buildCandidate(city: City, event: GammaEvent, eventSlug: string, href: string): KillshotCandidate | null {
   if (!event.id) return null
   const buckets = extractBuckets(event)
-  const openBuckets = buckets.filter((bucket) => bucket.active && bucket.acceptingOrders && bucket.kind === 'exact')
+  // 支持 exact 和 below 两种档位
+  const openBuckets = buckets.filter((bucket) => bucket.active && bucket.acceptingOrders && (bucket.kind === 'exact' || bucket.kind === 'below'))
   if (openBuckets.length < 2) return null
 
   const target = openBuckets[0]
