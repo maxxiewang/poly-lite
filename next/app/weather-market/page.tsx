@@ -1,14 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  AlertTriangle,
-  Crosshair,
-  ExternalLink,
-  Gauge,
-  RefreshCw,
-  Search,
-} from 'lucide-react'
+import { AlertTriangle, Crosshair, ExternalLink, Gauge, RefreshCw, Search } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import type { KillshotBucket, KillshotCandidate, KillshotScanResult } from '@/services/weather-killshot/types'
@@ -93,7 +86,7 @@ function MarketRow({ bucket, slug }: { bucket: KillshotBucket; slug: string }) {
           rel="noreferrer"
           className="inline-flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600"
         >
-          Buy Yes {formatPrice(bucket.yesPrice)}
+          Yes {formatPrice(bucket.yesPrice)}
         </a>
         <a
           href={noUrl}
@@ -101,7 +94,7 @@ function MarketRow({ bucket, slug }: { bucket: KillshotBucket; slug: string }) {
           rel="noreferrer"
           className="inline-flex items-center gap-1 rounded-md bg-rose-400 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
         >
-          Buy No {formatPrice(bucket.noPrice)}
+          No {formatPrice(bucket.noPrice)}
         </a>
       </div>
     </div>
@@ -111,18 +104,18 @@ function MarketRow({ bucket, slug }: { bucket: KillshotBucket; slug: string }) {
 function CandidateRow({ candidate }: { candidate: KillshotCandidate }) {
   const totalVolume = (candidate.target.volume ?? 0) + (candidate.hot.volume ?? 0)
 
-  const buckets = [
-    candidate.target,
-    candidate.hot,
-    ...(candidate.upper ? [candidate.upper] : []),
-  ]
+  const buckets = [candidate.target, candidate.hot, ...(candidate.upper ? [candidate.upper] : [])]
 
   return (
     <article className="border-b border-slate-100 bg-white px-4 py-4 last:border-b-0 hover:bg-slate-50">
       <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(420px,1.6fr)_minmax(200px,0.8fr)_160px] items-start gap-5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className={`inline-flex rounded border px-2 py-1 text-xs font-semibold ${getStatusStyle(candidate.status)}`}>
+            <span
+              className={`inline-flex rounded border px-2 py-1 text-xs font-semibold ${getStatusStyle(
+                candidate.status
+              )}`}
+            >
               {getStatusLabel(candidate.status)}
             </span>
             <div className="truncate text-sm font-semibold text-slate-950">{candidate.city.nameEn}</div>
@@ -157,7 +150,9 @@ function CandidateRow({ candidate }: { candidate: KillshotCandidate }) {
         <div className="flex items-center justify-end gap-3">
           <div className="min-w-0 text-right text-xs text-slate-500">
             {candidate.reasons.slice(0, 2).map((reason) => (
-              <div key={reason} className="truncate">{reason}</div>
+              <div key={reason} className="truncate">
+                {reason}
+              </div>
             ))}
           </div>
           <a
@@ -184,24 +179,30 @@ export default function WeatherMarketPage() {
   const [statusMode, setStatusMode] = useState<StatusMode>('all')
   const regionsParam = useMemo(() => getRegionsParam(regions), [regions])
 
-  const loadCandidates = useCallback(async (refresh = false) => {
-    try {
-      setLoading(true)
-      setError(null)
-      const response = await fetch(`/api/weather-killshot/candidates?regions=${encodeURIComponent(regionsParam)}${refresh ? '&refresh=1' : ''}`, {
-        cache: 'no-store',
-      })
-      const payload = (await response.json()) as KillshotScanResult
-      setSnapshot(payload)
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.detail || payload.error || '扫描失败')
+  const loadCandidates = useCallback(
+    async (refresh = false) => {
+      try {
+        setLoading(true)
+        setError(null)
+        const response = await fetch(
+          `/api/weather-killshot/candidates?regions=${encodeURIComponent(regionsParam)}${refresh ? '&refresh=1' : ''}`,
+          {
+            cache: 'no-store',
+          }
+        )
+        const payload = (await response.json()) as KillshotScanResult
+        setSnapshot(payload)
+        if (!response.ok || !payload.success) {
+          throw new Error(payload.detail || payload.error || '扫描失败')
+        }
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : '扫描失败')
+      } finally {
+        setLoading(false)
       }
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : '扫描失败')
-    } finally {
-      setLoading(false)
-    }
-  }, [regionsParam])
+    },
+    [regionsParam]
+  )
 
   useEffect(() => {
     void loadCandidates(false)
@@ -224,7 +225,9 @@ export default function WeatherMarketPage() {
       if (statusMode === 'match' && candidate.status !== 'match') return false
       if (statusMode === 'watch' && candidate.status === 'weak') return false
       if (!normalizedQuery) return true
-      const haystack = `${candidate.city.nameEn} ${candidate.city.nameCn} ${candidate.city.airportCode ?? ''}`.toLowerCase()
+      const haystack = `${candidate.city.nameEn} ${candidate.city.nameCn} ${
+        candidate.city.airportCode ?? ''
+      }`.toLowerCase()
       return haystack.includes(normalizedQuery)
     })
   }, [query, snapshot?.candidates, statusMode])
@@ -300,7 +303,9 @@ export default function WeatherMarketPage() {
                 <button
                   key={mode}
                   onClick={() => setStatusMode(mode)}
-                  className={`rounded-md px-3 py-2 text-sm font-medium ${statusMode === mode ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                  className={`rounded-md px-3 py-2 text-sm font-medium ${
+                    statusMode === mode ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
                 >
                   {mode === 'all' ? '全部' : mode === 'match' ? '命中' : '观察以上'}
                 </button>
@@ -308,7 +313,8 @@ export default function WeatherMarketPage() {
             </div>
 
             <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-500">
-              扫描 {snapshot?.scannedCityCount ?? 0} / 事件 {snapshot?.eventCount ?? 0} / 候选 {snapshot?.candidateCount ?? 0}
+              扫描 {snapshot?.scannedCityCount ?? 0} / 事件 {snapshot?.eventCount ?? 0} / 候选{' '}
+              {snapshot?.candidateCount ?? 0}
             </div>
           </div>
 
@@ -324,7 +330,9 @@ export default function WeatherMarketPage() {
               candidates.map((candidate) => <CandidateRow key={candidate.id} candidate={candidate} />)
             ) : (
               <div className="flex h-64 items-center justify-center px-6 text-center text-sm text-slate-500">
-                {snapshot ? '当前没有命中的最低开放档 No 结构。可以切换区域或稍后重新扫描。' : '正在扫描当天盘口结构...'}
+                {snapshot
+                  ? '当前没有命中的最低开放档 No 结构。可以切换区域或稍后重新扫描。'
+                  : '正在扫描当天盘口结构...'}
               </div>
             )}
           </div>
