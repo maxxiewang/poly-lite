@@ -215,7 +215,15 @@ function extractBuckets(event: GammaEvent): KillshotBucket[] {
         updatedAt: market.updatedAt ?? null,
       } satisfies KillshotBucket
     })
-    .filter((bucket): bucket is KillshotBucket => bucket !== null)
+    .filter((bucket): bucket is KillshotBucket => {
+      if (bucket === null) return false
+      // 排除已结算档位：Yes 价格极低(<0.01) 或 No 价格极高(>0.99)
+      const yesPrice = bucket.yesPrice
+      const noPrice = bucket.noPrice
+      if (yesPrice != null && yesPrice < 0.01) return false
+      if (noPrice != null && noPrice > 0.99) return false
+      return true
+    })
 
   return buckets
     .sort((left, right) => left.tempC - right.tempC)
