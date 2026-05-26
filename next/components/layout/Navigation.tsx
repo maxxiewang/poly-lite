@@ -20,6 +20,7 @@ export function Navigation() {
     // { href: '/scheduler', label: '定时' },
     { href: '/sql', label: 'SQL' },
     { href: '/logs', label: '日志' },
+    { href: '/weather-scraper', label: '天气抓取' },
   ]
 
   return (

@@ -1,0 +1,303 @@
+'use client'
+
+import { useEffect, useState, useCallback } from 'react'
+import { RefreshCw, Thermometer, MapPin, Clock, AlertCircle, Bell } from 'lucide-react'
+import { PCLayout } from '@/components/layout/PCLayout'
+
+interface TemperatureChange {
+  changed: boolean
+  from: number | null
+  to: number | null
+}
+
+interface WeatherData {
+  current: {
+    station: string
+    location: string
+    date: string
+    tempCurrent: number | null
+    tempCurrentF: number | null
+    tempMax: number | null
+    tempMaxF: number | null
+    tempMax24h: number | null
+    tempMin: number | null
+    tempMinF: number | null
+    observationTime: string | null
+    source: string
+    fetchedAt: string
+  }
+  history: any[]
+  lastFetch: number
+  tempChanged: boolean
+  tempChange: TemperatureChange
+}
+
+interface StationStatus {
+  code: string
+  name: string
+  data: WeatherData | null
+  loading: boolean
+  error: string | null
+}
+
+const STATIONS = [
+  { code: 'EFHK', name: '赫尔辛基万塔机场' },
+  { code: 'FACT', name: '开普敦国际机场' },
+  { code: 'EGLC', name: '伦敦城市机场' },
+]
+
+export default function WeatherScraperPage() {
+  const [stations, setStations] = useState<StationStatus[]>(
+    STATIONS.map((s) => ({ ...s, data: null, loading: true, error: null }))
+  )
+  const [autoRefresh, setAutoRefresh] = useState(true)
+  const [refreshInterval, setRefreshInterval] = useState(15)
+  const [lastUpdate, setLastUpdate] = useState<number>(Date.now())
+
+  const fetchAllData = useCallback(async () => {
+    try {
+      const response = await fetch('/api/weather/all')
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Failed to fetch weather data')
+      }
+
+      setStations((prev) =>
+        prev.map((station) => {
+          const stationData = result.data.find((d: any) => d.station === station.code)
+          return {
+            ...station,
+            data: stationData || null,
+            loading: false,
+            error: null,
+          }
+        })
+      )
+      setLastUpdate(Date.now())
+    } catch (err) {
+      setStations((prev) =>
+        prev.map((s) => ({
+          ...s,
+          error: err instanceof Error ? err.message : 'Unknown error',
+          loading: false,
+        }))
+      )
+    }
+  }, [])
+
+  // 启动调度器并初始加载
+  useEffect(() => {
+    // 启动后端调度器
+    fetch('/api/weather/scheduler?action=start')
+      .then(() => console.log('[weather-scraper] Scheduler started'))
+      .catch((err) => console.error('[weather-scraper] Failed to start scheduler:', err))
+
+    // 初始加载数据
+    fetchAllData()
+  }, [fetchAllData])
+
+  // 自动刷新
+  useEffect(() => {
+    if (!autoRefresh) return
+
+    const interval = setInterval(() => {
+      fetchAllData()
+    }, refreshInterval * 1000)
+
+    return () => clearInterval(interval)
+  }, [autoRefresh, refreshInterval, fetchAllData])
+
+  const formatTime = (timestamp: number | string | null) => {
+    if (!timestamp) return '-'
+    const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp)
+    return date.toLocaleString('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+  }
+
+  return (
+    <PCLayout>
+      <div className="p-6">
+        {/* 标题栏 */}
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">天气抓取</h1>
+            <p className="text-sm text-gray-500 mt-1">
+              后端每15秒主动抓取Wunderground数据 | 上次更新: {formatTime(lastUpdate)}
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
+            {/* 自动刷新设置 */}
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-sm text-gray-600">
+                <input
+                  type="checkbox"
+                  checked={autoRefresh}
+                  onChange={(e) => setAutoRefresh(e.target.checked)}
+                  className="rounded border-gray-300"
+                />
+                自动刷新
+              </label>
+              {autoRefresh && (
+                <select
+                  value={refreshInterval}
+                  onChange={(e) => setRefreshInterval(Number(e.target.value))}
+                  className="text-sm border rounded px-2 py-1"
+                >
+                  <option value={5}>5秒</option>
+                  <option value={10}>10秒</option>
+                  <option value={15}>15秒</option>
+                  <option value={30}>30秒</option>
+                </select>
+              )}
+            </div>
+            <button
+              onClick={fetchAllData}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              立即刷新
+            </button>
+          </div>
+        </div>
+
+        {/* 机场卡片网格 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {stations.map((station) => (
+            <div
+              key={station.code}
+              className={`rounded-xl shadow-sm border-2 overflow-hidden transition-all duration-500 ${
+                station.data?.tempChanged ? 'border-red-500 shadow-red-200 shadow-lg animate-pulse' : 'border-gray-200'
+              }`}
+            >
+              {/* 卡片头部 */}
+              <div
+                className={`px-4 py-3 border-b flex items-center justify-between ${
+                  station.data?.tempChanged ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <MapPin className={`w-4 h-4 ${station.data?.tempChanged ? 'text-red-600' : 'text-gray-500'}`} />
+                  <span className={`font-semibold ${station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'}`}>
+                    {station.name}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {station.data?.tempChanged && (
+                    <span className="flex items-center gap-1 px-2 py-0.5 bg-red-600 text-white text-xs font-bold rounded-full animate-bounce">
+                      <Bell className="w-3 h-3" />
+                      温度变化
+                    </span>
+                  )}
+                  <span className="text-xs font-mono text-gray-500">{station.code}</span>
+                </div>
+              </div>
+
+              {/* 卡片内容 */}
+              <div className="p-4">
+                {station.loading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <RefreshCw className="w-6 h-6 text-blue-600 animate-spin" />
+                    <span className="ml-2 text-gray-600">加载中...</span>
+                  </div>
+                ) : station.error ? (
+                  <div className="flex items-start gap-2 py-4 text-red-600">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-medium">获取失败</p>
+                      <p className="text-sm text-red-500">{station.error}</p>
+                    </div>
+                  </div>
+                ) : station.data ? (
+                  <div className="space-y-4">
+                    {/* 温度变化警报 */}
+                    {station.data.tempChanged && station.data.tempChange.from !== null && (
+                      <div className="p-3 bg-red-100 border border-red-300 rounded-lg">
+                        <div className="flex items-center gap-2 text-red-800 font-bold">
+                          <Bell className="w-5 h-5" />
+                          <span>温度变化警报!</span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-center gap-3 text-lg">
+                          <span className="text-gray-600">{station.data.tempChange.from}°C</span>
+                          <span className="text-red-600 font-bold">→</span>
+                          <span className="text-red-600 font-bold text-2xl">{station.data.tempChange.to}°C</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 当前温度 */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-gray-600">
+                        <Thermometer className="w-5 h-5" />
+                        <span>当前温度</span>
+                      </div>
+                      <div className="text-right">
+                        <span
+                          className={`text-3xl font-bold ${
+                            station.data.tempChanged ? 'text-red-600' : 'text-gray-900'
+                          }`}
+                        >
+                          {station.data.current.tempCurrent}°C
+                        </span>
+                        <span className="text-sm text-gray-500 ml-1">({station.data.current.tempCurrentF}°F)</span>
+                      </div>
+                    </div>
+
+                    {/* 今日最高 */}
+                    <div className="flex items-center justify-between py-2 border-t border-gray-100">
+                      <span className="text-gray-600">今日最高</span>
+                      <div className="text-right">
+                        <span className="text-lg font-semibold text-orange-600">{station.data.current.tempMax}°C</span>
+                        <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMaxF}°F)</span>
+                      </div>
+                    </div>
+
+                    {/* 24小时最低 */}
+                    <div className="flex items-center justify-between py-2 border-t border-gray-100">
+                      <span className="text-gray-600">24小时最低</span>
+                      <div className="text-right">
+                        <span className="text-lg font-semibold text-blue-600">{station.data.current.tempMin}°C</span>
+                        <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMinF}°F)</span>
+                      </div>
+                    </div>
+
+                    {/* 观测时间 */}
+                    <div className="pt-3 border-t border-gray-100 space-y-1">
+                      <div className="flex items-center gap-1 text-xs text-gray-500">
+                        <Clock className="w-3 h-3" />
+                        <span>观测时间: {formatTime(station.data.current.observationTime)}</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-xs text-gray-400">
+                        <Clock className="w-3 h-3" />
+                        <span>抓取时间: {formatTime(station.data.current.fetchedAt)}</span>
+                      </div>
+                      <div className="text-xs text-gray-400">历史记录: {station.data.history.length} 条</div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-gray-500">暂无数据</div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* 说明 */}
+        <div className="mt-8 p-4 bg-blue-50 rounded-lg border border-blue-200">
+          <h3 className="font-medium text-blue-900 mb-2">数据说明</h3>
+          <ul className="text-sm text-blue-800 space-y-1">
+            <li>• 后端每15秒主动抓取Wunderground数据</li>
+            <li>• 当前温度变化时，卡片会显示红色警报并闪烁</li>
+            <li>• 保留最近10条历史记录用于对比</li>
+            <li>• 今日最高温度统计从今天早上7点开始</li>
+          </ul>
+        </div>
+      </div>
+    </PCLayout>
+  )
+}
