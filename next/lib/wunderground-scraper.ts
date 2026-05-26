@@ -1,0 +1,172 @@
+/**
+ * Wunderground 网页抓取服务
+ * 从 Wunderground History Daily 页面提取温度数据
+ */
+
+import axios from 'axios'
+
+export interface WundergroundWeatherData {
+  station: string
+  location: string
+  date: string
+  tempCurrent: number | null
+  tempCurrentF: number | null
+  tempMax: number | null
+  tempMaxF: number | null
+  tempMax24h: number | null
+  tempMax24hF: number | null
+  tempMin: number | null
+  tempMinF: number | null
+  observationTime: string | null
+  source: string
+  fetchedAt: string
+}
+
+/**
+ * 华氏度转摄氏度
+ */
+function fahrenheitToCelsius(f: number): number {
+  return Math.round((f - 32) * 5 / 9)
+}
+
+/**
+ * 延迟函数
+ */
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+/**
+ * 从 Wunderground 抓取天气数据
+ * @param country 国家代码 (如 'fi', 'za', 'gb')
+ * @param city 城市名 (如 'vantaa', 'matroosfontein', 'london')
+ * @param station 机场代码 (如 'EFHK', 'FACT', 'EGLC')
+ * @param date 日期 (YYYY-MM-DD)，默认今天
+ */
+export async function fetchWundergroundData(
+  country: string,
+  city: string,
+  station: string,
+  date?: string
+): Promise<WundergroundWeatherData> {
+  const targetDate = date || new Date().toISOString().split('T')[0]
+  const url = `https://www.wunderground.com/history/daily/${country}/${city}/${station}/date/${targetDate}`
+
+  console.log(`[wunderground] Fetching: ${url}`)
+
+  // 随机延迟 1-3 秒，模拟人类行为
+  await delay(1000 + Math.random() * 2000)
+
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+    'Accept-Language': 'en-US,en;q=0.9,zh-CN;q=0.8,zh;q=0.7',
+    'Accept-Encoding': 'gzip, deflate, br',
+    'Cache-Control': 'max-age=0',
+    'Sec-Ch-Ua': '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
+    'Sec-Ch-Ua-Mobile': '?0',
+    'Sec-Ch-Ua-Platform': '"macOS"',
+    'Sec-Fetch-Dest': 'document',
+    'Sec-Fetch-Mode': 'navigate',
+    'Sec-Fetch-Site': 'none',
+    'Sec-Fetch-User': '?1',
+    'Upgrade-Insecure-Requests': '1',
+    'Referer': 'https://www.google.com/',
+  }
+
+  try {
+    const response = await axios.get(url, {
+      headers,
+      timeout: 30000,
+      maxRedirects: 5,
+      validateStatus: (status) => status < 400,
+    })
+
+    const html = response.data
+
+    // 检查是否被阻止
+    if (html.includes('Access Denied') || html.includes('403 Forbidden')) {
+      throw new Error('Access denied by Wunderground')
+    }
+
+    // 提取 app-root-state JSON
+    const scriptMatch = html.match(/<script id="app-root-state"[^>]*>([\s\S]*?)<\/script>/i)
+
+    if (!scriptMatch) {
+      // 尝试查找其他可能的数据源
+      console.log('[wunderground] app-root-state not found, trying alternative methods')
+      throw new Error('Could not find app-root-state script')
+    }
+
+    let jsonData: any
+    try {
+      jsonData = JSON.parse(scriptMatch[1])
+    } catch (e) {
+      console.error('[wunderground] JSON parse error:', e)
+      throw new Error('Failed to parse app-root-state JSON')
+    }
+
+    // 查找观测数据
+    let weatherData: any = null
+    for (const key in jsonData) {
+      const value = jsonData[key]
+      if (typeof value === 'object' && value !== null && 'b' in value) {
+        const data = value.b
+        if (data && typeof data === 'object' && 'temperatureMaxSince7Am' in data) {
+          weatherData = data
+          break
+        }
+      }
+    }
+
+    if (!weatherData) {
+      throw new Error('Could not find weather data in response')
+    }
+
+    // 提取温度数据
+    const tempMaxF = weatherData.temperatureMaxSince7Am
+    const tempMax24hF = weatherData.temperatureMax24Hour
+    const tempMinF = weatherData.temperatureMin24Hour
+    const tempCurrentF = weatherData.temperature
+
+    return {
+      station,
+      location: city,
+      date: targetDate,
+      tempCurrent: tempCurrentF ? fahrenheitToCelsius(tempCurrentF) : null,
+      tempCurrentF: tempCurrentF ?? null,
+      tempMax: tempMaxF ? fahrenheitToCelsius(tempMaxF) : null,
+      tempMaxF: tempMaxF ?? null,
+      tempMax24h: tempMax24hF ? fahrenheitToCelsius(tempMax24hF) : null,
+      tempMax24hF: tempMax24hF ?? null,
+      tempMin: tempMinF ? fahrenheitToCelsius(tempMinF) : null,
+      tempMinF: tempMinF ?? null,
+      observationTime: weatherData.validTimeLocal || null,
+      source: 'temperatureMaxSince7Am (今日7点后)',
+      fetchedAt: new Date().toISOString(),
+    }
+  } catch (error) {
+    console.error(`[wunderground] Failed to fetch ${station}:`, error)
+    throw error
+  }
+}
+
+// 预定义的机场配置
+export const AIRPORT_CONFIGS: Record<string, { country: string; city: string; name: string }> = {
+  EFHK: { country: 'fi', city: 'vantaa', name: 'Helsinki Vantaa Airport' },
+  FACT: { country: 'za', city: 'matroosfontein', name: 'Cape Town International Airport' },
+  EGLC: { country: 'gb', city: 'london', name: 'London City Airport' },
+}
+
+/**
+ * 抓取指定机场的天气数据
+ */
+export async function fetchAirportWeather(station: string): Promise<WundergroundWeatherData> {
+  const config = AIRPORT_CONFIGS[station.toUpperCase()]
+
+  if (!config) {
+    throw new Error(`Unknown airport station: ${station}`)
+  }
+
+  return fetchWundergroundData(config.country, config.city, station.toUpperCase())
+}
