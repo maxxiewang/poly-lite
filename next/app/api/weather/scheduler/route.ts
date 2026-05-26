@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server'
-import { startWeatherScheduler, stopWeatherScheduler, getAllWeatherData } from '@/services/weather-scheduler'
+import { startWeatherScheduler, stopWeatherScheduler, getAllWeatherData, isWeatherSchedulerRunning } from '@/services/weather-scheduler'
 
 export const dynamic = 'force-dynamic'
-
-let isStarted = false
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
@@ -12,9 +10,8 @@ export async function GET(request: Request) {
   try {
     switch (action) {
       case 'start':
-        if (!isStarted) {
+        if (!isWeatherSchedulerRunning()) {
           startWeatherScheduler(15000) // 15秒间隔
-          isStarted = true
           return NextResponse.json({
             success: true,
             message: 'Weather scheduler started',
@@ -28,7 +25,6 @@ export async function GET(request: Request) {
 
       case 'stop':
         stopWeatherScheduler()
-        isStarted = false
         return NextResponse.json({
           success: true,
           message: 'Weather scheduler stopped',
@@ -37,7 +33,7 @@ export async function GET(request: Request) {
       case 'status':
         return NextResponse.json({
           success: true,
-          isRunning: isStarted,
+          isRunning: isWeatherSchedulerRunning(),
           data: getAllWeatherData(),
         })
 

@@ -4,6 +4,9 @@
  */
 
 import { fetchAirportWeather, WundergroundWeatherData } from './wunderground-scraper'
+import { weatherCityRepository, type WeatherCityRow } from '@/database/repositories/weather-city-repository'
+import { weatherDailyFetchControlRepository, type WeatherDailyFetchControlRow } from '@/database/repositories/weather-daily-fetch-control-repository'
+import { refreshDailyFetchControls } from './weather-fetch-decision-service'
 
 interface WeatherDataWithHistory {
   current: WundergroundWeatherData
@@ -11,41 +14,160 @@ interface WeatherDataWithHistory {
   lastFetch: number
 }
 
-// 内存存储最新天气数据
-const weatherStore = new Map<string, WeatherDataWithHistory>()
+export interface ActiveWeatherCity {
+  id: number
+  legacyId: number | null
+  nameEn: string
+  nameCn: string
+  airportCode: string
+  wuPath: string | null
+  timezone: string
+  sortOrder: number
+}
 
-// 定时任务句柄
-let schedulerInterval: NodeJS.Timeout | null = null
+export interface WeatherFetchControlState {
+  cityId: number
+  targetDate: string
+  shouldFetch: boolean
+  reason: string | null
+  updatedAt: string | null
+}
+
+type WeatherSchedulerGlobalState = {
+  weatherStore: Map<string, WeatherDataWithHistory>
+  weatherFetchControlStore: Map<number, WeatherFetchControlState>
+  schedulerInterval: NodeJS.Timeout | null
+  isFetching: boolean
+}
+
+const weatherSchedulerGlobal = globalThis as typeof globalThis & {
+  __weatherSchedulerState__?: WeatherSchedulerGlobalState
+}
+
+const schedulerState = weatherSchedulerGlobal.__weatherSchedulerState__ ?? {
+  weatherStore: new Map<string, WeatherDataWithHistory>(),
+  weatherFetchControlStore: new Map<number, WeatherFetchControlState>(),
+  schedulerInterval: null,
+  isFetching: false,
+}
+
+weatherSchedulerGlobal.__weatherSchedulerState__ = schedulerState
+
+// 内存存储最新天气数据
+const weatherStore = schedulerState.weatherStore
+const weatherFetchControlStore = schedulerState.weatherFetchControlStore
+
+function getTargetDate(): string {
+  return new Date().toISOString().split('T')[0]
+}
+
+function toFetchControlState(cityId: number, targetDate: string, row?: WeatherDailyFetchControlRow): WeatherFetchControlState {
+  return {
+    cityId,
+    targetDate,
+    shouldFetch: row ? Boolean(row.should_fetch) : true,
+    reason: row?.reason ?? null,
+    updatedAt: row?.updated_at ?? null,
+  }
+}
+
+function toActiveWeatherCity(row: WeatherCityRow): ActiveWeatherCity | null {
+  const airportCode = row.airport_code?.trim().toUpperCase()
+  if (!airportCode) return null
+
+  return {
+    id: row.id,
+    legacyId: row.legacy_id,
+    nameEn: row.name_en,
+    nameCn: row.name_cn,
+    airportCode,
+    wuPath: row.wu_path,
+    timezone: row.timezone,
+    sortOrder: row.sort_order,
+  }
+}
+
+export function getActiveWeatherCities(): ActiveWeatherCity[] {
+  return weatherCityRepository
+    .listActive()
+    .map((row) => toActiveWeatherCity(row))
+    .filter((city): city is ActiveWeatherCity => Boolean(city))
+}
+
+export function getWeatherFetchControlStates(): WeatherFetchControlState[] {
+  return Array.from(weatherFetchControlStore.values())
+}
+
+export function getWeatherFetchControlState(cityId: number): WeatherFetchControlState | null {
+  return weatherFetchControlStore.get(cityId) || null
+}
 
 /**
  * 抓取所有机场数据
  */
 async function fetchAllStations(): Promise<void> {
-  const stations = ['EFHK', 'FACT', 'EGLC', 'LIMC']
+  if (schedulerState.isFetching) {
+    console.log('[weather-scheduler] Previous fetch cycle is still running, skipping overlap')
+    return
+  }
 
-  for (const station of stations) {
-    try {
-      console.log(`[weather-scheduler] Fetching ${station}...`)
-      const data = await fetchAirportWeather(station)
+  schedulerState.isFetching = true
 
-      const existing = weatherStore.get(station)
-      const history = existing ? [existing.current, ...existing.history].slice(0, 10) : []
+  const cities = getActiveWeatherCities()
+  const targetDate = getTargetDate()
+  const nextFetchControlStore = new Map<number, WeatherFetchControlState>()
+  try {
+    await refreshDailyFetchControls(cities, targetDate)
 
-      weatherStore.set(station, {
-        current: data,
-        history,
-        lastFetch: Date.now(),
-      })
+    for (const city of cities) {
+      const station = city.airportCode
+      const fetchControl = toFetchControlState(
+        city.id,
+        targetDate,
+        weatherDailyFetchControlRepository.getByCityAndDate(city.id, targetDate),
+      )
+      nextFetchControlStore.set(city.id, fetchControl)
+      weatherFetchControlStore.set(city.id, fetchControl)
 
-      // 检查温度变化
-      if (existing && existing.current.tempCurrent !== data.tempCurrent) {
-        console.log(`[weather-scheduler] ⚠️ TEMPERATURE CHANGE for ${station}: ${existing.current.tempCurrent}°C → ${data.tempCurrent}°C`)
+      try {
+        if (!fetchControl.shouldFetch) {
+          console.log(`[weather-scheduler] Skipping ${station} (${city.nameEn}) because should_fetch=0 for ${targetDate}`)
+          continue
+        }
+
+        if (!city.wuPath) {
+          console.log(`[weather-scheduler] Skipping ${station} (${city.nameEn}) because wu_path is missing`)
+          continue
+        }
+
+        console.log(`[weather-scheduler] Fetching ${station} (${city.nameEn})...`)
+        const data = await fetchAirportWeather(station, city.wuPath)
+
+        const existing = weatherStore.get(station)
+        const history = existing ? [existing.current, ...existing.history].slice(0, 10) : []
+
+        weatherStore.set(station, {
+          current: data,
+          history,
+          lastFetch: Date.now(),
+        })
+
+        if (existing && existing.current.tempCurrent !== data.tempCurrent) {
+          console.log(`[weather-scheduler] ⚠️ TEMPERATURE CHANGE for ${station}: ${existing.current.tempCurrent}°C → ${data.tempCurrent}°C`)
+        }
+
+        console.log(`[weather-scheduler] ${station} updated: ${data.tempCurrent}°C`)
+      } catch (error) {
+        console.error(`[weather-scheduler] Failed to fetch ${station}:`, error)
       }
-
-      console.log(`[weather-scheduler] ${station} updated: ${data.tempCurrent}°C`)
-    } catch (error) {
-      console.error(`[weather-scheduler] Failed to fetch ${station}:`, error)
     }
+
+    weatherFetchControlStore.clear()
+    nextFetchControlStore.forEach((value, key) => {
+      weatherFetchControlStore.set(key, value)
+    })
+  } finally {
+    schedulerState.isFetching = false
   }
 }
 
@@ -54,7 +176,7 @@ async function fetchAllStations(): Promise<void> {
  * @param intervalMs 抓取间隔（毫秒）
  */
 export function startWeatherScheduler(intervalMs: number = 15000): void {
-  if (schedulerInterval) {
+  if (schedulerState.schedulerInterval) {
     console.log('[weather-scheduler] Already running')
     return
   }
@@ -65,18 +187,22 @@ export function startWeatherScheduler(intervalMs: number = 15000): void {
   fetchAllStations()
 
   // 定时执行
-  schedulerInterval = setInterval(fetchAllStations, intervalMs)
+  schedulerState.schedulerInterval = setInterval(fetchAllStations, intervalMs)
 }
 
 /**
  * 停止定时调度器
  */
 export function stopWeatherScheduler(): void {
-  if (schedulerInterval) {
-    clearInterval(schedulerInterval)
-    schedulerInterval = null
+  if (schedulerState.schedulerInterval) {
+    clearInterval(schedulerState.schedulerInterval)
+    schedulerState.schedulerInterval = null
     console.log('[weather-scheduler] Stopped')
   }
+}
+
+export function isWeatherSchedulerRunning(): boolean {
+  return Boolean(schedulerState.schedulerInterval)
 }
 
 /**

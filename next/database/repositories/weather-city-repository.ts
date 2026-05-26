@@ -11,6 +11,7 @@ export type WeatherCityRow = {
   utc_offset: string | null
   airport_name: string | null
   airport_code: string | null
+  wu_path: string | null
   latitude: number | null
   longitude: number | null
   grade: string | null
@@ -55,6 +56,7 @@ export class WeatherCityRepository {
         utc_offset TEXT,
         airport_name TEXT,
         airport_code TEXT,
+        wu_path TEXT,
         latitude REAL,
         longitude REAL,
         grade TEXT,

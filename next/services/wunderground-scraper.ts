@@ -151,6 +151,26 @@ export async function fetchWundergroundData(
   }
 }
 
+function parseWuPath(wuPath: string): { country: string; city: string; station: string } {
+  const normalized = wuPath.trim().replace(/^\/+|\/+$/g, '')
+  const parts = normalized.split('/').filter(Boolean)
+
+  if (parts.length < 3) {
+    throw new Error(`Invalid wu_path: ${wuPath}`)
+  }
+
+  const station = parts[parts.length - 1].toUpperCase()
+  const country = parts[0]
+  const city = parts.slice(1, -1).join('/')
+
+  return { country, city, station }
+}
+
+export async function fetchWeatherByWuPath(wuPath: string): Promise<WundergroundWeatherData> {
+  const { country, city, station } = parseWuPath(wuPath)
+  return fetchWundergroundData(country, city, station)
+}
+
 // 预定义的机场配置
 export const AIRPORT_CONFIGS: Record<string, { country: string; city: string; name: string }> = {
   EFHK: { country: 'fi', city: 'vantaa', name: 'Helsinki Vantaa Airport' },
@@ -162,7 +182,11 @@ export const AIRPORT_CONFIGS: Record<string, { country: string; city: string; na
 /**
  * 抓取指定机场的天气数据
  */
-export async function fetchAirportWeather(station: string): Promise<WundergroundWeatherData> {
+export async function fetchAirportWeather(station: string, wuPath?: string | null): Promise<WundergroundWeatherData> {
+  if (wuPath) {
+    return fetchWeatherByWuPath(wuPath)
+  }
+
   const config = AIRPORT_CONFIGS[station.toUpperCase()]
 
   if (!config) {

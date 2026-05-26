@@ -1,21 +1,53 @@
 import { NextResponse } from 'next/server'
-import { getAllWeatherData, hasTemperatureChanged, getTemperatureChange } from '@/services/weather-scheduler'
+import {
+  getActiveWeatherCities,
+  getAllWeatherData,
+  getWeatherFetchControlState,
+  hasTemperatureChanged,
+  getTemperatureChange,
+} from '@/services/weather-scheduler'
+import { weatherDailyFetchControlRepository } from '@/database/repositories/weather-daily-fetch-control-repository'
 
 export const dynamic = 'force-dynamic'
+
+function getTargetDate(): string {
+  return new Date().toISOString().split('T')[0]
+}
 
 export async function GET() {
   console.log('[weather:all] API request')
 
   try {
     const allData = getAllWeatherData()
+    const cities = getActiveWeatherCities()
+    const targetDate = getTargetDate()
+    const fetchControls = weatherDailyFetchControlRepository.listByDate(targetDate)
+    const fetchControlMap = new Map(fetchControls.map((row) => [row.city_id, row]))
 
-    // 添加温度变化标记
-    const result = Object.entries(allData).map(([station, data]) => ({
-      station,
-      ...data,
-      tempChanged: hasTemperatureChanged(station),
-      tempChange: getTemperatureChange(station),
-    }))
+    const result = cities.map((city) => {
+      const station = city.airportCode
+      const data = allData[station]
+      const inMemoryFetchControl = getWeatherFetchControlState(city.id)
+      const persistedFetchControl = fetchControlMap.get(city.id)
+      const fetchControl = inMemoryFetchControl ?? (persistedFetchControl
+        ? {
+            cityId: city.id,
+            targetDate,
+            shouldFetch: Boolean(persistedFetchControl.should_fetch),
+            reason: persistedFetchControl.reason ?? null,
+            updatedAt: persistedFetchControl.updated_at ?? null,
+          }
+        : null)
+
+      return {
+        city,
+        station,
+        ...data,
+        fetchControl,
+        tempChanged: data ? hasTemperatureChanged(station) : false,
+        tempChange: data ? getTemperatureChange(station) : { changed: false, from: null, to: null },
+      }
+    })
 
     return NextResponse.json({
       success: true,

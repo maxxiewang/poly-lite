@@ -32,28 +32,59 @@ interface WeatherData {
   tempChange: TemperatureChange
 }
 
+interface WeatherApiItem extends Partial<WeatherData> {
+  station: string
+  fetchControl?: {
+    shouldFetch: boolean
+    reason: string | null
+  } | null
+}
+
 interface StationStatus {
+  id: number
   code: string
   name: string
   data: WeatherData | null
+  shouldFetch: boolean
+  fetchReason: string | null
   loading: boolean
   error: string | null
 }
 
-const STATIONS = [
-  { code: 'EFHK', name: '赫尔辛基万塔机场' },
-  { code: 'FACT', name: '开普敦国际机场' },
-  { code: 'EGLC', name: '伦敦城市机场' },
-  { code: 'LIMC', name: '米兰利纳特机场' },
-]
+interface WeatherCity {
+  id: number
+  nameCn: string
+  nameEn: string
+  airportCode: string
+}
 
 export default function WeatherScraperPage() {
-  const [stations, setStations] = useState<StationStatus[]>(
-    STATIONS.map((s) => ({ ...s, data: null, loading: true, error: null }))
-  )
+  const [stations, setStations] = useState<StationStatus[]>([])
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [refreshInterval, setRefreshInterval] = useState(15)
   const [lastUpdate, setLastUpdate] = useState<number>(Date.now())
+
+  const fetchCities = useCallback(async () => {
+    const response = await fetch('/api/weather/cities')
+    const result = await response.json()
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Failed to fetch weather cities')
+    }
+
+    const nextStations = (result.data as WeatherCity[]).map((city) => ({
+      id: city.id,
+      code: city.airportCode,
+      name: city.nameCn || city.nameEn,
+      data: null,
+      shouldFetch: true,
+      fetchReason: null,
+      loading: true,
+      error: null,
+    }))
+
+    setStations(nextStations)
+  }, [])
 
   const fetchAllData = useCallback(async () => {
     try {
@@ -66,10 +97,12 @@ export default function WeatherScraperPage() {
 
       setStations((prev) =>
         prev.map((station) => {
-          const stationData = result.data.find((d: any) => d.station === station.code)
+          const stationData = (result.data as WeatherApiItem[]).find((d) => d.station === station.code)
           return {
             ...station,
-            data: stationData || null,
+            data: stationData?.current ? (stationData as WeatherData) : null,
+            shouldFetch: stationData?.fetchControl ? stationData.fetchControl.shouldFetch : true,
+            fetchReason: stationData?.fetchControl?.reason ?? null,
             loading: false,
             error: null,
           }
@@ -94,9 +127,13 @@ export default function WeatherScraperPage() {
       .then(() => console.log('[weather-scraper] Scheduler started'))
       .catch((err) => console.error('[weather-scraper] Failed to start scheduler:', err))
 
-    // 初始加载数据
-    fetchAllData()
-  }, [fetchAllData])
+    fetchCities()
+      .then(() => fetchAllData())
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : 'Unknown error'
+        setStations((prev) => prev.map((station) => ({ ...station, loading: false, error: message })))
+      })
+  }, [fetchAllData, fetchCities])
 
   // 自动刷新
   useEffect(() => {
@@ -195,6 +232,11 @@ export default function WeatherScraperPage() {
                       温度变化
                     </span>
                   )}
+                  {!station.shouldFetch && (
+                    <span className="px-2 py-0.5 bg-gray-700 text-white text-xs font-bold rounded-full">
+                      今日已停止抓取
+                    </span>
+                  )}
                   <span className="text-xs font-mono text-gray-500">{station.code}</span>
                 </div>
               </div>
@@ -216,6 +258,12 @@ export default function WeatherScraperPage() {
                   </div>
                 ) : station.data ? (
                   <div className="space-y-4">
+                    {!station.shouldFetch && station.fetchReason ? (
+                      <div className="p-3 bg-gray-100 border border-gray-300 rounded-lg text-sm text-gray-700">
+                        原因: {station.fetchReason}
+                      </div>
+                    ) : null}
+
                     {/* 温度变化警报 */}
                     {station.data.tempChanged && station.data.tempChange.from !== null && (
                       <div className="p-3 bg-red-100 border border-red-300 rounded-lg">
@@ -279,6 +327,11 @@ export default function WeatherScraperPage() {
                       </div>
                       <div className="text-xs text-gray-400">历史记录: {station.data.history.length} 条</div>
                     </div>
+                  </div>
+                ) : !station.shouldFetch ? (
+                  <div className="text-center py-8 text-gray-500 space-y-2">
+                    <div>今日已停止抓取</div>
+                    {station.fetchReason ? <div className="text-xs text-gray-400">原因: {station.fetchReason}</div> : null}
                   </div>
                 ) : (
                   <div className="text-center py-8 text-gray-500">暂无数据</div>
