@@ -86,14 +86,8 @@ export default function WeatherScraperPage() {
     }
   }, [])
 
-  // 启动调度器并初始加载
+  // 初始加载
   useEffect(() => {
-    // 启动后端调度器
-    fetch('/api/weather/scheduler?action=start')
-      .then(() => console.log('[weather-scraper] Scheduler started'))
-      .catch((err) => console.error('[weather-scraper] Failed to start scheduler:', err))
-
-    // 初始加载数据
     fetchAllData()
   }, [fetchAllData])
 
@@ -128,7 +122,7 @@ export default function WeatherScraperPage() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">天气抓取</h1>
             <p className="text-sm text-gray-500 mt-1">
-              后端每15秒主动抓取Wunderground数据 | 上次更新: {formatTime(lastUpdate)}
+              服务端自动每15秒抓取Wunderground数据 | 上次更新: {formatTime(lastUpdate)}
             </p>
           </div>
           <div className="flex items-center gap-4">
@@ -291,7 +285,7 @@ export default function WeatherScraperPage() {
         <div className="mt-8 p-4 bg-blue-50 rounded-lg border border-blue-200">
           <h3 className="font-medium text-blue-900 mb-2">数据说明</h3>
           <ul className="text-sm text-blue-800 space-y-1">
-            <li>• 后端每15秒主动抓取Wunderground数据</li>
+            <li>• 服务端启动时自动开始抓取（每15秒一次）</li>
             <li>• 当前温度变化时，卡片会显示红色警报并闪烁</li>
             <li>• 保留最近10条历史记录用于对比</li>
             <li>• 今日最高温度统计从今天早上7点开始</li>
