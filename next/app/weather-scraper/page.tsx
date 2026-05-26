@@ -1,8 +1,26 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { RefreshCw, Thermometer, MapPin, Clock, AlertCircle, Bell } from 'lucide-react'
+import { RefreshCw, Thermometer, MapPin, Clock, AlertCircle, Bell, ExternalLink } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
+
+function getFormattedDateForUrl(date = new Date()) {
+  const months = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december',
+  ]
+  return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
+}
+
+function buildCityEventSlug(cityNameEn: string, dateSlug: string) {
+  return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${dateSlug}`
+}
+
+function getPolymarketUrl(cityNameEn: string) {
+  const dateSlug = getFormattedDateForUrl()
+  const eventSlug = buildCityEventSlug(cityNameEn, dateSlug)
+  return `https://polymarket.com/event/${eventSlug}`
+}
 
 interface TemperatureChange {
   changed: boolean
@@ -44,6 +62,7 @@ interface StationStatus {
   id: number
   code: string
   name: string
+  nameEn: string
   data: WeatherData | null
   shouldFetch: boolean
   fetchReason: string | null
@@ -76,6 +95,7 @@ export default function WeatherScraperPage() {
       id: city.id,
       code: city.airportCode,
       name: city.nameCn || city.nameEn,
+      nameEn: city.nameEn,
       data: null,
       shouldFetch: true,
       fetchReason: null,
@@ -219,12 +239,19 @@ export default function WeatherScraperPage() {
                   station.data?.tempChanged ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <a
+                  href={getPolymarketUrl(station.nameEn)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 group"
+                  title="打开 Polymarket"
+                >
                   <MapPin className={`w-4 h-4 ${station.data?.tempChanged ? 'text-red-600' : 'text-gray-500'}`} />
-                  <span className={`font-semibold ${station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'}`}>
-                    {station.name}
+                  <span className={`font-semibold group-hover:text-blue-600 group-hover:underline ${station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'}`}>
+                    {station.name}{station.code}
                   </span>
-                </div>
+                  <ExternalLink className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </a>
                 <div className="flex items-center gap-2">
                   {station.data?.tempChanged && (
                     <span className="flex items-center gap-1 px-2 py-0.5 bg-red-600 text-white text-xs font-bold rounded-full animate-bounce">
@@ -232,12 +259,11 @@ export default function WeatherScraperPage() {
                       温度变化
                     </span>
                   )}
-                  {!station.shouldFetch && (
+                  {!station.shouldFetch && station.fetchReason && (
                     <span className="px-2 py-0.5 bg-gray-700 text-white text-xs font-bold rounded-full">
-                      今日已停止抓取
+                      原因: {station.fetchReason}
                     </span>
                   )}
-                  <span className="text-xs font-mono text-gray-500">{station.code}</span>
                 </div>
               </div>
 
@@ -330,8 +356,7 @@ export default function WeatherScraperPage() {
                   </div>
                 ) : !station.shouldFetch ? (
                   <div className="text-center py-8 text-gray-500 space-y-2">
-                    <div>今日已停止抓取</div>
-                    {station.fetchReason ? <div className="text-xs text-gray-400">原因: {station.fetchReason}</div> : null}
+                    {station.fetchReason ? <div className="text-sm text-gray-600">原因: {station.fetchReason}</div> : <div>今日已停止抓取</div>}
                   </div>
                 ) : (
                   <div className="text-center py-8 text-gray-500">暂无数据</div>
