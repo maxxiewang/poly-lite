@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { startWeatherScheduler, stopWeatherScheduler, getAllWeatherData } from '@/lib/weather-scheduler'
+import { startWeatherScheduler, stopWeatherScheduler, getAllWeatherData } from '@/services/weather-scheduler'
 
 export const dynamic = 'force-dynamic'
 
