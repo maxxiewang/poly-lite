@@ -21,7 +21,7 @@ let schedulerInterval: NodeJS.Timeout | null = null
  * 抓取所有机场数据
  */
 async function fetchAllStations(): Promise<void> {
-  const stations = ['EFHK', 'FACT', 'EGLC']
+  const stations = ['EFHK', 'FACT', 'EGLC', 'LIMC']
 
   for (const station of stations) {
     try {

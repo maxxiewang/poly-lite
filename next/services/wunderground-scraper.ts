@@ -156,6 +156,7 @@ export const AIRPORT_CONFIGS: Record<string, { country: string; city: string; na
   EFHK: { country: 'fi', city: 'vantaa', name: 'Helsinki Vantaa Airport' },
   FACT: { country: 'za', city: 'matroosfontein', name: 'Cape Town International Airport' },
   EGLC: { country: 'gb', city: 'london', name: 'London City Airport' },
+  LIMC: { country: 'it', city: 'milan', name: 'Milan Linate Airport' },
 }
 
 /**

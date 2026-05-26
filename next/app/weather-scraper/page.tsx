@@ -44,6 +44,7 @@ const STATIONS = [
   { code: 'EFHK', name: '赫尔辛基万塔机场' },
   { code: 'FACT', name: '开普敦国际机场' },
   { code: 'EGLC', name: '伦敦城市机场' },
+  { code: 'LIMC', name: '米兰利纳特机场' },
 ]
 
 export default function WeatherScraperPage() {
