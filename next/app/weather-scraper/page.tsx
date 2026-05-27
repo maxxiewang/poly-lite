@@ -41,7 +41,7 @@ function buildCityEventSlug(cityNameEn: string, dateSlug: string) {
 }
 
 function getPolymarketUrl(cityNameEn: string, timezone?: string) {
-  let targetDate = new Date()
+  let year: number, month: number, day: number
   
   if (timezone) {
     try {
@@ -55,15 +55,43 @@ function getPolymarketUrl(cityNameEn: string, timezone?: string) {
         10
       )
       
+      const localDateStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(now)
+      
+      const [y, m, d] = localDateStr.split('-').map(Number)
+      year = y
+      month = m - 1
+      day = d
+      
       if (localHour >= 0 && localHour < 6) {
-        targetDate = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+        const prevDay = new Date(y, m - 1, d - 1)
+        year = prevDay.getFullYear()
+        month = prevDay.getMonth()
+        day = prevDay.getDate()
       }
     } catch (e) {
-      console.warn(`[getPolymarketUrl] Failed to get local hour for timezone ${timezone}:`, e)
+      console.warn(`[getPolymarketUrl] Failed to get local time for timezone ${timezone}:`, e)
+      const now = new Date()
+      year = now.getFullYear()
+      month = now.getMonth()
+      day = now.getDate()
     }
+  } else {
+    const now = new Date()
+    year = now.getFullYear()
+    month = now.getMonth()
+    day = now.getDate()
   }
   
-  const dateSlug = getFormattedDateForUrl(targetDate)
+  const months = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december',
+  ]
+  const dateSlug = `${months[month]}-${day}-${year}`
   const eventSlug = buildCityEventSlug(cityNameEn, dateSlug)
   return `https://polymarket.com/event/${eventSlug}`
 }
