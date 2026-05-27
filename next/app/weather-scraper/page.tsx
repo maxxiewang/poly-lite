@@ -11,8 +11,18 @@ import {
   ExternalLink,
   Power,
   ArrowUpDown,
+  Globe,
 } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
+
+type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
+
+const REGION_OPTIONS: Array<{ value: RegionMode; label: string }> = [
+  { value: 'asia', label: '亚洲' },
+  { value: 'europe', label: '欧洲' },
+  { value: 'americas', label: '美洲' },
+  { value: 'all', label: '全部' },
+]
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
@@ -226,6 +236,32 @@ export default function WeatherScraperPage() {
     }
   }, [])
 
+  const batchToggleFetchControl = useCallback(
+    async (region: RegionMode, shouldFetch: boolean) => {
+      try {
+        const response = await fetch('/api/weather/fetch-control/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            region,
+            shouldFetch,
+            reason: shouldFetch ? null : '批量关闭',
+          }),
+        })
+        const result = await response.json()
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || 'Failed to batch update fetch control')
+        }
+        alert(`${result.data.message}，共${result.data.updatedCount}个城市`)
+        fetchAllData()
+      } catch (err) {
+        console.error('[weather-scraper] Failed to batch toggle fetch control:', err)
+        alert(err instanceof Error ? err.message : '批量操作失败')
+      }
+    },
+    [fetchAllData]
+  )
+
   return (
     <PCLayout>
       <div className="p-6">
@@ -238,6 +274,28 @@ export default function WeatherScraperPage() {
             </p>
           </div>
           <div className="flex items-center gap-4">
+            {/* 批量操作按钮组 */}
+            <div className="flex items-center gap-1">
+              <Globe className="w-4 h-4 text-gray-500 mr-1" />
+              {REGION_OPTIONS.map((option) => (
+                <div key={option.value} className="flex items-center gap-0.5">
+                  <button
+                    onClick={() => batchToggleFetchControl(option.value, false)}
+                    className="px-2 py-1 text-xs font-medium bg-red-100 text-red-700 rounded-l hover:bg-red-200"
+                    title={`关闭${option.label}`}
+                  >
+                    {option.label}
+                  </button>
+                  <button
+                    onClick={() => batchToggleFetchControl(option.value, true)}
+                    className="px-2 py-1 text-xs font-medium bg-green-100 text-green-700 rounded-r hover:bg-green-200"
+                    title={`开启${option.label}`}
+                  >
+                    开
+                  </button>
+                </div>
+              ))}
+            </div>
             {/* 自动刷新设置 */}
             <div className="flex items-center gap-2">
               <label className="flex items-center gap-2 text-sm text-gray-600">
