@@ -145,14 +145,13 @@ export default function WeatherScraperPage() {
           const currentTemp = stationData?.current?.tempCurrent
           const prevTemp = previousTempsRef.current.get(station.code)
 
-          // 检测温度变化并添加到跑马灯
-          if (currentTemp !== null && currentTemp !== undefined && prevTemp !== undefined && currentTemp !== prevTemp) {
-            const type = currentTemp > prevTemp ? 'up' : 'down'
-            const change = Math.abs(currentTemp - prevTemp).toFixed(1)
+          // 检测温度上升并添加到跑马灯（只提醒上升）
+          if (currentTemp !== null && currentTemp !== undefined && prevTemp !== undefined && currentTemp > prevTemp) {
+            const change = (currentTemp - prevTemp).toFixed(1)
             newMarqueeItems.push({
               id: `${station.code}-${Date.now()}`,
-              content: `${station.name} ${prevTemp}°C → ${currentTemp}°C (${type === 'up' ? '+' : '-'}${change})`,
-              type,
+              content: `${station.name} ${prevTemp}°C → ${currentTemp}°C (+${change})`,
+              type: 'up',
             })
           }
 
