@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import {
   getActiveWeatherCities,
   getAllWeatherData,
-  getWeatherFetchControlState,
   hasTemperatureChanged,
   getTemperatureChange,
 } from '@/services/weather-scheduler'
@@ -27,17 +26,16 @@ export async function GET() {
     const result = cities.map((city) => {
       const station = city.airportCode
       const data = allData[station]
-      const inMemoryFetchControl = getWeatherFetchControlState(city.id)
       const persistedFetchControl = fetchControlMap.get(city.id)
-      const fetchControl = inMemoryFetchControl ?? (persistedFetchControl
+      const fetchControl = persistedFetchControl
         ? {
-            cityId: city.id,
-            targetDate,
-            shouldFetch: Boolean(persistedFetchControl.should_fetch),
-            reason: persistedFetchControl.reason ?? null,
-            updatedAt: persistedFetchControl.updated_at ?? null,
-          }
-        : null)
+          cityId: city.id,
+          targetDate,
+          shouldFetch: Boolean(persistedFetchControl.should_fetch),
+          reason: persistedFetchControl.reason ?? null,
+          updatedAt: persistedFetchControl.updated_at ?? null,
+        }
+        : null
 
       return {
         city,

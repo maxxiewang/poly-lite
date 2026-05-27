@@ -1,7 +1,17 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { RefreshCw, Thermometer, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power } from 'lucide-react'
+import {
+  RefreshCw,
+  Thermometer,
+  MapPin,
+  Clock,
+  AlertCircle,
+  Bell,
+  ExternalLink,
+  Power,
+  ArrowUpDown,
+} from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 
 function getFormattedDateForUrl(date = new Date()) {
@@ -90,6 +100,7 @@ export default function WeatherScraperPage() {
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [refreshInterval, setRefreshInterval] = useState(15)
   const [lastUpdate, setLastUpdate] = useState<number>(Date.now())
+  const [sortInactiveToBottom, setSortInactiveToBottom] = useState(false)
 
   const fetchCities = useCallback(async () => {
     const response = await fetch('/api/weather/cities')
@@ -252,6 +263,17 @@ export default function WeatherScraperPage() {
               )}
             </div>
             <button
+              onClick={() => setSortInactiveToBottom((prev) => !prev)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+                sortInactiveToBottom
+                  ? 'bg-purple-600 text-white hover:bg-purple-700'
+                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+              }`}
+            >
+              <ArrowUpDown className="w-4 h-4" />
+              {sortInactiveToBottom ? '已整理' : '整理'}
+            </button>
+            <button
               onClick={fetchAllData}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
@@ -263,156 +285,165 @@ export default function WeatherScraperPage() {
 
         {/* 机场卡片网格 */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {stations.map((station) => (
-            <div
-              key={station.code}
-              className={`rounded-xl shadow-sm border-2 overflow-hidden transition-all duration-500 ${
-                station.data?.tempChanged ? 'border-red-500 shadow-red-200 shadow-lg animate-pulse' : 'border-gray-200'
-              }`}
-            >
-              {/* 卡片头部 */}
+          {[...stations]
+            .sort((a, b) => {
+              if (!sortInactiveToBottom) return 0
+              return Number(b.shouldFetch) - Number(a.shouldFetch)
+            })
+            .map((station) => (
               <div
-                className={`px-4 py-3 border-b flex items-center justify-between ${
-                  station.data?.tempChanged ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'
+                key={station.code}
+                className={`rounded-xl shadow-sm border-2 overflow-hidden transition-all duration-500 ${
+                  station.data?.tempChanged
+                    ? 'border-red-500 shadow-red-200 shadow-lg animate-pulse'
+                    : 'border-gray-200'
                 }`}
               >
-                <a
-                  href={getPolymarketUrl(station.nameEn)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-2 group"
-                  title="打开 Polymarket"
+                {/* 卡片头部 */}
+                <div
+                  className={`px-4 py-3 border-b flex items-center justify-between ${
+                    station.data?.tempChanged ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'
+                  }`}
                 >
-                  <MapPin className={`w-4 h-4 ${station.data?.tempChanged ? 'text-red-600' : 'text-gray-500'}`} />
-                  <span
-                    className={`font-semibold group-hover:text-blue-600 group-hover:underline ${
-                      station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'
-                    }`}
+                  <a
+                    href={getPolymarketUrl(station.nameEn)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 group"
+                    title="打开 Polymarket"
                   >
-                    {station.name}
-                    {station.code}
-                  </span>
-                  <ExternalLink className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </a>
-                <div className="flex items-center gap-2">
-                  {station.data?.tempChanged && (
-                    <span className="flex items-center gap-1 px-2 py-0.5 bg-red-600 text-white text-xs font-bold rounded-full animate-bounce">
-                      <Bell className="w-3 h-3" />
-                      温度变化
+                    <MapPin className={`w-4 h-4 ${station.data?.tempChanged ? 'text-red-600' : 'text-gray-500'}`} />
+                    <span
+                      className={`font-semibold group-hover:text-blue-600 group-hover:underline ${
+                        station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'
+                      }`}
+                    >
+                      {station.name}
+                      {station.code}
                     </span>
+                    <ExternalLink className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </a>
+                  <div className="flex items-center gap-2">
+                    {station.data?.tempChanged && (
+                      <span className="flex items-center gap-1 px-2 py-0.5 bg-red-600 text-white text-xs font-bold rounded-full animate-bounce">
+                        <Bell className="w-3 h-3" />
+                        温度变化
+                      </span>
+                    )}
+                    {!station.shouldFetch && station.fetchReason && (
+                      <span className="px-2 py-0.5 bg-gray-700 text-white text-xs font-bold rounded-full">
+                        原因: {station.fetchReason}
+                      </span>
+                    )}
+                    <button
+                      onClick={() => toggleFetchControl(station)}
+                      className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
+                        station.shouldFetch
+                          ? 'bg-green-600 text-white hover:bg-green-700'
+                          : 'bg-gray-500 text-white hover:bg-gray-600'
+                      }`}
+                      title={station.shouldFetch ? '点击关闭抓取' : '点击开启抓取'}
+                    >
+                      <Power className="w-3 h-3" />
+                      {station.shouldFetch ? '抓取中' : '已关闭'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* 卡片内容 */}
+                <div className="p-4">
+                  {station.loading ? (
+                    <div className="flex items-center justify-center py-8">
+                      <RefreshCw className="w-6 h-6 text-blue-600 animate-spin" />
+                      <span className="ml-2 text-gray-600">加载中...</span>
+                    </div>
+                  ) : station.error ? (
+                    <div className="flex items-start gap-2 py-4 text-red-600">
+                      <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-medium">获取失败</p>
+                        <p className="text-sm text-red-500">{station.error}</p>
+                      </div>
+                    </div>
+                  ) : station.data ? (
+                    <div className="space-y-4">
+                      {!station.shouldFetch && station.fetchReason ? (
+                        <div className="p-3 bg-gray-100 border border-gray-300 rounded-lg text-sm text-gray-700">
+                          原因: {station.fetchReason}
+                        </div>
+                      ) : null}
+
+                      {/* 温度变化警报 */}
+                      {station.data.tempChanged && station.data.tempChange.from !== null && (
+                        <div className="p-3 bg-red-100 border border-red-300 rounded-lg">
+                          <div className="flex items-center gap-2 text-red-800 font-bold">
+                            <Bell className="w-5 h-5" />
+                            <span>温度变化警报!</span>
+                          </div>
+                          <div className="mt-2 flex items-center justify-center gap-3 text-lg">
+                            <span className="text-gray-600">{station.data.tempChange.from}°C</span>
+                            <span className="text-red-600 font-bold">→</span>
+                            <span className="text-red-600 font-bold text-2xl">{station.data.tempChange.to}°C</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 当前温度 */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <Thermometer className="w-5 h-5" />
+                          <span>当前温度</span>
+                        </div>
+                        <div className="text-right">
+                          <span
+                            className={`text-3xl font-bold ${
+                              station.data.tempChanged ? 'text-red-600' : 'text-gray-900'
+                            }`}
+                          >
+                            {station.data.current.tempCurrent}°C
+                          </span>
+                          <span className="text-sm text-gray-500 ml-1">({station.data.current.tempCurrentF}°F)</span>
+                        </div>
+                      </div>
+
+                      {/* 今日最高 */}
+                      <div className="flex items-center justify-between py-2 border-t border-gray-100">
+                        <span className="text-gray-600">今日最高</span>
+                        <div className="text-right">
+                          <span className="text-lg font-semibold text-orange-600">
+                            {station.data.current.tempMax}°C
+                          </span>
+                          <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMaxF}°F)</span>
+                        </div>
+                      </div>
+
+                      {/* 观测时间 */}
+                      <div className="pt-3 border-t border-gray-100 space-y-1">
+                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                          <Clock className="w-3 h-3" />
+                          <span>观测时间: {formatTime(station.data.current.observationTime)}</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-xs text-gray-400">
+                          <Clock className="w-3 h-3" />
+                          <span>抓取时间: {formatTime(station.data.current.fetchedAt)}</span>
+                        </div>
+                        <div className="text-xs text-gray-400">历史记录: {station.data.history.length} 条</div>
+                      </div>
+                    </div>
+                  ) : !station.shouldFetch ? (
+                    <div className="text-center py-8 text-gray-500 space-y-2">
+                      {station.fetchReason ? (
+                        <div className="text-sm text-gray-600">原因: {station.fetchReason}</div>
+                      ) : (
+                        <div>今日已停止抓取</div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">暂无数据</div>
                   )}
-                  {!station.shouldFetch && station.fetchReason && (
-                    <span className="px-2 py-0.5 bg-gray-700 text-white text-xs font-bold rounded-full">
-                      原因: {station.fetchReason}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => toggleFetchControl(station)}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
-                      station.shouldFetch
-                        ? 'bg-green-600 text-white hover:bg-green-700'
-                        : 'bg-gray-500 text-white hover:bg-gray-600'
-                    }`}
-                    title={station.shouldFetch ? '点击关闭抓取' : '点击开启抓取'}
-                  >
-                    <Power className="w-3 h-3" />
-                    {station.shouldFetch ? '抓取中' : '已关闭'}
-                  </button>
                 </div>
               </div>
-
-              {/* 卡片内容 */}
-              <div className="p-4">
-                {station.loading ? (
-                  <div className="flex items-center justify-center py-8">
-                    <RefreshCw className="w-6 h-6 text-blue-600 animate-spin" />
-                    <span className="ml-2 text-gray-600">加载中...</span>
-                  </div>
-                ) : station.error ? (
-                  <div className="flex items-start gap-2 py-4 text-red-600">
-                    <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-medium">获取失败</p>
-                      <p className="text-sm text-red-500">{station.error}</p>
-                    </div>
-                  </div>
-                ) : station.data ? (
-                  <div className="space-y-4">
-                    {!station.shouldFetch && station.fetchReason ? (
-                      <div className="p-3 bg-gray-100 border border-gray-300 rounded-lg text-sm text-gray-700">
-                        原因: {station.fetchReason}
-                      </div>
-                    ) : null}
-
-                    {/* 温度变化警报 */}
-                    {station.data.tempChanged && station.data.tempChange.from !== null && (
-                      <div className="p-3 bg-red-100 border border-red-300 rounded-lg">
-                        <div className="flex items-center gap-2 text-red-800 font-bold">
-                          <Bell className="w-5 h-5" />
-                          <span>温度变化警报!</span>
-                        </div>
-                        <div className="mt-2 flex items-center justify-center gap-3 text-lg">
-                          <span className="text-gray-600">{station.data.tempChange.from}°C</span>
-                          <span className="text-red-600 font-bold">→</span>
-                          <span className="text-red-600 font-bold text-2xl">{station.data.tempChange.to}°C</span>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* 当前温度 */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-gray-600">
-                        <Thermometer className="w-5 h-5" />
-                        <span>当前温度</span>
-                      </div>
-                      <div className="text-right">
-                        <span
-                          className={`text-3xl font-bold ${
-                            station.data.tempChanged ? 'text-red-600' : 'text-gray-900'
-                          }`}
-                        >
-                          {station.data.current.tempCurrent}°C
-                        </span>
-                        <span className="text-sm text-gray-500 ml-1">({station.data.current.tempCurrentF}°F)</span>
-                      </div>
-                    </div>
-
-                    {/* 今日最高 */}
-                    <div className="flex items-center justify-between py-2 border-t border-gray-100">
-                      <span className="text-gray-600">今日最高</span>
-                      <div className="text-right">
-                        <span className="text-lg font-semibold text-orange-600">{station.data.current.tempMax}°C</span>
-                        <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMaxF}°F)</span>
-                      </div>
-                    </div>
-
-                    {/* 观测时间 */}
-                    <div className="pt-3 border-t border-gray-100 space-y-1">
-                      <div className="flex items-center gap-1 text-xs text-gray-500">
-                        <Clock className="w-3 h-3" />
-                        <span>观测时间: {formatTime(station.data.current.observationTime)}</span>
-                      </div>
-                      <div className="flex items-center gap-1 text-xs text-gray-400">
-                        <Clock className="w-3 h-3" />
-                        <span>抓取时间: {formatTime(station.data.current.fetchedAt)}</span>
-                      </div>
-                      <div className="text-xs text-gray-400">历史记录: {station.data.history.length} 条</div>
-                    </div>
-                  </div>
-                ) : !station.shouldFetch ? (
-                  <div className="text-center py-8 text-gray-500 space-y-2">
-                    {station.fetchReason ? (
-                      <div className="text-sm text-gray-600">原因: {station.fetchReason}</div>
-                    ) : (
-                      <div>今日已停止抓取</div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-center py-8 text-gray-500">暂无数据</div>
-                )}
-              </div>
-            </div>
-          ))}
+            ))}
         </div>
 
         {/* 说明 */}
