@@ -1,9 +1,12 @@
 'use client'
 
-import { useEffect, useState, useCallback, useRef } from 'react'
-import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe } from 'lucide-react'
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
+import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 import { Marquee } from '@/components/Marquee'
+import { cities } from '@/app/weatherlist/cities'
+import type { City } from '@/app/weatherlist/types'
+import { WeatherEvidenceDialog } from '@/app/weather-market/components/WeatherEvidenceDialog'
 
 type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
 
@@ -104,7 +107,17 @@ export default function WeatherScraperPage() {
   const [lastUpdate, setLastUpdate] = useState<number>(Date.now())
   const [sortInactiveToBottom, setSortInactiveToBottom] = useState(false)
   const [marqueeItems, setMarqueeItems] = useState<Array<{ id: string; content: string; type: 'up' | 'down' }>>([])
+  const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [clockNow, setClockNow] = useState(() => new Date())
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
+
+  const cityByCode = useMemo(() => {
+    const map = new Map<string, City>()
+    for (const city of cities) {
+      if (city.airportCode) map.set(city.airportCode, city)
+    }
+    return map
+  }, [])
 
   const fetchCities = useCallback(async () => {
     const response = await fetch('/api/weather/cities')
@@ -229,6 +242,20 @@ export default function WeatherScraperPage() {
       second: '2-digit',
     })
   }
+
+  useEffect(() => {
+    const interval = setInterval(() => setClockNow(new Date()), 1000)
+    return () => clearInterval(interval)
+  }, [])
+
+  const formatCityClock = (timeZone: string, date: Date) =>
+    new Intl.DateTimeFormat('zh-CN', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).format(date)
 
   const toggleFetchControl = useCallback(async (station: StationStatus) => {
     const newShouldFetch = !station.shouldFetch
@@ -443,6 +470,16 @@ export default function WeatherScraperPage() {
                         </span>
                       )}
                       <button
+                        onClick={() => {
+                          const matched = cityByCode.get(station.code)
+                          if (matched) setEvidenceCity(matched)
+                        }}
+                        className="flex items-center justify-center w-6 h-6 rounded-md text-teal-600 hover:bg-teal-50 transition-colors"
+                        title="机场实况与模型温度曲线"
+                      >
+                        <LineChart className="w-3.5 h-3.5" />
+                      </button>
+                      <button
                         onClick={() => toggleFetchControl(station)}
                         className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
                           station.shouldFetch
@@ -518,6 +555,7 @@ export default function WeatherScraperPage() {
                             <span>
                               观测: {formatTime(station.data.current.observationTime)} | 抓取:{' '}
                               {formatTime(station.data.current.fetchedAt)}
+                              {(() => { const c = cityByCode.get(station.code); return c ? ` | 当地: ${formatCityClock(c.timezone, clockNow)}` : '' })()}
                             </span>
                           </div>
                         </div>
@@ -550,6 +588,8 @@ export default function WeatherScraperPage() {
           </ul>
         </div>
       </div>
+
+      <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
     </PCLayout>
   )
 }
