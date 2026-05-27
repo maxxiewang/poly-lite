@@ -108,6 +108,8 @@ export async function fetchWundergroundData(
     let matchedUrl: string | null = null
     let matchedIcaoCode: string | null = null
 
+    const expectedIcao = station.toUpperCase()
+
     for (const key in jsonData) {
       const value = jsonData[key]
       if (typeof value === 'object' && value !== null) {
@@ -115,7 +117,7 @@ export async function fetchWundergroundData(
         if (url && typeof url === 'string') {
           if (url.includes('observations/')) {
             const icaoMatch = url.match(/icaoCode=([A-Z]{4})/i)
-            if (icaoMatch) {
+            if (icaoMatch && icaoMatch[1].toUpperCase() === expectedIcao) {
               const data = value.b || value.value
               if (data && typeof data === 'object') {
                 if ('temperature' in data || 'temperatureMaxSince7Am' in data) {
