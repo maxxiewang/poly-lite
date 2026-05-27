@@ -464,31 +464,6 @@ export default function WeatherScraperPage() {
                           </div>
                         ) : null}
 
-                        {/* 温度变化警报 */}
-                        {hasTempChange && station.data.tempChange.from !== null && (
-                          <div
-                            className={`p-3 border rounded-lg ${
-                              isTempUp ? 'bg-red-100 border-red-300' : 'bg-blue-50 border-blue-200'
-                            }`}
-                          >
-                            <div
-                              className={`flex items-center gap-2 font-bold ${
-                                isTempUp ? 'text-red-800' : 'text-blue-700'
-                              }`}
-                            >
-                              <Bell className="w-5 h-5" />
-                              <span>{isTempUp ? '温度上升!' : '温度下降'}</span>
-                            </div>
-                            <div className="mt-2 flex items-center justify-center gap-3 text-lg">
-                              <span className="text-gray-600">{station.data.tempChange.from}°C</span>
-                              <span className={`font-bold ${isTempUp ? 'text-red-600' : 'text-blue-600'}`}>→</span>
-                              <span className={`font-bold text-2xl ${isTempUp ? 'text-red-600' : 'text-blue-600'}`}>
-                                {station.data.tempChange.to}°C
-                              </span>
-                            </div>
-                          </div>
-                        )}
-
                         {/* 当前温度 */}
                         <div className="flex items-center justify-between">
                           <span className="text-gray-600">当前温度</span>
