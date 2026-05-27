@@ -64,6 +64,16 @@ interface PwsObservation {
   qcStatus: number
 }
 
+interface MetarData {
+  station: string
+  rawMetar: string
+  temperature: number | null
+  observationTime: string | null
+  observationTimeUtc: string | null
+  source: string
+  fetchedAt: string
+}
+
 interface WeatherData {
   current: {
     station: string
@@ -85,6 +95,7 @@ interface WeatherData {
   lastFetch: number
   tempChanged: boolean
   tempChange: TemperatureChange
+  metar?: MetarData | null
 }
 
 interface WeatherApiItem extends Partial<WeatherData> {
@@ -255,6 +266,25 @@ export default function WeatherScraperPage() {
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
+    })
+  }
+
+  const formatTimeOnly = (timestamp: number | string | null) => {
+    if (!timestamp) return '-'
+    const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp)
+    return date.toLocaleString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+  }
+
+  const formatHourMinute = (timestamp: number | string | null) => {
+    if (!timestamp) return '-'
+    const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp)
+    return date.toLocaleString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
     })
   }
 
@@ -583,6 +613,21 @@ export default function WeatherScraperPage() {
                           </div>
                         </div>
 
+                        {/* METAR 数据 */}
+                        {station.data.metar && (
+                          <div className="flex items-center justify-between py-2 border-t border-gray-100">
+                            <span className="text-gray-600">METAR温度</span>
+                            <div className="text-right">
+                              <span className="text-lg font-semibold text-indigo-600">
+                                {station.data.metar.temperature}°C
+                              </span>
+                              <span className="text-sm text-gray-500 ml-1">
+                                {station.data.metar.observationTime ? formatHourMinute(station.data.metar.observationTime) : ''}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
                         {/* 今日最高 */}
                         <div className="flex items-center justify-between py-2 border-t border-gray-100">
                           <span className="text-gray-600">今日最高</span>
@@ -600,7 +645,7 @@ export default function WeatherScraperPage() {
                             <Clock className="w-3 h-3" />
                             <span>
                               观测: {formatTime(station.data.current.observationTime)} | 抓取:{' '}
-                              {formatTime(station.data.current.fetchedAt)}
+                              {formatTimeOnly(station.data.current.fetchedAt)}
                               {(() => { const c = cityByCode.get(station.code); return c ? ` | 当地: ${formatCityClock(c.timezone, clockNow)}` : '' })()}
                             </span>
                           </div>
@@ -628,6 +673,7 @@ export default function WeatherScraperPage() {
           <h3 className="font-medium text-blue-900 mb-2">数据说明</h3>
           <ul className="text-sm text-blue-800 space-y-1">
             <li>• 后端每15秒主动抓取Wunderground数据</li>
+            <li>• 同时抓取NOAA METAR报文数据（显示为紫色METAR标签）</li>
             <li>• 温度升高：红色警报+闪烁+放大；温度降低：黄色提示</li>
             <li>• 保留最近10条历史记录用于对比</li>
             <li>• 今日最高温度统计从今天早上7点开始</li>

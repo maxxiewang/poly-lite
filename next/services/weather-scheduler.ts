@@ -4,13 +4,15 @@
  */
 
 import { fetchAirportWeather, WundergroundWeatherData } from './wunderground-scraper'
+import { fetchMetarData, MetarData } from './metar-scraper'
 import { weatherCityRepository, type WeatherCityRow } from '@/database/repositories/weather-city-repository'
 import { weatherDailyFetchControlRepository, type WeatherDailyFetchControlRow } from '@/database/repositories/weather-daily-fetch-control-repository'
 
 interface WeatherDataWithHistory {
   current: WundergroundWeatherData
-  history: WundergroundWeatherData[] // 保留最近10条历史
+  history: WundergroundWeatherData[]
   lastFetch: number
+  metar?: MetarData | null
 }
 
 export interface ActiveWeatherCity {
@@ -140,6 +142,13 @@ async function fetchAllStations(): Promise<void> {
         console.log(`[weather-scheduler] Fetching ${station} (${city.nameEn})...`)
         const data = await fetchAirportWeather(station, city.wuPath)
 
+        let metarData: MetarData | null = null
+        try {
+          metarData = await fetchMetarData(station)
+        } catch (metarError) {
+          console.error(`[weather-scheduler] Failed to fetch METAR for ${station}:`, metarError)
+        }
+
         const existing = weatherStore.get(station)
         const history = existing ? [existing.current, ...existing.history].slice(0, 10) : []
 
@@ -147,13 +156,15 @@ async function fetchAllStations(): Promise<void> {
           current: data,
           history,
           lastFetch: Date.now(),
+          metar: metarData,
         })
 
         if (existing && existing.current.tempCurrent !== data.tempCurrent) {
           console.log(`[weather-scheduler] ⚠️ TEMPERATURE CHANGE for ${station}: ${existing.current.tempCurrent}°C → ${data.tempCurrent}°C`)
         }
 
-        console.log(`[weather-scheduler] ${station} updated: ${data.tempCurrent}°C`)
+        const metarInfo = metarData ? ` | METAR: ${metarData.temperature}°C` : ''
+        console.log(`[weather-scheduler] ${station} updated: ${data.tempCurrent}°C${metarInfo}`)
       } catch (error) {
         console.error(`[weather-scheduler] Failed to fetch ${station}:`, error)
       }
