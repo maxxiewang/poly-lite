@@ -290,7 +290,7 @@ export default function WeatherScraperPage() {
         {/* 标题栏 */}
         <div className="flex items-center justify-between mb-6 mt-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">天气抓取</h1>
+            <h1 className="text-2xl font-bold text-gray-900">WeatherBot</h1>
             <p className="text-sm text-gray-500 mt-1">
               后端每15秒主动抓取Wunderground数据 | 上次更新: {formatTime(lastUpdate)}
             </p>
