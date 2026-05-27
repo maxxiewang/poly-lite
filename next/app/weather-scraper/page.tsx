@@ -48,8 +48,6 @@ interface WeatherData {
     tempMax: number | null
     tempMaxF: number | null
     tempMax24h: number | null
-    tempMin: number | null
-    tempMinF: number | null
     observationTime: string | null
     source: string
     fetchedAt: string
@@ -385,15 +383,6 @@ export default function WeatherScraperPage() {
                       <div className="text-right">
                         <span className="text-lg font-semibold text-orange-600">{station.data.current.tempMax}°C</span>
                         <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMaxF}°F)</span>
-                      </div>
-                    </div>
-
-                    {/* 24小时最低 */}
-                    <div className="flex items-center justify-between py-2 border-t border-gray-100">
-                      <span className="text-gray-600">24小时最低</span>
-                      <div className="text-right">
-                        <span className="text-lg font-semibold text-blue-600">{station.data.current.tempMin}°C</span>
-                        <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMinF}°F)</span>
                       </div>
                     </div>
 

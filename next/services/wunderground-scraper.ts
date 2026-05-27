@@ -15,8 +15,6 @@ export interface WundergroundWeatherData {
   tempMaxF: number | null
   tempMax24h: number | null
   tempMax24hF: number | null
-  tempMin: number | null
-  tempMinF: number | null
   observationTime: string | null
   source: string
   fetchedAt: string
@@ -126,7 +124,6 @@ export async function fetchWundergroundData(
     // 提取温度数据
     const tempMaxF = weatherData.temperatureMaxSince7Am
     const tempMax24hF = weatherData.temperatureMax24Hour
-    const tempMinF = weatherData.temperatureMin24Hour
     const tempCurrentF = weatherData.temperature
 
     return {
@@ -139,8 +136,6 @@ export async function fetchWundergroundData(
       tempMaxF: tempMaxF ?? null,
       tempMax24h: tempMax24hF ? fahrenheitToCelsius(tempMax24hF) : null,
       tempMax24hF: tempMax24hF ?? null,
-      tempMin: tempMinF ? fahrenheitToCelsius(tempMinF) : null,
-      tempMinF: tempMinF ?? null,
       observationTime: weatherData.validTimeLocal || null,
       source: 'temperatureMaxSince7Am (今日7点后)',
       fetchedAt: new Date().toISOString(),
