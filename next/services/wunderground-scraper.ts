@@ -104,15 +104,45 @@ export async function fetchWundergroundData(
       throw new Error('Failed to parse app-root-state JSON')
     }
 
-    // 查找观测数据
     let weatherData: any = null
+    let matchedUrl: string | null = null
+    let matchedIcaoCode: string | null = null
+
     for (const key in jsonData) {
       const value = jsonData[key]
-      if (typeof value === 'object' && value !== null && 'b' in value) {
-        const data = value.b
-        if (data && typeof data === 'object' && 'temperatureMaxSince7Am' in data) {
-          weatherData = data
-          break
+      if (typeof value === 'object' && value !== null) {
+        const url = value.u || value.url
+        if (url && typeof url === 'string') {
+          if (url.includes('observations/')) {
+            const icaoMatch = url.match(/icaoCode=([A-Z]{4})/i)
+            if (icaoMatch) {
+              const data = value.b || value.value
+              if (data && typeof data === 'object') {
+                if ('temperature' in data || 'temperatureMaxSince7Am' in data) {
+                  weatherData = data
+                  matchedUrl = url
+                  matchedIcaoCode = icaoMatch[1].toUpperCase()
+                  console.log(`[wunderground] Found ICAO data: ${matchedIcaoCode} from URL: ${url}`)
+                  break
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (!weatherData) {
+      console.log('[wunderground] No icaoCode data found, falling back to any temperatureMaxSince7Am data')
+      for (const key in jsonData) {
+        const value = jsonData[key]
+        if (typeof value === 'object' && value !== null) {
+          const data = value.b || value.value
+          if (data && typeof data === 'object' && 'temperatureMaxSince7Am' in data) {
+            weatherData = data
+            console.log(`[wunderground] Found fallback data from key: ${key}`)
+            break
+          }
         }
       }
     }
@@ -121,13 +151,16 @@ export async function fetchWundergroundData(
       throw new Error('Could not find weather data in response')
     }
 
-    // 提取温度数据
     const tempMaxF = weatherData.temperatureMaxSince7Am
     const tempMax24hF = weatherData.temperatureMax24Hour
     const tempCurrentF = weatherData.temperature
 
+    const sourceInfo = matchedIcaoCode 
+      ? `ICAO: ${matchedIcaoCode} (机场观测站)` 
+      : 'temperatureMaxSince7Am (今日7点后)'
+
     return {
-      station,
+      station: matchedIcaoCode || station,
       location: city,
       date: targetDate,
       tempCurrent: tempCurrentF ? fahrenheitToCelsius(tempCurrentF) : null,
@@ -137,7 +170,7 @@ export async function fetchWundergroundData(
       tempMax24h: tempMax24hF ? fahrenheitToCelsius(tempMax24hF) : null,
       tempMax24hF: tempMax24hF ?? null,
       observationTime: weatherData.validTimeLocal || null,
-      source: 'temperatureMaxSince7Am (今日7点后)',
+      source: sourceInfo,
       fetchedAt: new Date().toISOString(),
     }
   } catch (error) {

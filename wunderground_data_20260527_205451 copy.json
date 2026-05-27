@@ -1,0 +1,485 @@
+{
+  "180070781": {
+    "b": {
+      "observations": [
+        {
+          "stationID": "IWARSA530",
+          "obsTimeUtc": "2026-05-27T12:54:00Z",
+          "obsTimeLocal": "2026-05-27 14:54:00",
+          "neighborhood": "Warsaw",
+          "softwareType": null,
+          "country": "PL",
+          "solarRadiation": 637,
+          "lon": 20.969609,
+          "realtimeFrequency": null,
+          "epoch": 1779886440,
+          "lat": 52.185456,
+          "uv": 7,
+          "winddir": 339,
+          "humidity": 28,
+          "qcStatus": 1,
+          "imperial": {
+            "temp": 73,
+            "heatIndex": 71,
+            "dewpt": 38,
+            "windChill": 73,
+            "windSpeed": 5,
+            "windGust": 5,
+            "pressure": 29.43,
+            "precipRate": 0,
+            "precipTotal": 0,
+            "elev": 108
+          }
+        }
+      ]
+    },
+    "h": {},
+    "s": 200,
+    "st": "OK",
+    "u": "https://api.weather.com/v2/pws/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&units=e&stationId=IWARSA530&format=json",
+    "rt": "json"
+  },
+
+  "1079591672": {
+    "b": {
+      "observations": [
+        {
+          "stationID": "IWARSA470",
+          "obsTimeUtc": "2026-05-27T12:53:48Z",
+          "obsTimeLocal": "2026-05-27 14:53:48",
+          "neighborhood": "Warsaw",
+          "softwareType": null,
+          "country": "PL",
+          "solarRadiation": 668.9,
+          "lon": 21.008482,
+          "realtimeFrequency": null,
+          "epoch": 1779886428,
+          "lat": 52.169271,
+          "uv": 8,
+          "winddir": 54,
+          "humidity": 26,
+          "qcStatus": 1,
+          "imperial": {
+            "temp": 77,
+            "heatIndex": 75,
+            "dewpt": 39,
+            "windChill": 77,
+            "windSpeed": 1,
+            "windGust": 4,
+            "pressure": 29.82,
+            "precipRate": 0,
+            "precipTotal": 0,
+            "elev": 100
+          }
+        }
+      ]
+    },
+    "h": {},
+    "s": 200,
+    "st": "OK",
+    "u": "https://api.weather.com/v2/pws/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&units=e&stationId=IWARSA470&format=json",
+    "rt": "json"
+  },
+  "1155957831": {
+    "b": {
+      "location": {
+        "stationName": [
+          "Warsaw",
+          "Warsaw",
+          "Warsaw",
+          "Warsaw",
+          "Warsaw",
+          "Warsaw",
+          "Warsaw",
+          "Warsaw",
+          "Warsaw",
+          "Warsaw"
+        ],
+        "stationId": [
+          "IWARSA531",
+          "IWARSA530",
+          "IWARSA470",
+          "IWARSA420",
+          "IWARSAW116",
+          "IWARSA554",
+          "IWARSA574",
+          "IWARSAW120",
+          "IWARSA423",
+          "IWARSA143"
+        ],
+        "qcStatus": [-1, -1, 1, 1, 1, 1, 1, -1, 1, 1],
+        "updateTimeUtc": [
+          1779756032, 1779732608, 1779743616, 1779695744, 1779740672,
+          1779733120, 1779640110, 1779725056, 1779701632, 1779197824
+        ],
+        "partnerId": [
+          "WU",
+          "WU",
+          "WU",
+          "WU",
+          "WU",
+          "WU",
+          "WU",
+          "WU",
+          "WU",
+          "WU"
+        ],
+        "latitude": [
+          52.18396, 52.18546, 52.16927, 52.184, 52.1647, 52.17499, 52.175,
+          52.1889, 52.1917, 52.16377
+        ],
+        "longitude": [
+          20.97383, 20.96961, 21.00848, 20.96, 21.01107, 21.0109, 21.011,
+          20.95921, 20.96653, 21.0228
+        ],
+        "distanceKm": [
+          1.7, 1.94, 2.01, 2.11, 2.24, 2.28, 2.28, 2.59, 2.66, 3.04
+        ],
+        "distanceMi": [
+          1.06, 1.2, 1.25, 1.31, 1.39, 1.41, 1.42, 1.61, 1.66, 1.89
+        ]
+      }
+    },
+    "h": {},
+    "s": 200,
+    "st": "OK",
+    "u": "https://api.weather.com/v3/location/near?apiKey=e1f10a1e78da46f5b10a1e78da96f525&geocode=52.169%2C20.979&product=pws&format=json",
+    "rt": "json"
+  },
+  "1443440954": {
+    "b": {
+      "dateTime": "2026-05-27T14:50:05.509+02:00",
+      "ianaTimeZone": "Europe/Warsaw",
+      "timeZoneAbbreviation": "CEST"
+    },
+    "h": {},
+    "s": 200,
+    "st": "OK",
+    "u": "https://api.weather.com/v3/dateTime?apiKey=e1f10a1e78da46f5b10a1e78da96f525&geocode=52.169%2C20.979&format=json",
+    "rt": "json"
+  },
+  
+  "1687622590": {
+    "b": {
+      "observations": [
+        {
+          "stationID": "IWARSA531",
+          "obsTimeUtc": "2026-05-27T12:53:58Z",
+          "obsTimeLocal": "2026-05-27 14:53:58",
+          "neighborhood": "Warsaw",
+          "softwareType": "WX3IN1Plus20 v1.13",
+          "country": "PL",
+          "solarRadiation": null,
+          "lon": 20.973826,
+          "realtimeFrequency": null,
+          "epoch": 1779886438,
+          "lat": 52.183961,
+          "uv": null,
+          "winddir": 0,
+          "humidity": 33,
+          "qcStatus": 1,
+          "imperial": {
+            "temp": 73,
+            "heatIndex": 72,
+            "dewpt": 42,
+            "windChill": 73,
+            "windSpeed": 0,
+            "windGust": 0,
+            "pressure": 29.93,
+            "precipRate": 0,
+            "precipTotal": null,
+            "elev": 106
+          }
+        }
+      ]
+    },
+    "h": {},
+    "s": 200,
+    "st": "OK",
+    "u": "https://api.weather.com/v2/pws/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&units=e&stationId=IWARSA531&format=json",
+    "rt": "json"
+  },
+    "6c165480ca5a361fb342719f86cf465f": {
+      "value": {
+        "location": {
+          "stationName": [
+            "Warsaw",
+            "Warsaw",
+            "Warsaw",
+            "Warsaw",
+            "Warsaw",
+            "Warsaw",
+            "Warsaw",
+            "Warsaw",
+            "Warsaw",
+            "Warsaw"
+          ],
+          "stationId": [
+            "IWARSA531",
+            "IWARSA530",
+            "IWARSA470",
+            "IWARSA420",
+            "IWARSAW116",
+            "IWARSA554",
+            "IWARSA574",
+            "IWARSAW120",
+            "IWARSA423",
+            "IWARSA143"
+          ],
+          "qcStatus": [-1, -1, 1, 1, 1, 1, 1, -1, 1, 1],
+          "updateTimeUtc": [
+            1779756032, 1779732608, 1779743616, 1779695744, 1779740672,
+            1779733120, 1779640110, 1779725056, 1779701632, 1779197824
+          ],
+          "partnerId": [
+            "WU",
+            "WU",
+            "WU",
+            "WU",
+            "WU",
+            "WU",
+            "WU",
+            "WU",
+            "WU",
+            "WU"
+          ],
+          "latitude": [
+            52.18396, 52.18546, 52.16927, 52.184, 52.1647, 52.17499, 52.175,
+            52.1889, 52.1917, 52.16377
+          ],
+          "longitude": [
+            20.97383, 20.96961, 21.00848, 20.96, 21.01107, 21.0109, 21.011,
+            20.95921, 20.96653, 21.0228
+          ],
+          "distanceKm": [
+            1.7, 1.94, 2.01, 2.11, 2.24, 2.28, 2.28, 2.59, 2.66, 3.04
+          ],
+          "distanceMi": [
+            1.06, 1.2, 1.25, 1.31, 1.39, 1.41, 1.42, 1.61, 1.66, 1.89
+          ]
+        }
+      },
+      "expiresAt": "2026-05-28T02:55:30.741Z",
+      "url": "https://api.weather.com/v3/location/near?apiKey=e1f10a1e78da46f5b10a1e78da96f525&geocode=52.169%2C20.979&product=pws&format=json"
+    },
+    "5911bec7a08e5df9931bdddff7eaa111": {
+      "value": {
+        "observations": [
+          {
+            "stationID": "IWARSA531",
+            "obsTimeUtc": "2026-05-27T12:53:58Z",
+            "obsTimeLocal": "2026-05-27 14:53:58",
+            "neighborhood": "Warsaw",
+            "softwareType": "WX3IN1Plus20 v1.13",
+            "country": "PL",
+            "solarRadiation": null,
+            "lon": 20.973826,
+            "realtimeFrequency": null,
+            "epoch": 1779886438,
+            "lat": 52.183961,
+            "uv": null,
+            "winddir": 0,
+            "humidity": 33,
+            "qcStatus": 1,
+            "imperial": {
+              "temp": 73,
+              "heatIndex": 72,
+              "dewpt": 42,
+              "windChill": 73,
+              "windSpeed": 0,
+              "windGust": 0,
+              "pressure": 29.93,
+              "precipRate": 0,
+              "precipTotal": null,
+              "elev": 106
+            }
+          }
+        ]
+      },
+      "expiresAt": "2026-05-27T12:54:55.128Z",
+      "url": "https://api.weather.com/v2/pws/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&units=e&stationId=IWARSA531&format=json"
+    },
+    "6f2f2dda39fe2e1cf8b934873bf94fdf": {
+      "value": {
+        "observations": [
+          {
+            "stationID": "IWARSA530",
+            "obsTimeUtc": "2026-05-27T12:54:00Z",
+            "obsTimeLocal": "2026-05-27 14:54:00",
+            "neighborhood": "Warsaw",
+            "softwareType": null,
+            "country": "PL",
+            "solarRadiation": 637,
+            "lon": 20.969609,
+            "realtimeFrequency": null,
+            "epoch": 1779886440,
+            "lat": 52.185456,
+            "uv": 7,
+            "winddir": 339,
+            "humidity": 28,
+            "qcStatus": 1,
+            "imperial": {
+              "temp": 73,
+              "heatIndex": 71,
+              "dewpt": 38,
+              "windChill": 73,
+              "windSpeed": 5,
+              "windGust": 5,
+              "pressure": 29.43,
+              "precipRate": 0,
+              "precipTotal": 0,
+              "elev": 108
+            }
+          }
+        ]
+      },
+      "expiresAt": "2026-05-27T12:54:55.234Z",
+      "url": "https://api.weather.com/v2/pws/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&units=e&stationId=IWARSA530&format=json"
+    },
+    "6fe99d26045a2cdf8081ef57dbeefd7e": {
+      "value": {
+        "observations": [
+          {
+            "stationID": "IWARSA470",
+            "obsTimeUtc": "2026-05-27T12:53:48Z",
+            "obsTimeLocal": "2026-05-27 14:53:48",
+            "neighborhood": "Warsaw",
+            "softwareType": null,
+            "country": "PL",
+            "solarRadiation": 668.9,
+            "lon": 21.008482,
+            "realtimeFrequency": null,
+            "epoch": 1779886428,
+            "lat": 52.169271,
+            "uv": 8,
+            "winddir": 54,
+            "humidity": 26,
+            "qcStatus": 1,
+            "imperial": {
+              "temp": 77,
+              "heatIndex": 75,
+              "dewpt": 39,
+              "windChill": 77,
+              "windSpeed": 1,
+              "windGust": 4,
+              "pressure": 29.82,
+              "precipRate": 0,
+              "precipTotal": 0,
+              "elev": 100
+            }
+          }
+        ]
+      },
+      "expiresAt": "2026-05-27T12:54:55.398Z",
+      "url": "https://api.weather.com/v2/pws/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&units=e&stationId=IWARSA470&format=json"
+    },
+    "7336890671fd08fae9b03b2811d64081": {
+      "value": {
+        "cloudCeiling": null,
+        "cloudCover": 4,
+        "cloudCoverPhrase": "Clear",
+        "dayOfWeek": "Wednesday",
+        "dayOrNight": "D",
+        "expirationTimeUtc": 1779886964,
+        "iconCode": 32,
+        "iconCodeExtend": 3290,
+        "obsQualifierCode": null,
+        "obsQualifierSeverity": null,
+        "precip1Hour": 0,
+        "precip6Hour": 0,
+        "precip24Hour": 0,
+        "pressureAltimeter": 29.99,
+        "pressureChange": 0.01,
+        "pressureMeanSeaLevel": 1015.1,
+        "pressureTendencyCode": 1,
+        "pressureTendencyTrend": "Rising",
+        "relativeHumidity": 28,
+        "snow1Hour": 0,
+        "snow6Hour": 0,
+        "snow24Hour": 0,
+        "sunriseTimeLocal": "2026-05-27T04:25:46+0200",
+        "sunriseTimeUtc": 1779848746,
+        "sunsetTimeLocal": "2026-05-27T20:41:12+0200",
+        "sunsetTimeUtc": 1779907272,
+        "temperature": 70,
+        "temperatureChange24Hour": -9,
+        "temperatureDewPoint": 35,
+        "temperatureFeelsLike": 70,
+        "temperatureHeatIndex": 70,
+        "temperatureMax24Hour": 81,
+        "temperatureMaxSince7Am": 71,
+        "temperatureMin24Hour": 66,
+        "temperatureWetBulbGlobe": 62,
+        "temperatureWindChill": 70,
+        "uvDescription": "Moderate",
+        "uvIndex": 4,
+        "validTimeLocal": "2026-05-27T14:52:44+0200",
+        "validTimeUtc": 1779886364,
+        "visibility": 7,
+        "windDirection": 310,
+        "windDirectionCardinal": "NW",
+        "windGust": 38,
+        "windSpeed": 21,
+        "wxPhraseLong": "Sunny/Wind",
+        "wxPhraseMedium": "Sunny/Wind",
+        "wxPhraseShort": "Sunny/Wind"
+      },
+      "expiresAt": "2026-05-27T13:02:43.415Z",
+      "url": "https://api.weather.com/v3/wx/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&language=en-US&units=e&format=json&icaoCode=EPWA"
+    },
+    "4b34f053a9018e877ab7c53c5122e346": {
+      "value": {
+        "cloudCeiling": null,
+        "cloudCover": 30,
+        "cloudCoverPhrase": "Partly Cloudy",
+        "dayOfWeek": "Wednesday",
+        "dayOrNight": "D",
+        "expirationTimeUtc": 1779886534,
+        "iconCode": 34,
+        "iconCodeExtend": 3490,
+        "obsQualifierCode": null,
+        "obsQualifierSeverity": null,
+        "precip1Hour": 0,
+        "precip6Hour": 0,
+        "precip24Hour": 0,
+        "pressureAltimeter": 29.98,
+        "pressureChange": 0.01,
+        "pressureMeanSeaLevel": 1015.1,
+        "pressureTendencyCode": 1,
+        "pressureTendencyTrend": "Rising",
+        "relativeHumidity": 27,
+        "snow1Hour": 0,
+        "snow6Hour": 0,
+        "snow24Hour": 0,
+        "sunriseTimeLocal": "2026-05-27T04:25:43+0200",
+        "sunriseTimeUtc": 1779848743,
+        "sunsetTimeLocal": "2026-05-27T20:41:09+0200",
+        "sunsetTimeUtc": 1779907269,
+        "temperature": 71,
+        "temperatureChange24Hour": -7,
+        "temperatureDewPoint": 35,
+        "temperatureFeelsLike": 71,
+        "temperatureHeatIndex": 71,
+        "temperatureMax24Hour": 81,
+        "temperatureMaxSince7Am": 71,
+        "temperatureMin24Hour": 65,
+        "temperatureWetBulbGlobe": 62,
+        "temperatureWindChill": 71,
+        "uvDescription": "Moderate",
+        "uvIndex": 4,
+        "validTimeLocal": "2026-05-27T14:45:34+0200",
+        "validTimeUtc": 1779885934,
+        "visibility": 6,
+        "windDirection": 310,
+        "windDirectionCardinal": "NW",
+        "windGust": 38,
+        "windSpeed": 21,
+        "wxPhraseLong": "Fair/Wind",
+        "wxPhraseMedium": "Fair/Wind",
+        "wxPhraseShort": "Fair/Wind"
+      },
+      "expiresAt": "2026-05-27T12:55:34.454Z",
+      "url": "https://api.weather.com/v3/wx/observations/current?apiKey=e1f10a1e78da46f5b10a1e78da96f525&geocode=52.169%2C20.979&units=e&language=en-US&format=json"
+    }
+  },
+}
