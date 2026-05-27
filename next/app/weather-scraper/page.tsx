@@ -40,8 +40,30 @@ function buildCityEventSlug(cityNameEn: string, dateSlug: string) {
   return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${dateSlug}`
 }
 
-function getPolymarketUrl(cityNameEn: string) {
-  const dateSlug = getFormattedDateForUrl()
+function getPolymarketUrl(cityNameEn: string, timezone?: string) {
+  let targetDate = new Date()
+  
+  if (timezone) {
+    try {
+      const now = new Date()
+      const localHour = parseInt(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: timezone,
+          hour: 'numeric',
+          hour12: false,
+        }).format(now),
+        10
+      )
+      
+      if (localHour >= 0 && localHour < 6) {
+        targetDate = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+      }
+    } catch (e) {
+      console.warn(`[getPolymarketUrl] Failed to get local hour for timezone ${timezone}:`, e)
+    }
+  }
+  
+  const dateSlug = getFormattedDateForUrl(targetDate)
   const eventSlug = buildCityEventSlug(cityNameEn, dateSlug)
   return `https://polymarket.com/event/${eventSlug}`
 }
@@ -49,6 +71,13 @@ function getPolymarketUrl(cityNameEn: string) {
 interface TemperatureChange {
   changed: boolean
   direction: 'up' | 'down' | null
+  from: number | null
+  to: number | null
+}
+
+interface MetarTempChange {
+  changed: boolean
+  direction: 'up' | null
   from: number | null
   to: number | null
 }
@@ -96,6 +125,7 @@ interface WeatherData {
   tempChanged: boolean
   tempChange: TemperatureChange
   metar?: MetarData | null
+  metarTempChange?: MetarTempChange
 }
 
 interface WeatherApiItem extends Partial<WeatherData> {
@@ -481,7 +511,7 @@ export default function WeatherScraperPage() {
                     }`}
                   >
                     <a
-                      href={getPolymarketUrl(station.nameEn)}
+                      href={getPolymarketUrl(station.nameEn, cityByCode.get(station.code)?.timezone)}
                       target="_blank"
                       rel="noreferrer"
                       className="flex items-center gap-2 group"
@@ -617,7 +647,12 @@ export default function WeatherScraperPage() {
                         {station.data.metar && (
                           <div className="flex items-center justify-between py-2 border-t border-gray-100">
                             <span className="text-gray-600">METAR温度</span>
-                            <div className="text-right">
+                            <div className="text-right flex items-center gap-2">
+                              {station.data.metarTempChange?.changed && (
+                                <span className="px-1.5 py-0.5 bg-red-100 text-red-600 text-xs font-bold rounded">
+                                  ↑ +{(station.data.metarTempChange.to ?? 0) - (station.data.metarTempChange.from ?? 0)}
+                                </span>
+                              )}
                               <span className="text-lg font-semibold text-indigo-600">
                                 {station.data.metar.temperature}°C
                               </span>

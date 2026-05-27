@@ -4,6 +4,7 @@ import {
   getAllWeatherData,
   hasTemperatureChanged,
   getTemperatureChange,
+  getMetarTempChange,
 } from '@/services/weather-scheduler'
 import { weatherDailyFetchControlRepository } from '@/database/repositories/weather-daily-fetch-control-repository'
 
@@ -44,6 +45,7 @@ export async function GET() {
         fetchControl,
         tempChanged: data ? hasTemperatureChanged(station) : false,
         tempChange: data ? getTemperatureChange(station) : { changed: false, direction: null, from: null, to: null },
+        metarTempChange: data ? getMetarTempChange(station) : { changed: false, direction: null, from: null, to: null },
       }
     })
 

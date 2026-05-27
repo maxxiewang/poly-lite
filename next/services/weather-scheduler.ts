@@ -13,6 +13,7 @@ interface WeatherDataWithHistory {
   history: WundergroundWeatherData[]
   lastFetch: number
   metar?: MetarData | null
+  metarHistory?: MetarData[]
 }
 
 export interface ActiveWeatherCity {
@@ -151,12 +152,14 @@ async function fetchAllStations(): Promise<void> {
 
         const existing = weatherStore.get(station)
         const history = existing ? [existing.current, ...existing.history].slice(0, 10) : []
+        const metarHistory = existing && existing.metarHistory ? existing.metarHistory : []
 
         weatherStore.set(station, {
           current: data,
           history,
           lastFetch: Date.now(),
           metar: metarData,
+          metarHistory: metarData ? [metarData, ...metarHistory].slice(0, 10) : metarHistory,
         })
 
         if (existing && existing.current.tempCurrent !== data.tempCurrent) {
@@ -266,6 +269,34 @@ export function getTemperatureChange(station: string): {
   return {
     changed,
     direction: changed ? (current > previous ? 'up' : 'down') : null,
+    from: previous,
+    to: current,
+  }
+}
+
+export function getMetarTempChange(station: string): {
+  changed: boolean
+  direction: 'up' | null
+  from: number | null
+  to: number | null
+} {
+  const data = weatherStore.get(station.toUpperCase())
+  if (!data || !data.metarHistory || data.metarHistory.length < 2) {
+    return { changed: false, direction: null, from: null, to: data?.metar?.temperature || null }
+  }
+
+  const current = data.metar?.temperature
+  const previous = data.metarHistory[1]?.temperature
+
+  if (current === null || previous === null) {
+    return { changed: false, direction: null, from: previous, to: current }
+  }
+
+  const isUp = current > previous
+
+  return {
+    changed: isUp,
+    direction: isUp ? 'up' : null,
     from: previous,
     to: current,
   }
