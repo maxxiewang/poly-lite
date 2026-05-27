@@ -143,21 +143,23 @@ export default function WeatherScraperPage() {
         prev.map((station) => {
           const stationData = (result.data as WeatherApiItem[]).find((d) => d.station === station.code)
           const currentTemp = stationData?.current?.tempCurrent
-          const prevTemp = previousTempsRef.current.get(station.code)
+          // 使用 stations 中已有的数据作为之前的温度基准
+          const prevTemp = station.data?.current?.tempCurrent
 
           // 检测温度上升并添加到跑马灯（只提醒上升）
-          if (currentTemp !== null && currentTemp !== undefined && prevTemp !== undefined && currentTemp > prevTemp) {
+          if (
+            currentTemp !== null &&
+            currentTemp !== undefined &&
+            prevTemp !== null &&
+            prevTemp !== undefined &&
+            currentTemp > prevTemp
+          ) {
             const change = (currentTemp - prevTemp).toFixed(1)
             newMarqueeItems.push({
-              id: `${station.code}-${Date.now()}`,
+              id: `${station.code}-${Date.now()}-${Math.random()}`,
               content: `${station.name} ${prevTemp}°C → ${currentTemp}°C (+${change})`,
               type: 'up',
             })
-          }
-
-          // 更新温度缓存
-          if (currentTemp !== null && currentTemp !== undefined) {
-            previousTempsRef.current.set(station.code, currentTemp)
           }
 
           return {
@@ -285,7 +287,7 @@ export default function WeatherScraperPage() {
     <PCLayout>
       <div className="p-6">
         {/* 跑马灯 - 温度变化通知 */}
-        <Marquee items={marqueeItems} speed={80} maxLoops={3} onComplete={() => setMarqueeItems([])} />
+        <Marquee items={marqueeItems} speed={80} />
 
         {/* 标题栏 */}
         <div className="flex items-center justify-between mb-6 mt-4">
@@ -380,21 +382,13 @@ export default function WeatherScraperPage() {
                 <div
                   key={station.code}
                   className={`rounded-xl shadow-sm border-2 overflow-hidden transition-all duration-500 ${
-                    isTempUp
-                      ? 'border-red-500 shadow-red-200 shadow-lg animate-pulse'
-                      : isTempDown
-                      ? 'border-yellow-400'
-                      : 'border-gray-200'
+                    isTempUp ? 'border-red-500 shadow-red-200 shadow-lg animate-pulse' : 'border-gray-200'
                   }`}
                 >
                   {/* 卡片头部 */}
                   <div
                     className={`px-4 py-3 border-b flex items-center justify-between ${
-                      isTempUp
-                        ? 'bg-red-50 border-red-200'
-                        : isTempDown
-                        ? 'bg-yellow-50 border-yellow-200'
-                        : 'bg-gray-50 border-gray-200'
+                      isTempUp ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'
                     }`}
                   >
                     <a
@@ -404,14 +398,10 @@ export default function WeatherScraperPage() {
                       className="flex items-center gap-2 group"
                       title="打开 Polymarket"
                     >
-                      <MapPin
-                        className={`w-4 h-4 ${
-                          isTempUp ? 'text-red-600' : isTempDown ? 'text-yellow-600' : 'text-gray-500'
-                        }`}
-                      />
+                      <MapPin className={`w-4 h-4 ${isTempUp ? 'text-red-600' : 'text-gray-500'}`} />
                       <span
                         className={`font-semibold group-hover:text-blue-600 group-hover:underline ${
-                          isTempUp ? 'text-red-900' : isTempDown ? 'text-yellow-900' : 'text-gray-900'
+                          isTempUp ? 'text-red-900' : 'text-gray-900'
                         }`}
                       >
                         {station.name}
@@ -477,12 +467,12 @@ export default function WeatherScraperPage() {
                         {hasTempChange && station.data.tempChange.from !== null && (
                           <div
                             className={`p-3 border rounded-lg ${
-                              isTempUp ? 'bg-red-100 border-red-300' : 'bg-yellow-100 border-yellow-300'
+                              isTempUp ? 'bg-red-100 border-red-300' : 'bg-blue-50 border-blue-200'
                             }`}
                           >
                             <div
                               className={`flex items-center gap-2 font-bold ${
-                                isTempUp ? 'text-red-800' : 'text-yellow-800'
+                                isTempUp ? 'text-red-800' : 'text-blue-700'
                               }`}
                             >
                               <Bell className="w-5 h-5" />
@@ -490,8 +480,8 @@ export default function WeatherScraperPage() {
                             </div>
                             <div className="mt-2 flex items-center justify-center gap-3 text-lg">
                               <span className="text-gray-600">{station.data.tempChange.from}°C</span>
-                              <span className={`font-bold ${isTempUp ? 'text-red-600' : 'text-yellow-600'}`}>→</span>
-                              <span className={`font-bold text-2xl ${isTempUp ? 'text-red-600' : 'text-yellow-600'}`}>
+                              <span className={`font-bold ${isTempUp ? 'text-red-600' : 'text-blue-600'}`}>→</span>
+                              <span className={`font-bold text-2xl ${isTempUp ? 'text-red-600' : 'text-blue-600'}`}>
                                 {station.data.tempChange.to}°C
                               </span>
                             </div>
@@ -501,15 +491,20 @@ export default function WeatherScraperPage() {
                         {/* 当前温度 */}
                         <div className="flex items-center justify-between">
                           <span className="text-gray-600">当前温度</span>
-                          <div className="text-right">
+                          <div className="text-right flex items-center gap-2">
+                            {isTempDown && (
+                              <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">
+                                ↓ 下降
+                              </span>
+                            )}
                             <span
-                              className={`text-3xl font-bold transition-all duration-500 ${
-                                isTempUp ? 'text-red-600 scale-110' : isTempDown ? 'text-yellow-600' : 'text-gray-900'
+                              className={`text-3xl font-bold transition-colors duration-500 ${
+                                isTempUp ? 'text-red-600' : isTempDown ? 'text-blue-600' : 'text-gray-900'
                               }`}
                             >
                               {station.data.current.tempCurrent}°C
                             </span>
-                            <span className="text-sm text-gray-500 ml-1">({station.data.current.tempCurrentF}°F)</span>
+                            <span className="text-sm text-gray-500">({station.data.current.tempCurrentF}°F)</span>
                           </div>
                         </div>
 

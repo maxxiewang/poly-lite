@@ -11,53 +11,57 @@ interface MarqueeItem {
 interface MarqueeProps {
   items: MarqueeItem[]
   speed?: number // 像素/秒
-  maxLoops?: number
-  onComplete?: () => void
+  pauseOnHover?: boolean
 }
 
-export function Marquee({ items, speed = 50, maxLoops = 3, onComplete }: MarqueeProps) {
+export function Marquee({ items, speed = 50, pauseOnHover = true }: MarqueeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const [isVisible, setIsVisible] = useState(false)
-  const [loopCount, setLoopCount] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
   const animationRef = useRef<number>()
+  const positionRef = useRef<number>(0)
+  const itemsRef = useRef<MarqueeItem[]>([])
 
+  // 只在 items 从空变为非空时显示，避免频繁重置
   useEffect(() => {
     if (items.length === 0) {
       setIsVisible(false)
+      itemsRef.current = []
       return
     }
+    // 合并新项目到现有队列，避免重置动画
+    const existingIds = new Set(itemsRef.current.map((i) => i.id))
+    const newItems = items.filter((item) => !existingIds.has(item.id))
+    if (newItems.length > 0 || itemsRef.current.length === 0) {
+      itemsRef.current = [...itemsRef.current, ...newItems]
+    }
     setIsVisible(true)
-    setLoopCount(0)
   }, [items])
 
   useEffect(() => {
-    if (!isVisible || !containerRef.current || !contentRef.current || items.length === 0) return
+    if (!isVisible || !containerRef.current || !contentRef.current || itemsRef.current.length === 0) return
 
     const container = containerRef.current
     const content = contentRef.current
     const containerWidth = container.offsetWidth
     const contentWidth = content.scrollWidth / 2 // 因为有重复内容
 
-    let position = containerWidth
-    const duration = (containerWidth + contentWidth) / speed * 1000 // 毫秒
+    // 初始化位置
+    if (positionRef.current === 0) {
+      positionRef.current = containerWidth
+    }
 
     const animate = () => {
-      position -= speed / 60 // 60fps
+      if (!isPaused) {
+        positionRef.current -= speed / 60 // 60fps
 
-      if (position <= -contentWidth) {
-        position = containerWidth
-        setLoopCount((prev) => {
-          const next = prev + 1
-          if (next >= maxLoops) {
-            setIsVisible(false)
-            onComplete?.()
-          }
-          return next
-        })
+        if (positionRef.current <= -contentWidth) {
+          positionRef.current = containerWidth
+        }
+
+        content.style.transform = `translateX(${positionRef.current}px)`
       }
-
-      content.style.transform = `translateX(${position}px)`
       animationRef.current = requestAnimationFrame(animate)
     }
 
@@ -68,14 +72,14 @@ export function Marquee({ items, speed = 50, maxLoops = 3, onComplete }: Marquee
         cancelAnimationFrame(animationRef.current)
       }
     }
-  }, [isVisible, items, speed, maxLoops, onComplete])
+  }, [isVisible, speed, isPaused])
 
-  if (!isVisible || items.length === 0) return null
+  if (!isVisible || itemsRef.current.length === 0) return null
 
   // 复制内容以实现无缝滚动
   const renderContent = () => (
     <>
-      {items.map((item) => (
+      {itemsRef.current.map((item) => (
         <span
           key={item.id}
           className={`inline-flex items-center gap-1 px-4 py-1 mx-2 rounded-full text-sm font-medium whitespace-nowrap ${
@@ -97,6 +101,8 @@ export function Marquee({ items, speed = 50, maxLoops = 3, onComplete }: Marquee
     <div
       ref={containerRef}
       className="w-full h-10 bg-gray-900 overflow-hidden flex items-center"
+      onMouseEnter={() => pauseOnHover && setIsPaused(true)}
+      onMouseLeave={() => pauseOnHover && setIsPaused(false)}
     >
       <div ref={contentRef} className="flex items-center whitespace-nowrap will-change-transform">
         {renderContent()}
