@@ -1,13 +1,23 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { RefreshCw, Thermometer, MapPin, Clock, AlertCircle, Bell, ExternalLink } from 'lucide-react'
+import { RefreshCw, Thermometer, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
-    'january', 'february', 'march', 'april', 'may', 'june',
-    'july', 'august', 'september', 'october', 'november', 'december',
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
   ]
   return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
 }
@@ -178,6 +188,35 @@ export default function WeatherScraperPage() {
     })
   }
 
+  const toggleFetchControl = useCallback(async (station: StationStatus) => {
+    const newShouldFetch = !station.shouldFetch
+    try {
+      const response = await fetch('/api/weather/fetch-control', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cityId: station.id,
+          shouldFetch: newShouldFetch,
+          reason: newShouldFetch ? null : '人工关闭',
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Failed to update fetch control')
+      }
+      setStations((prev) =>
+        prev.map((s) =>
+          s.id === station.id
+            ? { ...s, shouldFetch: newShouldFetch, fetchReason: newShouldFetch ? null : '人工关闭' }
+            : s
+        )
+      )
+    } catch (err) {
+      console.error('[weather-scraper] Failed to toggle fetch control:', err)
+      alert(err instanceof Error ? err.message : '操作失败')
+    }
+  }, [])
+
   return (
     <PCLayout>
       <div className="p-6">
@@ -247,8 +286,13 @@ export default function WeatherScraperPage() {
                   title="打开 Polymarket"
                 >
                   <MapPin className={`w-4 h-4 ${station.data?.tempChanged ? 'text-red-600' : 'text-gray-500'}`} />
-                  <span className={`font-semibold group-hover:text-blue-600 group-hover:underline ${station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'}`}>
-                    {station.name}{station.code}
+                  <span
+                    className={`font-semibold group-hover:text-blue-600 group-hover:underline ${
+                      station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'
+                    }`}
+                  >
+                    {station.name}
+                    {station.code}
                   </span>
                   <ExternalLink className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </a>
@@ -264,6 +308,18 @@ export default function WeatherScraperPage() {
                       原因: {station.fetchReason}
                     </span>
                   )}
+                  <button
+                    onClick={() => toggleFetchControl(station)}
+                    className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
+                      station.shouldFetch
+                        ? 'bg-green-600 text-white hover:bg-green-700'
+                        : 'bg-gray-500 text-white hover:bg-gray-600'
+                    }`}
+                    title={station.shouldFetch ? '点击关闭抓取' : '点击开启抓取'}
+                  >
+                    <Power className="w-3 h-3" />
+                    {station.shouldFetch ? '抓取中' : '已关闭'}
+                  </button>
                 </div>
               </div>
 
@@ -356,7 +412,11 @@ export default function WeatherScraperPage() {
                   </div>
                 ) : !station.shouldFetch ? (
                   <div className="text-center py-8 text-gray-500 space-y-2">
-                    {station.fetchReason ? <div className="text-sm text-gray-600">原因: {station.fetchReason}</div> : <div>今日已停止抓取</div>}
+                    {station.fetchReason ? (
+                      <div className="text-sm text-gray-600">原因: {station.fetchReason}</div>
+                    ) : (
+                      <div>今日已停止抓取</div>
+                    )}
                   </div>
                 ) : (
                   <div className="text-center py-8 text-gray-500">暂无数据</div>
