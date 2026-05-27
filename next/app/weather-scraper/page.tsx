@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart } from 'lucide-react'
+import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart, Thermometer } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 import { Marquee } from '@/components/Marquee'
 import { cities } from '@/app/weatherlist/cities'
@@ -53,6 +53,17 @@ interface TemperatureChange {
   to: number | null
 }
 
+interface PwsObservation {
+  stationId: string
+  obsTimeLocal: string | null
+  temp: number | null
+  tempC: number | null
+  humidity: number | null
+  lat: number | null
+  lon: number | null
+  qcStatus: number
+}
+
 interface WeatherData {
   current: {
     station: string
@@ -66,6 +77,9 @@ interface WeatherData {
     observationTime: string | null
     source: string
     fetchedAt: string
+    pwsStations?: PwsObservation[]
+    pwsAvgTemp?: number | null
+    pwsAvgTempC?: number | null
   }
   history: any[]
   lastFetch: number
@@ -109,6 +123,7 @@ export default function WeatherScraperPage() {
   const [marqueeItems, setMarqueeItems] = useState<Array<{ id: string; content: string; type: 'up' | 'down' }>>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [clockNow, setClockNow] = useState(() => new Date())
+  const [pwsPopupStation, setPwsPopupStation] = useState<string | null>(null)
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
 
   const cityByCode = useMemo(() => {
@@ -431,7 +446,7 @@ export default function WeatherScraperPage() {
                 >
                   {/* 卡片头部 */}
                   <div
-                    className={`px-4 py-3 border-b flex items-center justify-between ${
+                    className={`relative px-4 py-3 border-b flex items-center justify-between ${
                       isTempUp ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'
                     }`}
                   >
@@ -479,6 +494,37 @@ export default function WeatherScraperPage() {
                       >
                         <LineChart className="w-3.5 h-3.5" />
                       </button>
+                      {station.data?.current?.pwsStations && station.data.current.pwsStations.length > 0 && (
+                        <button
+                          onClick={() => setPwsPopupStation(pwsPopupStation === station.code ? null : station.code)}
+                          className={`flex items-center justify-center w-6 h-6 rounded-md transition-colors ${
+                            pwsPopupStation === station.code
+                              ? 'bg-orange-100 text-orange-600'
+                              : 'text-orange-500 hover:bg-orange-50'
+                          }`}
+                          title={`PWS 站点数据 (${station.data.current.pwsStations.length}个)`}
+                        >
+                          <Thermometer className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {pwsPopupStation === station.code && station.data?.current?.pwsStations && (
+                        <div className="absolute top-full left-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-3 min-w-[200px]">
+                          <div className="text-xs font-semibold text-gray-700 mb-2 flex items-center justify-between">
+                            <span>PWS 站点 ({station.data.current.pwsStations.length}个)</span>
+                            {station.data.current.pwsAvgTempC !== null && (
+                              <span className="text-orange-600">平均: {station.data.current.pwsAvgTempC}°C</span>
+                            )}
+                          </div>
+                          <div className="space-y-1 max-h-[200px] overflow-y-auto">
+                            {station.data.current.pwsStations.map((pws) => (
+                              <div key={pws.stationId} className="flex items-center justify-between text-xs py-1 px-2 bg-gray-50 rounded">
+                                <span className="font-mono text-gray-600">{pws.stationId}</span>
+                                <span className="font-semibold text-gray-900">{pws.tempC}°C</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                       <button
                         onClick={() => toggleFetchControl(station)}
                         className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${

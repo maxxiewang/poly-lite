@@ -5,6 +5,17 @@
 
 import axios from 'axios'
 
+export interface PwsObservation {
+  stationId: string
+  obsTimeLocal: string | null
+  temp: number | null
+  tempC: number | null
+  humidity: number | null
+  lat: number | null
+  lon: number | null
+  qcStatus: number
+}
+
 export interface WundergroundWeatherData {
   station: string
   location: string
@@ -18,6 +29,9 @@ export interface WundergroundWeatherData {
   observationTime: string | null
   source: string
   fetchedAt: string
+  pwsStations: PwsObservation[]
+  pwsAvgTemp: number | null
+  pwsAvgTempC: number | null
 }
 
 /**
@@ -32,6 +46,39 @@ function fahrenheitToCelsius(f: number): number {
  */
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+function extractPwsObservations(jsonData: any): PwsObservation[] {
+  const stationMap = new Map<string, PwsObservation>()
+
+  for (const key in jsonData) {
+    const value = jsonData[key]
+    if (typeof value === 'object' && value !== null) {
+      const url = value.u || value.url
+      if (url && typeof url === 'string') {
+        if (url.includes('observations/current') && url.includes('stationId=')) {
+          const data = value.b || value.value
+          const obs = data?.observations?.[0]
+
+          if (obs && obs.stationID && obs.qcStatus === 1 && !stationMap.has(obs.stationID)) {
+            const tempF = obs.imperial?.temp ?? null
+            stationMap.set(obs.stationID, {
+              stationId: obs.stationID,
+              obsTimeLocal: obs.obsTimeLocal ?? null,
+              temp: tempF,
+              tempC: tempF !== null ? fahrenheitToCelsius(tempF) : null,
+              humidity: obs.humidity ?? null,
+              lat: obs.lat ?? null,
+              lon: obs.lon ?? null,
+              qcStatus: obs.qcStatus
+            })
+          }
+        }
+      }
+    }
+  }
+
+  return Array.from(stationMap.values())
 }
 
 /**
@@ -161,6 +208,15 @@ export async function fetchWundergroundData(
       ? `ICAO: ${matchedIcaoCode} (机场观测站)` 
       : 'temperatureMaxSince7Am (今日7点后)'
 
+    const pwsStations = extractPwsObservations(jsonData)
+    const validPwsTemps = pwsStations.filter(s => s.temp !== null).map(s => s.temp as number)
+    const pwsAvgTemp = validPwsTemps.length > 0 
+      ? Math.round(validPwsTemps.reduce((a, b) => a + b, 0) / validPwsTemps.length * 10) / 10 
+      : null
+    const pwsAvgTempC = pwsAvgTemp !== null ? fahrenheitToCelsius(pwsAvgTemp) : null
+
+    console.log(`[wunderground] Found ${pwsStations.length} PWS stations with qcStatus=1`)
+
     return {
       station: matchedIcaoCode || station,
       location: city,
@@ -174,6 +230,9 @@ export async function fetchWundergroundData(
       observationTime: weatherData.validTimeLocal || null,
       source: sourceInfo,
       fetchedAt: new Date().toISOString(),
+      pwsStations,
+      pwsAvgTemp,
+      pwsAvgTempC,
     }
   } catch (error) {
     console.error(`[wunderground] Failed to fetch ${station}:`, error)
