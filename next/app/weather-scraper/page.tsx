@@ -1,19 +1,9 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
-import {
-  RefreshCw,
-  Thermometer,
-  MapPin,
-  Clock,
-  AlertCircle,
-  Bell,
-  ExternalLink,
-  Power,
-  ArrowUpDown,
-  Globe,
-} from 'lucide-react'
+import { useEffect, useState, useCallback, useRef } from 'react'
+import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
+import { Marquee } from '@/components/Marquee'
 
 type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
 
@@ -112,6 +102,8 @@ export default function WeatherScraperPage() {
   const [refreshInterval, setRefreshInterval] = useState(15)
   const [lastUpdate, setLastUpdate] = useState<number>(Date.now())
   const [sortInactiveToBottom, setSortInactiveToBottom] = useState(false)
+  const [marqueeItems, setMarqueeItems] = useState<Array<{ id: string; content: string; type: 'up' | 'down' }>>([])
+  const previousTempsRef = useRef<Map<string, number>>(new Map())
 
   const fetchCities = useCallback(async () => {
     const response = await fetch('/api/weather/cities')
@@ -145,9 +137,30 @@ export default function WeatherScraperPage() {
         throw new Error(result.error || 'Failed to fetch weather data')
       }
 
+      const newMarqueeItems: Array<{ id: string; content: string; type: 'up' | 'down' }> = []
+
       setStations((prev) =>
         prev.map((station) => {
           const stationData = (result.data as WeatherApiItem[]).find((d) => d.station === station.code)
+          const currentTemp = stationData?.current?.tempCurrent
+          const prevTemp = previousTempsRef.current.get(station.code)
+
+          // 检测温度变化并添加到跑马灯
+          if (currentTemp !== null && currentTemp !== undefined && prevTemp !== undefined && currentTemp !== prevTemp) {
+            const type = currentTemp > prevTemp ? 'up' : 'down'
+            const change = Math.abs(currentTemp - prevTemp).toFixed(1)
+            newMarqueeItems.push({
+              id: `${station.code}-${Date.now()}`,
+              content: `${station.name} ${prevTemp}°C → ${currentTemp}°C (${type === 'up' ? '+' : '-'}${change})`,
+              type,
+            })
+          }
+
+          // 更新温度缓存
+          if (currentTemp !== null && currentTemp !== undefined) {
+            previousTempsRef.current.set(station.code, currentTemp)
+          }
+
           return {
             ...station,
             data: stationData?.current ? (stationData as WeatherData) : null,
@@ -158,6 +171,12 @@ export default function WeatherScraperPage() {
           }
         })
       )
+
+      // 添加新的跑马灯项目
+      if (newMarqueeItems.length > 0) {
+        setMarqueeItems((prev) => [...prev, ...newMarqueeItems])
+      }
+
       setLastUpdate(Date.now())
     } catch (err) {
       setStations((prev) =>
@@ -266,8 +285,11 @@ export default function WeatherScraperPage() {
   return (
     <PCLayout>
       <div className="p-6">
+        {/* 跑马灯 - 温度变化通知 */}
+        <Marquee items={marqueeItems} speed={80} maxLoops={3} onComplete={() => setMarqueeItems([])} />
+
         {/* 标题栏 */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-6 mt-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">天气抓取</h1>
             <p className="text-sm text-gray-500 mt-1">
