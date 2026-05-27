@@ -282,11 +282,11 @@ export function getMetarTempChange(station: string): {
 } {
   const data = weatherStore.get(station.toUpperCase())
   if (!data || !data.metarHistory || data.metarHistory.length < 2) {
-    return { changed: false, direction: null, from: null, to: data?.metar?.temperature || null }
+    return { changed: false, direction: null, from: null, to: data?.metar?.temperature ?? null }
   }
 
-  const current = data.metar?.temperature
-  const previous = data.metarHistory[1]?.temperature
+  const current = data.metar?.temperature ?? null
+  const previous = data.metarHistory[1]?.temperature ?? null
 
   if (current === null || previous === null) {
     return { changed: false, direction: null, from: previous, to: current }
