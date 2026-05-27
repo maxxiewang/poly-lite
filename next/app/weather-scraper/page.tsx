@@ -11,6 +11,7 @@ const REGION_OPTIONS: Array<{ value: RegionMode; label: string }> = [
   { value: 'asia', label: '亚洲' },
   { value: 'europe', label: '欧洲' },
   { value: 'americas', label: '美洲' },
+  { value: 'other', label: '其他' },
   { value: 'all', label: '全部' },
 ]
 
@@ -300,26 +301,46 @@ export default function WeatherScraperPage() {
           </div>
           <div className="flex items-center gap-4">
             {/* 批量操作按钮组 */}
-            <div className="flex items-center gap-1">
-              <Globe className="w-4 h-4 text-gray-500 mr-1" />
-              {REGION_OPTIONS.map((option) => (
+            <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 bg-gray-50">
+              <Globe className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+              <span className="text-xs text-gray-400 font-medium mr-1">批量</span>
+              {REGION_OPTIONS.filter((o) => o.value !== 'all').map((option) => (
                 <div key={option.value} className="flex items-center gap-0.5">
+                  <span className="text-xs text-gray-600 font-medium px-1">{option.label}</span>
                   <button
                     onClick={() => batchToggleFetchControl(option.value, false)}
-                    className="px-2 py-1 text-xs font-medium bg-red-100 text-red-700 rounded-l hover:bg-red-200"
-                    title={`关闭${option.label}`}
+                    className="px-1.5 py-0.5 text-xs font-medium bg-red-50 text-red-600 border border-red-200 rounded-l hover:bg-red-100 transition-colors"
+                    title={`关闭${option.label}所有城市抓取`}
                   >
-                    {option.label}
+                    关
                   </button>
                   <button
                     onClick={() => batchToggleFetchControl(option.value, true)}
-                    className="px-2 py-1 text-xs font-medium bg-green-100 text-green-700 rounded-r hover:bg-green-200"
-                    title={`开启${option.label}`}
+                    className="px-1.5 py-0.5 text-xs font-medium bg-green-50 text-green-600 border border-green-200 rounded-r hover:bg-green-100 transition-colors border-l-0"
+                    title={`开启${option.label}所有城市抓取`}
                   >
                     开
                   </button>
                 </div>
               ))}
+              <div className="w-px h-4 bg-gray-300 mx-1" />
+              <div className="flex items-center gap-0.5">
+                <span className="text-xs text-gray-600 font-medium px-1">全部</span>
+                <button
+                  onClick={() => batchToggleFetchControl('all', false)}
+                  className="px-1.5 py-0.5 text-xs font-medium bg-red-50 text-red-600 border border-red-200 rounded-l hover:bg-red-100 transition-colors"
+                  title="关闭所有城市抓取"
+                >
+                  关
+                </button>
+                <button
+                  onClick={() => batchToggleFetchControl('all', true)}
+                  className="px-1.5 py-0.5 text-xs font-medium bg-green-50 text-green-600 border border-green-200 rounded-r hover:bg-green-100 transition-colors border-l-0"
+                  title="开启所有城市抓取"
+                >
+                  开
+                </button>
+              </div>
             </div>
             {/* 自动刷新设置 */}
             <div className="flex items-center gap-2">
