@@ -292,16 +292,11 @@ export default function WeatherScraperPage() {
         <Marquee items={marqueeItems} speed={80} />
 
         {/* 标题栏 */}
-        <div className="flex items-center justify-between mb-6 mt-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">WeatherBot</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              后端每15秒主动抓取Wunderground数据 | 上次更新: {formatTime(lastUpdate)}
-            </p>
-          </div>
-          <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 mb-6 mt-4 whitespace-nowrap">
+          <h1 className="text-2xl font-bold text-gray-900">WeatherBot</h1>
+          <div className="flex items-center gap-4 flex-1 justify-end overflow-x-auto">
             {/* 批量操作按钮组 */}
-            <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 bg-gray-50">
+            <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 bg-gray-50 whitespace-nowrap">
               <Globe className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
               <span className="text-xs text-gray-400 font-medium mr-1">批量</span>
               {REGION_OPTIONS.filter((o) => o.value !== 'all').map((option) => (
@@ -368,20 +363,20 @@ export default function WeatherScraperPage() {
             </div>
             <button
               onClick={() => setSortInactiveToBottom((prev) => !prev)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-md transition-colors ${
                 sortInactiveToBottom
                   ? 'bg-purple-600 text-white hover:bg-purple-700'
                   : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
               }`}
             >
-              <ArrowUpDown className="w-4 h-4" />
+              <ArrowUpDown className="w-3 h-3" />
               {sortInactiveToBottom ? '已整理' : '整理'}
             </button>
             <button
               onClick={fetchAllData}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-3 h-3" />
               立即刷新
             </button>
           </div>
