@@ -17,96 +17,96 @@ interface MarqueeProps {
 export function Marquee({ items, speed = 50, pauseOnHover = true }: MarqueeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
+  const [displayItems, setDisplayItems] = useState<MarqueeItem[]>([])
   const [isVisible, setIsVisible] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
   const animationRef = useRef<number>()
   const positionRef = useRef<number>(0)
-  const itemsRef = useRef<MarqueeItem[]>([])
+  const seenIdsRef = useRef<Set<string>>(new Set())
 
-  // 只在 items 从空变为非空时显示，避免频繁重置
+  // 合并新 item，用 state 驱动渲染
   useEffect(() => {
-    if (items.length === 0) {
-      setIsVisible(false)
-      itemsRef.current = []
-      return
-    }
-    // 合并新项目到现有队列，避免重置动画
-    const existingIds = new Set(itemsRef.current.map((i) => i.id))
-    const newItems = items.filter((item) => !existingIds.has(item.id))
-    if (newItems.length > 0 || itemsRef.current.length === 0) {
-      itemsRef.current = [...itemsRef.current, ...newItems]
-    }
+    if (items.length === 0) return
+    const newItems = items.filter((item) => !seenIdsRef.current.has(item.id))
+    if (newItems.length === 0) return
+    newItems.forEach((item) => seenIdsRef.current.add(item.id))
+    setDisplayItems((prev) => [...prev, ...newItems])
     setIsVisible(true)
+    // 有新内容时从头开始滚
+    positionRef.current = 0
   }, [items])
 
   useEffect(() => {
-    if (!isVisible || !containerRef.current || !contentRef.current || itemsRef.current.length === 0) return
+    if (!isVisible || !containerRef.current || !contentRef.current || displayItems.length === 0) return
 
     const container = containerRef.current
     const content = contentRef.current
-    const containerWidth = container.offsetWidth
-    const contentWidth = content.scrollWidth / 2 // 因为有重复内容
 
-    // 初始化位置
-    if (positionRef.current === 0) {
-      positionRef.current = containerWidth
-    }
+    // 等 DOM 更新后再读宽度
+    const start = () => {
+      const containerWidth = container.offsetWidth
+      const contentWidth = content.scrollWidth // 不除以2，只滚一遍
 
-    const animate = () => {
-      if (!isPaused) {
-        positionRef.current -= speed / 60 // 60fps
-
-        if (positionRef.current <= -contentWidth) {
-          positionRef.current = containerWidth
-        }
-
-        content.style.transform = `translateX(${positionRef.current}px)`
+      if (positionRef.current === 0) {
+        positionRef.current = containerWidth
       }
+
+      const animate = () => {
+        if (!isPaused) {
+          positionRef.current -= speed / 60
+
+          // 滚完一遍后隐藏
+          if (positionRef.current <= -contentWidth) {
+            setIsVisible(false)
+            setDisplayItems([])
+            positionRef.current = 0
+            return
+          }
+
+          content.style.transform = `translateX(${positionRef.current}px)`
+        }
+        animationRef.current = requestAnimationFrame(animate)
+      }
+
       animationRef.current = requestAnimationFrame(animate)
     }
 
-    animationRef.current = requestAnimationFrame(animate)
+    const raf = requestAnimationFrame(start)
 
     return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current)
-      }
+      cancelAnimationFrame(raf)
+      if (animationRef.current) cancelAnimationFrame(animationRef.current)
     }
-  }, [isVisible, speed, isPaused])
+  }, [isVisible, displayItems, speed, isPaused])
 
-  if (!isVisible || itemsRef.current.length === 0) return null
-
-  // 复制内容以实现无缝滚动
-  const renderContent = () => (
-    <>
-      {itemsRef.current.map((item) => (
-        <span
-          key={item.id}
-          className={`inline-flex items-center gap-1 px-4 py-1 mx-2 rounded-full text-sm font-medium whitespace-nowrap ${
-            item.type === 'up'
-              ? 'bg-red-100 text-red-700 border border-red-200'
-              : 'bg-yellow-100 text-yellow-700 border border-yellow-200'
-          }`}
-        >
-          <span className={item.type === 'up' ? 'text-red-500' : 'text-yellow-500'}>
-            {item.type === 'up' ? '↑' : '↓'}
-          </span>
-          {item.content}
-        </span>
-      ))}
-    </>
-  )
+  if (!isVisible || displayItems.length === 0) return null
 
   return (
     <div
       ref={containerRef}
-      className="w-full h-10 bg-gray-900 overflow-hidden flex items-center"
+      className="fixed top-0 left-0 right-0 z-[9999] h-10 overflow-hidden flex items-center"
+      style={{ background: 'linear-gradient(90deg, #0f172a 0%, #1e293b 100%)' }}
       onMouseEnter={() => pauseOnHover && setIsPaused(true)}
       onMouseLeave={() => pauseOnHover && setIsPaused(false)}
     >
+      {/* 左侧 LIVE 标签 */}
+      <div className="flex-shrink-0 flex items-center gap-1.5 px-3 border-r border-slate-600">
+        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+        <span className="text-xs font-bold tracking-widest text-slate-400 uppercase">Alert</span>
+      </div>
       <div ref={contentRef} className="flex items-center whitespace-nowrap will-change-transform">
-        {renderContent()}
-        {renderContent()} {/* 重复内容实现无缝滚动 */}
+        {displayItems.map((item) => (
+          <span
+            key={item.id}
+            className="inline-flex items-center gap-2 px-4 mx-3 text-sm font-semibold whitespace-nowrap"
+          >
+            <span className={`text-lg leading-none ${item.type === 'up' ? 'text-red-400' : 'text-sky-400'}`}>
+              {item.type === 'up' ? '▲' : '▼'}
+            </span>
+            <span className="text-slate-100">{item.content}</span>
+            <span className="w-px h-4 bg-slate-600 ml-1" />
+          </span>
+        ))}
       </div>
     </div>
   )
