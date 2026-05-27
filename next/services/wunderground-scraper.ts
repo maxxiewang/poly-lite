@@ -94,7 +94,24 @@ export async function fetchWundergroundData(
   station: string,
   date?: string
 ): Promise<WundergroundWeatherData> {
-  const targetDate = date || new Date().toISOString().split('T')[0]
+  let targetDate: string
+  
+  if (date) {
+    targetDate = date
+  } else {
+    const now = new Date()
+    const hour = now.getHours()
+    
+    if (hour >= 0 && hour < 6) {
+      const yesterday = new Date(now)
+      yesterday.setDate(yesterday.getDate() - 1)
+      targetDate = yesterday.toISOString().split('T')[0]
+      console.log(`[wunderground] Early morning (0-6h), using yesterday: ${targetDate}`)
+    } else {
+      targetDate = now.toISOString().split('T')[0]
+    }
+  }
+  
   const url = `https://www.wunderground.com/history/daily/${country}/${city}/${station}/date/${targetDate}`
 
   console.log(`[wunderground] Fetching: ${url}`)
