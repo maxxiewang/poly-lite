@@ -103,7 +103,7 @@ export default function WeatherScraperPage() {
   const [lastUpdate, setLastUpdate] = useState<number>(Date.now())
   const [sortInactiveToBottom, setSortInactiveToBottom] = useState(false)
   const [marqueeItems, setMarqueeItems] = useState<Array<{ id: string; content: string; type: 'up' | 'down' }>>([])
-  const previousTempsRef = useRef<Map<string, number>>(new Map())
+  const usedChangeKeysRef = useRef<Set<string>>(new Set())
 
   const fetchCities = useCallback(async () => {
     const response = await fetch('/api/weather/cities')
@@ -142,24 +142,21 @@ export default function WeatherScraperPage() {
       setStations((prev) =>
         prev.map((station) => {
           const stationData = (result.data as WeatherApiItem[]).find((d) => d.station === station.code)
-          const currentTemp = stationData?.current?.tempCurrent
-          // 使用 stations 中已有的数据作为之前的温度基准
-          const prevTemp = station.data?.current?.tempCurrent
+          const tempChange = stationData?.tempChange as TemperatureChange | undefined
 
-          // 检测温度上升并添加到跑马灯（只提醒上升）
-          if (
-            currentTemp !== null &&
-            currentTemp !== undefined &&
-            prevTemp !== null &&
-            prevTemp !== undefined &&
-            currentTemp > prevTemp
-          ) {
-            const change = (currentTemp - prevTemp).toFixed(1)
-            newMarqueeItems.push({
-              id: `${station.code}-${Date.now()}-${Math.random()}`,
-              content: `${station.name} ${prevTemp}°C → ${currentTemp}°C (+${change})`,
-              type: 'up',
-            })
+          // 基于后端返回的tempChange被动触发跑马灯，用from→to组合去重避免重复触发
+          if (tempChange?.changed && tempChange.direction && tempChange.from !== null && tempChange.to !== null) {
+            const changeKey = `${station.code}:${tempChange.from}->${tempChange.to}`
+            if (!usedChangeKeysRef.current.has(changeKey)) {
+              usedChangeKeysRef.current.add(changeKey)
+              const diff = (tempChange.to - tempChange.from).toFixed(1)
+              const sign = diff.startsWith('-') ? '' : '+'
+              newMarqueeItems.push({
+                id: `${station.code}-${Date.now()}-${Math.random()}`,
+                content: `${station.name} ${tempChange.from}°C → ${tempChange.to}°C (${sign}${diff})`,
+                type: tempChange.direction,
+              })
+            }
           }
 
           return {
