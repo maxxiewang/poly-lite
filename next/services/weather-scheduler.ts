@@ -6,7 +6,6 @@
 import { fetchAirportWeather, WundergroundWeatherData } from './wunderground-scraper'
 import { weatherCityRepository, type WeatherCityRow } from '@/database/repositories/weather-city-repository'
 import { weatherDailyFetchControlRepository, type WeatherDailyFetchControlRow } from '@/database/repositories/weather-daily-fetch-control-repository'
-import { refreshDailyFetchControls } from './weather-fetch-decision-service'
 
 interface WeatherDataWithHistory {
   current: WundergroundWeatherData
@@ -117,8 +116,6 @@ async function fetchAllStations(): Promise<void> {
   const targetDate = getTargetDate()
   const nextFetchControlStore = new Map<number, WeatherFetchControlState>()
   try {
-    await refreshDailyFetchControls(cities, targetDate)
-
     for (const city of cities) {
       const station = city.airportCode
       const fetchControl = toFetchControlState(
