@@ -343,7 +343,7 @@ export default function WeatherScraperPage() {
         </div>
 
         {/* 机场卡片网格 */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-4 gap-6">
           {[...stations]
             .sort((a, b) => {
               if (!sortInactiveToBottom) return 0
@@ -479,10 +479,7 @@ export default function WeatherScraperPage() {
 
                         {/* 当前温度 */}
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-gray-600">
-                            <Thermometer className="w-5 h-5" />
-                            <span>当前温度</span>
-                          </div>
+                          <span className="text-gray-600">当前温度</span>
                           <div className="text-right">
                             <span
                               className={`text-3xl font-bold transition-all duration-500 ${
@@ -506,17 +503,15 @@ export default function WeatherScraperPage() {
                           </div>
                         </div>
 
-                        {/* 观测时间 */}
-                        <div className="pt-3 border-t border-gray-100 space-y-1">
+                        {/* 观测时间与抓取时间 */}
+                        <div className="pt-3 border-t border-gray-100">
                           <div className="flex items-center gap-1 text-xs text-gray-500">
                             <Clock className="w-3 h-3" />
-                            <span>观测时间: {formatTime(station.data.current.observationTime)}</span>
+                            <span>
+                              观测: {formatTime(station.data.current.observationTime)} | 抓取:{' '}
+                              {formatTime(station.data.current.fetchedAt)}
+                            </span>
                           </div>
-                          <div className="flex items-center gap-1 text-xs text-gray-400">
-                            <Clock className="w-3 h-3" />
-                            <span>抓取时间: {formatTime(station.data.current.fetchedAt)}</span>
-                          </div>
-                          <div className="text-xs text-gray-400">历史记录: {station.data.history.length} 条</div>
                         </div>
                       </div>
                     ) : !station.shouldFetch ? (
