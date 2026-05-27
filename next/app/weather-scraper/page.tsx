@@ -54,6 +54,7 @@ function getPolymarketUrl(cityNameEn: string) {
 
 interface TemperatureChange {
   changed: boolean
+  direction: 'up' | 'down' | null
   from: number | null
   to: number | null
 }
@@ -348,160 +349,191 @@ export default function WeatherScraperPage() {
               if (!sortInactiveToBottom) return 0
               return Number(b.shouldFetch) - Number(a.shouldFetch)
             })
-            .map((station) => (
-              <div
-                key={station.code}
-                className={`rounded-xl shadow-sm border-2 overflow-hidden transition-all duration-500 ${
-                  station.data?.tempChanged
-                    ? 'border-red-500 shadow-red-200 shadow-lg animate-pulse'
-                    : 'border-gray-200'
-                }`}
-              >
-                {/* 卡片头部 */}
+            .map((station) => {
+              const tempDirection = station.data?.tempChange?.direction
+              const isTempUp = tempDirection === 'up'
+              const isTempDown = tempDirection === 'down'
+              const hasTempChange = isTempUp || isTempDown
+
+              return (
                 <div
-                  className={`px-4 py-3 border-b flex items-center justify-between ${
-                    station.data?.tempChanged ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200'
+                  key={station.code}
+                  className={`rounded-xl shadow-sm border-2 overflow-hidden transition-all duration-500 ${
+                    isTempUp
+                      ? 'border-red-500 shadow-red-200 shadow-lg animate-pulse'
+                      : isTempDown
+                      ? 'border-yellow-400'
+                      : 'border-gray-200'
                   }`}
                 >
-                  <a
-                    href={getPolymarketUrl(station.nameEn)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-2 group"
-                    title="打开 Polymarket"
+                  {/* 卡片头部 */}
+                  <div
+                    className={`px-4 py-3 border-b flex items-center justify-between ${
+                      isTempUp
+                        ? 'bg-red-50 border-red-200'
+                        : isTempDown
+                        ? 'bg-yellow-50 border-yellow-200'
+                        : 'bg-gray-50 border-gray-200'
+                    }`}
                   >
-                    <MapPin className={`w-4 h-4 ${station.data?.tempChanged ? 'text-red-600' : 'text-gray-500'}`} />
-                    <span
-                      className={`font-semibold group-hover:text-blue-600 group-hover:underline ${
-                        station.data?.tempChanged ? 'text-red-900' : 'text-gray-900'
-                      }`}
+                    <a
+                      href={getPolymarketUrl(station.nameEn)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-2 group"
+                      title="打开 Polymarket"
                     >
-                      {station.name}
-                      {station.code}
-                    </span>
-                    <ExternalLink className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
-                  <div className="flex items-center gap-2">
-                    {station.data?.tempChanged && (
-                      <span className="flex items-center gap-1 px-2 py-0.5 bg-red-600 text-white text-xs font-bold rounded-full animate-bounce">
-                        <Bell className="w-3 h-3" />
-                        温度变化
+                      <MapPin
+                        className={`w-4 h-4 ${
+                          isTempUp ? 'text-red-600' : isTempDown ? 'text-yellow-600' : 'text-gray-500'
+                        }`}
+                      />
+                      <span
+                        className={`font-semibold group-hover:text-blue-600 group-hover:underline ${
+                          isTempUp ? 'text-red-900' : isTempDown ? 'text-yellow-900' : 'text-gray-900'
+                        }`}
+                      >
+                        {station.name}
+                        {station.code}
                       </span>
-                    )}
-                    {!station.shouldFetch && station.fetchReason && (
-                      <span className="px-2 py-0.5 bg-gray-700 text-white text-xs font-bold rounded-full">
-                        原因: {station.fetchReason}
-                      </span>
-                    )}
-                    <button
-                      onClick={() => toggleFetchControl(station)}
-                      className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
-                        station.shouldFetch
-                          ? 'bg-green-600 text-white hover:bg-green-700'
-                          : 'bg-gray-500 text-white hover:bg-gray-600'
-                      }`}
-                      title={station.shouldFetch ? '点击关闭抓取' : '点击开启抓取'}
-                    >
-                      <Power className="w-3 h-3" />
-                      {station.shouldFetch ? '抓取中' : '已关闭'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* 卡片内容 */}
-                <div className="p-4">
-                  {station.loading ? (
-                    <div className="flex items-center justify-center py-8">
-                      <RefreshCw className="w-6 h-6 text-blue-600 animate-spin" />
-                      <span className="ml-2 text-gray-600">加载中...</span>
-                    </div>
-                  ) : station.error ? (
-                    <div className="flex items-start gap-2 py-4 text-red-600">
-                      <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="font-medium">获取失败</p>
-                        <p className="text-sm text-red-500">{station.error}</p>
-                      </div>
-                    </div>
-                  ) : station.data ? (
-                    <div className="space-y-4">
-                      {!station.shouldFetch && station.fetchReason ? (
-                        <div className="p-3 bg-gray-100 border border-gray-300 rounded-lg text-sm text-gray-700">
-                          原因: {station.fetchReason}
-                        </div>
-                      ) : null}
-
-                      {/* 温度变化警报 */}
-                      {station.data.tempChanged && station.data.tempChange.from !== null && (
-                        <div className="p-3 bg-red-100 border border-red-300 rounded-lg">
-                          <div className="flex items-center gap-2 text-red-800 font-bold">
-                            <Bell className="w-5 h-5" />
-                            <span>温度变化警报!</span>
-                          </div>
-                          <div className="mt-2 flex items-center justify-center gap-3 text-lg">
-                            <span className="text-gray-600">{station.data.tempChange.from}°C</span>
-                            <span className="text-red-600 font-bold">→</span>
-                            <span className="text-red-600 font-bold text-2xl">{station.data.tempChange.to}°C</span>
-                          </div>
-                        </div>
+                      <ExternalLink className="w-3 h-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </a>
+                    <div className="flex items-center gap-2">
+                      {hasTempChange && (
+                        <span
+                          className={`flex items-center gap-1 px-2 py-0.5 text-white text-xs font-bold rounded-full ${
+                            isTempUp ? 'bg-red-600 animate-bounce' : 'bg-yellow-600'
+                          }`}
+                        >
+                          <Bell className="w-3 h-3" />
+                          {isTempUp ? '温度上升' : '温度下降'}
+                        </span>
                       )}
+                      {!station.shouldFetch && station.fetchReason && (
+                        <span className="px-2 py-0.5 bg-gray-700 text-white text-xs font-bold rounded-full">
+                          原因: {station.fetchReason}
+                        </span>
+                      )}
+                      <button
+                        onClick={() => toggleFetchControl(station)}
+                        className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
+                          station.shouldFetch
+                            ? 'bg-green-600 text-white hover:bg-green-700'
+                            : 'bg-gray-500 text-white hover:bg-gray-600'
+                        }`}
+                        title={station.shouldFetch ? '点击关闭抓取' : '点击开启抓取'}
+                      >
+                        <Power className="w-3 h-3" />
+                        {station.shouldFetch ? '抓取中' : '已关闭'}
+                      </button>
+                    </div>
+                  </div>
 
-                      {/* 当前温度 */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-gray-600">
-                          <Thermometer className="w-5 h-5" />
-                          <span>当前温度</span>
+                  {/* 卡片内容 */}
+                  <div className="p-4">
+                    {station.loading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <RefreshCw className="w-6 h-6 text-blue-600 animate-spin" />
+                        <span className="ml-2 text-gray-600">加载中...</span>
+                      </div>
+                    ) : station.error ? (
+                      <div className="flex items-start gap-2 py-4 text-red-600">
+                        <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-medium">获取失败</p>
+                          <p className="text-sm text-red-500">{station.error}</p>
                         </div>
-                        <div className="text-right">
-                          <span
-                            className={`text-3xl font-bold ${
-                              station.data.tempChanged ? 'text-red-600' : 'text-gray-900'
+                      </div>
+                    ) : station.data ? (
+                      <div className="space-y-4">
+                        {!station.shouldFetch && station.fetchReason ? (
+                          <div className="p-3 bg-gray-100 border border-gray-300 rounded-lg text-sm text-gray-700">
+                            原因: {station.fetchReason}
+                          </div>
+                        ) : null}
+
+                        {/* 温度变化警报 */}
+                        {hasTempChange && station.data.tempChange.from !== null && (
+                          <div
+                            className={`p-3 border rounded-lg ${
+                              isTempUp ? 'bg-red-100 border-red-300' : 'bg-yellow-100 border-yellow-300'
                             }`}
                           >
-                            {station.data.current.tempCurrent}°C
-                          </span>
-                          <span className="text-sm text-gray-500 ml-1">({station.data.current.tempCurrentF}°F)</span>
-                        </div>
-                      </div>
+                            <div
+                              className={`flex items-center gap-2 font-bold ${
+                                isTempUp ? 'text-red-800' : 'text-yellow-800'
+                              }`}
+                            >
+                              <Bell className="w-5 h-5" />
+                              <span>{isTempUp ? '温度上升!' : '温度下降'}</span>
+                            </div>
+                            <div className="mt-2 flex items-center justify-center gap-3 text-lg">
+                              <span className="text-gray-600">{station.data.tempChange.from}°C</span>
+                              <span className={`font-bold ${isTempUp ? 'text-red-600' : 'text-yellow-600'}`}>→</span>
+                              <span className={`font-bold text-2xl ${isTempUp ? 'text-red-600' : 'text-yellow-600'}`}>
+                                {station.data.tempChange.to}°C
+                              </span>
+                            </div>
+                          </div>
+                        )}
 
-                      {/* 今日最高 */}
-                      <div className="flex items-center justify-between py-2 border-t border-gray-100">
-                        <span className="text-gray-600">今日最高</span>
-                        <div className="text-right">
-                          <span className="text-lg font-semibold text-orange-600">
-                            {station.data.current.tempMax}°C
-                          </span>
-                          <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMaxF}°F)</span>
+                        {/* 当前温度 */}
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-gray-600">
+                            <Thermometer className="w-5 h-5" />
+                            <span>当前温度</span>
+                          </div>
+                          <div className="text-right">
+                            <span
+                              className={`text-3xl font-bold transition-all duration-500 ${
+                                isTempUp ? 'text-red-600 scale-110' : isTempDown ? 'text-yellow-600' : 'text-gray-900'
+                              }`}
+                            >
+                              {station.data.current.tempCurrent}°C
+                            </span>
+                            <span className="text-sm text-gray-500 ml-1">({station.data.current.tempCurrentF}°F)</span>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* 观测时间 */}
-                      <div className="pt-3 border-t border-gray-100 space-y-1">
-                        <div className="flex items-center gap-1 text-xs text-gray-500">
-                          <Clock className="w-3 h-3" />
-                          <span>观测时间: {formatTime(station.data.current.observationTime)}</span>
+                        {/* 今日最高 */}
+                        <div className="flex items-center justify-between py-2 border-t border-gray-100">
+                          <span className="text-gray-600">今日最高</span>
+                          <div className="text-right">
+                            <span className="text-lg font-semibold text-orange-600">
+                              {station.data.current.tempMax}°C
+                            </span>
+                            <span className="text-sm text-gray-500 ml-1">({station.data.current.tempMaxF}°F)</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1 text-xs text-gray-400">
-                          <Clock className="w-3 h-3" />
-                          <span>抓取时间: {formatTime(station.data.current.fetchedAt)}</span>
+
+                        {/* 观测时间 */}
+                        <div className="pt-3 border-t border-gray-100 space-y-1">
+                          <div className="flex items-center gap-1 text-xs text-gray-500">
+                            <Clock className="w-3 h-3" />
+                            <span>观测时间: {formatTime(station.data.current.observationTime)}</span>
+                          </div>
+                          <div className="flex items-center gap-1 text-xs text-gray-400">
+                            <Clock className="w-3 h-3" />
+                            <span>抓取时间: {formatTime(station.data.current.fetchedAt)}</span>
+                          </div>
+                          <div className="text-xs text-gray-400">历史记录: {station.data.history.length} 条</div>
                         </div>
-                        <div className="text-xs text-gray-400">历史记录: {station.data.history.length} 条</div>
                       </div>
-                    </div>
-                  ) : !station.shouldFetch ? (
-                    <div className="text-center py-8 text-gray-500 space-y-2">
-                      {station.fetchReason ? (
-                        <div className="text-sm text-gray-600">原因: {station.fetchReason}</div>
-                      ) : (
-                        <div>今日已停止抓取</div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 text-gray-500">暂无数据</div>
-                  )}
+                    ) : !station.shouldFetch ? (
+                      <div className="text-center py-8 text-gray-500 space-y-2">
+                        {station.fetchReason ? (
+                          <div className="text-sm text-gray-600">原因: {station.fetchReason}</div>
+                        ) : (
+                          <div>今日已停止抓取</div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-gray-500">暂无数据</div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
         </div>
 
         {/* 说明 */}
@@ -509,7 +541,7 @@ export default function WeatherScraperPage() {
           <h3 className="font-medium text-blue-900 mb-2">数据说明</h3>
           <ul className="text-sm text-blue-800 space-y-1">
             <li>• 后端每15秒主动抓取Wunderground数据</li>
-            <li>• 当前温度变化时，卡片会显示红色警报并闪烁</li>
+            <li>• 温度升高：红色警报+闪烁+放大；温度降低：黄色提示</li>
             <li>• 保留最近10条历史记录用于对比</li>
             <li>• 今日最高温度统计从今天早上7点开始</li>
           </ul>

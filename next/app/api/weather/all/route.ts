@@ -43,7 +43,7 @@ export async function GET() {
         ...data,
         fetchControl,
         tempChanged: data ? hasTemperatureChanged(station) : false,
-        tempChange: data ? getTemperatureChange(station) : { changed: false, from: null, to: null },
+        tempChange: data ? getTemperatureChange(station) : { changed: false, direction: null, from: null, to: null },
       }
     })
 

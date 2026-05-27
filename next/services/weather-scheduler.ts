@@ -232,17 +232,29 @@ export function hasTemperatureChanged(station: string): boolean {
 /**
  * 获取温度变化信息
  */
-export function getTemperatureChange(station: string): { changed: boolean; from: number | null; to: number | null } {
+export function getTemperatureChange(station: string): {
+  changed: boolean
+  direction: 'up' | 'down' | null
+  from: number | null
+  to: number | null
+} {
   const data = weatherStore.get(station.toUpperCase())
   if (!data || data.history.length === 0) {
-    return { changed: false, from: null, to: data?.current.tempCurrent || null }
+    return { changed: false, direction: null, from: null, to: data?.current.tempCurrent || null }
   }
 
   const current = data.current.tempCurrent
   const previous = data.history[0].tempCurrent
 
+  if (current === null || previous === null) {
+    return { changed: false, direction: null, from: previous, to: current }
+  }
+
+  const changed = current !== previous
+
   return {
-    changed: current !== previous,
+    changed,
+    direction: changed ? (current > previous ? 'up' : 'down') : null,
     from: previous,
     to: current,
   }
