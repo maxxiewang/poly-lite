@@ -137,28 +137,9 @@ export default function WeatherScraperPage() {
         throw new Error(result.error || 'Failed to fetch weather data')
       }
 
-      const newMarqueeItems: Array<{ id: string; content: string; type: 'up' | 'down' }> = []
-
       setStations((prev) =>
         prev.map((station) => {
           const stationData = (result.data as WeatherApiItem[]).find((d) => d.station === station.code)
-          const tempChange = stationData?.tempChange as TemperatureChange | undefined
-
-          // 基于后端返回的tempChange被动触发跑马灯，用from→to组合去重避免重复触发
-          if (tempChange?.changed && tempChange.direction && tempChange.from !== null && tempChange.to !== null) {
-            const changeKey = `${station.code}:${tempChange.from}->${tempChange.to}`
-            if (!usedChangeKeysRef.current.has(changeKey)) {
-              usedChangeKeysRef.current.add(changeKey)
-              const diff = (tempChange.to - tempChange.from).toFixed(1)
-              const sign = diff.startsWith('-') ? '' : '+'
-              newMarqueeItems.push({
-                id: `${station.code}-${Date.now()}-${Math.random()}`,
-                content: `${station.name} ${tempChange.from}°C → ${tempChange.to}°C (${sign}${diff})`,
-                type: tempChange.direction,
-              })
-            }
-          }
-
           return {
             ...station,
             data: stationData?.current ? (stationData as WeatherData) : null,
@@ -169,11 +150,6 @@ export default function WeatherScraperPage() {
           }
         })
       )
-
-      // 添加新的跑马灯项目
-      if (newMarqueeItems.length > 0) {
-        setMarqueeItems((prev) => [...prev, ...newMarqueeItems])
-      }
 
       setLastUpdate(Date.now())
     } catch (err) {
@@ -186,6 +162,34 @@ export default function WeatherScraperPage() {
       )
     }
   }, [])
+
+  // 监听 stations 变化，跟 CARD 一样的 isTempUp 条件触发跑马灯
+  useEffect(() => {
+    stations.forEach((station) => {
+      const tempChange = station.data?.tempChange
+      const isTempUp = tempChange?.direction === 'up'
+      if (
+        !isTempUp ||
+        tempChange?.from === null ||
+        tempChange?.from === undefined ||
+        tempChange?.to === null ||
+        tempChange?.to === undefined
+      )
+        return
+      const changeKey = `${station.code}:${tempChange.from}->${tempChange.to}`
+      if (usedChangeKeysRef.current.has(changeKey)) return
+      usedChangeKeysRef.current.add(changeKey)
+      const diff = (tempChange.to - tempChange.from).toFixed(1)
+      setMarqueeItems((prev) => [
+        ...prev,
+        {
+          id: `${station.code}-${Date.now()}-${Math.random()}`,
+          content: `${station.name} ${tempChange.from}°C → ${tempChange.to}°C (+${diff})`,
+          type: 'up',
+        },
+      ])
+    })
+  }, [stations])
 
   // 启动调度器并初始加载
   useEffect(() => {
