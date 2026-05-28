@@ -62,6 +62,13 @@ interface TemperatureChange {
   to: number | null
 }
 
+interface MetarTempChange {
+  changed: boolean
+  direction: 'up' | null
+  from: number | null
+  to: number | null
+}
+
 interface WeatherData {
   current: {
     station: string
@@ -80,6 +87,7 @@ interface WeatherData {
   lastFetch: number
   tempChanged: boolean
   tempChange: TemperatureChange
+  metarTempChange?: MetarTempChange
 }
 
 interface WeatherApiItem extends Partial<WeatherData> {
@@ -100,6 +108,7 @@ interface StationStatus {
   fetchReason: string | null
   loading: boolean
   error: string | null
+  metarTempChange: MetarTempChange | null
 }
 
 interface WeatherCity {
@@ -133,6 +142,7 @@ export default function MobileWeatherScraperPage() {
       fetchReason: null,
       loading: true,
       error: null,
+      metarTempChange: null,
     }))
     setStations(nextStations)
   }, [])
@@ -152,6 +162,7 @@ export default function MobileWeatherScraperPage() {
             fetchReason: stationData?.fetchControl?.reason ?? null,
             loading: false,
             error: null,
+            metarTempChange: (stationData as any)?.metarTempChange ?? null,
           }
         })
       )
@@ -177,6 +188,24 @@ export default function MobileWeatherScraperPage() {
         {
           id: `${station.code}-${Date.now()}-${Math.random()}`,
           content: `${station.name} ${tempChange.from}°C → ${tempChange.to}°C (+${diff})`,
+          type: 'up',
+        },
+      ])
+    })
+
+    // 独立检测 METAR 升温
+    stations.forEach((station) => {
+      const metarChange = station.metarTempChange
+      if (metarChange?.direction !== 'up' || metarChange.from == null || metarChange.to == null) return
+      const metarKey = `${station.code}:metar:${metarChange.from}->${metarChange.to}`
+      if (usedChangeKeysRef.current.has(metarKey)) return
+      usedChangeKeysRef.current.add(metarKey)
+      const metarDiff = (metarChange.to - metarChange.from).toFixed(1)
+      setMarqueeItems((prev) => [
+        ...prev,
+        {
+          id: `${station.code}-metar-${Date.now()}-${Math.random()}`,
+          content: `[METAR] ${station.name} ${metarChange.from}°C → ${metarChange.to}°C (+${metarDiff})`,
           type: 'up',
         },
       ])
@@ -429,8 +458,10 @@ export default function MobileWeatherScraperPage() {
                         return next
                       })
                     }
-                    className={`flex items-center justify-center w-6 h-6 rounded-full transition-colors ${
-                      pinnedIds.has(station.id) ? 'bg-amber-400 text-white' : 'bg-gray-100 text-gray-400'
+                    className={`flex items-center justify-center w-6 h-6 rounded-full border transition-colors ${
+                      pinnedIds.has(station.id)
+                        ? 'bg-amber-400 border-amber-400 text-white'
+                        : 'bg-white border-gray-300 text-gray-400'
                     }`}
                   >
                     <Pin className="w-3 h-3" />
