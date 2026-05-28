@@ -1,7 +1,20 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, ChevronDown, ChevronUp } from 'lucide-react'
+import {
+  RefreshCw,
+  MapPin,
+  Clock,
+  AlertCircle,
+  Bell,
+  ExternalLink,
+  Power,
+  ArrowUpDown,
+  Globe,
+  ChevronDown,
+  ChevronUp,
+  Pin,
+} from 'lucide-react'
 import { Marquee } from '@/components/Marquee'
 
 type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
@@ -16,8 +29,18 @@ const REGION_OPTIONS: Array<{ value: RegionMode; label: string }> = [
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
-    'january', 'february', 'march', 'april', 'may', 'june',
-    'july', 'august', 'september', 'october', 'november', 'december',
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
   ]
   return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
 }
@@ -93,6 +116,7 @@ export default function MobileWeatherScraperPage() {
   const [sortInactiveToBottom, setSortInactiveToBottom] = useState(false)
   const [marqueeItems, setMarqueeItems] = useState<Array<{ id: string; content: string; type: 'up' | 'down' }>>([])
   const [showBatchPanel, setShowBatchPanel] = useState(false)
+  const [pinnedIds, setPinnedIds] = useState<Set<number>>(new Set())
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
 
   const fetchCities = useCallback(async () => {
@@ -182,7 +206,13 @@ export default function MobileWeatherScraperPage() {
   const formatTime = (timestamp: number | string | null) => {
     if (!timestamp) return '-'
     const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp)
-    return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    return date.toLocaleString('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
   }
 
   const toggleFetchControl = useCallback(async (station: StationStatus) => {
@@ -191,13 +221,19 @@ export default function MobileWeatherScraperPage() {
       const response = await fetch('/api/weather/fetch-control', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cityId: station.id, shouldFetch: newShouldFetch, reason: newShouldFetch ? null : '人工关闭' }),
+        body: JSON.stringify({
+          cityId: station.id,
+          shouldFetch: newShouldFetch,
+          reason: newShouldFetch ? null : '人工关闭',
+        }),
       })
       const result = await response.json()
       if (!response.ok || !result.success) throw new Error(result.error || 'Failed to update fetch control')
       setStations((prev) =>
         prev.map((s) =>
-          s.id === station.id ? { ...s, shouldFetch: newShouldFetch, fetchReason: newShouldFetch ? null : '人工关闭' } : s
+          s.id === station.id
+            ? { ...s, shouldFetch: newShouldFetch, fetchReason: newShouldFetch ? null : '人工关闭' }
+            : s
         )
       )
     } catch (err) {
@@ -225,6 +261,9 @@ export default function MobileWeatherScraperPage() {
   )
 
   const sortedStations = [...stations].sort((a, b) => {
+    const aPinned = pinnedIds.has(a.id) ? 1 : 0
+    const bPinned = pinnedIds.has(b.id) ? 1 : 0
+    if (bPinned !== aPinned) return bPinned - aPinned
     if (!sortInactiveToBottom) return 0
     return Number(b.shouldFetch) - Number(a.shouldFetch)
   })
@@ -365,9 +404,7 @@ export default function MobileWeatherScraperPage() {
                   className="flex items-center gap-1.5 min-w-0"
                 >
                   <MapPin className={`w-4 h-4 flex-shrink-0 ${isTempUp ? 'text-red-600' : 'text-gray-500'}`} />
-                  <span
-                    className={`font-semibold text-sm truncate ${isTempUp ? 'text-red-900' : 'text-gray-900'}`}
-                  >
+                  <span className={`font-semibold text-sm truncate ${isTempUp ? 'text-red-900' : 'text-gray-900'}`}>
                     {station.name}
                     <span className="text-xs font-normal text-gray-400 ml-1">{station.code}</span>
                   </span>
@@ -384,6 +421,20 @@ export default function MobileWeatherScraperPage() {
                       {isTempUp ? '↑' : '↓'}
                     </span>
                   )}
+                  <button
+                    onClick={() =>
+                      setPinnedIds((prev) => {
+                        const next = new Set(prev)
+                        next.has(station.id) ? next.delete(station.id) : next.add(station.id)
+                        return next
+                      })
+                    }
+                    className={`flex items-center justify-center w-6 h-6 rounded-full transition-colors ${
+                      pinnedIds.has(station.id) ? 'bg-amber-400 text-white' : 'bg-gray-100 text-gray-400'
+                    }`}
+                  >
+                    <Pin className="w-3 h-3" />
+                  </button>
                   <button
                     onClick={() => toggleFetchControl(station)}
                     className={`flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-bold transition-colors ${
@@ -420,7 +471,9 @@ export default function MobileWeatherScraperPage() {
                       <span className="text-sm text-gray-500">当前温度</span>
                       <div className="flex items-center gap-1.5">
                         {isTempDown && (
-                          <span className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">↓ 下降</span>
+                          <span className="px-1.5 py-0.5 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">
+                            ↓ 下降
+                          </span>
                         )}
                         <span
                           className={`text-2xl font-bold transition-colors duration-500 ${
@@ -447,7 +500,8 @@ export default function MobileWeatherScraperPage() {
                       <div className="flex items-center gap-1 text-xs text-gray-400">
                         <Clock className="w-3 h-3 flex-shrink-0" />
                         <span className="truncate">
-                          观测: {formatTime(station.data.current.observationTime)} | 抓取: {formatTime(station.data.current.fetchedAt)}
+                          观测: {formatTime(station.data.current.observationTime)} | 抓取:{' '}
+                          {formatTime(station.data.current.fetchedAt)}
                         </span>
                       </div>
                     </div>
