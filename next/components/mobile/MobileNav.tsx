@@ -1,13 +1,14 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Radio, Eye, CloudSun } from 'lucide-react'
+import { Home, Radio, Eye, CloudSun, Wind } from 'lucide-react'
 
 const navItems = [
   { href: '/m', label: '比赛', icon: Home },
   { href: '/m/weatherlist', label: '天气市场', icon: Radio },
   { href: '/m/monitor', label: '监控', icon: Eye },
   { href: '/m/weather-analysis', label: '天气分析', icon: CloudSun },
+  { href: '/m/weather-scraper', label: '抓取', icon: Wind },
 ]
 
 export function MobileNav() {
@@ -23,9 +24,7 @@ export function MobileNav() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center flex-1 h-full transition-colors duration-200 ${
-                isActive
-                  ? 'text-primary-600'
-                  : 'text-gray-400 hover:text-gray-600'
+                isActive ? 'text-primary-600' : 'text-gray-400 hover:text-gray-600'
               }`}
             >
               <Icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5px]' : 'stroke-2'}`} />
