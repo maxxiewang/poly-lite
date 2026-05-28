@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart, Thermometer } from 'lucide-react'
+import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart, Thermometer, BarChart3 } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 import { Marquee } from '@/components/Marquee'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { WeatherEvidenceDialog } from '@/app/weather-market/components/WeatherEvidenceDialog'
+import { TopMarketsDialog } from './components/TopMarketsDialog'
 
 type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
 
@@ -191,6 +192,7 @@ export default function WeatherScraperPage() {
   const [sortInactiveToBottom, setSortInactiveToBottom] = useState(false)
   const [marqueeItems, setMarqueeItems] = useState<Array<{ id: string; content: string; type: 'up' | 'down' }>>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [topMarketsCity, setTopMarketsCity] = useState<City | null>(null)
   const [clockNow, setClockNow] = useState(() => new Date())
   const [pwsPopupStation, setPwsPopupStation] = useState<string | null>(null)
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
@@ -582,6 +584,16 @@ export default function WeatherScraperPage() {
                       >
                         <LineChart className="w-3.5 h-3.5" />
                       </button>
+                      <button
+                        onClick={() => {
+                          const matched = cityByCode.get(station.code)
+                          if (matched) setTopMarketsCity(matched)
+                        }}
+                        className="flex items-center justify-center w-6 h-6 rounded-md text-blue-600 hover:bg-blue-50 transition-colors"
+                        title="查看 Polymarket 活跃市场 Top3"
+                      >
+                        <BarChart3 className="w-3.5 h-3.5" />
+                      </button>
                       {station.data?.current?.pwsStations && station.data.current.pwsStations.length > 0 && (
                         <button
                           onClick={() => setPwsPopupStation(pwsPopupStation === station.code ? null : station.code)}
@@ -745,6 +757,7 @@ export default function WeatherScraperPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
+      <TopMarketsDialog city={topMarketsCity} onClose={() => setTopMarketsCity(null)} />
     </PCLayout>
   )
 }
