@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="zh-hk" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <title>香港分區天氣資訊平台｜香港天文台(HKO)｜本港天氣</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content=" 天氣, 香港分區天氣, 地理信息系統, GIS">
+    <meta name="description" content="香港分區天氣資訊平台">
+    <meta name="recordId" content="2025100814252628871">
+    <meta name="lang" content="tc">
+	<meta property="fb:app_id" content="468280339992518" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="香港分區天氣資訊平台" />
+	<meta property="og:description" content="香港分區天氣資訊平台" />
+	<meta property="og:image" content="https://www.hko.gov.hk" />
+	<meta property="og:url" content="https://www.hko.gov.hk/tc/wxinfo/awsgis/regional_portal.html" />
+	<meta property="og:image:width" content="600" />
+	<meta property="og:image:height" content="314" />
+
+    <!-- Bootstrap -->
+    <link id="styleSheet0" href="/css/bootstrap.css" rel="stylesheet" media="screen" type="text/css">
+    <link id="styleSheet1" href="/css/bsplus.css" rel="stylesheet" media="all" type="text/css">
+    <link id="styleSheet2" href="/css/default.css" rel="stylesheet" media="screen" type="text/css">
+    <link id="styleSheet3" href="/css/layout.css" rel="stylesheet" media="all" type="text/css">
+    <link href="/css/flexslider.css" rel="stylesheet" media="all" type="text/css">
+    <link href="/css/jquery-ui.min.css" rel="stylesheet" media="all" type="text/css">
+    <style type="text/css">
+		
+    </style>
+    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:/ -->
+    <!--[if lt IE 9]>
+    <script type="text/javascript" src="js/html5shiv.js"></script>
+    <script type="text/javascript" src="js/respond.min.js"></script>
+    <![endif]-->
+    <script type="text/javascript" src="/js/jquery.min.js"></script>
+    <script type="text/javascript" src="/js/jquery-ui.min.js"></script>
+    <script type="text/javascript" src="/js/jquery.cookie.js"></script>
+    <script type="text/javascript" src="/js/jquery.easing.js"></script>
+    <script type="text/javascript" src="/js/jquery.flexslider.js"></script>
+    <script type="text/javascript" src="/js/menu.js"></script>
+    <script type="text/javascript" src="/js/bootstrap.js"></script>
+	
+	<script type="text/javascript" src="/js/moment.js"></script>
+	<script type="text/javascript" src="/js/vue.min.js"></script>
+	<script type="text/javascript" src="/js/vue-router.js"></script>
+	<script type="text/javascript" src="/js/vue-extend.js"></script>
+	<script type="text/javascript" src="/js/tmp.js"></script>
+	<script type="text/javascript" src="/js/jquery.rwdImageMaps.min.js"></script>
+
+    <script type="text/javascript">
+		
+var menu_id = '8';
+var section_id = '2020112715515493667';
+
+                             
+	</script>
+</head>
+<body id="page_bg">
+<div id="skipwrapper">
+    <a id="top" title="page top"></a>
+    <a id="skiptocontent" href="#mainContentSkip" class="access">跳至主要內容</a>
+</div>
+<div id="wrap">
+    <div id="header" class="headerArea">
+        <div class="container">
+            <div class="headerTool">
+				<script type="text/javascript">createHeader();</script>
+            </div>
+        </div>
+    </div>
+    <div class="bodyArea">
+        <div class="container">
+            <div class="contentArea">
+                <a id="mainContentSkip"></a>
+                <div class="mainHeader"></div>
+                <div class="breadcrumb"></div>
+				<script type="text/javascript">pageTop();</script>
+				<div id="mainContent" class="mainContent">
+                <!--Begin Content-->
+                <h1 class="no_h1">香港分區天氣資訊平台</h1>
+                <div class="border_blank">
+                              <!-- Source - START -->
+          <div id="wxgisContainer">
+            <h1 style="display: none;">香港分區天氣資訊平台</h1>
+
+            <link href="files/irwip-style_map.css" type="text/css" rel="stylesheet" />
+            <link href="files/irwip-gis.css" type="text/css" rel="stylesheet" />
+            <link href="files/irwip-ol.css" type="text/css" rel="stylesheet" />
+            <link rel="stylesheet" href="files/irwip-font-awesome-all.min.css">
+            <link rel="stylesheet" href="files/irwip-bootstrap-icons.min.css">
+
+            <!--Edit full width style-->
+            <link href="files/irwip-portal-concept.css" type="text/css" rel="stylesheet">
+            <div id="map" class="map">
+
+              <!-- wxGis START -->
+              <div class="wxgis" id="wxgis" style="pointer-events: none;">
+
+                <div id="mapController" class="c-map-controller">
+                  <div class="c-map-primary-controller">
+                    <label id="observationControllerLabel">天氣要素:</label>
+
+                    <!--
+          <i class="fa-solid fa-circle-info" id="legend-icon" style="font-size: 14px; color: #004B87; cursor: pointer; float:right;"
+            onclick="updateLegendBox()"></i>
+          <div id="legend-box" style="display: none; z-index: 2; position: absolute; background: #fff; border: 1px solid #ccc; padding: 5px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+          </div>
+          -->
+                    <div id="menuCollapse" style="display: none;">
+                      <i class="bi bi-x-circle" id="mapControllerIcon" style="font-size: 14px; color: #004B87; cursor: pointer; float:right;"
+                         onclick="toggleMapController()"></i>
+                    </div>
+
+                    <br>
+                    <span class="c-map-controller-inputs">
+
+                      <!--//Multiple options div dropdown//-->
+                      <div class="select-menu active">
+                        <div class="select-btn" tabindex="0" role="combobox" aria-label="天氣要素選擇" aria-expanded="false" aria-controls="observationController">
+                          <span class="sBtn-text"><img class="selectedIcon" src="files/icon-temperature.svg" alt="氣溫"><strong class="selectedItem">氣溫</strong>&nbsp;&nbsp;<i class="triggerIcon bi bi-chevron-double-up"></i></span>
+                        </div>
+
+                        <ul class="options" id="observationController" name="observationController">
+                          <div class="scroll-hint">
+                            <div class="arrow-up"></div>
+                            <div class="arrow-down"></div>
+                          </div>
+                          <li class="option" data-value="Temperature" tabindex="0" alt="氣溫">
+                            <img src="files/icon-temperature.svg" alt="氣溫">
+                            <span class="option-text">氣溫</span>
+                          </li>
+                          <li class="option" data-value="RH" tabindex="0">
+                            <img src="files/icon-waterdrop.svg" alt="相對濕度">
+                            <span class="option-text">相對濕度</span>
+                          </li>
+                          <li class="option" data-value="MaxTemperature" tabindex="0">
+                            <img src="files/icon-MaxTemperature.svg" alt="最高氣溫">
+                            <span class="option-text">最高氣溫</span>
+                          </li>
+                          <li class="option" data-value="MinTemperature" tabindex="0">
+                            <img src="files/icon-MinTemperature.svg" alt="最低氣溫">
+                            <span class="option-text">最低氣溫</span>
+                          </li>
+                          <li class="option" data-value="TemperatureChange" tabindex="0">
+                            <img src="files/icon-past24hr-temp.svg" alt="過去二十四小時氣溫差別">
+                            <span class="option-text">過去二十四小時氣溫差別</span>
+                          </li>
+                          <li class="option" data-value="Webcam" id="WebcamMenu" tabindex="0">
+                            <img src="files/icon-weatherphoto.svg" alt="天氣照片">
+                            <span class="option-text">天氣照片</span>
+                          </li>
+                          <li class="option" data-value="HKHI" tabindex="0">
+                            <img src="files/icon-heat-index.svg" alt="香港暑熱指數">
+                            <span class="option-text">香港暑熱指數</span>
+                          </li>
+                          <li class="option" data-value="GrassTemperature" tabindex="0">
+                            <img src="files/icon-grass-temp.svg" alt="草溫">
+                            <span class="option-text">草溫</span>
+                          </li>
+                          <li class="option" data-value="Wind" tabindex="0">
+                            <img src="files/icon-wind.svg" alt="風向風速">
+                            <span class="option-text">風向風速</span>
+                          </li>
+                          <li class="option" data-value="WindGust" tabindex="0">
+                            <img src="files/icon-MaxGust.svg" alt="最高陣風">
+                            <span class="option-text">最高陣風</span>
+                          </li>
+                          <li class="option" data-value="Visibility" tabindex="0">
+                            <img src="files/icon-visibility.svg" alt="能見度">
+                            <span class="option-text">能見度</span>
+                          </li>
+                          <li class="option" data-value="MSLP" tabindex="0">
+                            <img src="files/icon-mslp.svg" alt="平均海平面氣壓">
+                            <span class="option-text">平均海平面氣壓</span>
+                          </li>
+                          <li class="option" data-value="Rainfall" tabindex="0">
+                            <img src="files/icon-rain-blue.svg" alt="雨量">
+                            <span class="option-text">雨量</span>
+                          </li>
+                          <li class="option" data-value="PastMaxTemperature" tabindex="0">
+                            <!--<li class="option" data-value="PastMaxTemperature" tabindex = "0" style="display: none;">-->
+                            <img src="files/icon-MaxTemperature.svg" alt="昨日的最高氣溫">
+                            <span class="option-text">昨日的最高氣溫</span>
+                          </li>
+                          <!--<li class="option" data-value="PastMinTemperature" tabindex = "0" style="display: none;">-->
+                          <li class="option" data-value="PastMinTemperature" tabindex="0">
+                            <img src="files/icon-MinTemperature.svg" alt="昨日的最低氣溫">
+                            <span class="option-text">昨日的最低氣溫</span>
+                          </li>
+
+                          <li class="option" data-value="PastTemperature" tabindex="0" style="display: none;">
+                            <!--<li class="option" data-value="PastTemperature" tabindex = "0">-->
+                            <img src="files/icon-temperature.svg" alt="過去氣溫">
+                            <span class="option-text">氣溫</span>
+                          </li>
+                          <li class="option" data-value="PastRH" tabindex="0" style="display: none;">
+                            <!--<li class="option" data-value="PastRH" tabindex = "0">-->
+                            <img src="files/icon-waterdrop.svg" alt="過去相對濕度">
+                            <span class="option-text">相對濕度</span>
+                          </li>
+
+
+                          </li>
+                          <!--<li class="option" data-value="PastVisibility" tabindex = "0">-->
+                          <li class="option" data-value="PastVisibility" tabindex="0" style="display: none;">
+                            <img src="files/icon-visibility.svg" alt="過去能見度">
+                            <span class="option-text">能見度</span>
+                          </li>
+
+                          </li>
+                          <!--<li class="option" data-value="PastMSLP" tabindex = "0">-->
+                          <li class="option" data-value="PastMSLP" tabindex="0" style="display: none;">
+                            <img src="files/icon-mslp.svg" alt="過去平均海平面氣壓">
+                            <span class="option-text">平均海平面氣壓</span>
+                          </li>
+
+                          </li>
+                          <!--<li class="option" data-value="PastHKHI" tabindex = "0">-->
+                          <li class="option" data-value="PastHKHI" tabindex="0" style="display: none;">
+                            <img src="files/icon-heat-index.svg" alt="過去香港暑熱指數">
+                            <span class="option-text">香港暑熱指數</span>
+                          </li>
+
+                          <li class="option" data-value="PastWind" tabindex="0" style="display: none;">
+                            <!--<li class="option" data-value="PastWind" tabindex = "0">-->
+                            <img src="files/icon-wind.svg" alt="過去風向風速">
+                            <span class="option-text">風向風速</span>
+                          </li>
+
+                          </li>
+                          <!--<li class="option" data-value="PastWindGust" tabindex = "0">-->
+                          <li class="option" data-value="PastWindGust" tabindex="0" style="display: none;">
+                            <img src="files/icon-MaxGust.svg" alt="過去最高陣風">
+                            <span class="option-text">最高陣風</span>
+                          </li>
+
+                        </ul>
+                      </div>
+
+                    </span>
+                  </div>
+
+                  <!--
+          <div class="c-map-secondary-controller">
+            <div id = "layerControllerDiv" style="display: inline-block;">
+            <label for="observationController">圖層:</label><br>
+            <button class="c-map-layer-trigger"  id="layeronoff" onclick="layeronoff()"><img src="files/icon-layer.svg" alt="圖屠選單開關" id="layeronoffImage" style ="filter: brightness(0) saturate(100%) invert(76%) sepia(30%) saturate(7228%) hue-rotate(5deg) brightness(102%) contrast(100%);"></button>
+            <span id = "layerController">
+              <span id = "nowdataTrigger">
+            <span class="c-map-layer-trigger"  id="radarTrigger"><label for="radarController"><img src="files/icon-rain-radar-blue.svg"> 雷達回波</label><input type="checkbox" id="radarController" name="radarController" /></span>
+            <span class="c-map-layer-trigger"  id="lightningTrigger"><label for="lightningController"><img src="files/icon-lightning-blue.svg"> 閃電位置</label><input type="checkbox" id="lightningController" name="lightningController"/></span>
+            </span>
+            <span class="c-map-layer-trigger" id="urbanstationTrigger"><label for="urbanstationController"><img src="files/icon-microclimate-v2.svg"> 城市氣象監測站</label><input type="checkbox" id="urbanstationController" name="urbanstationController" /></span>
+            <span class="c-map-layer-trigger" id="wxiconTrigger" style="display: none"><label for="wxiconController"><img src="files/icon-wxicon-blue.svg"> 天氣</label><input type="checkbox" id="wxiconController" name="wxiconController" /></span>
+          </span>
+            </div>
+          </div>
+        -->
+                  <!-- layermenuedit -->
+                  <div class="c-map-secondary-controller">
+                    <div id="layerControllerDiv" style="display: inline-block;">
+                      <label id="observationLayerLabel">圖層:</label>
+
+                      <!--
+            <i class="fa-regular fa-circle-question" id="tooltip-icon" style="font-size: 14px; color: #004B87; cursor: pointer; float:right;"
+             onclick="var tooltips = document.getElementById('tooltips'); if (tooltips.style.display === 'block') { tooltips.style.display = 'none'; } else { tooltips.style.display = 'block'; }"></i>
+            <div id="tooltips" style="display: none; z-index: 2;position: absolute; background: #fff; border: 1px solid #ccc; padding: 5px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+              <img src="files/icon-rain-radar-blue.svg" style="width: 16px; height: 16px;" alt ="雷達回波"> 雷達回波<br>
+              <img src="files/icon-lightning-blue.svg" style="width: 16px; height: 16px;" alt ="閃電位置"> 閃電位置<br>-->
+                      <!--<img src="files/icon-microclimate-v2.svg" style="width: 16px; height: 16px;" alt ="城市氣象監測站"> <span style="font-size:15.5px;">城市氣象監測站</span><br>-->
+                      <!--<img src="files/icon-wxicon-blue.svg" style="width: 16px; height: 16px;" alt ="天氣 (只限預測)"> 天氣 (只限預測)
+            </div>
+            -->
+
+                      <i class="fa-regular fa-circle-question" id="tooltip-icon" style="font-size: 14px; color: #004B87; cursor: pointer; float:right;"
+                         onclick="updateLegendBox();var tooltips = document.getElementById('tooltips'); if (tooltips.style.display === 'block') { tooltips.style.display = 'none'; } else { tooltips.style.display = 'block'; }"></i>
+                      <div id="tooltips" style="display: none; z-index: 2;position: absolute; background: #fff; border: 1px solid #ccc; padding: 5px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);font-size:12px;">
+                        <div style="z-index: 2;background: #fff; border: 1px solid #ccc; padding: 5px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                          <img src="files/icon-rain-radar-blue.svg" style="width: 16px; height: 16px;" alt="雷達回波"> 雷達回波<br>
+                          <img src="files/icon-lightning-blue.svg" style="width: 16px; height: 16px;" alt="閃電位置"> 閃電位置<br>
+                          <!--<img src="files/icon-microclimate-v2.svg" style="width: 16px; height: 16px;" alt ="城市氣象監測站"> <span style="font-size:15.5px;">城市氣象監測站</span><br>-->
+                          <img src="files/icon-wxicon-blue.svg" style="width: 16px; height: 16px;" alt="天氣 (只限預測)"> 天氣 (只限預測)
+                        </div>
+                        <div id="legend-box" style="display: none; z-index: 2;background: #fff; border: 1px solid #ccc; padding: 5px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        </div>
+                      </div>
+
+                      <br>
+                      <div style="display:none">
+                        <button class="c-map-layer-trigger" id="layeronoff" onclick="layeronoff()">
+                          <img src="files/icon-layer.svg" alt="Layer Menu On Off" id="layeronoffImage" style="filter: brightness(0) saturate(100%) invert(100%) sepia(100%) saturate(100%) brightness(100%) contrast(100%);">
+                        </button>
+                      </div>
+
+                      <span id="layerController" role="tablist">
+                        <span id="nowdataTrigger">
+                          <span class="c-map-layer-trigger" id="radarTrigger" role="tab" aria-selected="false" alt="雷達回波" title="雷達回波" tabindex="0" onclick="this.querySelector('input[type=checkbox]').click();" onkeydown="if(event.key==='Enter'){
+                        event.preventDefault(); this.querySelector('input[type=checkbox]').click();}">
+                            <input type="checkbox" id="radarController" name="radarController" title="雷達回波開關" alt="雷達回波開關" />
+                            <label for="radarController">
+                              <img src="files/icon-rain-radar-blue.svg" alt="雷達回波">
+                            </label>
+                          </span>
+                          <span class="c-map-layer-trigger" id="lightningTrigger" role="tab" aria-selected="false" alt="閃電位置" title="閃電位置" tabindex="0" onclick="this.querySelector('input[type=checkbox]').click();" onkeydown="if(event.key==='Enter'){
+                        event.preventDefault(); this.querySelector('input[type=checkbox]').click();}">
+                            <input type="checkbox" id="lightningController" name="lightningController" title="閃電位置開關" alt="閃電位置開關" />
+                            <label for="lightningController">
+                              <img src="files/icon-lightning-blue.svg" alt="閃電位置">
+                            </label>
+                          </span>
+                        </span>
+                        <!--
+              <span class="c-map-layer-trigger" id="urbanstationTrigger" role="tab" aria-selected="false" alt="城市氣象監測站" title="城市氣象監測站" tabindex="0" onclick="this.querySelector('input[type=checkbox]').click();" onkeydown="if(event.key==='Enter'){
+                  event.preventDefault(); this.querySelector('input[type=checkbox]').click();}">
+                <input type="checkbox" id="urbanstationController" name="urbanstationController" title="城市氣象監測站開關" alt="城市氣象監測站開關"/>
+                <label for="urbanstationController">
+                  <img src="files/icon-microclimate-v2.svg" alt="城市氣象監測站">
+                </label>
+              </span>
+              -->
+                        <!-- show all sublayer icon -->
+                        <span class="c-map-layer-trigger" id="wxiconTrigger" role="tab" aria-selected="false" alt="天氣 (只限預測)" title="天氣 (只限預測)" tabindex="0" onclick="this.querySelector('input[type=checkbox]').click();" onkeydown="if(event.key==='Enter'){
+                        event.preventDefault(); this.querySelector('input[type=checkbox]').click();}">
+                          <!-- show all sublayer icon
+                <span class="c-map-layer-trigger" id="wxiconTrigger" role="tab" aria-selected="false" alt="天氣 (只限預測)" title="天氣 (只限預測)" style="display: none" tabindex="0" onclick="this.querySelector('input[type=checkbox]').click();" onkeydown="if(event.key==='Enter'){
+                    event.preventDefault(); this.querySelector('input[type=checkbox]').click();}">
+                -->
+                          <input type="checkbox" id="wxiconController" name="wxiconController" title="天氣開關" alt="天氣開關" />
+                          <label for="wxiconController">
+                            <img src="files/icon-wxicon-blue.svg" alt="天氣 (只限預測)">
+                          </label>
+                        </span>
+
+                        <!--
+                <span class="c-map-layer-trigger" id="mapTileTrigger" role="tab" aria-selected="false" alt="地圖圖磚" title="地圖圖磚" tabindex="0" onclick="this.querySelector('input[type=checkbox]').click();" onkeydown="if(event.key==='Enter'){
+                    event.preventDefault(); this.querySelector('input[type=checkbox]').click();}">
+                  <input type="checkbox" id="mapTileController" name="mapTileController" title="地圖圖磚開關" alt="地圖圖磚開關" checked = "true"/>
+                  <label for="mapTileController" id= "mapTileControllerLabel">
+                    <img src="files/icon-layer.svg" alt = "地圖圖層">
+                  </label>
+                </span>
+              -->
+
+
+                      </span>
+                    </div>
+                  </div>
+                  <!-- layermenuedit -->
+
+
+
+
+                </div>
+
+
+
+
+                <!-- station data time -->
+                <div class="c-map-datatime">
+                  <p>
+
+                    <div class="row" style="display: flex;">
+                      <div class="order-last" style="flex-shrink: 0; align-self: center;">
+                        <div id="datatimetrigger" style="display:none;">
+
+                          <button type="button" id="pastTrigger" class="btn btn-primary datatimetrigger" tabindex="0" onclick="switchLayer('Past'+selectedLayer)" alt="過去數據" title="過去數據">
+                            <!--<i class="bi bi-unindent" id="yesterdayControllerIcon"></i>-->
+                            <img src="images/icon-past.png" id="yesterdayControllerIcon" style="width: 32px;filter: invert(19%) sepia(100%) saturate(1162%) hue-rotate(183deg) brightness(101%) contrast(104%);" alt="過去數據" title="過去數據">
+                          </button>
+
+                          <button type="button" id="todayTrigger" class="btn datatimetrigger" tabindex="0" onclick="switchLayer(selectedLayer.replace('Past',''))" alt="現時數據" title="現時數據" style="display:none;background-color:#004B87!important;border:2px dotted #ffffff;">
+                            <!--<i class="bi bi-indent" id="todayControllerIcon"></i>-->
+                            <img src="images/icon-obs.png" id="todayControllerIcon" style="width: 35px;filter:invert(1);" alt="現時數據" title="現時數據">
+                          </button>
+                          &nbsp;
+                        </div>
+                      </div>
+
+
+                      <div style="flex-grow: 1;">
+                        <div style="display: flex;">
+                          <span id="legendDataStatus" class="c-map-legendDataStatus"></span>
+
+                          <!--remove yesterday button on temperature layer
+<button type="button" id="yesterdayCollapse" class ="btn btn-primary" style="margin-left: auto; display:inline-block;" onclick="toggleYesterdayController()" title = "昨日資訊">
+  <i class="bi bi-caret-down-fill" id="yesterdayControllerIcon"></i>
+</button>
+-->
+
+                          <i class="bi bi-info-circle" id="forecastDataUnderMaintenanceIcon" tabindex="0" onclick="alert(CONTENT.mapStatusForecast + ' ' +CONTENT.enterMaintenance);" alt="預測資料維護中" title="預測資料維護中" style="cursor:pointer;display: none;color:#ff0000;margin-left: 2px;"></i>
+
+                          <a href="#" onclick="window.open('remark_notes.html#tabContent-fc', '_blank'); return false;" style=" display: inline; color: #004B87; margin-left: 5px; text-decoration: none; float: right; line-height: inherit;"><i class="fa-regular fa-circle-question forecast-remarks" tabindex="0" alt="產品備註" title="產品備註" style="display: none"></i></a>
+
+                          <!--
+&nbsp;
+<button type="button" id="refreshButton" class="btn btn-primary datatimetrigger" alt =  "重新整理" title="重新整理" tabindex = "0" onclick="refresh(true)">
+  <i class="bi bi-arrow-repeat"></i>
+</button>
+-->
+
+
+                        </div>
+                        <span id="legendDataTime" class="c-map-legendDataTime"></span>
+
+                      </div>
+                    </div>
+
+                  </p>
+
+                  <!--remove yesterday button on temperature layer
+        <div id="yesterdayController" style="display:none;">
+          <hr>
+          <button type="button" class="btn btn-primary yesterdaybtn" tabindex = "0" onclick="switchLayer('PastMaxTemperature')" alt = "昨日的最高氣溫">昨日的最高氣溫</button>
+          <button type="button" class="btn btn-primary yesterdaybtn" tabindex = "0" onclick="switchLayer('PastMinTemperature')" alt = "昨日的最低氣溫">昨日的最低氣溫</button>
+        </div>
+        -->
+
+                </div>
+
+                <!--create tooltip for display -->
+                <div id="tooltip" style="font-family:'Roboto','Noto Sans','Noto Sans TC',sans-serif;height: 24px; visibility: hidden; background-color: #fffffff1;color:#333333;padding:0px 5px 0px 5px;border: #004B87 1px solid;border-radius:8px;"></div>
+
+                <!-- Useful Link-->
+                <!-- Button trigger modal -->
+                <!--
+      <div id = "mapControllerDiv">
+      <button type="button" class="btn btn-primary c-map-links" id="menuCollapse" style="display:none;" onclick="toggleMapController()">
+        <i class="bi bi-arrow-bar-left" id="mapControllerIcon"></i>
+      </button>
+      </div>
+      -->
+
+                <button type="button" class="btn btn-primary c-map-links" style="top:95px !important;" id="mapTileTrigger" alt="地圖" title="地圖" tabindex="0" onclick="document.getElementById('mapTileController').click();">
+                  <input type="checkbox" id="mapTileController" style="display:none" name="mapTileController" title="地圖圖磚開關" alt="地圖圖磚開關" checked="true" />
+                  <i class="bi bi-layers"></i>
+                </button>
+
+                <button type="button" class="btn btn-primary c-map-links" data-toggle="modal" data-target="#usefullinksModal" id="UsefulLinks">
+                  <i class="bi bi-link-45deg"></i>
+                </button>
+
+                <div class="modal fade" id="usefullinksModal" tabindex="-1" role="dialog" aria-labelledby="usefullinksModal" aria-hidden="true">
+                  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document" id="useful-links">
+                    <div class="modal-content">
+                      <div class="modal-header">
+                        <div class="modal-title" id="link-modal-title">相關網頁</div>
+                        <div class="pull-right">
+                          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="modal-body">
+                        <div class="accordion" id="weatherAccordion">
+                          <!-- Local Weather Section -->
+                          <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingLocal">
+                              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLocal" aria-expanded="false" aria-controls="collapseLocal">
+                                <img src="images/local.png" style="width: 18px;" alt="其他本地天氣資訊" title="其他本地天氣資訊">
+                                <span class="accordion-text">&nbsp;其他本地天氣資訊</span>
+                                <span class="accordion-icon"></span>
+                              </button>
+                            </h2>
+                            <div id="collapseLocal" class="accordion-content" aria-labelledby="headingLocal">
+                              <div class="accordion-body">
+                                <a href="solar.html" target="_blank"><i class="bi bi-link-45deg"></i> 太陽輻射 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/wxinfo/uvinfo/uvinfo.html" target="_blank"><i class="bi bi-link-45deg"></i> 紫外線資訊 </a><br>
+                                <a href="https://www.weather.gov.hk/tc/tide/marine/realtide.htm" target="_blank"><i class="bi bi-link-45deg"></i> 潮汐資料 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/wxinfo/aws/kpinfo.htm" target="_blank"><i class="bi bi-link-45deg"></i> 京士柏氣象站 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/radiation/monitoring/index.html" target="_blank"><i class="bi bi-link-45deg"></i>  香港輻射水平 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/wxinfo/radars/radar_range1.htm?pv_mode=playback" target="_blank"><i class="bi bi-link-45deg"></i> 雷達圖像 </a><br>
+                                <a href="https://maps.weather.gov.hk/ocf/index_uc.html" target="_blank"><i class="bi bi-link-45deg"></i> 香港及珠江三角洲區域自動分區天氣預報 </a><br>
+                                <a href="https://cowin.hku.hk/chinese/map.html" target="_blank"><i class="bi bi-link-45deg"></i> 社區天氣資訊網絡 </a><br>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- High-Impact Weather Section -->
+                          <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingHighImpact">
+                              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHighImpact" aria-expanded="false" aria-controls="collapseHighImpact">
+                                <img src="images/Highimpact.png" style="width: 18px;" alt="高影響天氣資訊" title="高影響天氣資訊">
+                                <span class="accordion-text">&nbsp;高影響天氣資訊</span>
+                                <span class="accordion-icon"></span>
+                              </button>
+                            </h2>
+                            <div id="collapseHighImpact" class="accordion-content" aria-labelledby="headingHighImpact">
+                              <div class="accordion-body">
+                                <a href="https://www.hko.gov.hk/tc/wxinfo/currwx/tc_gis.htm" target="_blank"><i class="bi bi-link-45deg"></i> 熱帶氣旋路徑資訊 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/rhr/main.html" target="_blank"><i class="bi bi-link-45deg"></i> 大雨及雷暴區域資訊 </a><br>
+                                <a href="https://maps.weather.gov.hk/llis/llaw_uc.html#/map" target="_blank"><i class="bi bi-link-45deg"></i> 指定地點閃電戒備服務 </a><br>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Community Weather Section -->
+                          <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingCommunity">
+                              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCommunity" aria-expanded="false" aria-controls="collapseCommunity">
+                                <img src="images/community.png" style="width: 18px;" alt="社群天氣資訊 " title="社群天氣資訊 ">
+                                <span class="accordion-text">&nbsp;社群天氣資訊 </span>
+                                <span class="accordion-icon"></span>
+                              </button>
+                            </h2>
+                            <div id="collapseCommunity" class="accordion-content" aria-labelledby="headingCommunity">
+                              <div class="accordion-body">
+                                <a href="https://visithk.weather.gov.hk/index_uc.htm" target="_blank"><i class="bi bi-link-45deg"></i> 旅遊天氣資訊 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/aviat/soaring/index.shtml" target="_blank"><i class="bi bi-link-45deg"></i> 飛行運動天氣資訊 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/sports/watersports.shtml" target="_blank"><i class="bi bi-link-45deg"></i> 水上運動天氣資訊 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/103461/%E9%A6%99%E6%B8%AF%E9%81%A0%E8%B6%B3%E8%B7%AF%E5%BE%91%E5%A4%A9%E6%B0%A3%E6%9C%8D%E5%8B%99" target="_blank"><i class="bi bi-link-45deg"></i> 遠足路徑天氣服務 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/gts/astronomy/astro_portal.html" target="_blank"><i class="bi bi-link-45deg"></i> 天文觀測天氣資訊 </a><br>
+                                <a href="https://www.hko.gov.hk/tc/fishermen/main.htm" target="_blank"><i class="bi bi-link-45deg"></i> 漁民作業氣象資訊</a><br>
+                                <a href="https://www.hko.gov.hk/tc/wservice/tsheet/pms/mariners.htm" target="_blank"><i class="bi bi-link-45deg"></i> 航運界天氣資料 </a><br>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- China Weather Section -->
+                          <div class="accordion-item">
+                            <h2 class="accordion-header" id="headingChina">
+                              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseChina" aria-expanded="false" aria-controls="collapseChina">
+                                <img src="images/china.png" style="width: 18px;" alt="中國天氣" title="中國天氣">
+                                <span class="accordion-text">&nbsp;中國天氣</span>
+                                <span class="accordion-icon"></span>
+                              </button>
+                            </h2>
+                            <div id="collapseChina" class="accordion-content" aria-labelledby="headingChina">
+                              <div class="accordion-body">
+                                <a href="https://www.hko.gov.hk/tc/wxinfo/worldwx/wwi.htm?ra=2&place=1" target="_blank"><i class="bi bi-link-45deg"></i> 中國城市天氣 </a><br>
+                                <a href="https://www.gbaweather.net/tc/" target="_blank"><i class="bi bi-link-45deg"></i> 大灣區天氣網站 </a><br>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal"><i class="bi bi-x-lg"></i>&nbsp&nbsp 關閉</button>
+                        <!-- <button type="button" class="btn btn-primary">Save changes</button> -->
+                      </div>
+                    </div>
+
+                  </div>
+
+
+                  <!-- Map primary selection -->
+                  <div class="c-map-status" id="mapStatus"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="mapLegend">
+              <h2>圖例</h2>
+              <div id="map_legend">
+
+                <div id="legend-StationIcons" class="map_legend_box map_legend_stn_icons for_all">
+                  <div class="map_legend_title">Station Icons</div>
+                  <div class="map_legend_content">
+                    <div>「 <img src="images/hill_icon.png" border=0 alt="表示該站位於離平均海平面500米以上的地方" title="表示該站位於離平均海平面500米以上的地方" style="width:20px;"> 」: 表示該站位於離平均海平面500米以上的地方</div>
+                    <div>「 <img src="images/maintenance-help.png" width="25" height="25" border=0 alt="表示該站在維修中 / 資料暫時未能提供" title="表示該站在維修中 / 資料暫時未能提供"> 」: 表示該站在維修中 / 資料暫時未能提供</div>
+                    <div class="wind-hints">「 <img src="images/hp-wd.png" width="30" height="30" border=0 alt="數字代表風速(公里/小時)；箭頭則代表風向。" title="數字代表風速(公里/小時)；箭頭則代表風向。">」: 數字代表風速(公里/小時)；箭頭則代表風向。 </div>
+                    <div class="wind-hints-excl">「 <span style="font-size:20px;">*</span> 」: 表示取自不完整數據</div>
+                    <div><a href="" onclick="event.preventDefault();window.open('help_legend.html#wx-legend', '_blank'); return false;" rel="noopener noreferrer">更多資料</a></div>
+                  </div>
+                </div>
+
+                <div id="legend-Temperature" class="map_legend_box">
+                  <div class="map_legend_title">氣溫<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br>
+                    <img src="images/tt_legend_v2.png" alt="氣溫採用的色板" title="氣溫採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-RH" class="map_legend_box">
+                  <div class="map_legend_title">相對濕度<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: 百分比 (%)<br />
+                    <img src="images/rh_legend_v2.png" alt="相對濕度採用的色板" title="相對濕度採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-MaxTemperature" class="map_legend_box">
+                  <div class="map_legend_title">最高氣溫<br>(記錄：<span class="hkaws_maxmin_time"></span>)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br>
+                    <img src="images/tt_legend_v2.png" alt="最高氣溫採用的色板" title="最高氣溫採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-MinTemperature" class="map_legend_box">
+                  <div class="map_legend_title">最低氣溫<br>(記錄：<span class="hkaws_maxmin_time"></span>)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br>
+                    <img src="images/tt_legend_v2.png" alt="最低氣溫採用的色板" title="最低氣溫採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-PastMaxTemperature" class="map_legend_box">
+                  <div class="map_legend_title">昨天的最高氣溫<br>(記錄：<span class="hkaws_maxmin_time"></span>)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br>
+                    <img src="images/tt_legend_v2.png" alt="最高氣溫採用的色板" title="最高氣溫採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-PastMinTemperature" class="map_legend_box">
+                  <div class="map_legend_title">昨天的最低氣溫<br>(記錄：<span class="hkaws_maxmin_time"></span>)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br>
+                    <img src="images/tt_legend_v2.png" alt="最低氣溫採用的色板" title="最低氣溫採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-TemperatureChange" class="map_legend_box">
+                  <div class="map_legend_title">過去二十四小時氣溫差別<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br />
+                    <img src="images/tc24_legend_v2.png" alt="過去二十四小時氣溫差別採用的色板" title="過去二十四小時氣溫差別採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-GrassTemperature" class="map_legend_box">
+                  <div class="map_legend_title">草溫<br>(<span class="hkaws_grass_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br>
+                    <img src="images/tt_legend_v2.png" alt="草溫採用的色板" title="草溫採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-Visibility" class="map_legend_box">
+                  <div class="map_legend_title">能見度<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: (米 或 公里)<br>
+                    <img src="images/vis_legend_v2.png" alt="能見度採用的色板" title="能見度採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-WindGust" class="map_legend_box">
+                  <div class="map_legend_title">最高陣風<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: (公里/小時)<br>
+                    <img src="images/gust_legend_v2.png" alt="最高陣風採用的色板" title="最高陣風採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-MSLP" class="map_legend_box">
+                  <div class="map_legend_title">平均海平面氣壓<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">單位: 百帕斯卡 (hPa)</div>
+                </div>
+
+                <div style="display: none;">
+                  <!--<div id="legend-HKHI" class="map_legend_box">
+        <div class="map_legend_title">香港暑熱指數<br>(<span class="hkaws_time"></span> 更新)</div>-->
+                  <div id="legend-HKHI" class="map_legend_box">
+                    <div class="map_legend_title"></div>
+                    <!--<div class="map_legend_content"></div>-->
+                  </div>
+                </div>
+
+                <div id="legend-Wind" class="map_legend_box">
+                  <div class="map_legend_title">風向風速<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    風速<br>單位: (公里/小時) - 圖標圓圈內數值<br>
+                    <img src="images/wind_spd_legend_v2.png" alt="風速採用的色板" title="風速採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-PastWind" class="map_legend_box">
+                  <div class="map_legend_title">風向風速<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    風速<br>單位: (公里/小時)<br>
+                    <img src="images/wind_spd_legend_v2.png" alt="風速採用的色板" title="風速採用的色板" />
+                  </div>
+                </div>
+                <div id="legend-PastTemperature" class="map_legend_box">
+                  <div class="map_legend_title">氣溫<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: 攝氏度 (&deg;C)<br>
+                    <img src="images/tt_legend_v2.png" alt="氣溫採用的色板" title="氣溫採用的色板" />
+                  </div>
+                </div>
+                <div id="legend-PastRH" class="map_legend_box">
+                  <div class="map_legend_title">相對濕度<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: 百分比 (%)<br />
+                    <img src="images/rh_legend_v2.png" alt="相對濕度採用的色板" title="相對濕度採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-PastVisibility" class="map_legend_box">
+                  <div class="map_legend_title">能見度<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: (米 或 公里)<br>
+                    <img src="images/vis_legend_v2.png" alt="能見度採用的色板" title="能見度採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-PastMSLP" class="map_legend_box">
+                  <div class="map_legend_title">平均海平面氣壓<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">單位: 百帕斯卡 (hPa)</div>
+                </div>
+
+                <div style="display: none;">
+                  <!--<div id="legend-PastHKHI" class="map_legend_box">
+        <div class="map_legend_title">香港暑熱指數<br>(<span class="hkaws_time"></span> 更新)</div>-->
+                  <div id="legend-PastHKHI" class="map_legend_box">
+                    <div class="map_legend_title"></div>
+                    <!--<div class="map_legend_content"></div>-->
+                  </div>
+                </div>
+
+                <div id="legend-RMN" class="map_legend_box">
+                  <div class="map_legend_title">香港環境伽馬輻射水平<br>(<span class="RMN_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: 微希沃特/小時 (&#181;Sv/h) <br>
+                    <span style="float:right;"><a class="jsLanguageRelatedLink" href="https://www.weather.gov.hk/en/radiation/rmn_textonly.htm" target="_blank" alt="dose rate record" title="dose rate record">dose rate record</a></span>
+                    <img src="images/rmn_legend_v2.png" alt="香港環境伽馬輻射水平採用的色板" title="香港環境伽馬輻射水平採用的色板" />
+                    <div>* Radiation level is affected by natural <br> &nbsp;&nbsp;&nbsp;variations of weather and generally <br> &nbsp;&nbsp;&nbsp;varies between 0.06 and 0.3 &#181;Sv/h.</div>
+                  </div>
+                </div>
+
+                <div id="legend-PastWindGust" class="map_legend_box">
+                  <div class="map_legend_title">最高陣風<br>(<span class="hkaws_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    單位: (公里/小時)<br>
+                    <img src="images/gust_legend_v2.png" alt="最高陣風採用的色板" title="最高陣風採用的色板" />
+                  </div>
+                </div>
+
+                <div id="legend-Rainfall" class="map_legend_box">
+                  <div class="map_legend_title">
+                    <!--<span id="rainfall_legend_title">過去一小時累計雨量</span>
+          <span id="rainfall_legend_forecast_title" style="display:none">半小時累計雨量</span> -->
+                    <!--<br>(<span class="hkaws_time"></span> 更新)-->
+                  </div>
+                  <div class="map_legend_content">
+                    <span id="rainfall_legend_title">過去一小時累計雨量</span>
+                    <span id="rainfall_legend_forecast_title" style="display:none">半小時累計雨量</span>
+                    <br>單位: 毫米<br>
+                    <img src="images/rainfall_legend_v2.png" alt="累計雨量採用的色板" title="累計雨量採用的色板" id="rainfall_legend_img" />
+                    <div id="rainfall_record">
+                      <span style="float:left;"><a href="https://www.hko.gov.hk/tc/rhr/main.html" target="_blank" alt="大雨及雷暴區域資訊" title="大雨及雷暴區域資訊">大雨及雷暴區域資訊</a></span>
+                      <span style="float:right;"><a href="http://www.hko.gov.hk/textonly/current/rainfall_sr.htm" target="_blank" alt="各區雨量" title="各區雨量">各區雨量</a></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="legend-Radar" class="map_legend_box">
+                  <div class="map_legend_title">天氣雷達 (範圍: <span class="radar_range"></span>)<br>(<span class="radar_time"></span> 更新)</div>
+                  <div class="map_legend_content">
+                    降雨率-雷達回波
+                    <span style="float:right;"><a href="https://www.hko.gov.hk/tc/wxinfo/awsgis/remark_notes.html#wx-help-radar" target="_blank" alt="備註" title="備註">備註</a>
+                    &nbsp;
+                    <a href="http://www.hko.gov.hk/textonly/current/rainfall_sr_uc.htm" target="_blank" alt="各區雨量" title="各區雨量">各區雨量</a></span>
+                    <br>單位: (毫米/小時)<br>
+                    <img src="images/radar_legend_v2.png" alt="降雨率採用的色板" title="降雨率採用的色板" />
+                    (<span class="radar_range"></span> : <span class="radar_time"></span> 更新)
+                  </div>
+                </div>
+
+                <div id="legend-Lightning" class="map_legend_box">
+                  <div class="map_legend_title">
+                    <span id="lightning_legend_title">閃電位置</span>
+                    <span id="lightning_legend_forecast_title" style="display:none">閃電位置</span>
+                    <!--<div id = "lightning_time">(探測時間 : <span class="lightning_time"></span>)</div>-->
+                    <div id="lightning_time_forecast">(預測 : <span class="lightning_time_forecast"></span>)</div>
+                  </div>
+
+                  <div class="map_legend_content">
+                    <div id="lightning_c2g">
+                      <img src="images/llis_icon1.png" alt="雲對地閃電位置" title="雲對地閃電位置" id="lightning_legend_img" width="13px" /><span id="lightning_location">&nbsp;雲對地閃電位置</span>
+                      <span id="lightning_forecast_location">&nbsp;閃電位置</span>
+                    </div>
+
+                    <div id="lightning_c2c">
+                      <img src="images/llis_icon2.png" alt="雲間閃電位置" title="雲間閃電位置" style="transform: rotate(45deg);" width="13px" />&nbsp;雲間閃電位置
+                      <!-- <div id = "lightning_time2">(Detection : <span class="lightning_time2"></span>)</div> -->
+                    </div>
+                    <div id="lightning_time">(探測時間 : <span class="lightning_time"></span>)</div>
+                    <span style="float:right;">
+                      <a class="jsLanguageRelatedLink" href="https://www.hko.gov.hk/tc/wxinfo/awsgis/remark_notes.html#wx-help-lightninglocation" target="_blank" alt="備註" title="備註">備註</a>
+                      &nbsp;
+                      <a class="jsLanguageRelatedLink" href="https://www.hko.gov.hk/tc/wxinfo/llis/gm_index.htm#columnRegion" target="_blank" alt="lightning count" title="lightning count" id="lightning_count">閃電次數</a>
+                    </span>
+
+                  </div>
+
+                </div>
+
+
+
+
+              </div>
+
+            </div>
+
+
+            <!-- End of map_legend -->
+            <!-- Help -->
+            <div class="c-help">
+              <h2>說明</h2>
+
+              <!--
+    <div class="c-help-tabs">
+    <button class="tab-btn active" data-tab="general">一般</button>
+    <button class="tab-btn" data-tab="guide">指南</button>
+    <button class="tab-btn" data-tab="remark">備註</button>
+    </div>
+      -->
+              <div class="c-help-content">
+                <!--
+      <div id="general" class="tab-pane active">
+        <div class="c-help-title"><h3>一般</h3></div>
+        <ul>
+          <li>「 <img src="images/hill_icon.png" border=0 alt="表示該站位於離平均海平面500米以上的地方" title="表示該站位於離平均海平面500米以上的地方" style="width:20px;"> 」: 表示該站位於離平均海平面500米以上的地方</li>
+          <li>「 <span style="font-size:20px;">*</span> 」: 表示取自不完整數據</li>
+          <li>「 <img src="images/maintenance-help.png" width="25" height="25" border=0 alt="表示該站在維修中 / 資料暫時未能提供" title="表示該站在維修中 / 資料暫時未能提供"> 」: 表示該站在維修中 / 資料暫時未能提供</li>
+          <li class="wind-hints">「 <img src="images/hp-wd.png" width="30" height="30" border=0 alt="數字代表風速(公里/小時)；箭頭則代表風向。" title="數字代表風速(公里/小時)；箭頭則代表風向。">」: 數字代表風速(公里/小時)；箭頭則代表風向。 </li>
+          <li><a href="" onclick="event.preventDefault();window.open('help_legend.html#wx-legend', '_blank'); return false;" rel="noopener noreferrer">更多圖例及標記</a></li>
+        </ul>
+      </div>
+      -->
+                <!--
+      <div id="guide" class="tab-pane">
+        <div class="c-help-title"><h3>指南</h3></div>
+        <ul>
+          <li>「 <img src="images/guide-Past.png" width="30" height="30" border=0 alt="切換至過去數據" title="切換至過去數據">」: 切換至過去數據 </li>
+          <li>「 <img src="images/guide-Observation.png" width="30" height="30" border=0 alt="切換至現時數據" title="切換至現時數據">」: 切換至現時數據 </li>
+          <li>「 <img src="images/guide-Radar.png" width="40" height="30" border=0 alt="開關雷達回波圖層" title="開關雷達回波圖層">」: 開關雷達回波圖層 </li>
+          <li>「 <img src="images/guide-Lightning.png" width="40" height="30" border=0 alt="開關閃電位置圖層" title="開關閃電位置圖層">」: 開關閃電位置圖層 </li>
+          <li>「 <img src="images/guide-WeatherIcon.png" width="40" height="30" border=0 alt="開關天氣 (只限預測)圖層" title="開關天氣 (只限預測)圖層">」: 開關天氣 (只限預測)圖層 </li>
+        </ul>
+      </div>
+      -->
+
+                <div id="remark" class="tab-pane active">
+                  <!--<div class="c-help-title"><h3>備註</h3></div>-->
+                  <ul>
+                    <li class="obs-remarks">觀測資料乃臨時數據，只經過有限度的數據驗證</li>
+
+                    <li class="hkhi-hints">網頁上列出的香港暑熱指數數值是在展示時間前 10 分鐘的平均數。</li>
+                    <li class="hkhi-hints">香港暑熱指數是根據自然濕球溫度(Tnw)、黑球溫度(Tg)和乾球溫度(Ta)綜合計算出來，其數值相等於0.80Tnw + 0.05Tg + 0.15Ta。一般來說，當京士柏的指數在30左右或以上，市民便應採取適當的 <a href="https://www.hko.gov.hk/tc/wservice/warning/hotwxadv.htm" target="_blank">防暑措施 </a>，避免炎熱天氣帶來的健康影響。參考: K.L. Lee, Y.H. Chan , T.C. Lee, William B. Goggins & Emily Y.Y. Chan, <a href="http://link.springer.com/article/10.1007/s00484-015-1094-7" target="_blank">The development of the Hong Kong Heat Index for enhancing the heat stress information service of the Hong Kong Observatory</a>, International Journal of Biometeorology, DOI 10.1007/s00484-015-1094-7, November 2015  (只以英文發表)。</li>
+                    <li class="hkhi-hints">為保持數據的可靠性，暑熱指數監測站每數週需進行一次簡短維護和耗材補充，屆時數據更新可能會暫停。</li>
+                    <li class="hkhi-hints">將游標放置在你選擇的地點上，按一下滑鼠，即可看到該地點過去 24 小時的香港暑熱指數。</li>
+
+                    <li class="grasstemperature-hints">網頁上顯示由下午 5 時至翌日上午 8 時的草溫，每 10 分鐘更新一次。</li>
+                    <li class="grasstemperature-hints">在上午 8 時與下午 5 時之間，由於測量儀直接暴露於陽光下，所測量的溫度未必能反映真實的草溫，因此這段時間內的草溫不會顯示出來。</li>
+                    <li class="grasstemperature-hints">當結霜時，測量儀所測量的溫度未必能反映真實的草溫。</li>
+
+                    <li class="wind-hints">天文台在某些地區設有備用氣象站和風速表。當主站進行維修時，網頁會顯示備用站的數據。</li>
+                    <li class="wind-hints">赤鱲角測風站位於香港國際機場北跑道靠近中間的位置。當此站進行維修時，赤鱲角的風向及風速數據可能暫時由香港國際機場其他的測風站提供。</li>
+
+                    <li class="windgust-hints">天文台在某些地區設有備用氣象站和風速表。當主站進行維修時，網頁會顯示備用站的數據。</li>
+                    <li class="windgust-hints">赤鱲角測風站位於香港國際機場北跑道靠近中間的位置。當此站進行維修時，赤鱲角的風向及風速數據可能暫時由香港國際機場其他的測風站提供。</li>
+
+                    <li class="visibility-hints">網頁上列出的能見度數值是在展示時間前 10 分鐘的平均數。</li>
+                    <li class="visibility-hints">赤鱲角能見度由香港國際機場南跑道中間的能見度儀表提供。當該儀表不能提供數據時，能見度數字會由機場上其中一組鄰近的儀表提供。</li>
+                    <li class="visibility-hints">能見度數值介乎於 100 米與 50 公里，100 米表示能見度在 100 米或以下，50 公里表示能見度在 50 公里或以上。</li>
+
+                    <li class="webcam-hints">請注意照片是由網絡照相機自動拍攝，並於現場經影像壓縮後轉送至香港天文台總部。由於影像的解像度有限及天氣以外的其他環境因素可能影響照片質素，照片只供參考之用。</li>
+
+                    <li>預報資料均使用<a href="https://maps.weather.gov.hk/ocf/index_uc.html">香港及珠江三角洲區域自動分區天氣預報 </a>電腦系統直接輸出，過程不經人手修訂。視乎氣象站的觀測數據，氣象站的個別天氣要素預測最多包含該站的天氣、氣溫、相對濕度及風向風速資料，其預測與天文台發出的預測或個別氣象站所錄得的資料可能有出入。請參考天文台發出的<a href="https://www.weather.gov.hk/tc/wxinfo/currwx/flw.htm" target="_blank">天氣預測</a>。</li>
+
+                    <!--<li class="obs-remarks"><a href="../awsgis/remark_notes.html" target="_blank">產品備註</a></li>-->
+                    <!--<li class="forecast-remarks">
+<a href="#" onclick="window.open('remark_notes.html#tabContent-fc', '_blank'); return false;">產品備註</a></li>-->
+                    <!--<li>When the anemometer of Chek Lap Kok is under maintenance, wind data of Chek Lap Kok may be temporarily provided by another wind station within the Hong Kong International Airport.</li>-->
+                    <!-- <li><a class="jsUserGuildLink" href="https://www.youtube.com/embed/ISfhrktBtpA" target="_blank" alt="User guide" title="User guide">User Guide</a></li> -->
+                    <!--<li class="mobile-only"><a href="javascript:;" data-toggle="modal" data-target="#guideModal" id="Guide">使用指南</a></li>-->
+                    <li><a href="text.html" rel="noopener noreferrer" target="_blank">文字版本</a></li>
+                    <li><a href="https://www.hko.gov.hk/tc/wxinfo/ts/index.htm" target="_blank">分區天氣 (傳統版本)</a></li>
+                  </ul>
+                  
+                </div>
+
+              </div>
+
+
+              <!-- loading -->
+              <div id="loading" style="font-family:'Roboto','Noto Sans','Noto Sans TC',sans-serif;font-weight:bold;color:#333333;" role="alert" aria-busy="true"><img src="images/loader_v2.gif" alt="now loading" title="now loading" width="100px"><span class="text">正在載入中. 請稍候.</span></div>
+            </div>
+          </div>
+          <!-- wxGis END -->
+          <!-- libraries START -->
+          <script src="files/irwip-ol.js"></script>
+          <script src="files/irwip-dateFormat.js"></script>
+          <script src="files/irwip-DP_DateExtensions.js"></script>
+          <!-- libraries END -->
+
+          <script type="text/template" id="templateMapStatus">
+            <div class="c-map-status-content" id="mapStatusContent">
+              <p>{{status}}</p>
+            </div>
+          </script>
+
+          <script>
+            // 20180208 - dynamically add timestamp when calling JS files to avoid file caching
+            var currentTimestamp = Date.now();
+            document.write("<script type='text/javascript' src='files/irwip-module-content.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-map-config.js?v=" + currentTimestamp + "'><\/script>");
+            //document.write("<script type='text/javascript' src='files/irwip-gis-drawOnMap.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-gis-navbarAndLegend.js?v=" + currentTimestamp + "'><\/script>");
+            //document.write("<script type='text/javascript' src='files/irwip-gis.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-station-config-aws.js?v=" + currentTimestamp + "'><\/script>");
+            //document.write("<script type='text/javascript' src='files/irwip-station-config-rmn.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-station-config-api.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-data-parser.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-gis-common.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-pako.min.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-LunarCalendar.min.js?v=" + currentTimestamp + "'><\/script>");
+            document.write("<script type='text/javascript' src='files/irwip-rangetouch.js?v=" + currentTimestamp + "'><\/script>");
+          </script>
+
+
+          <!-- Multi option div Dropdown js-->
+          <script type="text/javascript" src="files/irwip-map-menu.js"></script>
+
+
+
+          <script src="files/irwip.js?v=" + currentTimestamp></script>
+
+          <!-- Bootstrap Time Slider-->
+          <script type="text/javascript" src="files/irwip-map-slider.js"></script>
+
+          <script>
+
+            $(document).ready(function () {
+
+              document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                  const tabId = this.getAttribute('data-tab');
+
+                  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                  this.classList.add('active');
+
+                  document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+                  document.getElementById(tabId).classList.add('active');
+                });
+
+                document.querySelectorAll('[class$="-hints"]').forEach(el => {
+                  el.style.display = 'none';
+                });
+
+              });
+
+              /* layermenuedit
+              var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 'ontouchend' in document || window.innerWidth<=1024;
+              if(isMobile){
+              layeronoff();
+              toggleMapController();
+              }
+              else
+              elementDisplayChange();
+              */
+              /* layermenuedit */
+              if (window.innerWidth <= 1024) {
+                toggleMapController();
+              }
+              elementDisplayChange();
+              /* layermenuedit */
+            });
+
+            function toggleYesterdayController() {
+              document.getElementById('yesterdayController').style.display = (document.getElementById('yesterdayController').style.display === 'none') ? '' : 'none';
+
+              const yesterdayControllerIcon = document.getElementById("yesterdayControllerIcon");
+              if (yesterdayControllerIcon.classList.contains("bi-caret-down-fill")) {
+                yesterdayControllerIcon.classList.remove("bi-caret-down-fill");
+                yesterdayControllerIcon.classList.add("bi-caret-up");
+              } else {
+                yesterdayControllerIcon.classList.remove("bi-caret-up");
+                yesterdayControllerIcon.classList.add("bi-caret-down-fill");
+              }
+            }
+
+            async function switchLayer(element) {
+              const targetOption = document.querySelector('#observationController li.option[data-value="' + element + '"]');
+              if (!isLoadPastCSV && element.includes('Past') && element != "PastMinTemperature" && element != "PastMaxTemperature") {
+                isLoadPastCSV = true;
+                await refresh(true);
+              }
+              if (targetOption && targetOption.tabIndex !== -1) {
+                targetOption.click();
+              } else {
+                alert(CONTENT.enterMaintenance);
+              }
+            }
+
+            function layeronoff() {
+              document.getElementById('layeronoffImage').style.filter = (document.getElementById('layeronoffImage').style.filter === '') ? 'brightness(0) saturate(100%) invert(100%) sepia(100%) saturate(100%) brightness(100%) contrast(100%)' : '';
+              elementDisplayChange();
+            }
+
+            function toggleMapController() {
+              const mapControllerIcon = document.getElementById("mapControllerIcon");
+              //const mapController = document.getElementById("mapController");
+              const mapController = document.getElementsByClassName("c-map-secondary-controller")[0];
+
+              if (mapControllerIcon.classList.contains("bi-x-circle")) {
+                mapControllerIcon.classList.remove("bi-x-circle");
+                mapControllerIcon.classList.add("bi-gear");
+                mapController.style.display = "none";
+              } else {
+                mapControllerIcon.classList.remove("bi-gear");
+                mapControllerIcon.classList.add("bi-x-circle");
+                mapController.style.display = "inline";
+              }
+            }
+
+            function elementDisplayChange() {
+              //const mapController = document.getElementById("mapController");
+              const mapController = document.getElementsByClassName("c-map-secondary-controller")[0];
+
+              function replaceInnerText(element, replaceText) {
+                if (element) {
+                  if (element.innerText != '')
+                    element.innerHTML = element.innerHTML.replace(element.innerText, replaceText);
+                  else
+                    element.innerHTML += replaceText;
+                }
+              }
+
+              var radar = document.getElementById('radarController');
+              var lightning = document.getElementById('lightningController');
+              var urban = document.getElementById('urbanstationController');
+              var weatherIcon = document.getElementById('wxiconController');
+
+              if (window.innerWidth <= 1024) {
+                document.getElementsByClassName('c-map-primary-controller')[0].children[0].innerText = CONTENT.menuShortTerm + ":";
+                document.getElementsByClassName('selectedItem')[0].style.display = 'none';
+                document.getElementById('layerController').style.display = '';
+                document.getElementById("menuCollapse").style.display = 'inline';
+                mapController.style.display = mapController.style.display == 'inline-block' ? 'block' : mapController.style.display;
+                document.getElementsByClassName('c-map-primary-controller')[0].style.marginRight = '0px';
+
+                if (document.getElementById('layeronoffImage').style.filter === '') {
+                  replaceInnerText(radar, '');
+                  replaceInnerText(lightning, '');
+                  replaceInnerText(urban, '');
+                  replaceInnerText(weatherIcon, '');
+                }
+                else {
+                  replaceInnerText(radar, CONTENT.menuRadar);
+                  replaceInnerText(lightning, CONTENT.menuLightning);
+                  replaceInnerText(urban, CONTENT.menuUrban);
+                  replaceInnerText(weatherIcon, CONTENT.menuWeatherIcon);
+                }
+              }
+              else {
+                document.getElementsByClassName('c-map-primary-controller')[0].children[0].innerText = CONTENT.menuFullTerm + ":";
+                document.getElementsByClassName('selectedItem')[0].style.display = '';
+                document.getElementById("menuCollapse").style.display = 'none';
+                mapController.style.display = 'inline-block';
+                document.getElementById("mapControllerIcon").className = 'bi bi-x-circle';
+                document.getElementsByClassName('c-map-primary-controller')[0].style.marginRight = '10px';
+
+                document.getElementById('layerController').style.display = (document.getElementById('layeronoffImage').style.filter === '') ? 'none' : '';
+                replaceInnerText(radar, CONTENT.menuRadar);
+                replaceInnerText(lightning, CONTENT.menuLightning);
+                replaceInnerText(urban, CONTENT.menuUrban);
+                replaceInnerText(weatherIcon, CONTENT.menuWeatherIcon);
+              }
+
+            }
+
+            function controlLayerDisplay() {
+              if (window.innerWidth <= 1024) {
+                if (document.getElementById('layeronoffImage').style.filter != '')
+                  layeronoff();
+              } else {
+                if (document.getElementById('layeronoffImage').style.filter == '')
+                  layeronoff();
+              }
+            }
+
+            window.addEventListener('resize', elementDisplayChange);
+            window.addEventListener('resize', controlLayerDisplay);
+
+            document.addEventListener('DOMContentLoaded', function () {
+              const buttons = document.querySelectorAll('.accordion-button');
+
+              buttons.forEach(button => {
+                const content = document.getElementById(button.getAttribute('aria-controls'));
+                const links = content.querySelectorAll('a');
+                links.forEach(link => {
+                  link.setAttribute('tabindex', '-1');
+                });
+
+                button.addEventListener('click', function () {
+                  const content = document.getElementById(this.getAttribute('aria-controls'));
+                  const isOpen = this.classList.contains('active');
+                  const links = content.querySelectorAll('a');
+
+
+                  buttons.forEach(btn => {
+                    btn.classList.remove('active');
+                    const otherContent = document.getElementById(btn.getAttribute('aria-controls'));
+                    otherContent.style.maxHeight = null;
+                    const otherLinks = otherContent.querySelectorAll('a');
+                    otherLinks.forEach(link => {
+                      link.setAttribute('tabindex', '-1');
+                    });
+                  });
+
+                  if (!isOpen) {
+                    this.classList.add('active');
+                    content.style.maxHeight = content.scrollHeight + 'px';
+                    links.forEach(link => {
+                      link.setAttribute('tabindex', '0');
+                    });
+                    if (links.length > 0) {
+                      links[0].focus();
+                      button.focus();
+                    }
+                  } else {
+                    this.classList.remove('active');
+                    content.style.maxHeight = null;
+                    links.forEach(link => {
+                      link.setAttribute('tabindex', '-1');
+                    });
+                  }
+                });
+              });
+            });
+
+            function updateLegendBox() {
+              const legendBox = document.getElementById('legend-box');
+              const mapLegend = document.getElementById('mapLegend');
+              const isHidden = legendBox.style.display === 'none' || legendBox.style.display === '';
+              legendBox.style.display = isHidden ? 'block' : 'none';
+
+              if (isHidden) {
+                legendBox.innerHTML = '';
+                if (mapLegend) {
+                  // Clone all child elements (map_legend_box) and remove IDs
+                  legendBox.innerHTML = '圖例 : <br>';
+                  const legendItems = mapLegend.querySelectorAll('.map_legend_box');
+                  legendItems.forEach(item => {
+                    const clonedItem = item.cloneNode(true);
+                    // Remove ID to avoid duplicates
+                    clonedItem.removeAttribute('id');
+                    legendBox.appendChild(clonedItem);
+                  });
+                } else {
+                  legendBox.innerHTML = '';
+                }
+              }
+            }
+
+            document.querySelectorAll('.accordion-button').forEach(button => {
+              button.addEventListener('click', () => {
+
+                const targetId = button.getAttribute('data-bs-target');
+                if (!targetId) return;
+
+                const targetContentId = targetId.replace('#', '');
+                const targetContent = document.getElementById(targetContentId);
+                if (!targetContent) return;
+
+                const isExpanded = button.getAttribute('aria-expanded') === 'true';
+
+                button.setAttribute('aria-expanded', !isExpanded);
+
+                if (!isExpanded) {
+                  targetContent.classList.add('active');
+                  targetContent.style.maxHeight = targetContent.scrollHeight + 'px';
+
+                  const links = targetContent.querySelectorAll('a');
+                  links.forEach(link => {
+                    link.setAttribute('tabindex', '0');
+                  });
+                } else {
+                  targetContent.classList.remove('active');
+                  targetContent.style.maxHeight = null;
+
+                  const links = targetContent.querySelectorAll('a');
+                  links.forEach(link => {
+                    link.setAttribute('tabindex', '-1');
+                  });
+                }
+
+                document.querySelectorAll('.accordion-button').forEach(otherButton => {
+                  if (otherButton !== button) {
+                    otherButton.setAttribute('aria-expanded', 'false');
+                    const otherTargetId = otherButton.getAttribute('data-bs-target');
+                    if (otherTargetId) {
+                      const otherContentId = otherTargetId.replace('#', '');
+                      const otherContent = document.getElementById(otherContentId);
+                      if (otherContent) {
+                        otherContent.classList.remove('active');
+                        otherContent.style.maxHeight = null;
+
+                        const otherLinks = otherContent.querySelectorAll('a');
+                        otherLinks.forEach(link => {
+                          link.setAttribute('tabindex', '-1');
+                        });
+                      }
+                    }
+                  }
+                });
+              });
+            });
+
+            const selectBtn = document.querySelector('.select-btn');
+
+            selectBtn.addEventListener('click', (e) => {
+              const isExpanded = selectBtn.getAttribute('aria-expanded') === 'true';
+              selectBtn.setAttribute('aria-expanded', !isExpanded);
+            });
+
+            document.addEventListener('click', (e) => {
+              if (!selectBtn.contains(e.target)) {
+                selectBtn.setAttribute('aria-expanded', 'false');
+              }
+            });
+
+            document.querySelectorAll('.c-map-layer-trigger').forEach(trigger => {
+              trigger.addEventListener('click', (e) => {
+                const checkbox = trigger.querySelector('input[type="checkbox"]');
+                if (checkbox.disabled) return;
+                const isSelected = checkbox.checked;
+                trigger.setAttribute('aria-selected', isSelected);
+              });
+            });
+
+            var isiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+            if (isiOS) {
+              document.addEventListener('DOMContentLoaded', function () {
+                const ul = document.querySelector('#observationController');
+                const scrollHint = ul.querySelector('.scroll-hint');
+                const arrowUp = scrollHint.querySelector('.arrow-up');
+                const arrowDown = scrollHint.querySelector('.arrow-down');
+
+                function debounce(func, wait) {
+                  let timeout;
+                  return function (...args) {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(() => func.apply(this, args), wait);
+                  };
+                }
+
+                let lastScrollTop = null;
+                let lastArrowUpTop = null;
+                let lastArrowDownBottom = null;
+                let samePositionCount = 0;
+                let checkInterval = null;
+                let pendingUpdate = false;
+                let isDisplayed = false;
+
+                function updateScrollHint() {
+                  var scrollTop = ul.scrollTop;
+                  var scrollHeight = ul.scrollHeight;
+                  var clientHeight = ul.clientHeight;
+                  var threshold = 10;
+                  var offset = 10;
+
+                  scrollHint.classList.remove('hide-up', 'hide-down');
+
+                  scrollHint.style.display = 'block';
+
+                  if (scrollTop <= threshold) {
+                    scrollHint.classList.add('hide-up');
+                    arrowDown.style.bottom = `${offset - ul.scrollTop}px`;
+                    arrowDown.style.top = 'auto';
+                    arrowDownBottom = offset - ul.scrollTop;
+                  } else if (scrollTop + clientHeight >= scrollHeight - threshold) {
+                    scrollHint.classList.add('hide-down');
+                    arrowUp.style.top = `${ul.scrollTop + offset}px`;
+                    arrowUp.style.bottom = 'auto';
+                    arrowUpTop = ul.scrollTop + offset;
+                  } else {
+                    arrowUp.style.top = `${ul.scrollTop + offset}px`;
+                    arrowUp.style.bottom = 'auto';
+                    arrowDown.style.bottom = `${offset - ul.scrollTop}px`;
+                    arrowDown.style.top = 'auto';
+                    arrowUpTop = ul.scrollTop + offset;
+                    arrowDownBottom = offset - ul.scrollTop;
+                  }
+
+                }
+
+                function scrollDisplayNone() {
+                  updateScrollHint();
+                  scrollHint.style.display = 'none';
+                }
+
+                updateScrollHint();
+
+                const debouncedUpdateScrollHint = debounce(updateScrollHint, 10);
+
+                ul.addEventListener('touchend', debouncedUpdateScrollHint);
+                ul.addEventListener('scroll', debouncedUpdateScrollHint);
+                ul.addEventListener('scroll', scrollDisplayNone);
+                ul.addEventListener('touchstart', scrollDisplayNone);
+
+                selectBtn.addEventListener('click', (e) => {
+                  updateScrollHint();
+                });
+
+              });
+            }
+
+
+          </script>
+
+          <!--Source - END -->
+<script>var last_revision_date = '2026年4月15日';</script>
+                </div>
+				<!--End Content-->
+                </div>
+            </div>
+            <script type="text/javascript">pageBottom();</script>
+        </div>
+    </div>
+    <div id="footer" class="footerArea">
+        <div class="container"> 
+			<script type="text/javascript">createFooter();</script>
+        </div>
+    </div>
+</div>
+</body>
+</html>

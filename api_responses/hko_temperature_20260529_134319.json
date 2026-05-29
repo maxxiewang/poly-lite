@@ -1,0 +1,142 @@
+{
+  "fetch_time": "2026-05-29T13:43:19.172571",
+  "record_time": "2026-05-29T13:00:00+08:00",
+  "station_count": 26,
+  "stations": [
+    {
+      "place": "跑馬地",
+      "value": 36,
+      "unit": "C"
+    },
+    {
+      "place": "元朗公園",
+      "value": 36,
+      "unit": "C"
+    },
+    {
+      "place": "打鼓嶺",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "大埔",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "沙田",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "屯門",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "將軍澳",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "石崗",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "黃大仙",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "大美督",
+      "value": 35,
+      "unit": "C"
+    },
+    {
+      "place": "西貢",
+      "value": 34,
+      "unit": "C"
+    },
+    {
+      "place": "荃灣城門谷",
+      "value": 34,
+      "unit": "C"
+    },
+    {
+      "place": "香港公園",
+      "value": 34,
+      "unit": "C"
+    },
+    {
+      "place": "筲箕灣",
+      "value": 34,
+      "unit": "C"
+    },
+    {
+      "place": "九龍城",
+      "value": 34,
+      "unit": "C"
+    },
+    {
+      "place": "啟德跑道公園",
+      "value": 34,
+      "unit": "C"
+    },
+    {
+      "place": "香港天文台",
+      "value": 33,
+      "unit": "C"
+    },
+    {
+      "place": "黃竹坑",
+      "value": 33,
+      "unit": "C"
+    },
+    {
+      "place": "流浮山",
+      "value": 33,
+      "unit": "C"
+    },
+    {
+      "place": "赤鱲角",
+      "value": 33,
+      "unit": "C"
+    },
+    {
+      "place": "青衣",
+      "value": 33,
+      "unit": "C"
+    },
+    {
+      "place": "觀塘",
+      "value": 33,
+      "unit": "C"
+    },
+    {
+      "place": "深水埗",
+      "value": 33,
+      "unit": "C"
+    },
+    {
+      "place": "京士柏",
+      "value": 32,
+      "unit": "C"
+    },
+    {
+      "place": "長洲",
+      "value": 32,
+      "unit": "C"
+    },
+    {
+      "place": "荃灣可觀",
+      "value": 32,
+      "unit": "C"
+    }
+  ],
+  "statistics": {
+    "max": 36,
+    "min": 32,
+    "avg": 34.0
+  }
+}

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-hk" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <title>氣象站的過去二十四小時時間序列｜香港天文台(HKO)｜分區天氣</title>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content=" 氣象站的過去二十四小時時間序列">
+    <meta name="description" content="氣象站的過去二十四小時時間序列">
+    <meta name="recordId" content="2018123100000035903">
+    <meta name="lang" content="tc">
+	<meta property="fb:app_id" content="468280339992518" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="氣象站的過去二十四小時時間序列" />
+	<meta property="og:description" content=" " />
+	<meta property="og:image" content="" />
+	<meta property="og:url" content="https://www.hko.gov.hk/tc/wxinfo/ts/display_graph.htm" />
+	<meta property="og:image:width" content="600" />
+	<meta property="og:image:height" content="314" />
+
+    <!-- Bootstrap -->
+    <link id="styleSheet0" href="/css/bootstrap.css" rel="stylesheet" media="screen" type="text/css">
+    <link id="styleSheet1" href="/css/bsplus.css" rel="stylesheet" media="all" type="text/css">
+    <link id="styleSheet2" href="/css/default.css" rel="stylesheet" media="screen" type="text/css">
+    <link id="styleSheet3" href="/css/layout.css" rel="stylesheet" media="all" type="text/css">
+    <link href="/css/flexslider.css" rel="stylesheet" media="all" type="text/css">
+    <link href="/css/jquery-ui.min.css" rel="stylesheet" media="all" type="text/css">
+    <style type="text/css">
+		@media screen and (max-width: 500px) {
+		.border_blank select {
+			width:100% !important;
+		}
+	}
+	.border_blank select {
+		min-width: 270px !important;
+	}
+	.regionStr {
+		margin-right: 50px;
+		color: inherit;
+	}
+	.row2_table tbody tr:first-child td:nth-child(n+2){
+		vertical-align: top;
+	}
+	.bottomLink a {
+		white-space: nowrap;
+	}
+    </style>
+    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:/ -->
+    <!--[if lt IE 9]>
+    <script type="text/javascript" src="js/html5shiv.js"></script>
+    <script type="text/javascript" src="js/respond.min.js"></script>
+    <![endif]-->
+    <script type="text/javascript" src="/js/jquery.min.js"></script>
+    <script type="text/javascript" src="/js/jquery-ui.min.js"></script>
+    <script type="text/javascript" src="/js/jquery.cookie.js"></script>
+    <script type="text/javascript" src="/js/jquery.easing.js"></script>
+    <script type="text/javascript" src="/js/jquery.flexslider.js"></script>
+    <script type="text/javascript" src="/js/menu.js"></script>
+    <script type="text/javascript" src="/js/bootstrap.js"></script>
+	
+	<script type="text/javascript" src="/js/moment.js"></script>
+	<script type="text/javascript" src="/js/vue.min.js"></script>
+	<script type="text/javascript" src="/js/vue-router.js"></script>
+	<script type="text/javascript" src="/js/vue-extend.js"></script>
+	<script type="text/javascript" src="/js/tmp.js"></script>
+	<script type="text/javascript" src="/js/jquery.rwdImageMaps.min.js"></script>
+
+    <script type="text/javascript">
+		
+var menu_id = '';
+var section_id = '2018010100000010837';
+
+                                      
+
+
+
+var currPage = 0; NoNavgID = false;
+var contentstr = ''; 
+htmlname=new String(self.location);
+var slashpos=htmlname.lastIndexOf("?") + 1;
+var qpos=htmlname.search("&");
+var stn=htmlname.substring(slashpos, qpos);
+var stn_index;
+stncode = new Array(
+ "hka",	"cch", "cwb", "hpv", "hko", "hk2", 
+ "hkp",	"se1", "ksc", "klt", "ktg",
+ "lfs", "ngp",	"tyw", "pen", "pe2",
+ "skg", "sha",	"ssp",	"skw", "sek",
+ "ssh", "sty",	"tkl",	 "tls", "plc", "tms",    
+ "yct", "tc",  "vp1",  "jkb",  "ty1",
+ "twn", "tw",  "tu1", "wgl",  "wlp", 
+ "hks", "wts",	"ylp"   );  // sorted
+
+
+
+cstnname= new Array (
+"赤鱲角", "長洲", "清水灣", "跑馬地", "天文台", "天文台",
+"香港公園", "啟德跑道公園", "滘西洲", "九龍城", "觀塘",
+"流浮山", "昂坪", "北潭涌", "坪洲", "坪洲",
+"西貢", "沙田", "深水埗", "筲箕灣", "石崗",
+"上水", "赤柱", "打鼓嶺", "大隴", "大美督", "大帽山",
+"大埔", "大老山", "山頂", "將軍澳", "青衣",
+"荃灣可觀", "荃灣城門谷", "屯門", "橫瀾島", "濕地公園",
+"黃竹坑", "黃大仙", "元朗公園");
+ if (slashpos == 0) { // set default name if undefined
+	stn = "hko" ;
+} else if ($.inArray(stn, stncode) < 0) {
+	stn = "hko" ;
+}
+// stn_elevation and anemometer_height update on 5.5.2008 according to Summary of Meteorological and Tidal Observations in Hong Kong (2006)
+stn_elevation = new Array(
+ "6",	 "72",	 "66",	 "5",	 "32",	 "32",	
+ "26",	 "4",    "39",	 "92",	 "90",
+ "31",  "593",	  "5",   "34",	 "34",
+ "4",    "6",	 "11",   "53",   "16",
+ "10",   "31",	 "15",	"21", "51", "955",   
+ "6",  "572",   "406",   "38",   "8",
+ "142", "35",    "28",   "56",   "4",
+ "5",   "21",   "8" );
+anemometer_height = new Array (
+ "14",	"99",	"",	"",	"",	"", 
+ "",	"",  "",	"",	"",	
+ "50", "607",	"",	"47",	"47",	
+ "32", "16",	"",	"",	"26",
+ "",  "",	"28",	"", "71", "", 
+ "", "587", "",  "52",  "",	
+ "", "", "",  "83", "15",
+ "30", "", "");
+stn_index = 4;   // default hko
+var elevation = stn_elevation[stn_index];
+var height = anemometer_height[stn_index];
+  for (i = 0; i < stncode.length; i++) { 
+      if (stncode[i] == stn) { 
+         stn_index = i; 
+         elevation = stn_elevation[i];
+         height = anemometer_height[i];  
+         break;
+     }
+  }
+function newWin(URL) {
+  parameter = "top=10,left=10,width=795,height=700,scrollbars=yes,menubar=no,toolbar=no,resizable=yes";
+  msgWindow=window.open(URL, 'display_graph', parameter);
+  msgWindow.focus();
+}
+function GoUrl(form) {
+  var which = form.item.selectedIndex;
+  var PickedLocation = form.item.options[which].value;
+  if (PickedLocation != "") {window.location = PickedLocation;}
+}
+var default_value = "empty_val";
+function go2page(selObj) {
+  if(selObj.options[selObj.selectedIndex].value.search(default_value) == -1){
+		window.location.href= selObj.options[selObj.selectedIndex].value;
+		re_init_anchor();
+	}
+}
+function handleEnter(selObj, e) {
+  var charCode;
+  if(e && e.which){
+		charCode = e.which;
+  }else if(window.event){
+		e = window.event;
+		charCode = e.keyCode;
+  }
+  if(charCode == 13) {
+		if(selObj.options[selObj.selectedIndex].value.search(default_value) == -1)
+			window.location.href= selObj.options[selObj.selectedIndex].value;
+  }
+}
+contentstr += '';
+   contentstr += '<a name="top"></a><div class="self_align_center">';
+   contentstr += '<table class="row2_table"><tr><td>\n';
+   /*contentstr += '<FORM NAME="form1">';*/
+   //if (stn == 'hka') {
+       // contentstr += '<img src="images/hka.gif" originalAttribute="src" originalPath="hka.gif" originalAttribute="src" originalPath="hka.gif" alt="赤鱲角" title="赤鱲角">    ';
+   // } else {
+       contentstr += '<span style="font-weight:bold;font-size:150%;font-family:inherit" class="regionStr">' + cstnname[stn_index] + '</span>';
+   // }   
+   contentstr += '<SELECT NAME="item" onclick="go2page(this);" onKeyPress="handleEnter(this, event);" title="請選其他地點" >';
+   contentstr += '<OPTION SELECTED VALUE="empty_val">請選其他地點</OPTION>';
+   for (i = 0; i < stncode.length; i++) { 
+        if (stn != stncode[i] && stncode[i] != 'hk2' && stncode[i] != 'pe2' ) {
+          contentstr += '<OPTION VALUE="display_graph.htm?'+stncode[i]+'&menu=otherwxi&rwx&addbar">'+cstnname[i]+'</OPTION>';
+        }
+   }
+   contentstr += '</SELECT>            <br>';
+   if (elevation != "") {   
+         if (stn == 'sty') {
+             contentstr += '<p class="self_align_center"><span style="font-size:100%;">氣溫站的高度 : 高於平均海平面 '+elevation+'米</span>';
+             contentstr += '<br><span style="font-size:100%;">測風站的高度 : 高於平均海平面 94米</span>';
+             contentstr += '<br><span style="font-size:100%;">風速表的高度 : 高於平均海平面 103米</span>';
+             contentstr += '<br><span style="font-size:100%;">(溫度傳感器及風速儀設於不同位置)</span>           </p>';
+         } else if (stn == 'ty1') {
+             contentstr += '<p class="self_align_center"><span style="font-size:100%;">氣溫站的高度 : 高於平均海平面 '+ elevation +'米</span>';
+             contentstr += '<br><span style="font-size:100%;">測風站的高度 : 高於平均海平面 33米</span>';
+             contentstr += '<br><span style="font-size:100%;">風速表的高度 : 高於平均海平面 43米</span>';
+             contentstr += '<br><span style="font-size:100%;">(溫度傳感器及風速儀設於不同位置)</span></p>';
+             contentstr += '<p class="self_align_center">|   <a href="shl_anemometer.htm" originalAttribute="href" originalPath="shl_anemometer.htm">青衣測風站的開敞程度</a>   | </p>';
+
+       } else if (stn == 'tun') {
+             contentstr += '<p class="self_align_center"><span style="font-size:100%;">氣溫站的高度 : 高於平均海平面 '+elevation+'米</span>';
+             contentstr += '<br><span style="font-size:100%;">測風站的高度 : 高於平均海平面 62米</span>';
+             contentstr += '<br><span style="font-size:100%;">風速表的高度 : 高於平均海平面 69米</span>';
+             contentstr += '<br><span style="font-size:100%;">(溫度傳感器及風速儀設於不同位置)</span>           </p>';
+ 
+       } else if (stn == 'tu1') {
+             contentstr += '<p class="self_align_center"><span style="font-size:100%;">氣溫站的高度 : 高於平均海平面 '+elevation+'米</span>';
+             contentstr += '<br><span style="font-size:100%;">測風站的高度 : 高於平均海平面 62米</span>';
+             contentstr += '<br><span style="font-size:100%;">風速表的高度 : 高於平均海平面 69米</span>';
+             contentstr += '<br><span style="font-size:100%;">(溫度傳感器及風速儀設於不同位置)</span>           </p>';         
+     } else {
+             contentstr += '<p class="self_align_center">氣象站的高度 : 高於平均海平面 '+elevation+'米';
+         }
+   }
+   if (height != "") { contentstr += '<br><span style="font-size:100%;" align="left">風速表的高度 : 高於平均海平面 '+height+'米           </span>'; }
+   contentstr += '</td>\n';
+if (stn == 'klt') {
+      contentstr += '<td align=\"center\"><a href="webcam/KLT_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/klt/latest_KLT_thumb.jpg" border="0" alt="九龍城向東南面的天氣照片" title="九龍城向東南面的天氣照片"></a></td>\n';
+} else if (stn == 'pen' || stn == 'pe2') {
+      contentstr += '<td class="self_align_center"> <a href=\"webcam/DNL_photo.htm\">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/dnl/latest_DNL_thumb.jpg" border="0" alt="坪洲遠眺竹篙灣天氣照片" title="坪洲遠眺竹篙灣的天氣照片"></a><br><span style="font-size:80%;"> 坪洲遠眺竹篙灣</span></td>\n';
+      contentstr += '<td align="cente">  <a href="webcam/PE2_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/pe2/latest_PE2_thumb.jpg" border="0" alt="坪洲遠眺維多利亞港的天氣照片" title="坪洲遠眺維多利亞港的天氣照片"></a><br><span style="font-size:80%;">  坪洲遠眺維多利亞港</span></td>\n';
+} else if (stn == 'cch') {
+      contentstr += '<td class="self_align_center"><a href="webcam/CCH_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/cch/latest_CCH_thumb.jpg" border="0" alt="長洲向北面的天氣照片" title="長洲向北面的天氣照片"><br></a></td>\n';
+} else if (stn == 'hko' || stn == 'hk2') {
+      contentstr += '<td class="self_align_center">  <a href="webcam/HK2_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/hk2/latest_HK2_thumb.jpg" border="0" alt="尖沙咀西望九龍公園天氣照片" title="尖沙咀西望九龍公園天氣照片"></a><br><span style="font-size:80%;">  尖沙咀(望向西面)</span></td>\n';
+      contentstr += '<td class="self_align_center">  <a href="webcam/HKO_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/hko/latest_HKO_thumb.jpg" border="0" alt="尖沙咀東望九龍火車站天氣照片" title="尖沙咀東望九龍火車站天氣照片"></a><br><span style="font-size:80%;">  尖沙咀(望向東面)</span></td>\n';
+} else if (stn == 'skg' || stn == 'sk2') {
+      contentstr += '<td class="self_align_center">  <a href="webcam/SK2_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/sk2/latest_SK2_thumb.jpg" border="0" alt="西貢水警東警署望向東北面的天氣照片" title="西貢水警東警署望向東北面的天氣照片"></a><br><span style="font-size:80%;">  西貢(望向東北面)</span></td>\n';
+      contentstr += '<td class="self_align_center">  <a href="webcam/SKG_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/skg/latest_SKG_thumb.jpg"  border="0" alt="西貢水警東警署望向東南面的天氣照片" title="西貢水警東警署望向東南面的天氣照片"></a><br><span style="font-size:80%;">  西貢(望向東南面)</span></td>\n';
+} else if (stn == 'wlp') {
+      contentstr += '<td class="self_align_center"><a href="webcam/WLP_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/wlp/latest_WLP_thumb.jpg" border="0" alt="濕地公園望向東北面的天氣照片" title="濕地公園望向東北面的天氣照片" ></a></td>\n';
+} else if (stn == 'lfs') {
+      contentstr += '<td class="self_align_center"><a href="webcam/LFS_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/lfs/latest_LFS_thumb.jpg" border="0" alt="流浮山拍攝的天氣照片" title="流浮山拍攝的天氣照片" ></a></td>\n';
+} else if (stn == 'wgl') {
+      contentstr += '<td class="self_align_center">  <a href="webcam/WL2_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/wl2/latest_WL2_thumb.jpg" border="0" alt="橫瀾島望向西北偏北面的天氣照片" title="橫瀾島望向西北偏北面的天氣照片"></a><br><span style="font-size:80%;">  橫瀾島(望向西北偏北面)</span></td>\n';
+      contentstr += '<td class="self_align_center">  <a href="webcam/WGL_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/wgl/latest_WGL_thumb.jpg" border="0" alt="橫瀾島望向西面的天氣照片" title="橫瀾島望向西面的天氣照片"></a><br><span style="font-size:80%;">  橫瀾島(望向西面)</span></td>\n';
+} else if (stn == 'cwb') {
+      contentstr += '<td class="self_align_center">  <a href="webcam/CWB_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/cwb/latest_CWB_thumb.jpg" border="0" alt="清水灣望向西南面的天氣照片" title="清水灣望向西南面的天氣照片"></a><br><span style="font-size:80%;">  清水灣(望向西南面)</span></td>\n';
+      contentstr += '<td class="self_align_center">  <a href="webcam/CWA_photo.htm">';
+      contentstr += '<img src="../../../wxinfo/aws/hko_mica/cwa/latest_CWA_thumb.jpg"  border="0" alt="清水灣望向東面的天氣照片" title="清水灣望向東面的天氣照片"></a><br><span style="font-size:80%;">  清水灣(望向東面)</span></td>\n';
+} else {
+      contentstr += '<td> </td>\n';
+}
+contentstr += '</tr></table><br>\n';
+contentstr += '</div>';
+
+// show temperature only
+if (stn == 'vp1' || stn == 'ngp' ||  stn == 'ktg' || stn == 'ssp' || stn == 'wts' || stn == 'sty' || stn == 'hpv' ||  stn == 'ylp' || stn == 'tms' || stn == 'tc' || stn == 'plc' ) {
+   contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">氣溫的二十四小時時間序列</span></div>';
+} else {
+
+// show temperature and humdity
+   contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">氣溫 <span style="color:#D70000;">___</span> 及相對濕度 <span style="font-weight:bold;color:blue;">___</span> 的二十四小時時間序列</span></div>';
+}
+if (stn == 'pe2' ) {
+   contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/pentemp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/pentemp.png" alt="氣溫及相對濕度的24小時時間序列" title="氣溫及相對濕度的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else if (stn == 'tun') {
+   contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/tu1temp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/tu1temp.png" alt="氣溫及相對濕度的24小時時間序列" title="氣溫及相對濕度的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else if (stn == 'tu1') {
+   contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/tu1temp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/tu1temp.png" alt="氣溫及相對濕度的24小時時間序列" title="氣溫及相對濕度的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else if (stn == 'hk2') {
+   contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/hkotemp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/hkotemp.png" alt="氣溫及相對濕度的24小時時間序列" title="氣溫及相對濕度的24小時時間序列" style="width:770px" border=0></a></div><br>';
+//  english version can found but missing in chinese version
+//else if (stn == 'kp') {
+//   contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/kptemp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/kptemp.png" alt="氣溫及相對濕度的24小時時間序列" title="氣溫及相對濕度的24小時時間序列" style="width:770px" border=0></a></div><br>';   
+} else if (stn == 'ksc') {
+   contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/ksctemp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/ksctemp.png" alt="氣溫及相對濕度的24小時時間序列" title="氣溫及相對濕度的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else {
+
+// show temperature only
+    if (stn == 'vp1' || stn == 'ngp' || stn == 'klt'|| stn == 'ktg' || stn == 'ssp' || stn == 'wts' || stn == 'hpv' || stn == 'tyw' || stn == 'sty' || stn == 'hkp' || stn == 'skw' || stn == 'se1' || stn == 'ylp' || stn == 'tms' || stn == 'tc' || stn == 'cwb' ||stn == 'plc' || stn == "tls") 
+    contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/'+stncode[stn_index]+'temp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/'+stncode[stn_index]+'temp.png"  alt="氣溫的24小時時間序列" title="氣溫的24小時時間序列" style="width:770px" border=0></a></div><br>';
+else
+
+// show temperature and humidity
+   contentstr += '<div class="self_align_center"><a href=display_element_tt.htm originalAttribute="href" originalPath="display_element_tt.htm"><img src="../../../wxinfo/ts/temp/'+stncode[stn_index]+'temp.png" originalAttribute="src" originalPath="../../../wxinfo/ts/temp/'+stncode[stn_index]+'temp.png"  alt="氣溫及相對濕度的24小時時間序列" title="氣溫及相對濕度的24小時時間序列" style="width:770px" border=0></a></div><br>';
+}
+
+// grass
+if (stn == 'tkl' || stn == 'kp' || stn == 'tms') {
+   contentstr += '<div style="text-align:center;">草溫的十五小時時間序列</div>';
+   contentstr += '<div class="self_align_center"><a href="display_element_gr.htm"><img src="../../../wxinfo/ts/grass/'+stn+'grass.png" alt="草溫十五小時時間序列" title="草溫十五小時時間序列" border=0 ></a></div><br>';
+}
+//  english version can found but missing in chinese version
+// if (stn == 'kp') {
+//   contentstr += '<div style="text-align:center;">Time Series of 15-minute Total Rainfall</div>';
+//   contentstr += '<div class="self_align_center"><img src="../../../wxinfo/aws/kprain.png" originalAttribute="src" originalPath="../../../wxinfo/aws/kprain.png" alt="Time Series of 15-minute Total Rainfall"  title="Time Series of 15-minute Total Rainfall" border=0 ></a></div><br>';
+
+// stations without wind
+if (stn == 'yct' || stn == 'hko' || stn == 'vp1' || stn == 'ssh' || stn == 'tyw' || stn == 'twn' || stn == 'ty1'  || stn == 'tw'  || stn == 'hkp' || stn == 'skw' || stn == 'hpv' || stn == 'klt'|| stn == 'ktg' || stn == 'ssp' || stn == 'wts' || stn == 'ksc' || stn == 'sty' || stn == 'se1' || stn == 'ylp' || stn == 'cwb' || stn == 'tms' || stn == "tls" ) {
+  // these stations do not take wind
+  // add bhd wind for sty, shl wind for ty1 in Jan 2011
+   if (stn == 'sty') {
+      contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風向的二十四小時時間序列 </span></div>';
+      contentstr += '<div class="self_align_center"><a href=display_element_dd.htm originalAttribute="href" originalPath="display_element_dd.htm"><img src="../../../wxinfo/ts/bhddir.png" originalAttribute="src" originalPath="bhddir.png" alt="十分鐘平均風向的24小時時間序列" title="十分鐘平均風向的24小時時間序列" style="width:770px" border=0></a></div><br>';
+      contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風速的二十四小時時間序列 </span></div>';
+      contentstr += '<div class="self_align_center"><a href=display_element_ff.htm originalAttribute="href" originalPath="display_element_ff.htm"><img src="../../../wxinfo/ts/bhdspd.png" originalAttribute="src" originalPath="bhdspd.png" alt="十分鐘平均風速的24小時時間序列" title="十分鐘平均風速的24小時時間序列" style="width:770px" border=0></a></div><br>';
+   }
+   if (stn == 'ty1') {
+      contentstr += '<P><div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風向的二十四小時時間序列 </span></div>';
+      contentstr += '<div class="self_align_center"><a href=display_element_dd.htm originalAttribute="href" originalPath="display_element_dd.htm"><img src="../../../wxinfo/ts/shldir.png" originalAttribute="src" originalPath="shldir.png" alt="十分鐘平均風向的24小時時間序列" title="十分鐘平均風向的24小時時間序列" style="width:770px" border=0></a></div><br>';
+      contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風速的二十四小時時間序列 </span></div>';
+      contentstr += '<div class="self_align_center"><a href=display_element_ff.htm originalAttribute="href" originalPath="display_element_ff.htm"><img src="../../../wxinfo/ts/shlspd.png" originalAttribute="src" originalPath="shlspd.png" alt="十分鐘平均風速的24小時時間序列" title="十分鐘平均風速的24小時時間序列" style="width:770px" border=0></a></div><br>';
+   }
+  ;
+} else if ( stn == "pe2" ) {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風向的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_dd.htm originalAttribute="href" originalPath="display_element_dd.htm"><img src="../../../wxinfo/ts/pendir.png" originalAttribute="src" originalPath="pendir.png" alt="十分鐘平均風向的24小時時間序列" title="十分鐘平均風向的24小時時間序列" style="width:770px" border=0></a></div><br>';
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風速的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_ff.htm originalAttribute="href" originalPath="display_element_ff.htm"><img src="../../../wxinfo/ts/penspd.png" originalAttribute="src" originalPath="penspd.png" alt="十分鐘平均風速的24小時時間序列" title="十分鐘平均風速的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else if (stn == 'hka') {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風向的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_dd.htm originalAttribute="href" originalPath="display_element_dd.htm"><img src="../../../wxinfo/ts/hkadir.png" originalAttribute="src" originalPath="hkadir.png" alt="十分鐘平均風向的24小時時間序列" title="十分鐘平均風向的24小時時間序列" style="width:770px" border=0></a></div><br>';
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風速的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_ff.htm originalAttribute="href" originalPath="display_element_ff.htm"><img src="../../../wxinfo/ts/hkaspd.png" originalAttribute="src" originalPath="hkaspd.png" alt="十分鐘平均風速的24小時時間序列" title="十分鐘平均風速的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else if (stn == 'tc') {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風向的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_dd.htm originalAttribute="href" originalPath="display_element_dd.htm"><img src="../../../wxinfo/ts/tcdir.png" originalAttribute="src" originalPath="tcdir.png" alt="十分鐘平均風向的24小時時間序列" title="十分鐘平均風向的24小時時間序列" style="width:770px" border=0></a></div><br>';
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風速的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_ff.htm originalAttribute="href" originalPath="display_element_ff.htm"><img src="../../../wxinfo/ts/tcspd.png" originalAttribute="src" originalPath="tcspd.png" alt="十分鐘平均風速的24小時時間序列" title="十分鐘平均風速的24小時時間序列" style="width:770px" border=0></a></div><br>';
+
+} else if (stn == 'tu1') {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風向的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_dd.htm originalAttribute="href" originalPath="display_element_dd.htm"><img src="../../../wxinfo/ts/tundir.png" originalAttribute="src" originalPath="tundir.png" alt="十分鐘平均風向的24小時時間序列" title="十分鐘平均風向的24小時時間序列" style="width:770px" border=0></a></div><br>';
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風速的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_ff.htm originalAttribute="href" originalPath="display_element_ff.htm"><img src="../../../wxinfo/ts/tunspd.png" originalAttribute="src" originalPath="tunspd.png" alt="十分鐘平均風速的24小時時間序列" title="十分鐘平均風速的24小時時間序列" style="width:770px" border=0></a></div><br>';
+
+
+} else if (stn != 'hk2') {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風向的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_dd.htm originalAttribute="href" originalPath="display_element_dd.htm"><img src="../../../wxinfo/ts/'+stncode[stn_index]+'dir.png" originalAttribute="src" originalPath="'+stncode[stn_index]+'dir.png" alt="十分鐘平均風向的24小時時間序列" title="十分鐘平均風向的24小時時間序列" style="width:770px" border=0></a></div><br>';
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均風速的二十四小時時間序列 </span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_ff.htm originalAttribute="href" originalPath="display_element_ff.htm"><img src="../../../wxinfo/ts/'+stncode[stn_index]+'spd.png" originalAttribute="src" originalPath="'+stncode[stn_index]+'spd.png" alt="十分鐘平均風速的24小時時間序列" title="十分鐘平均風速的24小時時間序列" style="width:770px" border=0></a></div><br>';
+}
+
+// stations without pressure
+if (stn == 'tun' || stn == 'tu1' || stn == 'jkb' || stn == 'skg' || stn=='hks'  || stn=='ty1' || stn == 'tw' || stn == 'vp1' || stn == 'tyw' || stn == 'ngp' || stn == 'twn' || stn == 'hkp' || stn == 'skw' || stn == 'klt' || stn == 'ktg' || stn == 'ssp' || stn == 'wts' || stn == 'ksc' || stn == 'hpv' || stn == 'sty' || stn == 'se1' || stn == 'ylp' || stn == 'tms' || stn == 'tc' ||  stn == 'cwb' ||stn == 'plc' || stn == "tls" ) {
+  // these stations do not take pressure
+  ;
+} else if ( stn == "pe2") {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">氣壓的二十四小時時間序列</span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_pp.htm originalAttribute="href" originalPath="display_element_pp.htm"><img src="../../../wxinfo/ts/pre/penpre.png" originalAttribute="src" originalPath="../../../wxinfo/ts/pre/penpre.png" alt="氣壓的24小時時間序列" title="氣壓的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else if ( stn == "hk2") {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">氣壓的二十四小時時間序列</span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_pp.htm originalAttribute="href" originalPath="display_element_pp.htm"><img src="../../../wxinfo/ts/pre/hkopre.png" originalAttribute="src" originalPath="../../../wxinfo/ts/pre/hkopre.png" alt="氣壓的24小時時間序列" title="氣壓的24小時時間序列" style="width:770px" border=0></a></div><br>';
+} else {
+  contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">氣壓的二十四小時時間序列</span></div>';
+  contentstr += '<div class="self_align_center"><a href=display_element_pp.htm originalAttribute="href" originalPath="display_element_pp.htm"><img src="../../../wxinfo/ts/pre/'+stncode[stn_index]+'pre.png" originalAttribute="src" originalPath="../../../wxinfo/ts/pre/'+stncode[stn_index]+'pre.png" alt="氣壓的24小時時間序列" title="氣壓的24小時時間序列" style="width:770px" border=0></a></div><br>';
+}
+if (stn == 'wgl' || stn == 'hka') {
+   contentstr += '<div style="text-align:center;"><span style="font-family:inherit;">十分鐘平均能見度的二十四小時時間序列</span></div>';
+   contentstr += '<div class="self_align_center"><a href=display_element_vis.htm originalAttribute="href" originalPath="display_element_vis.htm"><img src="../../../wxinfo/ts/vis/'+stncode[stn_index]+'vis.png" originalAttribute="src" originalPath="../../../wxinfo/ts/vis/'+stncode[stn_index]+'vis.png" alt="十分鐘平均能見度的時間序列" title="十分鐘平均能見度的時間序列" style="width:770px" border=0 ></a></div>';
+}
+if (stn == 'kp' || stn == 'ksc') {
+   contentstr += '<div style="text-align:center;">太陽總輻射量的二十四小時時間序列</div>';
+   if (stn == 'kp') { 
+      contentstr += '<div class="self_align_center"><img src="../../../wxinfo/aws/kpsolar.png" originalAttribute="src" originalPath="../../../wxinfo/aws/kpsolar.png" alt="太陽總輻射量的二十四小時時間序列" title="太陽總輻射量的二十四小時時間序列" style="width:770px" border=0 ></a></div><br>';
+   } else if (stn == 'ksc') {
+      contentstr += '<div class="self_align_center"><a href=display_element_solar.htm originalAttribute="href" originalPath="display_element_solar.htm"><img src="../../../wxinfo/ts/solar/kscsolar.png" originalAttribute="src" originalPath="../../../wxinfo/ts/solar/kscsolar.png" alt="太陽總輻射量的二十四小時時間序列" title="太陽總輻射量的二十四小時時間序列" style="width:770px" border=0 ></a></div><p>垂直軸線以瓦特/平方米為單位，顯示在水平面上接收到的一分鐘平均太陽輻射通量。</p>';
+   };
+   contentstr += '<br><div style="text-align:center;">太陽直接輻射量 <span style="font-weight:bold;color:blue;">___</span> 及漫射輻射量 <span style="font-weight:bold;color:#D70000;">___</span>的二十四小時時間序列</div>';
+   if (stn == 'kp') { 
+      contentstr += '<div class="self_align_center"><img src="../../../wxinfo/aws/kpsolar_dir_diff.png" originalAttribute="src" originalPath="../../../wxinfo/aws/kpsolar_dir_diff.png" alt="太陽直接輻射量及漫射輻射量的二十四小時時間序列" title="太陽直接輻射量及漫射輻射量的二十四小時時間序列" style="width:770px" border=0 ></a></div><br>';
+   } else if (stn == 'ksc') {
+      contentstr += '<div class="self_align_center"><a href=display_element_solar.htm originalAttribute="href" originalPath="display_element_solar.htm"><img src="../../../wxinfo/ts/solar/kscsolar_dir_diff.png" originalAttribute="src" originalPath="../../../wxinfo/ts/solar/kscsolar_dir_diff.png" alt="太陽直接輻射及漫射輻射量的二十四小時時間序列" title="太陽直接輻射及漫射輻射量的二十四小時時間序列" style="width:770px" border=0 ></a></div><p>垂直軸線以瓦特/平方米為單位，顯示在水平面上接收到的一分鐘平均太陽輻射通量。</p>';
+   };
+}
+switch (stncode[stn_index]) {
+    case "tc":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、風向及風速。</span></p>';
+      break;
+	case "plc":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、風向及風速。</span></p>';
+      break;
+	case "tms":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及草溫。</span></p>';
+      break;
+    case "hka":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向、風速、氣壓及能見度。</span></p>';
+      break;
+    case "kp":
+     contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、相對濕度、草溫、雨量、風向、風速、氣壓及太陽輻射量。</span></p>';
+      break;
+    case "ksc":
+     contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度及太陽輻射量。</span></p>';
+      break;
+    case "ngp":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、風向及風速。</span></p>';
+      break;
+    case "sha":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向、風速及氣壓。</span></p>';
+      break;
+    case "hks":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向及風速。</span></p>';
+      break;
+    case "yct": 
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度及氣壓。</span></p>';
+      break;
+    case "tkl":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、草溫、風向、風速及氣壓。</span></p>';
+      break;
+    case "twn":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+    case "vp1":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫。</span></p>';
+      break;
+    case "wgl":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向、風速、氣壓及能見度。</span></p>';
+      break;
+    case "wlp":
+      contentstr += '<p><span style="font-family:inherit;"><a href="https://www.wetlandpark.gov.hk/tc" originalAttribute="href" originalPath="https://www.wetlandpark.gov.hk/tc" originalAttribute="href" originalPath="https://www.wetlandpark.gov.hk/tc" title="香港濕地公園">香港濕地公園</a>自動氣象站測量氣溫、相對濕度、風向、風速及氣壓。</span></p>';
+      break;
+   case "ssh":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度及氣壓。</span></p>';
+      break;
+case "sty":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、風向及風速。</span></p>';
+      break;
+ case "tls":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+ case "tw":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+ case "tyw":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+case "cwb":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+case "hkp":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+case "hpv":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫。</span></p>';
+      break;
+case "skw":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+case "klt":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+ case "lfs":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向、風速及氣壓。</span></p>';
+      break;
+case "cch":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向、風速及氣壓。</span></p>';
+      break;
+case "pen":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向、風速及氣壓。</span></p>';
+      break;
+case "jkb":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向及風速。</span></p>';
+      break;
+case "hko":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度及氣壓。</span></p>';
+      break;
+case "se1":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫及相對濕度。</span></p>';
+      break;
+case "ktg":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫。</span></p>';
+      break;
+case "ylp":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫。</span></p>';
+      break;
+case "ssp":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫。</span></p>';
+      break;
+case "wts":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫。</span></p>';
+      break;
+ case "sek":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向、風速及氣壓。</span></p>';
+      break;
+case "skg":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向及風速。</span></p>';
+      break;
+case "yct":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度及氣壓。</span></p>';
+      break;
+case "tun":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向及風速。</span></p>';
+      break;
+case "tu1":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向及風速。</span></p>';
+      break;
+case "ty1":
+      contentstr += '<p><span style="font-family:inherit;">此自動氣象站測量氣溫、相對濕度、風向及風速。</span></p>';
+      break;
+  }
+if (stn == 'ssh') { contentstr += '<p><span style="font-family:inherit;">上水自動氣象站位於</span><a href="https://www.delasalle.edu.hk/rIndex" originalAttribute="href" originalPath="https://www.delasalle.edu.hk/rIndex" originalAttribute="href" originalPath="https://www.delasalle.edu.hk/rIndex" title="新界喇沙校園氣象站">新界喇沙中學</a>內。</p>';
+} else if (stn == 'twn') { contentstr += '<p><span style="font-family:inherit;">荃灣自動氣象站位於</span><a href="http://www.hokoon.edu.hk" originalAttribute="href" originalPath="http://www.hokoon.edu.hk" originalAttribute="href" originalPath="http://www.hokoon.edu.hk" title=嗇色園主辦可觀自然教育中心暨天文館>「嗇色園主辦可觀自然教育中心暨天文館」</a></p>';
+} 
+
+contentstr += '  <br><a href="tsarchive/wxinfo_24hrs.shtml">前往過去二十四小時香港分區天氣資料的文字版</a><br>';
+
+    contentstr += '<br><span style="font-family:inherit;"><div>注意：<br>此乃臨時數據，只經過有限度的數據驗證。</div></span><br>'; 
+
+contentstr += '<div class="self_align_center bottomLink"><br><br>|   <a href="javascript:history.back();" originalAttribute="href" originalPath="javascript:history.back();" originalAttribute="href" originalPath="javascript:history.back();" originalAttribute="href" originalPath="javascript:history.back();" originalAttribute="href" originalPath="javascript:history.back();" originalAttribute="href" originalPath="javascript:history.back();" originalAttribute="href" originalPath="javascript:history.back();" title="返回上一頁"><span style="font-family:inherit;">返回上一頁</span></a>   |   ';
+contentstr += '<a href="explain.htm#temperature" originalAttribute="href" originalPath="explain.htm#temperature" originalAttribute="href" originalPath="explain.htm#temperature" title="註解" ><span style="font-family:inherit;">註解</span></a>   | ';
+contentstr += '  <a href=#top originalAttribute="href" originalPath="#top" originalAttribute="href" originalPath="#top" originalAttribute="href" originalPath="#top" originalAttribute="href" originalPath="#top" originalAttribute="href" originalPath="#top" originalAttribute="href" originalPath="#top">頁首</a>   |</div>';
+contentstr += '';
+$(document).ready(function() {
+        $('img[src*="\/temp\/"], img[src*="\/pre\/"], img[src*="\/spd\/"], img[src*="\/dir\/"]').css('border','1px solid #000').css('width','99%');
+		$( "#content_start" ).append( contentstr );
+});
+	</script>
+</head>
+<body id="page_bg">
+<div id="skipwrapper">
+    <a id="top" title="page top"></a>
+    <a id="skiptocontent" href="#mainContentSkip" class="access">跳至主要內容</a>
+</div>
+<div id="wrap">
+    <div id="header" class="headerArea">
+        <div class="container">
+            <div class="headerTool">
+				<script type="text/javascript">createHeader();</script>
+            </div>
+        </div>
+    </div>
+    <div class="bodyArea">
+        <div class="container">
+            <div class="contentArea">
+                <a id="mainContentSkip"></a>
+                <div class="mainHeader"></div>
+                <div class="breadcrumb"></div>
+				<script type="text/javascript">pageTop();</script>
+				<div id="mainContent" class="mainContent">
+                <!--Begin Content-->
+                <h1>氣象站的過去二十四小時時間序列</h1>
+                <div class="border_blank">
+                    <div id="content_start" class="self_align_center"> </div>
+<script>var last_revision_date = '2025年4月8日';</script>
+                </div>
+				<!--End Content-->
+                </div>
+            </div>
+            <script type="text/javascript">pageBottom();</script>
+        </div>
+    </div>
+    <div id="footer" class="footerArea">
+        <div class="container"> 
+			<script type="text/javascript">createFooter();</script>
+        </div>
+    </div>
+</div>
+</body>
+</html>

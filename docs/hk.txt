@@ -1,0 +1,5 @@
+香港天文台最高气温
+https://www.hko.gov.hk/wxinfo/ts/index_maxi_c.json
+
+WU站，使用ICAO码
+https://api.weather.com/v1/location/ZSPD:9:CN/observations/historical.json?apiKey=e1f10a1e78da46f5b10a1e78da96f525&units=m&startDate=20260529
