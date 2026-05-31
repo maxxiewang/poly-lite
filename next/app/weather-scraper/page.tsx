@@ -10,6 +10,7 @@ import { WeatherEvidenceDialog } from '@/app/weather-market/components/WeatherEv
 import { TopMarketsDialog } from './components/TopMarketsDialog'
 
 type RegionMode = 'asia' | 'europe' | 'americas' | 'other' | 'all'
+type ObservationSource = 'geovis' | 'mgm'
 
 const REGION_OPTIONS: Array<{ value: RegionMode; label: string }> = [
   { value: 'asia', label: '亚洲' },
@@ -217,6 +218,7 @@ export default function WeatherScraperPage() {
   const [observationsLoading, setObservationsLoading] = useState(false)
   const [observationsError, setObservationsError] = useState<string | null>(null)
   const [observationsDate, setObservationsDate] = useState<string | null>(null)
+  const [observationsSource, setObservationsSource] = useState<ObservationSource | null>(null)
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
 
   const cityByCode = useMemo(() => {
@@ -400,20 +402,23 @@ export default function WeatherScraperPage() {
       day: '2-digit',
     }).format(new Date())
 
-  const openObservations = useCallback(async (station: StationStatus) => {
+  const openObservations = useCallback(async (station: StationStatus, source: ObservationSource) => {
     const matchedCity = cityByCode.get(station.code)
-    const localDate = getLocalDateForCity(matchedCity?.timezone || 'Asia/Shanghai')
+    const fallbackTimezone = source === 'mgm' ? 'Europe/Istanbul' : 'Asia/Shanghai'
+    const localDate = getLocalDateForCity(matchedCity?.timezone || fallbackTimezone)
 
     setObservationCity(station)
     setObservations([])
     setObservationsError(null)
     setObservationsDate(localDate)
+    setObservationsSource(source)
     setObservationsLoading(true)
 
     try {
       const params = new URLSearchParams({
         cityKey: station.code,
         date: localDate,
+        source,
         limit: '24',
       })
       const response = await fetch(`/api/weather/observations?${params.toString()}`)
@@ -609,6 +614,7 @@ export default function WeatherScraperPage() {
               const hasTempChange = isTempUp || isTempDown
               const matchedCity = cityByCode.get(station.code)
               const isChinaCity = matchedCity?.country === '中国'
+              const isMgmCity = station.code === 'LTAC' || station.code === 'LTFM'
 
               return (
                 <div
@@ -677,9 +683,18 @@ export default function WeatherScraperPage() {
                       </button>
                       {isChinaCity && (
                         <button
-                          onClick={() => openObservations(station)}
+                          onClick={() => openObservations(station, 'geovis')}
                           className="flex items-center justify-center w-6 h-6 rounded-md text-slate-600 hover:bg-slate-100 transition-colors"
                           title="查看 GEOVIS 入库观测"
+                        >
+                          <Database className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {isMgmCity && (
+                        <button
+                          onClick={() => openObservations(station, 'mgm')}
+                          className="flex items-center justify-center w-6 h-6 rounded-md text-emerald-700 hover:bg-emerald-50 transition-colors"
+                          title="查看 MGM 入库观测"
                         >
                           <Database className="w-3.5 h-3.5" />
                         </button>
@@ -826,11 +841,11 @@ export default function WeatherScraperPage() {
                   <Database className="h-4 w-4 text-slate-600" />
                   <span>
                     {observationCity.name}
-                    {observationCity.code} GEOVIS观测
+                    {observationCity.code} {observationsSource === 'mgm' ? 'MGM' : 'GEOVIS'}观测
                   </span>
                 </div>
                 <div className="mt-0.5 text-xs text-gray-500">
-                  查询日期: {observationsDate || '-'}，按中国本地日过滤，时间列相对当前时间实时计算
+                  查询日期: {observationsDate || '-'}，按观测本地日过滤，时间列相对当前时间实时计算
                 </div>
               </div>
               <button
