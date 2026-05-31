@@ -214,6 +214,7 @@ export default function WeatherScraperPage() {
   const [observations, setObservations] = useState<GeovisObservation[]>([])
   const [observationsLoading, setObservationsLoading] = useState(false)
   const [observationsError, setObservationsError] = useState<string | null>(null)
+  const [observationsDate, setObservationsDate] = useState<string | null>(null)
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
 
   const cityByCode = useMemo(() => {
@@ -389,14 +390,31 @@ export default function WeatherScraperPage() {
     })
   }
 
+  const getLocalDateForCity = (timeZone: string) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date())
+
   const openObservations = useCallback(async (station: StationStatus) => {
+    const matchedCity = cityByCode.get(station.code)
+    const localDate = getLocalDateForCity(matchedCity?.timezone || 'Asia/Shanghai')
+
     setObservationCity(station)
     setObservations([])
     setObservationsError(null)
+    setObservationsDate(localDate)
     setObservationsLoading(true)
 
     try {
-      const response = await fetch(`/api/weather/observations?cityKey=${encodeURIComponent(station.code)}&limit=24`)
+      const params = new URLSearchParams({
+        cityKey: station.code,
+        date: localDate,
+        limit: '24',
+      })
+      const response = await fetch(`/api/weather/observations?${params.toString()}`)
       const result = await response.json()
       if (!response.ok || !result.success) {
         throw new Error(result.error || 'Failed to fetch observations')
@@ -407,7 +425,7 @@ export default function WeatherScraperPage() {
     } finally {
       setObservationsLoading(false)
     }
-  }, [])
+  }, [cityByCode])
 
   useEffect(() => {
     const interval = setInterval(() => setClockNow(new Date()), 1000)
@@ -840,7 +858,9 @@ export default function WeatherScraperPage() {
                     {observationCity.code} GEOVIS观测
                   </span>
                 </div>
-                <div className="mt-0.5 text-xs text-gray-500">按入库时间倒序，时间列相对当前时间实时计算</div>
+                <div className="mt-0.5 text-xs text-gray-500">
+                  查询日期: {observationsDate || '-'}，按中国本地日过滤，时间列相对当前时间实时计算
+                </div>
               </div>
               <button
                 onClick={() => setObservationCity(null)}

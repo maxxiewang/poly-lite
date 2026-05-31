@@ -24,6 +24,20 @@ function clampLimit(value: string | null) {
   return Math.min(Math.max(Math.trunc(parsed), 1), 100)
 }
 
+function getChinaLocalDate() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+function parseLocalDate(value: string | null) {
+  if (!value) return getChinaLocalDate()
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
+}
+
 function parseSqliteDateMs(value: string | null) {
   if (!value) return null
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
@@ -35,9 +49,14 @@ export async function GET(request: NextRequest) {
   try {
     const cityKey = request.nextUrl.searchParams.get('cityKey')?.trim().toUpperCase()
     const limit = clampLimit(request.nextUrl.searchParams.get('limit'))
+    const localDate = parseLocalDate(request.nextUrl.searchParams.get('date'))
 
     if (!cityKey) {
       return NextResponse.json({ success: false, error: 'cityKey is required' }, { status: 400 })
+    }
+
+    if (!localDate) {
+      return NextResponse.json({ success: false, error: 'date must be YYYY-MM-DD' }, { status: 400 })
     }
 
     const db = getDatabase()
@@ -75,15 +94,17 @@ export async function GET(request: NextRequest) {
             payload_json, created_at
           FROM weather_observations
           WHERE UPPER(city_key) = ?
+            AND date(created_at, '+8 hours') = ?
           ORDER BY created_at DESC, id DESC
           LIMIT ?
         `,
       )
-      .all(cityKey, limit) as WeatherObservationRow[]
+      .all(cityKey, localDate, limit) as WeatherObservationRow[]
 
     return NextResponse.json({
       success: true,
       city,
+      localDate,
       data: rows.map((row) => ({
         id: row.id,
         cityKey: row.city_key,
