@@ -1,0 +1,21 @@
+# GeoVisEarth 实况数据定时抓取 - Cron配置
+# 
+# 使用方法:
+# 1. 编辑crontab: crontab -e
+# 2. 添加以下行（每6分钟执行一次）:
+#    */6 * * * * cd /Users/maxxie/Documents/Projects/Python/poly-lite/poly_data && /usr/bin/python3 geovis_fetcher.py
+# 
+# 或者使用下面的配置文件方式:
+# 保存此文件为 /etc/cron.d/geovis_fetcher
+# 然后执行: crontab /etc/cron.d/geovis_fetcher
+
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# 每6分钟执行一次GeoVisEarth数据抓取
+*/6 * * * * maxxie cd /Users/maxxie/Documents/Projects/Python/poly-lite/poly_data && /usr/bin/python3 geovis_fetcher.py >> /Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/logs/cron.log 2>&1
+
+# 手动开关控制:
+# 开启: python3 geovis_fetcher.py on
+# 关闭: python3 geovis_fetcher.py off
+# 查看状态: python3 geovis_fetcher.py status
