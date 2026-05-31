@@ -44,6 +44,19 @@ UPDATE weather_cities SET geovis_area_code = 'WTX_CH101040700', geovis_label = '
 UPDATE weather_cities SET geovis_area_code = 'WTX_CH101020600', geovis_label = '上海,上海市,上海' WHERE airport_code = 'ZSPD';
 UPDATE weather_cities SET geovis_area_code = 'WTX_CH101280605', geovis_label = '广东,深圳市,深圳' WHERE airport_code = 'ZGSZ';
 UPDATE weather_cities SET geovis_area_code = 'WTX_CH101200103', geovis_label = '湖北,武汉市,武汉' WHERE airport_code = 'ZHHH';
+
+-- ==========================================
+-- 4. 新增广州和青岛机场
+-- ==========================================
+INSERT INTO weather_cities (id, legacy_id, name_en, name_cn, country, country_en, timezone, utc_offset, airport_name, airport_code, latitude, longitude, is_active, sort_order)
+VALUES (101, 101, 'Guangzhou', '广州', '中国', 'China', 'Asia/Shanghai', 'UTC+8', 'Guangzhou Baiyun Airport', 'ZGGG', 23.3959, 113.2988, 1, 101);
+
+INSERT INTO weather_cities (id, legacy_id, name_en, name_cn, country, country_en, timezone, utc_offset, airport_name, airport_code, latitude, longitude, is_active, sort_order)
+VALUES (102, 102, 'Qingdao', '青岛', '中国', 'China', 'Asia/Shanghai', 'UTC+8', 'Qingdao Jiaodong Airport', 'ZSQD', 36.3619, 120.0881, 1, 102);
+
+-- 初始化新增机场的GeoVisEarth区域代码
+UPDATE weather_cities SET geovis_area_code = 'WTX_CH101280105', geovis_label = '广东,广州市,广州' WHERE airport_code = 'ZGGG';
+UPDATE weather_cities SET geovis_area_code = 'WTX_CH101120205', geovis_label = '山东,青岛市,青岛' WHERE airport_code = 'ZSQD';
 "
 
 # ==========================================
