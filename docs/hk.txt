@@ -25,17 +25,17 @@ https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=Ankara&ilce=Esenbo%C4%9Fa%20
 伊斯坦布尔观测
 https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=%C4%B0stanbul&ilce=%C4%B0stanbul%20Havaliman%C4%B1
 
-意大利空军气象，米兰
+意大利空军气象，米兰。整数，无观测
 https://www.meteoam.it/it/dettaglio-localita-generica
 
-芬兰Vanta机场观测站
+芬兰Vanta机场观测站，数确时没错，就是有落于Metar，有时整点的Meatr，50就报了
 https://en.ilmatieteenlaitos.fi/weather/Vantaa?forecast=short&station=100968
 芬兰这个设计的相当简洁和靠谱了，就是预测会给你一个趋势值，观测值也会给你，而且特别准时、不卡
 
 荷兰观测大盘，史基浦机场
 https://www.knmi.nl/nederland-nu/weer/waarnemingen
 
-
+mgm_ankara_scraper.py 是土耳其的爬虫脚本
 
 如果真的是落后于Metar，那就是没办法。
 一切的一切的切，就是看下一段Metar的气温会报到多少。
