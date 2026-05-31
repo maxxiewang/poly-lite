@@ -79,7 +79,7 @@ VALUES (
   1,
   5,
   'MGM current weather for Istanbul Airport',
-  '{"city":"Istanbul","district":"İstanbul Havalimanı","timezone":"Europe/Istanbul","airportCode":"LTFM"}',
+  '{"city":"İstanbul","district":"İstanbul Havalimanı","timezone":"Europe/Istanbul","airportCode":"LTFM"}',
   datetime('now')
 )
 ON CONFLICT(city_key) DO UPDATE SET
