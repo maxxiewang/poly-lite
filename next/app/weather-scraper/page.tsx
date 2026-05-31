@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart, Thermometer, BarChart3 } from 'lucide-react'
+import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart, Thermometer, BarChart3, Database, X } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 import { Marquee } from '@/components/Marquee'
 import { cities } from '@/app/weatherlist/cities'
@@ -184,6 +184,21 @@ interface WeatherCity {
   airportCode: string
 }
 
+interface GeovisObservation {
+  id: number
+  cityKey: string
+  source: string
+  tempC: number | null
+  rhPct: number | null
+  pressureHpa: number | null
+  weatherCode: string | null
+  weatherText: string | null
+  windDesc: string | null
+  windSpeedDesc: string | null
+  createdAt: string
+  createdAtMs: number | null
+}
+
 export default function WeatherScraperPage() {
   const [stations, setStations] = useState<StationStatus[]>([])
   const [autoRefresh, setAutoRefresh] = useState(true)
@@ -195,6 +210,10 @@ export default function WeatherScraperPage() {
   const [topMarketsCity, setTopMarketsCity] = useState<City | null>(null)
   const [clockNow, setClockNow] = useState(() => new Date())
   const [pwsPopupStation, setPwsPopupStation] = useState<string | null>(null)
+  const [observationCity, setObservationCity] = useState<StationStatus | null>(null)
+  const [observations, setObservations] = useState<GeovisObservation[]>([])
+  const [observationsLoading, setObservationsLoading] = useState(false)
+  const [observationsError, setObservationsError] = useState<string | null>(null)
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
 
   const cityByCode = useMemo(() => {
@@ -347,6 +366,48 @@ export default function WeatherScraperPage() {
       minute: '2-digit',
     })
   }
+
+  const formatRelativeTime = (timestampMs: number | null) => {
+    if (!timestampMs) return '-'
+    const diffSeconds = Math.max(0, Math.floor((clockNow.getTime() - timestampMs) / 1000))
+    if (diffSeconds < 60) return `${diffSeconds}秒前`
+    const diffMinutes = Math.floor(diffSeconds / 60)
+    if (diffMinutes < 60) return `${diffMinutes}分钟前`
+    const diffHours = Math.floor(diffMinutes / 60)
+    if (diffHours < 24) return `${diffHours}小时前`
+    return `${Math.floor(diffHours / 24)}天前`
+  }
+
+  const formatObservationTime = (timestampMs: number | null, fallback: string) => {
+    if (!timestampMs) return fallback || '-'
+    return new Date(timestampMs).toLocaleString('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+  }
+
+  const openObservations = useCallback(async (station: StationStatus) => {
+    setObservationCity(station)
+    setObservations([])
+    setObservationsError(null)
+    setObservationsLoading(true)
+
+    try {
+      const response = await fetch(`/api/weather/observations?cityKey=${encodeURIComponent(station.code)}&limit=24`)
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || 'Failed to fetch observations')
+      }
+      setObservations(result.data as GeovisObservation[])
+    } catch (err) {
+      setObservationsError(err instanceof Error ? err.message : '获取观测数据失败')
+    } finally {
+      setObservationsLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     const interval = setInterval(() => setClockNow(new Date()), 1000)
@@ -526,6 +587,8 @@ export default function WeatherScraperPage() {
               const isTempUp = tempDirection === 'up'
               const isTempDown = tempDirection === 'down'
               const hasTempChange = isTempUp || isTempDown
+              const matchedCity = cityByCode.get(station.code)
+              const isChinaCity = matchedCity?.country === '中国'
 
               return (
                 <div
@@ -576,8 +639,7 @@ export default function WeatherScraperPage() {
                       )}
                       <button
                         onClick={() => {
-                          const matched = cityByCode.get(station.code)
-                          if (matched) setEvidenceCity(matched)
+                          if (matchedCity) setEvidenceCity(matchedCity)
                         }}
                         className="flex items-center justify-center w-6 h-6 rounded-md text-teal-600 hover:bg-teal-50 transition-colors"
                         title="机场实况与模型温度曲线"
@@ -586,14 +648,22 @@ export default function WeatherScraperPage() {
                       </button>
                       <button
                         onClick={() => {
-                          const matched = cityByCode.get(station.code)
-                          if (matched) setTopMarketsCity(matched)
+                          if (matchedCity) setTopMarketsCity(matchedCity)
                         }}
                         className="flex items-center justify-center w-6 h-6 rounded-md text-blue-600 hover:bg-blue-50 transition-colors"
                         title="查看 Polymarket 活跃市场 Top3"
                       >
                         <BarChart3 className="w-3.5 h-3.5" />
                       </button>
+                      {isChinaCity && (
+                        <button
+                          onClick={() => openObservations(station)}
+                          className="flex items-center justify-center w-6 h-6 rounded-md text-slate-600 hover:bg-slate-100 transition-colors"
+                          title="查看 GEOVIS 入库观测"
+                        >
+                          <Database className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       {station.data?.current?.pwsStations && station.data.current.pwsStations.length > 0 && (
                         <button
                           onClick={() => setPwsPopupStation(pwsPopupStation === station.code ? null : station.code)}
@@ -758,6 +828,91 @@ export default function WeatherScraperPage() {
 
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
       <TopMarketsDialog city={topMarketsCity} onClose={() => setTopMarketsCity(null)} />
+      {observationCity && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-4xl overflow-hidden rounded-lg bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                  <Database className="h-4 w-4 text-slate-600" />
+                  <span>
+                    {observationCity.name}
+                    {observationCity.code} GEOVIS观测
+                  </span>
+                </div>
+                <div className="mt-0.5 text-xs text-gray-500">按入库时间倒序，时间列相对当前时间实时计算</div>
+              </div>
+              <button
+                onClick={() => setObservationCity(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                title="关闭"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[70vh] overflow-auto p-4">
+              {observationsLoading ? (
+                <div className="flex items-center justify-center py-12 text-sm text-gray-600">
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                  加载观测数据...
+                </div>
+              ) : observationsError ? (
+                <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>{observationsError}</span>
+                </div>
+              ) : observations.length ? (
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold text-gray-500">
+                      <th className="px-3 py-2">相对时间</th>
+                      <th className="px-3 py-2">入库时间</th>
+                      <th className="px-3 py-2 text-right">温度</th>
+                      <th className="px-3 py-2 text-right">湿度</th>
+                      <th className="px-3 py-2 text-right">气压</th>
+                      <th className="px-3 py-2">天气</th>
+                      <th className="px-3 py-2">风</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {observations.map((row) => (
+                      <tr key={row.id} className="border-b border-gray-100 text-gray-700 last:border-0">
+                        <td className="whitespace-nowrap px-3 py-2 font-medium text-gray-900">
+                          {formatRelativeTime(row.createdAtMs)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-xs text-gray-500">
+                          {formatObservationTime(row.createdAtMs, row.createdAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-orange-600">
+                          {row.tempC == null ? '-' : `${row.tempC}°C`}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right">
+                          {row.rhPct == null ? '-' : `${row.rhPct}%`}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right">
+                          {row.pressureHpa == null ? '-' : `${row.pressureHpa} hPa`}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex flex-col">
+                            <span>{row.weatherText || '-'}</span>
+                            {row.weatherCode ? <span className="text-xs text-gray-400">code {row.weatherCode}</span> : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          {[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '-'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="py-12 text-center text-sm text-gray-500">暂无入库观测数据</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </PCLayout>
   )
 }
