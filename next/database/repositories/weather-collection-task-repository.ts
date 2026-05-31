@@ -141,7 +141,8 @@ export class WeatherCollectionTaskRepository {
 
   isDue(task: WeatherCollectionTask, now: Date = new Date()) {
     if (!task.last_collected_at) return true
-    const last = new Date(`${task.last_collected_at.replace(' ', 'T')}Z`)
+    // 数据库中的时间是北京时间，需要正确解析
+    const last = new Date(task.last_collected_at.replace(' ', 'T'))
     const diffMinutes = (now.getTime() - last.getTime()) / 60000
     return diffMinutes >= task.interval_minutes
   }
