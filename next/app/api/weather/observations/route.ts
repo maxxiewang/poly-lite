@@ -15,6 +15,9 @@ type WeatherObservationRow = {
   wind_desc: string | null
   wind_speed_desc: string | null
   payload_json: string | null
+  source_time_raw: string | null
+  observed_at_utc: string | null
+  observed_at_local: string | null
   created_at: string
 }
 
@@ -48,6 +51,7 @@ function parseSqliteDateMs(value: string | null) {
 export async function GET(request: NextRequest) {
   try {
     const cityKey = request.nextUrl.searchParams.get('cityKey')?.trim().toUpperCase()
+    const source = request.nextUrl.searchParams.get('source')?.trim().toLowerCase()
     const limit = clampLimit(request.nextUrl.searchParams.get('limit'))
     const localDate = parseLocalDate(request.nextUrl.searchParams.get('date'))
 
@@ -76,30 +80,22 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'City not found' }, { status: 404 })
     }
 
-    if (city.country !== '中国') {
-      return NextResponse.json({
-        success: true,
-        data: [],
-        city,
-        count: 0,
-      })
-    }
-
     const rows = db
       .prepare(
         `
           SELECT
             id, city_key, source, temp_c, rh_pct, pressure_hpa,
             weather_code, weather_text, wind_desc, wind_speed_desc,
-            payload_json, created_at
+            payload_json, source_time_raw, observed_at_utc, observed_at_local, created_at
           FROM weather_observations
           WHERE UPPER(city_key) = ?
-            AND date(created_at, '+8 hours') = ?
+            AND (? IS NULL OR source = ?)
+            AND date(COALESCE(observed_at_local, datetime(created_at, '+8 hours'))) = ?
           ORDER BY created_at DESC, id DESC
           LIMIT ?
         `,
       )
-      .all(cityKey, localDate, limit) as WeatherObservationRow[]
+      .all(cityKey, source || null, source || null, localDate, limit) as WeatherObservationRow[]
 
     return NextResponse.json({
       success: true,
@@ -116,6 +112,10 @@ export async function GET(request: NextRequest) {
         weatherText: row.weather_text,
         windDesc: row.wind_desc,
         windSpeedDesc: row.wind_speed_desc,
+        sourceTimeRaw: row.source_time_raw,
+        observedAtUtc: row.observed_at_utc,
+        observedAtLocal: row.observed_at_local,
+        observedAtMs: parseSqliteDateMs(row.observed_at_utc),
         createdAt: row.created_at,
         createdAtMs: parseSqliteDateMs(row.created_at),
       })),

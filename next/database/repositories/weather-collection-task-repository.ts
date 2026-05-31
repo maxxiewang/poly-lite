@@ -7,6 +7,7 @@ export interface WeatherCollectionTaskInput {
   enabled?: boolean
   interval_minutes?: number
   note?: string | null
+  config_json?: string | null
 }
 
 export interface WeatherCollectionTask {
@@ -21,6 +22,7 @@ export interface WeatherCollectionTask {
   last_status?: string | null
   last_error?: string | null
   last_payload_json?: string | null
+  config_json?: string | null
   created_at?: string
   updated_at?: string
 }
@@ -45,6 +47,7 @@ export class WeatherCollectionTaskRepository {
         last_status TEXT,
         last_error TEXT,
         last_payload_json TEXT,
+        config_json TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
@@ -56,6 +59,9 @@ export class WeatherCollectionTaskRepository {
     if (!columns.some((column) => column.name === 'last_payload_json')) {
       db.exec(`ALTER TABLE weather_collection_tasks ADD COLUMN last_payload_json TEXT`)
     }
+    if (!columns.some((column) => column.name === 'config_json')) {
+      db.exec(`ALTER TABLE weather_collection_tasks ADD COLUMN config_json TEXT`)
+    }
   }
 
   upsertTask(input: WeatherCollectionTaskInput) {
@@ -63,15 +69,16 @@ export class WeatherCollectionTaskRepository {
     const db = getDatabase()
     db.prepare(`
       INSERT INTO weather_collection_tasks (
-        city_key, city_name, collector_key, enabled, interval_minutes, note, updated_at
+        city_key, city_name, collector_key, enabled, interval_minutes, note, config_json, updated_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+      VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
       ON CONFLICT(city_key) DO UPDATE SET
         city_name = excluded.city_name,
         collector_key = excluded.collector_key,
         enabled = excluded.enabled,
         interval_minutes = excluded.interval_minutes,
         note = excluded.note,
+        config_json = excluded.config_json,
         updated_at = excluded.updated_at
     `).run(
       input.city_key,
@@ -79,7 +86,8 @@ export class WeatherCollectionTaskRepository {
       input.collector_key,
       input.enabled === false ? 0 : 1,
       input.interval_minutes ?? 10,
-      input.note ?? null
+      input.note ?? null,
+      input.config_json ?? null
     )
   }
 
