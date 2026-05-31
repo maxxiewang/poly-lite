@@ -15,6 +15,10 @@ import {
 import { collectAnchorMetars } from '@/services/anchor-metar-collector-service'
 import { buildBeijingWeatherBundle } from '@/services/beijing-weather-service'
 import {
+  collectGeovisData,
+  getGeovisAirports,
+} from '@/services/geovis-collector-service'
+import {
   weatherCollectionTaskRepository,
   WeatherCollectionTask,
 } from '@/database/repositories/weather-collection-task-repository'
@@ -121,6 +125,25 @@ async function runSingleWeatherTask(task: WeatherCollectionTask) {
       weatherCollectionTaskRepository.markTaskRun(task.city_key, 'success', null, JSON.stringify(result))
       console.log(
         `[WEATHER-COLLECT] ${task.city_key} 完成: anchor=${result.oracle.stationId} target=${result.signalSummary.peak_window_projection.projected_target_bucket_low ?? '--'}-${result.signalSummary.peak_window_projection.projected_target_bucket_high ?? '--'}`
+      )
+      return
+    }
+
+    if (task.collector_key === 'geovis') {
+      const airports = getGeovisAirports()
+      const airport = airports.find((a) => a.city_key === task.city_key)
+      if (!airport) {
+        const message = `未找到机场配置: ${task.city_key}`
+        weatherCollectionTaskRepository.markTaskRun(task.city_key, 'skipped', message)
+        console.log(`[WEATHER-COLLECT] ${task.city_key} 跳过: ${message}`)
+        return
+      }
+      const result = await collectGeovisData(task.city_key, airport.geovis_area_code)
+      weatherCollectionTaskRepository.markTaskRun(
+        task.city_key,
+        result.success ? 'success' : 'error',
+        result.error ?? null,
+        result.data ? JSON.stringify(result.data) : null
       )
       return
     }
