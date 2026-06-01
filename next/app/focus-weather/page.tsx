@@ -123,15 +123,6 @@ function formatTime(value: string | null | undefined) {
   return match ? `${match[1]}:${match[2]}` : '--'
 }
 
-function getLocalTime(city: City) {
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: city.timezone,
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date())
-}
-
 function compactMarketLabel(label: string) {
   return label
     .replace(/^Will the highest temperature in .*? be /i, '')
@@ -141,8 +132,11 @@ function compactMarketLabel(label: string) {
 
 function summarizeMetar(rows: MetarRow[]) {
   const latest = rows[0] ?? null
-  const numericTemps = rows.map((row) => row.temp_c).filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-  const high = numericTemps.length ? Math.max(...numericTemps) : null
+  const highRow = rows.reduce<MetarRow | null>((best, row) => {
+    if (typeof row.temp_c !== 'number' || !Number.isFinite(row.temp_c)) return best
+    if (!best || typeof best.temp_c !== 'number' || row.temp_c > best.temp_c) return row
+    return best
+  }, null)
   const previous = rows[1] ?? null
   const delta =
     latest?.temp_c != null && previous?.temp_c != null && Number.isFinite(latest.temp_c - previous.temp_c)
@@ -152,7 +146,8 @@ function summarizeMetar(rows: MetarRow[]) {
   return {
     count: rows.length,
     latest,
-    high,
+    high: highRow?.temp_c ?? null,
+    highTime: highRow?.observed_at_local ?? null,
     delta,
   }
 }
@@ -236,15 +231,32 @@ function FocusWeatherCard({
 
   return (
     <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="truncate text-base font-semibold text-slate-950">{city.nameCn}</div>
-            <div className="text-sm font-medium text-slate-500">{city.nameEn}</div>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <div className="truncate text-lg font-semibold text-slate-950">{city.nameCn}</div>
+            <div className="font-mono text-sm font-semibold text-slate-500">{city.airportCode || '--'}</div>
             {pinned ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-700">置顶</span> : null}
           </div>
-          <div className="mt-1 truncate text-xs text-slate-500">
-            {city.airportCode || '--'} · {city.airportName || '--'} · 本地 {getLocalTime(city)}
+
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="inline-flex items-baseline gap-1.5 rounded-md bg-slate-50 px-2 py-1">
+              <span className="text-xs font-medium text-slate-400">最新</span>
+              <span className="font-semibold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
+              <span className="text-xs font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
+            </div>
+            <div className="inline-flex items-baseline gap-1.5 rounded-md bg-slate-50 px-2 py-1">
+              <span className="text-xs font-medium text-slate-400">高点</span>
+              <span className="font-semibold text-slate-950">{formatTemp(metar.high)}</span>
+              <span className="text-xs font-medium text-slate-500">{formatTime(metar.highTime)}</span>
+              <span className={metar.delta != null && metar.delta > 0 ? 'text-xs font-semibold text-rose-600' : 'text-xs font-semibold text-slate-400'}>
+                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
+              </span>
+            </div>
+            <div className="inline-flex items-baseline gap-1.5 rounded-md bg-slate-50 px-2 py-1">
+              <span className="text-xs font-medium text-slate-400">METAR</span>
+              <span className="font-semibold tabular-nums text-slate-950">{metar.count}</span>
+            </div>
           </div>
         </div>
 
@@ -288,29 +300,6 @@ function FocusWeatherCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-px bg-slate-100">
-        <div className="bg-white px-4 py-3">
-          <div className="text-xs font-medium text-slate-400">最新 METAR</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
-            <span className="text-xs font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
-          </div>
-        </div>
-        <div className="bg-white px-4 py-3">
-          <div className="text-xs font-medium text-slate-400">今日条数</div>
-          <div className="mt-1 text-2xl font-semibold tabular-nums text-slate-950">{metar.count}</div>
-        </div>
-        <div className="bg-white px-4 py-3">
-          <div className="text-xs font-medium text-slate-400">今日高点</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-950">{formatTemp(metar.high)}</span>
-            <span className={metar.delta != null && metar.delta > 0 ? 'text-xs font-semibold text-rose-600' : 'text-xs font-semibold text-slate-400'}>
-              {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
-            </span>
-          </div>
-        </div>
-      </div>
-
       {state.error ? (
         <div className="flex items-center gap-2 border-t border-amber-100 bg-amber-50 px-4 py-2 text-xs text-amber-800">
           <AlertTriangle size={14} />
@@ -336,10 +325,6 @@ function FocusWeatherCard({
             <MarketRow key={market.id} market={market} fallbackHref={eventHref} />
           ))}
         </div>
-      </div>
-
-      <div className="border-t border-slate-100 px-4 py-2 text-xs text-slate-400">
-        刷新 {state.updatedAt ? formatTime(state.updatedAt) : '--'}
       </div>
     </article>
   )
