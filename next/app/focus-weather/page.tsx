@@ -196,6 +196,162 @@ function summarizeMetar(rows: MetarRow[]) {
   }
 }
 
+function getObservationTimestamp(row: GeovisObservation) {
+  return row.observedAtMs ?? row.createdAtMs ?? 0
+}
+
+function getObservationTimeLabel(row: GeovisObservation) {
+  const raw = row.observedAtLocal || row.createdAt
+  const match = raw.match(/(?:T|\s|^)(\d{2}):(\d{2})(?::(\d{2}))?/)
+  return match ? `${match[1]}:${match[2]}` : '--'
+}
+
+function buildGeovisChanges(rows: GeovisObservation[]) {
+  const ordered = [...rows].sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
+  const changes: Array<{ id: string; time: string; weather: string; wind: string }> = []
+  let lastWeather = ''
+  let lastWind = ''
+
+  ordered.forEach((row) => {
+    const weather = [row.weatherText, row.weatherCode ? `code ${row.weatherCode}` : null].filter(Boolean).join(' ')
+    const wind = [row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ')
+    if (weather !== lastWeather || wind !== lastWind) {
+      changes.push({
+        id: `${row.id}-${weather}-${wind}`,
+        time: getObservationTimeLabel(row),
+        weather: weather || '-',
+        wind: wind || '-',
+      })
+      lastWeather = weather
+      lastWind = wind
+    }
+  })
+
+  return changes
+}
+
+function GeovisLine({
+  rows,
+  label,
+  color,
+  unit,
+  valueKey,
+}: {
+  rows: GeovisObservation[]
+  label: string
+  color: string
+  unit: string
+  valueKey: 'tempC' | 'rhPct'
+}) {
+  const width = 820
+  const height = 170
+  const padding = { left: 36, right: 18, top: 20, bottom: 28 }
+  const ordered = [...rows]
+    .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
+    .filter((row) => typeof row[valueKey] === 'number' && Number.isFinite(row[valueKey]))
+
+  if (ordered.length < 2) {
+    return (
+      <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+        {label} 可绘制点不足。
+      </div>
+    )
+  }
+
+  const values = ordered.map((row) => row[valueKey] as number)
+  const minValue = Math.min(...values)
+  const maxValue = Math.max(...values)
+  const range = Math.max(maxValue - minValue, 1)
+  const xFor = (index: number) =>
+    padding.left + (ordered.length === 1 ? (width - padding.left - padding.right) / 2 : (index / (ordered.length - 1)) * (width - padding.left - padding.right))
+  const yFor = (value: number) => padding.top + (height - padding.top - padding.bottom) - ((value - minValue) / range) * (height - padding.top - padding.bottom)
+  const positions = ordered.map((row, index) => ({
+    row,
+    x: xFor(index),
+    y: yFor(row[valueKey] as number),
+    value: row[valueKey] as number,
+  }))
+  const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <div className="mb-2 flex items-center justify-between text-xs">
+        <div className="font-semibold text-slate-700">{label}</div>
+        <div className="font-mono text-slate-500">
+          {minValue.toFixed(valueKey === 'tempC' ? 1 : 0)}
+          {unit} - {maxValue.toFixed(valueKey === 'tempC' ? 1 : 0)}
+          {unit}
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <div style={{ width: `${width}px` }}>
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[170px] w-full">
+            {[0, 0.5, 1].map((ratio) => {
+              const y = padding.top + ratio * (height - padding.top - padding.bottom)
+              return <line key={ratio} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="4 6" />
+            })}
+            <path d={path} fill="none" stroke={color} strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" />
+            {positions.map((point, index) => (
+              <g key={point.row.id}>
+                <circle cx={point.x} cy={point.y} r="3.5" fill={color} />
+                {index === 0 || index === positions.length - 1 || point.value === minValue || point.value === maxValue ? (
+                  <text x={point.x} y={Math.max(12, point.y - 9)} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
+                    {point.value.toFixed(valueKey === 'tempC' ? 1 : 0)}
+                  </text>
+                ) : null}
+              </g>
+            ))}
+            {positions.map((point, index) =>
+              index % Math.ceil(positions.length / 6) === 0 || index === positions.length - 1 ? (
+                <text key={`x-${point.row.id}`} x={point.x} y={height - 8} textAnchor="middle" className="fill-slate-400 text-[10px]">
+                  {getObservationTimeLabel(point.row)}
+                </text>
+              ) : null,
+            )}
+          </svg>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function GeovisObservationChart({ rows }: { rows: GeovisObservation[] }) {
+  const latest = rows[0] ?? null
+  const changes = buildGeovisChanges(rows)
+
+  return (
+    <div className="mb-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+        <span className="font-semibold text-slate-800">实况折线</span>
+        <span className="rounded bg-white px-2 py-1">最新 {latest?.tempC == null ? '--' : `${latest.tempC}°C`}</span>
+        <span className="rounded bg-white px-2 py-1">湿度 {latest?.rhPct == null ? '--' : `${latest.rhPct}%`}</span>
+        <span className="rounded bg-white px-2 py-1">气压 {latest?.pressureHpa == null ? '--' : `${latest.pressureHpa} hPa`}</span>
+        <span className="rounded bg-white px-2 py-1">{latest?.weatherText || '天气 --'}</span>
+        <span className="rounded bg-white px-2 py-1">{[latest?.windDesc, latest?.windSpeedDesc].filter(Boolean).join(' ') || '风 --'}</span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <GeovisLine rows={rows} label="温度" color="#ea580c" unit="°C" valueKey="tempC" />
+        <GeovisLine rows={rows} label="湿度" color="#0284c7" unit="%" valueKey="rhPct" />
+      </div>
+
+      <div className="rounded-lg border border-slate-200 bg-white p-3">
+        <div className="mb-2 text-xs font-semibold text-slate-500">天气 / 风变化</div>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {changes.map((change) => (
+            <div key={change.id} className="min-w-[150px] rounded-md border border-slate-100 bg-slate-50 px-2 py-2 text-xs">
+              <div className="font-mono font-semibold text-slate-950">{change.time}</div>
+              <div className="mt-1 text-slate-700">{change.weather}</div>
+              <div className="mt-0.5 text-slate-500">{change.wind}</div>
+            </div>
+          ))}
+          {!changes.length ? <div className="text-xs text-slate-500">暂无天气或风变化记录。</div> : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
   const [metarResponse, marketResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
@@ -670,47 +826,50 @@ export default function FocusWeatherPage() {
                   <span>{geovisError}</span>
                 </div>
               ) : geovisRows.length ? (
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
-                      <th className="px-3 py-2">相对时间</th>
-                      <th className="px-3 py-2">观测时间</th>
-                      <th className="px-3 py-2 text-right">温度</th>
-                      <th className="px-3 py-2 text-right">湿度</th>
-                      <th className="px-3 py-2 text-right">气压</th>
-                      <th className="px-3 py-2">天气</th>
-                      <th className="px-3 py-2">风</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {geovisRows.map((row) => (
-                      <tr key={row.id} className="border-b border-slate-100 text-slate-700 last:border-0">
-                        <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-950">
-                          {formatRelativeTime(clockNow, row.observedAtMs ?? row.createdAtMs)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">
-                          {row.observedAtLocal || formatObservationTime(row.createdAtMs, row.createdAt)}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-orange-600">
-                          {row.tempC == null ? '-' : `${row.tempC}°C`}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right">
-                          {row.rhPct == null ? '-' : `${row.rhPct}%`}
-                        </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right">
-                          {row.pressureHpa == null ? '-' : `${row.pressureHpa} hPa`}
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="flex flex-col">
-                            <span>{row.weatherText || '-'}</span>
-                            {row.weatherCode ? <span className="text-xs text-slate-400">code {row.weatherCode}</span> : null}
-                          </div>
-                        </td>
-                        <td className="px-3 py-2">{[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '-'}</td>
+                <>
+                  <GeovisObservationChart rows={geovisRows} />
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
+                        <th className="px-3 py-2">相对时间</th>
+                        <th className="px-3 py-2">观测时间</th>
+                        <th className="px-3 py-2 text-right">温度</th>
+                        <th className="px-3 py-2 text-right">湿度</th>
+                        <th className="px-3 py-2 text-right">气压</th>
+                        <th className="px-3 py-2">天气</th>
+                        <th className="px-3 py-2">风</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {geovisRows.map((row) => (
+                        <tr key={row.id} className="border-b border-slate-100 text-slate-700 last:border-0">
+                          <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-950">
+                            {formatRelativeTime(clockNow, row.observedAtMs ?? row.createdAtMs)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">
+                            {row.observedAtLocal || formatObservationTime(row.createdAtMs, row.createdAt)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-orange-600">
+                            {row.tempC == null ? '-' : `${row.tempC}°C`}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            {row.rhPct == null ? '-' : `${row.rhPct}%`}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            {row.pressureHpa == null ? '-' : `${row.pressureHpa} hPa`}
+                          </td>
+                          <td className="px-3 py-2">
+                            <div className="flex flex-col">
+                              <span>{row.weatherText || '-'}</span>
+                              {row.weatherCode ? <span className="text-xs text-slate-400">code {row.weatherCode}</span> : null}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2">{[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
               ) : (
                 <div className="py-12 text-center text-sm text-slate-500">暂无 GEOVIS 入库观测数据</div>
               )}
