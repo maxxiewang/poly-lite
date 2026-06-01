@@ -219,8 +219,8 @@ function getObservationTimeLabel(row: GeovisObservation) {
   return match ? `${match[1]}:${match[2]}` : '--'
 }
 
-function getGeovisTickIntervalMs() {
-  return 2 * 60 * 60 * 1000
+function getGeovisTickIntervalMs(range: GeovisRange) {
+  return range === 'day' ? 2 * 60 * 60 * 1000 : 60 * 60 * 1000
 }
 
 function formatTimestampLabel(timestamp: number) {
@@ -240,17 +240,17 @@ function getNearestObservation(rows: GeovisObservation[], timestamp: number) {
   }, null)
 }
 
-function buildTimeTicks(rows: GeovisObservation[]) {
+function buildTimeTicks(rows: GeovisObservation[], range: GeovisRange) {
   const timestamps = rows.map(getObservationTimestamp).filter((timestamp) => timestamp > 0)
   if (!timestamps.length) return []
   const minTimestamp = Math.min(...timestamps)
   const maxTimestamp = Math.max(...timestamps)
-  const interval = getGeovisTickIntervalMs()
+  const interval = getGeovisTickIntervalMs(range)
   const firstTick = new Date(minTimestamp)
   firstTick.setMinutes(0, 0, 0)
-  const firstHour = firstTick.getHours()
-  const extraHours = firstHour % 2 === 0 ? 0 : 1
-  firstTick.setHours(firstHour + extraHours)
+  if (range === 'day' && firstTick.getHours() % 2 !== 0) {
+    firstTick.setHours(firstTick.getHours() + 1)
+  }
   if (firstTick.getTime() < minTimestamp) firstTick.setTime(firstTick.getTime() + interval)
 
   const ticks: number[] = []
@@ -262,7 +262,7 @@ function buildTimeTicks(rows: GeovisObservation[]) {
   return [minTimestamp]
 }
 
-function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
+function GeovisTemperatureChart({ rows, range }: { rows: GeovisObservation[]; range: GeovisRange }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const width = 980
   const height = 310
@@ -303,7 +303,7 @@ function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
   const minValueIndex = positions.findIndex((point) => point.value === minRaw)
   const maxValueIndex = positions.findIndex((point) => point.value === maxRaw)
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
-  const xTicks = buildTimeTicks(ordered).map((timestamp) => ({
+  const xTicks = buildTimeTicks(ordered, range).map((timestamp) => ({
     timestamp,
     x: xForTimestamp(timestamp),
     row: getNearestObservation(ordered, timestamp),
@@ -417,7 +417,7 @@ function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
   )
 }
 
-function GeovisObservationChart({ rows }: { rows: GeovisObservation[] }) {
+function GeovisObservationChart({ rows, range }: { rows: GeovisObservation[]; range: GeovisRange }) {
   const latest = rows[0] ?? null
 
   return (
@@ -430,7 +430,7 @@ function GeovisObservationChart({ rows }: { rows: GeovisObservation[] }) {
         <span className="rounded bg-white px-2 py-1">{[latest?.windDesc, latest?.windSpeedDesc].filter(Boolean).join(' ') || '风 --'}</span>
       </div>
 
-      <GeovisTemperatureChart rows={rows} />
+      <GeovisTemperatureChart rows={rows} range={range} />
     </div>
   )
 }
@@ -935,7 +935,7 @@ export default function FocusWeatherPage() {
                 </div>
               ) : visibleGeovisRows.length ? (
                 <>
-                  <GeovisObservationChart rows={visibleGeovisRows} />
+                  <GeovisObservationChart rows={visibleGeovisRows} range={geovisRange} />
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
