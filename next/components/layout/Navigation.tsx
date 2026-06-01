@@ -15,6 +15,7 @@ export function Navigation() {
     // { href: '/profiles', label: '用户列表' },
     // { href: '/weather-profiles', label: '天气钱包' },
     { href: '/weather-analysis', label: '气象分析' },
+    { href: '/focus-weather', label: '重点天气' },
     // { href: '/alpha-scoring', label: '算法' },
     // { href: '/tasks', label: '采集任务' },
     // { href: '/scheduler', label: '定时' },
