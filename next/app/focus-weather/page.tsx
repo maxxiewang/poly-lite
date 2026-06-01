@@ -102,14 +102,9 @@ function formatPrice(value: number | null | undefined) {
   return `$${value.toFixed(2)}`
 }
 
-function formatPercent(value: number | null | undefined) {
+function formatPoints(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  return `${Math.round(value * 100)}%`
-}
-
-function formatMoney(value: number | null | undefined) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  return `$${Math.round(value).toLocaleString()}`
+  return String(Math.round(value * 100))
 }
 
 function formatTime(value: string | null | undefined) {
@@ -192,21 +187,19 @@ function MarketRow({ market, fallbackHref }: { market: MarketRank; fallbackHref:
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="grid grid-cols-[minmax(92px,1fr)_72px_72px_84px] items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
+      className="grid grid-cols-[minmax(92px,1fr)_72px_72px] items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
     >
       <div className="min-w-0">
         <div className="truncate font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
-        <div className="mt-0.5 text-xs text-slate-400">{market.acceptingOrders ? '开放' : '暂停'} · {formatMoney(market.volume)}</div>
       </div>
       <div className="text-right">
-        <div className="font-semibold text-emerald-700">{formatPercent(market.yesPrice)}</div>
+        <div className="font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
         <div className="text-xs text-slate-400">{formatPrice(market.yesPrice)}</div>
       </div>
       <div className="text-right">
-        <div className="font-semibold text-rose-600">{formatPercent(market.noPrice)}</div>
+        <div className="font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
         <div className="text-xs text-slate-400">{formatPrice(market.noPrice)}</div>
       </div>
-      <div className="text-right text-xs text-slate-500">{market.updatedAt ? formatTime(market.updatedAt) : '--'}</div>
     </a>
   )
 }
@@ -308,11 +301,10 @@ function FocusWeatherCard({
       ) : null}
 
       <div className="border-t border-slate-100">
-        <div className="grid grid-cols-[minmax(92px,1fr)_72px_72px_84px] gap-2 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
-          <div>盘口三档</div>
+        <div className="grid grid-cols-[minmax(92px,1fr)_72px_72px] gap-2 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
+          <div />
           <div className="text-right">Yes</div>
           <div className="text-right">No</div>
-          <div className="text-right">更新</div>
         </div>
         <div className="divide-y divide-slate-100">
           {state.loading && !markets.length ? (
