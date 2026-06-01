@@ -220,9 +220,10 @@ function getObservationTimeLabel(row: GeovisObservation) {
 }
 
 function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
-  const width = 820
-  const height = 250
-  const padding = { left: 36, right: 18, top: 24, bottom: 92 }
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const width = 980
+  const height = 310
+  const padding = { left: 18, right: 54, top: 18, bottom: 86 }
   const ordered = [...rows]
     .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
     .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC))
@@ -236,12 +237,16 @@ function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
   }
 
   const values = ordered.map((row) => row.tempC as number)
-  const minValue = Math.min(...values)
-  const maxValue = Math.max(...values)
+  const minRaw = Math.min(...values)
+  const maxRaw = Math.max(...values)
+  const minValue = Math.floor((minRaw - 0.4) * 2) / 2
+  const maxValue = Math.ceil((maxRaw + 0.4) * 2) / 2
   const range = Math.max(maxValue - minValue, 1)
+  const plotWidth = width - padding.left - padding.right
+  const plotHeight = height - padding.top - padding.bottom
   const xFor = (index: number) =>
-    padding.left + (ordered.length === 1 ? (width - padding.left - padding.right) / 2 : (index / (ordered.length - 1)) * (width - padding.left - padding.right))
-  const yFor = (value: number) => padding.top + (height - padding.top - padding.bottom) - ((value - minValue) / range) * (height - padding.top - padding.bottom)
+    padding.left + (ordered.length === 1 ? plotWidth / 2 : (index / (ordered.length - 1)) * plotWidth)
+  const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / range) * plotHeight
   const positions = ordered.map((row, index) => ({
     row,
     x: xFor(index),
@@ -250,6 +255,13 @@ function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
   }))
   const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const labelEvery = Math.max(1, Math.ceil(positions.length / 8))
+  const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (range / 5) * index)
+  const xTicks = positions.filter((_, index) => index % labelEvery === 0 || index === positions.length - 1)
+  const hoveredPoint = hoveredIndex === null ? null : positions[hoveredIndex] ?? null
+  const tooltipWidth = 196
+  const tooltipHeight = 104
+  const tooltipX = hoveredPoint ? Math.min(Math.max(hoveredPoint.x + 14, 8), width - tooltipWidth - 8) : 0
+  const tooltipY = hoveredPoint ? Math.min(Math.max(hoveredPoint.y - tooltipHeight / 2, 8), height - padding.bottom - tooltipHeight - 6) : 0
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
@@ -261,16 +273,46 @@ function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
       </div>
       <div className="overflow-x-auto">
         <div style={{ width: `${width}px` }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-[250px] w-full">
-            {[0, 0.5, 1].map((ratio) => {
-              const y = padding.top + ratio * (height - padding.top - padding.bottom)
-              return <line key={ratio} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="4 6" />
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[310px] w-full">
+            <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
+            {axisTicks.map((tick) => {
+              const y = yFor(tick)
+              return (
+                <g key={`y-${tick}`}>
+                  <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(125,176,218,0.34)" strokeDasharray="3 4" />
+                  <text x={width - padding.right + 12} y={y + 4} className="fill-slate-500 text-[10px]">
+                    {tick.toFixed(1)}°C
+                  </text>
+                </g>
+              )
             })}
-            <path d={path} fill="none" stroke="#ea580c" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" />
+            {xTicks.map((point) => (
+              <line
+                key={`x-grid-${point.row.id}`}
+                x1={point.x}
+                x2={point.x}
+                y1={padding.top}
+                y2={height - padding.bottom}
+                stroke="rgba(125,176,218,0.30)"
+                strokeDasharray="3 4"
+              />
+            ))}
+            <line x1={padding.left} x2={width - padding.right} y1={height - padding.bottom} y2={height - padding.bottom} stroke="rgba(100,116,139,0.35)" />
+            <line x1={width - padding.right} x2={width - padding.right} y1={padding.top} y2={height - padding.bottom} stroke="rgba(100,116,139,0.35)" />
+            <path d={path} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
             {positions.map((point, index) => (
               <g key={point.row.id}>
-                <circle cx={point.x} cy={point.y} r="3.5" fill="#ea580c" />
-                {index === 0 || index === positions.length - 1 || point.value === minValue || point.value === maxValue ? (
+                <rect
+                  x={point.x - Math.max(8, plotWidth / Math.max(positions.length, 1) / 2)}
+                  y={padding.top}
+                  width={Math.max(16, plotWidth / Math.max(positions.length, 1))}
+                  height={plotHeight}
+                  fill="transparent"
+                  onMouseEnter={() => setHoveredIndex(index)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                />
+                <circle cx={point.x} cy={point.y} r={hoveredIndex === index ? 5 : 3.5} fill="#0f9488" />
+                {index === 0 || index === positions.length - 1 || point.value === minRaw || point.value === maxRaw ? (
                   <text x={point.x} y={Math.max(12, point.y - 9)} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
                     {point.value.toFixed(1)}
                   </text>
@@ -300,6 +342,28 @@ function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
                 </g>
               )
             })}
+            {hoveredPoint ? (
+              <g pointerEvents="none">
+                <line x1={hoveredPoint.x} x2={hoveredPoint.x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(71,85,105,0.45)" />
+                <line x1={padding.left} x2={width - padding.right} y1={hoveredPoint.y} y2={hoveredPoint.y} stroke="rgba(71,85,105,0.28)" strokeDasharray="4 4" />
+                <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height={tooltipHeight} rx="7" fill="white" stroke="rgba(148,163,184,0.55)" />
+                <text x={tooltipX + 12} y={tooltipY + 22} className="fill-slate-500 text-[12px] font-mono">
+                  {getObservationTimeLabel(hoveredPoint.row)}
+                </text>
+                <text x={tooltipX + 12} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-semibold">
+                  ● GEOVIS
+                </text>
+                <text x={tooltipX + 132} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-bold">
+                  {hoveredPoint.value.toFixed(1)}°C
+                </text>
+                <text x={tooltipX + 12} y={tooltipY + 64} className="fill-slate-600 text-[11px]">
+                  {[hoveredPoint.row.weatherText, hoveredPoint.row.weatherCode ? `code ${hoveredPoint.row.weatherCode}` : null].filter(Boolean).join(' ') || '天气 -'}
+                </text>
+                <text x={tooltipX + 12} y={tooltipY + 82} className="fill-slate-600 text-[11px]">
+                  {[hoveredPoint.row.windDesc, hoveredPoint.row.windSpeedDesc].filter(Boolean).join(' ') || '风 -'}
+                </text>
+              </g>
+            ) : null}
           </svg>
         </div>
       </div>
