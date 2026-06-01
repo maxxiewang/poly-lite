@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, EyeOff, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
+import { AlertTriangle, Database, EyeOff, LineChart, Pin, RefreshCw, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
@@ -68,7 +68,24 @@ type FocusCityState = {
   updatedAt: string | null
 }
 
-const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 39]
+type GeovisObservation = {
+  id: number
+  cityKey: string
+  source: string
+  tempC: number | null
+  rhPct: number | null
+  pressureHpa: number | null
+  weatherCode: string | null
+  weatherText: string | null
+  windDesc: string | null
+  windSpeedDesc: string | null
+  observedAtLocal: string | null
+  observedAtMs: number | null
+  createdAt: string
+  createdAtMs: number | null
+}
+
+const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const REFRESH_INTERVAL_MS = 60_000
@@ -117,6 +134,37 @@ function formatTime(value: string | null | undefined) {
   }
   const match = value.match(/(?:T|\s|^)(\d{2}):(\d{2})/)
   return match ? `${match[1]}:${match[2]}` : '--'
+}
+
+function formatObservationTime(timestampMs: number | null, fallback: string) {
+  if (!timestampMs) return fallback || '-'
+  return new Date(timestampMs).toLocaleString('zh-CN', {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+}
+
+function formatRelativeTime(now: Date, timestampMs: number | null) {
+  if (!timestampMs) return '-'
+  const diffSeconds = Math.max(0, Math.floor((now.getTime() - timestampMs) / 1000))
+  if (diffSeconds < 60) return `${diffSeconds}秒前`
+  const diffMinutes = Math.floor(diffSeconds / 60)
+  if (diffMinutes < 60) return `${diffMinutes}分钟前`
+  const diffHours = Math.floor(diffMinutes / 60)
+  if (diffHours < 24) return `${diffHours}小时前`
+  return `${Math.floor(diffHours / 24)}天前`
+}
+
+function getLocalDateForCity(city: City) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: city.timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
 }
 
 function compactMarketLabel(label: string) {
@@ -204,6 +252,7 @@ function FocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
+  onOpenGeovis,
   onRefresh,
 }: {
   state: FocusCityState
@@ -211,6 +260,7 @@ function FocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
+  onOpenGeovis: () => void
   onRefresh: () => void
 }) {
   const city = state.city
@@ -276,6 +326,16 @@ function FocusWeatherCard({
           >
             <LineChart size={15} />
           </button>
+          {city.country === '中国' ? (
+            <button
+              type="button"
+              onClick={onOpenGeovis}
+              title="查看 GEOVIS 入库观测"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+            >
+              <Database size={15} />
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onHide}
@@ -339,6 +399,12 @@ export default function FocusWeatherPage() {
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [geovisCity, setGeovisCity] = useState<City | null>(null)
+  const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
+  const [geovisLoading, setGeovisLoading] = useState(false)
+  const [geovisError, setGeovisError] = useState<string | null>(null)
+  const [geovisDate, setGeovisDate] = useState<string | null>(null)
+  const [clockNow, setClockNow] = useState(() => new Date())
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
 
@@ -375,6 +441,11 @@ export default function FocusWeatherPage() {
   useEffect(() => {
     window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(hiddenCityIds))
   }, [hiddenCityIds])
+
+  useEffect(() => {
+    const interval = setInterval(() => setClockNow(new Date()), 1000)
+    return () => clearInterval(interval)
+  }, [])
 
   const refreshCity = useCallback(
     async (city: City) => {
@@ -459,6 +530,35 @@ export default function FocusWeatherPage() {
     setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
   }
 
+  async function openGeovis(city: City) {
+    if (!city.airportCode) return
+    const localDate = getLocalDateForCity(city)
+    setGeovisCity(city)
+    setGeovisRows([])
+    setGeovisError(null)
+    setGeovisDate(localDate)
+    setGeovisLoading(true)
+
+    try {
+      const params = new URLSearchParams({
+        cityKey: city.airportCode,
+        date: localDate,
+        source: 'geovis',
+        limit: '24',
+      })
+      const response = await fetch(`/api/weather/observations?${params.toString()}`, { cache: 'no-store' })
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        throw new Error(result.detail || result.error || '获取 GEOVIS 观测失败')
+      }
+      setGeovisRows(result.data as GeovisObservation[])
+    } catch (error) {
+      setGeovisError(error instanceof Error ? error.message : '获取 GEOVIS 观测失败')
+    } finally {
+      setGeovisLoading(false)
+    }
+  }
+
   const orderedStates = useMemo(() => {
     const pinRank = new Map(pinnedCityIds.map((cityId, index) => [cityId, index]))
     return focusCities
@@ -525,6 +625,7 @@ export default function FocusWeatherPage() {
                 onTogglePin={() => togglePin(state.city.id)}
                 onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
+                onOpenGeovis={() => void openGeovis(state.city)}
                 onRefresh={() => void refreshCity(state.city)}
               />
             ))}
@@ -533,6 +634,90 @@ export default function FocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
+      {geovisCity ? (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
+          <div className="max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+                  <Database size={15} />
+                  GEOVIS 入库观测
+                </div>
+                <div className="mt-1 text-lg font-semibold text-slate-950">
+                  {geovisCity.nameCn} · {geovisCity.airportCode || '--'}
+                </div>
+                <div className="mt-0.5 text-xs text-slate-500">查询日期: {geovisDate || '-'}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGeovisCity(null)}
+                className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                title="关闭"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="max-h-[calc(92vh-98px)] overflow-auto p-4">
+              {geovisLoading ? (
+                <div className="flex items-center justify-center py-12 text-sm text-slate-600">
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin text-rose-600" />
+                  加载观测数据...
+                </div>
+              ) : geovisError ? (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{geovisError}</span>
+                </div>
+              ) : geovisRows.length ? (
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
+                      <th className="px-3 py-2">相对时间</th>
+                      <th className="px-3 py-2">观测时间</th>
+                      <th className="px-3 py-2 text-right">温度</th>
+                      <th className="px-3 py-2 text-right">湿度</th>
+                      <th className="px-3 py-2 text-right">气压</th>
+                      <th className="px-3 py-2">天气</th>
+                      <th className="px-3 py-2">风</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {geovisRows.map((row) => (
+                      <tr key={row.id} className="border-b border-slate-100 text-slate-700 last:border-0">
+                        <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-950">
+                          {formatRelativeTime(clockNow, row.observedAtMs ?? row.createdAtMs)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">
+                          {row.observedAtLocal || formatObservationTime(row.createdAtMs, row.createdAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-orange-600">
+                          {row.tempC == null ? '-' : `${row.tempC}°C`}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right">
+                          {row.rhPct == null ? '-' : `${row.rhPct}%`}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right">
+                          {row.pressureHpa == null ? '-' : `${row.pressureHpa} hPa`}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex flex-col">
+                            <span>{row.weatherText || '-'}</span>
+                            {row.weatherCode ? <span className="text-xs text-slate-400">code {row.weatherCode}</span> : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">{[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="py-12 text-center text-sm text-slate-500">暂无 GEOVIS 入库观测数据</div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </PCLayout>
   )
 }

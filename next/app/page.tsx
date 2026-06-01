@@ -1,1 +1,1 @@
-export { default } from './weather-market/page'
+export { default } from './focus-weather/page'
