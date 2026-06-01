@@ -221,22 +221,42 @@ function getObservationTimeLabel(row: GeovisObservation) {
 
 function getGeovisTickIntervalMs(range: GeovisRange) {
   if (range === '2h') return 30 * 60 * 1000
-  if (range === '8h') return 60 * 60 * 1000
-  return 3 * 60 * 60 * 1000
+  if (range === '8h') return 2 * 60 * 60 * 1000
+  return 6 * 60 * 60 * 1000
 }
 
-function shouldShowGeovisTick(
-  point: { row: GeovisObservation },
-  index: number,
-  positions: Array<{ row: GeovisObservation }>,
-  range: GeovisRange,
-  lastShownTimestamp: number | null,
-) {
-  if (index === 0 || index === positions.length - 1) return true
-  const timestamp = getObservationTimestamp(point.row)
-  if (!timestamp) return false
-  if (lastShownTimestamp === null) return true
-  return timestamp - lastShownTimestamp >= getGeovisTickIntervalMs(range)
+function formatTimestampLabel(timestamp: number) {
+  return new Date(timestamp).toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function getNearestObservation(rows: GeovisObservation[], timestamp: number) {
+  return rows.reduce<GeovisObservation | null>((best, row) => {
+    const rowTimestamp = getObservationTimestamp(row)
+    if (!rowTimestamp) return best
+    if (!best) return row
+    return Math.abs(rowTimestamp - timestamp) < Math.abs(getObservationTimestamp(best) - timestamp) ? row : best
+  }, null)
+}
+
+function buildTimeTicks(rows: GeovisObservation[], range: GeovisRange) {
+  const timestamps = rows.map(getObservationTimestamp).filter((timestamp) => timestamp > 0)
+  if (!timestamps.length) return []
+  const minTimestamp = Math.min(...timestamps)
+  const maxTimestamp = Math.max(...timestamps)
+  const interval = getGeovisTickIntervalMs(range)
+  const firstAligned = Math.ceil(minTimestamp / interval) * interval
+  const ticks = [minTimestamp]
+
+  for (let timestamp = firstAligned; timestamp < maxTimestamp; timestamp += interval) {
+    if (timestamp > minTimestamp) ticks.push(timestamp)
+  }
+
+  if (ticks[ticks.length - 1] !== maxTimestamp) ticks.push(maxTimestamp)
+  return ticks
 }
 
 function GeovisTemperatureChart({ rows, range: displayRange }: { rows: GeovisObservation[]; range: GeovisRange }) {
@@ -264,27 +284,25 @@ function GeovisTemperatureChart({ rows, range: displayRange }: { rows: GeovisObs
   const tempRange = Math.max(maxValue - minValue, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
-  const xFor = (index: number) =>
-    padding.left + (ordered.length === 1 ? plotWidth / 2 : (index / (ordered.length - 1)) * plotWidth)
+  const timestamps = ordered.map(getObservationTimestamp)
+  const minTimestamp = Math.min(...timestamps)
+  const maxTimestamp = Math.max(...timestamps)
+  const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
+  const xForTimestamp = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
   const positions = ordered.map((row, index) => ({
     row,
-    x: xFor(index),
+    x: xForTimestamp(getObservationTimestamp(row)),
     y: yFor(row.tempC as number),
     value: row.tempC as number,
   }))
   const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
-  let lastShownTimestamp: number | null = null
-  const xTicks = positions.filter((point, index) => {
-    const show = shouldShowGeovisTick(point, index, positions, displayRange, lastShownTimestamp)
-    if (show) {
-      const timestamp = getObservationTimestamp(point.row)
-      if (timestamp) lastShownTimestamp = timestamp
-    }
-    return show
-  })
-  const xTickIds = new Set(xTicks.map((point) => point.row.id))
+  const xTicks = buildTimeTicks(ordered, displayRange).map((timestamp) => ({
+    timestamp,
+    x: xForTimestamp(timestamp),
+    row: getNearestObservation(ordered, timestamp),
+  }))
   const hoveredPoint = hoveredIndex === null ? null : positions[hoveredIndex] ?? null
   const tooltipWidth = 196
   const tooltipHeight = 104
@@ -314,11 +332,11 @@ function GeovisTemperatureChart({ rows, range: displayRange }: { rows: GeovisObs
                 </g>
               )
             })}
-            {xTicks.map((point) => (
+            {xTicks.map((tick) => (
               <line
-                key={`x-grid-${point.row.id}`}
-                x1={point.x}
-                x2={point.x}
+                key={`x-grid-${tick.timestamp}`}
+                x1={tick.x}
+                x2={tick.x}
                 y1={padding.top}
                 y2={height - padding.bottom}
                 stroke="rgba(125,176,218,0.30)"
@@ -347,26 +365,21 @@ function GeovisTemperatureChart({ rows, range: displayRange }: { rows: GeovisObs
                 ) : null}
               </g>
             ))}
-            {positions.map((point, index) => {
-              const showFullLabel = xTickIds.has(point.row.id)
-              const weather = [point.row.weatherText, point.row.weatherCode ? `code ${point.row.weatherCode}` : null].filter(Boolean).join(' ')
-              const wind = [point.row.windDesc, point.row.windSpeedDesc].filter(Boolean).join(' ')
+            {xTicks.map((tick) => {
+              const weather = [tick.row?.weatherText, tick.row?.weatherCode ? `code ${tick.row.weatherCode}` : null].filter(Boolean).join(' ')
+              const wind = [tick.row?.windDesc, tick.row?.windSpeedDesc].filter(Boolean).join(' ')
               return (
-                <g key={`x-${point.row.id}`}>
-                  <line x1={point.x} x2={point.x} y1={height - padding.bottom + 8} y2={height - padding.bottom + 14} stroke="rgba(148,163,184,0.45)" />
-                  <text x={point.x} y={height - 66} textAnchor="middle" className="fill-slate-500 text-[10px]">
-                    {getObservationTimeLabel(point.row)}
+                <g key={`x-${tick.timestamp}`}>
+                  <line x1={tick.x} x2={tick.x} y1={height - padding.bottom + 8} y2={height - padding.bottom + 14} stroke="rgba(148,163,184,0.55)" />
+                  <text x={tick.x} y={height - 66} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                    {formatTimestampLabel(tick.timestamp)}
                   </text>
-                  {showFullLabel ? (
-                    <>
-                      <text x={point.x} y={height - 46} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
-                        {weather || '-'}
-                      </text>
-                      <text x={point.x} y={height - 30} textAnchor="middle" className="fill-slate-500 text-[10px]">
-                        {wind || '-'}
-                      </text>
-                    </>
-                  ) : null}
+                  <text x={tick.x} y={height - 46} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
+                    {weather || '-'}
+                  </text>
+                  <text x={tick.x} y={height - 30} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                    {wind || '-'}
+                  </text>
                 </g>
               )
             })}
