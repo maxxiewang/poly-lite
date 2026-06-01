@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart, BarChart3, Database, X } from 'lucide-react'
+import { RefreshCw, MapPin, Clock, AlertCircle, Bell, ExternalLink, Power, ArrowUpDown, Globe, LineChart, BarChart3, Database, X, CloudSun } from 'lucide-react'
 import { PCLayout } from '@/components/layout/PCLayout'
 import { Marquee } from '@/components/Marquee'
 import { cities } from '@/app/weatherlist/cities'
@@ -203,6 +203,39 @@ interface GeovisObservation {
   createdAtMs: number | null
 }
 
+interface TomorrowRealtimeData {
+  time: string | null
+  localTime: string | null
+  values: {
+    cloudBase?: number | null
+    cloudCeiling?: number | null
+    cloudCover?: number | null
+    dewPoint?: number | null
+    freezingRainIntensity?: number | null
+    humidity?: number | null
+    precipitationProbability?: number | null
+    pressureSurfaceLevel?: number | null
+    rainIntensity?: number | null
+    sleetIntensity?: number | null
+    snowIntensity?: number | null
+    temperature?: number | null
+    temperatureApparent?: number | null
+    uvHealthConcern?: number | null
+    uvIndex?: number | null
+    visibility?: number | null
+    weatherCode?: number | null
+    windDirection?: number | null
+    windGust?: number | null
+    windSpeed?: number | null
+  } | null
+  location: {
+    lat?: number | null
+    lon?: number | null
+    name?: string | null
+    type?: string | null
+  } | null
+}
+
 export default function WeatherScraperPage() {
   const [stations, setStations] = useState<StationStatus[]>([])
   const [autoRefresh, setAutoRefresh] = useState(true)
@@ -219,6 +252,10 @@ export default function WeatherScraperPage() {
   const [observationsError, setObservationsError] = useState<string | null>(null)
   const [observationsDate, setObservationsDate] = useState<string | null>(null)
   const [observationsSource, setObservationsSource] = useState<ObservationSource | null>(null)
+  const [tomorrowCity, setTomorrowCity] = useState<StationStatus | null>(null)
+  const [tomorrowData, setTomorrowData] = useState<TomorrowRealtimeData | null>(null)
+  const [tomorrowLoading, setTomorrowLoading] = useState(false)
+  const [tomorrowError, setTomorrowError] = useState<string | null>(null)
   const usedChangeKeysRef = useRef<Set<string>>(new Set())
 
   const cityByCode = useMemo(() => {
@@ -433,6 +470,28 @@ export default function WeatherScraperPage() {
       setObservationsLoading(false)
     }
   }, [cityByCode])
+
+  const openTomorrowRealtime = useCallback(async (station: StationStatus) => {
+    setTomorrowCity(station)
+    setTomorrowData(null)
+    setTomorrowError(null)
+    setTomorrowLoading(true)
+
+    try {
+      const response = await fetch(`/api/weather/tomorrow-realtime?cityKey=${encodeURIComponent(station.code)}`, {
+        cache: 'no-store',
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        throw new Error(result.detail || result.error || '无法获取 Tomorrow.io 实时天气')
+      }
+      setTomorrowData(result.data as TomorrowRealtimeData)
+    } catch (err) {
+      setTomorrowError(err instanceof Error ? err.message : '无法获取 Tomorrow.io 实时天气')
+    } finally {
+      setTomorrowLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     const interval = setInterval(() => setClockNow(new Date()), 1000)
@@ -681,6 +740,13 @@ export default function WeatherScraperPage() {
                       >
                         <BarChart3 className="w-3.5 h-3.5" />
                       </button>
+                      <button
+                        onClick={() => openTomorrowRealtime(station)}
+                        className="flex items-center justify-center w-6 h-6 rounded-md text-sky-600 hover:bg-sky-50 transition-colors"
+                        title="查看 Tomorrow.io 实时天气"
+                      >
+                        <CloudSun className="w-3.5 h-3.5" />
+                      </button>
                       {isChinaCity && (
                         <button
                           onClick={() => openObservations(station, 'geovis')}
@@ -832,6 +898,129 @@ export default function WeatherScraperPage() {
 
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
       <TopMarketsDialog city={topMarketsCity} onClose={() => setTopMarketsCity(null)} />
+      {tomorrowCity && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-3xl overflow-hidden rounded-lg bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                  <CloudSun className="h-4 w-4 text-sky-600" />
+                  <span>
+                    {tomorrowCity.name}
+                    {tomorrowCity.code} Tomorrow.io实时
+                  </span>
+                </div>
+                <div className="mt-0.5 text-xs text-gray-500">
+                  使用 weather_cities 的机场经纬度请求 realtime，不保存到数据库
+                </div>
+              </div>
+              <button
+                onClick={() => setTomorrowCity(null)}
+                className="flex h-8 w-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                title="关闭"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4">
+              {tomorrowLoading ? (
+                <div className="flex items-center justify-center py-12 text-sm text-gray-600">
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin text-blue-600" />
+                  正在请求 Tomorrow.io...
+                </div>
+              ) : tomorrowError ? (
+                <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>{tomorrowError}</span>
+                </div>
+              ) : tomorrowData ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="rounded-md border border-gray-200 p-3">
+                      <div className="text-xs text-gray-500">温度</div>
+                      <div className="mt-1 text-2xl font-bold text-gray-900">
+                        {tomorrowData.values?.temperature == null ? '-' : `${tomorrowData.values.temperature}°C`}
+                      </div>
+                      <div className="mt-1 text-xs text-gray-500">
+                        体感 {tomorrowData.values?.temperatureApparent == null ? '-' : `${tomorrowData.values.temperatureApparent}°C`}
+                      </div>
+                    </div>
+                    <div className="rounded-md border border-gray-200 p-3">
+                      <div className="text-xs text-gray-500">湿度 / 露点</div>
+                      <div className="mt-1 text-lg font-semibold text-gray-900">
+                        {tomorrowData.values?.humidity == null ? '-' : `${tomorrowData.values.humidity}%`}
+                      </div>
+                      <div className="mt-1 text-xs text-gray-500">
+                        露点 {tomorrowData.values?.dewPoint == null ? '-' : `${tomorrowData.values.dewPoint}°C`}
+                      </div>
+                    </div>
+                    <div className="rounded-md border border-gray-200 p-3">
+                      <div className="text-xs text-gray-500">气压 / 能见度</div>
+                      <div className="mt-1 text-lg font-semibold text-gray-900">
+                        {tomorrowData.values?.pressureSurfaceLevel == null
+                          ? '-'
+                          : `${tomorrowData.values.pressureSurfaceLevel} hPa`}
+                      </div>
+                      <div className="mt-1 text-xs text-gray-500">
+                        能见度 {tomorrowData.values?.visibility == null ? '-' : `${tomorrowData.values.visibility} km`}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div className="rounded-md border border-gray-200 p-3">
+                      <div className="mb-2 font-medium text-gray-900">风和云</div>
+                      <div className="grid grid-cols-2 gap-y-1 text-gray-600">
+                        <span>风向</span>
+                        <span className="text-right font-mono">{tomorrowData.values?.windDirection ?? '-'}°</span>
+                        <span>风速</span>
+                        <span className="text-right font-mono">
+                          {tomorrowData.values?.windSpeed == null ? '-' : `${tomorrowData.values.windSpeed} m/s`}
+                        </span>
+                        <span>阵风</span>
+                        <span className="text-right font-mono">
+                          {tomorrowData.values?.windGust == null ? '-' : `${tomorrowData.values.windGust} m/s`}
+                        </span>
+                        <span>云量</span>
+                        <span className="text-right font-mono">
+                          {tomorrowData.values?.cloudCover == null ? '-' : `${tomorrowData.values.cloudCover}%`}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="rounded-md border border-gray-200 p-3">
+                      <div className="mb-2 font-medium text-gray-900">时间和位置</div>
+                      <div className="space-y-1 text-gray-600">
+                        <div className="flex justify-between gap-3">
+                          <span>UTC</span>
+                          <span className="font-mono text-xs">{tomorrowData.time || '-'}</span>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <span>当地</span>
+                          <span className="font-mono text-xs">{tomorrowData.localTime || '-'}</span>
+                        </div>
+                        <div className="pt-1 text-xs text-gray-500">{tomorrowData.location?.name || '-'}</div>
+                        <div className="text-xs text-gray-400">
+                          {tomorrowData.location?.lat ?? '-'}, {tomorrowData.location?.lon ?? '-'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 text-xs text-gray-600">
+                    <div className="rounded bg-gray-50 px-2 py-1">天气码: {tomorrowData.values?.weatherCode ?? '-'}</div>
+                    <div className="rounded bg-gray-50 px-2 py-1">降水概率: {tomorrowData.values?.precipitationProbability ?? '-'}%</div>
+                    <div className="rounded bg-gray-50 px-2 py-1">雨强: {tomorrowData.values?.rainIntensity ?? '-'} mm/h</div>
+                    <div className="rounded bg-gray-50 px-2 py-1">UV: {tomorrowData.values?.uvIndex ?? '-'}</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="py-12 text-center text-sm text-gray-500">暂无 Tomorrow.io 数据</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {observationCity && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-4xl overflow-hidden rounded-lg bg-white shadow-xl">
