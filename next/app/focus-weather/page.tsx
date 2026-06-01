@@ -220,7 +220,32 @@ function getObservationTimeLabel(row: GeovisObservation) {
 }
 
 function getGeovisTickIntervalMs(range: GeovisRange) {
-  return range === 'day' ? 2 * 60 * 60 * 1000 : 60 * 60 * 1000
+  if (range === '2h') return 15 * 60 * 1000
+  if (range === '8h') return 60 * 60 * 1000
+  return 2 * 60 * 60 * 1000
+}
+
+function alignGeovisTickStart(timestamp: number, range: GeovisRange) {
+  const date = new Date(timestamp)
+  date.setSeconds(0, 0)
+
+  if (range === '2h') {
+    const minute = date.getMinutes()
+    date.setMinutes(Math.ceil(minute / 15) * 15, 0, 0)
+    return date.getTime()
+  }
+
+  date.setMinutes(0, 0, 0)
+  if (range === '8h') {
+    if (date.getTime() < timestamp) date.setHours(date.getHours() + 1)
+    return date.getTime()
+  }
+
+  if (date.getHours() % 2 !== 0) {
+    date.setHours(date.getHours() + 1)
+  }
+  if (date.getTime() < timestamp) date.setHours(date.getHours() + 2)
+  return date.getTime()
 }
 
 function formatTimestampLabel(timestamp: number) {
@@ -246,15 +271,10 @@ function buildTimeTicks(rows: GeovisObservation[], range: GeovisRange) {
   const minTimestamp = Math.min(...timestamps)
   const maxTimestamp = Math.max(...timestamps)
   const interval = getGeovisTickIntervalMs(range)
-  const firstTick = new Date(minTimestamp)
-  firstTick.setMinutes(0, 0, 0)
-  if (range === 'day' && firstTick.getHours() % 2 !== 0) {
-    firstTick.setHours(firstTick.getHours() + 1)
-  }
-  if (firstTick.getTime() < minTimestamp) firstTick.setTime(firstTick.getTime() + interval)
+  const firstTick = alignGeovisTickStart(minTimestamp, range)
 
   const ticks: number[] = []
-  for (let timestamp = firstTick.getTime(); timestamp <= maxTimestamp; timestamp += interval) {
+  for (let timestamp = firstTick; timestamp <= maxTimestamp; timestamp += interval) {
     ticks.push(timestamp)
   }
 
