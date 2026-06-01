@@ -206,59 +206,23 @@ function getObservationTimeLabel(row: GeovisObservation) {
   return match ? `${match[1]}:${match[2]}` : '--'
 }
 
-function buildGeovisChanges(rows: GeovisObservation[]) {
-  const ordered = [...rows].sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
-  const changes: Array<{ id: string; time: string; weather: string; wind: string }> = []
-  let lastWeather = ''
-  let lastWind = ''
-
-  ordered.forEach((row) => {
-    const weather = [row.weatherText, row.weatherCode ? `code ${row.weatherCode}` : null].filter(Boolean).join(' ')
-    const wind = [row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ')
-    if (weather !== lastWeather || wind !== lastWind) {
-      changes.push({
-        id: `${row.id}-${weather}-${wind}`,
-        time: getObservationTimeLabel(row),
-        weather: weather || '-',
-        wind: wind || '-',
-      })
-      lastWeather = weather
-      lastWind = wind
-    }
-  })
-
-  return changes
-}
-
-function GeovisLine({
-  rows,
-  label,
-  color,
-  unit,
-  valueKey,
-}: {
-  rows: GeovisObservation[]
-  label: string
-  color: string
-  unit: string
-  valueKey: 'tempC' | 'rhPct'
-}) {
+function GeovisTemperatureChart({ rows }: { rows: GeovisObservation[] }) {
   const width = 820
-  const height = 170
-  const padding = { left: 36, right: 18, top: 20, bottom: 28 }
+  const height = 250
+  const padding = { left: 36, right: 18, top: 24, bottom: 92 }
   const ordered = [...rows]
     .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
-    .filter((row) => typeof row[valueKey] === 'number' && Number.isFinite(row[valueKey]))
+    .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC))
 
   if (ordered.length < 2) {
     return (
       <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
-        {label} 可绘制点不足。
+        温度可绘制点不足。
       </div>
     )
   }
 
-  const values = ordered.map((row) => row[valueKey] as number)
+  const values = ordered.map((row) => row.tempC as number)
   const minValue = Math.min(...values)
   const maxValue = Math.max(...values)
   const range = Math.max(maxValue - minValue, 1)
@@ -268,46 +232,61 @@ function GeovisLine({
   const positions = ordered.map((row, index) => ({
     row,
     x: xFor(index),
-    y: yFor(row[valueKey] as number),
-    value: row[valueKey] as number,
+    y: yFor(row.tempC as number),
+    value: row.tempC as number,
   }))
   const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+  const labelEvery = Math.max(1, Math.ceil(positions.length / 8))
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
       <div className="mb-2 flex items-center justify-between text-xs">
-        <div className="font-semibold text-slate-700">{label}</div>
+        <div className="font-semibold text-slate-700">温度实况</div>
         <div className="font-mono text-slate-500">
-          {minValue.toFixed(valueKey === 'tempC' ? 1 : 0)}
-          {unit} - {maxValue.toFixed(valueKey === 'tempC' ? 1 : 0)}
-          {unit}
+          {minValue.toFixed(1)}°C - {maxValue.toFixed(1)}°C
         </div>
       </div>
       <div className="overflow-x-auto">
         <div style={{ width: `${width}px` }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-[170px] w-full">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[250px] w-full">
             {[0, 0.5, 1].map((ratio) => {
               const y = padding.top + ratio * (height - padding.top - padding.bottom)
               return <line key={ratio} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="4 6" />
             })}
-            <path d={path} fill="none" stroke={color} strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={path} fill="none" stroke="#ea580c" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" />
             {positions.map((point, index) => (
               <g key={point.row.id}>
-                <circle cx={point.x} cy={point.y} r="3.5" fill={color} />
+                <circle cx={point.x} cy={point.y} r="3.5" fill="#ea580c" />
                 {index === 0 || index === positions.length - 1 || point.value === minValue || point.value === maxValue ? (
                   <text x={point.x} y={Math.max(12, point.y - 9)} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
-                    {point.value.toFixed(valueKey === 'tempC' ? 1 : 0)}
+                    {point.value.toFixed(1)}
                   </text>
                 ) : null}
               </g>
             ))}
-            {positions.map((point, index) =>
-              index % Math.ceil(positions.length / 6) === 0 || index === positions.length - 1 ? (
-                <text key={`x-${point.row.id}`} x={point.x} y={height - 8} textAnchor="middle" className="fill-slate-400 text-[10px]">
-                  {getObservationTimeLabel(point.row)}
-                </text>
-              ) : null,
-            )}
+            {positions.map((point, index) => {
+              const showFullLabel = index % labelEvery === 0 || index === positions.length - 1
+              const weather = [point.row.weatherText, point.row.weatherCode ? `code ${point.row.weatherCode}` : null].filter(Boolean).join(' ')
+              const wind = [point.row.windDesc, point.row.windSpeedDesc].filter(Boolean).join(' ')
+              return (
+                <g key={`x-${point.row.id}`}>
+                  <line x1={point.x} x2={point.x} y1={height - padding.bottom + 8} y2={height - padding.bottom + 14} stroke="rgba(148,163,184,0.45)" />
+                  <text x={point.x} y={height - 66} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                    {getObservationTimeLabel(point.row)}
+                  </text>
+                  {showFullLabel ? (
+                    <>
+                      <text x={point.x} y={height - 46} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
+                        {weather || '-'}
+                      </text>
+                      <text x={point.x} y={height - 30} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                        {wind || '-'}
+                      </text>
+                    </>
+                  ) : null}
+                </g>
+              )
+            })}
           </svg>
         </div>
       </div>
@@ -317,37 +296,18 @@ function GeovisLine({
 
 function GeovisObservationChart({ rows }: { rows: GeovisObservation[] }) {
   const latest = rows[0] ?? null
-  const changes = buildGeovisChanges(rows)
 
   return (
     <div className="mb-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
         <span className="font-semibold text-slate-800">实况折线</span>
         <span className="rounded bg-white px-2 py-1">最新 {latest?.tempC == null ? '--' : `${latest.tempC}°C`}</span>
-        <span className="rounded bg-white px-2 py-1">湿度 {latest?.rhPct == null ? '--' : `${latest.rhPct}%`}</span>
         <span className="rounded bg-white px-2 py-1">气压 {latest?.pressureHpa == null ? '--' : `${latest.pressureHpa} hPa`}</span>
         <span className="rounded bg-white px-2 py-1">{latest?.weatherText || '天气 --'}</span>
         <span className="rounded bg-white px-2 py-1">{[latest?.windDesc, latest?.windSpeedDesc].filter(Boolean).join(' ') || '风 --'}</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <GeovisLine rows={rows} label="温度" color="#ea580c" unit="°C" valueKey="tempC" />
-        <GeovisLine rows={rows} label="湿度" color="#0284c7" unit="%" valueKey="rhPct" />
-      </div>
-
-      <div className="rounded-lg border border-slate-200 bg-white p-3">
-        <div className="mb-2 text-xs font-semibold text-slate-500">天气 / 风变化</div>
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {changes.map((change) => (
-            <div key={change.id} className="min-w-[150px] rounded-md border border-slate-100 bg-slate-50 px-2 py-2 text-xs">
-              <div className="font-mono font-semibold text-slate-950">{change.time}</div>
-              <div className="mt-1 text-slate-700">{change.weather}</div>
-              <div className="mt-0.5 text-slate-500">{change.wind}</div>
-            </div>
-          ))}
-          {!changes.length ? <div className="text-xs text-slate-500">暂无天气或风变化记录。</div> : null}
-        </div>
-      </div>
+      <GeovisTemperatureChart rows={rows} />
     </div>
   )
 }
