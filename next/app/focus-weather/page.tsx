@@ -85,6 +85,8 @@ type GeovisObservation = {
   createdAtMs: number | null
 }
 
+type GeovisRange = '2h' | '8h' | 'day'
+
 const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
@@ -198,6 +200,17 @@ function summarizeMetar(rows: MetarRow[]) {
 
 function getObservationTimestamp(row: GeovisObservation) {
   return row.observedAtMs ?? row.createdAtMs ?? 0
+}
+
+function filterGeovisRowsByRange(rows: GeovisObservation[], range: GeovisRange) {
+  if (range === 'day') return rows
+  const windowMs = range === '2h' ? 2 * 60 * 60 * 1000 : 8 * 60 * 60 * 1000
+  const timestamps = rows.map(getObservationTimestamp).filter((value) => value > 0)
+  const anchor = timestamps.length ? Math.max(...timestamps) : Date.now()
+  return rows.filter((row) => {
+    const timestamp = getObservationTimestamp(row)
+    return timestamp > 0 && anchor - timestamp <= windowMs
+  })
 }
 
 function getObservationTimeLabel(row: GeovisObservation) {
@@ -520,6 +533,7 @@ export default function FocusWeatherPage() {
   const [geovisLoading, setGeovisLoading] = useState(false)
   const [geovisError, setGeovisError] = useState<string | null>(null)
   const [geovisDate, setGeovisDate] = useState<string | null>(null)
+  const [geovisRange, setGeovisRange] = useState<GeovisRange>('2h')
   const [clockNow, setClockNow] = useState(() => new Date())
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
@@ -653,6 +667,7 @@ export default function FocusWeatherPage() {
     setGeovisRows([])
     setGeovisError(null)
     setGeovisDate(localDate)
+    setGeovisRange('2h')
     setGeovisLoading(true)
 
     try {
@@ -660,7 +675,7 @@ export default function FocusWeatherPage() {
         cityKey: city.airportCode,
         date: localDate,
         source: 'geovis',
-        limit: '24',
+        limit: '500',
       })
       const response = await fetch(`/api/weather/observations?${params.toString()}`, { cache: 'no-store' })
       const result = await response.json()
@@ -693,6 +708,7 @@ export default function FocusWeatherPage() {
 
   const totalMetarRows = orderedStates.reduce((sum, state) => sum + state.metarRows.length, 0)
   const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
+  const visibleGeovisRows = useMemo(() => filterGeovisRowsByRange(geovisRows, geovisRange), [geovisRange, geovisRows])
 
   return (
     <PCLayout>
@@ -762,16 +778,38 @@ export default function FocusWeatherPage() {
                 <div className="mt-1 text-lg font-semibold text-slate-950">
                   {geovisCity.nameCn} · {geovisCity.airportCode || '--'}
                 </div>
-                <div className="mt-0.5 text-xs text-slate-500">查询日期: {geovisDate || '-'}</div>
+                <div className="mt-0.5 text-xs text-slate-500">
+                  查询日期: {geovisDate || '-'} · 当前显示 {visibleGeovisRows.length} / {geovisRows.length} 条
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setGeovisCity(null)}
-                className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                title="关闭"
-              >
-                <X size={18} />
-              </button>
+              <div className="flex items-center gap-2">
+                <div className="flex rounded-md border border-slate-200 bg-slate-50 p-1">
+                  {[
+                    { value: '2h', label: '2小时' },
+                    { value: '8h', label: '8小时' },
+                    { value: 'day', label: '当天' },
+                  ].map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setGeovisRange(option.value as GeovisRange)}
+                      className={`rounded px-2.5 py-1.5 text-xs font-semibold ${
+                        geovisRange === option.value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGeovisCity(null)}
+                  className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                  title="关闭"
+                >
+                  <X size={18} />
+                </button>
+              </div>
             </div>
 
             <div className="max-h-[calc(92vh-98px)] overflow-auto p-4">
@@ -785,9 +823,9 @@ export default function FocusWeatherPage() {
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{geovisError}</span>
                 </div>
-              ) : geovisRows.length ? (
+              ) : visibleGeovisRows.length ? (
                 <>
-                  <GeovisObservationChart rows={geovisRows} />
+                  <GeovisObservationChart rows={visibleGeovisRows} />
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
@@ -801,7 +839,7 @@ export default function FocusWeatherPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {geovisRows.map((row) => (
+                      {visibleGeovisRows.map((row) => (
                         <tr key={row.id} className="border-b border-slate-100 text-slate-700 last:border-0">
                           <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-950">
                             {formatRelativeTime(clockNow, row.observedAtMs ?? row.createdAtMs)}
@@ -831,7 +869,7 @@ export default function FocusWeatherPage() {
                   </table>
                 </>
               ) : (
-                <div className="py-12 text-center text-sm text-slate-500">暂无 GEOVIS 入库观测数据</div>
+                <div className="py-12 text-center text-sm text-slate-500">当前范围暂无 GEOVIS 入库观测数据</div>
               )}
             </div>
           </div>

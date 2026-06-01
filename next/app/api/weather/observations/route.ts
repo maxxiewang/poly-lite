@@ -24,7 +24,7 @@ type WeatherObservationRow = {
 function clampLimit(value: string | null) {
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return 24
-  return Math.min(Math.max(Math.trunc(parsed), 1), 100)
+  return Math.min(Math.max(Math.trunc(parsed), 1), 500)
 }
 
 function getChinaLocalDate() {
