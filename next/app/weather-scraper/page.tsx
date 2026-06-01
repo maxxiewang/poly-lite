@@ -854,17 +854,14 @@ export default function WeatherScraperPage() {
                           </div>
                         </div>
 
-                        {/* 观测时间与抓取时间 */}
-                        <div className="pt-3 border-t border-gray-100">
-                          <div className="flex items-center gap-1 text-xs text-gray-500">
-                            <Clock className="w-3 h-3" />
-                            <span>
-                              观测: {formatTime(station.data.current.observationTime)} | 抓取:{' '}
-                              {formatTimeOnly(station.data.current.fetchedAt)}
-                              {(() => { const c = cityByCode.get(station.code); return c ? ` | 当地: ${formatCityClock(c.timezone, clockNow)}` : '' })()}
-                            </span>
+                        {cityByCode.get(station.code) ? (
+                          <div className="pt-3 border-t border-gray-100">
+                            <div className="flex items-center gap-1 text-xs text-gray-500">
+                              <Clock className="w-3 h-3" />
+                              <span>当地: {formatCityClock(cityByCode.get(station.code)!.timezone, clockNow)}</span>
+                            </div>
                           </div>
-                        </div>
+                        ) : null}
                       </div>
                     ) : !station.shouldFetch ? (
                       <div className="text-center py-8 text-gray-500 space-y-2">
