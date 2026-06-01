@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ExternalLink, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
+import { AlertTriangle, EyeOff, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
@@ -70,6 +70,7 @@ type FocusCityState = {
 
 const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 39]
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
+const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const REFRESH_INTERVAL_MS = 60_000
 
 const focusCities = FOCUS_CITY_IDS.map((id) => cities.find((city) => city.id === id)).filter((city): city is City => Boolean(city))
@@ -179,16 +180,9 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   }
 }
 
-function MarketRow({ market, fallbackHref }: { market: MarketRank; fallbackHref: string }) {
-  const href = market.slug ? `https://polymarket.com/event/${market.slug}` : fallbackHref
-
+function MarketRow({ market }: { market: MarketRank }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="grid grid-cols-[minmax(92px,1fr)_72px_72px] items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50"
-    >
+    <div className="grid grid-cols-[minmax(92px,1fr)_72px_72px] items-center gap-2 px-3 py-2 text-sm">
       <div className="min-w-0">
         <div className="truncate font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
@@ -200,7 +194,7 @@ function MarketRow({ market, fallbackHref }: { market: MarketRank; fallbackHref:
         <div className="font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
         <div className="text-xs text-slate-400">{formatPrice(market.noPrice)}</div>
       </div>
-    </a>
+    </div>
   )
 }
 
@@ -208,12 +202,14 @@ function FocusWeatherCard({
   state,
   pinned,
   onTogglePin,
+  onHide,
   onOpenEvidence,
   onRefresh,
 }: {
   state: FocusCityState
   pinned: boolean
   onTogglePin: () => void
+  onHide: () => void
   onOpenEvidence: () => void
   onRefresh: () => void
 }) {
@@ -227,7 +223,15 @@ function FocusWeatherCard({
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex min-w-0 items-baseline gap-2">
-            <div className="truncate text-lg font-semibold text-slate-950">{city.nameCn}</div>
+            <a
+              href={eventHref}
+              target="_blank"
+              rel="noreferrer"
+              className="truncate text-lg font-semibold text-slate-950 hover:text-rose-600"
+              title="打开 Polymarket"
+            >
+              {city.nameCn}
+            </a>
             <div className="font-mono text-sm font-semibold text-slate-500">{city.airportCode || '--'}</div>
             {pinned ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-700">置顶</span> : null}
           </div>
@@ -272,15 +276,14 @@ function FocusWeatherCard({
           >
             <LineChart size={15} />
           </button>
-          <a
-            href={eventHref}
-            target="_blank"
-            rel="noreferrer"
-            title="打开 Polymarket"
+          <button
+            type="button"
+            onClick={onHide}
+            title="隐藏这张卡片"
             className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
           >
-            <ExternalLink size={15} />
-          </a>
+            <EyeOff size={15} />
+          </button>
           <button
             type="button"
             onClick={onRefresh}
@@ -301,11 +304,6 @@ function FocusWeatherCard({
       ) : null}
 
       <div className="border-t border-slate-100">
-        <div className="grid grid-cols-[minmax(92px,1fr)_72px_72px] gap-2 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
-          <div />
-          <div className="text-right">Yes</div>
-          <div className="text-right">No</div>
-        </div>
         <div className="divide-y divide-slate-100">
           {state.loading && !markets.length ? (
             <div className="flex h-28 items-center justify-center text-sm text-slate-500">正在加载...</div>
@@ -314,7 +312,7 @@ function FocusWeatherCard({
             <div className="flex h-28 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
           ) : null}
           {markets.map((market) => (
-            <MarketRow key={market.id} market={market} fallbackHref={eventHref} />
+            <MarketRow key={market.id} market={market} />
           ))}
         </div>
       </div>
@@ -339,6 +337,7 @@ export default function FocusWeatherPage() {
     ),
   )
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
+  const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
@@ -359,6 +358,23 @@ export default function FocusWeatherPage() {
   useEffect(() => {
     window.localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(pinnedCityIds))
   }, [pinnedCityIds])
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(HIDDEN_STORAGE_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as unknown
+      if (Array.isArray(parsed)) {
+        setHiddenCityIds(parsed.filter((item): item is number => typeof item === 'number' && focusCities.some((city) => city.id === item)))
+      }
+    } catch {
+      setHiddenCityIds([])
+    }
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(hiddenCityIds))
+  }, [hiddenCityIds])
 
   const refreshCity = useCallback(
     async (city: City) => {
@@ -439,11 +455,16 @@ export default function FocusWeatherPage() {
     })
   }
 
+  function hideCity(cityId: number) {
+    setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
+  }
+
   const orderedStates = useMemo(() => {
     const pinRank = new Map(pinnedCityIds.map((cityId, index) => [cityId, index]))
     return focusCities
       .map((city) => cityStates[city.id])
       .filter((state): state is FocusCityState => Boolean(state))
+      .filter((state) => !hiddenCityIds.includes(state.city.id))
       .sort((left, right) => {
         const leftPinned = pinRank.has(left.city.id)
         const rightPinned = pinRank.has(right.city.id)
@@ -452,7 +473,7 @@ export default function FocusWeatherPage() {
         if (rightPinned) return 1
         return FOCUS_CITY_IDS.indexOf(left.city.id) - FOCUS_CITY_IDS.indexOf(right.city.id)
       })
-  }, [cityStates, pinnedCityIds])
+  }, [cityStates, hiddenCityIds, pinnedCityIds])
 
   const totalMetarRows = orderedStates.reduce((sum, state) => sum + state.metarRows.length, 0)
   const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
@@ -473,15 +494,26 @@ export default function FocusWeatherPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void refreshAll()}
-              disabled={loadingAll}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <RefreshCw size={16} className={loadingAll ? 'animate-spin' : ''} />
-              刷新全部
-            </button>
+            <div className="flex items-center gap-2">
+              {hiddenCityIds.length ? (
+                <button
+                  type="button"
+                  onClick={() => setHiddenCityIds([])}
+                  className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                >
+                  全部展示
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void refreshAll()}
+                disabled={loadingAll}
+                className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <RefreshCw size={16} className={loadingAll ? 'animate-spin' : ''} />
+                刷新全部
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -491,6 +523,7 @@ export default function FocusWeatherPage() {
                 state={state}
                 pinned={pinnedCityIds.includes(state.city.id)}
                 onTogglePin={() => togglePin(state.city.id)}
+                onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
                 onRefresh={() => void refreshCity(state.city)}
               />
