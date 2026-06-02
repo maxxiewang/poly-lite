@@ -131,10 +131,11 @@ function formatInTimezone(date: Date, timezone: string) {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(date)
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
-  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`
+  const hour = values.hour === '24' ? '00' : values.hour
+  return `${values.year}-${values.month}-${values.day} ${hour}:${values.minute}:${values.second}`
 }
 
 function toUtcSqlite(value: string | undefined) {

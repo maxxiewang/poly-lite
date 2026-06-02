@@ -180,6 +180,20 @@ CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_request
 
 CREATE INDEX IF NOT EXISTS idx_qweather_hourly_source_request
   ON qweather_hourly_forecasts(source, request_time_utc DESC);
+
+UPDATE weather_observations
+SET observed_at_local = datetime(
+  substr(observed_at_local, 1, 10) || ' 00' || substr(observed_at_local, 14),
+  '+1 day'
+)
+WHERE observed_at_local GLOB '????-??-?? 24:*';
+
+UPDATE qweather_hourly_forecasts
+SET fx_time_local = datetime(
+  substr(fx_time_local, 1, 10) || ' 00' || substr(fx_time_local, 14),
+  '+1 day'
+)
+WHERE fx_time_local GLOB '????-??-?? 24:*';
 SQL
 
 sqlite3 -header -column "$DB_PATH" "PRAGMA table_info(weather_observations);"
