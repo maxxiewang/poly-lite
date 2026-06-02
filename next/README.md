@@ -29,8 +29,7 @@ next/
 │       ├── EventFilters.tsx  # 筛选器
 │       └── EventDetail.tsx   # 赛事详情
 ├── services/              # API 服务层
-│   ├── api-client.ts      # Axios 实例
-│   └── event-service.ts   # 赛事相关 API
+│   └── api-client.ts      # Axios 实例
 ├── types/                 # TypeScript 类型定义
 │   └── event.ts
 ├── utils/                 # 工具函数

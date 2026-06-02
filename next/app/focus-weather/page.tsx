@@ -117,11 +117,6 @@ function formatTemp(value: number | null | undefined, digits = 0) {
   return `${value.toFixed(digits)}°C`
 }
 
-function formatPrice(value: number | null | undefined) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  return `$${value.toFixed(2)}`
-}
-
 function formatPoints(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return String(Math.round(value * 100))
@@ -492,17 +487,15 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
 
 function MarketRow({ market }: { market: MarketRank }) {
   return (
-    <div className="grid grid-cols-[minmax(92px,1fr)_88px_88px] items-center gap-4 px-6 py-2 text-sm sm:px-8">
+    <div className="grid grid-cols-[minmax(92px,1fr)_88px_88px] items-center gap-4 px-6 py-3 sm:px-8">
       <div className="min-w-0">
-        <div className="truncate font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
+        <div className="truncate text-lg font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
       <div className="text-right">
-        <div className="font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
-        <div className="text-xs text-slate-400">{formatPrice(market.yesPrice)}</div>
+        <div className="text-lg font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
       </div>
       <div className="text-right">
-        <div className="font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
-        <div className="text-xs text-slate-400">{formatPrice(market.noPrice)}</div>
+        <div className="text-lg font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
       </div>
     </div>
   )

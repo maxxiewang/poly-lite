@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic'
  *    - 超过24小时的推荐记录会被忽略
  * 
  * 4. 适用场景：
- *    - ✅ 前端页面展示（EventsList, MobileEventsList）
+ *    - ✅ 前端页面展示（EventsList）
  *    - ❌ 后台脚本采集（请直接调用 eventRepository，不走 HTTP）
  * 
  * 5. 性能注意：
