@@ -22,6 +22,32 @@ type WeatherObservationRow = {
   created_at: string
 }
 
+type QWeatherHourlyForecastRow = {
+  id: number
+  city_key: string
+  request_time_utc: string
+  update_time_raw: string | null
+  update_time_utc: string | null
+  fx_time_raw: string
+  fx_time_utc: string
+  fx_time_local: string
+  temp_c: number | null
+  dewpoint_c: number | null
+  rh_pct: number | null
+  pressure_hpa: number | null
+  precip_mm: number | null
+  pop_pct: number | null
+  cloud_pct: number | null
+  weather_code: string | null
+  weather_text: string | null
+  wind_dir_deg: number | null
+  wind_dir: string | null
+  wind_scale: string | null
+  wind_speed_kmh: number | null
+  wind_speed_mps: number | null
+  created_at: string
+}
+
 function clampLimit(value: string | null) {
   const parsed = Number(value)
   if (!Number.isFinite(parsed)) return 24
@@ -55,6 +81,7 @@ export async function GET(request: NextRequest) {
     const source = request.nextUrl.searchParams.get('source')?.trim().toLowerCase()
     const limit = clampLimit(request.nextUrl.searchParams.get('limit'))
     const localDate = parseLocalDate(request.nextUrl.searchParams.get('date'))
+    const includeHourlyForecast = request.nextUrl.searchParams.get('includeHourlyForecast') === '1'
 
     if (!cityKey) {
       return NextResponse.json({ success: false, error: 'cityKey is required' }, { status: 400 })
@@ -99,6 +126,80 @@ export async function GET(request: NextRequest) {
       )
       .all(cityKey, source || null, source || null, localDate, limit) as WeatherObservationRow[]
 
+    let hourlyForecast: {
+      requestTimeUtc: string
+      updateTimeRaw: string | null
+      updateTimeUtc: string | null
+      rows: Array<Record<string, unknown>>
+    } | null = null
+
+    if (includeHourlyForecast) {
+      const latest = db
+        .prepare(
+          `
+            SELECT MAX(request_time_utc) AS request_time_utc
+            FROM qweather_hourly_forecasts
+            WHERE UPPER(city_key) = ?
+              AND forecast_hours = '24h'
+          `,
+        )
+        .get(cityKey) as { request_time_utc: string | null } | undefined
+
+      if (latest?.request_time_utc) {
+        const forecastRows = db
+          .prepare(
+            `
+              SELECT
+                id, city_key, request_time_utc, update_time_raw, update_time_utc,
+                fx_time_raw, fx_time_utc, fx_time_local,
+                temp_c, dewpoint_c, rh_pct, pressure_hpa,
+                precip_mm, pop_pct, cloud_pct,
+                weather_code, weather_text,
+                wind_dir_deg, wind_dir, wind_scale, wind_speed_kmh, wind_speed_mps,
+                created_at
+              FROM qweather_hourly_forecasts
+              WHERE UPPER(city_key) = ?
+                AND forecast_hours = '24h'
+                AND request_time_utc = ?
+              ORDER BY fx_time_utc ASC, id ASC
+            `,
+          )
+          .all(cityKey, latest.request_time_utc) as QWeatherHourlyForecastRow[]
+
+        hourlyForecast = {
+          requestTimeUtc: latest.request_time_utc,
+          updateTimeRaw: forecastRows[0]?.update_time_raw ?? null,
+          updateTimeUtc: forecastRows[0]?.update_time_utc ?? null,
+          rows: forecastRows.map((row) => ({
+            id: row.id,
+            cityKey: row.city_key,
+            requestTimeUtc: row.request_time_utc,
+            updateTimeRaw: row.update_time_raw,
+            updateTimeUtc: row.update_time_utc,
+            fxTimeRaw: row.fx_time_raw,
+            fxTimeUtc: row.fx_time_utc,
+            fxTimeLocal: row.fx_time_local,
+            fxTimeMs: parseSqliteDateMs(row.fx_time_utc),
+            tempC: row.temp_c,
+            dewpointC: row.dewpoint_c,
+            rhPct: row.rh_pct,
+            pressureHpa: row.pressure_hpa,
+            precipMm: row.precip_mm,
+            popPct: row.pop_pct,
+            cloudPct: row.cloud_pct,
+            weatherCode: row.weather_code,
+            weatherText: row.weather_text,
+            windDirDeg: row.wind_dir_deg,
+            windDir: row.wind_dir,
+            windScale: row.wind_scale,
+            windSpeedKmh: row.wind_speed_kmh,
+            windSpeedMps: row.wind_speed_mps,
+            createdAt: row.created_at,
+          })),
+        }
+      }
+    }
+
     return NextResponse.json({
       success: true,
       city,
@@ -122,6 +223,7 @@ export async function GET(request: NextRequest) {
         createdAtMs: parseSqliteDateMs(row.created_at),
       })),
       count: rows.length,
+      hourlyForecast,
     })
   } catch (error) {
     console.error('[weather:observations] API request failed', error)

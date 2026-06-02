@@ -41,11 +41,38 @@ type QWeatherNowResponse = {
   refer?: Record<string, unknown>
 }
 
+type QWeatherHourlyForecastResponse = {
+  code: string
+  updateTime?: string
+  fxLink?: string
+  hourly?: Array<{
+    fxTime?: string
+    temp?: string
+    icon?: string
+    text?: string
+    wind360?: string
+    windDir?: string
+    windScale?: string
+    windSpeed?: string
+    humidity?: string
+    pop?: string
+    precip?: string
+    pressure?: string
+    cloud?: string
+    dew?: string
+  }>
+  refer?: Record<string, unknown>
+}
+
 export interface QWeatherCollectResult {
   success: boolean
   city_key: string
   city_name: string
   error?: string
+}
+
+export interface QWeatherHourlyCollectResult extends QWeatherCollectResult {
+  rows?: number
 }
 
 function requireEnv(name: string) {
@@ -114,6 +141,51 @@ function toUtcSqlite(value: string | undefined) {
   if (!value) return new Date().toISOString()
   const parsed = new Date(value)
   return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString()
+}
+
+function ensureQWeatherHourlyForecastTable() {
+  const db = getDatabase()
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS qweather_hourly_forecasts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      city_key TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'qweather',
+      forecast_hours TEXT NOT NULL DEFAULT '24h',
+      request_time_utc TEXT NOT NULL,
+      update_time_raw TEXT,
+      update_time_utc TEXT,
+      fx_time_raw TEXT NOT NULL,
+      fx_time_utc TEXT NOT NULL,
+      fx_time_local TEXT NOT NULL,
+      timezone TEXT NOT NULL DEFAULT 'Asia/Shanghai',
+      temp_c REAL,
+      dewpoint_c REAL,
+      rh_pct REAL,
+      pressure_hpa REAL,
+      precip_mm REAL,
+      pop_pct REAL,
+      cloud_pct REAL,
+      weather_code TEXT,
+      weather_text TEXT,
+      wind_dir_deg REAL,
+      wind_dir TEXT,
+      wind_scale TEXT,
+      wind_speed_kmh REAL,
+      wind_speed_mps REAL,
+      payload_json TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(city_key, forecast_hours, request_time_utc, fx_time_utc)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_fx
+      ON qweather_hourly_forecasts(city_key, fx_time_utc DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_request
+      ON qweather_hourly_forecasts(city_key, request_time_utc DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_qweather_hourly_source_request
+      ON qweather_hourly_forecasts(source, request_time_utc DESC);
+  `)
 }
 
 export function getQWeatherAirports() {
@@ -221,5 +293,136 @@ export async function collectQWeatherNow(city: ReturnType<typeof getQWeatherAirp
       city_name: city.city_name,
       error: message,
     }
+  }
+}
+
+export async function collectQWeatherHourly24h(
+  city: ReturnType<typeof getQWeatherAirports>[number],
+  requestTime = new Date(),
+): Promise<QWeatherHourlyCollectResult> {
+  const startTime = Date.now()
+
+  try {
+    ensureQWeatherHourlyForecastTable()
+    const { token, apiHost } = getQWeatherJwt()
+    const url = new URL('/v7/weather/24h', apiHost)
+    url.searchParams.set('location', `${city.longitude},${city.latitude}`)
+
+    const response = await fetch(url.toString(), {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+      },
+    })
+    const text = await response.text()
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`)
+    }
+
+    const payload = JSON.parse(text) as QWeatherHourlyForecastResponse
+    if (payload.code !== '200' || !Array.isArray(payload.hourly)) {
+      throw new Error(`API code=${payload.code}`)
+    }
+
+    const db = getDatabase()
+    const requestTimeUtc = requestTime.toISOString()
+    const updateTimeUtc = payload.updateTime ? toUtcSqlite(payload.updateTime) : null
+    const insert = db.prepare(`
+      INSERT OR IGNORE INTO qweather_hourly_forecasts (
+        city_key, source, forecast_hours,
+        request_time_utc, update_time_raw, update_time_utc,
+        fx_time_raw, fx_time_utc, fx_time_local, timezone,
+        temp_c, dewpoint_c, rh_pct, pressure_hpa,
+        precip_mm, pop_pct, cloud_pct,
+        weather_code, weather_text,
+        wind_dir_deg, wind_dir, wind_scale, wind_speed_kmh, wind_speed_mps,
+        payload_json
+      )
+      VALUES (?, 'qweather', '24h', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+
+    let inserted = 0
+    const insertRows = db.transaction(() => {
+      for (const row of payload.hourly ?? []) {
+        if (!row.fxTime) continue
+        const fxTimeUtc = toUtcSqlite(row.fxTime)
+        const fxDate = new Date(fxTimeUtc)
+        const windSpeedKmh = toNumber(row.windSpeed)
+        const result = insert.run(
+          city.city_key,
+          requestTimeUtc,
+          payload.updateTime ?? null,
+          updateTimeUtc,
+          row.fxTime,
+          fxTimeUtc,
+          formatInTimezone(fxDate, city.timezone || 'Asia/Shanghai'),
+          city.timezone || 'Asia/Shanghai',
+          toNumber(row.temp),
+          toNumber(row.dew),
+          toNumber(row.humidity),
+          toNumber(row.pressure),
+          toNumber(row.precip),
+          toNumber(row.pop),
+          toNumber(row.cloud),
+          row.icon ?? null,
+          row.text ?? null,
+          toNumber(row.wind360),
+          row.windDir ?? null,
+          row.windScale ?? null,
+          windSpeedKmh,
+          windSpeedKmh === null ? null : Number((windSpeedKmh / 3.6).toFixed(2)),
+          JSON.stringify(row),
+        )
+        inserted += Number(result.changes)
+      }
+    })
+    insertRows()
+
+    const duration = Date.now() - startTime
+    console.log(`[QWEATHER-24H] ${city.city_key} 完成: rows=${inserted}/${payload.hourly.length} (${duration}ms)`)
+
+    return {
+      success: true,
+      city_key: city.city_key,
+      city_name: city.city_name,
+      rows: inserted,
+    }
+  } catch (error) {
+    const duration = Date.now() - startTime
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`[QWEATHER-24H] ${city.city_key} 失败 (${duration}ms): ${message}`)
+
+    return {
+      success: false,
+      city_key: city.city_key,
+      city_name: city.city_name,
+      error: message,
+    }
+  }
+}
+
+export async function collectQWeatherHourly24hBatch(
+  cities: ReturnType<typeof getQWeatherAirports>,
+  requestTime = new Date(),
+) {
+  let success = 0
+  let error = 0
+  let rows = 0
+
+  for (const city of cities) {
+    const result = await collectQWeatherHourly24h(city, requestTime)
+    if (result.success) {
+      success += 1
+      rows += result.rows ?? 0
+    } else {
+      error += 1
+    }
+  }
+
+  return {
+    total: cities.length,
+    success,
+    error,
+    rows,
   }
 }

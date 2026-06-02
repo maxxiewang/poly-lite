@@ -102,6 +102,64 @@ add_column_if_missing weather_observations temp_24h_change_c "REAL"
 add_column_if_missing weather_observations uv_level "REAL"
 
 sqlite3 "$DB_PATH" <<'SQL'
+CREATE TABLE IF NOT EXISTS qweather_hourly_forecasts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  city_key TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'qweather',
+  forecast_hours TEXT NOT NULL DEFAULT '24h',
+  request_time_utc TEXT NOT NULL,
+  update_time_raw TEXT,
+  update_time_utc TEXT,
+  fx_time_raw TEXT NOT NULL,
+  fx_time_utc TEXT NOT NULL,
+  fx_time_local TEXT NOT NULL,
+  timezone TEXT NOT NULL DEFAULT 'Asia/Shanghai',
+  temp_c REAL,
+  dewpoint_c REAL,
+  rh_pct REAL,
+  pressure_hpa REAL,
+  precip_mm REAL,
+  pop_pct REAL,
+  cloud_pct REAL,
+  weather_code TEXT,
+  weather_text TEXT,
+  wind_dir_deg REAL,
+  wind_dir TEXT,
+  wind_scale TEXT,
+  wind_speed_kmh REAL,
+  wind_speed_mps REAL,
+  payload_json TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(city_key, forecast_hours, request_time_utc, fx_time_utc)
+);
+SQL
+
+add_column_if_missing qweather_hourly_forecasts source "TEXT NOT NULL DEFAULT 'qweather'"
+add_column_if_missing qweather_hourly_forecasts forecast_hours "TEXT NOT NULL DEFAULT '24h'"
+add_column_if_missing qweather_hourly_forecasts request_time_utc "TEXT NOT NULL DEFAULT ''"
+add_column_if_missing qweather_hourly_forecasts update_time_raw "TEXT"
+add_column_if_missing qweather_hourly_forecasts update_time_utc "TEXT"
+add_column_if_missing qweather_hourly_forecasts fx_time_raw "TEXT NOT NULL DEFAULT ''"
+add_column_if_missing qweather_hourly_forecasts fx_time_utc "TEXT NOT NULL DEFAULT ''"
+add_column_if_missing qweather_hourly_forecasts fx_time_local "TEXT NOT NULL DEFAULT ''"
+add_column_if_missing qweather_hourly_forecasts timezone "TEXT NOT NULL DEFAULT 'Asia/Shanghai'"
+add_column_if_missing qweather_hourly_forecasts temp_c "REAL"
+add_column_if_missing qweather_hourly_forecasts dewpoint_c "REAL"
+add_column_if_missing qweather_hourly_forecasts rh_pct "REAL"
+add_column_if_missing qweather_hourly_forecasts pressure_hpa "REAL"
+add_column_if_missing qweather_hourly_forecasts precip_mm "REAL"
+add_column_if_missing qweather_hourly_forecasts pop_pct "REAL"
+add_column_if_missing qweather_hourly_forecasts cloud_pct "REAL"
+add_column_if_missing qweather_hourly_forecasts weather_code "TEXT"
+add_column_if_missing qweather_hourly_forecasts weather_text "TEXT"
+add_column_if_missing qweather_hourly_forecasts wind_dir_deg "REAL"
+add_column_if_missing qweather_hourly_forecasts wind_dir "TEXT"
+add_column_if_missing qweather_hourly_forecasts wind_scale "TEXT"
+add_column_if_missing qweather_hourly_forecasts wind_speed_kmh "REAL"
+add_column_if_missing qweather_hourly_forecasts wind_speed_mps "REAL"
+add_column_if_missing qweather_hourly_forecasts payload_json "TEXT"
+
+sqlite3 "$DB_PATH" <<'SQL'
 CREATE INDEX IF NOT EXISTS idx_weather_observations_city_time
   ON weather_observations(city_key, observed_at_utc DESC);
 
@@ -113,6 +171,16 @@ CREATE INDEX IF NOT EXISTS idx_weather_observations_source_time
 
 CREATE INDEX IF NOT EXISTS idx_weather_observations_area_time
   ON weather_observations(geovis_area_code, observed_at_utc DESC);
+
+CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_fx
+  ON qweather_hourly_forecasts(city_key, fx_time_utc DESC);
+
+CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_request
+  ON qweather_hourly_forecasts(city_key, request_time_utc DESC);
+
+CREATE INDEX IF NOT EXISTS idx_qweather_hourly_source_request
+  ON qweather_hourly_forecasts(source, request_time_utc DESC);
 SQL
 
 sqlite3 -header -column "$DB_PATH" "PRAGMA table_info(weather_observations);"
+sqlite3 -header -column "$DB_PATH" "PRAGMA table_info(qweather_hourly_forecasts);"
