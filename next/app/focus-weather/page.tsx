@@ -489,7 +489,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
 
 function MarketRow({ market }: { market: MarketRank }) {
   return (
-    <div className="grid grid-cols-[minmax(92px,1fr)_72px_72px] items-center gap-2 px-3 py-2 text-sm">
+    <div className="grid grid-cols-[minmax(92px,1fr)_88px_88px] items-center gap-4 px-6 py-2 text-sm sm:px-8">
       <div className="min-w-0">
         <div className="truncate font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
@@ -542,7 +542,6 @@ function FocusWeatherCard({
               {city.nameCn}
             </a>
             <div className="font-mono text-sm font-semibold text-slate-500">{city.airportCode || '--'}</div>
-            {pinned ? <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-700">置顶</span> : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-sm">
