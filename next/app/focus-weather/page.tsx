@@ -214,6 +214,9 @@ function filterGeovisRowsByRange(rows: GeovisObservation[], range: GeovisRange) 
 }
 
 function getObservationTimeLabel(row: GeovisObservation) {
+  const timestamp = getObservationTimestamp(row)
+  if (timestamp) return formatTimestampLabel(timestamp)
+
   const raw = row.observedAtLocal || row.createdAt
   const match = raw.match(/(?:T|\s|^)(\d{2}):(\d{2})(?::(\d{2}))?/)
   return match ? `${match[1]}:${match[2]}` : '--'
