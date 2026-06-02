@@ -143,6 +143,48 @@ export class WeatherObservationRepository {
       CREATE INDEX IF NOT EXISTS idx_weather_observations_area_time
         ON weather_observations(geovis_area_code, observed_at_utc DESC);
     `)
+
+    const columns = db.prepare(`PRAGMA table_info(weather_observations)`).all() as Array<{ name: string }>
+    const existing = new Set(columns.map((column) => column.name))
+    const requiredColumns: Array<[string, string]> = [
+      ['station_group', `TEXT NOT NULL DEFAULT 'primary'`],
+      ['source_station_id', 'TEXT'],
+      ['source_station_name', 'TEXT'],
+      ['geovis_area_code', 'TEXT'],
+      ['geovis_location_key', 'TEXT'],
+      ['geovis_location_type', 'TEXT'],
+      ['timezone', `TEXT NOT NULL DEFAULT 'UTC'`],
+      ['source_time_raw', 'TEXT'],
+      ['observed_at_utc', `TEXT NOT NULL DEFAULT ''`],
+      ['observed_at_local', `TEXT NOT NULL DEFAULT ''`],
+      ['dewpoint_c', 'REAL'],
+      ['spread_c', 'REAL'],
+      ['real_temp_c', 'REAL'],
+      ['wind_dir_deg', 'REAL'],
+      ['wind_speed_mps', 'REAL'],
+      ['wind_gust_mps', 'REAL'],
+      ['cloud_cover_pct', 'REAL'],
+      ['cloud_code', 'INTEGER'],
+      ['radiation_wm2', 'REAL'],
+      ['precip_1h_mm', 'REAL'],
+      ['precip_3h_mm', 'REAL'],
+      ['precip_6h_mm', 'REAL'],
+      ['precip_12h_mm', 'REAL'],
+      ['precip_24h_mm', 'REAL'],
+      ['visibility_m', 'REAL'],
+      ['pressure_3h_change_hpa', 'REAL'],
+      ['pressure_24h_change_hpa', 'REAL'],
+      ['temp_1h_max_c', 'REAL'],
+      ['temp_1h_max_time_local', 'TEXT'],
+      ['temp_24h_change_c', 'REAL'],
+      ['uv_level', 'REAL'],
+    ]
+
+    for (const [name, definition] of requiredColumns) {
+      if (!existing.has(name)) {
+        db.exec(`ALTER TABLE weather_observations ADD COLUMN ${name} ${definition}`)
+      }
+    }
   }
 
   upsertCityConfig(input: WeatherCityConfigInput) {

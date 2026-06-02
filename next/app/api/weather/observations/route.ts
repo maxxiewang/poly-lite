@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import getDatabase from '@/database/db'
+import { weatherObservationRepository } from '@/database/repositories/weather-observation-repository'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,6 +64,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'date must be YYYY-MM-DD' }, { status: 400 })
     }
 
+    weatherObservationRepository.ensureTables()
     const db = getDatabase()
     const city = db
       .prepare(

@@ -415,7 +415,7 @@ function GeovisTemperatureChart({ rows, range }: { rows: GeovisObservation[]; ra
                   {getObservationTimeLabel(hoveredPoint.row)}
                 </text>
                 <text x={tooltipX + 12} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-semibold">
-                  ● GEOVIS
+                  ● 和风
                 </text>
                 <text x={tooltipX + 132} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-bold">
                   {hoveredPoint.value.toFixed(1)}°C
@@ -584,7 +584,7 @@ function FocusWeatherCard({
             <button
               type="button"
               onClick={onOpenGeovis}
-              title="查看 GEOVIS 入库观测"
+              title="查看和风入库观测"
               className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
             >
               <Database size={15} />
@@ -799,17 +799,17 @@ export default function FocusWeatherPage() {
       const params = new URLSearchParams({
         cityKey: city.airportCode,
         date: localDate,
-        source: 'geovis',
+        source: 'qweather',
         limit: '500',
       })
       const response = await fetch(`/api/weather/observations?${params.toString()}`, { cache: 'no-store' })
       const result = await response.json()
       if (!response.ok || !result.success) {
-        throw new Error(result.detail || result.error || '获取 GEOVIS 观测失败')
+        throw new Error(result.detail || result.error || '获取和风观测失败')
       }
       setGeovisRows(result.data as GeovisObservation[])
     } catch (error) {
-      setGeovisError(error instanceof Error ? error.message : '获取 GEOVIS 观测失败')
+      setGeovisError(error instanceof Error ? error.message : '获取和风观测失败')
     } finally {
       setGeovisLoading(false)
     }
@@ -898,7 +898,7 @@ export default function FocusWeatherPage() {
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
                   <Database size={15} />
-                  GEOVIS 入库观测
+                  和风入库观测
                 </div>
                 <div className="mt-1 text-lg font-semibold text-slate-950">
                   {geovisCity.nameCn} · {geovisCity.airportCode || '--'}
@@ -994,7 +994,7 @@ export default function FocusWeatherPage() {
                   </table>
                 </>
               ) : (
-                <div className="py-12 text-center text-sm text-slate-500">当前范围暂无 GEOVIS 入库观测数据</div>
+                <div className="py-12 text-center text-sm text-slate-500">当前范围暂无和风入库观测数据</div>
               )}
             </div>
           </div>
