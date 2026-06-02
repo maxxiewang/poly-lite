@@ -489,13 +489,13 @@ function MarketRow({ market }: { market: MarketRank }) {
   return (
     <div className="grid grid-cols-[minmax(92px,1fr)_88px_88px] items-center gap-4 px-6 py-3 sm:px-8">
       <div className="min-w-0">
-        <div className="truncate text-lg font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
+        <div className="truncate text-base font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
       <div className="text-right">
-        <div className="text-lg font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
+        <div className="text-base font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
       </div>
       <div className="text-right">
-        <div className="text-lg font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
+        <div className="text-base font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
       </div>
     </div>
   )

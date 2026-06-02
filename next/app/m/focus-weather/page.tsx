@@ -1,0 +1,516 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, EyeOff, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
+
+import { cities } from '@/app/weatherlist/cities'
+import type { City } from '@/app/weatherlist/types'
+import { WeatherEvidenceDialog } from '@/app/weather-market/components/WeatherEvidenceDialog'
+
+type MetarRow = {
+  observed_at_utc: string
+  observed_at_local: string
+  temp_c: number | null
+  dewpoint_c: number | null
+  spread_c: number | null
+  raw_text: string
+}
+
+type MetarResponse = {
+  success: boolean
+  rows?: MetarRow[]
+  error?: string
+  detail?: string
+}
+
+type MarketRank = {
+  id: string
+  label: string
+  question: string
+  slug: string
+  yesPrice: number | null
+  noPrice: number | null
+  volume: number | null
+  liquidity: number | null
+  acceptingOrders: boolean
+  updatedAt: string | null
+}
+
+type MarketCard = {
+  city: City
+  slug: string
+  href: string
+  success: boolean
+  data?: {
+    eventTitle: string
+    eventUpdatedAt: string | null
+    marketCount: number
+    topMarkets: MarketRank[]
+  }
+  error?: string
+}
+
+type MarketResponse = {
+  success: boolean
+  dateSlug: string
+  cards?: MarketCard[]
+  error?: string
+  detail?: string
+}
+
+type FocusCityState = {
+  city: City
+  loading: boolean
+  error: string | null
+  metarRows: MetarRow[]
+  marketCard: MarketCard | null
+  updatedAt: string | null
+}
+
+const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
+const PIN_STORAGE_KEY = 'poly-lite:m-focus-weather:pinned-city-ids'
+const HIDDEN_STORAGE_KEY = 'poly-lite:m-focus-weather:hidden-city-ids'
+const REFRESH_INTERVAL_MS = 60_000
+
+const focusCities = FOCUS_CITY_IDS.map((id) => cities.find((city) => city.id === id)).filter((city): city is City => Boolean(city))
+
+function getFormattedDateForUrl(date = new Date()) {
+  const months = [
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
+  ]
+  return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
+}
+
+function formatTemp(value: number | null | undefined, digits = 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${value.toFixed(digits)}°C`
+}
+
+function formatPoints(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return String(Math.round(value * 100))
+}
+
+function formatTime(value: string | null | undefined) {
+  if (!value) return '--'
+  const normalized = value.includes('T') ? value : value.replace(' ', 'T')
+  const date = new Date(normalized)
+  if (!Number.isNaN(date.getTime())) {
+    return date.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })
+  }
+  const match = value.match(/(?:T|\s|^)(\d{2}):(\d{2})/)
+  return match ? `${match[1]}:${match[2]}` : '--'
+}
+
+function compactMarketLabel(label: string) {
+  return label
+    .replace(/^Will the highest temperature in .*? be /i, '')
+    .replace(/\?$/, '')
+    .replace(/\s+on\s+[A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?$/i, '')
+}
+
+function summarizeMetar(rows: MetarRow[]) {
+  const latest = rows[0] ?? null
+  const highRow = rows.reduce<MetarRow | null>((best, row) => {
+    if (typeof row.temp_c !== 'number' || !Number.isFinite(row.temp_c)) return best
+    if (!best || typeof best.temp_c !== 'number' || row.temp_c > best.temp_c) return row
+    return best
+  }, null)
+  const previous = rows[1] ?? null
+  const delta =
+    latest?.temp_c != null && previous?.temp_c != null && Number.isFinite(latest.temp_c - previous.temp_c)
+      ? latest.temp_c - previous.temp_c
+      : null
+
+  return {
+    count: rows.length,
+    latest,
+    high: highRow?.temp_c ?? null,
+    highTime: highRow?.observed_at_local ?? null,
+    delta,
+  }
+}
+
+async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
+  const [metarResponse, marketResponse] = await Promise.all([
+    fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
+    fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
+  ])
+
+  const metarPayload = (await metarResponse.json()) as MetarResponse
+  const marketPayload = (await marketResponse.json()) as MarketResponse
+
+  const errors: string[] = []
+  if (!metarResponse.ok || !metarPayload.success) {
+    errors.push(metarPayload.detail || metarPayload.error || 'METAR 加载失败')
+  }
+  if (!marketResponse.ok || !marketPayload.success) {
+    errors.push(marketPayload.detail || marketPayload.error || '盘口加载失败')
+  }
+
+  const marketCard = marketPayload.cards?.[0] ?? null
+  if (marketCard && !marketCard.success) {
+    errors.push(marketCard.error || '暂无 Polymarket 事件')
+  }
+
+  return {
+    city,
+    loading: false,
+    error: errors.length ? errors.join(' / ') : null,
+    metarRows: metarPayload.rows ?? [],
+    marketCard,
+    updatedAt: new Date().toISOString(),
+  }
+}
+
+function createInitialStates() {
+  return Object.fromEntries(
+    focusCities.map((city) => [
+      city.id,
+      {
+        city,
+        loading: true,
+        error: null,
+        metarRows: [],
+        marketCard: null,
+        updatedAt: null,
+      } satisfies FocusCityState,
+    ]),
+  )
+}
+
+function MobileMarketRow({ market }: { market: MarketRank }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_52px_52px] items-center gap-2 px-3 py-2.5">
+      <div className="min-w-0 truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
+      <div className="text-right text-sm font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
+      <div className="text-right text-sm font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
+    </div>
+  )
+}
+
+function MobileFocusWeatherCard({
+  state,
+  pinned,
+  onTogglePin,
+  onHide,
+  onOpenEvidence,
+  onRefresh,
+}: {
+  state: FocusCityState
+  pinned: boolean
+  onTogglePin: () => void
+  onHide: () => void
+  onOpenEvidence: () => void
+  onRefresh: () => void
+}) {
+  const city = state.city
+  const metar = summarizeMetar(state.metarRows)
+  const markets = state.marketCard?.data?.topMarkets ?? []
+  const eventHref = state.marketCard?.href ?? '#'
+
+  return (
+    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-3 py-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <a href={eventHref} target="_blank" rel="noreferrer" className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate text-base font-semibold text-slate-950">{city.nameCn}</span>
+              <span className="font-mono text-xs font-semibold text-slate-500">{city.airportCode || '--'}</span>
+            </a>
+            <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+              <span className="rounded bg-slate-50 px-2 py-1 text-slate-500">
+                最新 <b className="font-semibold text-slate-950">{formatTemp(metar.latest?.temp_c)}</b> {formatTime(metar.latest?.observed_at_local)}
+              </span>
+              <span className="rounded bg-slate-50 px-2 py-1 text-slate-500">
+                高点 <b className="font-semibold text-slate-950">{formatTemp(metar.high)}</b> {formatTime(metar.highTime)}
+              </span>
+              <span className="rounded bg-slate-50 px-2 py-1 text-slate-500">
+                METAR <b className="font-semibold text-slate-950">{metar.count}</b>
+              </span>
+              <span className={metar.delta != null && metar.delta > 0 ? 'rounded bg-rose-50 px-2 py-1 font-semibold text-rose-600' : 'rounded bg-slate-50 px-2 py-1 font-semibold text-slate-400'}>
+                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={onTogglePin}
+              title={pinned ? '取消置顶' : '置顶'}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-md border ${
+                pinned ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500'
+              }`}
+            >
+              <Pin size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenEvidence}
+              title="机场实况与模型温度曲线"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
+            >
+              <LineChart size={15} />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <div className="truncate text-[11px] text-slate-400">
+            {state.updatedAt ? `更新 ${formatTime(state.updatedAt)}` : '等待更新'}
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onHide}
+              title="隐藏"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
+            >
+              <EyeOff size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={state.loading}
+              title="刷新"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={state.loading ? 'animate-spin' : ''} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {state.error ? (
+        <div className="flex items-start gap-2 border-b border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <AlertTriangle size={14} className="mt-0.5 shrink-0" />
+          <span className="min-w-0">{state.error}</span>
+        </div>
+      ) : null}
+
+      <div className="divide-y divide-slate-100">
+        {state.loading && !markets.length ? (
+          <div className="flex h-24 items-center justify-center text-sm text-slate-500">正在加载...</div>
+        ) : null}
+        {!state.loading && !markets.length ? (
+          <div className="flex h-24 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
+        ) : null}
+        {markets.map((market) => (
+          <MobileMarketRow key={market.id} market={market} />
+        ))}
+      </div>
+    </article>
+  )
+}
+
+export default function MobileFocusWeatherPage() {
+  const [cityStates, setCityStates] = useState<Record<number, FocusCityState>>(() => createInitialStates())
+  const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
+  const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
+  const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [loadingAll, setLoadingAll] = useState(false)
+  const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(PIN_STORAGE_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as unknown
+      if (Array.isArray(parsed)) {
+        setPinnedCityIds(parsed.filter((item): item is number => typeof item === 'number' && focusCities.some((city) => city.id === item)))
+      }
+    } catch {
+      setPinnedCityIds([])
+    }
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(pinnedCityIds))
+  }, [pinnedCityIds])
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(HIDDEN_STORAGE_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as unknown
+      if (Array.isArray(parsed)) {
+        setHiddenCityIds(parsed.filter((item): item is number => typeof item === 'number' && focusCities.some((city) => city.id === item)))
+      }
+    } catch {
+      setHiddenCityIds([])
+    }
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(hiddenCityIds))
+  }, [hiddenCityIds])
+
+  const refreshCity = useCallback(
+    async (city: City) => {
+      setCityStates((current) => ({
+        ...current,
+        [city.id]: {
+          ...(current[city.id] ?? { city, error: null, metarRows: [], marketCard: null, updatedAt: null }),
+          loading: true,
+        },
+      }))
+
+      try {
+        const next = await loadCityState(city, dateSlug)
+        setCityStates((current) => ({ ...current, [city.id]: next }))
+      } catch (error) {
+        setCityStates((current) => ({
+          ...current,
+          [city.id]: {
+            ...(current[city.id] ?? { city, metarRows: [], marketCard: null, updatedAt: null }),
+            city,
+            loading: false,
+            error: error instanceof Error ? error.message : '加载失败',
+          },
+        }))
+      }
+    },
+    [dateSlug],
+  )
+
+  const refreshAll = useCallback(async () => {
+    setLoadingAll(true)
+    const nextDateSlug = getFormattedDateForUrl()
+    setDateSlug(nextDateSlug)
+    setCityStates((current) =>
+      Object.fromEntries(
+        focusCities.map((city) => [
+          city.id,
+          {
+            ...(current[city.id] ?? { city, error: null, metarRows: [], marketCard: null, updatedAt: null }),
+            city,
+            loading: true,
+          } satisfies FocusCityState,
+        ]),
+      ),
+    )
+
+    const results = await Promise.all(
+      focusCities.map(async (city) => {
+        try {
+          return await loadCityState(city, nextDateSlug)
+        } catch (error) {
+          return {
+            city,
+            loading: false,
+            error: error instanceof Error ? error.message : '加载失败',
+            metarRows: [],
+            marketCard: null,
+            updatedAt: new Date().toISOString(),
+          } satisfies FocusCityState
+        }
+      }),
+    )
+
+    setCityStates(Object.fromEntries(results.map((state) => [state.city.id, state])))
+    setLoadingAll(false)
+  }, [])
+
+  useEffect(() => {
+    void refreshAll()
+    const interval = setInterval(() => void refreshAll(), REFRESH_INTERVAL_MS)
+    return () => clearInterval(interval)
+  }, [refreshAll])
+
+  function togglePin(cityId: number) {
+    setPinnedCityIds((current) => {
+      if (current.includes(cityId)) return current.filter((id) => id !== cityId)
+      return [cityId, ...current]
+    })
+  }
+
+  function hideCity(cityId: number) {
+    setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
+  }
+
+  const orderedStates = useMemo(() => {
+    const pinRank = new Map(pinnedCityIds.map((cityId, index) => [cityId, index]))
+    return focusCities
+      .map((city) => cityStates[city.id])
+      .filter((state): state is FocusCityState => Boolean(state))
+      .filter((state) => !hiddenCityIds.includes(state.city.id))
+      .sort((left, right) => {
+        const leftPinned = pinRank.has(left.city.id)
+        const rightPinned = pinRank.has(right.city.id)
+        if (leftPinned && rightPinned) return (pinRank.get(left.city.id) ?? 0) - (pinRank.get(right.city.id) ?? 0)
+        if (leftPinned) return -1
+        if (rightPinned) return 1
+        return FOCUS_CITY_IDS.indexOf(left.city.id) - FOCUS_CITY_IDS.indexOf(right.city.id)
+      })
+  }, [cityStates, hiddenCityIds, pinnedCityIds])
+
+  const totalMetarRows = orderedStates.reduce((sum, state) => sum + state.metarRows.length, 0)
+  const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
+
+  return (
+    <div className="min-h-full bg-slate-100">
+      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Thermometer className="h-5 w-5 text-rose-600" />
+              <h1 className="text-base font-semibold text-slate-950">重点天气</h1>
+            </div>
+            <p className="mt-0.5 truncate text-xs text-slate-500">
+              {dateSlug} / METAR {totalMetarRows} / 盘口 {totalMarkets}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {hiddenCityIds.length ? (
+              <button
+                type="button"
+                onClick={() => setHiddenCityIds([])}
+                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 active:border-teal-200 active:text-teal-700"
+              >
+                全部展示
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              disabled={loadingAll}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 disabled:opacity-50"
+              title="刷新全部"
+            >
+              <RefreshCw className={`h-4 w-4 ${loadingAll ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-3 px-3 py-3">
+        {orderedStates.map((state) => (
+          <MobileFocusWeatherCard
+            key={state.city.id}
+            state={state}
+            pinned={pinnedCityIds.includes(state.city.id)}
+            onTogglePin={() => togglePin(state.city.id)}
+            onHide={() => hideCity(state.city.id)}
+            onOpenEvidence={() => setEvidenceCity(state.city)}
+            onRefresh={() => void refreshCity(state.city)}
+          />
+        ))}
+      </div>
+
+      <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
+    </div>
+  )
+}
