@@ -182,33 +182,11 @@ function formatTime(value: string | null | undefined) {
   return match ? `${match[1]}:${match[2]}` : '--'
 }
 
-function formatObservationTime(timestampMs: number | null, fallback: string) {
-  if (!timestampMs) return fallback || '-'
-  return new Date(timestampMs).toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
-}
-
 function parseSqliteDateMs(value: string | null) {
   if (!value) return null
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
   const ms = Date.parse(normalized)
   return Number.isFinite(ms) ? ms : null
-}
-
-function formatRelativeTime(now: Date, timestampMs: number | null) {
-  if (!timestampMs) return '-'
-  const diffSeconds = Math.max(0, Math.floor((now.getTime() - timestampMs) / 1000))
-  if (diffSeconds < 60) return `${diffSeconds}秒前`
-  const diffMinutes = Math.floor(diffSeconds / 60)
-  if (diffMinutes < 60) return `${diffMinutes}分钟前`
-  const diffHours = Math.floor(diffMinutes / 60)
-  if (diffHours < 24) return `${diffHours}小时前`
-  return `${Math.floor(diffHours / 24)}天前`
 }
 
 function getLocalDateForCity(city: City) {
@@ -404,15 +382,6 @@ function formatTimestampLabel(timestamp: number) {
   })
 }
 
-function getNearestObservation(rows: GeovisObservation[], timestamp: number) {
-  return rows.reduce<GeovisObservation | null>((best, row) => {
-    const rowTimestamp = getObservationTimestamp(row)
-    if (!rowTimestamp) return best
-    if (!best) return row
-    return Math.abs(rowTimestamp - timestamp) < Math.abs(getObservationTimestamp(best) - timestamp) ? row : best
-  }, null)
-}
-
 function buildTimeTicksFromTimestamps(timestampsInput: number[], range: GeovisRange) {
   const timestamps = timestampsInput.filter((timestamp) => timestamp > 0)
   if (!timestamps.length) return []
@@ -464,9 +433,14 @@ function GeovisTemperatureChart({
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
-  const width = 980
-  const height = 310
-  const padding = { left: 18, right: 54, top: 18, bottom: 86 }
+  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
+  const width = 1120
+  const height = 360
+  const padding = { left: 34, right: 64, top: 18, bottom: 46 }
+  const isSeriesVisible = (key: string) => !hiddenSeriesKeys.includes(key)
+  const toggleSeries = (key: string) => {
+    setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
+  }
   const ordered = [...rows]
     .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
     .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC))
@@ -484,8 +458,15 @@ function GeovisTemperatureChart({
   const orderedMetar = (metarRows ?? [])
     .sort((left, right) => getMetarTimestamp(left) - getMetarTimestamp(right))
     .filter((row) => typeof row.temp_c === 'number' && Number.isFinite(row.temp_c) && getMetarTimestamp(row) > 0)
+  const visibleOrdered = isSeriesVisible('qweather-now') ? ordered : []
+  const visibleOrderedForecast = isSeriesVisible('qweather-latest') ? orderedForecast : []
+  const visibleOrderedForecastOverlays = orderedForecastOverlays.filter((overlay) => isSeriesVisible(overlay.key))
+  const visibleOrderedMetar = isSeriesVisible('metar') ? orderedMetar : []
 
-  if (ordered.length < 2 && orderedForecast.length < 2 && orderedForecastOverlays.length === 0 && orderedMetar.length < 2) {
+  const hasAvailableSeries = ordered.length >= 2 || orderedForecast.length >= 2 || orderedForecastOverlays.length > 0 || orderedMetar.length >= 2
+  const hasVisibleSeries = visibleOrdered.length >= 2 || visibleOrderedForecast.length >= 2 || visibleOrderedForecastOverlays.length > 0 || visibleOrderedMetar.length >= 2
+
+  if (!hasAvailableSeries) {
     return (
       <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
         温度可绘制点不足。
@@ -493,11 +474,46 @@ function GeovisTemperatureChart({
     )
   }
 
+  const legendItems = [
+    { key: 'qweather-now', label: '和风实况', color: '#0f9488', available: ordered.length >= 2 },
+    { key: 'metar', label: 'METAR', color: '#f97316', available: orderedMetar.length >= 2 },
+    { key: 'qweather-latest', label: '最新24h', color: '#e11d48', available: orderedForecast.length >= 2 },
+    ...orderedForecastOverlays.map((overlay) => ({
+      key: overlay.key,
+      label: overlay.label,
+      color: overlay.color,
+      available: overlay.points.length >= 2,
+    })),
+  ].filter((item) => item.available)
+
+  if (!hasVisibleSeries) {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-700">
+          {legendItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => toggleSeries(item.key)}
+              className="inline-flex items-center gap-1 rounded border border-slate-100 bg-slate-50 px-2 py-1 text-xs text-slate-400 line-through"
+            >
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 rounded border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">
+          已隐藏全部曲线。
+        </div>
+      </div>
+    )
+  }
+
   const values = [
-    ...ordered.map((row) => row.tempC as number),
-    ...orderedForecast.map((row) => row.tempC as number),
-    ...orderedForecastOverlays.flatMap((overlay) => overlay.points.map((row) => row.tempC as number)),
-    ...orderedMetar.map((row) => row.temp_c as number),
+    ...visibleOrdered.map((row) => row.tempC as number),
+    ...visibleOrderedForecast.map((row) => row.tempC as number),
+    ...visibleOrderedForecastOverlays.flatMap((overlay) => overlay.points.map((row) => row.tempC as number)),
+    ...visibleOrderedMetar.map((row) => row.temp_c as number),
   ]
   const minRaw = Math.min(...values)
   const maxRaw = Math.max(...values)
@@ -507,10 +523,10 @@ function GeovisTemperatureChart({
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
   const timestamps = [
-    ...ordered.map(getObservationTimestamp),
-    ...orderedForecast.map(getForecastTimestamp),
-    ...orderedForecastOverlays.flatMap((overlay) => overlay.points.map(getForecastTimestamp)),
-    ...orderedMetar.map(getMetarTimestamp),
+    ...visibleOrdered.map(getObservationTimestamp),
+    ...visibleOrderedForecast.map(getForecastTimestamp),
+    ...visibleOrderedForecastOverlays.flatMap((overlay) => overlay.points.map(getForecastTimestamp)),
+    ...visibleOrderedMetar.map(getMetarTimestamp),
   ]
   const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null) : null
   const minTimestamp = fixedDomain?.start ?? Math.min(...timestamps)
@@ -518,19 +534,19 @@ function GeovisTemperatureChart({
   const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
   const xForTimestamp = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
-  const positions = ordered.map((row, index) => ({
+  const positions = visibleOrdered.map((row, index) => ({
     row,
     x: xForTimestamp(getObservationTimestamp(row)),
     y: yFor(row.tempC as number),
     value: row.tempC as number,
   }))
-  const forecastPositions = orderedForecast.map((row) => ({
+  const forecastPositions = visibleOrderedForecast.map((row) => ({
     row,
     x: xForTimestamp(getForecastTimestamp(row)),
     y: yFor(row.tempC as number),
     value: row.tempC as number,
   }))
-  const forecastOverlayPositions = orderedForecastOverlays.map((overlay) => ({
+  const forecastOverlayPositions = visibleOrderedForecastOverlays.map((overlay) => ({
     ...overlay,
     positions: overlay.points.map((row) => ({
       row,
@@ -539,7 +555,7 @@ function GeovisTemperatureChart({
       value: row.tempC as number,
     })),
   }))
-  const metarPositions = orderedMetar.map((row) => ({
+  const metarPositions = visibleOrderedMetar.map((row) => ({
     row,
     x: xForTimestamp(getMetarTimestamp(row)),
     y: yFor(row.temp_c as number),
@@ -555,7 +571,6 @@ function GeovisTemperatureChart({
   const xTicks = xTickValues.map((timestamp) => ({
     timestamp,
     x: xForTimestamp(timestamp),
-    row: getNearestObservation(ordered, timestamp),
   }))
   const hoveredPoint = hoveredIndex === null ? null : positions[hoveredIndex] ?? null
   const hoveredForecastPoint = hoveredForecastIndex === null ? null : forecastPositions[hoveredForecastIndex] ?? null
@@ -568,12 +583,21 @@ function GeovisTemperatureChart({
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
       <div className="mb-2 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-3 font-semibold text-slate-700">
-          <span><span className="text-teal-600">●</span> 和风实况</span>
-          {metarPositions.length ? <span><span className="text-orange-500">●</span> METAR</span> : null}
-          {orderedForecast.length ? <span><span className="text-rose-600">●</span> 最新24h</span> : null}
-          {forecastOverlayPositions.map((overlay) => (
-            <span key={overlay.key}><span style={{ color: overlay.color }}>●</span> {overlay.label}</span>
+        <div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-700">
+          {legendItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => toggleSeries(item.key)}
+              className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs ${
+                isSeriesVisible(item.key)
+                  ? 'border-slate-200 bg-white text-slate-800 shadow-sm'
+                  : 'border-slate-100 bg-slate-50 text-slate-400 line-through'
+              }`}
+            >
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+              {item.label}
+            </button>
           ))}
         </div>
         <div className="font-mono text-slate-500">
@@ -582,7 +606,7 @@ function GeovisTemperatureChart({
       </div>
       <div className="overflow-x-auto">
         <div style={{ width: `${width}px` }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-[310px] w-full">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[360px] w-full">
             <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
             {axisTicks.map((tick) => {
               const y = yFor(tick)
@@ -655,19 +679,11 @@ function GeovisTemperatureChart({
               </g>
             ))}
             {xTicks.map((tick) => {
-              const weather = [tick.row?.weatherText, tick.row?.weatherCode ? `code ${tick.row.weatherCode}` : null].filter(Boolean).join(' ')
-              const wind = [tick.row?.windDesc, tick.row?.windSpeedDesc].filter(Boolean).join(' ')
               return (
                 <g key={`x-${tick.timestamp}`}>
                   <line x1={tick.x} x2={tick.x} y1={height - padding.bottom + 8} y2={height - padding.bottom + 14} stroke="rgba(148,163,184,0.55)" />
-                  <text x={tick.x} y={height - 66} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                  <text x={tick.x} y={height - 18} textAnchor="middle" className="fill-slate-500 text-[10px]">
                     {formatTimestampLabel(tick.timestamp)}
-                  </text>
-                  <text x={tick.x} y={height - 46} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
-                    {weather || '-'}
-                  </text>
-                  <text x={tick.x} y={height - 30} textAnchor="middle" className="fill-slate-500 text-[10px]">
-                    {wind || '-'}
                   </text>
                 </g>
               )
@@ -724,18 +740,8 @@ function GeovisObservationChart({
   range: GeovisRange
   localDate?: string | null
 }) {
-  const latest = rows[0] ?? null
-
   return (
-    <div className="mb-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-        <span className="font-semibold text-slate-800">和风实况 + METAR + 最新24h</span>
-        <span className="rounded bg-white px-2 py-1">最新 {latest?.tempC == null ? '--' : `${latest.tempC}°C`}</span>
-        <span className="rounded bg-white px-2 py-1">气压 {latest?.pressureHpa == null ? '--' : `${latest.pressureHpa} hPa`}</span>
-        <span className="rounded bg-white px-2 py-1">{latest?.weatherText || '天气 --'}</span>
-        <span className="rounded bg-white px-2 py-1">{[latest?.windDesc, latest?.windSpeedDesc].filter(Boolean).join(' ') || '风 --'}</span>
-      </div>
-
+    <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
       <GeovisTemperatureChart
         rows={rows}
         forecastRows={range === 'day' ? forecastRows : []}
@@ -1093,7 +1099,6 @@ export default function FocusWeatherPage() {
   const [geovisError, setGeovisError] = useState<string | null>(null)
   const [geovisDate, setGeovisDate] = useState<string | null>(null)
   const [geovisRange, setGeovisRange] = useState<GeovisRange>('day')
-  const [clockNow, setClockNow] = useState(() => new Date())
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
 
@@ -1130,11 +1135,6 @@ export default function FocusWeatherPage() {
   useEffect(() => {
     window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(hiddenCityIds))
   }, [hiddenCityIds])
-
-  useEffect(() => {
-    const interval = setInterval(() => setClockNow(new Date()), 1000)
-    return () => clearInterval(interval)
-  }, [])
 
   const refreshCity = useCallback(
     async (city: City) => {
@@ -1478,49 +1478,6 @@ export default function FocusWeatherPage() {
                     range={geovisRange}
                     localDate={geovisDate}
                   />
-                  {visibleGeovisRows.length ? (
-                    <table className="w-full border-collapse text-sm">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
-                          <th className="px-3 py-2">相对时间</th>
-                          <th className="px-3 py-2">观测时间</th>
-                          <th className="px-3 py-2 text-right">温度</th>
-                          <th className="px-3 py-2 text-right">湿度</th>
-                          <th className="px-3 py-2 text-right">气压</th>
-                          <th className="px-3 py-2">天气</th>
-                          <th className="px-3 py-2">风</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {visibleGeovisRows.map((row) => (
-                          <tr key={row.id} className="border-b border-slate-100 text-slate-700 last:border-0">
-                            <td className="whitespace-nowrap px-3 py-2 font-medium text-slate-950">
-                              {formatRelativeTime(clockNow, row.observedAtMs ?? row.createdAtMs)}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-500">
-                              {row.observedAtLocal || formatObservationTime(row.createdAtMs, row.createdAt)}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-orange-600">
-                              {row.tempC == null ? '-' : `${row.tempC}°C`}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-2 text-right">
-                              {row.rhPct == null ? '-' : `${row.rhPct}%`}
-                            </td>
-                            <td className="whitespace-nowrap px-3 py-2 text-right">
-                              {row.pressureHpa == null ? '-' : `${row.pressureHpa} hPa`}
-                            </td>
-                            <td className="px-3 py-2">
-                              <div className="flex flex-col">
-                                <span>{row.weatherText || '-'}</span>
-                                {row.weatherCode ? <span className="text-xs text-slate-400">code {row.weatherCode}</span> : null}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2">{[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '-'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : null}
                 </>
               ) : (
                 <div className="py-12 text-center text-sm text-slate-500">当前范围暂无和风入库观测数据</div>
