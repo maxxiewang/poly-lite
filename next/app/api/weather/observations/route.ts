@@ -137,15 +137,20 @@ export async function GET(request: NextRequest) {
       const latest = db
         .prepare(
           `
-            SELECT MAX(request_time_utc) AS request_time_utc
+            SELECT
+              COALESCE(update_time_utc, request_time_utc) AS version_time_utc,
+              request_time_utc,
+              update_time_utc
             FROM qweather_hourly_forecasts
             WHERE UPPER(city_key) = ?
               AND forecast_hours = '24h'
+            ORDER BY COALESCE(update_time_utc, request_time_utc) DESC, request_time_utc DESC
+            LIMIT 1
           `,
         )
-        .get(cityKey) as { request_time_utc: string | null } | undefined
+        .get(cityKey) as { version_time_utc: string | null; request_time_utc: string | null; update_time_utc: string | null } | undefined
 
-      if (latest?.request_time_utc) {
+      if (latest?.version_time_utc) {
         const forecastRows = db
           .prepare(
             `
@@ -160,16 +165,16 @@ export async function GET(request: NextRequest) {
               FROM qweather_hourly_forecasts
               WHERE UPPER(city_key) = ?
                 AND forecast_hours = '24h'
-                AND request_time_utc = ?
+                AND COALESCE(update_time_utc, request_time_utc) = ?
               ORDER BY fx_time_utc ASC, id ASC
             `,
           )
-          .all(cityKey, latest.request_time_utc) as QWeatherHourlyForecastRow[]
+          .all(cityKey, latest.version_time_utc) as QWeatherHourlyForecastRow[]
 
         hourlyForecast = {
-          requestTimeUtc: latest.request_time_utc,
+          requestTimeUtc: forecastRows[0]?.request_time_utc ?? latest.request_time_utc ?? latest.version_time_utc,
           updateTimeRaw: forecastRows[0]?.update_time_raw ?? null,
-          updateTimeUtc: forecastRows[0]?.update_time_utc ?? null,
+          updateTimeUtc: forecastRows[0]?.update_time_utc ?? latest.update_time_utc ?? latest.version_time_utc,
           rows: forecastRows.map((row) => ({
             id: row.id,
             cityKey: row.city_key,

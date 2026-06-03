@@ -184,6 +184,9 @@ function ensureQWeatherHourlyForecastTable() {
     CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_request
       ON qweather_hourly_forecasts(city_key, request_time_utc DESC);
 
+    CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_update
+      ON qweather_hourly_forecasts(city_key, update_time_utc DESC);
+
     CREATE INDEX IF NOT EXISTS idx_qweather_hourly_source_request
       ON qweather_hourly_forecasts(source, request_time_utc DESC);
   `)
@@ -328,6 +331,31 @@ export async function collectQWeatherHourly24h(
     const db = getDatabase()
     const requestTimeUtc = requestTime.toISOString()
     const updateTimeUtc = payload.updateTime ? toUtcSqlite(payload.updateTime) : null
+    if (updateTimeUtc) {
+      const existingVersion = db
+        .prepare(
+          `
+            SELECT COUNT(*) AS count
+            FROM qweather_hourly_forecasts
+            WHERE city_key = ?
+              AND forecast_hours = '24h'
+              AND update_time_utc = ?
+          `,
+        )
+        .get(city.city_key, updateTimeUtc) as { count: number }
+
+      if (existingVersion.count > 0) {
+        const duration = Date.now() - startTime
+        console.log(`[QWEATHER-24H] ${city.city_key} 跳过: updateTime=${payload.updateTime} 已入库 (${duration}ms)`)
+        return {
+          success: true,
+          city_key: city.city_key,
+          city_name: city.city_name,
+          rows: 0,
+        }
+      }
+    }
+
     const insert = db.prepare(`
       INSERT OR IGNORE INTO qweather_hourly_forecasts (
         city_key, source, forecast_hours,

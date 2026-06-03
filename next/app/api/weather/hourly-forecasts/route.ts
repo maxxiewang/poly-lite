@@ -94,24 +94,25 @@ export async function GET(request: NextRequest) {
           FROM qweather_hourly_forecasts
           WHERE UPPER(city_key) = ?
             AND forecast_hours = '24h'
-            AND date(datetime(request_time_utc), '+8 hours') = ?
-          ORDER BY request_time_utc ASC, fx_time_utc ASC, id ASC
+            AND date(datetime(COALESCE(update_time_utc, request_time_utc)), '+8 hours') = ?
+          ORDER BY COALESCE(update_time_utc, request_time_utc) ASC, fx_time_utc ASC, id ASC
         `,
       )
       .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
 
     const batchMap = new Map<string, QWeatherHourlyForecastRow[]>()
     for (const row of rows) {
-      const existing = batchMap.get(row.request_time_utc) ?? []
+      const versionKey = row.update_time_utc || row.request_time_utc
+      const existing = batchMap.get(versionKey) ?? []
       existing.push(row)
-      batchMap.set(row.request_time_utc, existing)
+      batchMap.set(versionKey, existing)
     }
 
-    const batches = Array.from(batchMap.entries()).map(([requestTimeUtc, batchRows]) => ({
-      requestTimeUtc,
-      requestTimeMs: parseSqliteDateMs(requestTimeUtc),
+    const batches = Array.from(batchMap.entries()).map(([versionTimeUtc, batchRows]) => ({
+      requestTimeUtc: batchRows[0]?.request_time_utc ?? versionTimeUtc,
+      requestTimeMs: parseSqliteDateMs(batchRows[0]?.request_time_utc ?? versionTimeUtc),
       updateTimeRaw: batchRows[0]?.update_time_raw ?? null,
-      updateTimeUtc: batchRows[0]?.update_time_utc ?? null,
+      updateTimeUtc: batchRows[0]?.update_time_utc ?? versionTimeUtc,
       rows: batchRows.map((row) => ({
         id: row.id,
         cityKey: row.city_key,
