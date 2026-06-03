@@ -721,15 +721,15 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
 
 function MarketRow({ market }: { market: MarketRank }) {
   return (
-    <div className="grid grid-cols-[minmax(92px,1fr)_88px_88px] items-center gap-4 px-6 py-3 sm:px-8">
+    <div className="grid grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-3 py-2 sm:px-4">
       <div className="min-w-0">
-        <div className="truncate text-base font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
+        <div className="truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
       <div className="text-right">
-        <div className="text-base font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
+        <div className="text-sm font-bold tabular-nums text-emerald-700">{formatPoints(market.yesPrice)}</div>
       </div>
       <div className="text-right">
-        <div className="text-base font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
+        <div className="text-sm font-bold tabular-nums text-rose-600">{formatPoints(market.noPrice)}</div>
       </div>
     </div>
   )
@@ -760,61 +760,61 @@ function FocusWeatherCard({
   const eventHref = state.marketCard?.href ?? '#'
 
   return (
-    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <div className="flex min-w-0 items-baseline gap-2">
+    <article className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3 py-2">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex min-w-[112px] items-baseline gap-2">
             <a
               href={eventHref}
               target="_blank"
               rel="noreferrer"
-              className="truncate text-lg font-semibold text-slate-950 hover:text-rose-600"
+              className="truncate text-base font-bold text-slate-950 hover:text-rose-600"
               title="打开 Polymarket"
             >
               {city.nameCn}
             </a>
-            <div className="font-mono text-sm font-semibold text-slate-500">{city.airportCode || '--'}</div>
+            <div className="font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <div className="inline-flex items-baseline gap-1.5 rounded-md bg-slate-50 px-2 py-1">
-              <span className="text-xs font-medium text-slate-400">最新</span>
-              <span className="font-semibold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
-              <span className="text-xs font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
+            <div className="inline-flex items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
+              <span className="font-medium text-slate-400">新</span>
+              <span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
+              <span className="font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
             </div>
-            <div className="inline-flex items-baseline gap-1.5 rounded-md bg-slate-50 px-2 py-1">
-              <span className="text-xs font-medium text-slate-400">高点</span>
-              <span className="font-semibold text-slate-950">{formatTemp(metar.high)}</span>
-              <span className="text-xs font-medium text-slate-500">{formatTime(metar.highTime)}</span>
-              <span className={metar.delta != null && metar.delta > 0 ? 'text-xs font-semibold text-rose-600' : 'text-xs font-semibold text-slate-400'}>
+            <div className="inline-flex items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
+              <span className="font-medium text-slate-400">高</span>
+              <span className="font-bold text-slate-950">{formatTemp(metar.high)}</span>
+              <span className="font-medium text-slate-500">{formatTime(metar.highTime)}</span>
+              <span className={metar.delta != null && metar.delta > 0 ? 'font-bold text-rose-600' : 'font-semibold text-slate-400'}>
                 {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
               </span>
             </div>
-            <div className="inline-flex items-baseline gap-1.5 rounded-md bg-slate-50 px-2 py-1">
-              <span className="text-xs font-medium text-slate-400">METAR</span>
-              <span className="font-semibold tabular-nums text-slate-950">{metar.count}</span>
+            <div className="inline-flex items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
+              <span className="font-medium text-slate-400">M</span>
+              <span className="font-bold tabular-nums text-slate-950">{metar.count}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={onTogglePin}
             title={pinned ? '取消置顶' : '置顶'}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-md border ${
+            className={`inline-flex h-7 w-7 items-center justify-center rounded border ${
               pinned ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
             }`}
           >
-            <Pin size={15} />
+            <Pin size={14} />
           </button>
           <button
             type="button"
             onClick={onOpenEvidence}
             title="机场实况与模型温度曲线"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
           >
-            <LineChart size={15} />
+            <LineChart size={14} />
           </button>
           {city.country === '中国' ? (
             <>
@@ -822,17 +822,17 @@ function FocusWeatherCard({
                 type="button"
                 onClick={onOpenGeovis}
                 title="查看和风入库观测"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
               >
-                <Database size={15} />
+                <Database size={14} />
               </button>
               <button
                 type="button"
                 onClick={onOpenHourlyVersions}
                 title="查看和风24h预报版本"
-                className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 text-xs font-bold text-rose-700 hover:bg-rose-100 hover:text-rose-800"
+                className="inline-flex h-7 items-center justify-center gap-1 rounded border border-rose-200 bg-rose-50 px-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100 hover:text-rose-800"
               >
-                <History size={15} />
+                <History size={13} />
                 24h
               </button>
             </>
@@ -841,36 +841,36 @@ function FocusWeatherCard({
             type="button"
             onClick={onHide}
             title="隐藏这张卡片"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
           >
-            <EyeOff size={15} />
+            <EyeOff size={14} />
           </button>
           <button
             type="button"
             onClick={onRefresh}
             disabled={state.loading}
             title="刷新这座城市"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw size={15} className={state.loading ? 'animate-spin' : ''} />
+            <RefreshCw size={14} className={state.loading ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
 
       {state.error ? (
-        <div className="flex items-center gap-2 border-t border-amber-100 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+        <div className="flex items-center gap-2 bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
           <AlertTriangle size={14} />
           <span className="truncate">{state.error}</span>
         </div>
       ) : null}
 
-      <div className="border-t border-slate-100">
+      <div>
         <div className="divide-y divide-slate-100">
           {state.loading && !markets.length ? (
-            <div className="flex h-28 items-center justify-center text-sm text-slate-500">正在加载...</div>
+            <div className="flex h-20 items-center justify-center text-sm text-slate-500">正在加载...</div>
           ) : null}
           {!state.loading && !markets.length ? (
-            <div className="flex h-28 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
+            <div className="flex h-20 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
           ) : null}
           {markets.map((market) => (
             <MarketRow key={market.id} market={market} />
