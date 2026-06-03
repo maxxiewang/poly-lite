@@ -164,6 +164,12 @@ function formatPoints(value: number | null | undefined) {
   return String(Math.round(value * 100))
 }
 
+function isHighSignalPoints(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false
+  const points = Math.round(value * 100)
+  return points > 70 && points < 95
+}
+
 function formatTime(value: string | null | undefined) {
   if (!value) return '--'
   const normalized = value.includes('T') ? value : value.replace(' ', 'T')
@@ -720,16 +726,31 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
 }
 
 function MarketRow({ market }: { market: MarketRank }) {
+  const yesIsHighSignal = isHighSignalPoints(market.yesPrice)
+  const noIsHighSignal = isHighSignalPoints(market.noPrice)
+
   return (
     <div className="grid grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-3 py-2 sm:px-4">
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
       <div className="text-right">
-        <div className="text-sm font-bold tabular-nums text-emerald-700">{formatPoints(market.yesPrice)}</div>
+        <div
+          className={`inline-flex min-w-10 justify-center rounded px-1.5 py-0.5 text-sm font-bold tabular-nums ${
+            yesIsHighSignal ? 'border border-amber-300 bg-amber-100 text-amber-900 shadow-sm' : 'text-emerald-700'
+          }`}
+        >
+          {formatPoints(market.yesPrice)}
+        </div>
       </div>
       <div className="text-right">
-        <div className="text-sm font-bold tabular-nums text-rose-600">{formatPoints(market.noPrice)}</div>
+        <div
+          className={`inline-flex min-w-10 justify-center rounded px-1.5 py-0.5 text-sm font-bold tabular-nums ${
+            noIsHighSignal ? 'border border-amber-300 bg-amber-100 text-amber-900 shadow-sm' : 'text-rose-600'
+          }`}
+        >
+          {formatPoints(market.noPrice)}
+        </div>
       </div>
     </div>
   )
