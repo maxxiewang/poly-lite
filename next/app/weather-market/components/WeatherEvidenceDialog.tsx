@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Database, RefreshCw, X } from 'lucide-react'
+import { Brain, Database, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -25,6 +25,26 @@ type MetarResponse = {
 type NwpResponse = {
   success: boolean
   data?: NwpPanelData
+  error?: string
+  detail?: string
+}
+
+type MetarSummaryResult = {
+  summary: string
+  temperature_trend: string
+  wind_visibility: string
+  weather_clouds: string
+  operational_notes: string
+  analyzedAt: string
+  modelName: string
+  rowCount: number
+  windowStart: string | null
+  windowEnd: string | null
+}
+
+type MetarSummaryResponse = {
+  success: boolean
+  data?: MetarSummaryResult
   error?: string
   detail?: string
 }
@@ -207,6 +227,22 @@ function getCurrentLocalTime(timeZone: string) {
   }).format(new Date())
 }
 
+function getMetarAnalysisRows(rows: MetarRow[]) {
+  return [...rows]
+    .filter((row) => {
+      const match = row.observed_at_local.replace(' ', 'T').match(/T(\d{2}):/)
+      const hour = match ? Number(match[1]) : null
+      return hour !== null && Number.isFinite(hour) && hour >= 7
+    })
+    .sort((left, right) => left.observed_at_utc.localeCompare(right.observed_at_utc))
+}
+
+function formatMetarWindow(value: string | null) {
+  if (!value) return '--'
+  const match = value.replace(' ', 'T').match(/T(\d{2}):(\d{2})/)
+  return match ? `${match[1]}:${match[2]}` : value
+}
+
 function pickCurrentCurveTemp(
   hourly: Array<{ time: string; temperature_2m: number | null }>,
   localDate: string | undefined,
@@ -338,6 +374,9 @@ export function WeatherEvidenceDialog({
   const [qweatherHourlyRows, setQweatherHourlyRows] = useState<QWeatherHourlyForecastRow[]>([])
   const [qweatherObservationRows, setQweatherObservationRows] = useState<QWeatherObservationRow[]>([])
   const [qweatherRowsOpen, setQweatherRowsOpen] = useState(false)
+  const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
+  const [metarSummaryLoading, setMetarSummaryLoading] = useState(false)
+  const [metarSummaryError, setMetarSummaryError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -382,6 +421,8 @@ export function WeatherEvidenceDialog({
       setNwpData(nwpPayload.data)
       setQweatherHourlyRows(qweatherPayload?.hourlyForecast?.rows ?? [])
       setQweatherObservationRows(qweatherPayload?.data ?? [])
+      setMetarSummary(null)
+      setMetarSummaryError(null)
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : '加载失败')
     } finally {
@@ -396,6 +437,8 @@ export function WeatherEvidenceDialog({
     setQweatherHourlyRows([])
     setQweatherObservationRows([])
     setQweatherRowsOpen(false)
+    setMetarSummary(null)
+    setMetarSummaryError(null)
     void loadEvidence(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
@@ -427,6 +470,35 @@ export function WeatherEvidenceDialog({
   const pointCount = new Set(series.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
   const chartWidth = getChartWidth(pointCount)
   const chart = buildChart(series, chartWidth, CHART_HEIGHT)
+  const metarAnalysisRows = useMemo(() => getMetarAnalysisRows(metarRows), [metarRows])
+
+  async function runMetarSummary() {
+    if (!city || metarSummaryLoading || !metarAnalysisRows.length) return
+    try {
+      setMetarSummaryLoading(true)
+      setMetarSummaryError(null)
+      const response = await fetch('/api/weather-analysis/metar-summary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cityName: city.nameCn || city.nameEn,
+          airportCode: city.airportCode,
+          localDate: nwpData?.localDate,
+          timezone: city.timezone,
+          rows: metarAnalysisRows,
+        }),
+      })
+      const payload = (await response.json()) as MetarSummaryResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || 'AI 解读失败')
+      }
+      setMetarSummary(payload.data)
+    } catch (summaryError) {
+      setMetarSummaryError(summaryError instanceof Error ? summaryError.message : 'AI 解读失败')
+    } finally {
+      setMetarSummaryLoading(false)
+    }
+  }
 
   if (!city) return null
 
@@ -443,6 +515,16 @@ export function WeatherEvidenceDialog({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void runMetarSummary()}
+              disabled={metarSummaryLoading || !metarAnalysisRows.length}
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+              title="用 DeepSeek 解读 07:00 至最新 METAR"
+            >
+              <Brain size={15} className={metarSummaryLoading ? 'animate-pulse text-rose-600' : ''} />
+              {metarSummaryLoading ? '解读中' : 'AI 解读'}
+            </button>
             <button
               type="button"
               onClick={() => setQweatherRowsOpen(true)}
@@ -648,19 +730,48 @@ export function WeatherEvidenceDialog({
             </div>
           ) : null}
 
-          <div className="mt-4 rounded-xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">最近 METAR</div>
-            <div className="divide-y divide-slate-100">
-              {metarRows.slice(0, 8).map((row) => (
-                <div key={`${row.observed_at_utc}-${row.raw_text}`} className="grid grid-cols-[110px_80px_1fr] gap-3 px-4 py-2 text-sm">
-                  <div className="font-mono text-slate-500">{row.observed_at_local.slice(11, 16)}</div>
-                  <div className="font-semibold text-slate-900">{formatTemp(row.temp_c)}</div>
-                  <div className="truncate font-mono text-xs text-slate-500">{row.raw_text}</div>
-                </div>
-              ))}
-              {!metarRows.length ? (
-                <div className="px-4 py-4 text-sm text-slate-500">暂无 METAR。</div>
+          <div className="mt-3 rounded-xl border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Brain size={15} />
+                METAR AI 研判
+              </div>
+              <div className="font-mono text-[11px] font-semibold text-slate-500">
+                {formatMetarWindow(metarAnalysisRows[0]?.observed_at_local ?? null)}-{formatMetarWindow(metarAnalysisRows[metarAnalysisRows.length - 1]?.observed_at_local ?? null)}
+                {' · '}
+                {metarAnalysisRows.length} 条
+              </div>
+            </div>
+            <div className="px-4 py-3">
+              {metarSummaryError ? (
+                <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{metarSummaryError}</div>
               ) : null}
+
+              {metarSummary ? (
+                <div className="grid gap-2 text-sm text-slate-700 md:grid-cols-2">
+                  <div className="md:col-span-2 rounded bg-slate-50 px-3 py-2 font-semibold text-slate-950">{metarSummary.summary}</div>
+                  <div className="rounded border border-slate-100 px-3 py-2">
+                    <div className="mb-1 text-xs font-semibold text-slate-400">温度走势</div>
+                    {metarSummary.temperature_trend}
+                  </div>
+                  <div className="rounded border border-slate-100 px-3 py-2">
+                    <div className="mb-1 text-xs font-semibold text-slate-400">风与能见度</div>
+                    {metarSummary.wind_visibility}
+                  </div>
+                  <div className="rounded border border-slate-100 px-3 py-2">
+                    <div className="mb-1 text-xs font-semibold text-slate-400">天气与云量</div>
+                    {metarSummary.weather_clouds}
+                  </div>
+                  <div className="rounded border border-slate-100 px-3 py-2">
+                    <div className="mb-1 text-xs font-semibold text-slate-400">实况要点</div>
+                    {metarSummary.operational_notes}
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-500">
+                  点击右上角“AI 解读”，用当天 07:00 至最新 METAR 报文生成天气状况研判。
+                </div>
+              )}
             </div>
           </div>
         </div>

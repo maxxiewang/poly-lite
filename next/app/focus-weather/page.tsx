@@ -434,9 +434,9 @@ function GeovisTemperatureChart({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
-  const width = 1500
+  const width = 1280
   const height = 380
-  const padding = { left: 34, right: 64, top: 18, bottom: 66 }
+  const padding = { left: 28, right: 46, top: 18, bottom: 66 }
   const isSeriesVisible = (key: string) => !hiddenSeriesKeys.includes(key)
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
@@ -586,6 +586,20 @@ function GeovisTemperatureChart({
     })
     return markers
   }, [])
+  const weatherMarkerLayout = weatherMarkers.reduce<Array<{ marker: (typeof weatherMarkers)[number]; x: number; labelWidth: number }>>((items, marker) => {
+    const labelWidth = Math.max(28, marker.label.length * 12 + 12)
+    const previous = items.at(-1)
+    let x = marker.x
+    if (previous) {
+      const minGap = previous.labelWidth / 2 + labelWidth / 2 + 6
+      if (x - previous.x < minGap) {
+        x = previous.x + minGap
+      }
+    }
+    x = Math.min(Math.max(x, padding.left + labelWidth / 2), width - padding.right - labelWidth / 2)
+    items.push({ marker, x, labelWidth })
+    return items
+  }, [])
   const hoveredPoint = hoveredIndex === null ? null : positions[hoveredIndex] ?? null
   const hoveredForecastPoint = hoveredForecastIndex === null ? null : forecastPositions[hoveredForecastIndex] ?? null
   const activeTooltipPoint = hoveredForecastPoint ?? hoveredPoint
@@ -703,22 +717,21 @@ function GeovisTemperatureChart({
               )
             })}
             {isSeriesVisible('qweather-now')
-              ? weatherMarkers.map((marker, index) => {
-                  const widthEstimate = Math.max(28, marker.label.length * 12 + 12)
-                  const y = height - 42 - (index % 2) * 15
+              ? weatherMarkerLayout.map(({ marker, x, labelWidth }) => {
+                  const y = height - 42
                   return (
                     <g key={`weather-marker-${marker.timestamp}`}>
                       <line x1={marker.x} x2={marker.x} y1={height - padding.bottom} y2={y - 13} stroke="rgba(15,148,136,0.28)" strokeDasharray="2 3" />
                       <rect
-                        x={marker.x - widthEstimate / 2}
+                        x={x - labelWidth / 2}
                         y={y - 14}
-                        width={widthEstimate}
+                        width={labelWidth}
                         height={18}
                         rx={5}
                         fill="rgba(240,253,250,0.95)"
                         stroke="rgba(20,184,166,0.36)"
                       />
-                      <text x={marker.x} y={y - 1} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
+                      <text x={x} y={y - 1} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
                         {marker.label}
                       </text>
                     </g>
@@ -1239,17 +1252,15 @@ export default function FocusWeatherPage() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
           <div className="max-h-[92vh] w-[96vw] max-w-[1900px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-              <div className="min-w-0">
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <Brain size={15} />
-                  <span className="text-base font-bold text-slate-950">气象研判面板</span>
-                  <span className="font-mono text-xs font-semibold text-slate-500">
-                    {geovisCity.nameCn} · {geovisCity.airportCode || '--'} · {geovisDate || '-'}
-                  </span>
-                </div>
-                <div className="mt-0.5 text-xs text-slate-500">
-                  07:00-20:59 · 和风 {visibleGeovisRows.length}/{geovisRows.length} · METAR {visibleGeovisMetarRows.length} · 24h版本 {geovisForecastOverlays.length}
-                </div>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-slate-500">
+                <Brain size={15} className="shrink-0 text-slate-900" />
+                <span className="text-base font-bold text-slate-950">气象研判面板</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono">{geovisCity.nameCn} · {geovisCity.airportCode || '--'} · {geovisDate || '-'}</span>
+                <span className="text-slate-300">|</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono">07:00-20:59</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5">和风 {visibleGeovisRows.length}/{geovisRows.length}</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5">METAR {visibleGeovisMetarRows.length}</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5">24h版本 {geovisForecastOverlays.length}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
