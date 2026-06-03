@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { RefreshCw, X } from 'lucide-react'
+import { Database, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -38,8 +38,24 @@ type QWeatherHourlyForecastRow = {
   weatherText: string | null
 }
 
+type QWeatherObservationRow = {
+  id: number
+  cityKey: string
+  tempC: number | null
+  rhPct: number | null
+  pressureHpa: number | null
+  weatherCode: string | null
+  weatherText: string | null
+  windDesc: string | null
+  windSpeedDesc: string | null
+  observedAtLocal: string | null
+  observedAtUtc: string | null
+  createdAt: string
+}
+
 type QWeatherObservationResponse = {
   success: boolean
+  data?: QWeatherObservationRow[]
   hourlyForecast?: {
     requestTimeUtc: string
     updateTimeRaw: string | null
@@ -214,7 +230,7 @@ function buildSeries(metarRows: MetarRow[], nwpData: NwpPanelData | null, qweath
     {
       key: 'qweather_24h',
       label: '和风24h',
-      color: '#2563eb',
+      color: '#e11d48',
       strokeWidth: 2.75,
       strokeDasharray: '7 5',
       points: qweatherHourlyRows.map((row) => {
@@ -303,6 +319,8 @@ export function WeatherEvidenceDialog({
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
   const [qweatherHourlyRows, setQweatherHourlyRows] = useState<QWeatherHourlyForecastRow[]>([])
+  const [qweatherObservationRows, setQweatherObservationRows] = useState<QWeatherObservationRow[]>([])
+  const [qweatherRowsOpen, setQweatherRowsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -322,7 +340,7 @@ export function WeatherEvidenceDialog({
             cityKey: city.airportCode,
             date,
             source: 'qweather',
-            limit: '1',
+            limit: '500',
             includeHourlyForecast: '1',
           }).toString()}`
         : null
@@ -346,6 +364,7 @@ export function WeatherEvidenceDialog({
       setMetarRows(metarPayload.rows)
       setNwpData(nwpPayload.data)
       setQweatherHourlyRows(qweatherPayload?.hourlyForecast?.rows ?? [])
+      setQweatherObservationRows(qweatherPayload?.data ?? [])
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : '加载失败')
     } finally {
@@ -358,6 +377,8 @@ export function WeatherEvidenceDialog({
     setMetarRows([])
     setNwpData(null)
     setQweatherHourlyRows([])
+    setQweatherObservationRows([])
+    setQweatherRowsOpen(false)
     void loadEvidence(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
@@ -405,6 +426,14 @@ export function WeatherEvidenceDialog({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setQweatherRowsOpen(true)}
+              className="inline-flex items-center justify-center rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              title="查看当天和风入库观测"
+            >
+              <Database size={17} />
+            </button>
+            <button
+              type="button"
               onClick={() => void loadEvidence(true)}
               className="inline-flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
@@ -420,6 +449,78 @@ export function WeatherEvidenceDialog({
             </button>
           </div>
         </div>
+
+        {qweatherRowsOpen ? (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
+            <div className="max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+                    <Database size={15} />
+                    当天和风实况入库
+                  </div>
+                  <div className="mt-1 text-lg font-semibold text-slate-950">
+                    {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-500">共 {qweatherObservationRows.length} 条</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setQweatherRowsOpen(false)}
+                  className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                  title="关闭"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="max-h-[calc(88vh-92px)] overflow-auto p-4">
+                {qweatherObservationRows.length ? (
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
+                        <th className="px-3 py-2">观测时间</th>
+                        <th className="px-3 py-2 text-right">温度</th>
+                        <th className="px-3 py-2 text-right">湿度</th>
+                        <th className="px-3 py-2 text-right">气压</th>
+                        <th className="px-3 py-2">天气</th>
+                        <th className="px-3 py-2">风</th>
+                        <th className="px-3 py-2">入库时间</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {qweatherObservationRows.map((row) => (
+                        <tr key={row.id} className="border-b border-slate-100 text-slate-700 last:border-0">
+                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
+                            {row.observedAtLocal || row.observedAtUtc || '-'}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-rose-600">
+                            {formatTemp(row.tempC)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            {row.rhPct == null ? '--' : `${row.rhPct}%`}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">
+                            {row.pressureHpa == null ? '--' : `${row.pressureHpa} hPa`}
+                          </td>
+                          <td className="px-3 py-2">
+                            <div className="flex flex-col">
+                              <span>{row.weatherText || '--'}</span>
+                              {row.weatherCode ? <span className="text-xs text-slate-400">code {row.weatherCode}</span> : null}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2">{[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '--'}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-400">{row.createdAt}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="py-12 text-center text-sm text-slate-500">当天暂无和风实况入库数据。</div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="max-h-[calc(92vh-82px)] overflow-auto px-5 py-4">
           {error ? (
