@@ -112,13 +112,6 @@ type QWeatherHourlyForecast = {
   createdAt: string
 }
 
-type QWeatherHourlyForecastPayload = {
-  requestTimeUtc: string
-  updateTimeRaw: string | null
-  updateTimeUtc: string | null
-  rows: QWeatherHourlyForecast[]
-} | null
-
 type QWeatherHourlyForecastBatch = {
   requestTimeUtc: string
   requestTimeMs: number | null
@@ -300,23 +293,28 @@ function pickFirstForecastBatchAtOrAfterHour(batches: QWeatherHourlyForecastBatc
 
 function buildReferenceForecastOverlays(batches: QWeatherHourlyForecastBatch[], localDate: string | null) {
   if (!localDate) return []
+  const latestBatch = [...batches]
+    .sort((left, right) => getBatchVersionTimeMs(left) - getBatchVersionTimeMs(right))
+    .reverse()
+    .find((batch) => filterHourlyForecastRowsByDate(batch.rows, localDate).length >= 2)
   const specs = [
-    { hour: 8, label: '08点版', color: '#f59e0b' },
+    { key: 'latest', batch: latestBatch, label: '最新24h', color: '#e11d48' },
+    { hour: 8, label: '08点版', color: '#eab308' },
     { hour: 9, label: '09点版', color: '#0ea5e9' },
     { hour: 10, label: '10点版', color: '#8b5cf6' },
   ]
-  const used = new Set<string>()
   return specs.flatMap((spec) => {
-    const batch = pickFirstForecastBatchAtOrAfterHour(batches, spec.hour)
+    const batch = 'batch' in spec ? spec.batch : pickFirstForecastBatchAtOrAfterHour(batches, spec.hour)
     const versionKey = batch ? batch.updateTimeUtc || batch.requestTimeUtc : null
-    if (!batch || !versionKey || used.has(versionKey)) return []
-    used.add(versionKey)
+    if (!batch || !versionKey) return []
+    const rows = filterHourlyForecastRowsByDate(batch.rows, localDate)
+    if (rows.length < 2) return []
     return [
       {
-        key: `qweather-${spec.hour}`,
+        key: 'key' in spec ? `qweather-${spec.key}` : `qweather-${spec.hour}`,
         label: spec.label,
         color: spec.color,
-        rows: filterHourlyForecastRowsByDate(batch.rows, localDate),
+        rows,
       },
     ]
   })
@@ -434,7 +432,7 @@ function GeovisTemperatureChart({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
-  const width = 1120
+  const width = 1500
   const height = 360
   const padding = { left: 34, right: 64, top: 18, bottom: 46 }
   const isSeriesVisible = (key: string) => !hiddenSeriesKeys.includes(key)
@@ -741,16 +739,14 @@ function GeovisObservationChart({
   localDate?: string | null
 }) {
   return (
-    <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-      <GeovisTemperatureChart
-        rows={rows}
-        forecastRows={range === 'day' ? forecastRows : []}
-        forecastOverlays={forecastOverlays}
-        metarRows={metarRows}
-        range={range}
-        localDate={localDate}
-      />
-    </div>
+    <GeovisTemperatureChart
+      rows={rows}
+      forecastRows={range === 'day' ? forecastRows : []}
+      forecastOverlays={forecastOverlays}
+      metarRows={metarRows}
+      range={range}
+      localDate={localDate}
+    />
   )
 }
 
@@ -1089,7 +1085,6 @@ export default function FocusWeatherPage() {
   const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
   const [geovisMetarRows, setGeovisMetarRows] = useState<MetarRow[]>([])
   const [geovisHourlyBatches, setGeovisHourlyBatches] = useState<QWeatherHourlyForecastBatch[]>([])
-  const [qweatherHourlyForecast, setQweatherHourlyForecast] = useState<QWeatherHourlyForecastPayload>(null)
   const [hourlyVersionsCity, setHourlyVersionsCity] = useState<City | null>(null)
   const [hourlyVersionsBatches, setHourlyVersionsBatches] = useState<QWeatherHourlyForecastBatch[]>([])
   const [hourlyVersionsLoading, setHourlyVersionsLoading] = useState(false)
@@ -1226,7 +1221,6 @@ export default function FocusWeatherPage() {
     setGeovisRows([])
     setGeovisMetarRows(cityStates[city.id]?.metarRows ?? [])
     setGeovisHourlyBatches([])
-    setQweatherHourlyForecast(null)
     setGeovisError(null)
     setGeovisDate(localDate)
     setGeovisRange('day')
@@ -1238,7 +1232,6 @@ export default function FocusWeatherPage() {
         date: localDate,
         source: 'qweather',
         limit: '500',
-        includeHourlyForecast: '1',
       })
       const hourlyParams = new URLSearchParams({
         cityKey: city.airportCode,
@@ -1257,7 +1250,6 @@ export default function FocusWeatherPage() {
         throw new Error(hourlyResult.detail || hourlyResult.error || '获取和风24h版本失败')
       }
       setGeovisRows(result.data as GeovisObservation[])
-      setQweatherHourlyForecast((result.hourlyForecast ?? null) as QWeatherHourlyForecastPayload)
       setGeovisHourlyBatches((hourlyResult.batches ?? []) as QWeatherHourlyForecastBatch[])
     } catch (error) {
       setGeovisError(error instanceof Error ? error.message : '获取和风观测失败')
@@ -1311,7 +1303,6 @@ export default function FocusWeatherPage() {
 
   const visibleGeovisRows = useMemo(() => filterGeovisRowsByDateWindow(geovisRows, geovisDate), [geovisDate, geovisRows])
   const visibleGeovisMetarRows = useMemo(() => filterMetarRowsByDateWindow(geovisMetarRows, geovisDate), [geovisDate, geovisMetarRows])
-  const visibleHourlyForecastRows = filterHourlyForecastRowsByDate(qweatherHourlyForecast?.rows ?? [], geovisDate)
   const geovisForecastOverlays = useMemo(() => buildReferenceForecastOverlays(geovisHourlyBatches, geovisDate), [geovisDate, geovisHourlyBatches])
 
   return (
@@ -1431,7 +1422,7 @@ export default function FocusWeatherPage() {
       ) : null}
       {geovisCity ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
-          <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+          <div className="max-h-[92vh] w-[96vw] max-w-[1900px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <div className="min-w-0">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -1442,7 +1433,7 @@ export default function FocusWeatherPage() {
                   </span>
                 </div>
                 <div className="mt-0.5 text-xs text-slate-500">
-                  07:00-20:59 · 和风 {visibleGeovisRows.length}/{geovisRows.length} · METAR {visibleGeovisMetarRows.length} · 24h版本 {geovisForecastOverlays.length + (visibleHourlyForecastRows.length ? 1 : 0)}
+                  07:00-20:59 · 和风 {visibleGeovisRows.length}/{geovisRows.length} · METAR {visibleGeovisMetarRows.length} · 24h版本 {geovisForecastOverlays.length}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -1468,11 +1459,10 @@ export default function FocusWeatherPage() {
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{geovisError}</span>
                 </div>
-              ) : visibleGeovisRows.length || visibleGeovisMetarRows.length || visibleHourlyForecastRows.length || geovisForecastOverlays.length ? (
+              ) : visibleGeovisRows.length || visibleGeovisMetarRows.length || geovisForecastOverlays.length ? (
                 <>
                   <GeovisObservationChart
                     rows={visibleGeovisRows}
-                    forecastRows={visibleHourlyForecastRows}
                     forecastOverlays={geovisForecastOverlays}
                     metarRows={visibleGeovisMetarRows}
                     range={geovisRange}
