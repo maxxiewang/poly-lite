@@ -377,6 +377,7 @@ export function WeatherEvidenceDialog({
   const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
   const [metarSummaryLoading, setMetarSummaryLoading] = useState(false)
   const [metarSummaryError, setMetarSummaryError] = useState<string | null>(null)
+  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -439,6 +440,7 @@ export function WeatherEvidenceDialog({
     setQweatherRowsOpen(false)
     setMetarSummary(null)
     setMetarSummaryError(null)
+    setHiddenSeriesKeys([])
     void loadEvidence(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
@@ -467,10 +469,15 @@ export function WeatherEvidenceDialog({
   }, [city, currentLocalTime, nwpData])
 
   const series = city ? buildSeries(metarRows, nwpData, qweatherHourlyRows, city) : []
-  const pointCount = new Set(series.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
+  const availableSeries = series.filter((item) => item.points.some((point) => typeof point.value === 'number' && Number.isFinite(point.value)))
+  const visibleSeries = availableSeries.filter((item) => !hiddenSeriesKeys.includes(item.key))
+  const pointCount = new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
   const chartWidth = getChartWidth(pointCount)
-  const chart = buildChart(series, chartWidth, CHART_HEIGHT)
+  const chart = buildChart(visibleSeries, chartWidth, CHART_HEIGHT)
   const metarAnalysisRows = useMemo(() => getMetarAnalysisRows(metarRows), [metarRows])
+  const toggleSeries = (key: string) => {
+    setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
+  }
 
   async function runMetarSummary() {
     if (!city || metarSummaryLoading || !metarAnalysisRows.length) return
@@ -654,79 +661,110 @@ export function WeatherEvidenceDialog({
             </div>
           ) : null}
 
-          {!loading && !error && !chart.series.length ? (
+          {!loading && !error && !availableSeries.length ? (
             <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
               暂无可绘制的实况或模型温度曲线。
             </div>
           ) : null}
 
-          {chart.series.length ? (
+          {availableSeries.length ? (
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
               <div className="mb-2 flex flex-wrap gap-3 text-xs text-slate-600">
-                {chart.series.map((item) => (
-                  <span key={item.key} className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                {availableSeries.map((item) => {
+                  const hidden = hiddenSeriesKeys.includes(item.key)
+                  return (
+                  <span
+                    key={item.key}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => toggleSeries(item.key)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        toggleSeries(item.key)
+                      }
+                    }}
+                    className={`inline-flex cursor-pointer select-none items-center gap-1.5 transition ${
+                      hidden ? 'text-slate-300 line-through opacity-70' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                    title={hidden ? `显示 ${item.label}` : `隐藏 ${item.label}`}
+                  >
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full border transition ${hidden ? 'bg-transparent' : ''}`}
+                      style={{
+                        backgroundColor: hidden ? 'transparent' : item.color,
+                        borderColor: hidden ? item.color : item.color,
+                        opacity: hidden ? 0.45 : 1,
+                      }}
+                    />
                     {item.label}
                   </span>
-                ))}
+                  )
+                })}
               </div>
-              <div className="overflow-x-auto pb-2">
-                <div style={{ width: `${chartWidth}px` }}>
-                  <svg viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`} className="h-[270px] w-full">
-                    {chart.xPositions.map((position) => (
-                      <line
-                        key={`${position.label}-${position.x}`}
-                        x1={position.x}
-                        y1="24"
-                        x2={position.x}
-                        y2={CHART_HEIGHT - 28}
-                        stroke="rgba(148,163,184,0.18)"
-                        strokeDasharray="4 6"
-                      />
-                    ))}
-                    {chart.series.map((item) => (
-                      <path
-                        key={item.key}
-                        d={item.path}
-                        fill="none"
-                        stroke={item.color}
-                        strokeWidth={item.strokeWidth ?? 2.5}
-                        strokeDasharray={item.strokeDasharray}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    ))}
-                    {chart.series.map((item, seriesIndex) =>
-                      item.positions.map((position, index) => (
-                        <g key={`${item.key}-${position.label}-${index}`}>
-                          <circle cx={position.x} cy={position.y} r={item.key === 'metar' ? 4.5 : 3.25} fill={item.color} />
-                          {(item.key === 'metar' || position.isPeak || index === 0 || index === item.positions.length - 1) ? (
-                            <text
-                              x={position.x}
-                              y={Math.min(Math.max(position.y + (seriesIndex % 2 === 0 ? -12 : 18), 18), CHART_HEIGHT - 18)}
-                              textAnchor="middle"
-                              className="fill-slate-700 text-[10px] font-semibold"
-                            >
-                              {formatTemp(position.value, item.key === 'metar' ? 0 : 1)}
-                            </text>
-                          ) : null}
-                        </g>
-                      )),
-                    )}
-                    {chart.xPositions.map((position) => (
-                      <text
-                        key={`label-${position.label}-${position.x}`}
-                        x={position.x}
-                        y={CHART_HEIGHT - 8}
-                        textAnchor="middle"
-                        className="fill-slate-400 text-[10px]"
-                      >
-                        {position.label}
-                      </text>
-                    ))}
-                  </svg>
+              {chart.series.length ? (
+                <div className="overflow-x-auto pb-2">
+                  <div style={{ width: `${chartWidth}px` }}>
+                    <svg viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`} className="h-[270px] w-full">
+                      {chart.xPositions.map((position) => (
+                        <line
+                          key={`${position.label}-${position.x}`}
+                          x1={position.x}
+                          y1="24"
+                          x2={position.x}
+                          y2={CHART_HEIGHT - 28}
+                          stroke="rgba(148,163,184,0.18)"
+                          strokeDasharray="4 6"
+                        />
+                      ))}
+                      {chart.series.map((item) => (
+                        <path
+                          key={item.key}
+                          d={item.path}
+                          fill="none"
+                          stroke={item.color}
+                          strokeWidth={item.strokeWidth ?? 2.5}
+                          strokeDasharray={item.strokeDasharray}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      ))}
+                      {chart.series.map((item, seriesIndex) =>
+                        item.positions.map((position, index) => (
+                          <g key={`${item.key}-${position.label}-${index}`}>
+                            <circle cx={position.x} cy={position.y} r={item.key === 'metar' ? 4.5 : 3.25} fill={item.color} />
+                            {(item.key === 'metar' || position.isPeak || index === 0 || index === item.positions.length - 1) ? (
+                              <text
+                                x={position.x}
+                                y={Math.min(Math.max(position.y + (seriesIndex % 2 === 0 ? -12 : 18), 18), CHART_HEIGHT - 18)}
+                                textAnchor="middle"
+                                className="fill-slate-700 text-[10px] font-semibold"
+                              >
+                                {formatTemp(position.value, item.key === 'metar' ? 0 : 1)}
+                              </text>
+                            ) : null}
+                          </g>
+                        )),
+                      )}
+                      {chart.xPositions.map((position) => (
+                        <text
+                          key={`label-${position.label}-${position.x}`}
+                          x={position.x}
+                          y={CHART_HEIGHT - 8}
+                          textAnchor="middle"
+                          className="fill-slate-400 text-[10px]"
+                        >
+                          {position.label}
+                        </text>
+                      ))}
+                    </svg>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="rounded border border-dashed border-slate-200 bg-white/70 px-4 py-10 text-center text-sm text-slate-500">
+                  已隐藏全部曲线。
+                </div>
+              )}
             </div>
           ) : null}
 
