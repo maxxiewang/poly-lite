@@ -559,14 +559,17 @@ function GeovisObservationChart({ rows, forecastRows, range }: { rows: GeovisObs
 }
 
 function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForecastBatch[] }) {
+  const [viewMode, setViewMode] = useState<'latest' | 'recent' | 'all'>('recent')
   const width = 1120
   const height = 390
   const padding = { left: 24, right: 62, top: 22, bottom: 78 }
-  const colors = ['#e11d48', '#0891b2', '#f59e0b', '#16a34a', '#9333ea', '#ea580c', '#0f766e', '#7c3aed', '#be123c', '#0369a1']
-  const normalized = batches
-    .map((batch, index) => ({
+  const orderedBatches = [...batches].sort((left, right) => left.requestTimeUtc.localeCompare(right.requestTimeUtc))
+  const visibleBatches = viewMode === 'latest' ? orderedBatches.slice(-1) : viewMode === 'recent' ? orderedBatches.slice(-6) : orderedBatches
+  const latestRequestTime = orderedBatches.at(-1)?.requestTimeUtc ?? null
+  const normalized = visibleBatches
+    .map((batch) => ({
       ...batch,
-      color: colors[index % colors.length],
+      isLatest: batch.requestTimeUtc === latestRequestTime,
       points: batch.rows
         .map((row) => ({
           row,
@@ -603,13 +606,35 @@ function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForec
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <div className="mb-3 flex max-h-24 flex-wrap gap-2 overflow-auto text-xs text-slate-600">
-        {normalized.map((batch) => (
-          <span key={batch.requestTimeUtc} className="inline-flex items-center gap-1.5 rounded bg-white px-2 py-1">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: batch.color }} />
-            {formatRequestTime(batch.requestTimeUtc)}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <span className="inline-flex items-center gap-1.5 rounded bg-white px-2 py-1 font-semibold">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
+            最新 {latestRequestTime ? formatRequestTime(latestRequestTime) : '--'}
           </span>
-        ))}
+          <span className="inline-flex items-center gap-1.5 rounded bg-white px-2 py-1">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+            历史批次 {Math.max(visibleBatches.length - 1, 0)}
+          </span>
+        </div>
+        <div className="flex rounded-md border border-slate-200 bg-white p-1">
+          {[
+            { value: 'latest', label: '最新' },
+            { value: 'recent', label: '最近6批' },
+            { value: 'all', label: `全部${orderedBatches.length}` },
+          ].map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setViewMode(option.value as 'latest' | 'recent' | 'all')}
+              className={`rounded px-2.5 py-1.5 text-xs font-semibold ${
+                viewMode === option.value ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="overflow-x-auto">
         <div style={{ width: `${width}px` }}>
@@ -642,12 +667,14 @@ function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForec
                 value: point.value,
               }))
               const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+              const color = batch.isLatest ? '#e11d48' : '#64748b'
+              const opacity = batch.isLatest ? 1 : viewMode === 'all' ? 0.18 : 0.34
               return (
                 <g key={batch.requestTimeUtc}>
-                  <path d={path} fill="none" stroke={batch.color} strokeWidth={batch === normalized.at(-1) ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" opacity={batch === normalized.at(-1) ? 1 : 0.52} />
+                  <path d={path} fill="none" stroke={color} strokeWidth={batch.isLatest ? 3.5 : 1.7} strokeLinecap="round" strokeLinejoin="round" opacity={opacity} />
                   {positions.map((point, index) =>
-                    index === 0 || index === positions.length - 1 ? (
-                      <circle key={`${batch.requestTimeUtc}-${index}`} cx={point.x} cy={point.y} r={batch === normalized.at(-1) ? 3.8 : 2.4} fill={batch.color} opacity={batch === normalized.at(-1) ? 1 : 0.72} />
+                    batch.isLatest && (index === 0 || index === positions.length - 1) ? (
+                      <circle key={`${batch.requestTimeUtc}-${index}`} cx={point.x} cy={point.y} r={4} fill={color} />
                     ) : null,
                   )}
                 </g>
