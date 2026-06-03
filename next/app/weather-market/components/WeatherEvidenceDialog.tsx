@@ -138,6 +138,24 @@ function getDaytimePoints(hourly: Array<{ time: string; temperature_2m: number |
   return daytime.length ? daytime : sameDay
 }
 
+function getQWeatherSameDayForecastPoints(rows: QWeatherHourlyForecastRow[], localDate: string | undefined) {
+  return rows
+    .map((row) => {
+      const local = normalizeLocalTimeKey(row.fxTimeLocal)
+      return {
+        row,
+        local,
+      }
+    })
+    .filter((point): point is { row: QWeatherHourlyForecastRow; local: { key: string; label: string } } => {
+      if (!point.local) return false
+      if (!localDate) return true
+      if (!point.local.key.startsWith(localDate)) return false
+      const hour = Number(point.local.key.slice(11, 13))
+      return Number.isFinite(hour) && hour <= 23
+    })
+}
+
 function getPeak(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
   return getDaytimePoints(hourly, localDate).reduce<{ temp: number | null; time: string | null }>(
     (best, point) => {
@@ -233,11 +251,10 @@ function buildSeries(metarRows: MetarRow[], nwpData: NwpPanelData | null, qweath
       color: '#e11d48',
       strokeWidth: 2.75,
       strokeDasharray: '7 5',
-      points: qweatherHourlyRows.map((row) => {
-        const local = normalizeLocalTimeKey(row.fxTimeLocal)
+      points: getQWeatherSameDayForecastPoints(qweatherHourlyRows, localDate).map(({ row, local }) => {
         return {
-          timeKey: local?.key ?? null,
-          label: local?.label ?? '--',
+          timeKey: local.key,
+          label: local.label,
           value: row.tempC,
         }
       }),

@@ -1114,8 +1114,6 @@ export default function FocusWeatherPage() {
       })
   }, [cityStates, hiddenCityIds, pinnedCityIds])
 
-  const totalMetarRows = orderedStates.reduce((sum, state) => sum + state.metarRows.length, 0)
-  const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
   const visibleGeovisRows = useMemo(() => filterGeovisRowsByRange(geovisRows, geovisRange), [geovisRange, geovisRows])
   const visibleHourlyForecastRows = geovisRange === 'day' ? qweatherHourlyForecast?.rows ?? [] : []
 
@@ -1127,11 +1125,7 @@ export default function FocusWeatherPage() {
             <div>
               <div className="flex items-center gap-2">
                 <Thermometer className="text-rose-600" size={22} />
-                <h1 className="text-xl font-semibold text-slate-950">重点天气</h1>
-                <span className="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600">CN + 釜山</span>
-              </div>
-              <div className="mt-1 text-sm text-slate-500">
-                {dateSlug} / METAR {totalMetarRows} 条 / 盘口 {totalMarkets} 档
+                <h1 className="text-xl font-semibold text-slate-950">focus-weather</h1>
               </div>
             </div>
 
