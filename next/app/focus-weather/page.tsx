@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Database, EyeOff, LineChart, Pin, RefreshCw, Thermometer, X } from 'lucide-react'
+import { AlertTriangle, Database, EyeOff, History, LineChart, Pin, RefreshCw, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
@@ -118,6 +118,14 @@ type QWeatherHourlyForecastPayload = {
   updateTimeUtc: string | null
   rows: QWeatherHourlyForecast[]
 } | null
+
+type QWeatherHourlyForecastBatch = {
+  requestTimeUtc: string
+  requestTimeMs: number | null
+  updateTimeRaw: string | null
+  updateTimeUtc: string | null
+  rows: QWeatherHourlyForecast[]
+}
 
 type GeovisRange = '2h' | '8h' | 'day'
 
@@ -260,6 +268,12 @@ function getObservationTimeLabel(row: GeovisObservation) {
 
 function getForecastTimestamp(row: QWeatherHourlyForecast) {
   return row.fxTimeMs ?? parseSqliteDateMs(row.fxTimeUtc) ?? 0
+}
+
+function formatRequestTime(value: string) {
+  const ms = parseSqliteDateMs(value)
+  if (!ms) return value
+  return new Date(ms).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })
 }
 
 function getGeovisTickIntervalMs(range: GeovisRange) {
@@ -544,6 +558,108 @@ function GeovisObservationChart({ rows, forecastRows, range }: { rows: GeovisObs
   )
 }
 
+function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForecastBatch[] }) {
+  const width = 1120
+  const height = 390
+  const padding = { left: 24, right: 62, top: 22, bottom: 78 }
+  const colors = ['#e11d48', '#0891b2', '#f59e0b', '#16a34a', '#9333ea', '#ea580c', '#0f766e', '#7c3aed', '#be123c', '#0369a1']
+  const normalized = batches
+    .map((batch, index) => ({
+      ...batch,
+      color: colors[index % colors.length],
+      points: batch.rows
+        .map((row) => ({
+          row,
+          timestamp: getForecastTimestamp(row),
+          value: row.tempC,
+        }))
+        .filter((point): point is { row: QWeatherHourlyForecast; timestamp: number; value: number } =>
+          point.timestamp > 0 && typeof point.value === 'number' && Number.isFinite(point.value),
+        ),
+    }))
+    .filter((batch) => batch.points.length >= 2)
+
+  const allPoints = normalized.flatMap((batch) => batch.points)
+  if (!allPoints.length) {
+    return <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">暂无可绘制的和风24h版本数据。</div>
+  }
+
+  const values = allPoints.map((point) => point.value)
+  const minRaw = Math.min(...values)
+  const maxRaw = Math.max(...values)
+  const minValue = Math.floor((minRaw - 0.4) * 2) / 2
+  const maxValue = Math.ceil((maxRaw + 0.4) * 2) / 2
+  const tempRange = Math.max(maxValue - minValue, 1)
+  const timestamps = allPoints.map((point) => point.timestamp)
+  const minTimestamp = Math.min(...timestamps)
+  const maxTimestamp = Math.max(...timestamps)
+  const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
+  const plotWidth = width - padding.left - padding.right
+  const plotHeight = height - padding.top - padding.bottom
+  const xFor = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
+  const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
+  const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
+  const xTicks = buildTimeTicksFromTimestamps(timestamps, 'day').map((timestamp) => ({ timestamp, x: xFor(timestamp) }))
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+      <div className="mb-3 flex max-h-24 flex-wrap gap-2 overflow-auto text-xs text-slate-600">
+        {normalized.map((batch) => (
+          <span key={batch.requestTimeUtc} className="inline-flex items-center gap-1.5 rounded bg-white px-2 py-1">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: batch.color }} />
+            {formatRequestTime(batch.requestTimeUtc)}
+          </span>
+        ))}
+      </div>
+      <div className="overflow-x-auto">
+        <div style={{ width: `${width}px` }}>
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[390px] w-full">
+            <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
+            {axisTicks.map((tick) => {
+              const y = yFor(tick)
+              return (
+                <g key={`y-${tick}`}>
+                  <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.26)" strokeDasharray="3 4" />
+                  <text x={width - padding.right + 12} y={y + 4} className="fill-slate-500 text-[10px]">
+                    {tick.toFixed(1)}°C
+                  </text>
+                </g>
+              )
+            })}
+            {xTicks.map((tick) => (
+              <g key={tick.timestamp}>
+                <line x1={tick.x} x2={tick.x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(148,163,184,0.20)" strokeDasharray="3 5" />
+                <text x={tick.x} y={height - 34} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                  {formatTimestampLabel(tick.timestamp)}
+                </text>
+              </g>
+            ))}
+            <line x1={padding.left} x2={width - padding.right} y1={height - padding.bottom} y2={height - padding.bottom} stroke="rgba(100,116,139,0.35)" />
+            {normalized.map((batch) => {
+              const positions = batch.points.map((point) => ({
+                x: xFor(point.timestamp),
+                y: yFor(point.value),
+                value: point.value,
+              }))
+              const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+              return (
+                <g key={batch.requestTimeUtc}>
+                  <path d={path} fill="none" stroke={batch.color} strokeWidth={batch === normalized.at(-1) ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round" opacity={batch === normalized.at(-1) ? 1 : 0.52} />
+                  {positions.map((point, index) =>
+                    index === 0 || index === positions.length - 1 ? (
+                      <circle key={`${batch.requestTimeUtc}-${index}`} cx={point.x} cy={point.y} r={batch === normalized.at(-1) ? 3.8 : 2.4} fill={batch.color} opacity={batch === normalized.at(-1) ? 1 : 0.72} />
+                    ) : null,
+                  )}
+                </g>
+              )
+            })}
+          </svg>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
   const [metarResponse, marketResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
@@ -599,6 +715,7 @@ function FocusWeatherCard({
   onHide,
   onOpenEvidence,
   onOpenGeovis,
+  onOpenHourlyVersions,
   onRefresh,
 }: {
   state: FocusCityState
@@ -607,6 +724,7 @@ function FocusWeatherCard({
   onHide: () => void
   onOpenEvidence: () => void
   onOpenGeovis: () => void
+  onOpenHourlyVersions: () => void
   onRefresh: () => void
 }) {
   const city = state.city
@@ -672,14 +790,25 @@ function FocusWeatherCard({
             <LineChart size={15} />
           </button>
           {city.country === '中国' ? (
-            <button
-              type="button"
-              onClick={onOpenGeovis}
-              title="查看和风入库观测"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-            >
-              <Database size={15} />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onOpenGeovis}
+                title="查看和风入库观测"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              >
+                <Database size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={onOpenHourlyVersions}
+                title="查看和风24h预报版本"
+                className="inline-flex h-8 items-center justify-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 text-xs font-bold text-rose-700 hover:bg-rose-100 hover:text-rose-800"
+              >
+                <History size={15} />
+                24h
+              </button>
+            </>
           ) : null}
           <button
             type="button"
@@ -747,6 +876,11 @@ export default function FocusWeatherPage() {
   const [geovisCity, setGeovisCity] = useState<City | null>(null)
   const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
   const [qweatherHourlyForecast, setQweatherHourlyForecast] = useState<QWeatherHourlyForecastPayload>(null)
+  const [hourlyVersionsCity, setHourlyVersionsCity] = useState<City | null>(null)
+  const [hourlyVersionsBatches, setHourlyVersionsBatches] = useState<QWeatherHourlyForecastBatch[]>([])
+  const [hourlyVersionsLoading, setHourlyVersionsLoading] = useState(false)
+  const [hourlyVersionsError, setHourlyVersionsError] = useState<string | null>(null)
+  const [hourlyVersionsDate, setHourlyVersionsDate] = useState<string | null>(null)
   const [geovisLoading, setGeovisLoading] = useState(false)
   const [geovisError, setGeovisError] = useState<string | null>(null)
   const [geovisDate, setGeovisDate] = useState<string | null>(null)
@@ -910,6 +1044,33 @@ export default function FocusWeatherPage() {
     }
   }
 
+  async function openHourlyForecastVersions(city: City) {
+    if (!city.airportCode) return
+    const localDate = getLocalDateForCity(city)
+    setHourlyVersionsCity(city)
+    setHourlyVersionsBatches([])
+    setHourlyVersionsError(null)
+    setHourlyVersionsDate(localDate)
+    setHourlyVersionsLoading(true)
+
+    try {
+      const params = new URLSearchParams({
+        cityKey: city.airportCode,
+        date: localDate,
+      })
+      const response = await fetch(`/api/weather/hourly-forecasts?${params.toString()}`, { cache: 'no-store' })
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        throw new Error(result.detail || result.error || '获取和风24h预报版本失败')
+      }
+      setHourlyVersionsBatches((result.batches ?? []) as QWeatherHourlyForecastBatch[])
+    } catch (error) {
+      setHourlyVersionsError(error instanceof Error ? error.message : '获取和风24h预报版本失败')
+    } finally {
+      setHourlyVersionsLoading(false)
+    }
+  }
+
   const orderedStates = useMemo(() => {
     const pinRank = new Map(pinnedCityIds.map((cityId, index) => [cityId, index]))
     return focusCities
@@ -979,6 +1140,7 @@ export default function FocusWeatherPage() {
                 onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
                 onOpenGeovis={() => void openGeovis(state.city)}
+                onOpenHourlyVersions={() => void openHourlyForecastVersions(state.city)}
                 onRefresh={() => void refreshCity(state.city)}
               />
             ))}
@@ -987,6 +1149,68 @@ export default function FocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
+      {hourlyVersionsCity ? (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+                  <History size={15} />
+                  和风24h预报版本
+                </div>
+                <div className="mt-1 text-lg font-semibold text-slate-950">
+                  {hourlyVersionsCity.nameCn} · {hourlyVersionsCity.airportCode || '--'}
+                </div>
+                <div className="mt-0.5 text-xs text-slate-500">
+                  查询日期: {hourlyVersionsDate || '-'} · 批次 {hourlyVersionsBatches.length} · 行数 {hourlyVersionsBatches.reduce((sum, batch) => sum + batch.rows.length, 0)}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHourlyVersionsCity(null)}
+                className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                title="关闭"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="max-h-[calc(92vh-98px)] overflow-auto p-4">
+              {hourlyVersionsLoading ? (
+                <div className="flex items-center justify-center py-12 text-sm text-slate-600">
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin text-rose-600" />
+                  加载和风24h预报版本...
+                </div>
+              ) : hourlyVersionsError ? (
+                <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{hourlyVersionsError}</span>
+                </div>
+              ) : hourlyVersionsBatches.length ? (
+                <>
+                  <QWeatherHourlyVersionsChart batches={hourlyVersionsBatches} />
+                  <div className="mt-4 rounded-xl border border-slate-200 bg-white">
+                    <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">预报批次</div>
+                    <div className="grid grid-cols-1 gap-0 divide-y divide-slate-100">
+                      {hourlyVersionsBatches.map((batch) => (
+                        <div key={batch.requestTimeUtc} className="grid grid-cols-[130px_1fr_90px] items-center gap-3 px-4 py-2 text-sm">
+                          <div className="font-mono font-semibold text-slate-900">{formatRequestTime(batch.requestTimeUtc)}</div>
+                          <div className="truncate text-xs text-slate-500">
+                            update {batch.updateTimeRaw || batch.updateTimeUtc || '--'}
+                          </div>
+                          <div className="text-right font-mono text-xs text-slate-500">{batch.rows.length} 行</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="py-12 text-center text-sm text-slate-500">当天暂无和风24h预报版本数据。</div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
       {geovisCity ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
           <div className="max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
