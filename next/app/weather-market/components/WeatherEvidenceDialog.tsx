@@ -29,6 +29,25 @@ type NwpResponse = {
   detail?: string
 }
 
+type QWeatherHourlyForecastRow = {
+  id: number
+  fxTimeLocal: string
+  fxTimeUtc: string
+  tempC: number | null
+  weatherCode: string | null
+  weatherText: string | null
+}
+
+type QWeatherObservationResponse = {
+  success: boolean
+  hourlyForecast?: {
+    requestTimeUtc: string
+    updateTimeRaw: string | null
+    updateTimeUtc: string | null
+    rows: QWeatherHourlyForecastRow[]
+  } | null
+}
+
 type ChartSeries = {
   key: string
   label: string
@@ -70,7 +89,7 @@ function formatLocalPartsInTimeZone(isoString: string, timeZone: string) {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
+    hourCycle: 'h23',
   }).formatToParts(date)
   const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '00'
   const hour = get('hour') === '24' ? '00' : get('hour')
@@ -81,7 +100,7 @@ function formatLocalPartsInTimeZone(isoString: string, timeZone: string) {
 }
 
 function normalizeLocalTimeKey(value: string) {
-  const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/)
+  const match = value.replace(' ', 'T').match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/)
   if (!match) return null
   return {
     key: `${match[1]}T${match[2]}:${match[3]}`,
@@ -171,7 +190,7 @@ function pickCurrentCurveTemp(
   return candidates.find((point) => point.hour === currentHour)?.temp ?? candidates.find((point) => point.hour < currentHour)?.temp ?? null
 }
 
-function buildSeries(metarRows: MetarRow[], nwpData: NwpPanelData | null, city: City): ChartSeries[] {
+function buildSeries(metarRows: MetarRow[], nwpData: NwpPanelData | null, qweatherHourlyRows: QWeatherHourlyForecastRow[], city: City): ChartSeries[] {
   const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
     ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.75 },
     dwd_icon: { color: '#7c3aed', strokeWidth: 2.75 },
@@ -189,6 +208,21 @@ function buildSeries(metarRows: MetarRow[], nwpData: NwpPanelData | null, city: 
           timeKey: local?.key ?? null,
           label: local?.label ?? '--',
           value: row.temp_c,
+        }
+      }),
+    },
+    {
+      key: 'qweather_24h',
+      label: '和风24h',
+      color: '#2563eb',
+      strokeWidth: 2.75,
+      strokeDasharray: '7 5',
+      points: qweatherHourlyRows.map((row) => {
+        const local = normalizeLocalTimeKey(row.fxTimeLocal)
+        return {
+          timeKey: local?.key ?? null,
+          label: local?.label ?? '--',
+          value: row.tempC,
         }
       }),
     },
@@ -268,6 +302,7 @@ export function WeatherEvidenceDialog({
 }) {
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
+  const [qweatherHourlyRows, setQweatherHourlyRows] = useState<QWeatherHourlyForecastRow[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -282,9 +317,23 @@ export function WeatherEvidenceDialog({
         month: '2-digit',
         day: '2-digit',
       }).format(new Date())
-      const [metarResponse, nwpResponse] = await Promise.all([
+      const qweatherUrl = city.airportCode
+        ? `/api/weather/observations?${new URLSearchParams({
+            cityKey: city.airportCode,
+            date,
+            source: 'qweather',
+            limit: '1',
+            includeHourlyForecast: '1',
+          }).toString()}`
+        : null
+      const [metarResponse, nwpResponse, qweatherPayload] = await Promise.all([
         fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
         fetch(`/api/weather-analysis/nwp?cityId=${city.id}&date=${date}`, { cache: 'no-store' }),
+        qweatherUrl
+          ? fetch(qweatherUrl, { cache: 'no-store' })
+              .then(async (response) => (response.ok ? ((await response.json()) as QWeatherObservationResponse) : null))
+              .catch(() => null)
+          : Promise.resolve(null),
       ])
       const metarPayload = (await metarResponse.json()) as MetarResponse
       const nwpPayload = (await nwpResponse.json()) as NwpResponse
@@ -296,6 +345,7 @@ export function WeatherEvidenceDialog({
       }
       setMetarRows(metarPayload.rows)
       setNwpData(nwpPayload.data)
+      setQweatherHourlyRows(qweatherPayload?.hourlyForecast?.rows ?? [])
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : '加载失败')
     } finally {
@@ -307,6 +357,7 @@ export function WeatherEvidenceDialog({
     if (!city) return
     setMetarRows([])
     setNwpData(null)
+    setQweatherHourlyRows([])
     void loadEvidence(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
@@ -334,7 +385,7 @@ export function WeatherEvidenceDialog({
       })
   }, [city, currentLocalTime, nwpData])
 
-  const series = city ? buildSeries(metarRows, nwpData, city) : []
+  const series = city ? buildSeries(metarRows, nwpData, qweatherHourlyRows, city) : []
   const pointCount = new Set(series.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
   const chartWidth = getChartWidth(pointCount)
   const chart = buildChart(series, chartWidth, CHART_HEIGHT)
