@@ -432,37 +432,40 @@ export function WeatherEvidenceDialog({
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-          <div>
-            <div className="text-sm font-semibold text-slate-500">机场实况与模型温度曲线</div>
-            <div className="mt-1 text-lg font-semibold text-slate-950">
-              {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
+      <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="min-w-0">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div className="truncate text-base font-bold text-slate-950">机场实况与模型温度曲线</div>
+              <div className="font-mono text-xs font-semibold text-slate-500">
+                {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setQweatherRowsOpen(true)}
-              className="inline-flex items-center justify-center rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
               title="查看当天和风入库观测"
             >
-              <Database size={17} />
+              <Database size={16} />
             </button>
             <button
               type="button"
               onClick={() => void loadEvidence(true)}
-              className="inline-flex items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              title="刷新"
             >
               <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-              刷新
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              title="关闭"
             >
-              <X size={18} />
+              <X size={17} />
             </button>
           </div>
         </div>
@@ -539,22 +542,24 @@ export function WeatherEvidenceDialog({
           </div>
         ) : null}
 
-        <div className="max-h-[calc(92vh-82px)] overflow-auto px-5 py-4">
+        <div className="max-h-[calc(92vh-57px)] overflow-auto px-4 py-3">
           {error ? (
-            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>
+            <div className="mb-3 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
           ) : null}
 
-          <div className="mb-4 flex flex-wrap gap-2">
+          <div className="mb-3 grid gap-2 md:grid-cols-2">
             {summaries.map((summary) => (
-              <div key={summary.key} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: summary.color }} />
-                <span className="font-semibold text-slate-800">{summary.label}</span>
-                <span className="font-mono font-semibold text-slate-950">{formatTemp(summary.temp)}</span>
-                <span className="rounded-full bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-700">
-                  距峰 {formatDeltaTemp(summary.delta)}
+              <div key={summary.key} className="grid grid-cols-[minmax(74px,1fr)_72px_92px_56px_82px] items-center gap-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: summary.color }} />
+                  <span className="truncate font-bold text-slate-800">{summary.label}</span>
+                </div>
+                <span className="font-mono font-bold text-slate-950">{formatTemp(summary.temp)}</span>
+                <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono font-bold text-amber-700">
+                  {formatDeltaTemp(summary.delta)}
                 </span>
-                <span className="font-mono font-semibold text-sky-700">{formatModelTime(summary.time)}</span>
-                <span className={summary.countdown.expired ? 'font-mono font-semibold text-rose-600' : 'font-mono font-semibold text-emerald-700'}>
+                <span className="font-mono font-bold text-sky-700">{formatModelTime(summary.time)}</span>
+                <span className={`font-mono font-bold ${summary.countdown.expired ? 'text-rose-600' : 'text-emerald-700'}`}>
                   {summary.countdown.label}
                 </span>
               </div>

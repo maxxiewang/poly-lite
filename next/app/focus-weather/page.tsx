@@ -246,14 +246,32 @@ function getObservationTimestamp(row: GeovisObservation) {
   return row.observedAtMs ?? row.createdAtMs ?? 0
 }
 
-function filterGeovisRowsByRange(rows: GeovisObservation[], range: GeovisRange) {
-  if (range === 'day') return rows
-  const windowMs = range === '2h' ? 2 * 60 * 60 * 1000 : 8 * 60 * 60 * 1000
-  const timestamps = rows.map(getObservationTimestamp).filter((value) => value > 0)
-  const anchor = timestamps.length ? Math.max(...timestamps) : Date.now()
+function getLocalHourFromValue(value: string | null | undefined) {
+  if (!value) return null
+  const match = value.replace(' ', 'T').match(/T(\d{2}):/)
+  if (!match) return null
+  const hour = Number(match[1])
+  return Number.isFinite(hour) ? hour : null
+}
+
+function filterGeovisRowsByDateWindow(rows: GeovisObservation[], localDate: string | null) {
   return rows.filter((row) => {
-    const timestamp = getObservationTimestamp(row)
-    return timestamp > 0 && anchor - timestamp <= windowMs
+    if (localDate) {
+      const normalized = (row.observedAtLocal || '').replace(' ', 'T')
+      if (!normalized.startsWith(localDate)) return false
+    }
+    const hour = getLocalHourFromValue(row.observedAtLocal)
+    return hour !== null && hour >= 7 && hour <= 20
+  })
+}
+
+function filterHourlyForecastRowsByDate(rows: QWeatherHourlyForecast[], localDate: string | null) {
+  if (!localDate) return rows
+  return rows.filter((row) => {
+    const normalized = row.fxTimeLocal.replace(' ', 'T')
+    if (!normalized.startsWith(localDate)) return false
+    const hour = Number(normalized.slice(11, 13))
+    return Number.isFinite(hour) && hour >= 7 && hour <= 20
   })
 }
 
@@ -339,11 +357,34 @@ function buildTimeTicksFromTimestamps(timestampsInput: number[], range: GeovisRa
   return [minTimestamp]
 }
 
-function buildTimeTicks(rows: GeovisObservation[], range: GeovisRange) {
-  return buildTimeTicksFromTimestamps(rows.map(getObservationTimestamp), range)
+function getQWeatherChartDomain(localDate: string | null) {
+  if (!localDate) return null
+  const start = Date.parse(`${localDate}T07:00:00+08:00`)
+  const end = Date.parse(`${localDate}T20:59:59+08:00`)
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return null
+  return { start, end }
 }
 
-function GeovisTemperatureChart({ rows, forecastRows, range }: { rows: GeovisObservation[]; forecastRows?: QWeatherHourlyForecast[]; range: GeovisRange }) {
+function buildFixedTwoHourTicks(domain: { start: number; end: number } | null) {
+  if (!domain) return null
+  const ticks: number[] = []
+  for (let timestamp = domain.start; timestamp <= domain.end; timestamp += 2 * 60 * 60 * 1000) {
+    ticks.push(timestamp)
+  }
+  return ticks
+}
+
+function GeovisTemperatureChart({
+  rows,
+  forecastRows,
+  range,
+  localDate,
+}: {
+  rows: GeovisObservation[]
+  forecastRows?: QWeatherHourlyForecast[]
+  range: GeovisRange
+  localDate?: string | null
+}) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
   const width = 980
@@ -373,8 +414,9 @@ function GeovisTemperatureChart({ rows, forecastRows, range }: { rows: GeovisObs
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
   const timestamps = [...ordered.map(getObservationTimestamp), ...orderedForecast.map(getForecastTimestamp)]
-  const minTimestamp = Math.min(...timestamps)
-  const maxTimestamp = Math.max(...timestamps)
+  const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null) : null
+  const minTimestamp = fixedDomain?.start ?? Math.min(...timestamps)
+  const maxTimestamp = fixedDomain?.end ?? Math.max(...timestamps)
   const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
   const xForTimestamp = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
@@ -395,7 +437,8 @@ function GeovisTemperatureChart({ rows, forecastRows, range }: { rows: GeovisObs
   const minValueIndex = positions.findIndex((point) => point.value === minRaw)
   const maxValueIndex = positions.findIndex((point) => point.value === maxRaw)
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
-  const xTicks = buildTimeTicksFromTimestamps(timestamps, range).map((timestamp) => ({
+  const xTickValues = buildFixedTwoHourTicks(fixedDomain) ?? buildTimeTicksFromTimestamps(timestamps, range)
+  const xTicks = xTickValues.map((timestamp) => ({
     timestamp,
     x: xForTimestamp(timestamp),
     row: getNearestObservation(ordered, timestamp),
@@ -540,7 +583,17 @@ function GeovisTemperatureChart({ rows, forecastRows, range }: { rows: GeovisObs
   )
 }
 
-function GeovisObservationChart({ rows, forecastRows, range }: { rows: GeovisObservation[]; forecastRows?: QWeatherHourlyForecast[]; range: GeovisRange }) {
+function GeovisObservationChart({
+  rows,
+  forecastRows,
+  range,
+  localDate,
+}: {
+  rows: GeovisObservation[]
+  forecastRows?: QWeatherHourlyForecast[]
+  range: GeovisRange
+  localDate?: string | null
+}) {
   const latest = rows[0] ?? null
 
   return (
@@ -553,7 +606,7 @@ function GeovisObservationChart({ rows, forecastRows, range }: { rows: GeovisObs
         <span className="rounded bg-white px-2 py-1">{[latest?.windDesc, latest?.windSpeedDesc].filter(Boolean).join(' ') || '风 --'}</span>
       </div>
 
-      <GeovisTemperatureChart rows={rows} forecastRows={range === 'day' ? forecastRows : []} range={range} />
+      <GeovisTemperatureChart rows={rows} forecastRows={range === 'day' ? forecastRows : []} range={range} localDate={localDate} />
     </div>
   )
 }
@@ -911,7 +964,7 @@ export default function FocusWeatherPage() {
   const [geovisLoading, setGeovisLoading] = useState(false)
   const [geovisError, setGeovisError] = useState<string | null>(null)
   const [geovisDate, setGeovisDate] = useState<string | null>(null)
-  const [geovisRange, setGeovisRange] = useState<GeovisRange>('2h')
+  const [geovisRange, setGeovisRange] = useState<GeovisRange>('day')
   const [clockNow, setClockNow] = useState(() => new Date())
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
@@ -1046,7 +1099,7 @@ export default function FocusWeatherPage() {
     setQweatherHourlyForecast(null)
     setGeovisError(null)
     setGeovisDate(localDate)
-    setGeovisRange('2h')
+    setGeovisRange('day')
     setGeovisLoading(true)
 
     try {
@@ -1114,8 +1167,8 @@ export default function FocusWeatherPage() {
       })
   }, [cityStates, hiddenCityIds, pinnedCityIds])
 
-  const visibleGeovisRows = useMemo(() => filterGeovisRowsByRange(geovisRows, geovisRange), [geovisRange, geovisRows])
-  const visibleHourlyForecastRows = geovisRange === 'day' ? qweatherHourlyForecast?.rows ?? [] : []
+  const visibleGeovisRows = useMemo(() => filterGeovisRowsByDateWindow(geovisRows, geovisDate), [geovisDate, geovisRows])
+  const visibleHourlyForecastRows = filterHourlyForecastRowsByDate(qweatherHourlyForecast?.rows ?? [], geovisDate)
 
   return (
     <PCLayout>
@@ -1245,28 +1298,10 @@ export default function FocusWeatherPage() {
                   {geovisCity.nameCn} · {geovisCity.airportCode || '--'}
                 </div>
                 <div className="mt-0.5 text-xs text-slate-500">
-                  查询日期: {geovisDate || '-'} · 当前显示 {visibleGeovisRows.length} / {geovisRows.length} 条
+                  查询日期: {geovisDate || '-'} · 07:00-20:59 · 当前显示 {visibleGeovisRows.length} / {geovisRows.length} 条
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex rounded-md border border-slate-200 bg-slate-50 p-1">
-                  {[
-                    { value: '2h', label: '2小时' },
-                    { value: '8h', label: '8小时' },
-                    { value: 'day', label: '当天' },
-                  ].map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => setGeovisRange(option.value as GeovisRange)}
-                      className={`rounded px-2.5 py-1.5 text-xs font-semibold ${
-                        geovisRange === option.value ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
                 <button
                   type="button"
                   onClick={() => setGeovisCity(null)}
@@ -1291,7 +1326,7 @@ export default function FocusWeatherPage() {
                 </div>
               ) : visibleGeovisRows.length || visibleHourlyForecastRows.length ? (
                 <>
-                  <GeovisObservationChart rows={visibleGeovisRows} forecastRows={visibleHourlyForecastRows} range={geovisRange} />
+                  <GeovisObservationChart rows={visibleGeovisRows} forecastRows={visibleHourlyForecastRows} range={geovisRange} localDate={geovisDate} />
                   {visibleGeovisRows.length ? (
                     <table className="w-full border-collapse text-sm">
                       <thead>
