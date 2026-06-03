@@ -275,6 +275,17 @@ function filterHourlyForecastRowsByDate(rows: QWeatherHourlyForecast[], localDat
   })
 }
 
+function filterMetarRowsByDateWindow(rows: MetarRow[], localDate: string | null) {
+  return rows.filter((row) => {
+    if (localDate) {
+      const normalized = row.observed_at_local.replace(' ', 'T')
+      if (!normalized.startsWith(localDate)) return false
+    }
+    const hour = getLocalHourFromValue(row.observed_at_local)
+    return hour !== null && hour >= 7 && hour <= 20
+  })
+}
+
 function getObservationTimeLabel(row: GeovisObservation) {
   const timestamp = getObservationTimestamp(row)
   if (timestamp) return formatTimestampLabel(timestamp)
@@ -286,6 +297,10 @@ function getObservationTimeLabel(row: GeovisObservation) {
 
 function getForecastTimestamp(row: QWeatherHourlyForecast) {
   return row.fxTimeMs ?? parseSqliteDateMs(row.fxTimeUtc) ?? 0
+}
+
+function getMetarTimestamp(row: MetarRow) {
+  return parseSqliteDateMs(row.observed_at_utc) ?? parseSqliteDateMs(row.observed_at_local) ?? 0
 }
 
 function formatRequestTime(value: string) {
@@ -377,11 +392,13 @@ function buildFixedTwoHourTicks(domain: { start: number; end: number } | null) {
 function GeovisTemperatureChart({
   rows,
   forecastRows,
+  metarRows,
   range,
   localDate,
 }: {
   rows: GeovisObservation[]
   forecastRows?: QWeatherHourlyForecast[]
+  metarRows?: MetarRow[]
   range: GeovisRange
   localDate?: string | null
 }) {
@@ -396,8 +413,11 @@ function GeovisTemperatureChart({
   const orderedForecast = (forecastRows ?? [])
     .sort((left, right) => getForecastTimestamp(left) - getForecastTimestamp(right))
     .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC) && getForecastTimestamp(row) > 0)
+  const orderedMetar = (metarRows ?? [])
+    .sort((left, right) => getMetarTimestamp(left) - getMetarTimestamp(right))
+    .filter((row) => typeof row.temp_c === 'number' && Number.isFinite(row.temp_c) && getMetarTimestamp(row) > 0)
 
-  if (ordered.length < 2 && orderedForecast.length < 2) {
+  if (ordered.length < 2 && orderedForecast.length < 2 && orderedMetar.length < 2) {
     return (
       <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
         温度可绘制点不足。
@@ -405,7 +425,7 @@ function GeovisTemperatureChart({
     )
   }
 
-  const values = [...ordered.map((row) => row.tempC as number), ...orderedForecast.map((row) => row.tempC as number)]
+  const values = [...ordered.map((row) => row.tempC as number), ...orderedForecast.map((row) => row.tempC as number), ...orderedMetar.map((row) => row.temp_c as number)]
   const minRaw = Math.min(...values)
   const maxRaw = Math.max(...values)
   const minValue = Math.floor((minRaw - 0.4) * 2) / 2
@@ -413,7 +433,7 @@ function GeovisTemperatureChart({
   const tempRange = Math.max(maxValue - minValue, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
-  const timestamps = [...ordered.map(getObservationTimestamp), ...orderedForecast.map(getForecastTimestamp)]
+  const timestamps = [...ordered.map(getObservationTimestamp), ...orderedForecast.map(getForecastTimestamp), ...orderedMetar.map(getMetarTimestamp)]
   const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null) : null
   const minTimestamp = fixedDomain?.start ?? Math.min(...timestamps)
   const maxTimestamp = fixedDomain?.end ?? Math.max(...timestamps)
@@ -432,8 +452,15 @@ function GeovisTemperatureChart({
     y: yFor(row.tempC as number),
     value: row.tempC as number,
   }))
+  const metarPositions = orderedMetar.map((row) => ({
+    row,
+    x: xForTimestamp(getMetarTimestamp(row)),
+    y: yFor(row.temp_c as number),
+    value: row.temp_c as number,
+  }))
   const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const forecastPath = forecastPositions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+  const metarPath = metarPositions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const minValueIndex = positions.findIndex((point) => point.value === minRaw)
   const maxValueIndex = positions.findIndex((point) => point.value === maxRaw)
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
@@ -455,7 +482,8 @@ function GeovisTemperatureChart({
     <div className="rounded-lg border border-slate-200 bg-white p-3">
       <div className="mb-2 flex items-center justify-between text-xs">
         <div className="flex items-center gap-3 font-semibold text-slate-700">
-          <span><span className="text-teal-600">●</span> 温度实况</span>
+          <span><span className="text-teal-600">●</span> 和风实况</span>
+          {metarPositions.length ? <span><span className="text-orange-500">●</span> METAR</span> : null}
           {orderedForecast.length ? <span><span className="text-indigo-500">●</span> 最新24h预报</span> : null}
         </div>
         <div className="font-mono text-slate-500">
@@ -491,7 +519,11 @@ function GeovisTemperatureChart({
             <line x1={padding.left} x2={width - padding.right} y1={height - padding.bottom} y2={height - padding.bottom} stroke="rgba(100,116,139,0.35)" />
             <line x1={width - padding.right} x2={width - padding.right} y1={padding.top} y2={height - padding.bottom} stroke="rgba(100,116,139,0.35)" />
             {forecastPath ? <path d={forecastPath} fill="none" stroke="#6366f1" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 5" /> : null}
+            {metarPath ? <path d={metarPath} fill="none" stroke="#f97316" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.95" /> : null}
             {path ? <path d={path} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
+            {metarPositions.map((point, index) => (
+              <circle key={`metar-${point.row.observed_at_utc}-${index}`} cx={point.x} cy={point.y} r={3} fill="#f97316" />
+            ))}
             {forecastPositions.map((point, index) => (
               <g key={`forecast-${point.row.id}`}>
                 <rect
@@ -586,11 +618,13 @@ function GeovisTemperatureChart({
 function GeovisObservationChart({
   rows,
   forecastRows,
+  metarRows,
   range,
   localDate,
 }: {
   rows: GeovisObservation[]
   forecastRows?: QWeatherHourlyForecast[]
+  metarRows?: MetarRow[]
   range: GeovisRange
   localDate?: string | null
 }) {
@@ -599,27 +633,26 @@ function GeovisObservationChart({
   return (
     <div className="mb-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-        <span className="font-semibold text-slate-800">{range === 'day' && forecastRows?.length ? '实况 + 最新24h预报' : '实况折线'}</span>
+        <span className="font-semibold text-slate-800">和风实况 + METAR + 最新24h</span>
         <span className="rounded bg-white px-2 py-1">最新 {latest?.tempC == null ? '--' : `${latest.tempC}°C`}</span>
         <span className="rounded bg-white px-2 py-1">气压 {latest?.pressureHpa == null ? '--' : `${latest.pressureHpa} hPa`}</span>
         <span className="rounded bg-white px-2 py-1">{latest?.weatherText || '天气 --'}</span>
         <span className="rounded bg-white px-2 py-1">{[latest?.windDesc, latest?.windSpeedDesc].filter(Boolean).join(' ') || '风 --'}</span>
       </div>
 
-      <GeovisTemperatureChart rows={rows} forecastRows={range === 'day' ? forecastRows : []} range={range} localDate={localDate} />
+      <GeovisTemperatureChart rows={rows} forecastRows={range === 'day' ? forecastRows : []} metarRows={metarRows} range={range} localDate={localDate} />
     </div>
   )
 }
 
-function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForecastBatch[] }) {
-  const [viewMode, setViewMode] = useState<'latest' | 'recent' | 'all'>('recent')
+function QWeatherHourlyVersionsChart({ batches, localDate }: { batches: QWeatherHourlyForecastBatch[]; localDate: string | null }) {
   const width = 1120
-  const height = 390
-  const padding = { left: 24, right: 62, top: 22, bottom: 78 }
+  const height = 340
+  const padding = { left: 24, right: 62, top: 18, bottom: 58 }
   const orderedBatches = [...batches].sort((left, right) => left.requestTimeUtc.localeCompare(right.requestTimeUtc))
-  const visibleBatches = viewMode === 'latest' ? orderedBatches.slice(-1) : viewMode === 'recent' ? orderedBatches.slice(-6) : orderedBatches
   const latestRequestTime = orderedBatches.at(-1)?.requestTimeUtc ?? null
-  const normalized = visibleBatches
+  const fixedDomain = getQWeatherChartDomain(localDate)
+  const normalized = orderedBatches
     .map((batch) => ({
       ...batch,
       isLatest: batch.requestTimeUtc === latestRequestTime,
@@ -630,7 +663,10 @@ function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForec
           value: row.tempC,
         }))
         .filter((point): point is { row: QWeatherHourlyForecast; timestamp: number; value: number } =>
-          point.timestamp > 0 && typeof point.value === 'number' && Number.isFinite(point.value),
+          point.timestamp > 0 &&
+          (!fixedDomain || (point.timestamp >= fixedDomain.start && point.timestamp <= fixedDomain.end)) &&
+          typeof point.value === 'number' &&
+          Number.isFinite(point.value),
         ),
     }))
     .filter((batch) => batch.points.length >= 2)
@@ -647,51 +683,38 @@ function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForec
   const maxValue = Math.ceil((maxRaw + 0.4) * 2) / 2
   const tempRange = Math.max(maxValue - minValue, 1)
   const timestamps = allPoints.map((point) => point.timestamp)
-  const minTimestamp = Math.min(...timestamps)
-  const maxTimestamp = Math.max(...timestamps)
+  const minTimestamp = fixedDomain?.start ?? Math.min(...timestamps)
+  const maxTimestamp = fixedDomain?.end ?? Math.max(...timestamps)
   const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
   const xFor = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
-  const xTicks = buildTimeTicksFromTimestamps(timestamps, 'day').map((timestamp) => ({ timestamp, x: xFor(timestamp) }))
+  const xTicks = (buildFixedTwoHourTicks(fixedDomain) ?? buildTimeTicksFromTimestamps(timestamps, 'day')).map((timestamp) => ({ timestamp, x: xFor(timestamp) }))
+  const historyCount = Math.max(orderedBatches.length - 1, 0)
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5 rounded bg-white px-2 py-1 font-semibold">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
             最新 {latestRequestTime ? formatRequestTime(latestRequestTime) : '--'}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded bg-white px-2 py-1">
             <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
-            历史批次 {Math.max(visibleBatches.length - 1, 0)}
+            历史批次 {historyCount}
+          </span>
+          <span className="rounded bg-white px-2 py-1 font-mono text-slate-500">
+            07:00-20:59 · 2H
           </span>
         </div>
-        <div className="flex rounded-md border border-slate-200 bg-white p-1">
-          {[
-            { value: 'latest', label: '最新' },
-            { value: 'recent', label: '最近6批' },
-            { value: 'all', label: `全部${orderedBatches.length}` },
-          ].map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setViewMode(option.value as 'latest' | 'recent' | 'all')}
-              className={`rounded px-2.5 py-1.5 text-xs font-semibold ${
-                viewMode === option.value ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <div className="rounded bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-white">全部 {orderedBatches.length}</div>
       </div>
       <div className="overflow-x-auto">
         <div style={{ width: `${width}px` }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-[390px] w-full">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[340px] w-full">
             <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
             {axisTicks.map((tick) => {
               const y = yFor(tick)
@@ -721,7 +744,7 @@ function QWeatherHourlyVersionsChart({ batches }: { batches: QWeatherHourlyForec
               }))
               const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
               const color = batch.isLatest ? '#e11d48' : '#64748b'
-              const opacity = batch.isLatest ? 1 : viewMode === 'all' ? 0.18 : 0.34
+              const opacity = batch.isLatest ? 1 : 0.16
               return (
                 <g key={batch.requestTimeUtc}>
                   <path d={path} fill="none" stroke={color} strokeWidth={batch.isLatest ? 3.5 : 1.7} strokeLinecap="round" strokeLinejoin="round" opacity={opacity} />
@@ -955,6 +978,7 @@ export default function FocusWeatherPage() {
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [geovisCity, setGeovisCity] = useState<City | null>(null)
   const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
+  const [geovisMetarRows, setGeovisMetarRows] = useState<MetarRow[]>([])
   const [qweatherHourlyForecast, setQweatherHourlyForecast] = useState<QWeatherHourlyForecastPayload>(null)
   const [hourlyVersionsCity, setHourlyVersionsCity] = useState<City | null>(null)
   const [hourlyVersionsBatches, setHourlyVersionsBatches] = useState<QWeatherHourlyForecastBatch[]>([])
@@ -1096,6 +1120,7 @@ export default function FocusWeatherPage() {
     const localDate = getLocalDateForCity(city)
     setGeovisCity(city)
     setGeovisRows([])
+    setGeovisMetarRows(cityStates[city.id]?.metarRows ?? [])
     setQweatherHourlyForecast(null)
     setGeovisError(null)
     setGeovisDate(localDate)
@@ -1168,6 +1193,7 @@ export default function FocusWeatherPage() {
   }, [cityStates, hiddenCityIds, pinnedCityIds])
 
   const visibleGeovisRows = useMemo(() => filterGeovisRowsByDateWindow(geovisRows, geovisDate), [geovisDate, geovisRows])
+  const visibleGeovisMetarRows = useMemo(() => filterMetarRowsByDateWindow(geovisMetarRows, geovisDate), [geovisDate, geovisMetarRows])
   const visibleHourlyForecastRows = filterHourlyForecastRowsByDate(qweatherHourlyForecast?.rows ?? [], geovisDate)
 
   return (
@@ -1225,31 +1251,31 @@ export default function FocusWeatherPage() {
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
       {hourlyVersionsCity ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
-          <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-              <div>
-                <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                   <History size={15} />
-                  和风24h预报版本
-                </div>
-                <div className="mt-1 text-lg font-semibold text-slate-950">
-                  {hourlyVersionsCity.nameCn} · {hourlyVersionsCity.airportCode || '--'}
+                  <span className="text-base font-bold text-slate-950">和风24h预报版本</span>
+                  <span className="font-mono text-xs font-semibold text-slate-500">
+                    {hourlyVersionsCity.nameCn} · {hourlyVersionsCity.airportCode || '--'} · {hourlyVersionsDate || '-'}
+                  </span>
                 </div>
                 <div className="mt-0.5 text-xs text-slate-500">
-                  查询日期: {hourlyVersionsDate || '-'} · 批次 {hourlyVersionsBatches.length} · 行数 {hourlyVersionsBatches.reduce((sum, batch) => sum + batch.rows.length, 0)}
+                  07:00-20:59 · 全部批次 {hourlyVersionsBatches.length} · 原始行数 {hourlyVersionsBatches.reduce((sum, batch) => sum + batch.rows.length, 0)}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setHourlyVersionsCity(null)}
-                className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
                 title="关闭"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
-            <div className="max-h-[calc(92vh-98px)] overflow-auto p-4">
+            <div className="max-h-[calc(92vh-73px)] overflow-auto p-3">
               {hourlyVersionsLoading ? (
                 <div className="flex items-center justify-center py-12 text-sm text-slate-600">
                   <RefreshCw className="mr-2 h-4 w-4 animate-spin text-rose-600" />
@@ -1262,12 +1288,12 @@ export default function FocusWeatherPage() {
                 </div>
               ) : hourlyVersionsBatches.length ? (
                 <>
-                  <QWeatherHourlyVersionsChart batches={hourlyVersionsBatches} />
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-white">
-                    <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">预报批次</div>
-                    <div className="grid grid-cols-1 gap-0 divide-y divide-slate-100">
+                  <QWeatherHourlyVersionsChart batches={hourlyVersionsBatches} localDate={hourlyVersionsDate} />
+                  <div className="mt-3 rounded-lg border border-slate-200 bg-white">
+                    <div className="border-b border-slate-200 px-3 py-2 text-sm font-semibold text-slate-900">预报批次</div>
+                    <div className="grid max-h-56 grid-cols-1 gap-0 divide-y divide-slate-100 overflow-auto">
                       {hourlyVersionsBatches.map((batch) => (
-                        <div key={batch.requestTimeUtc} className="grid grid-cols-[130px_1fr_90px] items-center gap-3 px-4 py-2 text-sm">
+                        <div key={batch.requestTimeUtc} className="grid grid-cols-[86px_1fr_60px] items-center gap-3 px-3 py-1.5 text-sm">
                           <div className="font-mono font-semibold text-slate-900">{formatRequestTime(batch.requestTimeUtc)}</div>
                           <div className="truncate text-xs text-slate-500">
                             update {batch.updateTimeRaw || batch.updateTimeUtc || '--'}
@@ -1324,9 +1350,15 @@ export default function FocusWeatherPage() {
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{geovisError}</span>
                 </div>
-              ) : visibleGeovisRows.length || visibleHourlyForecastRows.length ? (
+              ) : visibleGeovisRows.length || visibleGeovisMetarRows.length || visibleHourlyForecastRows.length ? (
                 <>
-                  <GeovisObservationChart rows={visibleGeovisRows} forecastRows={visibleHourlyForecastRows} range={geovisRange} localDate={geovisDate} />
+                  <GeovisObservationChart
+                    rows={visibleGeovisRows}
+                    forecastRows={visibleHourlyForecastRows}
+                    metarRows={visibleGeovisMetarRows}
+                    range={geovisRange}
+                    localDate={geovisDate}
+                  />
                   {visibleGeovisRows.length ? (
                     <table className="w-full border-collapse text-sm">
                       <thead>
