@@ -636,25 +636,6 @@ export function WeatherEvidenceDialog({
             <div className="mb-3 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
           ) : null}
 
-          <div className="mb-3 grid gap-2 md:grid-cols-2">
-            {summaries.map((summary) => (
-              <div key={summary.key} className="grid grid-cols-[minmax(74px,1fr)_72px_92px_56px_82px] items-center gap-2 rounded border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: summary.color }} />
-                  <span className="truncate font-bold text-slate-800">{summary.label}</span>
-                </div>
-                <span className="font-mono font-bold text-slate-950">{formatTemp(summary.temp)}</span>
-                <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono font-bold text-amber-700">
-                  {formatDeltaTemp(summary.delta)}
-                </span>
-                <span className="font-mono font-bold text-sky-700">{formatModelTime(summary.time)}</span>
-                <span className={`font-mono font-bold ${summary.countdown.expired ? 'text-rose-600' : 'text-emerald-700'}`}>
-                  {summary.countdown.label}
-                </span>
-              </div>
-            ))}
-          </div>
-
           {loading && !nwpData ? (
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
               正在加载机场实况、ECMWF 与 DWD...
