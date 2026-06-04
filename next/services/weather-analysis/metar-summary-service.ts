@@ -11,6 +11,13 @@ type MetarSummaryRow = {
   raw_text?: string
 }
 
+type MetarSummaryCallResult = {
+  parsed: Record<string, unknown> | null
+  content: string
+  finishReason: string | null
+  modelName: string
+}
+
 export type MetarSummaryInput = {
   cityName?: string
   airportCode?: string
@@ -110,6 +117,101 @@ function parseModelJson(content: string) {
   }
 }
 
+function buildMetarSummaryMessages(input: MetarSummaryInput, rows: ReturnType<typeof normalizeRows>, retry: boolean) {
+  const outputExample = {
+    summary: '截至最新 METAR，机场以多云或阴天为主，气温逐步升高后趋稳。',
+    temperature_trend: '07点以来气温从低位逐步抬升，午后接近当日高点，最新报文显示升温节奏有所放缓。',
+    wind_visibility: '风速整体不强，能见度资料未显示明显受限，对升温抑制有限。',
+    weather_clouds: '报文显示云量变化是主要实况背景，未见持续强降水信号。',
+    operational_notes: '当前重点关注云量、降水现象和温度是否继续贴近高位。',
+  }
+  const userPayload = {
+    output_schema: {
+      summary: '80字以内，总结今天截至最新 METAR 的整体天气状态',
+      temperature_trend: '100字以内，说明温度从07点到最新的变化、高点或回落',
+      wind_visibility: '100字以内，说明风和能见度对体感/升温的影响',
+      weather_clouds: '100字以内，说明天气现象、云量、降水或晴阴变化',
+      operational_notes: '80字以内，给业务面板看的实况要点，不预测、不交易',
+    },
+    output_example_json: outputExample,
+    city: {
+      name: input.cityName ?? null,
+      airportCode: input.airportCode ?? null,
+      localDate: input.localDate ?? null,
+      timezone: input.timezone ?? null,
+    },
+    metar_rows: rows,
+  }
+
+  return [
+    {
+      role: 'system' as const,
+      content: [
+        'You are a Chinese airport weather observation analyst.',
+        'Return only valid json. The full response must be one json object and must start with { and end with }.',
+        'The json object must contain exactly these string fields: summary, temperature_trend, wind_visibility, weather_clouds, operational_notes.',
+        '用户会提供当天 07:00 起到当前最新时刻的 METAR 报文数组，包含原始 raw_text 和温度/露点等解析字段。',
+        '只解释截至最新 METAR 为止已经发生的天气状况，不做未来预报，不给交易建议，不引用 ECMWF/DWD/和风预报。',
+        '重点说明温度走势、露点差/湿度体感、风、能见度、天气现象、云量和可能影响升温的实况因素。',
+        '如果报文字段缺失，只基于能确认的信息判断，并明确“未见明显信息”或“资料不足”。',
+        'Do not use Markdown, code fences, prose outside json, arrays, nested objects, or extra keys.',
+      ].join('\n'),
+    },
+    {
+      role: 'user' as const,
+      content: [
+        retry
+          ? '上一次返回无法解析。请严格只返回一个合法 json object，不要包含任何 json 之外的字符。'
+          : '请根据以下输入返回 json。注意：必须只返回 json object。',
+        JSON.stringify(userPayload),
+      ].join('\n'),
+    },
+  ]
+}
+
+async function callMetarSummaryModel(
+  client: OpenAI,
+  model: string,
+  input: MetarSummaryInput,
+  rows: ReturnType<typeof normalizeRows>,
+  retry: boolean,
+): Promise<MetarSummaryCallResult> {
+  const response = await client.chat.completions.create({
+    model,
+    temperature: 0,
+    max_tokens: 1200,
+    response_format: { type: 'json_object' },
+    messages: buildMetarSummaryMessages(input, rows, retry),
+  })
+  const choice = response.choices[0]
+  const content = choice?.message?.content ?? ''
+  const finishReason = choice?.finish_reason ?? null
+
+  if (finishReason === 'length') {
+    return {
+      parsed: null,
+      content,
+      finishReason,
+      modelName: response.model || model,
+    }
+  }
+
+  return {
+    parsed: content ? parseModelJson(content) : null,
+    content,
+    finishReason,
+    modelName: response.model || model,
+  }
+}
+
+function logMetarSummaryParseFailure(result: MetarSummaryCallResult, attempt: number) {
+  console.warn('[weather-analysis][metar-summary] invalid json response', {
+    attempt,
+    finishReason: result.finishReason,
+    contentPreview: result.content.slice(0, 500),
+  })
+}
+
 export async function runMetarSummaryAnalysis(input: MetarSummaryInput): Promise<MetarSummaryResult> {
   const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
   if (!provider?.apiKey || !provider?.model) {
@@ -124,50 +226,24 @@ export async function runMetarSummaryAnalysis(input: MetarSummaryInput): Promise
     baseURL: provider.baseURL,
   })
 
-  const response = await client.chat.completions.create({
-    model: provider.model,
-    temperature: 0.1,
-    max_tokens: 700,
-    response_format: { type: 'json_object' },
-    messages: [
-      {
-        role: 'system',
-        content: [
-          '你是一个面向机场天气观察的中文气象研判助手。',
-          '你的完整回复必须是一个 JSON object，且必须以 { 开始、以 } 结束。',
-          '用户会提供当天 07:00 起到当前最新时刻的 METAR 报文数组，包含原始 raw_text 和温度/露点等解析字段。',
-          '只解释截至最新 METAR 为止已经发生的天气状况，不做未来预报，不给交易建议，不引用 ECMWF/DWD/和风预报。',
-          '重点说明温度走势、露点差/湿度体感、风、能见度、天气现象、云量和可能影响升温的实况因素。',
-          '如果报文字段缺失，只基于能确认的信息判断，并明确“未见明显信息”或“资料不足”。',
-          '只允许包含 summary、temperature_trend、wind_visibility、weather_clouds、operational_notes 这 5 个字符串字段。',
-          '不要 Markdown，不要代码块，不要 JSON 之外的解释。',
-        ].join('\n'),
-      },
-      {
-        role: 'user',
-        content: JSON.stringify({
-          output_schema: {
-            summary: '80字以内，总结今天截至最新 METAR 的整体天气状态',
-            temperature_trend: '100字以内，说明温度从07点到最新的变化、高点或回落',
-            wind_visibility: '100字以内，说明风和能见度对体感/升温的影响',
-            weather_clouds: '100字以内，说明天气现象、云量、降水或晴阴变化',
-            operational_notes: '80字以内，给业务面板看的实况要点，不预测、不交易',
-          },
-          city: {
-            name: input.cityName ?? null,
-            airportCode: input.airportCode ?? null,
-            localDate: input.localDate ?? null,
-            timezone: input.timezone ?? null,
-          },
-          metar_rows: rows,
-        }),
-      },
-    ],
-  })
+  let result = await callMetarSummaryModel(client, provider.model, input, rows, false)
+  if (!result.parsed) {
+    logMetarSummaryParseFailure(result, 1)
+    result = await callMetarSummaryModel(client, provider.model, input, rows, true)
+  }
 
-  const content = response.choices[0]?.message?.content ?? ''
-  const parsed = parseModelJson(content)
-  if (!parsed) throw new Error('DeepSeek returned non-JSON content.')
+  if (!result.parsed) {
+    logMetarSummaryParseFailure(result, 2)
+    if (result.finishReason === 'length') {
+      throw new Error('DeepSeek JSON response was truncated. Increase max_tokens or shorten METAR input.')
+    }
+    if (!result.content.trim()) {
+      throw new Error('DeepSeek returned empty JSON content.')
+    }
+    throw new Error('DeepSeek returned non-JSON content.')
+  }
+
+  const parsed = result.parsed
 
   return {
     summary: pickString(parsed.summary, '暂无可用研判。'),
@@ -176,7 +252,7 @@ export async function runMetarSummaryAnalysis(input: MetarSummaryInput): Promise
     weather_clouds: pickString(parsed.weather_clouds, '天气现象和云量信息不足。'),
     operational_notes: pickString(parsed.operational_notes, '暂无明确实况要点。'),
     analyzedAt: new Date().toISOString(),
-    modelName: response.model || provider.model,
+    modelName: result.modelName,
     rowCount: rows.length,
     windowStart: rows[0]?.observed_at_local ?? rows[0]?.observed_at_utc ?? null,
     windowEnd: rows[rows.length - 1]?.observed_at_local ?? rows[rows.length - 1]?.observed_at_utc ?? null,
