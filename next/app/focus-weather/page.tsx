@@ -239,7 +239,7 @@ function filterGeovisRowsByDateWindow(rows: GeovisObservation[], localDate: stri
       if (!normalized.startsWith(localDate)) return false
     }
     const hour = getLocalHourFromValue(row.observedAtLocal)
-    return hour !== null && hour >= 7 && hour <= 20
+    return hour !== null && hour >= 7 && hour <= 19
   })
 }
 
@@ -249,7 +249,7 @@ function filterHourlyForecastRowsByDate(rows: QWeatherHourlyForecast[], localDat
     const normalized = row.fxTimeLocal.replace(' ', 'T')
     if (!normalized.startsWith(localDate)) return false
     const hour = Number(normalized.slice(11, 13))
-    return Number.isFinite(hour) && hour >= 7 && hour <= 20
+    return Number.isFinite(hour) && hour >= 7 && hour <= 19
   })
 }
 
@@ -260,7 +260,7 @@ function filterMetarRowsByDateWindow(rows: MetarRow[], localDate: string | null)
       if (!normalized.startsWith(localDate)) return false
     }
     const hour = getLocalHourFromValue(row.observed_at_local)
-    return hour !== null && hour >= 7 && hour <= 20
+    return hour !== null && hour >= 7 && hour <= 19
   })
 }
 
@@ -402,7 +402,7 @@ function buildTimeTicksFromTimestamps(timestampsInput: number[], range: GeovisRa
 function getQWeatherChartDomain(localDate: string | null) {
   if (!localDate) return null
   const start = Date.parse(`${localDate}T07:00:00+08:00`)
-  const end = Date.parse(`${localDate}T20:59:59+08:00`)
+  const end = Date.parse(`${localDate}T19:00:00+08:00`)
   if (!Number.isFinite(start) || !Number.isFinite(end)) return null
   return { start, end }
 }
@@ -434,9 +434,9 @@ function GeovisTemperatureChart({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
-  const width = 1280
+  const width = 1180
   const height = 380
-  const padding = { left: 28, right: 46, top: 18, bottom: 66 }
+  const padding = { left: 28, right: 70, top: 18, bottom: 66 }
   const isSeriesVisible = (key: string) => !hiddenSeriesKeys.includes(key)
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
@@ -1257,7 +1257,7 @@ export default function FocusWeatherPage() {
                 <span className="text-base font-bold text-slate-950">气象研判面板</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono">{geovisCity.nameCn} · {geovisCity.airportCode || '--'} · {geovisDate || '-'}</span>
                 <span className="text-slate-300">|</span>
-                <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono">07:00-20:59</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono">07:00-19:00</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5">和风 {visibleGeovisRows.length}/{geovisRows.length}</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5">METAR {visibleGeovisMetarRows.length}</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5">24h版本 {geovisForecastOverlays.length}</span>

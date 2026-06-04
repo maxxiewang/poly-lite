@@ -195,6 +195,66 @@ function getQWeatherSameDayObservationPoints(rows: QWeatherObservationRow[], loc
     })
 }
 
+function buildReferenceTimeKeys(series: ChartSeries[]) {
+  return Array.from(new Set(series.flatMap((item) => item.points.map((point) => point.timeKey).filter((timeKey): timeKey is string => Boolean(timeKey))))).sort()
+}
+
+function findNearestReferenceTimeKey(timeKey: string, referenceTimeKeys: string[], maxDiffMs: number) {
+  const timestamp = Date.parse(timeKey)
+  if (!Number.isFinite(timestamp) || !referenceTimeKeys.length) return null
+
+  let bestKey: string | null = null
+  let bestDiff = Number.POSITIVE_INFINITY
+  for (const referenceKey of referenceTimeKeys) {
+    const referenceTimestamp = Date.parse(referenceKey)
+    if (!Number.isFinite(referenceTimestamp)) continue
+    const diff = Math.abs(referenceTimestamp - timestamp)
+    if (diff < bestDiff) {
+      bestDiff = diff
+      bestKey = referenceKey
+    }
+  }
+
+  return bestKey && bestDiff <= maxDiffMs ? bestKey : null
+}
+
+function smoothQWeatherObservationPoints(rows: QWeatherObservationRow[], localDate: string | undefined, referenceTimeKeys: string[]) {
+  const rawPoints = getQWeatherSameDayObservationPoints(rows, localDate)
+    .map(({ row, local }) => ({
+      timeKey: local.key,
+      label: local.label,
+      value: typeof row.tempC === 'number' && Number.isFinite(row.tempC) ? Math.round(row.tempC) : null,
+    }))
+    .filter((point): point is { timeKey: string; label: string; value: number } => typeof point.value === 'number')
+
+  if (!rawPoints.length) return []
+
+  const bucketByTime = new Map<string, number[]>()
+  const referenceSet = new Set(referenceTimeKeys)
+  const maxDiffMs = 30 * 60 * 1000
+
+  for (const point of rawPoints) {
+    const bucketKey = referenceTimeKeys.length
+      ? findNearestReferenceTimeKey(point.timeKey, referenceTimeKeys, maxDiffMs)
+      : point.timeKey
+    if (!bucketKey) continue
+    bucketByTime.set(bucketKey, [...(bucketByTime.get(bucketKey) ?? []), point.value])
+  }
+
+  return Array.from(bucketByTime.entries())
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([timeKey, values]) => {
+      const value = Math.round(values.reduce((sum, item) => sum + item, 0) / values.length)
+      const local = normalizeLocalTimeKey(timeKey)
+      return {
+        timeKey,
+        label: local?.label ?? timeKey.slice(11, 16),
+        value,
+      }
+    })
+    .filter((point) => !referenceTimeKeys.length || referenceSet.has(point.timeKey))
+}
+
 function getPeak(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
   return getDaytimePoints(hourly, localDate).reduce<{ temp: number | null; time: string | null }>(
     (best, point) => {
@@ -298,20 +358,7 @@ function buildSeries(
     dwd_icon: { color: '#7c3aed', strokeWidth: 2.75 },
   }
   const localDate = nwpData?.localDate
-  return [
-    {
-      key: 'qweather_now',
-      label: '和风实况',
-      color: '#0891b2',
-      strokeWidth: 2.75,
-      points: getQWeatherSameDayObservationPoints(qweatherObservationRows, localDate).map(({ row, local }) => {
-        return {
-          timeKey: local.key,
-          label: local.label,
-          value: row.tempC,
-        }
-      }),
-    },
+  const baseSeries: ChartSeries[] = [
     {
       key: 'metar',
       label: 'METAR',
@@ -358,6 +405,17 @@ function buildSeries(
           }),
         }
       }),
+  ]
+  const referenceTimeKeys = buildReferenceTimeKeys(baseSeries)
+  return [
+    {
+      key: 'qweather_now',
+      label: '和风实况',
+      color: '#0891b2',
+      strokeWidth: 2.75,
+      points: smoothQWeatherObservationPoints(qweatherObservationRows, localDate, referenceTimeKeys),
+    },
+    ...baseSeries,
   ]
 }
 
