@@ -1,6 +1,0 @@
-下面对weather-analysis中，这8个独立组件保留吧，只是引用不要了。这CARD的样式是没问题的，上面的城市，机场，时间都可以，只是里面内容要改造。
-就是改为，所有城市都一个CARD，里面要展示。
-curl --request GET \
-  --url 'https://gamma-api.polymarket.com/events?slug=highest-temperature-in-wellington-on-april-13-2026'
-
-这里面Market排行前三的盘口信息，是否了解。
