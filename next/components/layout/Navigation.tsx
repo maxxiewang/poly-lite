@@ -9,16 +9,8 @@ export function Navigation() {
 
   const links = [
     { href: '/focus-weather', label: '重点天气' },
-    // { href: '/events', label: '比赛' },
-    // { href: '/monitor', label: '监控' },
-    // { href: '/weatherlist', label: '天气分析' },
-    // { href: '/profiles', label: '用户列表' },
-    // { href: '/weather-profiles', label: '天气钱包' },
     { href: '/weather-analysis', label: '气象分析' },
     { href: '/weather-market', label: '天气市场' },
-    // { href: '/alpha-scoring', label: '算法' },
-    // { href: '/tasks', label: '采集任务' },
-    // { href: '/scheduler', label: '定时' },
     { href: '/sql', label: 'SQL' },
     { href: '/logs', label: '日志' },
   ]
