@@ -465,6 +465,17 @@ function buildChart(seriesInputs: ChartSeries[], width: number, height: number) 
   }
 }
 
+function shouldShowChartValueLabel(
+  item: ReturnType<typeof buildChart>['series'][number],
+  position: ReturnType<typeof buildChart>['series'][number]['positions'][number],
+  index: number,
+) {
+  const digits = item.key === 'metar' || item.key === 'qweather_now' ? 0 : 1
+  const previous = item.positions[index - 1]
+  if (previous && previous.value.toFixed(digits) === position.value.toFixed(digits)) return false
+  return item.key === 'metar' || item.key === 'qweather_now' || position.isPeak || index === 0 || index === item.positions.length - 1
+}
+
 export function WeatherEvidenceDialog({
   city,
   onClose,
@@ -817,7 +828,7 @@ export function WeatherEvidenceDialog({
                         item.positions.map((position, index) => (
                           <g key={`${item.key}-${position.label}-${index}`}>
                             <circle cx={position.x} cy={position.y} r={item.key === 'metar' ? 4.5 : 3.25} fill={item.color} />
-                            {(item.key === 'metar' || position.isPeak || index === 0 || index === item.positions.length - 1) ? (
+                            {shouldShowChartValueLabel(item, position, index) ? (
                               <text
                                 x={position.x}
                                 y={Math.min(Math.max(position.y + (seriesIndex % 2 === 0 ? -12 : 18), 18), CHART_HEIGHT - 18)}

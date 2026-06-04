@@ -441,7 +441,7 @@ function GeovisTemperatureChart({
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
   const width = 1200
   const height = 340
-  const padding = { left: 38, right: 72, top: 22, bottom: 58 }
+  const padding = { left: 24, right: 58, top: 22, bottom: 58 }
   const isSeriesVisible = (key: string) => !hiddenSeriesKeys.includes(key)
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
