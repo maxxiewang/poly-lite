@@ -31,10 +31,11 @@ type NwpResponse = {
 
 type MetarSummaryResult = {
   summary: string
-  temperature_trend: string
-  wind_visibility: string
-  weather_clouds: string
-  operational_notes: string
+  details?: string[]
+  temperature_trend?: string
+  wind_visibility?: string
+  weather_clouds?: string
+  operational_notes?: string
   analyzedAt: string
   modelName: string
   rowCount: number
@@ -176,6 +177,24 @@ function getQWeatherSameDayForecastPoints(rows: QWeatherHourlyForecastRow[], loc
     })
 }
 
+function getQWeatherSameDayObservationPoints(rows: QWeatherObservationRow[], localDate: string | undefined) {
+  return rows
+    .map((row) => {
+      const local = row.observedAtLocal ? normalizeLocalTimeKey(row.observedAtLocal) : null
+      return {
+        row,
+        local,
+      }
+    })
+    .filter((point): point is { row: QWeatherObservationRow; local: { key: string; label: string } } => {
+      if (!point.local) return false
+      if (!localDate) return true
+      if (!point.local.key.startsWith(localDate)) return false
+      const hour = Number(point.local.key.slice(11, 13))
+      return Number.isFinite(hour) && hour >= 7 && hour <= 23
+    })
+}
+
 function getPeak(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
   return getDaytimePoints(hourly, localDate).reduce<{ temp: number | null; time: string | null }>(
     (best, point) => {
@@ -243,6 +262,13 @@ function formatMetarWindow(value: string | null) {
   return match ? `${match[1]}:${match[2]}` : value
 }
 
+function getMetarSummaryDetails(summary: MetarSummaryResult) {
+  if (summary.details?.length) return summary.details
+  return [summary.temperature_trend, summary.wind_visibility, summary.weather_clouds, summary.operational_notes].filter(
+    (item): item is string => typeof item === 'string' && item.trim().length > 0,
+  )
+}
+
 function pickCurrentCurveTemp(
   hourly: Array<{ time: string; temperature_2m: number | null }>,
   localDate: string | undefined,
@@ -260,13 +286,32 @@ function pickCurrentCurveTemp(
   return candidates.find((point) => point.hour === currentHour)?.temp ?? candidates.find((point) => point.hour < currentHour)?.temp ?? null
 }
 
-function buildSeries(metarRows: MetarRow[], nwpData: NwpPanelData | null, qweatherHourlyRows: QWeatherHourlyForecastRow[], city: City): ChartSeries[] {
+function buildSeries(
+  metarRows: MetarRow[],
+  nwpData: NwpPanelData | null,
+  qweatherHourlyRows: QWeatherHourlyForecastRow[],
+  qweatherObservationRows: QWeatherObservationRow[],
+  city: City,
+): ChartSeries[] {
   const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
     ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.75 },
     dwd_icon: { color: '#7c3aed', strokeWidth: 2.75 },
   }
   const localDate = nwpData?.localDate
   return [
+    {
+      key: 'qweather_now',
+      label: '和风实况',
+      color: '#0891b2',
+      strokeWidth: 2.75,
+      points: getQWeatherSameDayObservationPoints(qweatherObservationRows, localDate).map(({ row, local }) => {
+        return {
+          timeKey: local.key,
+          label: local.label,
+          value: row.tempC,
+        }
+      }),
+    },
     {
       key: 'metar',
       label: 'METAR',
@@ -468,7 +513,7 @@ export function WeatherEvidenceDialog({
       })
   }, [city, currentLocalTime, nwpData])
 
-  const series = city ? buildSeries(metarRows, nwpData, qweatherHourlyRows, city) : []
+  const series = city ? buildSeries(metarRows, nwpData, qweatherHourlyRows, qweatherObservationRows, city) : []
   const availableSeries = series.filter((item) => item.points.some((point) => typeof point.value === 'number' && Number.isFinite(point.value)))
   const visibleSeries = availableSeries.filter((item) => !hiddenSeriesKeys.includes(item.key))
   const pointCount = new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
@@ -767,23 +812,15 @@ export function WeatherEvidenceDialog({
               ) : null}
 
               {metarSummary ? (
-                <div className="grid gap-2 text-sm text-slate-700 md:grid-cols-2">
-                  <div className="md:col-span-2 rounded bg-slate-50 px-3 py-2 font-semibold text-slate-950">{metarSummary.summary}</div>
-                  <div className="rounded border border-slate-100 px-3 py-2">
-                    <div className="mb-1 text-xs font-semibold text-slate-400">温度走势</div>
-                    {metarSummary.temperature_trend}
-                  </div>
-                  <div className="rounded border border-slate-100 px-3 py-2">
-                    <div className="mb-1 text-xs font-semibold text-slate-400">风与能见度</div>
-                    {metarSummary.wind_visibility}
-                  </div>
-                  <div className="rounded border border-slate-100 px-3 py-2">
-                    <div className="mb-1 text-xs font-semibold text-slate-400">天气与云量</div>
-                    {metarSummary.weather_clouds}
-                  </div>
-                  <div className="rounded border border-slate-100 px-3 py-2">
-                    <div className="mb-1 text-xs font-semibold text-slate-400">实况要点</div>
-                    {metarSummary.operational_notes}
+                <div className="space-y-2 text-sm text-slate-700">
+                  <div className="rounded bg-slate-50 px-3 py-2 font-semibold leading-6 text-slate-950">{metarSummary.summary}</div>
+                  <div className="space-y-1.5">
+                    {getMetarSummaryDetails(metarSummary).map((detail, index) => (
+                      <div key={`${detail}-${index}`} className="flex gap-2 rounded border border-slate-100 px-3 py-2">
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />
+                        <span className="leading-5">{detail}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ) : (

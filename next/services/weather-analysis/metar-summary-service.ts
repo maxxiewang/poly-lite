@@ -28,10 +28,7 @@ export type MetarSummaryInput = {
 
 export type MetarSummaryResult = {
   summary: string
-  temperature_trend: string
-  wind_visibility: string
-  weather_clouds: string
-  operational_notes: string
+  details: string[]
   analyzedAt: string
   modelName: string
   rowCount: number
@@ -89,6 +86,12 @@ function pickString(value: unknown, fallback: string) {
   return typeof value === 'string' && value.trim() ? value.trim() : fallback
 }
 
+function pickStringArray(value: unknown, fallback: string[]) {
+  if (!Array.isArray(value)) return fallback
+  const strings = value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim())
+  return strings.length ? strings.slice(0, 4) : fallback
+}
+
 function normalizeRows(rows: MetarSummaryRow[]) {
   return rows
     .filter((row) => row.raw_text && (row.observed_at_local || row.observed_at_utc))
@@ -119,19 +122,17 @@ function parseModelJson(content: string) {
 
 function buildMetarSummaryMessages(input: MetarSummaryInput, rows: ReturnType<typeof normalizeRows>, retry: boolean) {
   const outputExample = {
-    summary: '截至最新 METAR，机场以多云或阴天为主，气温逐步升高后趋稳。',
-    temperature_trend: '07点以来气温从低位逐步抬升，午后接近当日高点，最新报文显示升温节奏有所放缓。',
-    wind_visibility: '风速整体不强，能见度资料未显示明显受限，对升温抑制有限。',
-    weather_clouds: '报文显示云量变化是主要实况背景，未见持续强降水信号。',
-    operational_notes: '当前重点关注云量、降水现象和温度是否继续贴近高位。',
+    summary: '上海上午先升温到27℃，随后阵雨和低云出现，气温回落到24℃，升温节奏被打断。',
+    details: [
+      '07:00-08:47 气温由25℃升至27℃，说明早段仍在正常升温。',
+      '08:47 后 METAR 开始报告阵雨和云量增多，09:00 起气温回落到25℃附近。',
+      '最新 10:00 报文为24℃，露点接近气温，空气偏湿，降水后的回落仍在持续。',
+    ],
   }
   const userPayload = {
     output_schema: {
-      summary: '80字以内，总结今天截至最新 METAR 的整体天气状态',
-      temperature_trend: '100字以内，说明温度从07点到最新的变化、高点或回落',
-      wind_visibility: '100字以内，说明风和能见度对体感/升温的影响',
-      weather_clouds: '100字以内，说明天气现象、云量、降水或晴阴变化',
-      operational_notes: '80字以内，给业务面板看的实况要点，不预测、不交易',
+      summary: '一句话，80字以内，直接说明这个城市截至最新 METAR 到底发生了什么天气变化',
+      details: '2-4条字符串数组，每条80字以内，按时间顺序解释关键变化和依据',
     },
     output_example_json: outputExample,
     city: {
@@ -149,10 +150,12 @@ function buildMetarSummaryMessages(input: MetarSummaryInput, rows: ReturnType<ty
       content: [
         'You are a Chinese airport weather observation analyst.',
         'Return only valid json. The full response must be one json object and must start with { and end with }.',
-        'The json object must contain exactly these string fields: summary, temperature_trend, wind_visibility, weather_clouds, operational_notes.',
+        'The json object must contain exactly these fields: summary (string), details (array of 2 to 4 strings).',
         '用户会提供当天 07:00 起到当前最新时刻的 METAR 报文数组，包含原始 raw_text 和温度/露点等解析字段。',
         '只解释截至最新 METAR 为止已经发生的天气状况，不做未来预报，不给交易建议，不引用 ECMWF/DWD/和风预报。',
-        '重点说明温度走势、露点差/湿度体感、风、能见度、天气现象、云量和可能影响升温的实况因素。',
+        '用户只想知道这个城市天气发生了什么。先用 summary 给出重点结论，再用 details 按时间顺序补充依据。',
+        '关注温度变化、降水/天气现象、云量、湿度/露点、风和能见度中真正影响当前判断的部分。',
+        '不要把信息平均拆成多个主题；如果某项对结论不重要，就不要展开。',
         '如果报文字段缺失，只基于能确认的信息判断，并明确“未见明显信息”或“资料不足”。',
         'Do not use Markdown, code fences, prose outside json, arrays, nested objects, or extra keys.',
       ].join('\n'),
@@ -247,10 +250,7 @@ export async function runMetarSummaryAnalysis(input: MetarSummaryInput): Promise
 
   return {
     summary: pickString(parsed.summary, '暂无可用研判。'),
-    temperature_trend: pickString(parsed.temperature_trend, '温度趋势信息不足。'),
-    wind_visibility: pickString(parsed.wind_visibility, '风和能见度信息不足。'),
-    weather_clouds: pickString(parsed.weather_clouds, '天气现象和云量信息不足。'),
-    operational_notes: pickString(parsed.operational_notes, '暂无明确实况要点。'),
+    details: pickStringArray(parsed.details, ['METAR 信息不足，暂时无法形成稳定详情。']),
     analyzedAt: new Date().toISOString(),
     modelName: result.modelName,
     rowCount: rows.length,
