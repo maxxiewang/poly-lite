@@ -588,6 +588,9 @@ function GeovisTemperatureChart({
   const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const forecastPath = forecastPositions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const metarPath = metarPositions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+  const forecastPeakValue = forecastPositions.length ? Math.max(...forecastPositions.map((point) => point.value)) : null
+  const forecastPeakIndex = forecastPeakValue === null ? -1 : forecastPositions.findIndex((point) => point.value === forecastPeakValue)
+  const forecastPeakPoint = forecastPeakIndex >= 0 ? forecastPositions[forecastPeakIndex] : null
   const minValueIndex = positions.findIndex((point) => point.value === minRaw)
   const maxValueIndex = positions.findIndex((point) => point.value === maxRaw)
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
@@ -688,6 +691,16 @@ function GeovisTemperatureChart({
               return <path key={overlay.key} d={overlayPath} fill="none" stroke={overlay.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 5" opacity="0.82" />
             })}
             {forecastPath ? <path d={forecastPath} fill="none" stroke="#e11d48" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 5" /> : null}
+            {forecastPeakPoint ? (
+              <text
+                x={forecastPeakPoint.x}
+                y={Math.max(12, forecastPeakPoint.y - 9)}
+                textAnchor="middle"
+                className="fill-slate-700 text-[10px] font-semibold"
+              >
+                {forecastPeakPoint.value.toFixed(1)}
+              </text>
+            ) : null}
             {metarPath ? <path d={metarPath} fill="none" stroke="#f97316" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.95" /> : null}
             {path ? <path d={path} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
             {metarPositions.map((point, index) => (
@@ -1289,7 +1302,7 @@ export default function FocusWeatherPage() {
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
       {geovisCity ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
-          <div className="max-h-[92vh] w-[96vw] max-w-[1900px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+          <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-slate-500">
                 <Brain size={15} className="shrink-0 text-slate-900" />
