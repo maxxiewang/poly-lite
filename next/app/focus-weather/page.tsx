@@ -73,8 +73,16 @@ type GeovisObservation = {
   cityKey: string
   source: string
   tempC: number | null
+  dewpointC: number | null
+  spreadC: number | null
+  realTempC: number | null
   rhPct: number | null
   pressureHpa: number | null
+  windDirDeg: number | null
+  windSpeedMps: number | null
+  cloudCoverPct: number | null
+  precip1hMm: number | null
+  visibilityM: number | null
   weatherCode: string | null
   weatherText: string | null
   windDesc: string | null
@@ -382,6 +390,11 @@ function formatTimestampLabel(timestamp: number) {
   })
 }
 
+function formatOptionalNumber(value: number | null | undefined, suffix: string, digits = 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '-'
+  return `${value.toFixed(digits)}${suffix}`
+}
+
 function buildTimeTicksFromTimestamps(timestampsInput: number[], range: GeovisRange) {
   const timestamps = timestampsInput.filter((timestamp) => timestamp > 0)
   if (!timestamps.length) return []
@@ -614,8 +627,8 @@ function GeovisTemperatureChart({
   const hoveredPoint = hoveredIndex === null ? null : positions[hoveredIndex] ?? null
   const hoveredForecastPoint = hoveredForecastIndex === null ? null : forecastPositions[hoveredForecastIndex] ?? null
   const activeTooltipPoint = hoveredForecastPoint ?? hoveredPoint
-  const tooltipWidth = 196
-  const tooltipHeight = 104
+  const tooltipWidth = 260
+  const tooltipHeight = hoveredPoint ? 164 : 118
   const tooltipX = activeTooltipPoint ? Math.min(Math.max(activeTooltipPoint.x + 14, 8), width - tooltipWidth - 8) : 0
   const tooltipY = activeTooltipPoint ? Math.min(Math.max(activeTooltipPoint.y - tooltipHeight / 2, 8), height - padding.bottom - tooltipHeight - 6) : 0
 
@@ -759,7 +772,7 @@ function GeovisTemperatureChart({
                 <text x={tooltipX + 12} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-semibold">
                   {hoveredForecastPoint ? '● 和风24h预报' : '● 和风实况'}
                 </text>
-                <text x={tooltipX + 132} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-bold">
+                <text x={tooltipX + tooltipWidth - 54} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-bold">
                   {activeTooltipPoint.value.toFixed(1)}°C
                 </text>
                 <text x={tooltipX + 12} y={tooltipY + 64} className="fill-slate-600 text-[11px]">
@@ -776,6 +789,22 @@ function GeovisTemperatureChart({
                       ? [hoveredPoint.row.windDesc, hoveredPoint.row.windSpeedDesc].filter(Boolean).join(' ') || '风 -'
                       : '风 -'}
                 </text>
+                {hoveredPoint ? (
+                  <>
+                    <text x={tooltipX + 12} y={tooltipY + 104} className="fill-slate-600 text-[11px]">
+                      体感 {formatOptionalNumber(hoveredPoint.row.realTempC, '°C')} · 湿度 {formatOptionalNumber(hoveredPoint.row.rhPct, '%')}
+                    </text>
+                    <text x={tooltipX + 12} y={tooltipY + 122} className="fill-slate-600 text-[11px]">
+                      露点 {formatOptionalNumber(hoveredPoint.row.dewpointC, '°C')} · 温差 {formatOptionalNumber(hoveredPoint.row.spreadC, '°C', 1)}
+                    </text>
+                    <text x={tooltipX + 12} y={tooltipY + 140} className="fill-slate-600 text-[11px]">
+                      降水 {formatOptionalNumber(hoveredPoint.row.precip1hMm, 'mm', 1)} · 云量 {formatOptionalNumber(hoveredPoint.row.cloudCoverPct, '%')}
+                    </text>
+                    <text x={tooltipX + 12} y={tooltipY + 158} className="fill-slate-600 text-[11px]">
+                      能见 {formatOptionalNumber(hoveredPoint.row.visibilityM == null ? null : hoveredPoint.row.visibilityM / 1000, 'km', 1)} · 气压 {formatOptionalNumber(hoveredPoint.row.pressureHpa, 'hPa')}
+                    </text>
+                  </>
+                ) : null}
               </g>
             ) : null}
           </svg>

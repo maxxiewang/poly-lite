@@ -9,8 +9,16 @@ type WeatherObservationRow = {
   city_key: string
   source: string
   temp_c: number | null
+  dewpoint_c: number | null
+  spread_c: number | null
+  real_temp_c: number | null
   rh_pct: number | null
   pressure_hpa: number | null
+  wind_dir_deg: number | null
+  wind_speed_mps: number | null
+  cloud_cover_pct: number | null
+  precip_1h_mm: number | null
+  visibility_m: number | null
   weather_code: string | null
   weather_text: string | null
   wind_desc: string | null
@@ -113,7 +121,10 @@ export async function GET(request: NextRequest) {
       .prepare(
         `
           SELECT
-            id, city_key, source, temp_c, rh_pct, pressure_hpa,
+            id, city_key, source,
+            temp_c, dewpoint_c, spread_c, real_temp_c, rh_pct,
+            pressure_hpa, wind_dir_deg, wind_speed_mps,
+            cloud_cover_pct, precip_1h_mm, visibility_m,
             weather_code, weather_text, wind_desc, wind_speed_desc,
             payload_json, source_time_raw, observed_at_utc, observed_at_local, created_at
           FROM weather_observations
@@ -214,8 +225,16 @@ export async function GET(request: NextRequest) {
         cityKey: row.city_key,
         source: row.source,
         tempC: row.temp_c,
+        dewpointC: row.dewpoint_c,
+        spreadC: row.spread_c,
+        realTempC: row.real_temp_c,
         rhPct: row.rh_pct,
         pressureHpa: row.pressure_hpa,
+        windDirDeg: row.wind_dir_deg,
+        windSpeedMps: row.wind_speed_mps,
+        cloudCoverPct: row.cloud_cover_pct,
+        precip1hMm: row.precip_1h_mm,
+        visibilityM: row.visibility_m,
         weatherCode: row.weather_code,
         weatherText: row.weather_text,
         windDesc: row.wind_desc,
