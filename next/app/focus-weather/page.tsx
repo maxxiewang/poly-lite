@@ -95,10 +95,12 @@ type GeovisObservation = {
 
 type QWeatherHourlyForecast = {
   id: number
+  source?: string
   cityKey: string
   requestTimeUtc: string
   updateTimeRaw: string | null
   updateTimeUtc: string | null
+  payloadHash?: string | null
   fxTimeRaw: string
   fxTimeUtc: string
   fxTimeLocal: string
@@ -125,6 +127,7 @@ type QWeatherHourlyForecastBatch = {
   requestTimeMs: number | null
   updateTimeRaw: string | null
   updateTimeUtc: string | null
+  payloadHash?: string | null
   rows: QWeatherHourlyForecast[]
 }
 
@@ -320,6 +323,33 @@ function buildReferenceForecastOverlays(batches: QWeatherHourlyForecastBatch[], 
     return [
       {
         key: 'key' in spec ? `qweather-${spec.key}` : `qweather-${spec.hour}`,
+        label: spec.label,
+        color: spec.color,
+        rows,
+      },
+    ]
+  })
+}
+
+function buildSeniverseForecastOverlays(batches: QWeatherHourlyForecastBatch[], localDate: string | null) {
+  if (!localDate) return []
+  const latestBatch = [...batches]
+    .sort((left, right) => getBatchVersionTimeMs(left) - getBatchVersionTimeMs(right))
+    .reverse()
+    .find((batch) => filterHourlyForecastRowsByDate(batch.rows, localDate).length >= 2)
+  const specs = [
+    { key: 'latest', batch: latestBatch, label: '最新心知24H', color: '#7c3aed' },
+    { hour: 8, label: '心知08版', color: '#06b6d4' },
+  ]
+  return specs.flatMap((spec) => {
+    const batch = 'batch' in spec ? spec.batch : pickFirstForecastBatchAtOrAfterHour(batches, spec.hour)
+    const versionKey = batch ? batch.payloadHash || batch.updateTimeUtc || batch.requestTimeUtc : null
+    if (!batch || !versionKey) return []
+    const rows = filterHourlyForecastRowsByDate(batch.rows, localDate)
+    if (rows.length < 2) return []
+    return [
+      {
+        key: 'key' in spec ? `seniverse-${spec.key}` : `seniverse-${spec.hour}`,
         label: spec.label,
         color: spec.color,
         rows,
@@ -1060,6 +1090,7 @@ export default function FocusWeatherPage() {
   const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
   const [geovisMetarRows, setGeovisMetarRows] = useState<MetarRow[]>([])
   const [geovisHourlyBatches, setGeovisHourlyBatches] = useState<QWeatherHourlyForecastBatch[]>([])
+  const [seniverseHourlyBatches, setSeniverseHourlyBatches] = useState<QWeatherHourlyForecastBatch[]>([])
   const [geovisLoading, setGeovisLoading] = useState(false)
   const [geovisError, setGeovisError] = useState<string | null>(null)
   const [geovisDate, setGeovisDate] = useState<string | null>(null)
@@ -1191,6 +1222,7 @@ export default function FocusWeatherPage() {
     setGeovisRows([])
     setGeovisMetarRows(cityStates[city.id]?.metarRows ?? [])
     setGeovisHourlyBatches([])
+    setSeniverseHourlyBatches([])
     setGeovisError(null)
     setGeovisDate(localDate)
     setGeovisRange('day')
@@ -1221,6 +1253,7 @@ export default function FocusWeatherPage() {
       }
       setGeovisRows(result.data as GeovisObservation[])
       setGeovisHourlyBatches((hourlyResult.batches ?? []) as QWeatherHourlyForecastBatch[])
+      setSeniverseHourlyBatches((hourlyResult.seniverseBatches ?? []) as QWeatherHourlyForecastBatch[])
     } catch (error) {
       setGeovisError(error instanceof Error ? error.message : '获取和风观测失败')
     } finally {
@@ -1246,7 +1279,13 @@ export default function FocusWeatherPage() {
 
   const visibleGeovisRows = useMemo(() => filterGeovisRowsByDateWindow(geovisRows, geovisDate), [geovisDate, geovisRows])
   const visibleGeovisMetarRows = useMemo(() => filterMetarRowsByDateWindow(geovisMetarRows, geovisDate), [geovisDate, geovisMetarRows])
-  const geovisForecastOverlays = useMemo(() => buildReferenceForecastOverlays(geovisHourlyBatches, geovisDate), [geovisDate, geovisHourlyBatches])
+  const geovisForecastOverlays = useMemo(
+    () => [
+      ...buildReferenceForecastOverlays(geovisHourlyBatches, geovisDate),
+      ...buildSeniverseForecastOverlays(seniverseHourlyBatches, geovisDate),
+    ],
+    [geovisDate, geovisHourlyBatches, seniverseHourlyBatches],
+  )
 
   return (
     <PCLayout>

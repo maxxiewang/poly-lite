@@ -2,14 +2,18 @@ import cron from 'node-cron'
 import { schedulerRepository } from '@/database/repositories/scheduler-repository'
 import { checkpoint } from '@/database/db'
 import { collectQWeatherHourly24hBatch, collectQWeatherNow, getQWeatherAirports } from '@/services/qweather-collector-service'
+import { collectSeniverseHourly24hBatch, getSeniverseAirports } from '@/services/seniverse-collector-service'
 import { runWeatherCollectionTasks } from '@/services/weather-task-runner'
 
 let running = false
-let lastHourlyForecastRunAt = 0
+let lastQWeatherHourlyForecastRunAt = 0
+let lastSeniverseHourlyForecastRunAt = 0
 
-const HOURLY_FORECAST_INTERVAL_MS = 30 * 60 * 1000
-const QWEATHER_ACTIVE_START_MINUTE = 6 * 60 + 30
-const QWEATHER_ACTIVE_END_MINUTE = 19 * 60
+const QWEATHER_HOURLY_FORECAST_INTERVAL_MS = 30 * 60 * 1000
+const SENIVERSE_HOURLY_FORECAST_INTERVAL_MS = 20 * 60 * 1000
+const WEATHER_ACTIVE_START_MINUTE = 6 * 60 + 20
+const WEATHER_ACTIVE_END_MINUTE = 19 * 60
+const WEATHER_ACTIVE_WINDOW_LABEL = '06:20-19:00 Asia/Shanghai'
 const shanghaiTimeFormatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Shanghai',
   hour: '2-digit',
@@ -24,9 +28,9 @@ function getShanghaiMinuteOfDay(date = new Date()) {
   return hour * 60 + minute
 }
 
-function isQWeatherCollectionWindowOpen(date = new Date()) {
+function isWeatherCollectionWindowOpen(date = new Date()) {
   const minuteOfDay = getShanghaiMinuteOfDay(date)
-  return minuteOfDay >= QWEATHER_ACTIVE_START_MINUTE && minuteOfDay < QWEATHER_ACTIVE_END_MINUTE
+  return minuteOfDay >= WEATHER_ACTIVE_START_MINUTE && minuteOfDay < WEATHER_ACTIVE_END_MINUTE
 }
 
 async function runScheduledCollect() {
@@ -34,42 +38,64 @@ async function runScheduledCollect() {
   running = true
   const start = Date.now()
   const runStartedAt = new Date(start)
-  const qweatherWindowOpen = isQWeatherCollectionWindowOpen(runStartedAt)
-  const hourlyForecastDue = qweatherWindowOpen && start - lastHourlyForecastRunAt >= HOURLY_FORECAST_INTERVAL_MS
-  if (hourlyForecastDue) {
-    lastHourlyForecastRunAt = start
+  const weatherWindowOpen = isWeatherCollectionWindowOpen(runStartedAt)
+  const qweatherHourlyForecastDue =
+    weatherWindowOpen && start - lastQWeatherHourlyForecastRunAt >= QWEATHER_HOURLY_FORECAST_INTERVAL_MS
+  const seniverseHourlyForecastDue =
+    weatherWindowOpen && start - lastSeniverseHourlyForecastRunAt >= SENIVERSE_HOURLY_FORECAST_INTERVAL_MS
+  if (qweatherHourlyForecastDue) {
+    lastQWeatherHourlyForecastRunAt = start
+  }
+  if (seniverseHourlyForecastDue) {
+    lastSeniverseHourlyForecastRunAt = start
   }
 
   try {
-    const airports = qweatherWindowOpen ? getQWeatherAirports() : []
-    let hourlyForecastSummary: Awaited<ReturnType<typeof collectQWeatherHourly24hBatch>> | null = null
-    if (!qweatherWindowOpen) {
-      console.log('[QWEATHER-SCHEDULER] 当前不在采集窗口 06:30-19:00 Asia/Shanghai，跳过和风 API')
-    } else if (airports.length === 0) {
-      console.log('[QWEATHER-SCHEDULER] 没有启用的机场，跳过')
+    const qweatherAirports = weatherWindowOpen ? getQWeatherAirports() : []
+    const seniverseAirports = weatherWindowOpen ? getSeniverseAirports() : []
+    let qweatherHourlyForecastSummary: Awaited<ReturnType<typeof collectQWeatherHourly24hBatch>> | null = null
+    let seniverseHourlyForecastSummary: Awaited<ReturnType<typeof collectSeniverseHourly24hBatch>> | null = null
+    if (!weatherWindowOpen) {
+      console.log(`[WEATHER-SCHEDULER] 当前不在采集窗口 ${WEATHER_ACTIVE_WINDOW_LABEL}，跳过和风/心知 API`)
     } else {
-      console.log(`[QWEATHER-SCHEDULER] 开始采集: ${airports.map((a) => a.city_key).join(', ')}`)
-      for (const airport of airports) {
-        await collectQWeatherNow(airport)
+      if (qweatherAirports.length === 0) {
+        console.log('[QWEATHER-SCHEDULER] 没有启用的机场，跳过')
+      } else {
+        console.log(`[QWEATHER-SCHEDULER] 开始采集: ${qweatherAirports.map((a) => a.city_key).join(', ')}`)
+        for (const airport of qweatherAirports) {
+          await collectQWeatherNow(airport)
+        }
       }
 
-      if (hourlyForecastDue) {
-        console.log(`[QWEATHER-24H-SCHEDULER] 开始采集: ${airports.map((a) => a.city_key).join(', ')}`)
-        hourlyForecastSummary = await collectQWeatherHourly24hBatch(airports, new Date(start))
+      if (qweatherHourlyForecastDue && qweatherAirports.length > 0) {
+        console.log(`[QWEATHER-24H-SCHEDULER] 开始采集: ${qweatherAirports.map((a) => a.city_key).join(', ')}`)
+        qweatherHourlyForecastSummary = await collectQWeatherHourly24hBatch(qweatherAirports, new Date(start))
+      }
+
+      if (seniverseHourlyForecastDue) {
+        if (seniverseAirports.length === 0) {
+          console.log('[SENIVERSE-24H-SCHEDULER] 没有启用的机场，跳过')
+        } else {
+          console.log(`[SENIVERSE-24H-SCHEDULER] 开始采集: ${seniverseAirports.map((a) => a.city_key).join(', ')}`)
+          seniverseHourlyForecastSummary = await collectSeniverseHourly24hBatch(seniverseAirports, new Date(start))
+        }
       }
     }
     const taskSummary = await runWeatherCollectionTasks()
     const duration = Date.now() - start
-    const qweatherMessage = qweatherWindowOpen
-      ? `qweather ${airports.length}个城市, hourly24h ${hourlyForecastSummary?.success ?? 0}/${hourlyForecastSummary?.total ?? 0}`
-      : 'qweather 窗口关闭 06:30-19:00'
-    schedulerRepository.addLog('auto_collect', 'success', `天气采集完成: ${qweatherMessage}, tasks ${taskSummary.success}/${taskSummary.due}`, {
+    const weatherMessage = weatherWindowOpen
+      ? `qweather ${qweatherAirports.length}个城市, qweather24h ${qweatherHourlyForecastSummary?.success ?? 0}/${qweatherHourlyForecastSummary?.total ?? 0}, seniverse ${seniverseAirports.length}个城市, seniverse24h ${seniverseHourlyForecastSummary?.success ?? 0}/${seniverseHourlyForecastSummary?.total ?? 0}`
+      : `天气API窗口关闭 ${WEATHER_ACTIVE_WINDOW_LABEL}`
+    schedulerRepository.addLog('auto_collect', 'success', `天气采集完成: ${weatherMessage}, tasks ${taskSummary.success}/${taskSummary.due}`, {
       duration_ms: duration,
-      qweather_window_open: qweatherWindowOpen,
-      qweather_active_window: '06:30-19:00 Asia/Shanghai',
-      qweather_count: airports.length,
-      qweather_hourly_24h_due: hourlyForecastDue,
-      qweather_hourly_24h_summary: hourlyForecastSummary,
+      weather_window_open: weatherWindowOpen,
+      weather_active_window: WEATHER_ACTIVE_WINDOW_LABEL,
+      qweather_count: qweatherAirports.length,
+      qweather_hourly_24h_due: qweatherHourlyForecastDue,
+      qweather_hourly_24h_summary: qweatherHourlyForecastSummary,
+      seniverse_count: seniverseAirports.length,
+      seniverse_hourly_24h_due: seniverseHourlyForecastDue,
+      seniverse_hourly_24h_summary: seniverseHourlyForecastSummary,
       task_summary: taskSummary,
     })
     checkpoint()

@@ -6,9 +6,11 @@ export const dynamic = 'force-dynamic'
 type QWeatherHourlyForecastRow = {
   id: number
   city_key: string
+  source?: string
   request_time_utc: string
   update_time_raw: string | null
   update_time_utc: string | null
+  payload_hash?: string | null
   fx_time_raw: string
   fx_time_utc: string
   fx_time_local: string
@@ -48,6 +50,44 @@ function parseSqliteDateMs(value: string | null) {
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
   const ms = Date.parse(normalized)
   return Number.isFinite(ms) ? ms : null
+}
+
+function hasTable(db: ReturnType<typeof getDatabase>, tableName: string) {
+  const row = db
+    .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1`)
+    .get(tableName) as { 1: number } | undefined
+  return Boolean(row)
+}
+
+function mapHourlyRow(row: QWeatherHourlyForecastRow) {
+  return {
+    id: row.id,
+    source: row.source ?? 'qweather',
+    cityKey: row.city_key,
+    requestTimeUtc: row.request_time_utc,
+    updateTimeRaw: row.update_time_raw,
+    updateTimeUtc: row.update_time_utc,
+    payloadHash: row.payload_hash ?? null,
+    fxTimeRaw: row.fx_time_raw,
+    fxTimeUtc: row.fx_time_utc,
+    fxTimeLocal: row.fx_time_local,
+    fxTimeMs: parseSqliteDateMs(row.fx_time_utc),
+    tempC: row.temp_c,
+    dewpointC: row.dewpoint_c,
+    rhPct: row.rh_pct,
+    pressureHpa: row.pressure_hpa,
+    precipMm: row.precip_mm,
+    popPct: row.pop_pct,
+    cloudPct: row.cloud_pct,
+    weatherCode: row.weather_code,
+    weatherText: row.weather_text,
+    windDirDeg: row.wind_dir_deg,
+    windDir: row.wind_dir,
+    windScale: row.wind_scale,
+    windSpeedKmh: row.wind_speed_kmh,
+    windSpeedMps: row.wind_speed_mps,
+    createdAt: row.created_at,
+  }
 }
 
 export async function GET(request: NextRequest) {
@@ -113,41 +153,78 @@ export async function GET(request: NextRequest) {
       requestTimeMs: parseSqliteDateMs(batchRows[0]?.request_time_utc ?? versionTimeUtc),
       updateTimeRaw: batchRows[0]?.update_time_raw ?? null,
       updateTimeUtc: batchRows[0]?.update_time_utc ?? versionTimeUtc,
-      rows: batchRows.map((row) => ({
-        id: row.id,
-        cityKey: row.city_key,
-        requestTimeUtc: row.request_time_utc,
-        updateTimeRaw: row.update_time_raw,
-        updateTimeUtc: row.update_time_utc,
-        fxTimeRaw: row.fx_time_raw,
-        fxTimeUtc: row.fx_time_utc,
-        fxTimeLocal: row.fx_time_local,
-        fxTimeMs: parseSqliteDateMs(row.fx_time_utc),
-        tempC: row.temp_c,
-        dewpointC: row.dewpoint_c,
-        rhPct: row.rh_pct,
-        pressureHpa: row.pressure_hpa,
-        precipMm: row.precip_mm,
-        popPct: row.pop_pct,
-        cloudPct: row.cloud_pct,
-        weatherCode: row.weather_code,
-        weatherText: row.weather_text,
-        windDirDeg: row.wind_dir_deg,
-        windDir: row.wind_dir,
-        windScale: row.wind_scale,
-        windSpeedKmh: row.wind_speed_kmh,
-        windSpeedMps: row.wind_speed_mps,
-        createdAt: row.created_at,
-      })),
+      rows: batchRows.map(mapHourlyRow),
     }))
+
+    let seniverseBatches: Array<{
+      requestTimeUtc: string
+      requestTimeMs: number | null
+      updateTimeRaw: string | null
+      updateTimeUtc: string | null
+      payloadHash: string | null
+      rows: Array<Record<string, unknown>>
+    }> = []
+
+    if (hasTable(db, 'seniverse_hourly_forecasts')) {
+      const seniverseRows = db
+        .prepare(
+          `
+            SELECT
+              id, city_key, source, request_time_utc,
+              NULL AS update_time_raw,
+              request_time_utc AS update_time_utc,
+              payload_hash,
+              fx_time_raw, fx_time_utc, fx_time_local,
+              temp_c,
+              NULL AS dewpoint_c,
+              rh_pct,
+              NULL AS pressure_hpa,
+              NULL AS precip_mm,
+              NULL AS pop_pct,
+              NULL AS cloud_pct,
+              weather_code, weather_text,
+              NULL AS wind_dir_deg,
+              wind_dir,
+              NULL AS wind_scale,
+              wind_speed_kmh, wind_speed_mps,
+              created_at
+            FROM seniverse_hourly_forecasts
+            WHERE UPPER(city_key) = ?
+              AND forecast_hours = '24h'
+              AND date(datetime(request_time_utc), '+8 hours') = ?
+            ORDER BY request_time_utc ASC, fx_time_utc ASC, id ASC
+          `,
+        )
+        .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
+
+      const seniverseBatchMap = new Map<string, QWeatherHourlyForecastRow[]>()
+      for (const row of seniverseRows) {
+        const versionKey = row.payload_hash || row.request_time_utc
+        const existing = seniverseBatchMap.get(versionKey) ?? []
+        existing.push(row)
+        seniverseBatchMap.set(versionKey, existing)
+      }
+
+      seniverseBatches = Array.from(seniverseBatchMap.entries()).map(([versionKey, batchRows]) => ({
+        requestTimeUtc: batchRows[0]?.request_time_utc ?? versionKey,
+        requestTimeMs: parseSqliteDateMs(batchRows[0]?.request_time_utc ?? versionKey),
+        updateTimeRaw: null,
+        updateTimeUtc: batchRows[0]?.request_time_utc ?? versionKey,
+        payloadHash: batchRows[0]?.payload_hash ?? versionKey,
+        rows: batchRows.map(mapHourlyRow),
+      }))
+    }
 
     return NextResponse.json({
       success: true,
       city,
       localDate,
       batches,
+      seniverseBatches,
       count: rows.length,
       batchCount: batches.length,
+      seniverseCount: seniverseBatches.reduce((sum, batch) => sum + batch.rows.length, 0),
+      seniverseBatchCount: seniverseBatches.length,
     })
   } catch (error) {
     console.error('[weather:hourly-forecasts] API request failed', error)
