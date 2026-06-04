@@ -416,6 +416,11 @@ function buildFixedTwoHourTicks(domain: { start: number; end: number } | null) {
   return ticks
 }
 
+function isWithinDomain(timestamp: number, domain: { start: number; end: number } | null) {
+  if (!domain) return true
+  return timestamp >= domain.start && timestamp <= domain.end
+}
+
 function GeovisTemperatureChart({
   rows,
   forecastRows,
@@ -434,9 +439,9 @@ function GeovisTemperatureChart({
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
-  const width = 1180
-  const height = 380
-  const padding = { left: 28, right: 70, top: 18, bottom: 66 }
+  const width = 1200
+  const height = 340
+  const padding = { left: 38, right: 72, top: 22, bottom: 58 }
   const isSeriesVisible = (key: string) => !hiddenSeriesKeys.includes(key)
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
@@ -458,10 +463,17 @@ function GeovisTemperatureChart({
   const orderedMetar = (metarRows ?? [])
     .sort((left, right) => getMetarTimestamp(left) - getMetarTimestamp(right))
     .filter((row) => typeof row.temp_c === 'number' && Number.isFinite(row.temp_c) && getMetarTimestamp(row) > 0)
-  const visibleOrdered = isSeriesVisible('qweather-now') ? ordered : []
-  const visibleOrderedForecast = isSeriesVisible('qweather-latest') ? orderedForecast : []
-  const visibleOrderedForecastOverlays = orderedForecastOverlays.filter((overlay) => isSeriesVisible(overlay.key))
-  const visibleOrderedMetar = isSeriesVisible('metar') ? orderedMetar : []
+  const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null) : null
+  const visibleOrdered = isSeriesVisible('qweather-now') ? ordered.filter((row) => isWithinDomain(getObservationTimestamp(row), fixedDomain)) : []
+  const visibleOrderedForecast = isSeriesVisible('qweather-latest') ? orderedForecast.filter((row) => isWithinDomain(getForecastTimestamp(row), fixedDomain)) : []
+  const visibleOrderedForecastOverlays = orderedForecastOverlays
+    .filter((overlay) => isSeriesVisible(overlay.key))
+    .map((overlay) => ({
+      ...overlay,
+      points: overlay.points.filter((row) => isWithinDomain(getForecastTimestamp(row), fixedDomain)),
+    }))
+    .filter((overlay) => overlay.points.length >= 2)
+  const visibleOrderedMetar = isSeriesVisible('metar') ? orderedMetar.filter((row) => isWithinDomain(getMetarTimestamp(row), fixedDomain)) : []
 
   const hasAvailableSeries = ordered.length >= 2 || orderedForecast.length >= 2 || orderedForecastOverlays.length > 0 || orderedMetar.length >= 2
   const hasVisibleSeries = visibleOrdered.length >= 2 || visibleOrderedForecast.length >= 2 || visibleOrderedForecastOverlays.length > 0 || visibleOrderedMetar.length >= 2
@@ -528,7 +540,6 @@ function GeovisTemperatureChart({
     ...visibleOrderedForecastOverlays.flatMap((overlay) => overlay.points.map(getForecastTimestamp)),
     ...visibleOrderedMetar.map(getMetarTimestamp),
   ]
-  const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null) : null
   const minTimestamp = fixedDomain?.start ?? Math.min(...timestamps)
   const maxTimestamp = fixedDomain?.end ?? Math.max(...timestamps)
   const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
@@ -554,7 +565,7 @@ function GeovisTemperatureChart({
       y: yFor(row.tempC as number),
       value: row.tempC as number,
     })),
-  }))
+  })).filter((overlay) => overlay.positions.length >= 2)
   const metarPositions = visibleOrderedMetar.map((row) => ({
     row,
     x: xForTimestamp(getMetarTimestamp(row)),
@@ -632,9 +643,9 @@ function GeovisTemperatureChart({
           {minValue.toFixed(1)}°C - {maxValue.toFixed(1)}°C
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <div style={{ width: `${width}px` }}>
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-[380px] w-full">
+      <div>
+        <div className="w-full">
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-[340px] w-full overflow-visible">
             <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
             {axisTicks.map((tick) => {
               const y = yFor(tick)
@@ -659,7 +670,6 @@ function GeovisTemperatureChart({
               />
             ))}
             <line x1={padding.left} x2={width - padding.right} y1={height - padding.bottom} y2={height - padding.bottom} stroke="rgba(100,116,139,0.35)" />
-            <line x1={width - padding.right} x2={width - padding.right} y1={padding.top} y2={height - padding.bottom} stroke="rgba(100,116,139,0.35)" />
             {forecastOverlayPositions.map((overlay) => {
               const overlayPath = overlay.positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
               return <path key={overlay.key} d={overlayPath} fill="none" stroke={overlay.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 5" opacity="0.82" />
@@ -709,7 +719,7 @@ function GeovisTemperatureChart({
             {xTicks.map((tick) => {
               return (
                 <g key={`x-${tick.timestamp}`}>
-                  <line x1={tick.x} x2={tick.x} y1={height - padding.bottom + 8} y2={height - padding.bottom + 14} stroke="rgba(148,163,184,0.55)" />
+                  <line x1={tick.x} x2={tick.x} y1={height - padding.bottom + 6} y2={height - padding.bottom + 11} stroke="rgba(148,163,184,0.55)" />
                   <text x={tick.x} y={height - 12} textAnchor="middle" className="fill-slate-500 text-[10px]">
                     {formatTimestampLabel(tick.timestamp)}
                   </text>
