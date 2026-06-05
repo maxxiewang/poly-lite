@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Brain, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
@@ -1580,21 +1580,55 @@ export default function FocusWeatherPage() {
                   </div>
                   <div className="max-h-[calc(86vh-65px)] overflow-auto p-3">
                     {visibleGNowRows.length ? (
-                      <div className="space-y-3">
-                        {visibleGNowRows.map((row) => (
-                          <div key={row.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-                            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-600">
-                              <span className="font-mono text-slate-950">{formatTime(row.observedAtLocal)}</span>
-                              <span>{formatTemp(row.tempC)}</span>
-                              <span>湿度 {formatOptionalNumber(row.rhPct, '%')}</span>
-                              <span>气压 {formatOptionalNumber(row.pressureHpa, 'hPa')}</span>
-                              <span>{[row.weatherText, row.weatherCode ? `code ${row.weatherCode}` : null].filter(Boolean).join(' ') || '天气 -'}</span>
-                            </div>
-                            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded border border-slate-200 bg-white p-2 text-[11px] leading-relaxed text-slate-700">
-                              {formatPayloadJson(row.payloadJson)}
-                            </pre>
-                          </div>
-                        ))}
+                      <div className="overflow-hidden rounded-lg border border-slate-200">
+                        <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                          <thead className="bg-slate-50 text-slate-500">
+                            <tr>
+                              <th className="px-3 py-2 font-semibold">时间</th>
+                              <th className="px-3 py-2 font-semibold">温度</th>
+                              <th className="px-3 py-2 font-semibold">湿度</th>
+                              <th className="px-3 py-2 font-semibold">气压</th>
+                              <th className="px-3 py-2 font-semibold">天气</th>
+                              <th className="px-3 py-2 font-semibold">风</th>
+                              <th className="px-3 py-2 text-right font-semibold">原文</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 bg-white">
+                            {visibleGNowRows.map((row) => (
+                              <Fragment key={row.id}>
+                                <tr className="align-top hover:bg-slate-50">
+                                  <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-950">{formatTime(row.observedAtLocal)}</td>
+                                  <td className="whitespace-nowrap px-3 py-2 font-semibold text-slate-900">{formatTemp(row.tempC)}</td>
+                                  <td className="whitespace-nowrap px-3 py-2 text-slate-700">{formatOptionalNumber(row.rhPct, '%')}</td>
+                                  <td className="whitespace-nowrap px-3 py-2 text-slate-700">{formatOptionalNumber(row.pressureHpa, 'hPa')}</td>
+                                  <td className="px-3 py-2 text-slate-700">
+                                    {[row.weatherText, row.weatherCode ? `code ${row.weatherCode}` : null].filter(Boolean).join(' ') || '-'}
+                                  </td>
+                                  <td className="px-3 py-2 text-slate-700">
+                                    {[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '-'}
+                                  </td>
+                                  <td className="px-3 py-2 text-right">
+                                    <a href={`#gnow-raw-${row.id}`} className="font-semibold text-slate-500 hover:text-slate-900">
+                                      查看
+                                    </a>
+                                  </td>
+                                </tr>
+                                <tr id={`gnow-raw-${row.id}`} className="bg-slate-50/70">
+                                  <td colSpan={7} className="px-3 py-2">
+                                    <details>
+                                      <summary className="cursor-pointer select-none text-xs font-semibold text-slate-500 hover:text-slate-800">
+                                        {formatTime(row.observedAtLocal)} 原始 JSON
+                                      </summary>
+                                      <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded border border-slate-200 bg-white p-2 text-[11px] leading-relaxed text-slate-700">
+                                        {formatPayloadJson(row.payloadJson)}
+                                      </pre>
+                                    </details>
+                                  </td>
+                                </tr>
+                              </Fragment>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     ) : (
                       <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">
