@@ -6,6 +6,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Optional
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ AIRPORT_TO_CITY_CODE = {
 }
 
 
-def load_env_value(key: str) -> str | None:
+def load_env_value(key: str) -> Optional[str]:
     if key in os.environ and os.environ[key].strip():
         return os.environ[key].strip()
     if not ENV_FILE.exists():
@@ -79,15 +80,24 @@ def print_response(title: str, status: int, payload: object) -> None:
         print(payload)
 
 
+def save_payload(path: Path, payload: object) -> None:
+    if isinstance(payload, (dict, list)):
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    else:
+        path.write_text(str(payload) + "\n", encoding="utf-8")
+    print(f"\nsaved: {path}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Probe PeakMet/AMSC open API without printing the token.")
     parser.add_argument("city", nargs="?", default="ZUCK", help="Airport code like ZUCK or cityCode like CQ. Default: ZUCK")
     parser.add_argument(
         "--endpoint",
         choices=["both", "runway", "hourly"],
-        default="both",
-        help="Which endpoint to request. Default: both",
+        default="runway",
+        help="Which endpoint to request. Default: runway",
     )
+    parser.add_argument("--output", default=None, help="Output file path. Default: temp/amsc_<endpoint>_<city>_latest.json")
     args = parser.parse_args()
 
     token = load_env_value("AMSC_API_KEY")
@@ -101,10 +111,14 @@ def main() -> int:
     if args.endpoint in ("both", "runway"):
         status, payload = request_json(f"/api/open/v1/runway-observations/{city_code}/latest", token)
         print_response("runway-observations latest", status, payload)
+        output = Path(args.output) if args.output and args.endpoint == "runway" else ROOT / "temp" / f"amsc_runway_{city_code}_latest.json"
+        save_payload(output, payload)
 
     if args.endpoint in ("both", "hourly"):
         status, payload = request_json(f"/api/open/v1/hourly-weather/{city_code}/latest", token)
         print_response("hourly-weather latest", status, payload)
+        output = Path(args.output) if args.output and args.endpoint == "hourly" else ROOT / "temp" / f"amsc_hourly_{city_code}_latest.json"
+        save_payload(output, payload)
 
     return 0
 

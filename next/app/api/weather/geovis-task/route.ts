@@ -29,6 +29,8 @@ type GeovisObservationRow = {
   created_at: string
 }
 
+const G_NOW_DISPLAY_INTERVAL_MS = 6 * 60 * 1000
+
 function getChinaLocalDate() {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai',
@@ -60,6 +62,10 @@ function getDedupKey(row: GeovisObservationRow) {
     row.weather_code ?? '',
     row.weather_text ?? '',
   ].join('|')
+}
+
+function getRowTimestampMs(row: GeovisObservationRow) {
+  return parseSqliteDateMs(row.observed_at_utc) ?? parseSqliteDateMs(row.observed_at_local) ?? parseSqliteDateMs(row.created_at) ?? 0
 }
 
 function getCity(cityKey: string) {
@@ -103,7 +109,16 @@ function getRows(cityKey: string, localDate: string) {
     return items
   }, [])
 
-  return dedupedRows.map((row) => ({
+  const sampledRows = dedupedRows.reduce<GeovisObservationRow[]>((items, row) => {
+    const timestamp = getRowTimestampMs(row)
+    const previousTimestamp = items.length ? getRowTimestampMs(items[items.length - 1]) : 0
+    if (!items.length || !timestamp || !previousTimestamp || timestamp - previousTimestamp >= G_NOW_DISPLAY_INTERVAL_MS) {
+      items.push(row)
+    }
+    return items
+  }, [])
+
+  return sampledRows.map((row) => ({
     id: row.id,
     cityKey: row.city_key,
     source: row.source,
