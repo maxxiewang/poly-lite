@@ -609,6 +609,20 @@ function GeovisTemperatureChart({
       value: row.tempC as number,
     })),
   })).filter((overlay) => overlay.positions.length >= 2)
+  const forecastOverlayPeakLabels = forecastOverlayPositions.flatMap((overlay, overlayIndex) => {
+    const peakValue = Math.max(...overlay.positions.map((point) => point.value))
+    const peakPoint = overlay.positions.find((point) => point.value === peakValue)
+    if (!peakPoint) return []
+    return [
+      {
+        key: `${overlay.key}-peak`,
+        color: overlay.color,
+        x: peakPoint.x,
+        y: Math.max(12, peakPoint.y - 9 - (overlayIndex % 3) * 13),
+        value: peakPoint.value,
+      },
+    ]
+  })
   const metarPositions = visibleOrderedMetar.map((row) => ({
     row,
     x: xForTimestamp(getMetarTimestamp(row)),
@@ -720,6 +734,31 @@ function GeovisTemperatureChart({
               const overlayPath = overlay.positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
               return <path key={overlay.key} d={overlayPath} fill="none" stroke={overlay.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 5" opacity="0.82" />
             })}
+            {forecastOverlayPeakLabels.map((peak) => (
+              <g key={peak.key}>
+                <text
+                  x={peak.x}
+                  y={peak.y}
+                  textAnchor="middle"
+                  className="text-[10px] font-semibold"
+                  fill="white"
+                  stroke="white"
+                  strokeWidth="3"
+                  paintOrder="stroke"
+                >
+                  {peak.value.toFixed(1)}
+                </text>
+                <text
+                  x={peak.x}
+                  y={peak.y}
+                  textAnchor="middle"
+                  className="text-[10px] font-semibold"
+                  fill={peak.color}
+                >
+                  {peak.value.toFixed(1)}
+                </text>
+              </g>
+            ))}
             {forecastPath ? <path d={forecastPath} fill="none" stroke="#e11d48" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 5" /> : null}
             {forecastPeakPoint ? (
               <text
