@@ -1,4 +1,5 @@
 import { weatherCollectionTaskRepository, type WeatherCollectionTask } from '@/database/repositories/weather-collection-task-repository'
+import { collectGeovisData } from '@/services/geovis-collector-service'
 import { collectMgmCurrent } from '@/services/mgm-collector-service'
 
 type TaskRunSummary = {
@@ -11,6 +12,13 @@ type TaskRunSummary = {
 
 async function runTask(task: WeatherCollectionTask) {
   switch (task.collector_key) {
+    case 'geovis_basic': {
+      const config = task.config_json ? JSON.parse(task.config_json) as { geovis_area_code?: string } : {}
+      if (!config.geovis_area_code) {
+        throw new Error('geovis_area_code is required')
+      }
+      return collectGeovisData(task.city_key, config.geovis_area_code)
+    }
     case 'mgm_current':
       return collectMgmCurrent(task)
     default:

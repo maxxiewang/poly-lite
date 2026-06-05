@@ -1,11 +1,13 @@
 import getDatabase from '@/database/db'
+import { weatherObservationRepository } from '@/database/repositories/weather-observation-repository'
 
 const API_URL = 'https://api.open.geovisearth.com/v2/cn/area/basic'
-const TOKEN = '1773b5754a36d8f057b2d284bd8030e2'
+const TOKEN = process.env.GEOVIS_TOKEN || '1773b5754a36d8f057b2d284bd8030e2'
 
 export interface GeovisObservation {
   city_key: string
   source: string
+  geovis_area_code: string
   temp_c: number | null
   rh_pct: number | null
   pressure_hpa: number | null
@@ -50,22 +52,23 @@ export async function collectGeovisData(cityKey: string, areaCode: string): Prom
 
     const result = json.result || {}
     const date = json.date || {}
+    const observedDate = getObservationDate(date, result)
 
     const observation: GeovisObservation = {
       city_key: cityKey,
       source: 'geovis',
-      temp_c: result.tem ?? null,
-      rh_pct: result.rh ?? null,
-      pressure_hpa: result.prs ?? null,
-      weather_code: result.wp_code ?? null,
-      weather_text: result.wp ?? null,
-      wind_desc: result.wd_desc ?? null,
-      wind_speed_desc: result.ws_desc ?? null,
+      geovis_area_code: areaCode,
+      temp_c: toNumber(result.tem),
+      rh_pct: toNumber(result.rh),
+      pressure_hpa: toNumber(result.prs),
+      weather_code: result.wp_code == null ? null : String(result.wp_code),
+      weather_text: result.wp == null ? null : String(result.wp),
+      wind_desc: result.wd_desc == null ? null : String(result.wd_desc),
+      wind_speed_desc: result.ws_desc == null ? null : String(result.ws_desc),
       payload_json: JSON.stringify(json),
     }
 
-    // 保存到数据库
-    saveObservation(observation)
+    saveObservation(observation, observedDate, date?.time ?? result?.time ?? null)
 
     console.log(
       `[GEOVIS] ${cityKey} 完成: temp=${observation.temp_c ?? '--'}°C rh=${observation.rh_pct ?? '--'}% prs=${observation.pressure_hpa ?? '--'}hPa (${duration}ms)`
@@ -91,26 +94,64 @@ export async function collectGeovisData(cityKey: string, areaCode: string): Prom
   }
 }
 
-function saveObservation(obs: GeovisObservation) {
-  const db = getDatabase()
-  db.prepare(`
-    INSERT INTO weather_observations (
-      city_key, source, temp_c, rh_pct, pressure_hpa,
-      weather_code, weather_text, wind_desc, wind_speed_desc, payload_json
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    obs.city_key,
-    obs.source,
-    obs.temp_c,
-    obs.rh_pct,
-    obs.pressure_hpa,
-    obs.weather_code,
-    obs.weather_text,
-    obs.wind_desc,
-    obs.wind_speed_desc,
-    obs.payload_json
-  )
+function toNumber(value: unknown) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value !== 'string' || value.trim() === '') return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function toUtcSqlite(date: Date) {
+  return date.toISOString().slice(0, 19).replace('T', ' ')
+}
+
+function formatInTimezone(date: Date, timeZone = 'Asia/Shanghai') {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date)
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '00'
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`
+}
+
+function getObservationDate(date: Record<string, unknown>, result: Record<string, unknown>) {
+  const candidates = [date?.time, result?.time, result?.obsTime, result?.observe_time]
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' || !candidate.trim()) continue
+    const normalized = candidate.includes('T') ? candidate : candidate.replace(' ', 'T')
+    const ms = Date.parse(normalized.includes('+') || normalized.endsWith('Z') ? normalized : `${normalized}+08:00`)
+    if (Number.isFinite(ms)) return new Date(ms)
+  }
+  return new Date()
+}
+
+function saveObservation(obs: GeovisObservation, observedDate: Date, sourceTimeRaw: string | null) {
+  weatherObservationRepository.insertObservation({
+    city_key: obs.city_key,
+    station_group: 'primary',
+    source: obs.source,
+    source_station_id: obs.city_key,
+    source_station_name: obs.city_key,
+    geovis_area_code: obs.geovis_area_code,
+    geovis_location_key: obs.geovis_area_code,
+    geovis_location_type: 'area_basic',
+    timezone: 'Asia/Shanghai',
+    source_time_raw: sourceTimeRaw,
+    observed_at_utc: toUtcSqlite(observedDate),
+    observed_at_local: formatInTimezone(observedDate),
+    temp_c: obs.temp_c,
+    rh_pct: obs.rh_pct,
+    pressure_hpa: obs.pressure_hpa,
+    weather_code: obs.weather_code,
+    weather_text: obs.weather_text,
+    payload_json: obs.payload_json,
+  })
 }
 
 export function getGeovisAirports() {

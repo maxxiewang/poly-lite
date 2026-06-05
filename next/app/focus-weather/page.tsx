@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Brain, EyeOff, LineChart, Pin, RefreshCw, Thermometer, X } from 'lucide-react'
+import { AlertTriangle, Brain, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
@@ -91,6 +91,18 @@ type GeovisObservation = {
   observedAtMs: number | null
   createdAt: string
   createdAtMs: number | null
+  payloadJson?: string | null
+}
+
+type GeovisTaskState = {
+  enabled: boolean
+  task: {
+    collector_key: string
+    interval_minutes: number
+    last_collected_at?: string | null
+    last_status?: string | null
+    last_error?: string | null
+  } | null
 }
 
 type QWeatherHourlyForecast = {
@@ -426,6 +438,15 @@ function formatOptionalNumber(value: number | null | undefined, suffix: string, 
   return `${value.toFixed(digits)}${suffix}`
 }
 
+function formatPayloadJson(value: string | null | undefined) {
+  if (!value) return '-'
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2)
+  } catch {
+    return value
+  }
+}
+
 function buildTimeTicksFromTimestamps(timestampsInput: number[], range: GeovisRange) {
   const timestamps = timestampsInput.filter((timestamp) => timestamp > 0)
   if (!timestamps.length) return []
@@ -467,6 +488,7 @@ function isWithinDomain(timestamp: number, domain: { start: number; end: number 
 
 function GeovisTemperatureChart({
   rows,
+  gNowRows,
   forecastRows,
   forecastOverlays,
   metarRows,
@@ -474,6 +496,7 @@ function GeovisTemperatureChart({
   localDate,
 }: {
   rows: GeovisObservation[]
+  gNowRows?: GeovisObservation[]
   forecastRows?: QWeatherHourlyForecast[]
   forecastOverlays?: QWeatherForecastOverlay[]
   metarRows?: MetarRow[]
@@ -493,6 +516,9 @@ function GeovisTemperatureChart({
   const ordered = [...rows]
     .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
     .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC))
+  const orderedGNow = [...(gNowRows ?? [])]
+    .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
+    .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC))
   const orderedForecast = (forecastRows ?? [])
     .sort((left, right) => getForecastTimestamp(left) - getForecastTimestamp(right))
     .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC) && getForecastTimestamp(row) > 0)
@@ -509,6 +535,7 @@ function GeovisTemperatureChart({
     .filter((row) => typeof row.temp_c === 'number' && Number.isFinite(row.temp_c) && getMetarTimestamp(row) > 0)
   const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null) : null
   const visibleOrdered = isSeriesVisible('qweather-now') ? ordered.filter((row) => isWithinDomain(getObservationTimestamp(row), fixedDomain)) : []
+  const visibleOrderedGNow = isSeriesVisible('geovis-now') ? orderedGNow.filter((row) => isWithinDomain(getObservationTimestamp(row), fixedDomain)) : []
   const visibleOrderedForecast = isSeriesVisible('qweather-latest') ? orderedForecast.filter((row) => isWithinDomain(getForecastTimestamp(row), fixedDomain)) : []
   const visibleOrderedForecastOverlays = orderedForecastOverlays
     .filter((overlay) => isSeriesVisible(overlay.key))
@@ -519,8 +546,8 @@ function GeovisTemperatureChart({
     .filter((overlay) => overlay.points.length >= 2)
   const visibleOrderedMetar = isSeriesVisible('metar') ? orderedMetar.filter((row) => isWithinDomain(getMetarTimestamp(row), fixedDomain)) : []
 
-  const hasAvailableSeries = ordered.length >= 2 || orderedForecast.length >= 2 || orderedForecastOverlays.length > 0 || orderedMetar.length >= 2
-  const hasVisibleSeries = visibleOrdered.length >= 2 || visibleOrderedForecast.length >= 2 || visibleOrderedForecastOverlays.length > 0 || visibleOrderedMetar.length >= 2
+  const hasAvailableSeries = ordered.length >= 2 || orderedGNow.length >= 2 || orderedForecast.length >= 2 || orderedForecastOverlays.length > 0 || orderedMetar.length >= 2
+  const hasVisibleSeries = visibleOrdered.length >= 2 || visibleOrderedGNow.length >= 2 || visibleOrderedForecast.length >= 2 || visibleOrderedForecastOverlays.length > 0 || visibleOrderedMetar.length >= 2
 
   if (!hasAvailableSeries) {
     return (
@@ -532,6 +559,7 @@ function GeovisTemperatureChart({
 
   const legendItems = [
     { key: 'qweather-now', label: '和风实况', color: '#0f9488', available: ordered.length >= 2 },
+    { key: 'geovis-now', label: 'G-NOW', color: '#334155', available: orderedGNow.length >= 2 },
     { key: 'metar', label: 'METAR', color: '#f97316', available: orderedMetar.length >= 2 },
     { key: 'qweather-latest', label: '最新24h', color: '#e11d48', available: orderedForecast.length >= 2 },
     ...orderedForecastOverlays.map((overlay) => ({
@@ -567,6 +595,7 @@ function GeovisTemperatureChart({
 
   const values = [
     ...visibleOrdered.map((row) => row.tempC as number),
+    ...visibleOrderedGNow.map((row) => row.tempC as number),
     ...visibleOrderedForecast.map((row) => row.tempC as number),
     ...visibleOrderedForecastOverlays.flatMap((overlay) => overlay.points.map((row) => row.tempC as number)),
     ...visibleOrderedMetar.map((row) => row.temp_c as number),
@@ -580,6 +609,7 @@ function GeovisTemperatureChart({
   const plotHeight = height - padding.top - padding.bottom
   const timestamps = [
     ...visibleOrdered.map(getObservationTimestamp),
+    ...visibleOrderedGNow.map(getObservationTimestamp),
     ...visibleOrderedForecast.map(getForecastTimestamp),
     ...visibleOrderedForecastOverlays.flatMap((overlay) => overlay.points.map(getForecastTimestamp)),
     ...visibleOrderedMetar.map(getMetarTimestamp),
@@ -590,6 +620,12 @@ function GeovisTemperatureChart({
   const xForTimestamp = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
   const positions = visibleOrdered.map((row, index) => ({
+    row,
+    x: xForTimestamp(getObservationTimestamp(row)),
+    y: yFor(row.tempC as number),
+    value: row.tempC as number,
+  }))
+  const gNowPositions = visibleOrderedGNow.map((row) => ({
     row,
     x: xForTimestamp(getObservationTimestamp(row)),
     y: yFor(row.tempC as number),
@@ -631,6 +667,7 @@ function GeovisTemperatureChart({
     value: row.temp_c as number,
   }))
   const path = positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
+  const gNowPath = gNowPositions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const forecastPath = forecastPositions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const metarPath = metarPositions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
   const forecastPeakValue = forecastPositions.length ? Math.max(...forecastPositions.map((point) => point.value)) : null
@@ -772,7 +809,11 @@ function GeovisTemperatureChart({
               </text>
             ) : null}
             {metarPath ? <path d={metarPath} fill="none" stroke="#f97316" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.95" /> : null}
+            {gNowPath ? <path d={gNowPath} fill="none" stroke="#334155" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="3 4" /> : null}
             {path ? <path d={path} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /> : null}
+            {gNowPositions.map((point, index) => (
+              <circle key={`gnow-${point.row.id}-${index}`} cx={point.x} cy={point.y} r={3} fill="#334155" />
+            ))}
             {metarPositions.map((point, index) => (
               <circle key={`metar-${point.row.observed_at_utc}-${index}`} cx={point.x} cy={point.y} r={3} fill="#f97316" />
             ))}
@@ -899,6 +940,7 @@ function GeovisTemperatureChart({
 
 function GeovisObservationChart({
   rows,
+  gNowRows,
   forecastRows,
   forecastOverlays,
   metarRows,
@@ -906,6 +948,7 @@ function GeovisObservationChart({
   localDate,
 }: {
   rows: GeovisObservation[]
+  gNowRows?: GeovisObservation[]
   forecastRows?: QWeatherHourlyForecast[]
   forecastOverlays?: QWeatherForecastOverlay[]
   metarRows?: MetarRow[]
@@ -915,6 +958,7 @@ function GeovisObservationChart({
   return (
     <GeovisTemperatureChart
       rows={rows}
+      gNowRows={gNowRows}
       forecastRows={range === 'day' ? forecastRows : []}
       forecastOverlays={forecastOverlays}
       metarRows={metarRows}
@@ -1128,6 +1172,10 @@ export default function FocusWeatherPage() {
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [geovisCity, setGeovisCity] = useState<City | null>(null)
   const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
+  const [gNowRows, setGNowRows] = useState<GeovisObservation[]>([])
+  const [gNowTask, setGNowTask] = useState<GeovisTaskState>({ enabled: false, task: null })
+  const [gNowLoading, setGNowLoading] = useState(false)
+  const [gNowRawOpen, setGNowRawOpen] = useState(false)
   const [geovisMetarRows, setGeovisMetarRows] = useState<MetarRow[]>([])
   const [geovisHourlyBatches, setGeovisHourlyBatches] = useState<QWeatherHourlyForecastBatch[]>([])
   const [seniverseHourlyBatches, setSeniverseHourlyBatches] = useState<QWeatherHourlyForecastBatch[]>([])
@@ -1244,6 +1292,44 @@ export default function FocusWeatherPage() {
     return () => clearInterval(interval)
   }, [refreshAll])
 
+  async function loadGNowState(cityKey: string, localDate: string) {
+    const params = new URLSearchParams({
+      cityKey,
+      date: localDate,
+    })
+    const response = await fetch(`/api/weather/geovis-task?${params.toString()}`, { cache: 'no-store' })
+    const result = await response.json()
+    if (!response.ok || !result.success) {
+      throw new Error(result.detail || result.error || '获取 G-NOW 状态失败')
+    }
+    setGNowTask({ enabled: Boolean(result.enabled), task: result.task ?? null })
+    setGNowRows((result.rows ?? []) as GeovisObservation[])
+  }
+
+  async function toggleGNowTask() {
+    if (!geovisCity?.airportCode || !geovisDate) return
+    setGNowLoading(true)
+    try {
+      const response = await fetch('/api/weather/geovis-task', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cityKey: geovisCity.airportCode,
+          enabled: !gNowTask.enabled,
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        throw new Error(result.detail || result.error || '更新 G-NOW 开关失败')
+      }
+      await loadGNowState(geovisCity.airportCode, geovisDate)
+    } catch (error) {
+      setGeovisError(error instanceof Error ? error.message : '更新 G-NOW 开关失败')
+    } finally {
+      setGNowLoading(false)
+    }
+  }
+
   function togglePin(cityId: number) {
     setPinnedCityIds((current) => {
       if (current.includes(cityId)) return current.filter((id) => id !== cityId)
@@ -1260,6 +1346,9 @@ export default function FocusWeatherPage() {
     const localDate = getLocalDateForCity(city)
     setGeovisCity(city)
     setGeovisRows([])
+    setGNowRows([])
+    setGNowTask({ enabled: false, task: null })
+    setGNowRawOpen(false)
     setGeovisMetarRows(cityStates[city.id]?.metarRows ?? [])
     setGeovisHourlyBatches([])
     setSeniverseHourlyBatches([])
@@ -1279,21 +1368,32 @@ export default function FocusWeatherPage() {
         cityKey: city.airportCode,
         date: localDate,
       })
-      const [response, hourlyResponse] = await Promise.all([
+      const gNowParams = new URLSearchParams({
+        cityKey: city.airportCode,
+        date: localDate,
+      })
+      const [response, hourlyResponse, gNowResponse] = await Promise.all([
         fetch(`/api/weather/observations?${params.toString()}`, { cache: 'no-store' }),
         fetch(`/api/weather/hourly-forecasts?${hourlyParams.toString()}`, { cache: 'no-store' }),
+        fetch(`/api/weather/geovis-task?${gNowParams.toString()}`, { cache: 'no-store' }),
       ])
       const result = await response.json()
       const hourlyResult = await hourlyResponse.json()
+      const gNowResult = await gNowResponse.json()
       if (!response.ok || !result.success) {
         throw new Error(result.detail || result.error || '获取和风观测失败')
       }
       if (!hourlyResponse.ok || !hourlyResult.success) {
         throw new Error(hourlyResult.detail || hourlyResult.error || '获取和风24h版本失败')
       }
+      if (!gNowResponse.ok || !gNowResult.success) {
+        throw new Error(gNowResult.detail || gNowResult.error || '获取 G-NOW 状态失败')
+      }
       setGeovisRows(result.data as GeovisObservation[])
       setGeovisHourlyBatches((hourlyResult.batches ?? []) as QWeatherHourlyForecastBatch[])
       setSeniverseHourlyBatches((hourlyResult.seniverseBatches ?? []) as QWeatherHourlyForecastBatch[])
+      setGNowTask({ enabled: Boolean(gNowResult.enabled), task: gNowResult.task ?? null })
+      setGNowRows((gNowResult.rows ?? []) as GeovisObservation[])
     } catch (error) {
       setGeovisError(error instanceof Error ? error.message : '获取和风观测失败')
     } finally {
@@ -1318,6 +1418,7 @@ export default function FocusWeatherPage() {
   }, [cityStates, hiddenCityIds, pinnedCityIds])
 
   const visibleGeovisRows = useMemo(() => filterGeovisRowsByDateWindow(geovisRows, geovisDate), [geovisDate, geovisRows])
+  const visibleGNowRows = useMemo(() => filterGeovisRowsByDateWindow(gNowRows, geovisDate), [geovisDate, gNowRows])
   const visibleGeovisMetarRows = useMemo(() => filterMetarRowsByDateWindow(geovisMetarRows, geovisDate), [geovisDate, geovisMetarRows])
   const geovisForecastOverlays = useMemo(
     () => [
@@ -1390,10 +1491,34 @@ export default function FocusWeatherPage() {
                 <span className="text-slate-300">|</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono">07:00-19:00</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5">和风 {visibleGeovisRows.length}/{geovisRows.length}</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5">G-NOW {visibleGNowRows.length}/{gNowRows.length}</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5">METAR {visibleGeovisMetarRows.length}</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5">24h版本 {geovisForecastOverlays.length}</span>
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void toggleGNowTask()}
+                  disabled={gNowLoading}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded border px-2.5 text-xs font-semibold ${
+                    gNowTask.enabled
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  } disabled:cursor-not-allowed disabled:opacity-60`}
+                  title={gNowTask.enabled ? '关闭 G-NOW 手动采集' : '开启 G-NOW 手动采集'}
+                >
+                  <Power size={14} className={gNowLoading ? 'animate-pulse' : ''} />
+                  {gNowTask.enabled ? 'G-NOW 开' : 'G-NOW 关'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGNowRawOpen(true)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  title="查看 G-NOW 原报文"
+                >
+                  <FileText size={14} />
+                  原报文
+                </button>
                 <button
                   type="button"
                   onClick={() => setGeovisCity(null)}
@@ -1416,10 +1541,11 @@ export default function FocusWeatherPage() {
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{geovisError}</span>
                 </div>
-              ) : visibleGeovisRows.length || visibleGeovisMetarRows.length || geovisForecastOverlays.length ? (
+              ) : visibleGeovisRows.length || visibleGNowRows.length || visibleGeovisMetarRows.length || geovisForecastOverlays.length ? (
                 <>
                   <GeovisObservationChart
                     rows={visibleGeovisRows}
+                    gNowRows={visibleGNowRows}
                     forecastOverlays={geovisForecastOverlays}
                     metarRows={visibleGeovisMetarRows}
                     range={geovisRange}
@@ -1430,6 +1556,55 @@ export default function FocusWeatherPage() {
                 <div className="py-12 text-center text-sm text-slate-500">当前范围暂无气象研判数据</div>
               )}
             </div>
+            {gNowRawOpen ? (
+              <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/30 px-4 py-6">
+                <div className="max-h-[86vh] w-full max-w-5xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+                  <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 text-sm font-bold text-slate-950">
+                        <FileText size={16} />
+                        G-NOW 原报文
+                      </div>
+                      <div className="mt-1 text-xs font-mono text-slate-500">
+                        {geovisCity.nameCn} · {geovisCity.airportCode || '--'} · {geovisDate || '-'} · {visibleGNowRows.length} 条
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setGNowRawOpen(false)}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                      title="关闭"
+                    >
+                      <X size={17} />
+                    </button>
+                  </div>
+                  <div className="max-h-[calc(86vh-65px)] overflow-auto p-3">
+                    {visibleGNowRows.length ? (
+                      <div className="space-y-3">
+                        {visibleGNowRows.map((row) => (
+                          <div key={row.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                            <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-600">
+                              <span className="font-mono text-slate-950">{formatTime(row.observedAtLocal)}</span>
+                              <span>{formatTemp(row.tempC)}</span>
+                              <span>湿度 {formatOptionalNumber(row.rhPct, '%')}</span>
+                              <span>气压 {formatOptionalNumber(row.pressureHpa, 'hPa')}</span>
+                              <span>{[row.weatherText, row.weatherCode ? `code ${row.weatherCode}` : null].filter(Boolean).join(' ') || '天气 -'}</span>
+                            </div>
+                            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded border border-slate-200 bg-white p-2 text-[11px] leading-relaxed text-slate-700">
+                              {formatPayloadJson(row.payloadJson)}
+                            </pre>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">
+                        当前日期暂无 G-NOW 原报文。
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

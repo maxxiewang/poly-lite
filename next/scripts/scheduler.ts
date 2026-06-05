@@ -6,6 +6,7 @@ import { collectSeniverseHourly24hBatch, getSeniverseAirports } from '@/services
 import { runWeatherCollectionTasks } from '@/services/weather-task-runner'
 
 let running = false
+let taskRunning = false
 let lastQWeatherHourlyForecastRunAt = 0
 let lastSeniverseHourlyForecastRunAt = 0
 
@@ -81,12 +82,11 @@ async function runScheduledCollect() {
         }
       }
     }
-    const taskSummary = await runWeatherCollectionTasks()
     const duration = Date.now() - start
     const weatherMessage = weatherWindowOpen
       ? `qweather ${qweatherAirports.length}个城市, qweather24h ${qweatherHourlyForecastSummary?.success ?? 0}/${qweatherHourlyForecastSummary?.total ?? 0}, seniverse ${seniverseAirports.length}个城市, seniverse24h ${seniverseHourlyForecastSummary?.success ?? 0}/${seniverseHourlyForecastSummary?.total ?? 0}`
       : `天气API窗口关闭 ${WEATHER_ACTIVE_WINDOW_LABEL}`
-    schedulerRepository.addLog('auto_collect', 'success', `天气采集完成: ${weatherMessage}, tasks ${taskSummary.success}/${taskSummary.due}`, {
+    schedulerRepository.addLog('auto_collect', 'success', `天气采集完成: ${weatherMessage}`, {
       duration_ms: duration,
       weather_window_open: weatherWindowOpen,
       weather_active_window: WEATHER_ACTIVE_WINDOW_LABEL,
@@ -96,7 +96,6 @@ async function runScheduledCollect() {
       seniverse_count: seniverseAirports.length,
       seniverse_hourly_24h_due: seniverseHourlyForecastDue,
       seniverse_hourly_24h_summary: seniverseHourlyForecastSummary,
-      task_summary: taskSummary,
     })
     checkpoint()
   } catch (e: any) {
@@ -107,12 +106,36 @@ async function runScheduledCollect() {
   }
 }
 
+async function runScheduledCollectionTasks() {
+  if (taskRunning) return
+  taskRunning = true
+  const start = Date.now()
+  try {
+    const taskSummary = await runWeatherCollectionTasks()
+    if (taskSummary.total) {
+      schedulerRepository.addLog('auto_collect', 'success', `扩展天气任务完成: ${taskSummary.success}/${taskSummary.due}`, {
+        duration_ms: Date.now() - start,
+        task_summary: taskSummary,
+      })
+      checkpoint()
+    }
+  } catch (e: any) {
+    schedulerRepository.addLog('auto_collect', 'error', `扩展天气任务异常: ${e?.message || String(e)}`)
+    checkpoint()
+  } finally {
+    taskRunning = false
+  }
+}
+
 schedulerRepository.ensureTables()
 schedulerRepository.updateStatus('auto_collect', true)
 console.log('[WEATHER-SCHEDULER] started, cron: */5 * * * * (Asia/Shanghai)')
+console.log('[WEATHER-TASK-SCHEDULER] started, cron: * * * * * (Asia/Shanghai)')
 
 cron.schedule('*/5 * * * *', runScheduledCollect, { timezone: 'Asia/Shanghai' })
+cron.schedule('* * * * *', runScheduledCollectionTasks, { timezone: 'Asia/Shanghai' })
 runScheduledCollect()
+runScheduledCollectionTasks()
 
 const shutdown = () => {
   schedulerRepository.updateStatus('auto_collect', false)

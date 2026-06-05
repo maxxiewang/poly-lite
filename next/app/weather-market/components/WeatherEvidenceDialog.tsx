@@ -114,7 +114,9 @@ type ChartSeries = {
   }>
 }
 
-const CHART_HEIGHT = 270
+const CHART_HEIGHT = 330
+const CHART_START_HOUR = 7
+const CHART_END_HOUR = 19
 
 function formatTemp(value: number | null | undefined, digits = 1) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
@@ -166,13 +168,17 @@ function getChartWidth(pointCount: number) {
   return Math.max(720, 36 + (pointCount - 1) * 58)
 }
 
+function isChartHour(hour: number) {
+  return Number.isFinite(hour) && hour >= CHART_START_HOUR && hour <= CHART_END_HOUR
+}
+
 function getDaytimePoints(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
   const sameDay = localDate ? hourly.filter((point) => point.time.startsWith(localDate)) : hourly
   const daytime = sameDay.filter((point) => {
     const hour = Number(point.time.slice(11, 13))
-    return Number.isFinite(hour) && hour >= 6 && hour <= 23
+    return isChartHour(hour)
   })
-  return daytime.length ? daytime : sameDay
+  return daytime
 }
 
 function getQWeatherSameDayForecastPoints(rows: QWeatherHourlyForecastRow[], localDate: string | undefined) {
@@ -189,7 +195,7 @@ function getQWeatherSameDayForecastPoints(rows: QWeatherHourlyForecastRow[], loc
       if (!localDate) return true
       if (!point.local.key.startsWith(localDate)) return false
       const hour = Number(point.local.key.slice(11, 13))
-      return Number.isFinite(hour) && hour <= 23
+      return isChartHour(hour)
     })
 }
 
@@ -207,7 +213,7 @@ function getQWeatherSameDayObservationPoints(rows: QWeatherObservationRow[], loc
       if (!localDate) return true
       if (!point.local.key.startsWith(localDate)) return false
       const hour = Number(point.local.key.slice(11, 13))
-      return Number.isFinite(hour) && hour >= 7 && hour <= 23
+      return isChartHour(hour)
     })
 }
 
@@ -327,7 +333,7 @@ function getMetarAnalysisRows(rows: MetarRow[]) {
     .filter((row) => {
       const match = row.observed_at_local.replace(' ', 'T').match(/T(\d{2}):/)
       const hour = match ? Number(match[1]) : null
-      return hour !== null && Number.isFinite(hour) && hour >= 7
+      return hour !== null && isChartHour(hour)
     })
     .sort((left, right) => left.observed_at_utc.localeCompare(right.observed_at_utc))
 }
@@ -381,14 +387,21 @@ function buildSeries(
       label: 'METAR',
       color: '#f97316',
       strokeWidth: 3,
-      points: [...metarRows].reverse().map((row) => {
-        const local = formatLocalPartsInTimeZone(row.observed_at_utc, city.timezone)
-        return {
-          timeKey: local?.key ?? null,
-          label: local?.label ?? '--',
-          value: row.temp_c,
-        }
-      }),
+      points: [...metarRows]
+        .reverse()
+        .map((row) => {
+          const local = formatLocalPartsInTimeZone(row.observed_at_utc, city.timezone)
+          return {
+            timeKey: local?.key ?? null,
+            label: local?.label ?? '--',
+            value: row.temp_c,
+          }
+        })
+        .filter((point) => {
+          if (!point.timeKey) return false
+          const hour = Number(point.timeKey.slice(11, 13))
+          return isChartHour(hour)
+        }),
     },
     {
       key: 'qweather_24h',
@@ -462,26 +475,39 @@ function buildChart(seriesInputs: ChartSeries[], width: number, height: number) 
   const allValues = visibleSeries.flatMap((item) => item.points.map((point) => point.value))
   const orderedTimes = Array.from(new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey)))).sort()
   if (!allValues.length || !orderedTimes.length) {
-    return { series: [], xPositions: [] as Array<{ x: number; label: string }> }
+    return {
+      series: [],
+      xPositions: [] as Array<{ x: number; label: string }>,
+      yTicks: [] as Array<{ value: number; y: number }>,
+      plotTop: 28,
+      plotBottom: height - 36,
+      plotLeft: 48,
+      plotRight: width - 18,
+    }
   }
 
   const min = Math.min(...allValues)
   const max = Math.max(...allValues)
-  const range = Math.max(max - min, 1)
-  const innerWidth = width - 32
-  const innerHeight = height - 48
+  const minValue = Math.floor((min - 0.4) * 2) / 2
+  const maxValue = Math.ceil((max + 0.4) * 2) / 2
+  const range = Math.max(maxValue - minValue, 1)
+  const padding = { left: 48, right: 18, top: 28, bottom: 36 }
+  const innerWidth = width - padding.left - padding.right
+  const innerHeight = height - padding.top - padding.bottom
+  const yTicks = Array.from({ length: 5 }, (_, index) => minValue + (range / 4) * index)
   const xPositions = orderedTimes.map((timeKey, index) => ({
-    x: 16 + (orderedTimes.length === 1 ? innerWidth / 2 : (index / (orderedTimes.length - 1)) * innerWidth),
+    x: padding.left + (orderedTimes.length === 1 ? innerWidth / 2 : (index / (orderedTimes.length - 1)) * innerWidth),
     label: timeKey.slice(11, 16),
   }))
-  const xByTime = new Map(orderedTimes.map((timeKey, index) => [timeKey, xPositions[index]?.x ?? 16]))
+  const xByTime = new Map(orderedTimes.map((timeKey, index) => [timeKey, xPositions[index]?.x ?? padding.left]))
+  const yFor = (value: number) => padding.top + innerHeight - ((value - minValue) / range) * innerHeight
 
   return {
     series: visibleSeries.map((item) => {
       const peakValue = Math.max(...item.points.map((point) => point.value))
       const positions = item.points.map((point) => {
-        const x = xByTime.get(point.timeKey) ?? 16
-        const y = 22 + innerHeight - ((point.value - min) / range) * innerHeight
+        const x = xByTime.get(point.timeKey) ?? padding.left
+        const y = yFor(point.value)
         return { x, y, value: point.value, label: point.label, isPeak: point.value === peakValue }
       })
       return {
@@ -493,6 +519,14 @@ function buildChart(seriesInputs: ChartSeries[], width: number, height: number) 
       }
     }),
     xPositions,
+    yTicks: yTicks.map((value) => ({
+      value,
+      y: yFor(value),
+    })),
+    plotTop: padding.top,
+    plotBottom: padding.top + innerHeight,
+    plotLeft: padding.left,
+    plotRight: padding.left + innerWidth,
   }
 }
 
@@ -917,18 +951,40 @@ export function WeatherEvidenceDialog({
               {chart.series.length ? (
                 <div className="overflow-x-auto pb-2">
                   <div style={{ width: `${chartWidth}px` }}>
-                    <svg viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`} className="h-[270px] w-full">
+                    <svg viewBox={`0 0 ${chartWidth} ${CHART_HEIGHT}`} className="h-[330px] w-full">
+                      {chart.yTicks.map((tick) => (
+                        <g key={`y-${tick.value}`}>
+                          <line
+                            x1={chart.plotLeft}
+                            y1={tick.y}
+                            x2={chart.plotRight}
+                            y2={tick.y}
+                            stroke="rgba(148,163,184,0.20)"
+                            strokeDasharray="4 6"
+                          />
+                          <text
+                            x={chart.plotLeft - 8}
+                            y={tick.y + 4}
+                            textAnchor="end"
+                            className="fill-slate-400 text-[10px]"
+                          >
+                            {tick.value.toFixed(1)}°C
+                          </text>
+                        </g>
+                      ))}
                       {chart.xPositions.map((position) => (
                         <line
                           key={`${position.label}-${position.x}`}
                           x1={position.x}
-                          y1="24"
+                          y1={chart.plotTop}
                           x2={position.x}
-                          y2={CHART_HEIGHT - 28}
+                          y2={chart.plotBottom}
                           stroke="rgba(148,163,184,0.18)"
                           strokeDasharray="4 6"
                         />
                       ))}
+                      <line x1={chart.plotLeft} y1={chart.plotTop} x2={chart.plotLeft} y2={chart.plotBottom} stroke="rgba(100,116,139,0.34)" />
+                      <line x1={chart.plotLeft} y1={chart.plotBottom} x2={chart.plotRight} y2={chart.plotBottom} stroke="rgba(100,116,139,0.28)" />
                       {chart.series.map((item) => (
                         <path
                           key={item.key}
