@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Brain, Database, RefreshCw, X } from 'lucide-react'
+import { Brain, Database, FileText, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -59,6 +59,15 @@ type QWeatherHourlyForecastRow = {
   weatherText: string | null
 }
 
+type HourlyForecastBatch = {
+  requestTimeUtc: string
+  requestTimeMs: number | null
+  updateTimeRaw: string | null
+  updateTimeUtc: string | null
+  payloadHash?: string | null
+  rows: QWeatherHourlyForecastRow[]
+}
+
 type QWeatherObservationRow = {
   id: number
   cityKey: string
@@ -83,6 +92,13 @@ type QWeatherObservationResponse = {
     updateTimeUtc: string | null
     rows: QWeatherHourlyForecastRow[]
   } | null
+}
+
+type HourlyForecastResponse = {
+  success: boolean
+  seniverseBatches?: HourlyForecastBatch[]
+  error?: string
+  detail?: string
 }
 
 type ChartSeries = {
@@ -350,6 +366,7 @@ function buildSeries(
   metarRows: MetarRow[],
   nwpData: NwpPanelData | null,
   qweatherHourlyRows: QWeatherHourlyForecastRow[],
+  seniverseHourlyRows: QWeatherHourlyForecastRow[],
   qweatherObservationRows: QWeatherObservationRow[],
   city: City,
 ): ChartSeries[] {
@@ -380,6 +397,20 @@ function buildSeries(
       strokeWidth: 2.75,
       strokeDasharray: '7 5',
       points: getQWeatherSameDayForecastPoints(qweatherHourlyRows, localDate).map(({ row, local }) => {
+        return {
+          timeKey: local.key,
+          label: local.label,
+          value: row.tempC,
+        }
+      }),
+    },
+    {
+      key: 'seniverse_24h',
+      label: '心知24h',
+      color: '#0284c7',
+      strokeWidth: 2.5,
+      strokeDasharray: '5 5',
+      points: getQWeatherSameDayForecastPoints(seniverseHourlyRows, localDate).map(({ row, local }) => {
         return {
           timeKey: local.key,
           label: local.label,
@@ -486,8 +517,10 @@ export function WeatherEvidenceDialog({
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
   const [qweatherHourlyRows, setQweatherHourlyRows] = useState<QWeatherHourlyForecastRow[]>([])
+  const [seniverseHourlyRows, setSeniverseHourlyRows] = useState<QWeatherHourlyForecastRow[]>([])
   const [qweatherObservationRows, setQweatherObservationRows] = useState<QWeatherObservationRow[]>([])
   const [qweatherRowsOpen, setQweatherRowsOpen] = useState(false)
+  const [metarRowsOpen, setMetarRowsOpen] = useState(false)
   const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
   const [metarSummaryLoading, setMetarSummaryLoading] = useState(false)
   const [metarSummaryError, setMetarSummaryError] = useState<string | null>(null)
@@ -515,12 +548,23 @@ export function WeatherEvidenceDialog({
             includeHourlyForecast: '1',
           }).toString()}`
         : null
-      const [metarResponse, nwpResponse, qweatherPayload] = await Promise.all([
+      const hourlyForecastUrl = city.airportCode
+        ? `/api/weather/hourly-forecasts?${new URLSearchParams({
+            cityKey: city.airportCode,
+            date,
+          }).toString()}`
+        : null
+      const [metarResponse, nwpResponse, qweatherPayload, hourlyForecastPayload] = await Promise.all([
         fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
         fetch(`/api/weather-analysis/nwp?cityId=${city.id}&date=${date}`, { cache: 'no-store' }),
         qweatherUrl
           ? fetch(qweatherUrl, { cache: 'no-store' })
               .then(async (response) => (response.ok ? ((await response.json()) as QWeatherObservationResponse) : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+        hourlyForecastUrl
+          ? fetch(hourlyForecastUrl, { cache: 'no-store' })
+              .then(async (response) => (response.ok ? ((await response.json()) as HourlyForecastResponse) : null))
               .catch(() => null)
           : Promise.resolve(null),
       ])
@@ -535,6 +579,10 @@ export function WeatherEvidenceDialog({
       setMetarRows(metarPayload.rows)
       setNwpData(nwpPayload.data)
       setQweatherHourlyRows(qweatherPayload?.hourlyForecast?.rows ?? [])
+      const latestSeniverseBatch = [...(hourlyForecastPayload?.seniverseBatches ?? [])]
+        .reverse()
+        .find((batch) => batch.rows?.length)
+      setSeniverseHourlyRows(latestSeniverseBatch?.rows ?? [])
       setQweatherObservationRows(qweatherPayload?.data ?? [])
       setMetarSummary(null)
       setMetarSummaryError(null)
@@ -550,8 +598,10 @@ export function WeatherEvidenceDialog({
     setMetarRows([])
     setNwpData(null)
     setQweatherHourlyRows([])
+    setSeniverseHourlyRows([])
     setQweatherObservationRows([])
     setQweatherRowsOpen(false)
+    setMetarRowsOpen(false)
     setMetarSummary(null)
     setMetarSummaryError(null)
     setHiddenSeriesKeys([])
@@ -582,7 +632,7 @@ export function WeatherEvidenceDialog({
       })
   }, [city, currentLocalTime, nwpData])
 
-  const series = city ? buildSeries(metarRows, nwpData, qweatherHourlyRows, qweatherObservationRows, city) : []
+  const series = city ? buildSeries(metarRows, nwpData, qweatherHourlyRows, seniverseHourlyRows, qweatherObservationRows, city) : []
   const availableSeries = series.filter((item) => item.points.some((point) => typeof point.value === 'number' && Number.isFinite(point.value)))
   const visibleSeries = availableSeries.filter((item) => !hiddenSeriesKeys.includes(item.key))
   const pointCount = new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
@@ -653,6 +703,14 @@ export function WeatherEvidenceDialog({
               title="查看当天和风入库观测"
             >
               <Database size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetarRowsOpen(true)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              title="查看当天 METAR 原报文"
+            >
+              <FileText size={16} />
             </button>
             <button
               type="button"
@@ -739,6 +797,65 @@ export function WeatherEvidenceDialog({
                   </table>
                 ) : (
                   <div className="py-12 text-center text-sm text-slate-500">当天暂无和风实况入库数据。</div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {metarRowsOpen ? (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
+            <div className="max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+                    <FileText size={15} />
+                    当天 METAR 原报文
+                  </div>
+                  <div className="mt-1 text-lg font-semibold text-slate-950">
+                    {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-500">共 {metarRows.length} 条</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMetarRowsOpen(false)}
+                  className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                  title="关闭"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="max-h-[calc(88vh-92px)] overflow-auto p-4">
+                {metarRows.length ? (
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
+                        <th className="px-3 py-2">观测时间</th>
+                        <th className="px-3 py-2 text-right">温度</th>
+                        <th className="px-3 py-2 text-right">露点</th>
+                        <th className="px-3 py-2 text-right">温差</th>
+                        <th className="px-3 py-2">原报文</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {metarRows.map((row) => (
+                        <tr key={`${row.observed_at_utc}-${row.raw_text}`} className="border-b border-slate-100 text-slate-700 last:border-0">
+                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
+                            {row.observed_at_local || row.observed_at_utc || '-'}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-rose-600">
+                            {formatTemp(row.temp_c, 0)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">{formatTemp(row.dewpoint_c, 0)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 text-right">{formatTemp(row.spread_c, 0)}</td>
+                          <td className="px-3 py-2 font-mono text-xs leading-5 text-slate-700">{row.raw_text || '--'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="py-12 text-center text-sm text-slate-500">当天暂无 METAR 原报文。</div>
                 )}
               </div>
             </div>

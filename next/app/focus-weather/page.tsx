@@ -144,6 +144,7 @@ const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const REFRESH_INTERVAL_MS = 60_000
+const DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS = ['qweather-8', 'qweather-9', 'qweather-10', 'seniverse-8']
 
 const focusCities = FOCUS_CITY_IDS.map((id) => cities.find((city) => city.id === id)).filter((city): city is City => Boolean(city))
 
@@ -450,10 +451,10 @@ function getQWeatherChartDomain(localDate: string | null) {
   return { start, end }
 }
 
-function buildFixedTwoHourTicks(domain: { start: number; end: number } | null) {
+function buildFixedHourlyTicks(domain: { start: number; end: number } | null) {
   if (!domain) return null
   const ticks: number[] = []
-  for (let timestamp = domain.start; timestamp <= domain.end; timestamp += 2 * 60 * 60 * 1000) {
+  for (let timestamp = domain.start; timestamp <= domain.end; timestamp += 60 * 60 * 1000) {
     ticks.push(timestamp)
   }
   return ticks
@@ -481,7 +482,7 @@ function GeovisTemperatureChart({
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
-  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
+  const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>(DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS)
   const width = 1200
   const height = 340
   const padding = { left: 24, right: 58, top: 22, bottom: 58 }
@@ -638,7 +639,7 @@ function GeovisTemperatureChart({
   const minValueIndex = positions.findIndex((point) => point.value === minRaw)
   const maxValueIndex = positions.findIndex((point) => point.value === maxRaw)
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
-  const xTickValues = buildFixedTwoHourTicks(fixedDomain) ?? buildTimeTicksFromTimestamps(timestamps, range)
+  const xTickValues = buildFixedHourlyTicks(fixedDomain) ?? buildTimeTicksFromTimestamps(timestamps, range)
   const xTicks = xTickValues.map((timestamp) => ({
     timestamp,
     x: xForTimestamp(timestamp),
