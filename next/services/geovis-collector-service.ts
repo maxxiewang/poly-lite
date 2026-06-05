@@ -124,6 +124,12 @@ function getObservationDate(date: Record<string, unknown>, result: Record<string
   const candidates = [date?.time, result?.time, result?.obsTime, result?.observe_time]
   for (const candidate of candidates) {
     if (typeof candidate !== 'string' || !candidate.trim()) continue
+    const compact = candidate.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/)
+    if (compact) {
+      const [, year, month, day, hour, minute, second] = compact
+      const ms = Date.parse(`${year}-${month}-${day}T${hour}:${minute}:${second}+08:00`)
+      if (Number.isFinite(ms)) return new Date(ms)
+    }
     const normalized = candidate.includes('T') ? candidate : candidate.replace(' ', 'T')
     const ms = Date.parse(normalized.includes('+') || normalized.endsWith('Z') ? normalized : `${normalized}+08:00`)
     if (Number.isFinite(ms)) return new Date(ms)

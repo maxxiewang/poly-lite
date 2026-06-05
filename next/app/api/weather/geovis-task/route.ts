@@ -50,6 +50,18 @@ function parseSqliteDateMs(value: string | null) {
   return Number.isFinite(ms) ? ms : null
 }
 
+function getDedupKey(row: GeovisObservationRow) {
+  const observedMinute = (row.observed_at_local || row.created_at || '').slice(0, 16)
+  return [
+    observedMinute,
+    row.temp_c ?? '',
+    row.rh_pct ?? '',
+    row.pressure_hpa ?? '',
+    row.weather_code ?? '',
+    row.weather_text ?? '',
+  ].join('|')
+}
+
 function getCity(cityKey: string) {
   const db = getDatabase()
   return db
@@ -84,7 +96,14 @@ function getRows(cityKey: string, localDate: string) {
     )
     .all(cityKey, localDate) as GeovisObservationRow[]
 
-  return rows.map((row) => ({
+  const dedupedRows = rows.reduce<GeovisObservationRow[]>((items, row) => {
+    const previous = items.at(-1)
+    if (previous && getDedupKey(previous) === getDedupKey(row)) return items
+    items.push(row)
+    return items
+  }, [])
+
+  return dedupedRows.map((row) => ({
     id: row.id,
     cityKey: row.city_key,
     source: row.source,
