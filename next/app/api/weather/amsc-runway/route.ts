@@ -47,6 +47,43 @@ type AmscRunwayPointRow = {
   remark: string | null
 }
 
+function mapRunwayRow(row: AmscRunwayPointRow) {
+  return {
+    id: row.id,
+    observationId: row.observation_id,
+    cityKey: row.city_key,
+    amscCityCode: row.amsc_city_code,
+    observedAtUtc: row.observed_at_utc,
+    observedAtLocal: row.observed_at_local,
+    observedAtMs: parseSqliteDateMs(row.observed_at_utc),
+    collectedAtLocal: row.collected_at_local,
+    metarReport: row.metar_report,
+    runwayNo: row.runway_no,
+    position: row.position,
+    runwayEnd: row.runway_end,
+    mor: row.mor,
+    rvr: row.rvr,
+    wind2MinRaw: row.wind_2min_raw,
+    wind2MinDirDeg: row.wind_2min_dir_deg,
+    wind2MinSpeedMps: row.wind_2min_speed_mps,
+    wind10MinRaw: row.wind_10min_raw,
+    wind10MinDirDeg: row.wind_10min_dir_deg,
+    wind10MinSpeedMps: row.wind_10min_speed_mps,
+    gustRaw: row.gust_raw,
+    gustDirDeg: row.gust_dir_deg,
+    gustSpeedMps: row.gust_speed_mps,
+    temperatureC: row.temperature_c,
+    dewpointC: row.dewpoint_c,
+    humidityPct: row.humidity_pct,
+    qnhHpa: row.qnh_hpa,
+    qfeHpa: row.qfe_hpa,
+    crosswindRaw: row.crosswind_raw,
+    runwayComponent: row.runway_component,
+    lowCloud: row.low_cloud,
+    remark: row.remark,
+  }
+}
+
 function hasTable(name: string) {
   const db = getDatabase()
   const row = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`).get(name)
@@ -149,45 +186,82 @@ export async function GET(request: NextRequest) {
       return hour === null || (hour >= 7 && hour <= 19)
     })
 
+    const seriesRows = db.prepare(`
+      SELECT
+        p.id,
+        p.observation_id,
+        p.city_key,
+        p.amsc_city_code,
+        p.observed_at_utc,
+        o.observed_at_local,
+        o.collected_at_local,
+        o.metar_report,
+        p.runway_no,
+        p.position,
+        p.runway_end,
+        p.mor,
+        p.rvr,
+        p.wind_2min_raw,
+        p.wind_2min_dir_deg,
+        p.wind_2min_speed_mps,
+        p.wind_10min_raw,
+        p.wind_10min_dir_deg,
+        p.wind_10min_speed_mps,
+        p.gust_raw,
+        p.gust_dir_deg,
+        p.gust_speed_mps,
+        p.temperature_c,
+        p.dewpoint_c,
+        p.humidity_pct,
+        p.qnh_hpa,
+        p.qfe_hpa,
+        p.crosswind_raw,
+        p.runway_component,
+        p.low_cloud,
+        p.remark
+      FROM amsc_runway_points p
+      LEFT JOIN amsc_runway_observations o
+        ON o.observation_id = p.observation_id
+       AND o.city_key = p.city_key
+      WHERE UPPER(p.city_key) = ?
+        AND p.position = ?
+        AND p.temperature_c IS NOT NULL
+        AND date(COALESCE(o.observed_at_local, datetime(p.observed_at_utc, '+8 hours'))) = ?
+      ORDER BY p.runway_no ASC, p.observed_at_utc ASC, p.id ASC
+      LIMIT ?
+    `).all(cityKey, settlement.position, localDate, Math.max(limit, 2400)) as AmscRunwayPointRow[]
+
+    const filteredSeriesRows = seriesRows.filter((row) => {
+      const hour = getLocalHour(row.observed_at_local)
+      return hour === null || (hour >= 7 && hour <= 19)
+    })
+    const seriesMap = new Map<string, AmscRunwayPointRow[]>()
+    for (const row of filteredSeriesRows) {
+      const rowsForRunway = seriesMap.get(row.runway_no) ?? []
+      rowsForRunway.push(row)
+      seriesMap.set(row.runway_no, rowsForRunway)
+    }
+    const series = Array.from(seriesMap.entries())
+      .map(([runwayNo, rowsForRunway]) => ({
+        key: `${runwayNo}:${settlement.position}`,
+        runwayNo,
+        position: settlement.position,
+        settlement: runwayNo === settlement.runwayNo,
+        rows: rowsForRunway.map(mapRunwayRow),
+      }))
+      .sort((left, right) => {
+        if (left.settlement) return -1
+        if (right.settlement) return 1
+        return left.runwayNo.localeCompare(right.runwayNo)
+      })
+
     return NextResponse.json({
       success: true,
       cityKey,
       localDate,
       settlement,
-      rows: filteredRows.map((row) => ({
-        id: row.id,
-        observationId: row.observation_id,
-        cityKey: row.city_key,
-        amscCityCode: row.amsc_city_code,
-        observedAtUtc: row.observed_at_utc,
-        observedAtLocal: row.observed_at_local,
-        observedAtMs: parseSqliteDateMs(row.observed_at_utc),
-        collectedAtLocal: row.collected_at_local,
-        metarReport: row.metar_report,
-        runwayNo: row.runway_no,
-        position: row.position,
-        runwayEnd: row.runway_end,
-        mor: row.mor,
-        rvr: row.rvr,
-        wind2MinRaw: row.wind_2min_raw,
-        wind2MinDirDeg: row.wind_2min_dir_deg,
-        wind2MinSpeedMps: row.wind_2min_speed_mps,
-        wind10MinRaw: row.wind_10min_raw,
-        wind10MinDirDeg: row.wind_10min_dir_deg,
-        wind10MinSpeedMps: row.wind_10min_speed_mps,
-        gustRaw: row.gust_raw,
-        gustDirDeg: row.gust_dir_deg,
-        gustSpeedMps: row.gust_speed_mps,
-        temperatureC: row.temperature_c,
-        dewpointC: row.dewpoint_c,
-        humidityPct: row.humidity_pct,
-        qnhHpa: row.qnh_hpa,
-        qfeHpa: row.qfe_hpa,
-        crosswindRaw: row.crosswind_raw,
-        runwayComponent: row.runway_component,
-        lowCloud: row.low_cloud,
-        remark: row.remark,
-      })),
+      rows: filteredRows.map(mapRunwayRow),
+      series,
       count: filteredRows.length,
     })
   } catch (error) {

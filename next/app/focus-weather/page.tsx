@@ -65,6 +65,7 @@ type FocusCityState = {
   error: string | null
   metarRows: MetarRow[]
   amscRunwayRows: AmscRunwayRow[]
+  amscRunwaySeries: AmscRunwaySeries[]
   amscSnapshot: AmscRunwaySnapshot | null
   marketCard: MarketCard | null
   updatedAt: string | null
@@ -104,6 +105,10 @@ type AmscRunwayRow = {
   crosswindRaw: string | null
   runwayComponent: number | null
   lowCloud: string | null
+  wind2MinDirDeg?: number | null
+  wind10MinDirDeg?: number | null
+  gustDirDeg?: number | null
+  remark?: string | null
 }
 
 type AmscRunwaySnapshotPoint = {
@@ -126,8 +131,17 @@ type AmscRunwayResponse = {
   success: boolean
   settlement?: AmscSettlement | null
   rows?: AmscRunwayRow[]
+  series?: AmscRunwaySeries[]
   error?: string
   detail?: string
+}
+
+type AmscRunwaySeries = {
+  key: string
+  runwayNo: string
+  position: string
+  settlement: boolean
+  rows: AmscRunwayRow[]
 }
 
 type AmscRunwaySnapshotResponse = {
@@ -1079,6 +1093,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     error: errors.length ? errors.join(' / ') : null,
     metarRows: metarPayload.rows ?? [],
     amscRunwayRows: [],
+    amscRunwaySeries: [],
     amscSnapshot: amscPayload?.success
       ? {
           settlement: amscPayload.settlement ?? null,
@@ -1136,6 +1151,47 @@ function buildAmscTimeTicks(domain: { start: number; end: number }, count = 5) {
   if (count <= 1) return [domain.start, domain.end]
   const interval = (domain.end - domain.start) / (count - 1)
   return Array.from({ length: count }, (_, index) => domain.start + interval * index)
+}
+
+function getNiceTemperatureStep(rawStep: number) {
+  if (!Number.isFinite(rawStep) || rawStep <= 0) return 1
+  const exponent = Math.floor(Math.log10(rawStep))
+  const magnitude = 10 ** exponent
+  const normalized = rawStep / magnitude
+  const niceNormalized = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10
+  return niceNormalized * magnitude
+}
+
+function buildAmscTemperatureScale(values: number[], tickCount = 6) {
+  if (!values.length) {
+    return {
+      minValue: 0,
+      maxValue: 5,
+      ticks: Array.from({ length: tickCount }, (_, index) => index),
+    }
+  }
+
+  const rawMin = Math.min(...values)
+  const rawMax = Math.max(...values)
+  const rawRange = Math.max(rawMax - rawMin, 0.5)
+  const targetRange = Math.max(rawRange * 1.22, 4)
+  const center = (rawMin + rawMax) / 2
+  const domainMin = center - targetRange / 2
+  const domainMax = center + targetRange / 2
+  let step = getNiceTemperatureStep((domainMax - domainMin) / Math.max(tickCount - 1, 1))
+  let snappedMin = Math.floor(domainMin / step) * step
+  let maxValue = snappedMin + step * (tickCount - 1)
+  for (let index = 0; index < 8 && maxValue < domainMax; index += 1) {
+    step = getNiceTemperatureStep(step * 1.6)
+    snappedMin = Math.floor(domainMin / step) * step
+    maxValue = snappedMin + step * (tickCount - 1)
+  }
+
+  return {
+    minValue: snappedMin,
+    maxValue,
+    ticks: Array.from({ length: tickCount }, (_, index) => Number((snappedMin + step * index).toFixed(2))),
+  }
 }
 
 function AmscMiniChart({ rows }: { rows: AmscRunwaySnapshotPoint[] }) {
@@ -1228,6 +1284,44 @@ function AmscRunwayStrip({
   )
 }
 
+const AMSC_RUNWAY_SERIES_COLORS = ['#0f9488', '#d97706', '#7c3aed', '#0891b2', '#f97316', '#475569', '#be123c', '#2563eb']
+
+function formatAmscRunwayDetail(row: AmscRunwayRow | null) {
+  if (!row) return []
+  return [
+    `端点 ${row.runwayEnd || '-'}`,
+    `露点 ${formatOptionalNumber(row.dewpointC, '°C', 1)}`,
+    `湿度 ${formatOptionalNumber(row.humidityPct, '%')}`,
+    `QNH ${formatOptionalNumber(row.qnhHpa, 'hPa')}`,
+    `QFE ${formatOptionalNumber(row.qfeHpa, 'hPa')}`,
+    `2min ${row.wind2MinRaw || '-'}`,
+    `10min ${row.wind10MinRaw || '-'}`,
+    `阵风 ${row.gustRaw || '-'}`,
+    `RVR ${row.rvr || '-'}`,
+    `MOR ${row.mor || '-'}`,
+    `侧风 ${row.crosswindRaw || '-'}`,
+    `低云 ${row.lowCloud || '-'}`,
+  ]
+}
+
+function formatAmscAxisTemp(value: number) {
+  return Number.isInteger(value) ? `${value}°C` : `${value.toFixed(1)}°C`
+}
+
+function parseMarketTemperatureReference(market: MarketRank) {
+  const label = compactMarketLabel(market.label || market.question)
+  const match = label.match(/(-?\d+(?:\.\d+)?)\s*(?:°|degrees?|deg|c\b)/i) ?? label.match(/(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/)
+  if (!match) return null
+  const value = Number(match[1])
+  if (!Number.isFinite(value)) return null
+  return {
+    key: market.id,
+    label,
+    value,
+    yesPrice: market.yesPrice,
+  }
+}
+
 function AmscRunwayDialog({
   state,
   loading,
@@ -1239,36 +1333,117 @@ function AmscRunwayDialog({
   error: string | null
   onClose: () => void
 }) {
+  const [hoveredAmscTimeMs, setHoveredAmscTimeMs] = useState<number | null>(null)
   if (!state?.amscSnapshot?.settlement) return null
+  const settlement = state.amscSnapshot.settlement
   const rows = state.amscRunwayRows
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
     .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
   const latest = rows.at(-1) ?? null
-  const values = rows.map((row) => row.temperatureC as number)
+  const rawSeries = state.amscRunwaySeries.length
+    ? state.amscRunwaySeries
+    : [
+        {
+          key: `${settlement.runwayNo}:${settlement.position}`,
+          runwayNo: settlement.runwayNo,
+          position: settlement.position,
+          settlement: true,
+          rows: state.amscRunwayRows,
+        },
+      ]
+  const chartSeries = rawSeries
+    .map((series, seriesIndex) => {
+      const points = series.rows
+        .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
+        .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
+      return {
+        ...series,
+        settlement: series.settlement || series.runwayNo === settlement.runwayNo,
+        color: AMSC_RUNWAY_SERIES_COLORS[seriesIndex % AMSC_RUNWAY_SERIES_COLORS.length],
+        points,
+      }
+    })
+    .filter((series) => series.points.length >= 2)
+    .sort((left, right) => {
+      if (left.settlement) return -1
+      if (right.settlement) return 1
+      return left.runwayNo.localeCompare(right.runwayNo)
+    })
+  const values = chartSeries.flatMap((series) => series.points.map((row) => row.temperatureC as number))
+  const marketReferenceLines = (state.marketCard?.data?.topMarkets ?? [])
+    .map(parseMarketTemperatureReference)
+    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    .slice(0, 3)
   const high = values.length ? Math.max(...values) : null
   const width = 1440
   const height = 500
   const padding = { left: 28, right: 64, top: 42, bottom: 52 }
-  const minValue = values.length ? Math.floor((Math.min(...values) - 0.6) * 2) / 2 : 0
-  const maxValue = values.length ? Math.ceil((Math.max(...values) + 0.6) * 2) / 2 : 1
+  const scaleValues = [
+    ...values,
+    state.amscSnapshot.latest?.temperatureC,
+    state.amscSnapshot.high?.temperatureC,
+    ...marketReferenceLines.map((line) => line.value),
+  ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  const temperatureScale = buildAmscTemperatureScale(scaleValues, 6)
+  const minValue = temperatureScale.minValue
+  const maxValue = temperatureScale.maxValue
   const tempRange = Math.max(maxValue - minValue, 1)
-  const timestamps = rows.map(getAmscTimestamp)
+  const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
   const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
   const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
   const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
-  const yTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
+  const yTicks = temperatureScale.ticks
   const fixedDomain = getAmscTodayDomain()
   const chartMinTimestamp = fixedDomain?.start ?? minTimestamp
   const chartMaxTimestamp = fixedDomain?.end ?? maxTimestamp
   const chartTimeRange = Math.max(chartMaxTimestamp - chartMinTimestamp, 1)
   const chartXFor = (timestamp: number) => padding.left + ((timestamp - chartMinTimestamp) / chartTimeRange) * plotWidth
   const xTicks = fixedDomain ? buildAmscTimeTicks(fixedDomain, 7) : Array.from({ length: 7 }, (_, index) => minTimestamp + (timeRange / 6) * index)
-  const chartPath = rows
-    .map((row, index) => `${index === 0 ? 'M' : 'L'} ${chartXFor(getAmscTimestamp(row)).toFixed(2)} ${yFor(row.temperatureC as number).toFixed(2)}`)
-    .join(' ')
+  const chartSeriesPositions = chartSeries.map((series) => ({
+    ...series,
+    positions: series.points.map((row) => ({
+      row,
+      timestamp: getAmscTimestamp(row),
+      x: chartXFor(getAmscTimestamp(row)),
+      y: yFor(row.temperatureC as number),
+      value: row.temperatureC as number,
+    })),
+  }))
+  const hoverTimes = Array.from(new Set(chartSeriesPositions.flatMap((series) => series.positions.map((point) => point.timestamp))))
+    .filter((timestamp) => timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp)
+    .sort((left, right) => left - right)
+    .map((timestamp, index, all) => {
+      const previous = all[index - 1]
+      const next = all[index + 1]
+      const x = chartXFor(timestamp)
+      const left = previous ? (chartXFor(previous) + x) / 2 : padding.left
+      const right = next ? (chartXFor(next) + x) / 2 : width - padding.right
+      return { timestamp, x, left, right }
+    })
+  const activeHover = hoverTimes.find((item) => item.timestamp === hoveredAmscTimeMs) ?? null
+  const hoveredPoints = activeHover
+    ? chartSeriesPositions
+        .map((series) => {
+          const point = series.positions.find((item) => item.timestamp === activeHover.timestamp) ?? null
+          return point ? { series, point } : null
+        })
+        .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    : []
+  const hoveredSettlementPoint = hoveredPoints.find((item) => item.series.settlement)?.point.row ?? null
+  const tooltipWidth = 420
+  const tooltipHeaderHeight = 34
+  const tooltipRowHeight = 27
+  const tooltipDividerHeight = hoveredSettlementPoint ? 14 : 0
+  const tooltipDetailRows = formatAmscRunwayDetail(hoveredSettlementPoint)
+  const tooltipDetailHeight = tooltipDetailRows.length ? Math.ceil(tooltipDetailRows.length / 2) * 20 + 12 : 0
+  const tooltipHeight = hoveredPoints.length
+    ? tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + tooltipDividerHeight + tooltipDetailHeight + 16
+    : 0
+  const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
+  const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
@@ -1278,13 +1453,14 @@ function AmscRunwayDialog({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-950">
               <span>跑道结算源实况</span>
               <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
-              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{state.amscSnapshot.settlement.label}</span>
+              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{settlement.label}</span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
               <span>最新 <span className="font-mono text-teal-700">{formatTemp(latest?.temperatureC, 1)}</span></span>
               <span>时间 <span className="font-mono">{formatTime(latest?.observedAtLocal)}</span></span>
               <span>最高 <span className="font-mono text-slate-800">{formatTemp(high, 1)}</span></span>
-              <span>样本 <span className="font-mono">{rows.length}</span></span>
+              <span>跑道 <span className="font-mono">{chartSeries.length}</span></span>
+              <span>结算样本 <span className="font-mono">{rows.length}</span></span>
               <span className="truncate">METAR <span className="font-mono">{latest?.metarReport || '-'}</span></span>
             </div>
           </div>
@@ -1310,16 +1486,20 @@ function AmscRunwayDialog({
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
-            ) : rows.length >= 2 ? (
-              <svg viewBox={`0 0 ${width} ${height}`} className="h-[560px] max-h-[68vh] w-full overflow-visible">
+            ) : chartSeriesPositions.length ? (
+              <svg
+                viewBox={`0 0 ${width} ${height}`}
+                className="h-[560px] max-h-[68vh] w-full overflow-visible"
+                onMouseLeave={() => setHoveredAmscTimeMs(null)}
+              >
                 <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
                 {yTicks.map((tick) => {
                   const y = yFor(tick)
                   return (
                     <g key={`y-${tick}`}>
-                      <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(125,176,218,0.30)" strokeDasharray="3 4" />
+                      <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.34)" strokeDasharray="2 7" />
                       <text x={width - padding.right + 14} y={y + 4} className="fill-slate-500 text-[11px]">
-                        {tick.toFixed(1)}°C
+                        {formatAmscAxisTemp(tick)}
                       </text>
                     </g>
                   )
@@ -1328,29 +1508,155 @@ function AmscRunwayDialog({
                   const x = chartXFor(tick)
                   return (
                     <g key={`x-${tick}`}>
-                      <line x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(125,176,218,0.22)" strokeDasharray="3 4" />
+                      <line x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(148,163,184,0.28)" strokeDasharray="2 8" />
                       <text x={x} y={height - 14} textAnchor="middle" className="fill-slate-500 text-[11px]">
                         {formatTimestampLabel(tick)}
                       </text>
                     </g>
                   )
                 })}
-                <path d={chartPath} fill="none" stroke="#0f9488" strokeWidth="3.25" strokeLinecap="round" strokeLinejoin="round" />
-                {rows.map((row, index) => {
-                  const x = chartXFor(getAmscTimestamp(row))
-                  const y = yFor(row.temperatureC as number)
-                  const showLabel = index === 0 || index === rows.length - 1 || row.temperatureC === Math.max(...values)
+                {marketReferenceLines.slice(0, 1).map((line) => {
+                  const bandTop = yFor(line.value + 0.5)
+                  const bandBottom = yFor(line.value - 0.5)
                   return (
-                    <g key={row.id}>
-                      <circle cx={x} cy={y} r={index === rows.length - 1 ? 4.2 : 3} fill="#0f9488" />
-                      {showLabel ? (
-                        <text x={x} y={Math.max(16, y - 10)} textAnchor="middle" className="fill-slate-700 text-[12px] font-semibold">
-                          {(row.temperatureC as number).toFixed(1)}
-                        </text>
-                      ) : null}
+                    <rect
+                      key={`market-band-${line.key}`}
+                      x={padding.left}
+                      y={Math.min(bandTop, bandBottom)}
+                      width={plotWidth}
+                      height={Math.max(2, Math.abs(bandBottom - bandTop))}
+                      fill="rgba(124,58,237,0.07)"
+                    />
+                  )
+                })}
+                {marketReferenceLines.map((line, index) => {
+                  const y = yFor(line.value)
+                  return (
+                    <g key={`market-line-${line.key}`}>
+                      <line
+                        x1={padding.left}
+                        x2={width - padding.right}
+                        y1={y}
+                        y2={y}
+                        stroke={index === 0 ? 'rgba(124,58,237,0.95)' : 'rgba(124,58,237,0.48)'}
+                        strokeWidth={index === 0 ? 2.2 : 1.5}
+                        strokeDasharray="3 7"
+                      />
+                      <rect
+                        x={width - padding.right - 156}
+                        y={y - 17 - index * 2}
+                        width={144}
+                        height={24}
+                        rx={6}
+                        fill="rgba(245,243,255,0.94)"
+                        stroke="rgba(167,139,250,0.55)"
+                      />
+                      <text x={width - padding.right - 146} y={y - 1 - index * 2} className="fill-violet-700 text-[12px] font-semibold">
+                        {formatOptionalNumber(line.value, '°C', 1)}
+                      </text>
+                      <text x={width - padding.right - 24} y={y - 1 - index * 2} textAnchor="end" className="fill-violet-700 text-[12px] font-mono">
+                        {formatPoints(line.yesPrice)}
+                      </text>
                     </g>
                   )
                 })}
+                {chartSeriesPositions.map((series) => {
+                  const path = series.positions
+                    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
+                    .join(' ')
+                  return (
+                    <g key={series.key}>
+                      <path
+                        d={path}
+                        fill="none"
+                        stroke={series.color}
+                        strokeWidth={series.settlement ? 3.4 : 2.45}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity={series.settlement ? 1 : 0.92}
+                      />
+                      {series.positions.map((point, index) => {
+                        const isEdge = index === 0 || index === series.positions.length - 1
+                        const isHigh = point.value === Math.max(...series.positions.map((item) => item.value))
+                        const showLabel = series.settlement && (isEdge || isHigh)
+                        return (
+                          <g key={`${series.key}-${point.row.id}`}>
+                            <circle
+                              cx={point.x}
+                              cy={point.y}
+                              r={series.settlement ? 3.8 : 3}
+                              fill={series.color}
+                              stroke="white"
+                              strokeWidth="1.2"
+                            />
+                            {showLabel ? (
+                              <text x={point.x} y={Math.max(16, point.y - 10)} textAnchor="middle" className="fill-slate-700 text-[12px] font-semibold">
+                                {point.value.toFixed(1)}
+                              </text>
+                            ) : null}
+                          </g>
+                        )
+                      })}
+                    </g>
+                  )
+                })}
+                {hoverTimes.map((item) => (
+                  <rect
+                    key={`hover-${item.timestamp}`}
+                    x={item.left}
+                    y={padding.top}
+                    width={Math.max(8, item.right - item.left)}
+                    height={plotHeight}
+                    fill="transparent"
+                    onMouseEnter={() => setHoveredAmscTimeMs(item.timestamp)}
+                  />
+                ))}
+                {activeHover && hoveredPoints.length ? (
+                  <g pointerEvents="none">
+                    <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="rgba(124,58,237,0.06)" />
+                    <line x1={activeHover.x} x2={activeHover.x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(71,85,105,0.52)" strokeWidth="1.2" />
+                    <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height={tooltipHeight} rx="8" fill="white" stroke="rgba(203,213,225,0.95)" />
+                    <text x={tooltipX + 18} y={tooltipY + 27} className="fill-slate-500 text-[18px] font-mono">
+                      {formatTimestampLabel(activeHover.timestamp)}
+                    </text>
+                    {hoveredPoints.map(({ series, point }, index) => (
+                      <g key={`tooltip-${series.key}`} transform={`translate(${tooltipX + 18}, ${tooltipY + tooltipHeaderHeight + index * tooltipRowHeight})`}>
+                        <circle cx={8} cy={10} r={7} fill={series.color} />
+                        <text x={26} y={16} className={series.settlement ? 'fill-slate-800 text-[18px] font-bold' : 'fill-slate-700 text-[18px] font-semibold'}>
+                          {series.runwayNo}{series.settlement ? ' 结算跑道' : ''}
+                        </text>
+                        <text x={tooltipWidth - 20} y={16} textAnchor="end" className="fill-slate-900 text-[18px] font-bold">
+                          {point.value.toFixed(2)}°C
+                        </text>
+                      </g>
+                    ))}
+                    {hoveredSettlementPoint ? (
+                      <>
+                        <line
+                          x1={tooltipX + 18}
+                          x2={tooltipX + tooltipWidth - 18}
+                          y1={tooltipY + tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 8}
+                          y2={tooltipY + tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 8}
+                          stroke="rgba(226,232,240,0.95)"
+                        />
+                        {tooltipDetailRows.map((item, index) => {
+                          const row = Math.floor(index / 2)
+                          const col = index % 2
+                          return (
+                            <text
+                              key={item}
+                              x={tooltipX + 18 + col * 194}
+                              y={tooltipY + tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 34 + row * 20}
+                              className="fill-slate-600 text-[13px]"
+                            >
+                              {item}
+                            </text>
+                          )
+                        })}
+                      </>
+                    ) : null}
+                  </g>
+                ) : null}
               </svg>
             ) : (
               <div className="py-24 text-center text-sm text-slate-500">当前结算源点位暂无足够曲线数据</div>
@@ -1520,6 +1826,7 @@ export default function FocusWeatherPage() {
           error: null,
           metarRows: [],
           amscRunwayRows: [],
+          amscRunwaySeries: [],
           amscSnapshot: null,
           marketCard: null,
           updatedAt: null,
@@ -1598,7 +1905,7 @@ export default function FocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -1610,7 +1917,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -1630,7 +1937,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -1649,6 +1956,7 @@ export default function FocusWeatherPage() {
             error: error instanceof Error ? error.message : '加载失败',
             metarRows: [],
             amscRunwayRows: [],
+            amscRunwaySeries: [],
             amscSnapshot: null,
             marketCard: null,
             updatedAt: new Date().toISOString(),
@@ -1735,6 +2043,7 @@ export default function FocusWeatherPage() {
       const nextState: FocusCityState = {
         ...state,
         amscRunwayRows: payload.rows ?? [],
+        amscRunwaySeries: payload.series ?? [],
         amscSnapshot: {
           ...state.amscSnapshot,
           settlement: payload.settlement ?? state.amscSnapshot.settlement,
@@ -1746,6 +2055,7 @@ export default function FocusWeatherPage() {
         [state.city.id]: {
           ...(current[state.city.id] ?? state),
           amscRunwayRows: payload.rows ?? [],
+          amscRunwaySeries: payload.series ?? [],
           amscSnapshot: nextState.amscSnapshot,
         },
       }))
