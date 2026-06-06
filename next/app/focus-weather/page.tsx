@@ -65,7 +65,7 @@ type FocusCityState = {
   error: string | null
   metarRows: MetarRow[]
   amscRunwayRows: AmscRunwayRow[]
-  amscSettlement: AmscSettlement | null
+  amscSnapshot: AmscRunwaySnapshot | null
   marketCard: MarketCard | null
   updatedAt: string | null
 }
@@ -106,10 +106,37 @@ type AmscRunwayRow = {
   lowCloud: string | null
 }
 
+type AmscRunwaySnapshotPoint = {
+  id: number
+  observedAtUtc: string
+  observedAtLocal: string | null
+  observedAtMs: number | null
+  temperatureC: number | null
+}
+
+type AmscRunwaySnapshot = {
+  settlement: AmscSettlement | null
+  latest: AmscRunwaySnapshotPoint | null
+  high: AmscRunwaySnapshotPoint | null
+  count: number
+  sparkline: AmscRunwaySnapshotPoint[]
+}
+
 type AmscRunwayResponse = {
   success: boolean
   settlement?: AmscSettlement | null
   rows?: AmscRunwayRow[]
+  error?: string
+  detail?: string
+}
+
+type AmscRunwaySnapshotResponse = {
+  success: boolean
+  settlement?: AmscSettlement | null
+  latest?: AmscRunwaySnapshotPoint | null
+  high?: AmscRunwaySnapshotPoint | null
+  count?: number
+  sparkline?: AmscRunwaySnapshotPoint[]
   error?: string
   detail?: string
 }
@@ -1022,13 +1049,13 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     shouldLoadAmsc
-      ? fetch(`/api/weather/amsc-runway?${new URLSearchParams({ cityKey: city.airportCode!, date: localDate }).toString()}`, { cache: 'no-store' })
+      ? fetch(`/api/weather/amsc-runway/snapshot?${new URLSearchParams({ cityKey: city.airportCode!, date: localDate }).toString()}`, { cache: 'no-store' })
       : Promise.resolve(null),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
-  const amscPayload = amscResponse ? ((await amscResponse.json()) as AmscRunwayResponse) : null
+  const amscPayload = amscResponse ? ((await amscResponse.json()) as AmscRunwaySnapshotResponse) : null
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1051,8 +1078,16 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     loading: false,
     error: errors.length ? errors.join(' / ') : null,
     metarRows: metarPayload.rows ?? [],
-    amscRunwayRows: amscPayload?.rows ?? [],
-    amscSettlement: amscPayload?.settlement ?? null,
+    amscRunwayRows: [],
+    amscSnapshot: amscPayload?.success
+      ? {
+          settlement: amscPayload.settlement ?? null,
+          latest: amscPayload.latest ?? null,
+          high: amscPayload.high ?? null,
+          count: amscPayload.count ?? 0,
+          sparkline: amscPayload.sparkline ?? [],
+        }
+      : null,
     marketCard,
     updatedAt: new Date().toISOString(),
   }
@@ -1074,7 +1109,7 @@ function MarketRow({ market }: { market: MarketRank }) {
   )
 }
 
-function getAmscTimestamp(row: AmscRunwayRow) {
+function getAmscTimestamp(row: AmscRunwayRow | AmscRunwaySnapshotPoint) {
   return row.observedAtMs ?? parseSqliteDateMs(row.observedAtUtc) ?? 0
 }
 
@@ -1103,17 +1138,10 @@ function buildAmscTimeTicks(domain: { start: number; end: number }, count = 5) {
   return Array.from({ length: count }, (_, index) => domain.start + interval * index)
 }
 
-function getLatestAmscRow(rows: AmscRunwayRow[]) {
-  return [...rows]
-    .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC))
-    .sort((left, right) => getAmscTimestamp(right) - getAmscTimestamp(left))[0] ?? null
-}
-
-function AmscMiniChart({ rows }: { rows: AmscRunwayRow[] }) {
+function AmscMiniChart({ rows }: { rows: AmscRunwaySnapshotPoint[] }) {
   const points = rows
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
     .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
-    .slice(-80)
   const width = 360
   const height = 64
   const padding = { left: 4, right: 4, top: 6, bottom: 8 }
@@ -1165,8 +1193,9 @@ function AmscRunwayStrip({
   onToggleVisible: () => void
   onOpen: () => void
 }) {
-  if (!state.amscSettlement) return null
-  const latest = getLatestAmscRow(state.amscRunwayRows)
+  const snapshot = state.amscSnapshot
+  if (!snapshot?.settlement) return null
+  const latest = snapshot.latest
 
   return (
     <div className="border-t border-slate-100 bg-slate-50/60 px-3 py-2">
@@ -1174,10 +1203,11 @@ function AmscRunwayStrip({
         <button type="button" onClick={onOpen} className="min-w-0 text-left font-semibold text-slate-700 hover:text-slate-950">
           <span className="text-slate-500">跑道实况</span>
           <span className="mx-1 text-slate-300">·</span>
-          <span className="font-mono">{state.amscSettlement.label}</span>
+          <span className="font-mono">{snapshot.settlement.label}</span>
           <span className="mx-1 text-slate-300">·</span>
           <span className="font-mono text-teal-700">{formatTemp(latest?.temperatureC, 1)}</span>
           <span className="ml-2 font-mono text-slate-400">{formatTime(latest?.observedAtLocal)}</span>
+          <span className="ml-2 font-mono text-slate-400">n={snapshot.count}</span>
         </button>
         <button
           type="button"
@@ -1191,15 +1221,25 @@ function AmscRunwayStrip({
       </div>
       {visible ? (
         <button type="button" onClick={onOpen} className="block w-full rounded border border-slate-200 bg-white p-1 hover:border-teal-200">
-          <AmscMiniChart rows={state.amscRunwayRows} />
+          <AmscMiniChart rows={snapshot.sparkline} />
         </button>
       ) : null}
     </div>
   )
 }
 
-function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; onClose: () => void }) {
-  if (!state?.amscSettlement) return null
+function AmscRunwayDialog({
+  state,
+  loading,
+  error,
+  onClose,
+}: {
+  state: FocusCityState | null
+  loading: boolean
+  error: string | null
+  onClose: () => void
+}) {
+  if (!state?.amscSnapshot?.settlement) return null
   const rows = state.amscRunwayRows
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
     .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
@@ -1238,7 +1278,7 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-950">
               <span>跑道结算源实况</span>
               <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
-              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{state.amscSettlement.label}</span>
+              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{state.amscSnapshot.settlement.label}</span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
               <span>最新 <span className="font-mono text-teal-700">{formatTemp(latest?.temperatureC, 1)}</span></span>
@@ -1260,7 +1300,17 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
 
         <div className="max-h-[calc(92vh-72px)] overflow-auto p-5">
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            {rows.length >= 2 ? (
+            {loading ? (
+              <div className="flex items-center justify-center py-24 text-sm text-slate-600">
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin text-teal-600" />
+                加载跑道结算源...
+              </div>
+            ) : error ? (
+              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            ) : rows.length >= 2 ? (
               <svg viewBox={`0 0 ${width} ${height}`} className="h-[560px] max-h-[68vh] w-full overflow-visible">
                 <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
                 {yTicks.map((tick) => {
@@ -1470,7 +1520,7 @@ export default function FocusWeatherPage() {
           error: null,
           metarRows: [],
           amscRunwayRows: [],
-          amscSettlement: null,
+          amscSnapshot: null,
           marketCard: null,
           updatedAt: null,
         } satisfies FocusCityState,
@@ -1482,6 +1532,8 @@ export default function FocusWeatherPage() {
   const [showAmscRunway, setShowAmscRunway] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [amscRunwayCity, setAmscRunwayCity] = useState<FocusCityState | null>(null)
+  const [amscRunwayLoading, setAmscRunwayLoading] = useState(false)
+  const [amscRunwayError, setAmscRunwayError] = useState<string | null>(null)
   const [geovisCity, setGeovisCity] = useState<City | null>(null)
   const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
   const [gNowRows, setGNowRows] = useState<GeovisObservation[]>([])
@@ -1546,7 +1598,7 @@ export default function FocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSettlement: null, marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -1558,7 +1610,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscSettlement: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -1578,7 +1630,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSettlement: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -1597,7 +1649,7 @@ export default function FocusWeatherPage() {
             error: error instanceof Error ? error.message : '加载失败',
             metarRows: [],
             amscRunwayRows: [],
-            amscSettlement: null,
+            amscSnapshot: null,
             marketCard: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
@@ -1662,6 +1714,46 @@ export default function FocusWeatherPage() {
 
   function hideCity(cityId: number) {
     setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
+  }
+
+  async function openAmscRunway(state: FocusCityState) {
+    const cityKey = state.city.airportCode
+    if (!cityKey || !state.amscSnapshot?.settlement) return
+
+    const localDate = getLocalDateForCity(state.city)
+    setAmscRunwayCity(state)
+    setAmscRunwayLoading(true)
+    setAmscRunwayError(null)
+
+    try {
+      const response = await fetch(`/api/weather/amsc-runway?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' })
+      const payload = (await response.json()) as AmscRunwayResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || '跑道结算源加载失败')
+      }
+
+      const nextState: FocusCityState = {
+        ...state,
+        amscRunwayRows: payload.rows ?? [],
+        amscSnapshot: {
+          ...state.amscSnapshot,
+          settlement: payload.settlement ?? state.amscSnapshot.settlement,
+        },
+      }
+      setAmscRunwayCity(nextState)
+      setCityStates((current) => ({
+        ...current,
+        [state.city.id]: {
+          ...(current[state.city.id] ?? state),
+          amscRunwayRows: payload.rows ?? [],
+          amscSnapshot: nextState.amscSnapshot,
+        },
+      }))
+    } catch (error) {
+      setAmscRunwayError(error instanceof Error ? error.message : '跑道结算源加载失败')
+    } finally {
+      setAmscRunwayLoading(false)
+    }
   }
 
   async function openGeovis(city: City) {
@@ -1795,7 +1887,7 @@ export default function FocusWeatherPage() {
                 onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
                 onOpenGeovis={() => void openGeovis(state.city)}
-                onOpenAmscRunway={() => setAmscRunwayCity(state)}
+                onOpenAmscRunway={() => void openAmscRunway(state)}
                 onRefresh={() => void refreshCity(state.city)}
                 showAmscRunway={showAmscRunway}
                 onToggleAmscRunway={() => setShowAmscRunway((current) => !current)}
@@ -1806,7 +1898,15 @@ export default function FocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
-      <AmscRunwayDialog state={amscRunwayCity} onClose={() => setAmscRunwayCity(null)} />
+      <AmscRunwayDialog
+        state={amscRunwayCity}
+        loading={amscRunwayLoading}
+        error={amscRunwayError}
+        onClose={() => {
+          setAmscRunwayCity(null)
+          setAmscRunwayError(null)
+        }}
+      />
       {geovisCity ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
           <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">

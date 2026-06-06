@@ -1,0 +1,159 @@
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "requestId": "41318c330362418daabd1e5a0a7e9d7a",
+    "serverTime": "2026-06-06T12:07:05.254477236",
+    "entitlementCode": "PRO_METAR_QUARTER",
+    "tokenExpiresAt": "2026-09-03T10:36:36",
+    "dataWindow": {
+      "active": true,
+      "timezone": "Asia/Shanghai",
+      "startTime": "07:00",
+      "endTime": "19:00",
+      "message": "data collection window is active"
+    },
+    "count": 1,
+    "items": [
+      {
+        "cityCode": "CD",
+        "cityName": "成都双流国际机场站",
+        "airportCode": "ZUUU",
+        "observation": {
+          "observationId": "obs_250986",
+          "cityCode": "CD",
+          "cityName": "成都",
+          "airportCode": "ZUUU",
+          "observedAtUtc": "2026-06-06T04:06:00",
+          "collectedAt": "2026-06-06T12:06:14.616",
+          "runwayCount": 2,
+          "metarReport": "METAR ZUUU 060400Z VRB02MPS CAVOK 33/19 Q1004 NOSIG=",
+          "runways": [
+            {
+              "runwayNo": "02L/20R",
+              "observedAtUtc": "2026-06-06T04:06:00",
+              "metarReport": "METAR ZUUU 060400Z VRB02MPS CAVOK 33/19 Q1004 NOSIG=",
+              "points": [
+                {
+                  "position": "TDZ",
+                  "runwayEnd": "02L",
+                  "mor": "9999",
+                  "rvr": "P2000",
+                  "wind2Minute": "310/0.6",
+                  "wind10Minute": "315/1.7",
+                  "gust": "22/4.0",
+                  "temperatureC": 32.0,
+                  "dewPointC": 17.8,
+                  "humidityPercent": 42,
+                  "qnhHpa": 1004.8,
+                  "qfeHpa": 947.3,
+                  "crosswind": "0.6L",
+                  "runwayComponent": "+0.2",
+                  "lowCloud": null,
+                  "remark": null
+                },
+                {
+                  "position": "MID",
+                  "runwayEnd": "MID",
+                  "mor": "9999",
+                  "rvr": "P2000",
+                  "wind2Minute": null,
+                  "wind10Minute": null,
+                  "gust": null,
+                  "temperatureC": null,
+                  "dewPointC": null,
+                  "humidityPercent": null,
+                  "qnhHpa": null,
+                  "qfeHpa": null,
+                  "crosswind": null,
+                  "runwayComponent": null,
+                  "lowCloud": null,
+                  "remark": null
+                },
+                {
+                  "position": "END",
+                  "runwayEnd": "20R",
+                  "mor": "9999",
+                  "rvr": "P2000",
+                  "wind2Minute": "42/1.2",
+                  "wind10Minute": "22/1.2",
+                  "gust": "95/2.2",
+                  "temperatureC": 32.6,
+                  "dewPointC": 19.0,
+                  "humidityPercent": 44,
+                  "qnhHpa": 1004.8,
+                  "qfeHpa": 947.2,
+                  "crosswind": "0.4L",
+                  "runwayComponent": "-1.1",
+                  "lowCloud": null,
+                  "remark": null
+                }
+              ]
+            },
+            {
+              "runwayNo": "02R/20L",
+              "observedAtUtc": "2026-06-06T04:06:00",
+              "metarReport": "METAR ZUUU 060400Z VRB02MPS CAVOK 33/19 Q1004 NOSIG=",
+              "points": [
+                {
+                  "position": "TDZ",
+                  "runwayEnd": "02R",
+                  "mor": "9000",
+                  "rvr": "P2000",
+                  "wind2Minute": "311/1.7",
+                  "wind10Minute": "334/1.3",
+                  "gust": "118/3.4",
+                  "temperatureC": 32.0,
+                  "dewPointC": 18.0,
+                  "humidityPercent": 43,
+                  "qnhHpa": 1004.8,
+                  "qfeHpa": 945.4,
+                  "crosswind": "1.6L",
+                  "runwayComponent": "+0.5",
+                  "lowCloud": null,
+                  "remark": null
+                },
+                {
+                  "position": "MID",
+                  "runwayEnd": "MID",
+                  "mor": "9999",
+                  "rvr": "P2000",
+                  "wind2Minute": null,
+                  "wind10Minute": null,
+                  "gust": null,
+                  "temperatureC": null,
+                  "dewPointC": null,
+                  "humidityPercent": null,
+                  "qnhHpa": null,
+                  "qfeHpa": null,
+                  "crosswind": null,
+                  "runwayComponent": null,
+                  "lowCloud": null,
+                  "remark": null
+                },
+                {
+                  "position": "END",
+                  "runwayEnd": "20L",
+                  "mor": "9000",
+                  "rvr": "P2000",
+                  "wind2Minute": "275/1.7",
+                  "wind10Minute": "307/1.7",
+                  "gust": "43/3.5",
+                  "temperatureC": 31.8,
+                  "dewPointC": 19.0,
+                  "humidityPercent": 46,
+                  "qnhHpa": 1004.8,
+                  "qfeHpa": 946.6,
+                  "crosswind": "1.6R",
+                  "runwayComponent": "+0.6",
+                  "lowCloud": null,
+                  "remark": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
