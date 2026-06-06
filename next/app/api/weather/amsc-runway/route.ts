@@ -1,0 +1,204 @@
+import { NextRequest, NextResponse } from 'next/server'
+import getDatabase from '@/database/db'
+
+export const dynamic = 'force-dynamic'
+
+const SETTLEMENT_POINTS: Record<string, { runwayNo: string; position: string; label: string }> = {
+  ZBAA: { runwayNo: '19/01', position: 'END', label: '19/01 END' },
+  ZSPD: { runwayNo: '35R/17L', position: 'TDZ', label: '35R/17L TDZ' },
+  ZSQD: { runwayNo: '16/34', position: 'END', label: '16/34 END' },
+  ZHHH: { runwayNo: '04/22', position: 'TDZ', label: '04/22 TDZ' },
+  ZUUU: { runwayNo: '02L/20R', position: 'TDZ', label: '02L/20R TDZ' },
+  ZUCK: { runwayNo: '20R/02L', position: 'END', label: '20R/02L END' },
+  ZGGG: { runwayNo: '02L/20R', position: 'TDZ', label: '02L/20R TDZ' },
+}
+
+type AmscRunwayPointRow = {
+  id: number
+  observation_id: string
+  city_key: string
+  amsc_city_code: string
+  observed_at_utc: string
+  observed_at_local: string | null
+  collected_at_local: string | null
+  metar_report: string | null
+  runway_no: string
+  position: string
+  runway_end: string
+  mor: string | null
+  rvr: string | null
+  wind_2min_raw: string | null
+  wind_2min_dir_deg: number | null
+  wind_2min_speed_mps: number | null
+  wind_10min_raw: string | null
+  wind_10min_dir_deg: number | null
+  wind_10min_speed_mps: number | null
+  gust_raw: string | null
+  gust_dir_deg: number | null
+  gust_speed_mps: number | null
+  temperature_c: number | null
+  dewpoint_c: number | null
+  humidity_pct: number | null
+  qnh_hpa: number | null
+  qfe_hpa: number | null
+  crosswind_raw: string | null
+  runway_component: number | null
+  low_cloud: string | null
+  remark: string | null
+}
+
+function hasTable(name: string) {
+  const db = getDatabase()
+  const row = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`).get(name)
+  return Boolean(row)
+}
+
+function getChinaLocalDate() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+function parseLocalDate(value: string | null) {
+  if (!value) return getChinaLocalDate()
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
+}
+
+function parseSqliteDateMs(value: string | null) {
+  if (!value) return null
+  const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
+  const ms = Date.parse(normalized)
+  return Number.isFinite(ms) ? ms : null
+}
+
+function getLocalHour(value: string | null) {
+  if (!value) return null
+  const match = value.replace(' ', 'T').match(/T(\d{2}):/)
+  if (!match) return null
+  const hour = Number(match[1])
+  return Number.isFinite(hour) ? hour : null
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const cityKey = request.nextUrl.searchParams.get('cityKey')?.trim().toUpperCase()
+    const localDate = parseLocalDate(request.nextUrl.searchParams.get('date'))
+    const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get('limit') ?? 600), 1), 1500)
+    if (!cityKey) return NextResponse.json({ success: false, error: 'cityKey is required' }, { status: 400 })
+    if (!localDate) return NextResponse.json({ success: false, error: 'date must be YYYY-MM-DD' }, { status: 400 })
+
+    const settlement = SETTLEMENT_POINTS[cityKey]
+    if (!settlement) {
+      return NextResponse.json({ success: true, cityKey, localDate, settlement: null, rows: [], count: 0 })
+    }
+    if (!hasTable('amsc_runway_points') || !hasTable('amsc_runway_observations')) {
+      return NextResponse.json({ success: true, cityKey, localDate, settlement, rows: [], count: 0 })
+    }
+
+    const db = getDatabase()
+    const rows = db.prepare(`
+      SELECT
+        p.id,
+        p.observation_id,
+        p.city_key,
+        p.amsc_city_code,
+        p.observed_at_utc,
+        o.observed_at_local,
+        o.collected_at_local,
+        o.metar_report,
+        p.runway_no,
+        p.position,
+        p.runway_end,
+        p.mor,
+        p.rvr,
+        p.wind_2min_raw,
+        p.wind_2min_dir_deg,
+        p.wind_2min_speed_mps,
+        p.wind_10min_raw,
+        p.wind_10min_dir_deg,
+        p.wind_10min_speed_mps,
+        p.gust_raw,
+        p.gust_dir_deg,
+        p.gust_speed_mps,
+        p.temperature_c,
+        p.dewpoint_c,
+        p.humidity_pct,
+        p.qnh_hpa,
+        p.qfe_hpa,
+        p.crosswind_raw,
+        p.runway_component,
+        p.low_cloud,
+        p.remark
+      FROM amsc_runway_points p
+      LEFT JOIN amsc_runway_observations o
+        ON o.observation_id = p.observation_id
+       AND o.city_key = p.city_key
+      WHERE UPPER(p.city_key) = ?
+        AND p.runway_no = ?
+        AND p.position = ?
+        AND date(COALESCE(o.observed_at_local, datetime(p.observed_at_utc, '+8 hours'))) = ?
+      ORDER BY p.observed_at_utc ASC, p.id ASC
+      LIMIT ?
+    `).all(cityKey, settlement.runwayNo, settlement.position, localDate, limit) as AmscRunwayPointRow[]
+
+    const filteredRows = rows.filter((row) => {
+      const hour = getLocalHour(row.observed_at_local)
+      return hour === null || (hour >= 7 && hour <= 19)
+    })
+
+    return NextResponse.json({
+      success: true,
+      cityKey,
+      localDate,
+      settlement,
+      rows: filteredRows.map((row) => ({
+        id: row.id,
+        observationId: row.observation_id,
+        cityKey: row.city_key,
+        amscCityCode: row.amsc_city_code,
+        observedAtUtc: row.observed_at_utc,
+        observedAtLocal: row.observed_at_local,
+        observedAtMs: parseSqliteDateMs(row.observed_at_utc),
+        collectedAtLocal: row.collected_at_local,
+        metarReport: row.metar_report,
+        runwayNo: row.runway_no,
+        position: row.position,
+        runwayEnd: row.runway_end,
+        mor: row.mor,
+        rvr: row.rvr,
+        wind2MinRaw: row.wind_2min_raw,
+        wind2MinDirDeg: row.wind_2min_dir_deg,
+        wind2MinSpeedMps: row.wind_2min_speed_mps,
+        wind10MinRaw: row.wind_10min_raw,
+        wind10MinDirDeg: row.wind_10min_dir_deg,
+        wind10MinSpeedMps: row.wind_10min_speed_mps,
+        gustRaw: row.gust_raw,
+        gustDirDeg: row.gust_dir_deg,
+        gustSpeedMps: row.gust_speed_mps,
+        temperatureC: row.temperature_c,
+        dewpointC: row.dewpoint_c,
+        humidityPct: row.humidity_pct,
+        qnhHpa: row.qnh_hpa,
+        qfeHpa: row.qfe_hpa,
+        crosswindRaw: row.crosswind_raw,
+        runwayComponent: row.runway_component,
+        lowCloud: row.low_cloud,
+        remark: row.remark,
+      })),
+      count: filteredRows.length,
+    })
+  } catch (error) {
+    console.error('[weather:amsc-runway] failed', error)
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Failed to get AMSC runway data',
+        detail: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 },
+    )
+  }
+}

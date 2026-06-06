@@ -64,8 +64,54 @@ type FocusCityState = {
   loading: boolean
   error: string | null
   metarRows: MetarRow[]
+  amscRunwayRows: AmscRunwayRow[]
+  amscSettlement: AmscSettlement | null
   marketCard: MarketCard | null
   updatedAt: string | null
+}
+
+type AmscSettlement = {
+  runwayNo: string
+  position: string
+  label: string
+}
+
+type AmscRunwayRow = {
+  id: number
+  observationId: string
+  cityKey: string
+  observedAtUtc: string
+  observedAtLocal: string | null
+  observedAtMs: number | null
+  collectedAtLocal: string | null
+  metarReport: string | null
+  runwayNo: string
+  position: string
+  runwayEnd: string
+  mor: string | null
+  rvr: string | null
+  wind2MinRaw: string | null
+  wind2MinSpeedMps: number | null
+  wind10MinRaw: string | null
+  wind10MinSpeedMps: number | null
+  gustRaw: string | null
+  gustSpeedMps: number | null
+  temperatureC: number | null
+  dewpointC: number | null
+  humidityPct: number | null
+  qnhHpa: number | null
+  qfeHpa: number | null
+  crosswindRaw: string | null
+  runwayComponent: number | null
+  lowCloud: string | null
+}
+
+type AmscRunwayResponse = {
+  success: boolean
+  settlement?: AmscSettlement | null
+  rows?: AmscRunwayRow[]
+  error?: string
+  detail?: string
 }
 
 type GeovisObservation = {
@@ -155,6 +201,7 @@ type GeovisRange = '2h' | '8h' | 'day'
 const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
+const AMSC_RUNWAY_VISIBLE_STORAGE_KEY = 'poly-lite:focus-weather:amsc-runway-visible'
 const REFRESH_INTERVAL_MS = 60_000
 const DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS = ['qweather-8', 'qweather-9', 'qweather-10', 'seniverse-8']
 
@@ -969,13 +1016,19 @@ function GeovisObservationChart({
 }
 
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
-  const [metarResponse, marketResponse] = await Promise.all([
+  const localDate = getLocalDateForCity(city)
+  const shouldLoadAmsc = Boolean(city.airportCode && city.country === '中国')
+  const [metarResponse, marketResponse, amscResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
+    shouldLoadAmsc
+      ? fetch(`/api/weather/amsc-runway?${new URLSearchParams({ cityKey: city.airportCode!, date: localDate }).toString()}`, { cache: 'no-store' })
+      : Promise.resolve(null),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
+  const amscPayload = amscResponse ? ((await amscResponse.json()) as AmscRunwayResponse) : null
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -989,12 +1042,17 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   if (marketCard && !marketCard.success) {
     errors.push(marketCard.error || '暂无 Polymarket 事件')
   }
+  if (amscResponse && (!amscResponse.ok || !amscPayload?.success)) {
+    errors.push(amscPayload?.detail || amscPayload?.error || 'AMSC 跑道实况加载失败')
+  }
 
   return {
     city,
     loading: false,
     error: errors.length ? errors.join(' / ') : null,
     metarRows: metarPayload.rows ?? [],
+    amscRunwayRows: amscPayload?.rows ?? [],
+    amscSettlement: amscPayload?.settlement ?? null,
     marketCard,
     updatedAt: new Date().toISOString(),
   }
@@ -1016,6 +1074,243 @@ function MarketRow({ market }: { market: MarketRank }) {
   )
 }
 
+function getAmscTimestamp(row: AmscRunwayRow) {
+  return row.observedAtMs ?? parseSqliteDateMs(row.observedAtUtc) ?? 0
+}
+
+function getLatestAmscRow(rows: AmscRunwayRow[]) {
+  return [...rows]
+    .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC))
+    .sort((left, right) => getAmscTimestamp(right) - getAmscTimestamp(left))[0] ?? null
+}
+
+function AmscMiniChart({ rows }: { rows: AmscRunwayRow[] }) {
+  const points = rows
+    .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
+    .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
+    .slice(-80)
+  const width = 360
+  const height = 64
+  const padding = { left: 4, right: 4, top: 6, bottom: 8 }
+
+  if (points.length < 2) {
+    return <div className="h-16 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-xs leading-[4rem] text-slate-400">暂无跑道曲线</div>
+  }
+
+  const values = points.map((row) => row.temperatureC as number)
+  const minValue = Math.floor((Math.min(...values) - 0.3) * 2) / 2
+  const maxValue = Math.ceil((Math.max(...values) + 0.3) * 2) / 2
+  const tempRange = Math.max(maxValue - minValue, 1)
+  const timestamps = points.map(getAmscTimestamp)
+  const minTimestamp = Math.min(...timestamps)
+  const maxTimestamp = Math.max(...timestamps)
+  const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
+  const plotWidth = width - padding.left - padding.right
+  const plotHeight = height - padding.top - padding.bottom
+  const xFor = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
+  const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
+  const path = points
+    .map((row, index) => `${index === 0 ? 'M' : 'L'} ${xFor(getAmscTimestamp(row)).toFixed(2)} ${yFor(row.temperatureC as number).toFixed(2)}`)
+    .join(' ')
+
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-16 w-full overflow-visible">
+      <rect x={0} y={0} width={width} height={height} fill="white" />
+      {[0, 1, 2].map((index) => {
+        const y = padding.top + (plotHeight / 2) * index
+        return <line key={index} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(203,213,225,0.65)" strokeDasharray="3 3" />
+      })}
+      <path d={path} fill="none" stroke="#0f9488" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+      {points.slice(-1).map((row) => (
+        <circle key={row.id} cx={xFor(getAmscTimestamp(row))} cy={yFor(row.temperatureC as number)} r="3" fill="#0f9488" />
+      ))}
+    </svg>
+  )
+}
+
+function AmscRunwayStrip({
+  state,
+  visible,
+  onToggleVisible,
+  onOpen,
+}: {
+  state: FocusCityState
+  visible: boolean
+  onToggleVisible: () => void
+  onOpen: () => void
+}) {
+  if (!state.amscSettlement) return null
+  const latest = getLatestAmscRow(state.amscRunwayRows)
+
+  return (
+    <div className="border-t border-slate-100 bg-slate-50/60 px-3 py-2">
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+        <button type="button" onClick={onOpen} className="min-w-0 text-left font-semibold text-slate-700 hover:text-slate-950">
+          <span className="text-slate-500">跑道实况</span>
+          <span className="mx-1 text-slate-300">·</span>
+          <span className="font-mono">{state.amscSettlement.label}</span>
+          <span className="mx-1 text-slate-300">·</span>
+          <span className="font-mono text-teal-700">{formatTemp(latest?.temperatureC, 1)}</span>
+          <span className="ml-2 font-mono text-slate-400">{formatTime(latest?.observedAtLocal)}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onToggleVisible}
+          className={`shrink-0 rounded border px-2 py-1 text-[11px] font-semibold ${
+            visible ? 'border-teal-200 bg-teal-50 text-teal-700' : 'border-slate-200 bg-white text-slate-400'
+          }`}
+        >
+          {visible ? '显示' : '隐藏'}
+        </button>
+      </div>
+      {visible ? (
+        <button type="button" onClick={onOpen} className="block w-full rounded border border-slate-200 bg-white p-1 hover:border-teal-200">
+          <AmscMiniChart rows={state.amscRunwayRows} />
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; onClose: () => void }) {
+  if (!state?.amscSettlement) return null
+  const rows = state.amscRunwayRows
+    .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
+    .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
+  const latest = rows.at(-1) ?? null
+  const width = 1200
+  const height = 360
+  const padding = { left: 46, right: 56, top: 24, bottom: 42 }
+  const values = rows.map((row) => row.temperatureC as number)
+  const minValue = values.length ? Math.floor((Math.min(...values) - 0.4) * 2) / 2 : 0
+  const maxValue = values.length ? Math.ceil((Math.max(...values) + 0.4) * 2) / 2 : 1
+  const tempRange = Math.max(maxValue - minValue, 1)
+  const timestamps = rows.map(getAmscTimestamp)
+  const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
+  const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
+  const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
+  const plotWidth = width - padding.left - padding.right
+  const plotHeight = height - padding.top - padding.bottom
+  const xFor = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
+  const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
+  const path = rows
+    .map((row, index) => `${index === 0 ? 'M' : 'L'} ${xFor(getAmscTimestamp(row)).toFixed(2)} ${yFor(row.temperatureC as number).toFixed(2)}`)
+    .join(' ')
+  const yTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
+  const xTicks = Array.from({ length: 7 }, (_, index) => minTimestamp + (timeRange / 6) * index)
+
+  return (
+    <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
+      <div className="max-h-[92vh] w-full max-w-7xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-950">
+              <span>跑道结算源实况</span>
+              <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
+              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-600">{state.amscSettlement.label}</span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
+              <span>最新 <span className="font-mono text-teal-700">{formatTemp(latest?.temperatureC, 1)}</span></span>
+              <span>时间 <span className="font-mono">{formatTime(latest?.observedAtLocal)}</span></span>
+              <span>样本 {rows.length}</span>
+              <span>METAR {latest?.metarReport || '-'}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-9 w-9 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+            title="关闭"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="max-h-[calc(92vh-72px)] overflow-auto p-4">
+          <div className="rounded-lg border border-slate-200 bg-white p-3">
+            {rows.length >= 2 ? (
+              <svg viewBox={`0 0 ${width} ${height}`} className="h-[360px] w-full overflow-visible">
+                <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
+                {yTicks.map((tick) => {
+                  const y = yFor(tick)
+                  return (
+                    <g key={`y-${tick}`}>
+                      <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(125,176,218,0.32)" strokeDasharray="3 4" />
+                      <text x={width - padding.right + 12} y={y + 4} className="fill-slate-500 text-[10px]">
+                        {tick.toFixed(1)}°C
+                      </text>
+                    </g>
+                  )
+                })}
+                {xTicks.map((tick) => {
+                  const x = xFor(tick)
+                  return (
+                    <g key={`x-${tick}`}>
+                      <line x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(125,176,218,0.22)" strokeDasharray="3 4" />
+                      <text x={x} y={height - 12} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                        {formatTimestampLabel(tick)}
+                      </text>
+                    </g>
+                  )
+                })}
+                <path d={path} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                {rows.map((row, index) => {
+                  const x = xFor(getAmscTimestamp(row))
+                  const y = yFor(row.temperatureC as number)
+                  const showLabel = index === 0 || index === rows.length - 1 || row.temperatureC === Math.max(...values)
+                  return (
+                    <g key={row.id}>
+                      <circle cx={x} cy={y} r={index === rows.length - 1 ? 4 : 2.8} fill="#0f9488" />
+                      {showLabel ? (
+                        <text x={x} y={Math.max(12, y - 9)} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
+                          {(row.temperatureC as number).toFixed(1)}
+                        </text>
+                      ) : null}
+                    </g>
+                  )
+                })}
+              </svg>
+            ) : (
+              <div className="py-16 text-center text-sm text-slate-500">当前结算源点位暂无足够曲线数据</div>
+            )}
+          </div>
+
+          <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+              <thead className="bg-slate-50 text-slate-500">
+                <tr>
+                  <th className="px-3 py-2 font-semibold">时间</th>
+                  <th className="px-3 py-2 font-semibold">温度</th>
+                  <th className="px-3 py-2 font-semibold">露点</th>
+                  <th className="px-3 py-2 font-semibold">湿度</th>
+                  <th className="px-3 py-2 font-semibold">风2m</th>
+                  <th className="px-3 py-2 font-semibold">阵风</th>
+                  <th className="px-3 py-2 font-semibold">MOR/RVR</th>
+                  <th className="px-3 py-2 font-semibold">低云</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {[...rows].reverse().slice(0, 80).map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50">
+                    <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-950">{formatTime(row.observedAtLocal)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 font-semibold text-teal-700">{formatTemp(row.temperatureC, 1)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{formatTemp(row.dewpointC, 1)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{formatOptionalNumber(row.humidityPct, '%')}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{row.wind2MinRaw || '-'}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{row.gustRaw || '-'}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{[row.mor, row.rvr].filter(Boolean).join(' / ') || '-'}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{row.lowCloud || '-'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function FocusWeatherCard({
   state,
   pinned,
@@ -1023,7 +1318,10 @@ function FocusWeatherCard({
   onHide,
   onOpenEvidence,
   onOpenGeovis,
+  onOpenAmscRunway,
   onRefresh,
+  showAmscRunway,
+  onToggleAmscRunway,
 }: {
   state: FocusCityState
   pinned: boolean
@@ -1031,7 +1329,10 @@ function FocusWeatherCard({
   onHide: () => void
   onOpenEvidence: () => void
   onOpenGeovis: () => void
+  onOpenAmscRunway: () => void
   onRefresh: () => void
+  showAmscRunway: boolean
+  onToggleAmscRunway: () => void
 }) {
   const city = state.city
   const metar = summarizeMetar(state.metarRows)
@@ -1147,6 +1448,12 @@ function FocusWeatherCard({
           ))}
         </div>
       </div>
+      <AmscRunwayStrip
+        state={state}
+        visible={showAmscRunway}
+        onToggleVisible={onToggleAmscRunway}
+        onOpen={onOpenAmscRunway}
+      />
     </article>
   )
 }
@@ -1161,6 +1468,8 @@ export default function FocusWeatherPage() {
           loading: true,
           error: null,
           metarRows: [],
+          amscRunwayRows: [],
+          amscSettlement: null,
           marketCard: null,
           updatedAt: null,
         } satisfies FocusCityState,
@@ -1169,7 +1478,9 @@ export default function FocusWeatherPage() {
   )
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
+  const [showAmscRunway, setShowAmscRunway] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [amscRunwayCity, setAmscRunwayCity] = useState<FocusCityState | null>(null)
   const [geovisCity, setGeovisCity] = useState<City | null>(null)
   const [geovisRows, setGeovisRows] = useState<GeovisObservation[]>([])
   const [gNowRows, setGNowRows] = useState<GeovisObservation[]>([])
@@ -1220,12 +1531,21 @@ export default function FocusWeatherPage() {
     window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(hiddenCityIds))
   }, [hiddenCityIds])
 
+  useEffect(() => {
+    const raw = window.localStorage.getItem(AMSC_RUNWAY_VISIBLE_STORAGE_KEY)
+    if (raw === '0') setShowAmscRunway(false)
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(AMSC_RUNWAY_VISIBLE_STORAGE_KEY, showAmscRunway ? '1' : '0')
+  }, [showAmscRunway])
+
   const refreshCity = useCallback(
     async (city: City) => {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, metarRows: [], marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSettlement: null, marketCard: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -1237,7 +1557,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, metarRows: [], marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscSettlement: null, marketCard: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -1257,7 +1577,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, metarRows: [], marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscSettlement: null, marketCard: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -1275,6 +1595,8 @@ export default function FocusWeatherPage() {
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
             metarRows: [],
+            amscRunwayRows: [],
+            amscSettlement: null,
             marketCard: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
@@ -1472,7 +1794,10 @@ export default function FocusWeatherPage() {
                 onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
                 onOpenGeovis={() => void openGeovis(state.city)}
+                onOpenAmscRunway={() => setAmscRunwayCity(state)}
                 onRefresh={() => void refreshCity(state.city)}
+                showAmscRunway={showAmscRunway}
+                onToggleAmscRunway={() => setShowAmscRunway((current) => !current)}
               />
             ))}
           </div>
@@ -1480,6 +1805,7 @@ export default function FocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
+      <AmscRunwayDialog state={amscRunwayCity} onClose={() => setAmscRunwayCity(null)} />
       {geovisCity ? (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
           <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
