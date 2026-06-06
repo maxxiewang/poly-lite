@@ -1078,6 +1078,31 @@ function getAmscTimestamp(row: AmscRunwayRow) {
   return row.observedAtMs ?? parseSqliteDateMs(row.observedAtUtc) ?? 0
 }
 
+function getAmscTodayDomain() {
+  const localDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+  const start = Date.parse(`${localDate}T07:00:00+08:00`)
+  const now = new Date()
+  now.setMinutes(0, 0, 0)
+  now.setHours(now.getHours() + 1)
+  const end = now.getTime()
+  if (!Number.isFinite(start)) return null
+  return {
+    start,
+    end: Math.max(end, start + 60 * 60 * 1000),
+  }
+}
+
+function buildAmscTimeTicks(domain: { start: number; end: number }, count = 5) {
+  if (count <= 1) return [domain.start, domain.end]
+  const interval = (domain.end - domain.start) / (count - 1)
+  return Array.from({ length: count }, (_, index) => domain.start + interval * index)
+}
+
 function getLatestAmscRow(rows: AmscRunwayRow[]) {
   return [...rows]
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC))
@@ -1092,6 +1117,7 @@ function AmscMiniChart({ rows }: { rows: AmscRunwayRow[] }) {
   const width = 360
   const height = 64
   const padding = { left: 4, right: 4, top: 6, bottom: 8 }
+  const fixedDomain = getAmscTodayDomain()
 
   if (points.length < 2) {
     return <div className="h-16 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-xs leading-[4rem] text-slate-400">暂无跑道曲线</div>
@@ -1102,8 +1128,8 @@ function AmscMiniChart({ rows }: { rows: AmscRunwayRow[] }) {
   const maxValue = Math.ceil((Math.max(...values) + 0.3) * 2) / 2
   const tempRange = Math.max(maxValue - minValue, 1)
   const timestamps = points.map(getAmscTimestamp)
-  const minTimestamp = Math.min(...timestamps)
-  const maxTimestamp = Math.max(...timestamps)
+  const minTimestamp = fixedDomain?.start ?? Math.min(...timestamps)
+  const maxTimestamp = fixedDomain?.end ?? Math.max(...timestamps)
   const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
@@ -1197,7 +1223,15 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
     .map((row, index) => `${index === 0 ? 'M' : 'L'} ${xFor(getAmscTimestamp(row)).toFixed(2)} ${yFor(row.temperatureC as number).toFixed(2)}`)
     .join(' ')
   const yTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
-  const xTicks = Array.from({ length: 7 }, (_, index) => minTimestamp + (timeRange / 6) * index)
+  const fixedDomain = getAmscTodayDomain()
+  const chartMinTimestamp = fixedDomain?.start ?? minTimestamp
+  const chartMaxTimestamp = fixedDomain?.end ?? maxTimestamp
+  const chartTimeRange = Math.max(chartMaxTimestamp - chartMinTimestamp, 1)
+  const chartXFor = (timestamp: number) => padding.left + ((timestamp - chartMinTimestamp) / chartTimeRange) * plotWidth
+  const xTicks = fixedDomain ? buildAmscTimeTicks(fixedDomain, 7) : Array.from({ length: 7 }, (_, index) => minTimestamp + (timeRange / 6) * index)
+  const chartPath = rows
+    .map((row, index) => `${index === 0 ? 'M' : 'L'} ${chartXFor(getAmscTimestamp(row)).toFixed(2)} ${yFor(row.temperatureC as number).toFixed(2)}`)
+    .join(' ')
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
@@ -1253,9 +1287,9 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
                     </g>
                   )
                 })}
-                <path d={path} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <path d={chartPath} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                 {rows.map((row, index) => {
-                  const x = xFor(getAmscTimestamp(row))
+                  const x = chartXFor(getAmscTimestamp(row))
                   const y = yFor(row.temperatureC as number)
                   const showLabel = index === 0 || index === rows.length - 1 || row.temperatureC === Math.max(...values)
                   return (
