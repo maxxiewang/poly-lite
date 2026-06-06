@@ -328,6 +328,32 @@ export async function GET(request: NextRequest) {
       tdz: latestByRunwayPosition.get(`${runwayNo}:TDZ`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:TDZ`)!) : null,
       end: latestByRunwayPosition.get(`${runwayNo}:END`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:END`)!) : null,
     }))
+    const positionSeriesMap = new Map<string, AmscRunwayPointRow[]>()
+    for (const row of positionRows) {
+      const hour = getLocalHour(row.effective_observed_at_local)
+      if (hour !== null && (hour < 7 || hour > 19)) continue
+      const key = `${row.runway_no}:${row.position}`
+      const rowsForPosition = positionSeriesMap.get(key) ?? []
+      rowsForPosition.push(row)
+      positionSeriesMap.set(key, rowsForPosition)
+    }
+    const runwayPositionSeries = Array.from(positionSeriesMap.entries())
+      .map(([key, rowsForPosition]) => {
+        const [runwayNo, position] = key.split(':')
+        return {
+          key,
+          runwayNo,
+          position,
+          settlement: runwayNo === settlement.runwayNo && position === settlement.position,
+          rows: rowsForPosition
+            .sort((left, right) => (parseSqliteDateMs(left.effective_observed_at_utc) ?? 0) - (parseSqliteDateMs(right.effective_observed_at_utc) ?? 0) || left.id - right.id)
+            .map(mapRunwayRow),
+        }
+      })
+      .sort((left, right) => {
+        if (left.runwayNo !== right.runwayNo) return left.runwayNo.localeCompare(right.runwayNo)
+        return left.position.localeCompare(right.position)
+      })
 
     return NextResponse.json({
       success: true,
@@ -337,6 +363,7 @@ export async function GET(request: NextRequest) {
       rows: filteredRows.map(mapRunwayRow),
       series,
       runwaySummaries,
+      runwayPositionSeries,
       count: filteredRows.length,
     })
   } catch (error) {
