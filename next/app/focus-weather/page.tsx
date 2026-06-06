@@ -1286,40 +1286,8 @@ function AmscRunwayStrip({
 
 const AMSC_RUNWAY_SERIES_COLORS = ['#0f9488', '#d97706', '#7c3aed', '#0891b2', '#f97316', '#475569', '#be123c', '#2563eb']
 
-function formatAmscRunwayDetail(row: AmscRunwayRow | null) {
-  if (!row) return []
-  return [
-    `端点 ${row.runwayEnd || '-'}`,
-    `露点 ${formatOptionalNumber(row.dewpointC, '°C', 1)}`,
-    `湿度 ${formatOptionalNumber(row.humidityPct, '%')}`,
-    `QNH ${formatOptionalNumber(row.qnhHpa, 'hPa')}`,
-    `QFE ${formatOptionalNumber(row.qfeHpa, 'hPa')}`,
-    `2min ${row.wind2MinRaw || '-'}`,
-    `10min ${row.wind10MinRaw || '-'}`,
-    `阵风 ${row.gustRaw || '-'}`,
-    `RVR ${row.rvr || '-'}`,
-    `MOR ${row.mor || '-'}`,
-    `侧风 ${row.crosswindRaw || '-'}`,
-    `低云 ${row.lowCloud || '-'}`,
-  ]
-}
-
 function formatAmscAxisTemp(value: number) {
   return Number.isInteger(value) ? `${value}°C` : `${value.toFixed(1)}°C`
-}
-
-function parseMarketTemperatureReference(market: MarketRank) {
-  const label = compactMarketLabel(market.label || market.question)
-  const match = label.match(/(-?\d+(?:\.\d+)?)\s*(?:°|degrees?|deg|c\b)/i) ?? label.match(/(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/)
-  if (!match) return null
-  const value = Number(match[1])
-  if (!Number.isFinite(value)) return null
-  return {
-    key: market.id,
-    label,
-    value,
-    yesPrice: market.yesPrice,
-  }
 }
 
 function AmscRunwayDialog({
@@ -1370,10 +1338,6 @@ function AmscRunwayDialog({
       return left.runwayNo.localeCompare(right.runwayNo)
     })
   const values = chartSeries.flatMap((series) => series.points.map((row) => row.temperatureC as number))
-  const marketReferenceLines = (state.marketCard?.data?.topMarkets ?? [])
-    .map(parseMarketTemperatureReference)
-    .filter((item): item is NonNullable<typeof item> => Boolean(item))
-    .slice(0, 3)
   const high = values.length ? Math.max(...values) : null
   const width = 1440
   const height = 500
@@ -1382,7 +1346,6 @@ function AmscRunwayDialog({
     ...values,
     state.amscSnapshot.latest?.temperatureC,
     state.amscSnapshot.high?.temperatureC,
-    ...marketReferenceLines.map((line) => line.value),
   ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
   const temperatureScale = buildAmscTemperatureScale(scaleValues, 6)
   const minValue = temperatureScale.minValue
@@ -1412,6 +1375,11 @@ function AmscRunwayDialog({
       value: row.temperatureC as number,
     })),
   }))
+  const renderSeriesPositions = [...chartSeriesPositions].sort((left, right) => {
+    if (left.settlement) return 1
+    if (right.settlement) return -1
+    return left.runwayNo.localeCompare(right.runwayNo)
+  })
   const hoverTimes = Array.from(new Set(chartSeriesPositions.flatMap((series) => series.positions.map((point) => point.timestamp))))
     .filter((timestamp) => timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp)
     .sort((left, right) => left - right)
@@ -1432,16 +1400,10 @@ function AmscRunwayDialog({
         })
         .filter((item): item is NonNullable<typeof item> => Boolean(item))
     : []
-  const hoveredSettlementPoint = hoveredPoints.find((item) => item.series.settlement)?.point.row ?? null
-  const tooltipWidth = 420
-  const tooltipHeaderHeight = 34
-  const tooltipRowHeight = 27
-  const tooltipDividerHeight = hoveredSettlementPoint ? 14 : 0
-  const tooltipDetailRows = formatAmscRunwayDetail(hoveredSettlementPoint)
-  const tooltipDetailHeight = tooltipDetailRows.length ? Math.ceil(tooltipDetailRows.length / 2) * 20 + 12 : 0
-  const tooltipHeight = hoveredPoints.length
-    ? tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + tooltipDividerHeight + tooltipDetailHeight + 16
-    : 0
+  const tooltipWidth = 260
+  const tooltipHeaderHeight = 30
+  const tooltipRowHeight = 24
+  const tooltipHeight = hoveredPoints.length ? tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 12 : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
   const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
 
@@ -1515,52 +1477,7 @@ function AmscRunwayDialog({
                     </g>
                   )
                 })}
-                {marketReferenceLines.slice(0, 1).map((line) => {
-                  const bandTop = yFor(line.value + 0.5)
-                  const bandBottom = yFor(line.value - 0.5)
-                  return (
-                    <rect
-                      key={`market-band-${line.key}`}
-                      x={padding.left}
-                      y={Math.min(bandTop, bandBottom)}
-                      width={plotWidth}
-                      height={Math.max(2, Math.abs(bandBottom - bandTop))}
-                      fill="rgba(124,58,237,0.07)"
-                    />
-                  )
-                })}
-                {marketReferenceLines.map((line, index) => {
-                  const y = yFor(line.value)
-                  return (
-                    <g key={`market-line-${line.key}`}>
-                      <line
-                        x1={padding.left}
-                        x2={width - padding.right}
-                        y1={y}
-                        y2={y}
-                        stroke={index === 0 ? 'rgba(124,58,237,0.95)' : 'rgba(124,58,237,0.48)'}
-                        strokeWidth={index === 0 ? 2.2 : 1.5}
-                        strokeDasharray="3 7"
-                      />
-                      <rect
-                        x={width - padding.right - 156}
-                        y={y - 17 - index * 2}
-                        width={144}
-                        height={24}
-                        rx={6}
-                        fill="rgba(245,243,255,0.94)"
-                        stroke="rgba(167,139,250,0.55)"
-                      />
-                      <text x={width - padding.right - 146} y={y - 1 - index * 2} className="fill-violet-700 text-[12px] font-semibold">
-                        {formatOptionalNumber(line.value, '°C', 1)}
-                      </text>
-                      <text x={width - padding.right - 24} y={y - 1 - index * 2} textAnchor="end" className="fill-violet-700 text-[12px] font-mono">
-                        {formatPoints(line.yesPrice)}
-                      </text>
-                    </g>
-                  )
-                })}
-                {chartSeriesPositions.map((series) => {
+                {renderSeriesPositions.map((series) => {
                   const path = series.positions
                     .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
                     .join(' ')
@@ -1570,10 +1487,11 @@ function AmscRunwayDialog({
                         d={path}
                         fill="none"
                         stroke={series.color}
-                        strokeWidth={series.settlement ? 3.4 : 2.45}
+                        strokeWidth={series.settlement ? 3.6 : 1.15}
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        opacity={series.settlement ? 1 : 0.92}
+                        strokeDasharray={series.settlement ? undefined : '3 6'}
+                        opacity={series.settlement ? 1 : 0.62}
                       />
                       {series.positions.map((point, index) => {
                         const isEdge = index === 0 || index === series.positions.length - 1
@@ -1581,14 +1499,15 @@ function AmscRunwayDialog({
                         const showLabel = series.settlement && (isEdge || isHigh)
                         return (
                           <g key={`${series.key}-${point.row.id}`}>
-                            <circle
-                              cx={point.x}
-                              cy={point.y}
-                              r={series.settlement ? 3.8 : 3}
-                              fill={series.color}
-                              stroke="white"
-                              strokeWidth="1.2"
-                            />
+	                            <circle
+	                              cx={point.x}
+	                              cy={point.y}
+	                              r={series.settlement ? 3.9 : 2.1}
+	                              fill={series.color}
+	                              stroke="white"
+	                              strokeWidth={series.settlement ? 1.2 : 0.6}
+                                opacity={series.settlement ? 1 : 0.58}
+	                            />
                             {showLabel ? (
                               <text x={point.x} y={Math.max(16, point.y - 10)} textAnchor="middle" className="fill-slate-700 text-[12px] font-semibold">
                                 {point.value.toFixed(1)}
@@ -1613,48 +1532,22 @@ function AmscRunwayDialog({
                 ))}
                 {activeHover && hoveredPoints.length ? (
                   <g pointerEvents="none">
-                    <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="rgba(124,58,237,0.06)" />
                     <line x1={activeHover.x} x2={activeHover.x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(71,85,105,0.52)" strokeWidth="1.2" />
-                    <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height={tooltipHeight} rx="8" fill="white" stroke="rgba(203,213,225,0.95)" />
-                    <text x={tooltipX + 18} y={tooltipY + 27} className="fill-slate-500 text-[18px] font-mono">
+                    <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height={tooltipHeight} rx="7" fill="white" stroke="rgba(203,213,225,0.95)" />
+                    <text x={tooltipX + 12} y={tooltipY + 22} className="fill-slate-500 text-[14px] font-mono">
                       {formatTimestampLabel(activeHover.timestamp)}
                     </text>
                     {hoveredPoints.map(({ series, point }, index) => (
-                      <g key={`tooltip-${series.key}`} transform={`translate(${tooltipX + 18}, ${tooltipY + tooltipHeaderHeight + index * tooltipRowHeight})`}>
-                        <circle cx={8} cy={10} r={7} fill={series.color} />
-                        <text x={26} y={16} className={series.settlement ? 'fill-slate-800 text-[18px] font-bold' : 'fill-slate-700 text-[18px] font-semibold'}>
-                          {series.runwayNo}{series.settlement ? ' 结算跑道' : ''}
+                      <g key={`tooltip-${series.key}`} transform={`translate(${tooltipX + 12}, ${tooltipY + tooltipHeaderHeight + index * tooltipRowHeight})`}>
+                        <circle cx={6} cy={9} r={5.5} fill={series.color} />
+                        <text x={19} y={14} className={series.settlement ? 'fill-slate-800 text-[14px] font-bold' : 'fill-slate-700 text-[14px] font-semibold'}>
+                          {series.runwayNo}
                         </text>
-                        <text x={tooltipWidth - 20} y={16} textAnchor="end" className="fill-slate-900 text-[18px] font-bold">
+                        <text x={tooltipWidth - 24} y={14} textAnchor="end" className="fill-slate-900 text-[14px] font-bold">
                           {point.value.toFixed(2)}°C
                         </text>
                       </g>
                     ))}
-                    {hoveredSettlementPoint ? (
-                      <>
-                        <line
-                          x1={tooltipX + 18}
-                          x2={tooltipX + tooltipWidth - 18}
-                          y1={tooltipY + tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 8}
-                          y2={tooltipY + tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 8}
-                          stroke="rgba(226,232,240,0.95)"
-                        />
-                        {tooltipDetailRows.map((item, index) => {
-                          const row = Math.floor(index / 2)
-                          const col = index % 2
-                          return (
-                            <text
-                              key={item}
-                              x={tooltipX + 18 + col * 194}
-                              y={tooltipY + tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 34 + row * 20}
-                              className="fill-slate-600 text-[13px]"
-                            >
-                              {item}
-                            </text>
-                          )
-                        })}
-                      </>
-                    ) : null}
                   </g>
                 ) : null}
               </svg>
