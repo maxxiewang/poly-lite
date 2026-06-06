@@ -250,6 +250,7 @@ type QWeatherForecastOverlay = {
 }
 
 type GeovisRange = '2h' | '8h' | 'day'
+type AmscRunwayRange = 'day' | '4h' | '2h'
 
 const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
@@ -1151,6 +1152,18 @@ function buildAmscTimeTicks(domain: { start: number; end: number }, count = 5) {
   return Array.from({ length: count }, (_, index) => domain.start + interval * index)
 }
 
+function getAmscChartDomain(range: AmscRunwayRange, latestTimestamp: number, fallbackMin: number, fallbackMax: number) {
+  if (range === 'day') {
+    return getAmscTodayDomain() ?? { start: fallbackMin, end: fallbackMax }
+  }
+  const hours = range === '4h' ? 4 : 2
+  const end = latestTimestamp > 0 ? latestTimestamp : fallbackMax
+  return {
+    start: end - hours * 60 * 60 * 1000,
+    end: Math.max(end, end - hours * 60 * 60 * 1000 + 60 * 1000),
+  }
+}
+
 function getNiceTemperatureStep(rawStep: number) {
   if (!Number.isFinite(rawStep) || rawStep <= 0) return 1
   const exponent = Math.floor(Math.log10(rawStep))
@@ -1316,6 +1329,7 @@ function AmscRunwayDialog({
 }) {
   const [hoveredAmscTimeMs, setHoveredAmscTimeMs] = useState<number | null>(null)
   const [showMetarRaw, setShowMetarRaw] = useState(false)
+  const [amscRange, setAmscRange] = useState<AmscRunwayRange>('day')
   if (!state?.amscSnapshot?.settlement) return null
   const settlement = state.amscSnapshot.settlement
   const rawMetarRows = [...state.metarRows].sort((left, right) => {
@@ -1356,14 +1370,30 @@ function AmscRunwayDialog({
       if (right.settlement) return 1
       return left.runwayNo.localeCompare(right.runwayNo)
     })
-  const values = chartSeries.flatMap((series) => series.points.map((row) => row.temperatureC as number))
-  const high = values.length ? Math.max(...values) : null
   const displayLatest = state.amscSnapshot.latest ?? latest
-  const displayHigh = state.amscSnapshot.high?.temperatureC ?? high
   const displayCount = state.amscSnapshot.count || rows.length
   const width = 1440
   const height = 500
   const padding = { left: 28, right: 64, top: 42, bottom: 52 }
+  const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
+  const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
+  const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
+  const latestChartTimestamp = displayLatest ? getAmscTimestamp(displayLatest) : latest ? getAmscTimestamp(latest) : 0
+  const fixedDomain = getAmscChartDomain(amscRange, latestChartTimestamp, minTimestamp, maxTimestamp)
+  const chartMinTimestamp = fixedDomain.start
+  const chartMaxTimestamp = fixedDomain.end
+  const visibleChartSeries = chartSeries
+    .map((series) => ({
+      ...series,
+      points: series.points.filter((row) => {
+        const timestamp = getAmscTimestamp(row)
+        return timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp
+      }),
+    }))
+    .filter((series) => series.points.length >= 2)
+  const values = visibleChartSeries.flatMap((series) => series.points.map((row) => row.temperatureC as number))
+  const high = values.length ? Math.max(...values) : null
+  const displayHigh = state.amscSnapshot.high?.temperatureC ?? high
   const scaleValues = [
     ...values,
     state.amscSnapshot.latest?.temperatureC,
@@ -1373,21 +1403,14 @@ function AmscRunwayDialog({
   const minValue = temperatureScale.minValue
   const maxValue = temperatureScale.maxValue
   const tempRange = Math.max(maxValue - minValue, 1)
-  const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
-  const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
-  const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
-  const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
   const yTicks = temperatureScale.ticks
-  const fixedDomain = getAmscTodayDomain()
-  const chartMinTimestamp = fixedDomain?.start ?? minTimestamp
-  const chartMaxTimestamp = fixedDomain?.end ?? maxTimestamp
   const chartTimeRange = Math.max(chartMaxTimestamp - chartMinTimestamp, 1)
   const chartXFor = (timestamp: number) => padding.left + ((timestamp - chartMinTimestamp) / chartTimeRange) * plotWidth
-  const xTicks = fixedDomain ? buildAmscTimeTicks(fixedDomain, 7) : Array.from({ length: 7 }, (_, index) => minTimestamp + (timeRange / 6) * index)
-  const chartSeriesPositions = chartSeries.map((series) => ({
+  const xTicks = buildAmscTimeTicks(fixedDomain, amscRange === 'day' ? 7 : 9)
+  const chartSeriesPositions = visibleChartSeries.map((series) => ({
     ...series,
     positions: series.points.map((row) => ({
       row,
@@ -1451,6 +1474,22 @@ function AmscRunwayDialog({
   const tooltipHeight = hoverSummaryRows.length ? 68 + hoverSummaryRows.length * tooltipRowHeight : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
   const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
+  const fallbackSummaries = chartSeries.map((series) => {
+    const latestPoint = series.points.at(-1) ?? null
+    return {
+      runwayNo: series.runwayNo,
+      settlement: series.settlement,
+      tdz: series.position === 'TDZ' ? latestPoint : null,
+      end: series.position === 'END' ? latestPoint : null,
+    } satisfies AmscRunwaySummary
+  })
+  const runwaySummaryRows = (state.amscRunwaySummaries.length ? state.amscRunwaySummaries : fallbackSummaries)
+    .filter((item) => item.tdz || item.end)
+    .sort((left, right) => {
+      if (left.runwayNo === settlement.runwayNo) return -1
+      if (right.runwayNo === settlement.runwayNo) return 1
+      return left.runwayNo.localeCompare(right.runwayNo)
+    })
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
@@ -1472,6 +1511,30 @@ function AmscRunwayDialog({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <div className="inline-flex h-9 overflow-hidden rounded border border-slate-200 bg-white text-xs font-bold">
+              {[
+                ['day', '全日'],
+                ['4h', '4h'],
+                ['2h', '2h'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => {
+                    setAmscRange(value as AmscRunwayRange)
+                    setHoveredAmscTimeMs(null)
+                  }}
+                  className={`px-3 ${
+                    amscRange === value
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                  title={value === 'day' ? '查看全日跑道曲线' : `只看最近 ${label}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => setShowMetarRaw(true)}
@@ -1506,6 +1569,33 @@ function AmscRunwayDialog({
               </div>
             ) : chartSeriesPositions.length ? (
               <div className="relative">
+                {runwaySummaryRows.length ? (
+                  <div className="absolute left-4 top-4 z-10 w-[500px] overflow-hidden rounded-md border border-slate-200 bg-white/92 text-[13px] shadow-sm backdrop-blur">
+                    <div className="grid grid-cols-[110px_100px_100px_1fr] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
+                      <div>跑道</div>
+                      <div>TDZ</div>
+                      <div>END</div>
+                      <div>时间</div>
+                    </div>
+                    {runwaySummaryRows.map((item) => {
+                      const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
+                      const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
+                      const rowTime = item.tdz?.observedAtLocal ?? item.end?.observedAtLocal ?? null
+                      return (
+                        <div key={`summary-${item.runwayNo}`} className="grid grid-cols-[110px_100px_100px_1fr] items-center border-b border-slate-100 px-3 py-1.5 last:border-b-0">
+                          <div className={item.runwayNo === settlement.runwayNo ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
+                          <div className={tdzSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
+                            {formatTemp(item.tdz?.temperatureC, 1)}
+                          </div>
+                          <div className={endSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
+                            {formatTemp(item.end?.temperatureC, 1)}
+                          </div>
+                          <div className="font-mono text-xs font-semibold text-slate-600">{formatTime(rowTime)}</div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : null}
                 {activeHover && hoverSummaryRows.length ? (
                   <div
                     className="pointer-events-none absolute z-10 w-[430px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[13px] shadow-sm backdrop-blur"

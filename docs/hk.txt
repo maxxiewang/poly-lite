@@ -80,3 +80,25 @@ mgm_ankara_scraper.py 是土耳其的爬虫脚本
 25.0°C	2026-06-05 11:03:00
 
 你这跳来跳去的，亏手续费都能亏不少，比盈利的部分还多，但你的指标确实受影响了，你该咋办？
+
+
+SELECT
+  p.runway_no AS runway,
+  p.position,
+  p.runway_end,
+  p.temperature_c AS temp_c,
+  o.observed_at_local,
+  p.observed_at_utc,
+  p.runway_observed_at_utc,
+  o.metar_report
+FROM amsc_runway_points p
+JOIN amsc_runway_observations o
+  ON o.observation_id = p.observation_id
+ AND o.city_key = p.city_key
+WHERE o.city_key = 'ZUUU' and runway = '02L/20R'
+  AND time(o.observed_at_local) BETWEEN '15:45:00' AND '16:00:59'
+ORDER BY
+  o.observed_at_local,
+  p.runway_no,
+  p.position,
+  p.runway_end;
