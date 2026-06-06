@@ -1204,12 +1204,13 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
     .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
   const latest = rows.at(-1) ?? null
-  const width = 1200
-  const height = 360
-  const padding = { left: 46, right: 56, top: 24, bottom: 42 }
   const values = rows.map((row) => row.temperatureC as number)
-  const minValue = values.length ? Math.floor((Math.min(...values) - 0.4) * 2) / 2 : 0
-  const maxValue = values.length ? Math.ceil((Math.max(...values) + 0.4) * 2) / 2 : 1
+  const high = values.length ? Math.max(...values) : null
+  const width = 1440
+  const height = 500
+  const padding = { left: 28, right: 64, top: 42, bottom: 52 }
+  const minValue = values.length ? Math.floor((Math.min(...values) - 0.6) * 2) / 2 : 0
+  const maxValue = values.length ? Math.ceil((Math.max(...values) + 0.6) * 2) / 2 : 1
   const tempRange = Math.max(maxValue - minValue, 1)
   const timestamps = rows.map(getAmscTimestamp)
   const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
@@ -1217,11 +1218,7 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
   const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
-  const xFor = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
-  const path = rows
-    .map((row, index) => `${index === 0 ? 'M' : 'L'} ${xFor(getAmscTimestamp(row)).toFixed(2)} ${yFor(row.temperatureC as number).toFixed(2)}`)
-    .join(' ')
   const yTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
   const fixedDomain = getAmscTodayDomain()
   const chartMinTimestamp = fixedDomain?.start ?? minTimestamp
@@ -1235,19 +1232,20 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-full max-w-7xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div className="max-h-[92vh] w-full max-w-[1500px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-950">
               <span>跑道结算源实况</span>
               <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
-              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-600">{state.amscSettlement.label}</span>
+              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{state.amscSettlement.label}</span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
               <span>最新 <span className="font-mono text-teal-700">{formatTemp(latest?.temperatureC, 1)}</span></span>
               <span>时间 <span className="font-mono">{formatTime(latest?.observedAtLocal)}</span></span>
-              <span>样本 {rows.length}</span>
-              <span>METAR {latest?.metarReport || '-'}</span>
+              <span>最高 <span className="font-mono text-slate-800">{formatTemp(high, 1)}</span></span>
+              <span>样本 <span className="font-mono">{rows.length}</span></span>
+              <span className="truncate">METAR <span className="font-mono">{latest?.metarReport || '-'}</span></span>
             </div>
           </div>
           <button
@@ -1260,43 +1258,43 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
           </button>
         </div>
 
-        <div className="max-h-[calc(92vh-72px)] overflow-auto p-4">
-          <div className="rounded-lg border border-slate-200 bg-white p-3">
+        <div className="max-h-[calc(92vh-72px)] overflow-auto p-5">
+          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
             {rows.length >= 2 ? (
-              <svg viewBox={`0 0 ${width} ${height}`} className="h-[360px] w-full overflow-visible">
+              <svg viewBox={`0 0 ${width} ${height}`} className="h-[560px] max-h-[68vh] w-full overflow-visible">
                 <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
                 {yTicks.map((tick) => {
                   const y = yFor(tick)
                   return (
                     <g key={`y-${tick}`}>
-                      <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(125,176,218,0.32)" strokeDasharray="3 4" />
-                      <text x={width - padding.right + 12} y={y + 4} className="fill-slate-500 text-[10px]">
+                      <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(125,176,218,0.30)" strokeDasharray="3 4" />
+                      <text x={width - padding.right + 14} y={y + 4} className="fill-slate-500 text-[11px]">
                         {tick.toFixed(1)}°C
                       </text>
                     </g>
                   )
                 })}
                 {xTicks.map((tick) => {
-                  const x = xFor(tick)
+                  const x = chartXFor(tick)
                   return (
                     <g key={`x-${tick}`}>
                       <line x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(125,176,218,0.22)" strokeDasharray="3 4" />
-                      <text x={x} y={height - 12} textAnchor="middle" className="fill-slate-500 text-[10px]">
+                      <text x={x} y={height - 14} textAnchor="middle" className="fill-slate-500 text-[11px]">
                         {formatTimestampLabel(tick)}
                       </text>
                     </g>
                   )
                 })}
-                <path d={chartPath} fill="none" stroke="#0f9488" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <path d={chartPath} fill="none" stroke="#0f9488" strokeWidth="3.25" strokeLinecap="round" strokeLinejoin="round" />
                 {rows.map((row, index) => {
                   const x = chartXFor(getAmscTimestamp(row))
                   const y = yFor(row.temperatureC as number)
                   const showLabel = index === 0 || index === rows.length - 1 || row.temperatureC === Math.max(...values)
                   return (
                     <g key={row.id}>
-                      <circle cx={x} cy={y} r={index === rows.length - 1 ? 4 : 2.8} fill="#0f9488" />
+                      <circle cx={x} cy={y} r={index === rows.length - 1 ? 4.2 : 3} fill="#0f9488" />
                       {showLabel ? (
-                        <text x={x} y={Math.max(12, y - 9)} textAnchor="middle" className="fill-slate-700 text-[10px] font-semibold">
+                        <text x={x} y={Math.max(16, y - 10)} textAnchor="middle" className="fill-slate-700 text-[12px] font-semibold">
                           {(row.temperatureC as number).toFixed(1)}
                         </text>
                       ) : null}
@@ -1305,39 +1303,8 @@ function AmscRunwayDialog({ state, onClose }: { state: FocusCityState | null; on
                 })}
               </svg>
             ) : (
-              <div className="py-16 text-center text-sm text-slate-500">当前结算源点位暂无足够曲线数据</div>
+              <div className="py-24 text-center text-sm text-slate-500">当前结算源点位暂无足够曲线数据</div>
             )}
-          </div>
-
-          <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500">
-                <tr>
-                  <th className="px-3 py-2 font-semibold">时间</th>
-                  <th className="px-3 py-2 font-semibold">温度</th>
-                  <th className="px-3 py-2 font-semibold">露点</th>
-                  <th className="px-3 py-2 font-semibold">湿度</th>
-                  <th className="px-3 py-2 font-semibold">风2m</th>
-                  <th className="px-3 py-2 font-semibold">阵风</th>
-                  <th className="px-3 py-2 font-semibold">MOR/RVR</th>
-                  <th className="px-3 py-2 font-semibold">低云</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {[...rows].reverse().slice(0, 80).map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50">
-                    <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-950">{formatTime(row.observedAtLocal)}</td>
-                    <td className="whitespace-nowrap px-3 py-2 font-semibold text-teal-700">{formatTemp(row.temperatureC, 1)}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{formatTemp(row.dewpointC, 1)}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{formatOptionalNumber(row.humidityPct, '%')}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{row.wind2MinRaw || '-'}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{row.gustRaw || '-'}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{[row.mor, row.rvr].filter(Boolean).join(' / ') || '-'}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-slate-700">{row.lowCloud || '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         </div>
       </div>
