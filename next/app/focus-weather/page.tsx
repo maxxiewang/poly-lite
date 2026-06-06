@@ -133,15 +133,11 @@ type AmscRunwaySnapshot = {
   sparkline: AmscRunwaySnapshotPoint[]
 }
 
-type AmscRunwayResponse = {
-  success: boolean
-  settlement?: AmscSettlement | null
+type AmscRunwaySnapshotAllItem = AmscRunwaySnapshot & {
   rows?: AmscRunwayRow[]
   series?: AmscRunwaySeries[]
   runwayPositionSeries?: AmscRunwaySeries[]
   runwaySummaries?: AmscRunwaySummary[]
-  error?: string
-  detail?: string
 }
 
 type AmscRunwaySeries = {
@@ -162,7 +158,7 @@ type AmscRunwaySummary = {
 type AmscRunwaySnapshotAllResponse = {
   success: boolean
   localDate?: string
-  items?: Record<string, AmscRunwaySnapshot>
+  items?: Record<string, AmscRunwaySnapshotAllItem>
   error?: string
   detail?: string
 }
@@ -1316,6 +1312,118 @@ function findNearestAmscRow(rows: AmscRunwayRow[], timestamp: number, maxDiffMs 
   return best && bestDiff <= maxDiffMs ? best : null
 }
 
+function buildAmscRowFromSnapshot(point: AmscRunwaySnapshotPoint, cityKey: string, settlement: AmscSettlement): AmscRunwayRow {
+  return {
+    id: point.id,
+    observationId: `snapshot-${cityKey}-${point.id}`,
+    cityKey,
+    observedAtUtc: point.observedAtUtc,
+    observedAtLocal: point.observedAtLocal,
+    observedAtMs: point.observedAtMs,
+    observationObservedAtUtc: point.observationObservedAtUtc,
+    runwayObservedAtUtc: point.runwayObservedAtUtc,
+    collectedAtLocal: null,
+    metarReport: null,
+    runwayNo: settlement.runwayNo,
+    position: settlement.position,
+    runwayEnd: settlement.runwayNo,
+    mor: null,
+    rvr: null,
+    wind2MinRaw: null,
+    wind2MinSpeedMps: null,
+    wind10MinRaw: null,
+    wind10MinSpeedMps: null,
+    gustRaw: null,
+    gustSpeedMps: null,
+    temperatureC: point.temperatureC,
+    dewpointC: null,
+    humidityPct: null,
+    qnhHpa: null,
+    qfeHpa: null,
+    crosswindRaw: null,
+    runwayComponent: null,
+    lowCloud: null,
+  }
+}
+
+function mergeAmscRows(rows: AmscRunwayRow[], nextRow: AmscRunwayRow) {
+  const key = `${nextRow.runwayNo}:${nextRow.position}:${nextRow.observedAtUtc}:${nextRow.id}`
+  const existing = new Set(rows.map((row) => `${row.runwayNo}:${row.position}:${row.observedAtUtc}:${row.id}`))
+  const merged = existing.has(key) ? rows : [...rows, nextRow]
+  return merged.sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right) || left.id - right.id)
+}
+
+function patchAmscStateWithSnapshot(state: FocusCityState, snapshot: AmscRunwaySnapshotAllItem): FocusCityState {
+  if (snapshot.rows || snapshot.series || snapshot.runwayPositionSeries || snapshot.runwaySummaries) {
+    return {
+      ...state,
+      amscRunwayRows: snapshot.rows ?? state.amscRunwayRows,
+      amscRunwaySeries: snapshot.series ?? state.amscRunwaySeries,
+      amscRunwayPositionSeries: snapshot.runwayPositionSeries ?? state.amscRunwayPositionSeries,
+      amscRunwaySummaries: snapshot.runwaySummaries ?? state.amscRunwaySummaries,
+      amscSnapshot: {
+        settlement: snapshot.settlement,
+        latest: snapshot.latest,
+        high: snapshot.high,
+        count: snapshot.count,
+        sparkline: snapshot.sparkline,
+      },
+    }
+  }
+  const cityKey = state.city.airportCode?.toUpperCase()
+  if (!cityKey || !snapshot.settlement || !snapshot.latest) {
+    return { ...state, amscSnapshot: snapshot }
+  }
+  const latestRow = buildAmscRowFromSnapshot(snapshot.latest, cityKey, snapshot.settlement)
+  const amscRunwayRows = mergeAmscRows(state.amscRunwayRows, latestRow)
+  const amscRunwaySeries = state.amscRunwaySeries.map((series) => {
+    if (series.runwayNo !== snapshot.settlement?.runwayNo || series.position !== snapshot.settlement.position) return series
+    return {
+      ...series,
+      rows: mergeAmscRows(series.rows, latestRow),
+    }
+  })
+  const hasSettlementSeries = amscRunwaySeries.some((series) => series.runwayNo === snapshot.settlement?.runwayNo && series.position === snapshot.settlement.position)
+  const nextSeries = hasSettlementSeries
+    ? amscRunwaySeries
+    : [
+        ...amscRunwaySeries,
+        {
+          key: `${snapshot.settlement.runwayNo}:${snapshot.settlement.position}`,
+          runwayNo: snapshot.settlement.runwayNo,
+          position: snapshot.settlement.position,
+          settlement: true,
+          rows: [latestRow],
+        },
+      ]
+  const amscRunwaySummaries = state.amscRunwaySummaries.map((summary) => {
+    if (summary.runwayNo !== snapshot.settlement?.runwayNo) return summary
+    return {
+      ...summary,
+      tdz: snapshot.settlement.position === 'TDZ' ? latestRow : summary.tdz,
+      end: snapshot.settlement.position === 'END' ? latestRow : summary.end,
+    }
+  })
+  const hasSettlementSummary = amscRunwaySummaries.some((summary) => summary.runwayNo === snapshot.settlement?.runwayNo)
+  return {
+    ...state,
+    amscRunwayRows,
+    amscRunwaySeries: nextSeries,
+    amscRunwaySummaries: hasSettlementSummary
+      ? amscRunwaySummaries
+      : [
+          {
+            runwayNo: snapshot.settlement.runwayNo,
+            settlement: true,
+            tdz: snapshot.settlement.position === 'TDZ' ? latestRow : null,
+            end: snapshot.settlement.position === 'END' ? latestRow : null,
+          },
+          ...amscRunwaySummaries,
+        ],
+    amscSnapshot: snapshot,
+  }
+}
+
 function AmscRunwayDialog({
   state,
   loading,
@@ -1469,7 +1577,7 @@ function AmscRunwayDialog({
           return left.runwayNo.localeCompare(right.runwayNo)
         })
     : []
-  const tooltipWidth = 430
+  const tooltipWidth = 390
   const tooltipRowHeight = 28
   const tooltipHeight = hoverSummaryRows.length ? 68 + hoverSummaryRows.length * tooltipRowHeight : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
@@ -1570,8 +1678,8 @@ function AmscRunwayDialog({
             ) : chartSeriesPositions.length ? (
               <div className="relative">
                 {runwaySummaryRows.length ? (
-                  <div className="absolute left-4 top-4 z-10 w-[500px] overflow-hidden rounded-md border border-slate-200 bg-white/92 text-[13px] shadow-sm backdrop-blur">
-                    <div className="grid grid-cols-[110px_100px_100px_1fr] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
+                  <div className="absolute left-1 top-1 z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/92 text-[13px] shadow-sm backdrop-blur">
+                    <div className="grid grid-cols-[96px_82px_82px_72px] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
                       <div>跑道</div>
                       <div>TDZ</div>
                       <div>END</div>
@@ -1582,7 +1690,7 @@ function AmscRunwayDialog({
                       const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
                       const rowTime = item.tdz?.observedAtLocal ?? item.end?.observedAtLocal ?? null
                       return (
-                        <div key={`summary-${item.runwayNo}`} className="grid grid-cols-[110px_100px_100px_1fr] items-center border-b border-slate-100 px-3 py-1.5 last:border-b-0">
+                        <div key={`summary-${item.runwayNo}`} className="grid grid-cols-[96px_82px_82px_72px] items-center border-b border-slate-100 px-3 py-1.5 last:border-b-0">
                           <div className={item.runwayNo === settlement.runwayNo ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
                           <div className={tdzSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
                             {formatTemp(item.tdz?.temperatureC, 1)}
@@ -1598,7 +1706,7 @@ function AmscRunwayDialog({
                 ) : null}
                 {activeHover && hoverSummaryRows.length ? (
                   <div
-                    className="pointer-events-none absolute z-10 w-[430px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[13px] shadow-sm backdrop-blur"
+                    className="pointer-events-none absolute z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[13px] shadow-sm backdrop-blur"
                     style={{
                       left: `${(tooltipX / width) * 100}%`,
                       top: `${(tooltipY / height) * 100}%`,
@@ -1607,7 +1715,7 @@ function AmscRunwayDialog({
                     <div className="border-b border-slate-100 px-3 py-2 font-mono text-sm font-semibold text-slate-500">
                       {formatTimestampLabel(activeHover.timestamp)}
                     </div>
-                    <div className="grid grid-cols-[110px_90px_90px_1fr] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
+                    <div className="grid grid-cols-[96px_82px_82px_72px] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
                       <div>跑道</div>
                       <div>TDZ</div>
                       <div>END</div>
@@ -1617,7 +1725,7 @@ function AmscRunwayDialog({
                       const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
                       const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
                       return (
-                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[110px_90px_90px_1fr] items-center border-b border-slate-100 px-3 py-1.5 last:border-b-0">
+                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[96px_82px_82px_72px] items-center border-b border-slate-100 px-3 py-1.5 last:border-b-0">
                           <div className={item.settlement ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
                           <div className={tdzSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
                             {formatTemp(item.tdz?.temperatureC, 1)}
@@ -2023,7 +2131,20 @@ export default function FocusWeatherPage() {
 
       try {
         const next = await loadCityState(city, dateSlug)
-        setCityStates((current) => ({ ...current, [city.id]: next }))
+        setCityStates((current) => {
+          const previous = current[city.id]
+          return {
+            ...current,
+            [city.id]: {
+              ...next,
+              amscRunwayRows: previous?.amscRunwayRows ?? next.amscRunwayRows,
+              amscRunwaySeries: previous?.amscRunwaySeries ?? next.amscRunwaySeries,
+              amscRunwayPositionSeries: previous?.amscRunwayPositionSeries ?? next.amscRunwayPositionSeries,
+              amscRunwaySummaries: previous?.amscRunwaySummaries ?? next.amscRunwaySummaries,
+              amscSnapshot: previous?.amscSnapshot ?? next.amscSnapshot,
+            },
+          }
+        })
       } catch (error) {
         setCityStates((current) => ({
           ...current,
@@ -2126,10 +2247,7 @@ export default function FocusWeatherPage() {
       for (const state of Object.values(current)) {
         const cityKey = state.city.airportCode?.toUpperCase()
         if (!cityKey || !items[cityKey]) continue
-        next[state.city.id] = {
-          ...state,
-          amscSnapshot: items[cityKey],
-        }
+        next[state.city.id] = patchAmscStateWithSnapshot(state, items[cityKey])
         changed = true
       }
       return changed ? next : current
@@ -2138,10 +2256,7 @@ export default function FocusWeatherPage() {
     setAmscRunwayCity((current) => {
       const cityKey = current?.city.airportCode?.toUpperCase()
       if (!current || !cityKey || !items[cityKey]) return current
-      return {
-        ...current,
-        amscSnapshot: items[cityKey],
-      }
+      return patchAmscStateWithSnapshot(current, items[cityKey])
     })
   }, [])
 
@@ -2206,89 +2321,10 @@ export default function FocusWeatherPage() {
     setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
   }
 
-  const loadAmscRunwayDetails = useCallback(async (state: FocusCityState, options: { initial?: boolean } = {}) => {
-    const cityKey = state.city.airportCode
-    if (!cityKey || !state.amscSnapshot?.settlement) return
-
-    const localDate = getLocalDateForCity(state.city)
-    if (options.initial) {
-      setAmscRunwayCity({
-      ...state,
-      amscRunwayRows: [],
-      amscRunwaySeries: [],
-      amscRunwayPositionSeries: [],
-      amscRunwaySummaries: [],
-    })
-      setAmscRunwayLoading(true)
-    }
+  function openAmscRunway(state: FocusCityState) {
     setAmscRunwayError(null)
-
-    try {
-      const response = await fetch(`/api/weather/amsc-runway?${new URLSearchParams({ cityKey, date: localDate, _: String(Date.now()) }).toString()}`, {
-        cache: 'no-store',
-      })
-      const payload = (await response.json()) as AmscRunwayResponse
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.detail || payload.error || '跑道结算源加载失败')
-      }
-
-      const latestFullRow = [...(payload.rows ?? [])]
-        .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
-        .sort((left, right) => getAmscTimestamp(right) - getAmscTimestamp(left))[0] ?? null
-      const highFullRow = [...(payload.rows ?? [])]
-        .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC))
-        .sort((left, right) => (right.temperatureC ?? -Infinity) - (left.temperatureC ?? -Infinity) || getAmscTimestamp(right) - getAmscTimestamp(left))[0] ?? null
-      const nextState: FocusCityState = {
-        ...state,
-        amscRunwayRows: payload.rows ?? [],
-        amscRunwaySeries: payload.series ?? [],
-        amscRunwayPositionSeries: payload.runwayPositionSeries ?? [],
-        amscRunwaySummaries: payload.runwaySummaries ?? [],
-        amscSnapshot: {
-          ...state.amscSnapshot,
-          settlement: payload.settlement ?? state.amscSnapshot.settlement,
-          latest: latestFullRow
-            ? {
-                id: latestFullRow.id,
-                observedAtUtc: latestFullRow.observedAtUtc,
-                observedAtLocal: latestFullRow.observedAtLocal,
-                observedAtMs: latestFullRow.observedAtMs,
-                temperatureC: latestFullRow.temperatureC,
-              }
-            : state.amscSnapshot.latest,
-          high: highFullRow
-            ? {
-                id: highFullRow.id,
-                observedAtUtc: highFullRow.observedAtUtc,
-                observedAtLocal: highFullRow.observedAtLocal,
-                observedAtMs: highFullRow.observedAtMs,
-                temperatureC: highFullRow.temperatureC,
-              }
-            : state.amscSnapshot.high,
-          count: payload.rows?.length ?? state.amscSnapshot.count,
-        },
-      }
-      setAmscRunwayCity((current) => (current?.city.id === state.city.id ? nextState : current))
-      setCityStates((current) => ({
-        ...current,
-        [state.city.id]: {
-          ...(current[state.city.id] ?? state),
-          amscRunwayRows: payload.rows ?? [],
-          amscRunwaySeries: payload.series ?? [],
-          amscRunwayPositionSeries: payload.runwayPositionSeries ?? [],
-          amscRunwaySummaries: payload.runwaySummaries ?? [],
-          amscSnapshot: nextState.amscSnapshot,
-        },
-      }))
-    } catch (error) {
-      setAmscRunwayError(error instanceof Error ? error.message : '跑道结算源加载失败')
-    } finally {
-      if (options.initial) setAmscRunwayLoading(false)
-    }
-  }, [])
-
-  async function openAmscRunway(state: FocusCityState) {
-    await loadAmscRunwayDetails(state, { initial: true })
+    setAmscRunwayLoading(false)
+    setAmscRunwayCity(state)
   }
 
   async function openGeovis(city: City) {

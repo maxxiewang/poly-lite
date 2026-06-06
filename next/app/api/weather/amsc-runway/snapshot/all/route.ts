@@ -13,19 +13,47 @@ const SETTLEMENT_POINTS: Record<string, { runwayNo: string; position: string; la
   ZGGG: { runwayNo: '02L/20R', position: 'TDZ', label: '02L/20R TDZ' },
 }
 
-type SnapshotPointRow = {
+type AmscRunwayPointRow = {
   id: number
+  observation_id: string
   city_key: string
+  amsc_city_code: string
   observed_at_utc: string
-  observed_at_local: string | null
-  observation_observed_at_utc: string
+  effective_observed_at_utc: string
+  effective_observed_at_local: string | null
   runway_observed_at_utc: string | null
+  observed_at_local: string | null
+  collected_at_local: string | null
+  metar_report: string | null
+  runway_no: string
+  position: string
+  runway_end: string
+  mor: string | null
+  rvr: string | null
+  wind_2min_raw: string | null
+  wind_2min_dir_deg: number | null
+  wind_2min_speed_mps: number | null
+  wind_10min_raw: string | null
+  wind_10min_dir_deg: number | null
+  wind_10min_speed_mps: number | null
+  gust_raw: string | null
+  gust_dir_deg: number | null
+  gust_speed_mps: number | null
   temperature_c: number | null
+  dewpoint_c: number | null
+  humidity_pct: number | null
+  qnh_hpa: number | null
+  qfe_hpa: number | null
+  crosswind_raw: string | null
+  runway_component: number | null
+  low_cloud: string | null
+  remark: string | null
 }
 
-type CountRow = {
-  city_key: string
-  count: number
+type Settlement = {
+  runwayNo: string
+  position: string
+  label: string
 }
 
 function hasTable(name: string) {
@@ -55,22 +83,261 @@ function parseSqliteDateMs(value: string | null) {
   return Number.isFinite(ms) ? ms : null
 }
 
-function mapPoint(row: SnapshotPointRow) {
+function getLocalHour(value: string | null) {
+  if (!value) return null
+  const match = value.replace(' ', 'T').match(/T(\d{2}):/)
+  if (!match) return null
+  const hour = Number(match[1])
+  return Number.isFinite(hour) ? hour : null
+}
+
+function isTradingHour(row: AmscRunwayPointRow) {
+  const hour = getLocalHour(row.effective_observed_at_local)
+  return hour === null || (hour >= 7 && hour <= 19)
+}
+
+function mapRunwayRow(row: AmscRunwayPointRow) {
   return {
     id: row.id,
-    observedAtUtc: row.observed_at_utc,
-    observedAtLocal: row.observed_at_local,
-    observedAtMs: parseSqliteDateMs(row.observed_at_utc),
-    observationObservedAtUtc: row.observation_observed_at_utc,
+    observationId: row.observation_id,
+    cityKey: row.city_key,
+    amscCityCode: row.amsc_city_code,
+    observedAtUtc: row.effective_observed_at_utc,
+    observedAtLocal: row.effective_observed_at_local ?? row.observed_at_local,
+    observedAtMs: parseSqliteDateMs(row.effective_observed_at_utc),
+    observationObservedAtUtc: row.observed_at_utc,
+    runwayObservedAtUtc: row.runway_observed_at_utc,
+    collectedAtLocal: row.collected_at_local,
+    metarReport: row.metar_report,
+    runwayNo: row.runway_no,
+    position: row.position,
+    runwayEnd: row.runway_end,
+    mor: row.mor,
+    rvr: row.rvr,
+    wind2MinRaw: row.wind_2min_raw,
+    wind2MinDirDeg: row.wind_2min_dir_deg,
+    wind2MinSpeedMps: row.wind_2min_speed_mps,
+    wind10MinRaw: row.wind_10min_raw,
+    wind10MinDirDeg: row.wind_10min_dir_deg,
+    wind10MinSpeedMps: row.wind_10min_speed_mps,
+    gustRaw: row.gust_raw,
+    gustDirDeg: row.gust_dir_deg,
+    gustSpeedMps: row.gust_speed_mps,
+    temperatureC: row.temperature_c,
+    dewpointC: row.dewpoint_c,
+    humidityPct: row.humidity_pct,
+    qnhHpa: row.qnh_hpa,
+    qfeHpa: row.qfe_hpa,
+    crosswindRaw: row.crosswind_raw,
+    runwayComponent: row.runway_component,
+    lowCloud: row.low_cloud,
+    remark: row.remark,
+  }
+}
+
+function mapSnapshotPoint(row: AmscRunwayPointRow) {
+  return {
+    id: row.id,
+    observedAtUtc: row.effective_observed_at_utc,
+    observedAtLocal: row.effective_observed_at_local ?? row.observed_at_local,
+    observedAtMs: parseSqliteDateMs(row.effective_observed_at_utc),
+    observationObservedAtUtc: row.observed_at_utc,
     runwayObservedAtUtc: row.runway_observed_at_utc,
     temperatureC: row.temperature_c,
+  }
+}
+
+const SELECT_RUNWAY_POINT_COLUMNS = `
+  p.id,
+  p.observation_id,
+  p.city_key,
+  p.amsc_city_code,
+  p.observed_at_utc,
+  COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS effective_observed_at_utc,
+  datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS effective_observed_at_local,
+  p.runway_observed_at_utc,
+  o.observed_at_local,
+  o.collected_at_local,
+  o.metar_report,
+  p.runway_no,
+  p.position,
+  p.runway_end,
+  p.mor,
+  p.rvr,
+  p.wind_2min_raw,
+  p.wind_2min_dir_deg,
+  p.wind_2min_speed_mps,
+  p.wind_10min_raw,
+  p.wind_10min_dir_deg,
+  p.wind_10min_speed_mps,
+  p.gust_raw,
+  p.gust_dir_deg,
+  p.gust_speed_mps,
+  p.temperature_c,
+  p.dewpoint_c,
+  p.humidity_pct,
+  p.qnh_hpa,
+  p.qfe_hpa,
+  p.crosswind_raw,
+  p.runway_component,
+  p.low_cloud,
+  p.remark
+`
+
+function buildEmptyItem(settlement: Settlement | null) {
+  return {
+    settlement,
+    latest: null,
+    high: null,
+    count: 0,
+    sparkline: [],
+    rows: [],
+    series: [],
+    runwaySummaries: [],
+    runwayPositionSeries: [],
+  }
+}
+
+function buildCityItem(cityKey: string, localDate: string, limit: number) {
+  const settlement = SETTLEMENT_POINTS[cityKey] ?? null
+  if (!settlement) return buildEmptyItem(null)
+
+  const db = getDatabase()
+  const settlementRows = db
+    .prepare(
+      `
+        SELECT ${SELECT_RUNWAY_POINT_COLUMNS}
+        FROM amsc_runway_points p
+        LEFT JOIN amsc_runway_observations o
+          ON o.observation_id = p.observation_id
+         AND o.city_key = p.city_key
+        WHERE UPPER(p.city_key) = ?
+          AND p.runway_no = ?
+          AND p.position = ?
+          AND p.temperature_c IS NOT NULL
+          AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
+        ORDER BY COALESCE(p.runway_observed_at_utc, p.observed_at_utc) ASC, p.id ASC
+        LIMIT ?
+      `,
+    )
+    .all(cityKey, settlement.runwayNo, settlement.position, localDate, limit) as AmscRunwayPointRow[]
+  const rows = settlementRows.filter(isTradingHour)
+  const latest = rows.at(-1) ?? null
+  const high = [...rows].sort((left, right) => (right.temperature_c ?? -Infinity) - (left.temperature_c ?? -Infinity) || (parseSqliteDateMs(right.effective_observed_at_utc) ?? 0) - (parseSqliteDateMs(left.effective_observed_at_utc) ?? 0))[0] ?? null
+  const sparkline = rows.slice(-80)
+
+  const settlementPositionRows = db
+    .prepare(
+      `
+        SELECT ${SELECT_RUNWAY_POINT_COLUMNS}
+        FROM amsc_runway_points p
+        LEFT JOIN amsc_runway_observations o
+          ON o.observation_id = p.observation_id
+         AND o.city_key = p.city_key
+        WHERE UPPER(p.city_key) = ?
+          AND p.position = ?
+          AND p.temperature_c IS NOT NULL
+          AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
+        ORDER BY p.runway_no ASC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) ASC, p.id ASC
+        LIMIT ?
+      `,
+    )
+    .all(cityKey, settlement.position, localDate, Math.max(limit, 2400)) as AmscRunwayPointRow[]
+
+  const seriesMap = new Map<string, AmscRunwayPointRow[]>()
+  for (const row of settlementPositionRows.filter(isTradingHour)) {
+    const rowsForRunway = seriesMap.get(row.runway_no) ?? []
+    rowsForRunway.push(row)
+    seriesMap.set(row.runway_no, rowsForRunway)
+  }
+  const series = Array.from(seriesMap.entries())
+    .map(([runwayNo, rowsForRunway]) => ({
+      key: `${runwayNo}:${settlement.position}`,
+      runwayNo,
+      position: settlement.position,
+      settlement: runwayNo === settlement.runwayNo,
+      rows: rowsForRunway.map(mapRunwayRow),
+    }))
+    .sort((left, right) => {
+      if (left.settlement) return -1
+      if (right.settlement) return 1
+      return left.runwayNo.localeCompare(right.runwayNo)
+    })
+
+  const positionRows = db
+    .prepare(
+      `
+        SELECT ${SELECT_RUNWAY_POINT_COLUMNS}
+        FROM amsc_runway_points p
+        LEFT JOIN amsc_runway_observations o
+          ON o.observation_id = p.observation_id
+         AND o.city_key = p.city_key
+        WHERE UPPER(p.city_key) = ?
+          AND p.position IN ('TDZ', 'END')
+          AND p.temperature_c IS NOT NULL
+          AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
+        ORDER BY p.runway_no ASC, p.position ASC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
+        LIMIT ?
+      `,
+    )
+    .all(cityKey, localDate, Math.max(limit, 4000)) as AmscRunwayPointRow[]
+  const filteredPositionRows = positionRows.filter(isTradingHour)
+
+  const latestByRunwayPosition = new Map<string, AmscRunwayPointRow>()
+  for (const row of filteredPositionRows) {
+    const key = `${row.runway_no}:${row.position}`
+    if (!latestByRunwayPosition.has(key)) latestByRunwayPosition.set(key, row)
+  }
+  const runwayNos = Array.from(new Set(Array.from(latestByRunwayPosition.values()).map((row) => row.runway_no))).sort()
+  const runwaySummaries = runwayNos.map((runwayNo) => ({
+    runwayNo,
+    settlement: runwayNo === settlement.runwayNo,
+    tdz: latestByRunwayPosition.get(`${runwayNo}:TDZ`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:TDZ`)!) : null,
+    end: latestByRunwayPosition.get(`${runwayNo}:END`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:END`)!) : null,
+  }))
+
+  const positionSeriesMap = new Map<string, AmscRunwayPointRow[]>()
+  for (const row of filteredPositionRows) {
+    const key = `${row.runway_no}:${row.position}`
+    const rowsForPosition = positionSeriesMap.get(key) ?? []
+    rowsForPosition.push(row)
+    positionSeriesMap.set(key, rowsForPosition)
+  }
+  const runwayPositionSeries = Array.from(positionSeriesMap.entries())
+    .map(([key, rowsForPosition]) => {
+      const [runwayNo, position] = key.split(':')
+      return {
+        key,
+        runwayNo,
+        position,
+        settlement: runwayNo === settlement.runwayNo && position === settlement.position,
+        rows: rowsForPosition
+          .sort((left, right) => (parseSqliteDateMs(left.effective_observed_at_utc) ?? 0) - (parseSqliteDateMs(right.effective_observed_at_utc) ?? 0) || left.id - right.id)
+          .map(mapRunwayRow),
+      }
+    })
+    .sort((left, right) => {
+      if (left.runwayNo !== right.runwayNo) return left.runwayNo.localeCompare(right.runwayNo)
+      return left.position.localeCompare(right.position)
+    })
+
+  return {
+    settlement,
+    latest: latest ? mapSnapshotPoint(latest) : null,
+    high: high ? mapSnapshotPoint(high) : null,
+    count: rows.length,
+    sparkline: sparkline.map(mapSnapshotPoint),
+    rows: rows.map(mapRunwayRow),
+    series,
+    runwaySummaries,
+    runwayPositionSeries,
   }
 }
 
 export async function GET(request: NextRequest) {
   try {
     const localDate = parseLocalDate(request.nextUrl.searchParams.get('date'))
-    const sparklineLimit = Math.min(Math.max(Number(request.nextUrl.searchParams.get('sparklineLimit') ?? 80), 2), 180)
+    const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get('limit') ?? 1200), 1), 4000)
     const requestedCityKeys = request.nextUrl.searchParams
       .get('cityKeys')
       ?.split(',')
@@ -80,136 +347,12 @@ export async function GET(request: NextRequest) {
     if (!localDate) return NextResponse.json({ success: false, error: 'date must be YYYY-MM-DD' }, { status: 400 })
 
     const cityKeys = Array.from(new Set(requestedCityKeys?.length ? requestedCityKeys : Object.keys(SETTLEMENT_POINTS)))
-    const emptyItems = Object.fromEntries(
-      cityKeys.map((cityKey) => [
-        cityKey,
-        {
-          settlement: SETTLEMENT_POINTS[cityKey] ?? null,
-          latest: null,
-          high: null,
-          count: 0,
-          sparkline: [],
-        },
-      ]),
-    )
-
     if (!hasTable('amsc_runway_points') || !hasTable('amsc_runway_observations')) {
-      return NextResponse.json({ success: true, localDate, items: emptyItems })
+      const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildEmptyItem(SETTLEMENT_POINTS[cityKey] ?? null)]))
+      return NextResponse.json({ success: true, localDate, items })
     }
 
-    const querySpecs = cityKeys
-      .map((cityKey) => ({ cityKey, settlement: SETTLEMENT_POINTS[cityKey] }))
-      .filter((item): item is { cityKey: string; settlement: NonNullable<(typeof item)['settlement']> } => Boolean(item.settlement))
-
-    if (!querySpecs.length) {
-      return NextResponse.json({ success: true, localDate, items: emptyItems })
-    }
-
-    const db = getDatabase()
-    const valuesSql = querySpecs.map(() => '(?, ?, ?)').join(', ')
-    const specArgs = querySpecs.flatMap((item) => [item.cityKey, item.settlement.runwayNo, item.settlement.position])
-    const baseCte = `
-      WITH settlement(city_key, runway_no, position) AS (VALUES ${valuesSql}),
-      filtered AS (
-        SELECT
-          p.id,
-          UPPER(p.city_key) AS city_key,
-          COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
-          datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
-          p.observed_at_utc AS observation_observed_at_utc,
-          p.runway_observed_at_utc,
-          p.temperature_c
-        FROM amsc_runway_points p
-        INNER JOIN settlement s
-          ON s.city_key = UPPER(p.city_key)
-         AND s.runway_no = p.runway_no
-         AND s.position = p.position
-        WHERE p.temperature_c IS NOT NULL
-          AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
-          AND CAST(strftime('%H', datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) AS INTEGER) BETWEEN 7 AND 19
-      )
-    `
-
-    const latestRows = db
-      .prepare(
-        `
-          ${baseCte}
-          SELECT id, city_key, observed_at_utc, observed_at_local, observation_observed_at_utc, runway_observed_at_utc, temperature_c
-          FROM (
-            SELECT *, ROW_NUMBER() OVER (PARTITION BY city_key ORDER BY observed_at_utc DESC, id DESC) AS rn
-            FROM filtered
-          )
-          WHERE rn = 1
-        `,
-      )
-      .all(...specArgs, localDate) as SnapshotPointRow[]
-
-    const highRows = db
-      .prepare(
-        `
-          ${baseCte}
-          SELECT id, city_key, observed_at_utc, observed_at_local, observation_observed_at_utc, runway_observed_at_utc, temperature_c
-          FROM (
-            SELECT *, ROW_NUMBER() OVER (PARTITION BY city_key ORDER BY temperature_c DESC, observed_at_utc DESC, id DESC) AS rn
-            FROM filtered
-          )
-          WHERE rn = 1
-        `,
-      )
-      .all(...specArgs, localDate) as SnapshotPointRow[]
-
-    const countRows = db
-      .prepare(
-        `
-          ${baseCte}
-          SELECT city_key, COUNT(*) AS count
-          FROM filtered
-          GROUP BY city_key
-        `,
-      )
-      .all(...specArgs, localDate) as CountRow[]
-
-    const sparklineRows = db
-      .prepare(
-        `
-          ${baseCte}
-          SELECT id, city_key, observed_at_utc, observed_at_local, observation_observed_at_utc, runway_observed_at_utc, temperature_c
-          FROM (
-            SELECT *, ROW_NUMBER() OVER (PARTITION BY city_key ORDER BY observed_at_utc DESC, id DESC) AS rn
-            FROM filtered
-          )
-          WHERE rn <= ?
-          ORDER BY city_key ASC, observed_at_utc ASC, id ASC
-        `,
-      )
-      .all(...specArgs, localDate, sparklineLimit) as SnapshotPointRow[]
-
-    const latestByCity = new Map(latestRows.map((row) => [row.city_key, row]))
-    const highByCity = new Map(highRows.map((row) => [row.city_key, row]))
-    const countByCity = new Map(countRows.map((row) => [row.city_key, row.count]))
-    const sparklineByCity = new Map<string, SnapshotPointRow[]>()
-    for (const row of sparklineRows) {
-      const rows = sparklineByCity.get(row.city_key) ?? []
-      rows.push(row)
-      sparklineByCity.set(row.city_key, rows)
-    }
-
-    const items = Object.fromEntries(
-      cityKeys.map((cityKey) => {
-        const settlement = SETTLEMENT_POINTS[cityKey] ?? null
-        return [
-          cityKey,
-          {
-            settlement,
-            latest: latestByCity.get(cityKey) ? mapPoint(latestByCity.get(cityKey)!) : null,
-            high: highByCity.get(cityKey) ? mapPoint(highByCity.get(cityKey)!) : null,
-            count: countByCity.get(cityKey) ?? 0,
-            sparkline: (sparklineByCity.get(cityKey) ?? []).map(mapPoint),
-          },
-        ]
-      }),
-    )
-
+    const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildCityItem(cityKey, localDate, limit)]))
     return NextResponse.json({ success: true, localDate, items })
   } catch (error) {
     console.error('[weather:amsc-runway:snapshot:all] failed', error)
