@@ -1411,6 +1411,8 @@ function AmscRunwayDialog({
   const tooltipHeight = hoveredPoints.length ? tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 12 : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
   const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
+  const latestTempLabel = formatTemp(latest?.temperatureC, 1)
+  const latestTimeLabel = formatTime(latest?.observedAtLocal)
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
@@ -1458,9 +1460,9 @@ function AmscRunwayDialog({
                 viewBox={`0 0 ${width} ${height}`}
                 className="h-[560px] max-h-[68vh] w-full overflow-visible"
                 onMouseLeave={() => setHoveredAmscTimeMs(null)}
-              >
-                <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
-                {yTicks.map((tick) => {
+	              >
+	                <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
+	                {yTicks.map((tick) => {
                   const y = yFor(tick)
                   return (
                     <g key={`y-${tick}`}>
@@ -1482,7 +1484,7 @@ function AmscRunwayDialog({
                     </g>
                   )
                 })}
-                {renderSeriesPositions.map((series) => {
+	                {renderSeriesPositions.map((series) => {
                   const path = series.positions
                     .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
                     .join(' ')
@@ -1522,9 +1524,24 @@ function AmscRunwayDialog({
                         )
                       })}
                     </g>
-                  )
-                })}
-                {hoverTimes.map((item) => (
+	                  )
+	                })}
+                <g transform={`translate(${padding.left + 14}, ${padding.top + 16})`}>
+                  <rect x="0" y="0" width="188" height="58" rx="8" fill="rgba(255,255,255,0.90)" stroke="rgba(203,213,225,0.78)" />
+                  <text x="14" y="23" className="fill-slate-500 text-[13px] font-semibold">
+                    最新
+                  </text>
+                  <text x="54" y="24" className="fill-teal-700 text-[18px] font-bold">
+                    {latestTempLabel}
+                  </text>
+                  <text x="14" y="46" className="fill-slate-500 text-[13px] font-semibold">
+                    时间
+                  </text>
+                  <text x="54" y="47" className="fill-slate-800 text-[15px] font-mono font-bold">
+                    {latestTimeLabel}
+                  </text>
+                </g>
+	                {hoverTimes.map((item) => (
                   <rect
                     key={`hover-${item.timestamp}`}
                     x={item.left}
