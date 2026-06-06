@@ -1335,8 +1335,14 @@ function AmscRunwayDialog({
   onClose: () => void
 }) {
   const [hoveredAmscTimeMs, setHoveredAmscTimeMs] = useState<number | null>(null)
+  const [showMetarRaw, setShowMetarRaw] = useState(false)
   if (!state?.amscSnapshot?.settlement) return null
   const settlement = state.amscSnapshot.settlement
+  const rawMetarRows = [...state.metarRows].sort((left, right) => {
+    const leftTime = parseSqliteDateMs(left.observed_at_local) ?? parseSqliteDateMs(left.observed_at_utc) ?? 0
+    const rightTime = parseSqliteDateMs(right.observed_at_local) ?? parseSqliteDateMs(right.observed_at_utc) ?? 0
+    return rightTime - leftTime
+  })
   const rows = state.amscRunwayRows
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
     .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
@@ -1465,7 +1471,7 @@ function AmscRunwayDialog({
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-full max-w-[1500px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+      <div className="relative max-h-[92vh] w-full max-w-[1500px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-950">
@@ -1482,14 +1488,25 @@ function AmscRunwayDialog({
               <span className="truncate">METAR <span className="font-mono">{latest?.metarReport || '-'}</span></span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-9 w-9 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-            title="关闭"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowMetarRaw(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              title="查看今天 METAR 原始数据"
+            >
+              <FileText size={15} />
+              METAR原文
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-9 w-9 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              title="关闭"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="max-h-[calc(92vh-72px)] overflow-auto p-5">
@@ -1634,6 +1651,54 @@ function AmscRunwayDialog({
             )}
           </div>
         </div>
+        {showMetarRaw ? (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/35 px-6 py-8 backdrop-blur-[2px]">
+            <div className="max-h-full w-full max-w-5xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-950">今日 METAR 原始数据</div>
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-slate-500">
+                    {state.city.nameCn} · {state.city.airportCode} · {rawMetarRows.length} 条
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMetarRaw(false)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                  title="关闭 METAR 原文"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="max-h-[70vh] overflow-auto">
+                {rawMetarRows.length ? (
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500">
+                      <tr className="border-b border-slate-200">
+                        <th className="w-24 px-3 py-2 font-bold">时间</th>
+                        <th className="w-24 px-3 py-2 font-bold">温度</th>
+                        <th className="w-24 px-3 py-2 font-bold">露点</th>
+                        <th className="px-3 py-2 font-bold">METAR</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rawMetarRows.map((row, index) => (
+                        <tr key={`${row.observed_at_utc}-${index}`} className="border-b border-slate-100 align-top hover:bg-slate-50">
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatTime(row.observed_at_local)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-900">{formatTemp(row.temp_c, 1)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatTemp(row.dewpoint_c, 1)}</td>
+                          <td className="px-3 py-2 font-mono text-[12px] font-semibold leading-relaxed text-slate-800">{row.raw_text || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="py-16 text-center text-sm text-slate-500">暂无今日 METAR 原始数据</div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   )
