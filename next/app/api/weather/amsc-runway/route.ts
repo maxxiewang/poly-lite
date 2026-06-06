@@ -266,6 +266,69 @@ export async function GET(request: NextRequest) {
         return left.runwayNo.localeCompare(right.runwayNo)
       })
 
+    const positionRows = db.prepare(`
+      SELECT
+        p.id,
+        p.observation_id,
+        p.city_key,
+        p.amsc_city_code,
+        p.observed_at_utc,
+        COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS effective_observed_at_utc,
+        datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS effective_observed_at_local,
+        p.runway_observed_at_utc,
+        o.observed_at_local,
+        o.collected_at_local,
+        o.metar_report,
+        p.runway_no,
+        p.position,
+        p.runway_end,
+        p.mor,
+        p.rvr,
+        p.wind_2min_raw,
+        p.wind_2min_dir_deg,
+        p.wind_2min_speed_mps,
+        p.wind_10min_raw,
+        p.wind_10min_dir_deg,
+        p.wind_10min_speed_mps,
+        p.gust_raw,
+        p.gust_dir_deg,
+        p.gust_speed_mps,
+        p.temperature_c,
+        p.dewpoint_c,
+        p.humidity_pct,
+        p.qnh_hpa,
+        p.qfe_hpa,
+        p.crosswind_raw,
+        p.runway_component,
+        p.low_cloud,
+        p.remark
+      FROM amsc_runway_points p
+      LEFT JOIN amsc_runway_observations o
+        ON o.observation_id = p.observation_id
+       AND o.city_key = p.city_key
+      WHERE UPPER(p.city_key) = ?
+        AND p.position IN ('TDZ', 'END')
+        AND p.temperature_c IS NOT NULL
+        AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
+      ORDER BY p.runway_no ASC, p.position ASC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
+      LIMIT 4000
+    `).all(cityKey, localDate) as AmscRunwayPointRow[]
+
+    const latestByRunwayPosition = new Map<string, AmscRunwayPointRow>()
+    for (const row of positionRows) {
+      const hour = getLocalHour(row.effective_observed_at_local)
+      if (hour !== null && (hour < 7 || hour > 19)) continue
+      const key = `${row.runway_no}:${row.position}`
+      if (!latestByRunwayPosition.has(key)) latestByRunwayPosition.set(key, row)
+    }
+    const runwayNos = Array.from(new Set(Array.from(latestByRunwayPosition.values()).map((row) => row.runway_no))).sort()
+    const runwaySummaries = runwayNos.map((runwayNo) => ({
+      runwayNo,
+      settlement: runwayNo === settlement.runwayNo,
+      tdz: latestByRunwayPosition.get(`${runwayNo}:TDZ`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:TDZ`)!) : null,
+      end: latestByRunwayPosition.get(`${runwayNo}:END`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:END`)!) : null,
+    }))
+
     return NextResponse.json({
       success: true,
       cityKey,
@@ -273,6 +336,7 @@ export async function GET(request: NextRequest) {
       settlement,
       rows: filteredRows.map(mapRunwayRow),
       series,
+      runwaySummaries,
       count: filteredRows.length,
     })
   } catch (error) {

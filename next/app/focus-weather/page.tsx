@@ -66,6 +66,7 @@ type FocusCityState = {
   metarRows: MetarRow[]
   amscRunwayRows: AmscRunwayRow[]
   amscRunwaySeries: AmscRunwaySeries[]
+  amscRunwaySummaries: AmscRunwaySummary[]
   amscSnapshot: AmscRunwaySnapshot | null
   marketCard: MarketCard | null
   updatedAt: string | null
@@ -136,6 +137,7 @@ type AmscRunwayResponse = {
   settlement?: AmscSettlement | null
   rows?: AmscRunwayRow[]
   series?: AmscRunwaySeries[]
+  runwaySummaries?: AmscRunwaySummary[]
   error?: string
   detail?: string
 }
@@ -146,6 +148,13 @@ type AmscRunwaySeries = {
   position: string
   settlement: boolean
   rows: AmscRunwayRow[]
+}
+
+type AmscRunwaySummary = {
+  runwayNo: string
+  settlement: boolean
+  tdz: AmscRunwayRow | null
+  end: AmscRunwayRow | null
 }
 
 type AmscRunwaySnapshotResponse = {
@@ -1099,6 +1108,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     metarRows: metarPayload.rows ?? [],
     amscRunwayRows: [],
     amscRunwaySeries: [],
+    amscRunwaySummaries: [],
     amscSnapshot: amscPayload?.success
       ? {
           settlement: amscPayload.settlement ?? null,
@@ -1411,8 +1421,27 @@ function AmscRunwayDialog({
   const tooltipHeight = hoveredPoints.length ? tooltipHeaderHeight + hoveredPoints.length * tooltipRowHeight + 12 : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
   const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
-  const latestTempLabel = formatTemp(latest?.temperatureC, 1)
-  const latestTimeLabel = formatTime(latest?.observedAtLocal)
+  const fallbackSummaries = chartSeries.map((series) => {
+    const latestPoint = series.points.at(-1) ?? null
+    return {
+      runwayNo: series.runwayNo,
+      settlement: series.settlement,
+      tdz: series.position === 'TDZ' ? latestPoint : null,
+      end: series.position === 'END' ? latestPoint : null,
+    } satisfies AmscRunwaySummary
+  })
+  const runwaySummaryRows = (state.amscRunwaySummaries.length ? state.amscRunwaySummaries : fallbackSummaries)
+    .filter((item) => item.tdz || item.end)
+    .sort((left, right) => {
+      if (left.runwayNo === settlement.runwayNo) return -1
+      if (right.runwayNo === settlement.runwayNo) return 1
+      return left.runwayNo.localeCompare(right.runwayNo)
+    })
+  const summaryPanelWidth = 470
+  const summaryPanelRowHeight = 24
+  const summaryPanelHeight = 32 + runwaySummaryRows.length * summaryPanelRowHeight
+  const summaryPanelX = padding.left + 14
+  const summaryPanelY = padding.top + 16
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
@@ -1526,21 +1555,55 @@ function AmscRunwayDialog({
                     </g>
 	                  )
 	                })}
-                <g transform={`translate(${padding.left + 14}, ${padding.top + 16})`}>
-                  <rect x="0" y="0" width="188" height="58" rx="8" fill="rgba(255,255,255,0.90)" stroke="rgba(203,213,225,0.78)" />
-                  <text x="14" y="23" className="fill-slate-500 text-[13px] font-semibold">
-                    最新
-                  </text>
-                  <text x="54" y="24" className="fill-teal-700 text-[18px] font-bold">
-                    {latestTempLabel}
-                  </text>
-                  <text x="14" y="46" className="fill-slate-500 text-[13px] font-semibold">
-                    时间
-                  </text>
-                  <text x="54" y="47" className="fill-slate-800 text-[15px] font-mono font-bold">
-                    {latestTimeLabel}
-                  </text>
-                </g>
+                {runwaySummaryRows.length ? (
+                  <g transform={`translate(${summaryPanelX}, ${summaryPanelY})`}>
+                    <rect
+                      x="0"
+                      y="0"
+                      width={summaryPanelWidth}
+                      height={summaryPanelHeight}
+                      rx="8"
+                      fill="rgba(255,255,255,0.91)"
+                      stroke="rgba(203,213,225,0.78)"
+                    />
+                    <text x="14" y="21" className="fill-slate-500 text-[12px] font-bold">
+                      跑道
+                    </text>
+                    <text x="154" y="21" className="fill-slate-500 text-[12px] font-bold">
+                      TDZ
+                    </text>
+                    <text x="258" y="21" className="fill-slate-500 text-[12px] font-bold">
+                      END
+                    </text>
+                    <text x="358" y="21" className="fill-slate-500 text-[12px] font-bold">
+                      时间
+                    </text>
+                    {runwaySummaryRows.map((item, index) => {
+                      const y = 32 + index * summaryPanelRowHeight
+                      const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
+                      const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
+                      const rowTime = item.tdz?.observedAtLocal ?? item.end?.observedAtLocal ?? null
+                      return (
+                        <g key={item.runwayNo}>
+                          {tdzSettlement ? <rect x="136" y={y - 15} width="86" height="20" rx="5" fill="rgba(254,215,170,0.72)" /> : null}
+                          {endSettlement ? <rect x="240" y={y - 15} width="86" height="20" rx="5" fill="rgba(254,215,170,0.72)" /> : null}
+                          <text x="14" y={y} className={item.runwayNo === settlement.runwayNo ? 'fill-amber-700 text-[13px] font-bold' : 'fill-slate-700 text-[13px] font-bold'}>
+                            {item.runwayNo}
+                          </text>
+                          <text x="154" y={y} className={tdzSettlement ? 'fill-amber-700 text-[13px] font-bold' : 'fill-slate-800 text-[13px] font-semibold'}>
+                            {formatTemp(item.tdz?.temperatureC, 1)}
+                          </text>
+                          <text x="258" y={y} className={endSettlement ? 'fill-amber-700 text-[13px] font-bold' : 'fill-slate-800 text-[13px] font-semibold'}>
+                            {formatTemp(item.end?.temperatureC, 1)}
+                          </text>
+                          <text x="358" y={y} className="fill-slate-600 text-[12px] font-mono">
+                            {formatTime(rowTime)}
+                          </text>
+                        </g>
+                      )
+                    })}
+                  </g>
+                ) : null}
 	                {hoverTimes.map((item) => (
                   <rect
                     key={`hover-${item.timestamp}`}
@@ -1742,6 +1805,7 @@ export default function FocusWeatherPage() {
           metarRows: [],
           amscRunwayRows: [],
           amscRunwaySeries: [],
+          amscRunwaySummaries: [],
           amscSnapshot: null,
           marketCard: null,
           updatedAt: null,
@@ -1820,7 +1884,7 @@ export default function FocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -1832,7 +1896,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -1852,7 +1916,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -1872,6 +1936,7 @@ export default function FocusWeatherPage() {
             metarRows: [],
             amscRunwayRows: [],
             amscRunwaySeries: [],
+            amscRunwaySummaries: [],
             amscSnapshot: null,
             marketCard: null,
             updatedAt: new Date().toISOString(),
@@ -1946,10 +2011,11 @@ export default function FocusWeatherPage() {
     const localDate = getLocalDateForCity(state.city)
     if (options.initial) {
       setAmscRunwayCity({
-        ...state,
-        amscRunwayRows: [],
-        amscRunwaySeries: [],
-      })
+      ...state,
+      amscRunwayRows: [],
+      amscRunwaySeries: [],
+      amscRunwaySummaries: [],
+    })
       setAmscRunwayLoading(true)
     }
     setAmscRunwayError(null)
@@ -1973,6 +2039,7 @@ export default function FocusWeatherPage() {
         ...state,
         amscRunwayRows: payload.rows ?? [],
         amscRunwaySeries: payload.series ?? [],
+        amscRunwaySummaries: payload.runwaySummaries ?? [],
         amscSnapshot: {
           ...state.amscSnapshot,
           settlement: payload.settlement ?? state.amscSnapshot.settlement,
@@ -2004,6 +2071,7 @@ export default function FocusWeatherPage() {
           ...(current[state.city.id] ?? state),
           amscRunwayRows: payload.rows ?? [],
           amscRunwaySeries: payload.series ?? [],
+          amscRunwaySummaries: payload.runwaySummaries ?? [],
           amscSnapshot: nextState.amscSnapshot,
         },
       }))
