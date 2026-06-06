@@ -17,6 +17,8 @@ type SnapshotPointRow = {
   id: number
   observed_at_utc: string
   observed_at_local: string | null
+  observation_observed_at_utc: string
+  runway_observed_at_utc: string | null
   temperature_c: number | null
 }
 
@@ -57,6 +59,8 @@ function mapPoint(row: SnapshotPointRow) {
     observedAtUtc: row.observed_at_utc,
     observedAtLocal: row.observed_at_local,
     observedAtMs: parseSqliteDateMs(row.observed_at_utc),
+    observationObservedAtUtc: row.observation_observed_at_utc,
+    runwayObservedAtUtc: row.runway_observed_at_utc,
     temperatureC: row.temperature_c,
   }
 }
@@ -88,20 +92,23 @@ export async function GET(request: NextRequest) {
         AND p.runway_no = ?
         AND p.position = ?
         AND p.temperature_c IS NOT NULL
-        AND date(COALESCE(o.observed_at_local, datetime(p.observed_at_utc, '+8 hours'))) = ?
-        AND (
-          o.observed_at_local IS NULL
-          OR CAST(strftime('%H', o.observed_at_local) AS INTEGER) BETWEEN 7 AND 19
-        )
+        AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
+        AND CAST(strftime('%H', datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) AS INTEGER) BETWEEN 7 AND 19
     `
     const args = [cityKey, settlement.runwayNo, settlement.position, localDate] as const
 
     const latest = db
       .prepare(
         `
-          SELECT p.id, p.observed_at_utc, o.observed_at_local, p.temperature_c
+          SELECT
+            p.id,
+            COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
+            datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
+            p.observed_at_utc AS observation_observed_at_utc,
+            p.runway_observed_at_utc,
+            p.temperature_c
           ${baseWhere}
-          ORDER BY p.observed_at_utc DESC, p.id DESC
+          ORDER BY COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
           LIMIT 1
         `,
       )
@@ -110,9 +117,15 @@ export async function GET(request: NextRequest) {
     const high = db
       .prepare(
         `
-          SELECT p.id, p.observed_at_utc, o.observed_at_local, p.temperature_c
+          SELECT
+            p.id,
+            COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
+            datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
+            p.observed_at_utc AS observation_observed_at_utc,
+            p.runway_observed_at_utc,
+            p.temperature_c
           ${baseWhere}
-          ORDER BY p.temperature_c DESC, p.observed_at_utc DESC, p.id DESC
+          ORDER BY p.temperature_c DESC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
           LIMIT 1
         `,
       )
@@ -123,11 +136,17 @@ export async function GET(request: NextRequest) {
     const sparklineRows = db
       .prepare(
         `
-          SELECT id, observed_at_utc, observed_at_local, temperature_c
+          SELECT id, observed_at_utc, observed_at_local, observation_observed_at_utc, runway_observed_at_utc, temperature_c
           FROM (
-            SELECT p.id, p.observed_at_utc, o.observed_at_local, p.temperature_c
+            SELECT
+              p.id,
+              COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
+              datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
+              p.observed_at_utc AS observation_observed_at_utc,
+              p.runway_observed_at_utc,
+              p.temperature_c
             ${baseWhere}
-            ORDER BY p.observed_at_utc DESC, p.id DESC
+            ORDER BY COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
             LIMIT ?
           )
           ORDER BY observed_at_utc ASC, id ASC

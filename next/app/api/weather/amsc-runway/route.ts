@@ -19,6 +19,9 @@ type AmscRunwayPointRow = {
   city_key: string
   amsc_city_code: string
   observed_at_utc: string
+  effective_observed_at_utc: string
+  effective_observed_at_local: string | null
+  runway_observed_at_utc: string | null
   observed_at_local: string | null
   collected_at_local: string | null
   metar_report: string | null
@@ -53,9 +56,11 @@ function mapRunwayRow(row: AmscRunwayPointRow) {
     observationId: row.observation_id,
     cityKey: row.city_key,
     amscCityCode: row.amsc_city_code,
-    observedAtUtc: row.observed_at_utc,
-    observedAtLocal: row.observed_at_local,
-    observedAtMs: parseSqliteDateMs(row.observed_at_utc),
+    observedAtUtc: row.effective_observed_at_utc,
+    observedAtLocal: row.effective_observed_at_local ?? row.observed_at_local,
+    observedAtMs: parseSqliteDateMs(row.effective_observed_at_utc),
+    observationObservedAtUtc: row.observed_at_utc,
+    runwayObservedAtUtc: row.runway_observed_at_utc,
     collectedAtLocal: row.collected_at_local,
     metarReport: row.metar_report,
     runwayNo: row.runway_no,
@@ -143,6 +148,9 @@ export async function GET(request: NextRequest) {
         p.city_key,
         p.amsc_city_code,
         p.observed_at_utc,
+        COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS effective_observed_at_utc,
+        datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS effective_observed_at_local,
+        p.runway_observed_at_utc,
         o.observed_at_local,
         o.collected_at_local,
         o.metar_report,
@@ -176,13 +184,13 @@ export async function GET(request: NextRequest) {
       WHERE UPPER(p.city_key) = ?
         AND p.runway_no = ?
         AND p.position = ?
-        AND date(COALESCE(o.observed_at_local, datetime(p.observed_at_utc, '+8 hours'))) = ?
-      ORDER BY p.observed_at_utc ASC, p.id ASC
+        AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
+      ORDER BY COALESCE(p.runway_observed_at_utc, p.observed_at_utc) ASC, p.id ASC
       LIMIT ?
     `).all(cityKey, settlement.runwayNo, settlement.position, localDate, limit) as AmscRunwayPointRow[]
 
     const filteredRows = rows.filter((row) => {
-      const hour = getLocalHour(row.observed_at_local)
+      const hour = getLocalHour(row.effective_observed_at_local)
       return hour === null || (hour >= 7 && hour <= 19)
     })
 
@@ -193,6 +201,9 @@ export async function GET(request: NextRequest) {
         p.city_key,
         p.amsc_city_code,
         p.observed_at_utc,
+        COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS effective_observed_at_utc,
+        datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS effective_observed_at_local,
+        p.runway_observed_at_utc,
         o.observed_at_local,
         o.collected_at_local,
         o.metar_report,
@@ -226,13 +237,13 @@ export async function GET(request: NextRequest) {
       WHERE UPPER(p.city_key) = ?
         AND p.position = ?
         AND p.temperature_c IS NOT NULL
-        AND date(COALESCE(o.observed_at_local, datetime(p.observed_at_utc, '+8 hours'))) = ?
-      ORDER BY p.runway_no ASC, p.observed_at_utc ASC, p.id ASC
+        AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
+      ORDER BY p.runway_no ASC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) ASC, p.id ASC
       LIMIT ?
     `).all(cityKey, settlement.position, localDate, Math.max(limit, 2400)) as AmscRunwayPointRow[]
 
     const filteredSeriesRows = seriesRows.filter((row) => {
-      const hour = getLocalHour(row.observed_at_local)
+      const hour = getLocalHour(row.effective_observed_at_local)
       return hour === null || (hour >= 7 && hour <= 19)
     })
     const seriesMap = new Map<string, AmscRunwayPointRow[]>()

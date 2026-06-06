@@ -84,6 +84,8 @@ type AmscRunwayRow = {
   observedAtUtc: string
   observedAtLocal: string | null
   observedAtMs: number | null
+  observationObservedAtUtc?: string | null
+  runwayObservedAtUtc?: string | null
   collectedAtLocal: string | null
   metarReport: string | null
   runwayNo: string
@@ -116,6 +118,8 @@ type AmscRunwaySnapshotPoint = {
   observedAtUtc: string
   observedAtLocal: string | null
   observedAtMs: number | null
+  observationObservedAtUtc?: string | null
+  runwayObservedAtUtc?: string | null
   temperatureC: number | null
 }
 
@@ -244,6 +248,7 @@ const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const AMSC_RUNWAY_VISIBLE_STORAGE_KEY = 'poly-lite:focus-weather:amsc-runway-visible'
 const REFRESH_INTERVAL_MS = 60_000
+const AMSC_RUNWAY_DETAIL_REFRESH_MS = 15_000
 const DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS = ['qweather-8', 'qweather-9', 'qweather-10', 'seniverse-8']
 
 const focusCities = FOCUS_CITY_IDS.map((id) => cities.find((city) => city.id === id)).filter((city): city is City => Boolean(city))
@@ -1917,22 +1922,36 @@ export default function FocusWeatherPage() {
     setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
   }
 
-  async function openAmscRunway(state: FocusCityState) {
+  const loadAmscRunwayDetails = useCallback(async (state: FocusCityState, options: { initial?: boolean } = {}) => {
     const cityKey = state.city.airportCode
     if (!cityKey || !state.amscSnapshot?.settlement) return
 
     const localDate = getLocalDateForCity(state.city)
-    setAmscRunwayCity(state)
-    setAmscRunwayLoading(true)
+    if (options.initial) {
+      setAmscRunwayCity({
+        ...state,
+        amscRunwayRows: [],
+        amscRunwaySeries: [],
+      })
+      setAmscRunwayLoading(true)
+    }
     setAmscRunwayError(null)
 
     try {
-      const response = await fetch(`/api/weather/amsc-runway?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' })
+      const response = await fetch(`/api/weather/amsc-runway?${new URLSearchParams({ cityKey, date: localDate, _: String(Date.now()) }).toString()}`, {
+        cache: 'no-store',
+      })
       const payload = (await response.json()) as AmscRunwayResponse
       if (!response.ok || !payload.success) {
         throw new Error(payload.detail || payload.error || '跑道结算源加载失败')
       }
 
+      const latestFullRow = [...(payload.rows ?? [])]
+        .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
+        .sort((left, right) => getAmscTimestamp(right) - getAmscTimestamp(left))[0] ?? null
+      const highFullRow = [...(payload.rows ?? [])]
+        .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC))
+        .sort((left, right) => (right.temperatureC ?? -Infinity) - (left.temperatureC ?? -Infinity) || getAmscTimestamp(right) - getAmscTimestamp(left))[0] ?? null
       const nextState: FocusCityState = {
         ...state,
         amscRunwayRows: payload.rows ?? [],
@@ -1940,9 +1959,28 @@ export default function FocusWeatherPage() {
         amscSnapshot: {
           ...state.amscSnapshot,
           settlement: payload.settlement ?? state.amscSnapshot.settlement,
+          latest: latestFullRow
+            ? {
+                id: latestFullRow.id,
+                observedAtUtc: latestFullRow.observedAtUtc,
+                observedAtLocal: latestFullRow.observedAtLocal,
+                observedAtMs: latestFullRow.observedAtMs,
+                temperatureC: latestFullRow.temperatureC,
+              }
+            : state.amscSnapshot.latest,
+          high: highFullRow
+            ? {
+                id: highFullRow.id,
+                observedAtUtc: highFullRow.observedAtUtc,
+                observedAtLocal: highFullRow.observedAtLocal,
+                observedAtMs: highFullRow.observedAtMs,
+                temperatureC: highFullRow.temperatureC,
+              }
+            : state.amscSnapshot.high,
+          count: payload.rows?.length ?? state.amscSnapshot.count,
         },
       }
-      setAmscRunwayCity(nextState)
+      setAmscRunwayCity((current) => (current?.city.id === state.city.id ? nextState : current))
       setCityStates((current) => ({
         ...current,
         [state.city.id]: {
@@ -1955,9 +1993,21 @@ export default function FocusWeatherPage() {
     } catch (error) {
       setAmscRunwayError(error instanceof Error ? error.message : '跑道结算源加载失败')
     } finally {
-      setAmscRunwayLoading(false)
+      if (options.initial) setAmscRunwayLoading(false)
     }
+  }, [])
+
+  async function openAmscRunway(state: FocusCityState) {
+    await loadAmscRunwayDetails(state, { initial: true })
   }
+
+  useEffect(() => {
+    if (!amscRunwayCity) return
+    const interval = window.setInterval(() => {
+      void loadAmscRunwayDetails(amscRunwayCity, { initial: false })
+    }, AMSC_RUNWAY_DETAIL_REFRESH_MS)
+    return () => window.clearInterval(interval)
+  }, [amscRunwayCity, loadAmscRunwayDetails])
 
   async function openGeovis(city: City) {
     if (!city.airportCode) return
