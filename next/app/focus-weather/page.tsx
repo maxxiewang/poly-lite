@@ -159,13 +159,10 @@ type AmscRunwaySummary = {
   end: AmscRunwayRow | null
 }
 
-type AmscRunwaySnapshotResponse = {
+type AmscRunwaySnapshotAllResponse = {
   success: boolean
-  settlement?: AmscSettlement | null
-  latest?: AmscRunwaySnapshotPoint | null
-  high?: AmscRunwaySnapshotPoint | null
-  count?: number
-  sparkline?: AmscRunwaySnapshotPoint[]
+  localDate?: string
+  items?: Record<string, AmscRunwaySnapshot>
   error?: string
   detail?: string
 }
@@ -259,7 +256,7 @@ const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const AMSC_RUNWAY_VISIBLE_STORAGE_KEY = 'poly-lite:focus-weather:amsc-runway-visible'
 const REFRESH_INTERVAL_MS = 60_000
-const AMSC_RUNWAY_DETAIL_REFRESH_MS = 15_000
+const AMSC_RUNWAY_SNAPSHOT_REFRESH_MS = 15_000
 const DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS = ['qweather-8', 'qweather-9', 'qweather-10', 'seniverse-8']
 
 const focusCities = FOCUS_CITY_IDS.map((id) => cities.find((city) => city.id === id)).filter((city): city is City => Boolean(city))
@@ -1073,19 +1070,13 @@ function GeovisObservationChart({
 }
 
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
-  const localDate = getLocalDateForCity(city)
-  const shouldLoadAmsc = Boolean(city.airportCode && city.country === '中国')
-  const [metarResponse, marketResponse, amscResponse] = await Promise.all([
+  const [metarResponse, marketResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
-    shouldLoadAmsc
-      ? fetch(`/api/weather/amsc-runway/snapshot?${new URLSearchParams({ cityKey: city.airportCode!, date: localDate }).toString()}`, { cache: 'no-store' })
-      : Promise.resolve(null),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
-  const amscPayload = amscResponse ? ((await amscResponse.json()) as AmscRunwaySnapshotResponse) : null
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1099,9 +1090,6 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   if (marketCard && !marketCard.success) {
     errors.push(marketCard.error || '暂无 Polymarket 事件')
   }
-  if (amscResponse && (!amscResponse.ok || !amscPayload?.success)) {
-    errors.push(amscPayload?.detail || amscPayload?.error || 'AMSC 跑道实况加载失败')
-  }
 
   return {
     city,
@@ -1112,15 +1100,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     amscRunwaySeries: [],
     amscRunwayPositionSeries: [],
     amscRunwaySummaries: [],
-    amscSnapshot: amscPayload?.success
-      ? {
-          settlement: amscPayload.settlement ?? null,
-          latest: amscPayload.latest ?? null,
-          high: amscPayload.high ?? null,
-          count: amscPayload.count ?? 0,
-          sparkline: amscPayload.sparkline ?? [],
-        }
-      : null,
+    amscSnapshot: null,
     marketCard,
     updatedAt: new Date().toISOString(),
   }
@@ -1378,6 +1358,9 @@ function AmscRunwayDialog({
     })
   const values = chartSeries.flatMap((series) => series.points.map((row) => row.temperatureC as number))
   const high = values.length ? Math.max(...values) : null
+  const displayLatest = state.amscSnapshot.latest ?? latest
+  const displayHigh = state.amscSnapshot.high?.temperatureC ?? high
+  const displayCount = state.amscSnapshot.count || rows.length
   const width = 1440
   const height = 500
   const padding = { left: 28, right: 64, top: 42, bottom: 52 }
@@ -1480,11 +1463,11 @@ function AmscRunwayDialog({
               <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{settlement.label}</span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
-              <span>最新 <span className="font-mono text-teal-700">{formatTemp(latest?.temperatureC, 1)}</span></span>
-              <span>时间 <span className="font-mono">{formatTime(latest?.observedAtLocal)}</span></span>
-              <span>最高 <span className="font-mono text-slate-800">{formatTemp(high, 1)}</span></span>
+              <span>最新 <span className="font-mono text-teal-700">{formatTemp(displayLatest?.temperatureC, 1)}</span></span>
+              <span>时间 <span className="font-mono">{formatTime(displayLatest?.observedAtLocal)}</span></span>
+              <span>最高 <span className="font-mono text-slate-800">{formatTemp(displayHigh, 1)}</span></span>
               <span>跑道 <span className="font-mono">{chartSeries.length}</span></span>
-              <span>结算样本 <span className="font-mono">{rows.length}</span></span>
+              <span>结算样本 <span className="font-mono">{displayCount}</span></span>
               <span className="truncate">METAR <span className="font-mono">{latest?.metarReport || '-'}</span></span>
             </div>
           </div>
@@ -2005,7 +1988,24 @@ export default function FocusWeatherPage() {
       }),
     )
 
-    setCityStates(Object.fromEntries(results.map((state) => [state.city.id, state])))
+    setCityStates((current) =>
+      Object.fromEntries(
+        results.map((state) => {
+          const previous = current[state.city.id]
+          return [
+            state.city.id,
+            {
+              ...state,
+              amscRunwayRows: previous?.amscRunwayRows ?? state.amscRunwayRows,
+              amscRunwaySeries: previous?.amscRunwaySeries ?? state.amscRunwaySeries,
+              amscRunwayPositionSeries: previous?.amscRunwayPositionSeries ?? state.amscRunwayPositionSeries,
+              amscRunwaySummaries: previous?.amscRunwaySummaries ?? state.amscRunwaySummaries,
+              amscSnapshot: previous?.amscSnapshot ?? state.amscSnapshot,
+            },
+          ]
+        }),
+      ),
+    )
     setLoadingAll(false)
   }, [])
 
@@ -2014,6 +2014,58 @@ export default function FocusWeatherPage() {
     const interval = setInterval(() => void refreshAll(), REFRESH_INTERVAL_MS)
     return () => clearInterval(interval)
   }, [refreshAll])
+
+  const refreshAmscRunwaySnapshots = useCallback(async () => {
+    const amscCities = focusCities.filter((city) => city.country === '中国' && city.airportCode)
+    if (!amscCities.length) return
+    const localDate = getLocalDateForCity(amscCities[0])
+    const cityKeys = amscCities.map((city) => city.airportCode!).join(',')
+    const response = await fetch(
+      `/api/weather/amsc-runway/snapshot/all?${new URLSearchParams({ date: localDate, cityKeys, _: String(Date.now()) }).toString()}`,
+      { cache: 'no-store' },
+    )
+    const payload = (await response.json()) as AmscRunwaySnapshotAllResponse
+    if (!response.ok || !payload.success) {
+      throw new Error(payload.detail || payload.error || 'AMSC 跑道快照加载失败')
+    }
+    const items = payload.items ?? {}
+
+    setCityStates((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const state of Object.values(current)) {
+        const cityKey = state.city.airportCode?.toUpperCase()
+        if (!cityKey || !items[cityKey]) continue
+        next[state.city.id] = {
+          ...state,
+          amscSnapshot: items[cityKey],
+        }
+        changed = true
+      }
+      return changed ? next : current
+    })
+
+    setAmscRunwayCity((current) => {
+      const cityKey = current?.city.airportCode?.toUpperCase()
+      if (!current || !cityKey || !items[cityKey]) return current
+      return {
+        ...current,
+        amscSnapshot: items[cityKey],
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    void refreshAmscRunwaySnapshots().catch((error) => {
+      console.error('[focus-weather] AMSC runway snapshots refresh failed', error)
+    })
+    const interval = window.setInterval(() => {
+      void refreshAmscRunwaySnapshots().catch((error) => {
+        console.error('[focus-weather] AMSC runway snapshots refresh failed', error)
+      })
+    }, AMSC_RUNWAY_SNAPSHOT_REFRESH_MS)
+    return () => window.clearInterval(interval)
+  }, [refreshAmscRunwaySnapshots])
 
   async function loadGNowState(cityKey: string, localDate: string) {
     const params = new URLSearchParams({
@@ -2148,14 +2200,6 @@ export default function FocusWeatherPage() {
   async function openAmscRunway(state: FocusCityState) {
     await loadAmscRunwayDetails(state, { initial: true })
   }
-
-  useEffect(() => {
-    if (!amscRunwayCity) return
-    const interval = window.setInterval(() => {
-      void loadAmscRunwayDetails(amscRunwayCity, { initial: false })
-    }, AMSC_RUNWAY_DETAIL_REFRESH_MS)
-    return () => window.clearInterval(interval)
-  }, [amscRunwayCity, loadAmscRunwayDetails])
 
   async function openGeovis(city: City) {
     if (!city.airportCode) return
