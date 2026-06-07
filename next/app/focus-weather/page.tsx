@@ -1474,6 +1474,9 @@ function AmscRunwayHistoryDialog({
   const today = getLocalDateForCity(city)
   const [historyDate, setHistoryDate] = useState(today)
   const [historyItem, setHistoryItem] = useState<AmscRunwaySnapshotAllItem | null>(null)
+  const [runwayFilter, setRunwayFilter] = useState('all')
+  const [positionFilter, setPositionFilter] = useState<'all' | 'TDZ' | 'END'>('all')
+  const [showHistoryMetar, setShowHistoryMetar] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -1517,21 +1520,46 @@ function AmscRunwayHistoryDialog({
   }, [loadHistory])
 
   const settlement = historyItem?.settlement ?? null
-  const rows = (historyItem?.rows ?? [])
+  const allRows = (historyItem?.rows ?? [])
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
     .sort((left, right) => getAmscTimestamp(right) - getAmscTimestamp(left))
+  const runwayOptions = Array.from(new Set(allRows.map((row) => row.runwayNo))).sort((left, right) => {
+    if (left === settlement?.runwayNo) return -1
+    if (right === settlement?.runwayNo) return 1
+    return left.localeCompare(right)
+  })
+  const rows = allRows.filter((row) => {
+    if (runwayFilter !== 'all' && row.runwayNo !== runwayFilter) return false
+    if (positionFilter !== 'all' && row.position !== positionFilter) return false
+    return true
+  })
   const summaryRows = (historyItem?.runwaySummaries ?? [])
+    .filter((item) => item.tdz || item.end)
+    .filter((item) => runwayFilter === 'all' || item.runwayNo === runwayFilter)
+    .map((item) => ({
+      ...item,
+      tdz: positionFilter === 'END' ? null : item.tdz,
+      end: positionFilter === 'TDZ' ? null : item.end,
+    }))
     .filter((item) => item.tdz || item.end)
     .sort((left, right) => {
       if (left.runwayNo === settlement?.runwayNo) return -1
       if (right.runwayNo === settlement?.runwayNo) return 1
       return left.runwayNo.localeCompare(right.runwayNo)
     })
-  const high = historyItem?.high ?? rows.reduce<AmscRunwayRow | null>((best, row) => {
-    if (typeof row.temperatureC !== 'number') return best
-    if (!best || row.temperatureC > (best.temperatureC ?? Number.NEGATIVE_INFINITY)) return row
-    return best
-  }, null)
+  const historyMetarRows = Array.from(
+    allRows.reduce((items, row) => {
+      const rawText = row.metarReport?.trim()
+      if (!rawText || items.has(rawText)) return items
+      items.set(rawText, row)
+      return items
+    }, new Map<string, AmscRunwayRow>()),
+  ).map(([rawText, row]) => ({
+    rawText,
+    observedAtLocal: row.observedAtLocal,
+    temperatureC: row.temperatureC,
+    dewpointC: row.dewpointC,
+  }))
 
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/35 px-6 py-8 backdrop-blur-[2px]">
@@ -1550,7 +1578,10 @@ function AmscRunwayHistoryDialog({
                 type="date"
                 value={historyDate}
                 max={today}
-                onChange={(event) => setHistoryDate(event.target.value)}
+                onChange={(event) => {
+                  setHistoryDate(event.target.value)
+                  setShowHistoryMetar(false)
+                }}
                 className="h-7 w-[132px] bg-transparent font-mono text-xs font-bold text-slate-800 outline-none"
               />
             </label>
@@ -1564,6 +1595,39 @@ function AmscRunwayHistoryDialog({
               {loading ? <RefreshCw size={15} className="animate-spin" /> : <Search size={15} />}
               查询
             </button>
+            <button
+              type="button"
+              onClick={() => setShowHistoryMetar((current) => !current)}
+              disabled={loading || !historyItem}
+              className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+              title="查看所选日期落库数据中的 METAR 原文"
+            >
+              <FileText size={15} />
+              METAR查询
+            </button>
+            <select
+              value={runwayFilter}
+              onChange={(event) => setRunwayFilter(event.target.value)}
+              className="h-9 rounded border border-slate-200 bg-white px-2.5 font-mono text-xs font-bold text-slate-700 outline-none hover:bg-slate-50"
+              title="筛选跑道"
+            >
+              <option value="all">全部跑道</option>
+              {runwayOptions.map((runwayNo) => (
+                <option key={runwayNo} value={runwayNo}>
+                  {runwayNo}{runwayNo === settlement?.runwayNo ? ' 结算' : ''}
+                </option>
+              ))}
+            </select>
+            <select
+              value={positionFilter}
+              onChange={(event) => setPositionFilter(event.target.value as 'all' | 'TDZ' | 'END')}
+              className="h-9 rounded border border-slate-200 bg-white px-2.5 font-mono text-xs font-bold text-slate-700 outline-none hover:bg-slate-50"
+              title="筛选位置"
+            >
+              <option value="all">TDZ+END</option>
+              <option value="TDZ">TDZ</option>
+              <option value="END">END</option>
+            </select>
             <button
               type="button"
               onClick={onClose}
@@ -1583,25 +1647,6 @@ function AmscRunwayHistoryDialog({
             </div>
           ) : null}
 
-          <div className="mb-3 grid grid-cols-4 gap-2 text-xs font-semibold text-slate-500">
-            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-              <div>日期</div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900">{historyDate || '-'}</div>
-            </div>
-            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-              <div>最新</div>
-              <div className="mt-1 font-mono text-sm font-bold text-teal-700">{formatTemp(historyItem?.latest?.temperatureC, 1)} · {formatTime(historyItem?.latest?.observedAtLocal)}</div>
-            </div>
-            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-              <div>最高</div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900">{formatTemp(high?.temperatureC, 1)} · {formatTime(high?.observedAtLocal)}</div>
-            </div>
-            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-              <div>样本</div>
-              <div className="mt-1 font-mono text-sm font-bold text-slate-900">{historyItem?.count ?? rows.length}</div>
-            </div>
-          </div>
-
           {loading && !historyItem ? (
             <div className="flex items-center justify-center py-20 text-sm text-slate-600">
               <RefreshCw className="mr-2 h-4 w-4 animate-spin text-teal-600" />
@@ -1609,6 +1654,38 @@ function AmscRunwayHistoryDialog({
             </div>
           ) : historyItem ? (
             <div className="space-y-4">
+              {showHistoryMetar ? (
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                  <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-3 py-2">
+                    <div className="text-xs font-bold text-slate-500">当日 METAR 原始数据</div>
+                    <div className="font-mono text-xs font-semibold text-slate-500">{historyDate} · {historyMetarRows.length} 条</div>
+                  </div>
+                  {historyMetarRows.length ? (
+                    <table className="w-full border-collapse text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-500">
+                        <tr className="border-b border-slate-200">
+                          <th className="w-24 px-3 py-2 font-bold">时间</th>
+                          <th className="w-24 px-3 py-2 font-bold">温度</th>
+                          <th className="w-24 px-3 py-2 font-bold">露点</th>
+                          <th className="px-3 py-2 font-bold">METAR</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {historyMetarRows.map((row) => (
+                          <tr key={`history-metar-${row.rawText}`} className="border-b border-slate-100 align-top hover:bg-slate-50">
+                            <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatTime(row.observedAtLocal)}</td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-900">{formatTemp(row.temperatureC, 1)}</td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatTemp(row.dewpointC, 1)}</td>
+                            <td className="px-3 py-2 font-mono text-[12px] font-semibold leading-relaxed text-slate-800">{row.rawText}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <div className="py-10 text-center text-sm text-slate-500">该日暂无 METAR 原文</div>
+                  )}
+                </div>
+              ) : null}
               <div className="overflow-hidden rounded-lg border border-slate-200">
                 <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-500">
                   当日跑道 TDZ / END 汇总
