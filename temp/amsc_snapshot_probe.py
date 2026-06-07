@@ -67,7 +67,7 @@ def save_payload(path: Path, payload) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Probe PeakMet/AMSC runway snapshot API.")
-    parser.add_argument("--city-codes", default="CD", help="Comma-separated city codes. Default: CD")
+    parser.add_argument("--city-codes", default="GZ", help="Comma-separated city codes. Default: GZ")
     parser.add_argument("--output", default=None, help="Output JSON path.")
     args = parser.parse_args()
 

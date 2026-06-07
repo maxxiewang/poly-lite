@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Brain, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Thermometer, X } from 'lucide-react'
+import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
@@ -303,6 +303,16 @@ function formatTemp(value: number | null | undefined, digits = 0) {
 function formatPoints(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return String(Math.round(value * 100))
+}
+
+function formatPercent(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${Math.round(value)}%`
+}
+
+function formatNullableNumber(value: number | null | undefined, digits = 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return value.toFixed(digits)
 }
 
 function formatTime(value: string | null | undefined) {
@@ -1453,6 +1463,232 @@ function patchAmscStateWithSnapshot(state: FocusCityState, snapshot: AmscRunwayS
   }
 }
 
+function AmscRunwayHistoryDialog({
+  city,
+  onClose,
+}: {
+  city: City
+  onClose: () => void
+}) {
+  const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
+  const today = getLocalDateForCity(city)
+  const [historyDate, setHistoryDate] = useState(today)
+  const [historyItem, setHistoryItem] = useState<AmscRunwaySnapshotAllItem | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadHistory = useCallback(async () => {
+    if (!cityKey) {
+      setError('缺少机场四字码，无法回查')
+      setHistoryItem(null)
+      return
+    }
+    if (!historyDate) {
+      setError('请选择回查日期')
+      setHistoryItem(null)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+    try {
+      const params = new URLSearchParams({
+        date: historyDate,
+        cityKeys: cityKey,
+        limit: '4000',
+        _: String(Date.now()),
+      })
+      const response = await fetch(`/api/weather/amsc-runway/snapshot/all?${params.toString()}`, { cache: 'no-store' })
+      const payload = (await response.json()) as AmscRunwaySnapshotAllResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || '历史跑道数据加载失败')
+      }
+      setHistoryItem(payload.items?.[cityKey] ?? null)
+    } catch (loadError) {
+      setHistoryItem(null)
+      setError(loadError instanceof Error ? loadError.message : '历史跑道数据加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [cityKey, historyDate])
+
+  useEffect(() => {
+    void loadHistory()
+  }, [loadHistory])
+
+  const settlement = historyItem?.settlement ?? null
+  const rows = (historyItem?.rows ?? [])
+    .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
+    .sort((left, right) => getAmscTimestamp(right) - getAmscTimestamp(left))
+  const summaryRows = (historyItem?.runwaySummaries ?? [])
+    .filter((item) => item.tdz || item.end)
+    .sort((left, right) => {
+      if (left.runwayNo === settlement?.runwayNo) return -1
+      if (right.runwayNo === settlement?.runwayNo) return 1
+      return left.runwayNo.localeCompare(right.runwayNo)
+    })
+  const high = historyItem?.high ?? rows.reduce<AmscRunwayRow | null>((best, row) => {
+    if (typeof row.temperatureC !== 'number') return best
+    if (!best || row.temperatureC > (best.temperatureC ?? Number.NEGATIVE_INFINITY)) return row
+    return best
+  }, null)
+
+  return (
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/35 px-6 py-8 backdrop-blur-[2px]">
+      <div className="max-h-full w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="min-w-0">
+            <div className="text-sm font-bold text-slate-950">跑道结算源历史回查</div>
+            <div className="mt-0.5 font-mono text-xs font-semibold text-slate-500">
+              {city.nameCn} · {cityKey || '-'} {settlement ? `· ${settlement.label}` : ''}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <label className="inline-flex h-9 items-center gap-2 rounded border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-600">
+              <Calendar size={15} className="text-slate-400" />
+              <input
+                type="date"
+                value={historyDate}
+                max={today}
+                onChange={(event) => setHistoryDate(event.target.value)}
+                className="h-7 w-[132px] bg-transparent font-mono text-xs font-bold text-slate-800 outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void loadHistory()}
+              disabled={loading}
+              className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-wait disabled:opacity-60"
+              title="查询该日已落库的跑道数据"
+            >
+              {loading ? <RefreshCw size={15} className="animate-spin" /> : <Search size={15} />}
+              查询
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-9 w-9 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+              title="关闭历史回查"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        <div className="max-h-[76vh] overflow-auto p-4">
+          {error ? (
+            <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          ) : null}
+
+          <div className="mb-3 grid grid-cols-4 gap-2 text-xs font-semibold text-slate-500">
+            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+              <div>日期</div>
+              <div className="mt-1 font-mono text-sm font-bold text-slate-900">{historyDate || '-'}</div>
+            </div>
+            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+              <div>最新</div>
+              <div className="mt-1 font-mono text-sm font-bold text-teal-700">{formatTemp(historyItem?.latest?.temperatureC, 1)} · {formatTime(historyItem?.latest?.observedAtLocal)}</div>
+            </div>
+            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+              <div>最高</div>
+              <div className="mt-1 font-mono text-sm font-bold text-slate-900">{formatTemp(high?.temperatureC, 1)} · {formatTime(high?.observedAtLocal)}</div>
+            </div>
+            <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
+              <div>样本</div>
+              <div className="mt-1 font-mono text-sm font-bold text-slate-900">{historyItem?.count ?? rows.length}</div>
+            </div>
+          </div>
+
+          {loading && !historyItem ? (
+            <div className="flex items-center justify-center py-20 text-sm text-slate-600">
+              <RefreshCw className="mr-2 h-4 w-4 animate-spin text-teal-600" />
+              加载历史跑道数据...
+            </div>
+          ) : historyItem ? (
+            <div className="space-y-4">
+              <div className="overflow-hidden rounded-lg border border-slate-200">
+                <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-500">
+                  当日跑道 TDZ / END 汇总
+                </div>
+                {summaryRows.length ? (
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500">
+                      <tr className="border-b border-slate-200">
+                        <th className="px-3 py-2 font-bold">跑道</th>
+                        <th className="px-3 py-2 font-bold">TDZ</th>
+                        <th className="px-3 py-2 font-bold">END</th>
+                        <th className="px-3 py-2 font-bold">时间</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {summaryRows.map((item) => {
+                        const rowTime = item.tdz?.observedAtLocal ?? item.end?.observedAtLocal ?? null
+                        return (
+                          <tr key={`history-summary-${item.runwayNo}`} className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50">
+                            <td className={item.runwayNo === settlement?.runwayNo ? 'px-3 py-2 font-bold text-amber-700' : 'px-3 py-2 font-bold text-slate-800'}>{item.runwayNo}</td>
+                            <td className="px-3 py-2 font-mono font-bold text-slate-900">{formatTemp(item.tdz?.temperatureC, 1)}</td>
+                            <td className="px-3 py-2 font-mono font-bold text-slate-900">{formatTemp(item.end?.temperatureC, 1)}</td>
+                            <td className="px-3 py-2 font-mono font-semibold text-slate-600">{formatTime(rowTime)}</td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="py-8 text-center text-sm text-slate-500">该日暂无跑道汇总</div>
+                )}
+              </div>
+
+              <div className="overflow-hidden rounded-lg border border-slate-200">
+                <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-500">
+                  当日落库点位明细
+                </div>
+                {rows.length ? (
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead className="sticky top-0 z-10 bg-slate-50 text-slate-500">
+                      <tr className="border-b border-slate-200">
+                        <th className="px-3 py-2 font-bold">时间</th>
+                        <th className="px-3 py-2 font-bold">跑道</th>
+                        <th className="px-3 py-2 font-bold">位置</th>
+                        <th className="px-3 py-2 font-bold">温度</th>
+                        <th className="px-3 py-2 font-bold">露点</th>
+                        <th className="px-3 py-2 font-bold">湿度</th>
+                        <th className="px-3 py-2 font-bold">QNH</th>
+                        <th className="px-3 py-2 font-bold">METAR</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row) => (
+                        <tr key={`history-row-${row.id}`} className="border-b border-slate-100 align-top hover:bg-slate-50">
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatTime(row.observedAtLocal)}</td>
+                          <td className={row.runwayNo === settlement?.runwayNo ? 'whitespace-nowrap px-3 py-2 font-bold text-amber-700' : 'whitespace-nowrap px-3 py-2 font-bold text-slate-800'}>{row.runwayNo}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{row.position}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-bold text-slate-950">{formatTemp(row.temperatureC, 1)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatTemp(row.dewpointC, 1)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatPercent(row.humidityPct)}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-slate-700">{formatNullableNumber(row.qnhHpa, 0)}</td>
+                          <td className="px-3 py-2 font-mono text-[11px] font-semibold leading-relaxed text-slate-700">{row.metarReport || '-'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="py-12 text-center text-sm text-slate-500">该日暂无已落库点位</div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="py-20 text-center text-sm text-slate-500">请选择日期后查询历史跑道数据</div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function AmscRunwayDialog({
   state,
   loading,
@@ -1466,6 +1702,7 @@ function AmscRunwayDialog({
 }) {
   const [hoveredAmscTimeMs, setHoveredAmscTimeMs] = useState<number | null>(null)
   const [showMetarRaw, setShowMetarRaw] = useState(false)
+  const [showHistoryLookup, setShowHistoryLookup] = useState(false)
   const [amscRange, setAmscRange] = useState<AmscRunwayRange>('day')
   if (!state?.amscSnapshot?.settlement) return null
   const settlement = state.amscSnapshot.settlement
@@ -1672,6 +1909,15 @@ function AmscRunwayDialog({
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => setShowHistoryLookup(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              title="按日期回查已落库的跑道历史数据"
+            >
+              <Calendar size={15} />
+              历史回查
+            </button>
             <button
               type="button"
               onClick={() => setShowMetarRaw(true)}
@@ -1908,6 +2154,12 @@ function AmscRunwayDialog({
               </div>
             </div>
           </div>
+        ) : null}
+        {showHistoryLookup ? (
+          <AmscRunwayHistoryDialog
+            city={state.city}
+            onClose={() => setShowHistoryLookup(false)}
+          />
         ) : null}
       </div>
     </div>
