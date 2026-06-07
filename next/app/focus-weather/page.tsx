@@ -59,10 +59,28 @@ type MarketResponse = {
   detail?: string
 }
 
+type DailyRemark = {
+  id: number
+  cityId: number
+  date: string
+  remark: string
+  source: string
+  createdAt: string
+  updatedAt: string
+}
+
+type DailyRemarkResponse = {
+  success: boolean
+  dailyRemark?: DailyRemark | null
+  error?: string
+  detail?: string
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
   error: string | null
+  dailyRemark: DailyRemark | null
   metarRows: MetarRow[]
   amscRunwayRows: AmscRunwayRow[]
   amscRunwaySeries: AmscRunwaySeries[]
@@ -1067,13 +1085,16 @@ function GeovisObservationChart({
 }
 
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
-  const [metarResponse, marketResponse] = await Promise.all([
+  const localDate = getLocalDateForCity(city)
+  const [metarResponse, marketResponse, remarkResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
+    fetch(`/api/weather-cities/${city.id}/daily-remark?${new URLSearchParams({ date: localDate }).toString()}`, { cache: 'no-store' }),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
+  const remarkPayload = (await remarkResponse.json()) as DailyRemarkResponse
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1087,11 +1108,15 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   if (marketCard && !marketCard.success) {
     errors.push(marketCard.error || '暂无 Polymarket 事件')
   }
+  if (!remarkResponse.ok || !remarkPayload.success) {
+    errors.push(remarkPayload.detail || remarkPayload.error || 'Remark 加载失败')
+  }
 
   return {
     city,
     loading: false,
     error: errors.length ? errors.join(' / ') : null,
+    dailyRemark: remarkPayload.dailyRemark ?? null,
     metarRows: metarPayload.rows ?? [],
     amscRunwayRows: [],
     amscRunwaySeries: [],
@@ -1894,6 +1919,7 @@ function FocusWeatherCard({
   onOpenGeovis,
   onOpenAmscRunway,
   onRefresh,
+  onSaveDailyRemark,
   showAmscRunway,
   onToggleAmscRunway,
 }: {
@@ -1905,6 +1931,7 @@ function FocusWeatherCard({
   onOpenGeovis: () => void
   onOpenAmscRunway: () => void
   onRefresh: () => void
+  onSaveDailyRemark: (remark: string) => Promise<void>
   showAmscRunway: boolean
   onToggleAmscRunway: () => void
 }) {
@@ -1912,6 +1939,28 @@ function FocusWeatherCard({
   const metar = summarizeMetar(state.metarRows)
   const markets = state.marketCard?.data?.topMarkets ?? []
   const eventHref = state.marketCard?.href ?? '#'
+  const [remarkEditing, setRemarkEditing] = useState(false)
+  const [remarkDraft, setRemarkDraft] = useState(state.dailyRemark?.remark ?? '')
+  const [remarkSaving, setRemarkSaving] = useState(false)
+  const [remarkError, setRemarkError] = useState<string | null>(null)
+  const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
+
+  useEffect(() => {
+    if (!remarkEditing) setRemarkDraft(state.dailyRemark?.remark ?? '')
+  }, [remarkEditing, state.dailyRemark?.remark])
+
+  async function saveRemark() {
+    setRemarkSaving(true)
+    setRemarkError(null)
+    try {
+      await onSaveDailyRemark(remarkDraft)
+      setRemarkEditing(false)
+    } catch (error) {
+      setRemarkError(error instanceof Error ? error.message : 'Remark 保存失败')
+    } finally {
+      setRemarkSaving(false)
+    }
+  }
 
   return (
     <article className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
@@ -2009,6 +2058,55 @@ function FocusWeatherCard({
         </div>
       ) : null}
 
+      <div className="border-b border-slate-100 bg-slate-50/70 px-3 py-2">
+        {remarkEditing ? (
+          <div className="space-y-2">
+            <textarea
+              value={remarkDraft}
+              onChange={(event) => setRemarkDraft(event.target.value)}
+              rows={3}
+              className="block w-full resize-none rounded border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium leading-relaxed text-slate-800 outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-100"
+              placeholder="记录今天这座城市的交易备注、风险点、观察结论..."
+            />
+            <div className="flex justify-end gap-2">
+              {remarkError ? <div className="mr-auto self-center text-xs font-semibold text-rose-600">{remarkError}</div> : null}
+              <button
+                type="button"
+                onClick={() => {
+                  setRemarkDraft(state.dailyRemark?.remark ?? '')
+                  setRemarkEditing(false)
+                }}
+                className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveRemark()}
+                disabled={remarkSaving}
+                className="rounded border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {remarkSaving ? '保存中' : '保存'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setRemarkEditing(true)}
+            className="flex w-full items-start gap-2 text-left text-xs"
+            title="编辑今日 Remark"
+          >
+            <FileText size={14} className={dailyRemarkText ? 'mt-0.5 shrink-0 text-blue-600' : 'mt-0.5 shrink-0 text-slate-400'} />
+            {dailyRemarkText ? (
+              <span className="line-clamp-2 font-medium leading-relaxed text-slate-700">{dailyRemarkText}</span>
+            ) : (
+              <span className="font-semibold text-slate-400">添加今日 Remark</span>
+            )}
+          </button>
+        )}
+      </div>
+
       <div>
         <div className="divide-y divide-slate-100">
           {state.loading && !markets.length ? (
@@ -2041,6 +2139,7 @@ export default function FocusWeatherPage() {
           city,
           loading: true,
           error: null,
+          dailyRemark: null,
           metarRows: [],
           amscRunwayRows: [],
           amscRunwaySeries: [],
@@ -2124,7 +2223,7 @@ export default function FocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -2149,7 +2248,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -2169,7 +2268,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -2186,6 +2285,7 @@ export default function FocusWeatherPage() {
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
+            dailyRemark: null,
             metarRows: [],
             amscRunwayRows: [],
             amscRunwaySeries: [],
@@ -2327,6 +2427,31 @@ export default function FocusWeatherPage() {
     setAmscRunwayCity(state)
   }
 
+  async function saveDailyRemark(city: City, remark: string) {
+    const localDate = getLocalDateForCity(city)
+    const response = await fetch(`/api/weather-cities/${city.id}/daily-remark`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ date: localDate, remark }),
+    })
+    const payload = (await response.json()) as DailyRemarkResponse
+    if (!response.ok || !payload.success) {
+      throw new Error(payload.detail || payload.error || 'Remark 保存失败')
+    }
+    setCityStates((current) => {
+      const state = current[city.id]
+      if (!state) return current
+      return {
+        ...current,
+        [city.id]: {
+          ...state,
+          dailyRemark: payload.dailyRemark ?? null,
+        },
+      }
+    })
+  }
+
   async function openGeovis(city: City) {
     if (!city.airportCode) return
     const localDate = getLocalDateForCity(city)
@@ -2460,6 +2585,7 @@ export default function FocusWeatherPage() {
                 onOpenGeovis={() => void openGeovis(state.city)}
                 onOpenAmscRunway={() => void openAmscRunway(state)}
                 onRefresh={() => void refreshCity(state.city)}
+                onSaveDailyRemark={(remark) => saveDailyRemark(state.city, remark)}
                 showAmscRunway={showAmscRunway}
                 onToggleAmscRunway={() => setShowAmscRunway((current) => !current)}
               />

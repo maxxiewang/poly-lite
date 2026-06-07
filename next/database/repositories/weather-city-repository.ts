@@ -33,6 +33,16 @@ export type WeatherCityTradingLogRow = {
   updated_at: string
 }
 
+export type WeatherCityDailyRemarkRow = {
+  id: number
+  city_id: number
+  target_local_date: string
+  remark: string
+  source: string
+  created_at: string
+  updated_at: string
+}
+
 export type WeatherCityWithTradingLogs = WeatherCityRow & {
   trading_logs: WeatherCityTradingLogRow[]
 }
@@ -85,7 +95,34 @@ export class WeatherCityRepository {
 
       CREATE INDEX IF NOT EXISTS idx_weather_city_trading_logs_city_time
         ON weather_city_trading_logs(city_id, created_at DESC);
+
+      CREATE TABLE IF NOT EXISTS weather_city_daily_remarks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        city_id INTEGER NOT NULL,
+        target_local_date TEXT NOT NULL,
+        remark TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT 'manual',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(city_id, target_local_date),
+        FOREIGN KEY (city_id) REFERENCES weather_cities(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_city_daily_remarks_date
+        ON weather_city_daily_remarks(target_local_date, city_id);
     `)
+  }
+
+  private findActiveCityByLegacyId(legacyId: number) {
+    return getDatabase()
+      .prepare(`
+        SELECT *
+        FROM weather_cities
+        WHERE legacy_id = ?
+          AND is_active = 1
+        LIMIT 1
+      `)
+      .get(legacyId) as WeatherCityRow | undefined
   }
 
   listActive() {
@@ -139,15 +176,7 @@ export class WeatherCityRepository {
   appendTradingNote(legacyId: number, note: string) {
     this.ensureTables()
     const db = getDatabase()
-    const city = db
-      .prepare(`
-        SELECT *
-        FROM weather_cities
-        WHERE legacy_id = ?
-          AND is_active = 1
-        LIMIT 1
-      `)
-      .get(legacyId) as WeatherCityRow | undefined
+    const city = this.findActiveCityByLegacyId(legacyId)
 
     if (!city) return undefined
 
@@ -208,6 +237,48 @@ export class WeatherCityRepository {
     `).run(logId, legacyId)
 
     return result.changes > 0
+  }
+
+  getDailyRemark(legacyId: number, targetLocalDate: string) {
+    this.ensureTables()
+    const city = this.findActiveCityByLegacyId(legacyId)
+    if (!city) return undefined
+
+    return getDatabase()
+      .prepare(`
+        SELECT *
+        FROM weather_city_daily_remarks
+        WHERE city_id = ?
+          AND target_local_date = ?
+        LIMIT 1
+      `)
+      .get(city.id, targetLocalDate) as WeatherCityDailyRemarkRow | undefined
+  }
+
+  upsertDailyRemark(legacyId: number, targetLocalDate: string, remark: string) {
+    this.ensureTables()
+    const city = this.findActiveCityByLegacyId(legacyId)
+    if (!city) return undefined
+
+    const db = getDatabase()
+    db.prepare(`
+      INSERT INTO weather_city_daily_remarks (city_id, target_local_date, remark, source)
+      VALUES (?, ?, ?, 'manual')
+      ON CONFLICT(city_id, target_local_date) DO UPDATE SET
+        remark = excluded.remark,
+        source = excluded.source,
+        updated_at = datetime('now')
+    `).run(city.id, targetLocalDate, remark)
+
+    return db
+      .prepare(`
+        SELECT *
+        FROM weather_city_daily_remarks
+        WHERE city_id = ?
+          AND target_local_date = ?
+        LIMIT 1
+      `)
+      .get(city.id, targetLocalDate) as WeatherCityDailyRemarkRow
   }
 }
 
