@@ -35,7 +35,8 @@ export type WeatherCityTradingLogRow = {
 
 export type WeatherCityDailyRemarkRow = {
   id: number
-  city_id: number
+  city_id: number | null
+  city_key: string
   target_local_date: string
   remark: string
   source: string
@@ -54,7 +55,8 @@ export class WeatherCityRepository {
     if (tablesInitialized) return
     tablesInitialized = true
 
-    getDatabase().exec(`
+    const db = getDatabase()
+    db.exec(`
       CREATE TABLE IF NOT EXISTS weather_cities (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         legacy_id INTEGER UNIQUE,
@@ -98,18 +100,79 @@ export class WeatherCityRepository {
 
       CREATE TABLE IF NOT EXISTS weather_city_daily_remarks (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        city_id INTEGER NOT NULL,
+        city_id INTEGER,
+        city_key TEXT,
         target_local_date TEXT NOT NULL,
         remark TEXT NOT NULL DEFAULT '',
         source TEXT NOT NULL DEFAULT 'manual',
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-        UNIQUE(city_id, target_local_date),
+        UNIQUE(city_key, target_local_date),
         FOREIGN KEY (city_id) REFERENCES weather_cities(id)
       );
+    `)
+
+    const remarkColumns = db
+      .prepare(`PRAGMA table_info(weather_city_daily_remarks)`)
+      .all() as Array<{ name: string; notnull: number }>
+    const cityIdColumn = remarkColumns.find((column) => column.name === 'city_id')
+    const needsCityKeyColumn = !remarkColumns.some((column) => column.name === 'city_key')
+    const needsNullableCityId = cityIdColumn?.notnull === 1
+
+    if (needsCityKeyColumn || needsNullableCityId) {
+      db.exec(`
+        ALTER TABLE weather_city_daily_remarks RENAME TO weather_city_daily_remarks_legacy;
+
+        CREATE TABLE weather_city_daily_remarks (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          city_id INTEGER,
+          city_key TEXT,
+          target_local_date TEXT NOT NULL,
+          remark TEXT NOT NULL DEFAULT '',
+          source TEXT NOT NULL DEFAULT 'manual',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(city_key, target_local_date),
+          FOREIGN KEY (city_id) REFERENCES weather_cities(id)
+        );
+      `)
+
+      const legacyHasCityKey = !needsCityKeyColumn
+      db.prepare(`
+        INSERT OR REPLACE INTO weather_city_daily_remarks (
+          id,
+          city_id,
+          city_key,
+          target_local_date,
+          remark,
+          source,
+          created_at,
+          updated_at
+        )
+        SELECT
+          legacy.id,
+          legacy.city_id,
+          UPPER(COALESCE(${legacyHasCityKey ? 'legacy.city_key' : 'NULL'}, city.airport_code)),
+          legacy.target_local_date,
+          legacy.remark,
+          legacy.source,
+          legacy.created_at,
+          legacy.updated_at
+        FROM weather_city_daily_remarks_legacy legacy
+        LEFT JOIN weather_cities city
+          ON city.id = legacy.city_id
+        WHERE COALESCE(${legacyHasCityKey ? 'legacy.city_key' : 'NULL'}, city.airport_code) IS NOT NULL
+      `).run()
+
+      db.exec(`DROP TABLE weather_city_daily_remarks_legacy;`)
+    }
+
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_weather_city_daily_remarks_city_key_date
+        ON weather_city_daily_remarks(city_key, target_local_date);
 
       CREATE INDEX IF NOT EXISTS idx_weather_city_daily_remarks_date
-        ON weather_city_daily_remarks(target_local_date, city_id);
+        ON weather_city_daily_remarks(target_local_date, city_key);
     `)
   }
 
@@ -239,46 +302,46 @@ export class WeatherCityRepository {
     return result.changes > 0
   }
 
-  getDailyRemark(legacyId: number, targetLocalDate: string) {
+  getDailyRemarkByCityKey(cityKey: string, targetLocalDate: string) {
     this.ensureTables()
-    const city = this.findActiveCityByLegacyId(legacyId)
-    if (!city) return undefined
+    const normalizedCityKey = cityKey.trim().toUpperCase()
+    if (!normalizedCityKey) return undefined
 
     return getDatabase()
       .prepare(`
         SELECT *
         FROM weather_city_daily_remarks
-        WHERE city_id = ?
+        WHERE city_key = ?
           AND target_local_date = ?
         LIMIT 1
       `)
-      .get(city.id, targetLocalDate) as WeatherCityDailyRemarkRow | undefined
+      .get(normalizedCityKey, targetLocalDate) as WeatherCityDailyRemarkRow | undefined
   }
 
-  upsertDailyRemark(legacyId: number, targetLocalDate: string, remark: string) {
+  upsertDailyRemarkByCityKey(cityKey: string, targetLocalDate: string, remark: string) {
     this.ensureTables()
-    const city = this.findActiveCityByLegacyId(legacyId)
-    if (!city) return undefined
+    const normalizedCityKey = cityKey.trim().toUpperCase()
+    if (!normalizedCityKey) return undefined
 
     const db = getDatabase()
     db.prepare(`
-      INSERT INTO weather_city_daily_remarks (city_id, target_local_date, remark, source)
+      INSERT INTO weather_city_daily_remarks (city_key, target_local_date, remark, source)
       VALUES (?, ?, ?, 'manual')
-      ON CONFLICT(city_id, target_local_date) DO UPDATE SET
+      ON CONFLICT(city_key, target_local_date) DO UPDATE SET
         remark = excluded.remark,
         source = excluded.source,
         updated_at = datetime('now')
-    `).run(city.id, targetLocalDate, remark)
+    `).run(normalizedCityKey, targetLocalDate, remark)
 
     return db
       .prepare(`
         SELECT *
         FROM weather_city_daily_remarks
-        WHERE city_id = ?
+        WHERE city_key = ?
           AND target_local_date = ?
         LIMIT 1
       `)
-      .get(city.id, targetLocalDate) as WeatherCityDailyRemarkRow
+      .get(normalizedCityKey, targetLocalDate) as WeatherCityDailyRemarkRow
   }
 }
 

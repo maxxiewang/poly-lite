@@ -61,7 +61,8 @@ type MarketResponse = {
 
 type DailyRemark = {
   id: number
-  cityId: number
+  cityId: number | null
+  cityKey: string
   date: string
   remark: string
   source: string
@@ -1086,15 +1087,18 @@ function GeovisObservationChart({
 
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
   const localDate = getLocalDateForCity(city)
+  const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
   const [metarResponse, marketResponse, remarkResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
-    fetch(`/api/weather-cities/${city.id}/daily-remark?${new URLSearchParams({ date: localDate }).toString()}`, { cache: 'no-store' }),
+    cityKey
+      ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' })
+      : Promise.resolve(null),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
-  const remarkPayload = (await remarkResponse.json()) as DailyRemarkResponse
+  const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1108,7 +1112,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   if (marketCard && !marketCard.success) {
     errors.push(marketCard.error || '暂无 Polymarket 事件')
   }
-  if (!remarkResponse.ok || !remarkPayload.success) {
+  if (remarkResponse && (!remarkResponse.ok || !remarkPayload.success)) {
     errors.push(remarkPayload.detail || remarkPayload.error || 'Remark 加载失败')
   }
 
@@ -2429,11 +2433,14 @@ export default function FocusWeatherPage() {
 
   async function saveDailyRemark(city: City, remark: string) {
     const localDate = getLocalDateForCity(city)
-    const response = await fetch(`/api/weather-cities/${city.id}/daily-remark`, {
+    const cityKey = city.airportCode?.trim().toUpperCase()
+    if (!cityKey) throw new Error('缺少机场四字码，无法保存 Remark')
+
+    const response = await fetch('/api/weather-cities/daily-remark', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
-      body: JSON.stringify({ date: localDate, remark }),
+      body: JSON.stringify({ cityKey, date: localDate, remark }),
     })
     const payload = (await response.json()) as DailyRemarkResponse
     if (!response.ok || !payload.success) {
