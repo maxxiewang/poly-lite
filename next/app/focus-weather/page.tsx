@@ -1230,8 +1230,8 @@ function buildAmscTemperatureScale(values: number[]) {
 
   const rawMin = Math.min(...values)
   const rawMax = Math.max(...values)
-  const minValue = rawMin >= 25 ? 25 : Math.floor(rawMin)
-  const maxValue = Math.max(Math.ceil(rawMax), minValue + 3)
+  const minValue = Math.floor(rawMin) - 1
+  const maxValue = Math.max(Math.ceil(rawMax) + 6, minValue + 3)
 
   return {
     minValue,
