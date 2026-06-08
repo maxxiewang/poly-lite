@@ -1785,6 +1785,7 @@ function AmscRunwayDialog({
   const [amscRange, setAmscRange] = useState<AmscRunwayRange>('day')
   if (!state?.amscSnapshot?.settlement) return null
   const settlement = state.amscSnapshot.settlement
+  const eventHref = state.marketCard?.href ?? '#'
   const rawMetarRows = [...state.metarRows].sort((left, right) => {
     const leftTime = parseSqliteDateMs(left.observed_at_local) ?? parseSqliteDateMs(left.observed_at_utc) ?? 0
     const rightTime = parseSqliteDateMs(right.observed_at_local) ?? parseSqliteDateMs(right.observed_at_utc) ?? 0
@@ -1952,7 +1953,19 @@ function AmscRunwayDialog({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold text-slate-950">
                 <span>跑道结算源实况</span>
-                <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
+                <span className="flex items-center gap-1.5 font-mono text-slate-500">
+                  <a
+                    href={eventHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-sans hover:text-rose-600"
+                    title="打开 Polymarket"
+                  >
+                    {state.city.nameCn}
+                  </a>
+                  <span>·</span>
+                  <span>{state.city.airportCode}</span>
+                </span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{settlement.label}</span>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
