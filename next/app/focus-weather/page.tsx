@@ -1944,24 +1944,25 @@ function AmscRunwayDialog({
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm" onMouseDown={onClose}>
-      <div className="relative max-h-[92vh] w-full max-w-[1500px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-950">
-              <span>跑道结算源实况</span>
-              <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
-              <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{settlement.label}</span>
+      <div className="relative max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="border-b border-slate-200 px-5 py-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold text-slate-950">
+                <span>跑道结算源实况</span>
+                <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
+                <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{settlement.label}</span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
+                <span>最新 <span className="font-mono text-teal-700">{formatTemp(displayLatest?.temperatureC, 1)}</span></span>
+                <span>时间 <span className="font-mono">{formatTime(displayLatest?.observedAtLocal)}</span></span>
+                <span>最高 <span className="font-mono text-slate-800">{formatTemp(displayHigh, 1)}</span></span>
+                <span>跑道 <span className="font-mono">{chartSeries.length}</span></span>
+                <span>结算样本 <span className="font-mono">{displayCount}</span></span>
+                <span className="truncate">METAR <span className="font-mono">{latest?.metarReport || '-'}</span></span>
+              </div>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
-              <span>最新 <span className="font-mono text-teal-700">{formatTemp(displayLatest?.temperatureC, 1)}</span></span>
-              <span>时间 <span className="font-mono">{formatTime(displayLatest?.observedAtLocal)}</span></span>
-              <span>最高 <span className="font-mono text-slate-800">{formatTemp(displayHigh, 1)}</span></span>
-              <span>跑道 <span className="font-mono">{chartSeries.length}</span></span>
-              <span>结算样本 <span className="font-mono">{displayCount}</span></span>
-              <span className="truncate">METAR <span className="font-mono">{latest?.metarReport || '-'}</span></span>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
             <div className="inline-flex h-9 overflow-hidden rounded border border-slate-200 bg-white text-xs font-bold">
               {[
                 ['day', '全日'],
@@ -2012,10 +2013,38 @@ function AmscRunwayDialog({
             >
               <X size={18} />
             </button>
+            </div>
           </div>
+          {runwaySummaryRows.length ? (
+            <div className="mt-3 overflow-hidden rounded-md border border-slate-200 bg-white">
+              <div className="grid grid-cols-[110px_110px_110px_88px] border-b border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-500">
+                <div>跑道</div>
+                <div>TDZ</div>
+                <div>END</div>
+                <div>时间</div>
+              </div>
+              {runwaySummaryRows.map((item) => {
+                const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
+                const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
+                const rowTime = item.tdz?.observedAtLocal ?? item.end?.observedAtLocal ?? null
+                return (
+                  <div key={`header-summary-${item.runwayNo}`} className={`grid grid-cols-[110px_110px_110px_88px] items-center border-b border-slate-100 px-3 py-1.5 text-[13px] last:border-b-0 ${item.runwayNo === settlement.runwayNo ? 'bg-teal-50/55' : ''}`}>
+                    <div className={item.runwayNo === settlement.runwayNo ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
+                    <div className={tdzSettlement ? 'w-fit rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
+                      {formatTemp(item.tdz?.temperatureC, 1)}
+                    </div>
+                    <div className={endSettlement ? 'w-fit rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
+                      {formatTemp(item.end?.temperatureC, 1)}
+                    </div>
+                    <div className="font-mono text-xs font-semibold text-slate-600">{formatTime(rowTime)}</div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
         </div>
 
-        <div className="max-h-[calc(92vh-72px)] overflow-auto p-5">
+        <div className="max-h-[calc(92vh-150px)] overflow-auto p-5">
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
             {loading ? (
               <div className="flex items-center justify-center py-24 text-sm text-slate-600">
@@ -2029,33 +2058,6 @@ function AmscRunwayDialog({
               </div>
             ) : chartSeriesPositions.length ? (
               <div className="relative">
-                {runwaySummaryRows.length ? (
-                  <div className="absolute left-1 top-1 z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/92 text-[13px] shadow-sm backdrop-blur">
-                    <div className="grid grid-cols-[96px_82px_82px_72px] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
-                      <div>跑道</div>
-                      <div>TDZ</div>
-                      <div>END</div>
-                      <div>时间</div>
-                    </div>
-                    {runwaySummaryRows.map((item) => {
-                      const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
-                      const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
-                      const rowTime = item.tdz?.observedAtLocal ?? item.end?.observedAtLocal ?? null
-                      return (
-                        <div key={`summary-${item.runwayNo}`} className="grid grid-cols-[96px_82px_82px_72px] items-center border-b border-slate-100 px-3 py-1.5 last:border-b-0">
-                          <div className={item.runwayNo === settlement.runwayNo ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
-                          <div className={tdzSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
-                            {formatTemp(item.tdz?.temperatureC, 1)}
-                          </div>
-                          <div className={endSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
-                            {formatTemp(item.end?.temperatureC, 1)}
-                          </div>
-                          <div className="font-mono text-xs font-semibold text-slate-600">{formatTime(rowTime)}</div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ) : null}
                 {activeHover && hoverSummaryRows.length ? (
                   <div
                     className="pointer-events-none absolute z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[13px] shadow-sm backdrop-blur"
