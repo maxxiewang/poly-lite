@@ -1163,12 +1163,14 @@ function getAmscTimestamp(row: AmscRunwayRow | AmscRunwaySnapshotPoint) {
 }
 
 function getAmscTodayDomain() {
-  const localDate = new Intl.DateTimeFormat('en-CA', {
+  const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(new Date())
+  }).formatToParts(new Date())
+  const lookup = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  const localDate = `${lookup.year}-${lookup.month}-${lookup.day}`
   const start = Date.parse(`${localDate}T07:00:00+08:00`)
   const eveningEnd = Date.parse(`${localDate}T18:00:00+08:00`)
   const now = new Date()
