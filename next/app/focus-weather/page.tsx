@@ -1231,7 +1231,7 @@ function buildAmscTemperatureScale(values: number[]) {
   const rawMin = Math.min(...values)
   const rawMax = Math.max(...values)
   const minValue = Math.floor(rawMin) - 1
-  const maxValue = Math.max(Math.ceil(rawMax) + 6, minValue + 3)
+  const maxValue = Math.max(Math.ceil(rawMax) + 3, minValue + 3)
 
   return {
     minValue,
@@ -1824,8 +1824,8 @@ function AmscRunwayDialog({
   const displayLatest = state.amscSnapshot.latest ?? latest
   const displayCount = state.amscSnapshot.count || rows.length
   const width = 1440
-  const height = 420
-  const padding = { left: 28, right: 64, top: 34, bottom: 48 }
+  const height = 360
+  const padding = { left: 28, right: 64, top: 20, bottom: 38 }
   const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
   const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
   const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
@@ -1920,9 +1920,9 @@ function AmscRunwayDialog({
           return left.runwayNo.localeCompare(right.runwayNo)
         })
     : []
-  const tooltipWidth = 390
-  const tooltipRowHeight = 28
-  const tooltipHeight = hoverSummaryRows.length ? 34 + hoverSummaryRows.length * tooltipRowHeight : 0
+  const tooltipWidth = 320
+  const tooltipRowHeight = 24
+  const tooltipHeight = hoverSummaryRows.length ? 30 + hoverSummaryRows.length * tooltipRowHeight : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
   const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
   const fallbackSummaries = chartSeries.map((series) => {
@@ -1945,7 +1945,7 @@ function AmscRunwayDialog({
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm" onMouseDown={onClose}>
       <div className="relative max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
-        <div className="border-b border-slate-200 px-5 py-4">
+        <div className="border-b border-slate-200 px-5 py-3">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold text-slate-950">
@@ -1953,71 +1953,67 @@ function AmscRunwayDialog({
                 <span className="font-mono text-slate-500">{state.city.nameCn} · {state.city.airportCode}</span>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{settlement.label}</span>
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
-                <span>最新 <span className="font-mono text-teal-700">{formatTemp(displayLatest?.temperatureC, 1)}</span></span>
-                <span>时间 <span className="font-mono">{formatTime(displayLatest?.observedAtLocal)}</span></span>
-                <span>最高 <span className="font-mono text-slate-800">{formatTemp(displayHigh, 1)}</span></span>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
                 <span>跑道 <span className="font-mono">{chartSeries.length}</span></span>
                 <span>结算样本 <span className="font-mono">{displayCount}</span></span>
-                <span className="truncate">METAR <span className="font-mono">{latest?.metarReport || '-'}</span></span>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-            <div className="inline-flex h-9 overflow-hidden rounded border border-slate-200 bg-white text-xs font-bold">
-              {[
-                ['day', '全日'],
-                ['4h', '4h'],
-                ['2h', '2h'],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => {
-                    setAmscRange(value as AmscRunwayRange)
-                    setHoveredAmscTimeMs(null)
-                  }}
-                  className={`px-3 ${
-                    amscRange === value
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
-                  }`}
-                  title={value === 'day' ? '查看全日跑道曲线' : `只看最近 ${label}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowHistoryLookup(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              title="按日期回查已落库的跑道历史数据"
-            >
-              <Calendar size={15} />
-              历史回查
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowMetarRaw(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              title="查看今天 METAR 原始数据"
-            >
-              <FileText size={15} />
-              METAR原文
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-9 w-9 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-              title="关闭"
-            >
-              <X size={18} />
-            </button>
+              <div className="inline-flex h-9 overflow-hidden rounded border border-slate-200 bg-white text-xs font-bold">
+                {[
+                  ['day', '全日'],
+                  ['4h', '4h'],
+                  ['2h', '2h'],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => {
+                      setAmscRange(value as AmscRunwayRange)
+                      setHoveredAmscTimeMs(null)
+                    }}
+                    className={`px-3 ${
+                      amscRange === value
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                    title={value === 'day' ? '查看全日跑道曲线' : `只看最近 ${label}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHistoryLookup(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                title="按日期回查已落库的跑道历史数据"
+              >
+                <Calendar size={15} />
+                历史回查
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowMetarRaw(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                title="查看今天 METAR 原始数据"
+              >
+                <FileText size={15} />
+                METAR原文
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex h-9 w-9 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                title="关闭"
+              >
+                <X size={18} />
+              </button>
             </div>
           </div>
           {runwaySummaryRows.length ? (
-            <div className="mt-3 overflow-hidden rounded-md border border-slate-200 bg-white">
-              <div className="grid grid-cols-[110px_110px_110px_88px] border-b border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-500">
+            <div className="mt-2 max-w-[430px] overflow-hidden rounded-md border border-slate-200 bg-white">
+              <div className="grid grid-cols-[96px_86px_86px_64px] border-b border-slate-100 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-500">
                 <div>跑道</div>
                 <div>TDZ</div>
                 <div>END</div>
@@ -2028,7 +2024,7 @@ function AmscRunwayDialog({
                 const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
                 const rowTime = item.tdz?.observedAtLocal ?? item.end?.observedAtLocal ?? null
                 return (
-                  <div key={`header-summary-${item.runwayNo}`} className={`grid grid-cols-[110px_110px_110px_88px] items-center border-b border-slate-100 px-3 py-1.5 text-[13px] last:border-b-0 ${item.runwayNo === settlement.runwayNo ? 'bg-teal-50/55' : ''}`}>
+                  <div key={`header-summary-${item.runwayNo}`} className={`grid grid-cols-[96px_86px_86px_64px] items-center border-b border-slate-100 px-2.5 py-1 text-[12px] last:border-b-0 ${item.runwayNo === settlement.runwayNo ? 'bg-teal-50/55' : ''}`}>
                     <div className={item.runwayNo === settlement.runwayNo ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
                     <div className={tdzSettlement ? 'w-fit rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
                       {formatTemp(item.tdz?.temperatureC, 1)}
@@ -2044,8 +2040,8 @@ function AmscRunwayDialog({
           ) : null}
         </div>
 
-        <div className="max-h-[calc(92vh-150px)] overflow-auto p-5">
-          <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+        <div className="max-h-[calc(92vh-130px)] overflow-auto p-3">
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
             {loading ? (
               <div className="flex items-center justify-center py-24 text-sm text-slate-600">
                 <RefreshCw className="mr-2 h-4 w-4 animate-spin text-teal-600" />
@@ -2058,15 +2054,20 @@ function AmscRunwayDialog({
               </div>
             ) : chartSeriesPositions.length ? (
               <div className="relative">
+                <div className="pointer-events-none absolute left-2 top-2 z-[9] flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-slate-200 bg-white/92 px-2.5 py-1 text-[12px] font-semibold text-slate-500 shadow-sm backdrop-blur">
+                  <span>最新 <span className="font-mono text-teal-700">{formatTemp(displayLatest?.temperatureC, 1)}</span></span>
+                  <span>时间 <span className="font-mono text-slate-700">{formatTime(displayLatest?.observedAtLocal)}</span></span>
+                  <span>最高 <span className="font-mono text-slate-900">{formatTemp(displayHigh, 1)}</span></span>
+                </div>
                 {activeHover && hoverSummaryRows.length ? (
                   <div
-                    className="pointer-events-none absolute z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[13px] shadow-sm backdrop-blur"
+                    className="pointer-events-none absolute z-10 w-[320px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[12px] shadow-sm backdrop-blur"
                     style={{
                       left: `${(tooltipX / width) * 100}%`,
                       top: `${(tooltipY / height) * 100}%`,
                     }}
                   >
-                    <div className="grid grid-cols-[96px_82px_82px_72px] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
+                    <div className="grid grid-cols-[76px_72px_72px_56px] border-b border-slate-100 bg-slate-50/95 px-2 py-1 text-[11px] font-bold text-slate-500">
                       <div>跑道</div>
                       <div>TDZ</div>
                       <div>END</div>
@@ -2076,15 +2077,15 @@ function AmscRunwayDialog({
                       const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
                       const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
                       return (
-                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[96px_82px_82px_72px] items-center border-b border-slate-100 px-3 py-1.5 last:border-b-0">
+                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[76px_72px_72px_56px] items-center border-b border-slate-100 px-2 py-1 last:border-b-0">
                           <div className={item.settlement ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
-                          <div className={tdzSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
+                          <div className={tdzSettlement ? 'w-fit rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700' : 'px-1.5 py-0.5 font-semibold text-slate-900'}>
                             {formatTemp(item.tdz?.temperatureC, 1)}
                           </div>
-                          <div className={endSettlement ? 'rounded bg-amber-100 px-2 py-0.5 font-bold text-amber-700' : 'px-2 py-0.5 font-semibold text-slate-900'}>
+                          <div className={endSettlement ? 'w-fit rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700' : 'px-1.5 py-0.5 font-semibold text-slate-900'}>
                             {formatTemp(item.end?.temperatureC, 1)}
                           </div>
-                          <div className="font-mono text-xs font-semibold text-slate-600">{formatTime(item.time)}</div>
+                          <div className="font-mono text-[11px] font-semibold text-slate-600">{formatTime(item.time)}</div>
                         </div>
                       )
                     })}
@@ -2092,7 +2093,7 @@ function AmscRunwayDialog({
                 ) : null}
                 <svg
                   viewBox={`0 0 ${width} ${height}`}
-                  className="h-[430px] max-h-[54vh] w-full overflow-visible"
+                  className="h-[360px] max-h-[48vh] w-full overflow-visible"
                   onMouseLeave={() => setHoveredAmscTimeMs(null)}
                 >
 	                <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
