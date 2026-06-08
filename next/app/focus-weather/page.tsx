@@ -1170,10 +1170,11 @@ function getAmscTodayDomain() {
     day: '2-digit',
   }).format(new Date())
   const start = Date.parse(`${localDate}T07:00:00+08:00`)
+  const eveningEnd = Date.parse(`${localDate}T18:00:00+08:00`)
   const now = new Date()
   now.setMinutes(0, 0, 0)
   now.setHours(now.getHours() + 1)
-  const end = now.getTime()
+  const end = Math.max(now.getTime(), Number.isFinite(eveningEnd) ? eveningEnd : 0)
   if (!Number.isFinite(start)) return null
   return {
     start,
