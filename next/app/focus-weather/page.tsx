@@ -6,7 +6,7 @@ import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
-import { WeatherEvidenceDialog } from '@/app/weather-market/components/WeatherEvidenceDialog'
+import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 
 type MetarRow = {
   observed_at_utc: string
