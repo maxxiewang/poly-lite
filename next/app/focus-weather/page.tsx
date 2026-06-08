@@ -1181,10 +1181,27 @@ function getAmscTodayDomain() {
   }
 }
 
-function buildAmscTimeTicks(domain: { start: number; end: number }, count = 5) {
-  if (count <= 1) return [domain.start, domain.end]
-  const interval = (domain.end - domain.start) / (count - 1)
-  return Array.from({ length: count }, (_, index) => domain.start + interval * index)
+function alignTimestampUp(timestamp: number, intervalMs: number) {
+  return Math.ceil(timestamp / intervalMs) * intervalMs
+}
+
+function buildAmscTimeTicks(domain: { start: number; end: number }, range: AmscRunwayRange) {
+  const spanMs = Math.max(domain.end - domain.start, 1)
+  const intervalMs = range === 'day'
+    ? spanMs <= 4 * 60 * 60 * 1000
+      ? 15 * 60 * 1000
+      : spanMs <= 8 * 60 * 60 * 1000
+        ? 30 * 60 * 1000
+        : 60 * 60 * 1000
+    : range === '4h'
+      ? 30 * 60 * 1000
+      : 15 * 60 * 1000
+  const firstTick = alignTimestampUp(domain.start, intervalMs)
+  const ticks: number[] = []
+  for (let timestamp = firstTick; timestamp <= domain.end; timestamp += intervalMs) {
+    ticks.push(timestamp)
+  }
+  return ticks.length ? ticks : [domain.start, domain.end]
 }
 
 function getAmscChartDomain(range: AmscRunwayRange, latestTimestamp: number, fallbackMin: number, fallbackMax: number) {
@@ -1199,44 +1216,24 @@ function getAmscChartDomain(range: AmscRunwayRange, latestTimestamp: number, fal
   }
 }
 
-function getNiceTemperatureStep(rawStep: number) {
-  if (!Number.isFinite(rawStep) || rawStep <= 0) return 1
-  const exponent = Math.floor(Math.log10(rawStep))
-  const magnitude = 10 ** exponent
-  const normalized = rawStep / magnitude
-  const niceNormalized = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10
-  return niceNormalized * magnitude
-}
-
-function buildAmscTemperatureScale(values: number[], tickCount = 6) {
+function buildAmscTemperatureScale(values: number[]) {
   if (!values.length) {
     return {
-      minValue: 0,
-      maxValue: 5,
-      ticks: Array.from({ length: tickCount }, (_, index) => index),
+      minValue: 25,
+      maxValue: 30,
+      ticks: [25, 26, 27, 28, 29, 30],
     }
   }
 
   const rawMin = Math.min(...values)
   const rawMax = Math.max(...values)
-  const rawRange = Math.max(rawMax - rawMin, 0.5)
-  const targetRange = Math.max(rawRange * 1.22, 4)
-  const center = (rawMin + rawMax) / 2
-  const domainMin = center - targetRange / 2
-  const domainMax = center + targetRange / 2
-  let step = getNiceTemperatureStep((domainMax - domainMin) / Math.max(tickCount - 1, 1))
-  let snappedMin = Math.floor(domainMin / step) * step
-  let maxValue = snappedMin + step * (tickCount - 1)
-  for (let index = 0; index < 8 && maxValue < domainMax; index += 1) {
-    step = getNiceTemperatureStep(step * 1.6)
-    snappedMin = Math.floor(domainMin / step) * step
-    maxValue = snappedMin + step * (tickCount - 1)
-  }
+  const minValue = rawMin >= 25 ? 25 : Math.floor(rawMin)
+  const maxValue = Math.max(Math.ceil(rawMax), minValue + 3)
 
   return {
-    minValue: snappedMin,
+    minValue,
     maxValue,
-    ticks: Array.from({ length: tickCount }, (_, index) => Number((snappedMin + step * index).toFixed(2))),
+    ticks: Array.from({ length: maxValue - minValue + 1 }, (_, index) => minValue + index),
   }
 }
 
@@ -1562,8 +1559,8 @@ function AmscRunwayHistoryDialog({
   }))
 
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/35 px-6 py-8 backdrop-blur-[2px]">
-      <div className="max-h-full w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+    <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/35 px-6 py-8 backdrop-blur-[2px]" onMouseDown={onClose}>
+      <div className="max-h-full w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
           <div className="min-w-0">
             <div className="text-sm font-bold text-slate-950">跑道结算源历史回查</div>
@@ -1824,8 +1821,8 @@ function AmscRunwayDialog({
   const displayLatest = state.amscSnapshot.latest ?? latest
   const displayCount = state.amscSnapshot.count || rows.length
   const width = 1440
-  const height = 500
-  const padding = { left: 28, right: 64, top: 42, bottom: 52 }
+  const height = 420
+  const padding = { left: 28, right: 64, top: 34, bottom: 48 }
   const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
   const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
   const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
@@ -1850,7 +1847,7 @@ function AmscRunwayDialog({
     state.amscSnapshot.latest?.temperatureC,
     state.amscSnapshot.high?.temperatureC,
   ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-  const temperatureScale = buildAmscTemperatureScale(scaleValues, 6)
+  const temperatureScale = buildAmscTemperatureScale(scaleValues)
   const minValue = temperatureScale.minValue
   const maxValue = temperatureScale.maxValue
   const tempRange = Math.max(maxValue - minValue, 1)
@@ -1860,7 +1857,7 @@ function AmscRunwayDialog({
   const yTicks = temperatureScale.ticks
   const chartTimeRange = Math.max(chartMaxTimestamp - chartMinTimestamp, 1)
   const chartXFor = (timestamp: number) => padding.left + ((timestamp - chartMinTimestamp) / chartTimeRange) * plotWidth
-  const xTicks = buildAmscTimeTicks(fixedDomain, amscRange === 'day' ? 7 : 9)
+  const xTicks = buildAmscTimeTicks(fixedDomain, amscRange)
   const chartSeriesPositions = visibleChartSeries.map((series) => ({
     ...series,
     positions: series.points.map((row) => ({
@@ -1922,7 +1919,7 @@ function AmscRunwayDialog({
     : []
   const tooltipWidth = 390
   const tooltipRowHeight = 28
-  const tooltipHeight = hoverSummaryRows.length ? 68 + hoverSummaryRows.length * tooltipRowHeight : 0
+  const tooltipHeight = hoverSummaryRows.length ? 34 + hoverSummaryRows.length * tooltipRowHeight : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
   const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
   const fallbackSummaries = chartSeries.map((series) => {
@@ -1943,8 +1940,8 @@ function AmscRunwayDialog({
     })
 
   return (
-    <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm">
-      <div className="relative max-h-[92vh] w-full max-w-[1500px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm" onMouseDown={onClose}>
+      <div className="relative max-h-[92vh] w-full max-w-[1500px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-slate-950">
@@ -2064,9 +2061,6 @@ function AmscRunwayDialog({
                       top: `${(tooltipY / height) * 100}%`,
                     }}
                   >
-                    <div className="border-b border-slate-100 px-3 py-2 font-mono text-sm font-semibold text-slate-500">
-                      {formatTimestampLabel(activeHover.timestamp)}
-                    </div>
                     <div className="grid grid-cols-[96px_82px_82px_72px] border-b border-slate-100 bg-slate-50/95 px-3 py-1.5 text-xs font-bold text-slate-500">
                       <div>跑道</div>
                       <div>TDZ</div>
@@ -2093,7 +2087,7 @@ function AmscRunwayDialog({
                 ) : null}
                 <svg
                   viewBox={`0 0 ${width} ${height}`}
-                  className="h-[560px] max-h-[68vh] w-full overflow-visible"
+                  className="h-[430px] max-h-[54vh] w-full overflow-visible"
                   onMouseLeave={() => setHoveredAmscTimeMs(null)}
                 >
 	                <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
@@ -2185,8 +2179,8 @@ function AmscRunwayDialog({
           </div>
         </div>
         {showMetarRaw ? (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/35 px-6 py-8 backdrop-blur-[2px]">
-            <div className="max-h-full w-full max-w-5xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/35 px-6 py-8 backdrop-blur-[2px]" onMouseDown={() => setShowMetarRaw(false)}>
+            <div className="max-h-full w-full max-w-5xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
               <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-slate-950">今日 METAR 原始数据</div>
