@@ -1212,10 +1212,12 @@ function getAmscChartDomain(range: AmscRunwayRange, latestTimestamp: number, fal
     return getAmscTodayDomain() ?? { start: fallbackMin, end: fallbackMax }
   }
   const hours = range === '4h' ? 4 : 2
-  const end = latestTimestamp > 0 ? latestTimestamp : fallbackMax
+  const reference = Math.max(latestTimestamp > 0 ? latestTimestamp : fallbackMax, Date.now())
+  const end = reference + 2 * 60 * 60 * 1000
+  const start = reference - hours * 60 * 60 * 1000
   return {
-    start: end - hours * 60 * 60 * 1000,
-    end: Math.max(end, end - hours * 60 * 60 * 1000 + 60 * 1000),
+    start,
+    end: Math.max(end, start + 60 * 1000),
   }
 }
 
@@ -2123,6 +2125,11 @@ function AmscRunwayDialog({
                   const path = series.positions
                     .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
                     .join(' ')
+                  const seriesValues = series.positions.map((point) => point.value)
+                  const seriesMin = Math.min(...seriesValues)
+                  const seriesMax = Math.max(...seriesValues)
+                  const firstMinIndex = series.positions.findIndex((point) => point.value === seriesMin)
+                  const firstMaxIndex = series.positions.findIndex((point) => point.value === seriesMax)
                   return (
                     <g key={series.key}>
                       <path
@@ -2136,9 +2143,7 @@ function AmscRunwayDialog({
                         opacity={series.settlement ? 1 : 0.62}
                       />
                       {series.positions.map((point, index) => {
-                        const isEdge = index === 0 || index === series.positions.length - 1
-                        const isHigh = point.value === Math.max(...series.positions.map((item) => item.value))
-                        const showLabel = series.settlement && (isEdge || isHigh)
+                        const showLabel = series.settlement && (index === firstMinIndex || index === firstMaxIndex)
                         return (
                           <g key={`${series.key}-${point.row.id}`}>
 	                            <circle
