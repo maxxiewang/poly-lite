@@ -1964,13 +1964,9 @@ function AmscRunwayDialog({
                 </a>
                 <span className="rounded bg-slate-50 px-1.5 py-0.5 font-mono text-xs text-slate-700">{settlement.label}</span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
-                <span>跑道 <span className="font-mono">{chartSeries.length}</span></span>
-                <span>结算样本 <span className="font-mono">{displayCount}</span></span>
-              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <div className="inline-flex h-9 overflow-hidden rounded border border-slate-200 bg-white text-xs font-bold">
+            <div className="flex shrink-0 items-center gap-1.5">
+              <div className="inline-flex h-8 overflow-hidden rounded border border-slate-200 bg-white text-[11px] font-bold">
                 {[
                   ['day', '全日'],
                   ['4h', '4h'],
@@ -1983,7 +1979,7 @@ function AmscRunwayDialog({
                       setAmscRange(value as AmscRunwayRange)
                       setHoveredAmscTimeMs(null)
                     }}
-                    className={`px-3 ${
+                    className={`px-2.5 ${
                       amscRange === value
                         ? 'bg-blue-50 text-blue-700'
                         : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
@@ -1997,28 +1993,28 @@ function AmscRunwayDialog({
               <button
                 type="button"
                 onClick={() => setShowHistoryLookup(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 title="按日期回查已落库的跑道历史数据"
               >
-                <Calendar size={15} />
+                <Calendar size={14} />
                 历史回查
               </button>
               <button
                 type="button"
                 onClick={() => setShowMetarRaw(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 title="查看今天 METAR 原始数据"
               >
-                <FileText size={15} />
+                <FileText size={14} />
                 METAR原文
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex h-9 w-9 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
                 title="关闭"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
           </div>
