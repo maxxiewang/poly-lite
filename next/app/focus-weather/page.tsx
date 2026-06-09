@@ -2894,31 +2894,51 @@ export default function FocusWeatherPage() {
         cityKey: city.airportCode,
         date: localDate,
       })
-      const [response, hourlyResponse, gNowResponse] = await Promise.all([
-        fetch(`/api/weather/observations?${params.toString()}`, { cache: 'no-store' }),
-        fetch(`/api/weather/hourly-forecasts?${hourlyParams.toString()}`, { cache: 'no-store' }),
-        fetch(`/api/weather/geovis-task?${gNowParams.toString()}`, { cache: 'no-store' }),
-      ])
+      const hourlyPromise = fetch(`/api/weather/hourly-forecasts?${hourlyParams.toString()}`, { cache: 'no-store' })
+      const gNowPromise = fetch(`/api/weather/geovis-task?${gNowParams.toString()}`, { cache: 'no-store' })
+      const response = await fetch(`/api/weather/observations?${params.toString()}`, { cache: 'no-store' })
       const result = await response.json()
-      const hourlyResult = await hourlyResponse.json()
-      const gNowResult = await gNowResponse.json()
       if (!response.ok || !result.success) {
         throw new Error(result.detail || result.error || '获取和风观测失败')
       }
-      if (!hourlyResponse.ok || !hourlyResult.success) {
-        throw new Error(hourlyResult.detail || hourlyResult.error || '获取和风24h版本失败')
-      }
-      if (!gNowResponse.ok || !gNowResult.success) {
-        throw new Error(gNowResult.detail || gNowResult.error || '获取 G-NOW 状态失败')
-      }
       setGeovisRows(result.data as GeovisObservation[])
-      setGeovisHourlyBatches((hourlyResult.batches ?? []) as QWeatherHourlyForecastBatch[])
-      setSeniverseHourlyBatches((hourlyResult.seniverseBatches ?? []) as QWeatherHourlyForecastBatch[])
-      setGNowTask({ enabled: Boolean(gNowResult.enabled), task: gNowResult.task ?? null })
-      setGNowRows((gNowResult.rows ?? []) as GeovisObservation[])
+      setGeovisLoading(false)
+
+      const [hourlySettled, gNowSettled] = await Promise.allSettled([hourlyPromise, gNowPromise])
+      try {
+        if (hourlySettled.status === 'fulfilled') {
+          const hourlyResponse = hourlySettled.value
+          const hourlyResult = await hourlyResponse.json()
+          if (hourlyResponse.ok && hourlyResult.success) {
+            setGeovisHourlyBatches((hourlyResult.batches ?? []) as QWeatherHourlyForecastBatch[])
+            setSeniverseHourlyBatches((hourlyResult.seniverseBatches ?? []) as QWeatherHourlyForecastBatch[])
+          } else {
+            console.warn('[focus-weather] hourly forecasts load failed', hourlyResult.detail || hourlyResult.error)
+          }
+        } else {
+          console.warn('[focus-weather] hourly forecasts request failed', hourlySettled.reason)
+        }
+      } catch (secondaryError) {
+        console.warn('[focus-weather] hourly forecasts parse failed', secondaryError)
+      }
+      try {
+        if (gNowSettled.status === 'fulfilled') {
+          const gNowResponse = gNowSettled.value
+          const gNowResult = await gNowResponse.json()
+          if (gNowResponse.ok && gNowResult.success) {
+            setGNowTask({ enabled: Boolean(gNowResult.enabled), task: gNowResult.task ?? null })
+            setGNowRows((gNowResult.rows ?? []) as GeovisObservation[])
+          } else {
+            console.warn('[focus-weather] G-NOW state load failed', gNowResult.detail || gNowResult.error)
+          }
+        } else {
+          console.warn('[focus-weather] G-NOW state request failed', gNowSettled.reason)
+        }
+      } catch (secondaryError) {
+        console.warn('[focus-weather] G-NOW state parse failed', secondaryError)
+      }
     } catch (error) {
       setGeovisError(error instanceof Error ? error.message : '获取和风观测失败')
-    } finally {
       setGeovisLoading(false)
     }
   }

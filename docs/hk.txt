@@ -95,7 +95,7 @@ FROM amsc_runway_points p
 JOIN amsc_runway_observations o
   ON o.observation_id = p.observation_id
  AND o.city_key = p.city_key
-WHERE o.city_key = 'ZUUU' and runway = '02L/20R'
+WHERE o.city_key = 'ZSQD' and runway = '16/34'
   AND time(o.observed_at_local) BETWEEN '15:45:00' AND '16:00:59'
 ORDER BY
   o.observed_at_local,

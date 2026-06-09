@@ -45,6 +45,15 @@ function parseLocalDate(value: string | null) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
 }
 
+function getChinaDayUtcRange(localDate: string) {
+  const start = new Date(`${localDate}T00:00:00+08:00`)
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000)
+  return {
+    utcStart: start.toISOString().slice(0, 19).replace('T', ' '),
+    utcEnd: end.toISOString().slice(0, 19).replace('T', ' '),
+  }
+}
+
 function parseSqliteDateMs(value: string | null) {
   if (!value) return null
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
@@ -104,6 +113,7 @@ export async function GET(request: NextRequest) {
     }
 
     const db = getDatabase()
+    const dayRange = getChinaDayUtcRange(localDate)
     const city = db
       .prepare(
         `
@@ -134,11 +144,14 @@ export async function GET(request: NextRequest) {
           FROM qweather_hourly_forecasts
           WHERE UPPER(city_key) = ?
             AND forecast_hours = '24h'
-            AND date(datetime(COALESCE(update_time_utc, request_time_utc)), '+8 hours') = ?
+            AND (
+              (update_time_utc IS NOT NULL AND update_time_utc >= ? AND update_time_utc < ?)
+              OR (update_time_utc IS NULL AND request_time_utc >= ? AND request_time_utc < ?)
+            )
           ORDER BY COALESCE(update_time_utc, request_time_utc) ASC, fx_time_utc ASC, id ASC
         `,
       )
-      .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
+      .all(cityKey, dayRange.utcStart, dayRange.utcEnd, dayRange.utcStart, dayRange.utcEnd) as QWeatherHourlyForecastRow[]
 
     const batchMap = new Map<string, QWeatherHourlyForecastRow[]>()
     for (const row of rows) {
@@ -191,11 +204,12 @@ export async function GET(request: NextRequest) {
             FROM seniverse_hourly_forecasts
             WHERE UPPER(city_key) = ?
               AND forecast_hours = '24h'
-              AND date(datetime(request_time_utc), '+8 hours') = ?
+              AND request_time_utc >= ?
+              AND request_time_utc < ?
             ORDER BY request_time_utc ASC, fx_time_utc ASC, id ASC
           `,
         )
-        .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
+        .all(cityKey, dayRange.utcStart, dayRange.utcEnd) as QWeatherHourlyForecastRow[]
 
       const seniverseBatchMap = new Map<string, QWeatherHourlyForecastRow[]>()
       for (const row of seniverseRows) {

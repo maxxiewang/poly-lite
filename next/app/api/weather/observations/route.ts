@@ -76,6 +76,28 @@ function parseLocalDate(value: string | null) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
 }
 
+function formatChinaDate(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date)
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  return `${values.year}-${values.month}-${values.day}`
+}
+
+function getChinaDayRange(localDate: string) {
+  const start = new Date(`${localDate}T00:00:00+08:00`)
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000)
+  return {
+    localStart: `${localDate} 00:00:00`,
+    localEnd: `${formatChinaDate(end)} 00:00:00`,
+    utcStart: start.toISOString().slice(0, 19).replace('T', ' '),
+    utcEnd: end.toISOString().slice(0, 19).replace('T', ' '),
+  }
+}
+
 function parseSqliteDateMs(value: string | null) {
   if (!value) return null
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
@@ -101,6 +123,7 @@ export async function GET(request: NextRequest) {
 
     weatherObservationRepository.ensureTables()
     const db = getDatabase()
+    const dayRange = getChinaDayRange(localDate)
     const city = db
       .prepare(
         `
@@ -130,12 +153,27 @@ export async function GET(request: NextRequest) {
           FROM weather_observations
           WHERE UPPER(city_key) = ?
             AND (? IS NULL OR source = ?)
-            AND date(COALESCE(observed_at_local, datetime(created_at, '+8 hours'))) = ?
+            AND (
+              (observed_at_utc IS NOT NULL AND observed_at_utc >= ? AND observed_at_utc < ?)
+              OR (observed_at_utc IS NULL AND observed_at_local IS NOT NULL AND observed_at_local >= ? AND observed_at_local < ?)
+              OR (observed_at_utc IS NULL AND observed_at_local IS NULL AND created_at >= ? AND created_at < ?)
+            )
           ORDER BY created_at DESC, id DESC
           LIMIT ?
         `,
       )
-      .all(cityKey, source || null, source || null, localDate, limit) as WeatherObservationRow[]
+      .all(
+        cityKey,
+        source || null,
+        source || null,
+        dayRange.utcStart,
+        dayRange.utcEnd,
+        dayRange.localStart,
+        dayRange.localEnd,
+        dayRange.utcStart,
+        dayRange.utcEnd,
+        limit,
+      ) as WeatherObservationRow[]
 
     let hourlyForecast: {
       requestTimeUtc: string
