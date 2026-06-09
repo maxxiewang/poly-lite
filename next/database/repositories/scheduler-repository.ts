@@ -32,13 +32,9 @@ export class SchedulerRepository {
     tablesInitialized = true
 
     const db = getDatabase()
-    // 检查表是否存在
-    const tableExists = db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name='scheduler_status'`).get()
-    if (tableExists) return // 表已存在，不重复创建
 
-    // 首次创建表
     db.exec(`
-      CREATE TABLE scheduler_status (
+      CREATE TABLE IF NOT EXISTS scheduler_status (
         type TEXT PRIMARY KEY,
         is_running INTEGER DEFAULT 0,
         last_run_at TEXT,
@@ -46,7 +42,7 @@ export class SchedulerRepository {
       )
     `)
     db.exec(`
-      CREATE TABLE scheduler_logs (
+      CREATE TABLE IF NOT EXISTS scheduler_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         type TEXT NOT NULL,
         timestamp TEXT NOT NULL,
@@ -56,22 +52,23 @@ export class SchedulerRepository {
         created_at TEXT DEFAULT (datetime('now'))
       )
     `)
-    db.exec(`CREATE INDEX idx_scheduler_logs_type_timestamp ON scheduler_logs(type, timestamp DESC)`)
+    db.exec(`CREATE INDEX IF NOT EXISTS idx_scheduler_logs_type_timestamp ON scheduler_logs(type, timestamp DESC)`)
     // 初始化状态记录
     const types: SchedulerType[] = ['auto_collect']
     for (const type of types) {
       db.prepare('INSERT OR IGNORE INTO scheduler_status (type, is_running) VALUES (?, 0)').run(type)
     }
-    console.log('[Scheduler] 数据库表已创建')
   }
 
   getStatus(type: SchedulerType): SchedulerStatus {
+    this.ensureTables()
     const db = getDatabase()
     const status = db.prepare('SELECT * FROM scheduler_status WHERE type = ?').get(type) as SchedulerStatus
     return status || { type, is_running: 0 }
   }
 
   updateStatus(type: SchedulerType, isRunning: boolean, lastRunAt?: string) {
+    this.ensureTables()
     const db = getDatabase()
     // 确保记录存在，然后更新
     db.prepare(`
@@ -87,6 +84,7 @@ export class SchedulerRepository {
   }
 
   addLog(type: SchedulerType, status: 'running' | 'success' | 'error', message: string, details?: any) {
+    this.ensureTables()
     const db = getDatabase()
     const stmt = db.prepare(`INSERT INTO scheduler_logs (type, timestamp, status, message, details) VALUES (?, ?, ?, ?, ?)`)
     // 使用北京时间
@@ -103,12 +101,14 @@ export class SchedulerRepository {
   }
 
   getLogs(type: SchedulerType, limit: number = 50): SchedulerLog[] {
+    this.ensureTables()
     const db = getDatabase()
     const stmt = db.prepare(`SELECT * FROM scheduler_logs WHERE type = ? ORDER BY timestamp DESC LIMIT ?`)
     return stmt.all(type, limit) as SchedulerLog[]
   }
 
   cleanOldLogs(days: number = 7) {
+    this.ensureTables()
     const db = getDatabase()
     const stmt = db.prepare(`DELETE FROM scheduler_logs WHERE created_at < datetime('now', '-' || ? || ' days')`)
     return stmt.run(days).changes
