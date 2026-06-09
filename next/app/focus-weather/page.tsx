@@ -384,11 +384,18 @@ function getLocalHourFromValue(value: string | null | undefined) {
 }
 
 function filterGeovisRowsByDateWindow(rows: GeovisObservation[], localDate: string | null) {
+  const domain = getQWeatherChartDomain(localDate)
   return rows.filter((row) => {
+    const timestamp = getObservationTimestamp(row)
+    if (timestamp && domain) {
+      return isWithinDomain(timestamp, domain)
+    }
+
     if (localDate) {
       const normalized = (row.observedAtLocal || '').replace(' ', 'T')
       if (!normalized.startsWith(localDate)) return false
     }
+
     const hour = getLocalHourFromValue(row.observedAtLocal)
     return hour !== null && hour >= 7 && hour <= 19
   })
