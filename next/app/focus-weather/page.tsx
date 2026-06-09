@@ -1353,6 +1353,22 @@ function findNearestAmscRow(rows: AmscRunwayRow[], timestamp: number, maxDiffMs 
   return best && bestDiff <= maxDiffMs ? best : null
 }
 
+function formatAmscWindDirection(value: number | null | undefined, raw: string | null | undefined) {
+  if (typeof value === 'number' && Number.isFinite(value)) return `${Math.round(value)}°`
+  if (raw?.startsWith('VRB')) return 'VRB'
+  return '--'
+}
+
+function formatAmscWindSpeed(value: number | null | undefined, raw: string | null | undefined) {
+  if (typeof value === 'number' && Number.isFinite(value)) return `${value.toFixed(1)}m/s`
+  const rawSpeed = raw?.split('/')?.[1]
+  return rawSpeed ? `${rawSpeed}m/s` : '--'
+}
+
+function formatAmscText(value: string | null | undefined) {
+  return value?.trim() || '--'
+}
+
 function buildAmscRowFromSnapshot(point: AmscRunwaySnapshotPoint, cityKey: string, settlement: AmscSettlement): AmscRunwayRow {
   return {
     id: point.id,
@@ -1923,9 +1939,12 @@ function AmscRunwayDialog({
           return left.runwayNo.localeCompare(right.runwayNo)
         })
     : []
-  const tooltipWidth = 320
+  const hoverSettlementRows = positionSeries.find((series) => series.runwayNo === settlement.runwayNo && series.position === settlement.position)?.rows ?? []
+  const hoverSettlementRow = activeHover ? findNearestAmscRow(hoverSettlementRows, activeHover.timestamp) : null
+  const tooltipWidth = 390
   const tooltipRowHeight = 24
-  const tooltipHeight = hoverSummaryRows.length ? 30 + hoverSummaryRows.length * tooltipRowHeight : 0
+  const tooltipDetailHeight = hoverSettlementRow ? 104 : 0
+  const tooltipHeight = hoverSummaryRows.length ? 30 + hoverSummaryRows.length * tooltipRowHeight + tooltipDetailHeight : 0
   const tooltipX = activeHover ? Math.min(Math.max(activeHover.x + 18, 10), width - tooltipWidth - 10) : 0
   const tooltipY = activeHover ? Math.min(Math.max(padding.top - 2, 10), height - tooltipHeight - 10) : 0
   const fallbackSummaries = chartSeries.map((series) => {
@@ -2068,13 +2087,13 @@ function AmscRunwayDialog({
                 </div>
                 {activeHover && hoverSummaryRows.length ? (
                   <div
-                    className="pointer-events-none absolute z-10 w-[320px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[12px] shadow-sm backdrop-blur"
+                    className="pointer-events-none absolute z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[12px] shadow-sm backdrop-blur"
                     style={{
                       left: `${(tooltipX / width) * 100}%`,
                       top: `${(tooltipY / height) * 100}%`,
                     }}
                   >
-                    <div className="grid grid-cols-[76px_72px_72px_56px] border-b border-slate-100 bg-slate-50/95 px-2 py-1 text-[11px] font-bold text-slate-500">
+                    <div className="grid grid-cols-[88px_82px_82px_64px] border-b border-slate-100 bg-slate-50/95 px-2 py-1 text-[11px] font-bold text-slate-500">
                       <div>跑道</div>
                       <div>TDZ</div>
                       <div>END</div>
@@ -2084,7 +2103,7 @@ function AmscRunwayDialog({
                       const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
                       const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
                       return (
-                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[76px_72px_72px_56px] items-center border-b border-slate-100 px-2 py-1 last:border-b-0">
+                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[88px_82px_82px_64px] items-center border-b border-slate-100 px-2 py-1 last:border-b-0">
                           <div className={item.settlement ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
                           <div className={tdzSettlement ? 'w-fit rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700' : 'px-1.5 py-0.5 font-semibold text-slate-900'}>
                             {formatTemp(item.tdz?.temperatureC, 1)}
@@ -2096,6 +2115,52 @@ function AmscRunwayDialog({
                         </div>
                       )
                     })}
+                    {hoverSettlementRow ? (
+                      <div className="border-t border-slate-100 bg-white px-2 py-1.5">
+                        <div className="mb-1 flex items-center justify-between gap-2 text-[11px] font-bold text-slate-500">
+                          <span>结算点详情</span>
+                          <span className="font-mono text-slate-600">{settlement.label}</span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-x-2 gap-y-1 text-[11px]">
+                          <div>
+                            <div className="text-slate-400">温度</div>
+                            <div className="font-mono font-bold text-slate-950">{formatTemp(hoverSettlementRow.temperatureC, 1)}</div>
+                          </div>
+                          <div>
+                            <div className="text-slate-400">露点</div>
+                            <div className="font-mono font-bold text-slate-950">{formatTemp(hoverSettlementRow.dewpointC, 1)}</div>
+                          </div>
+                          <div>
+                            <div className="text-slate-400">10分风向</div>
+                            <div className="font-mono font-bold text-slate-950">{formatAmscWindDirection(hoverSettlementRow.wind10MinDirDeg, hoverSettlementRow.wind10MinRaw)}</div>
+                          </div>
+                          <div>
+                            <div className="text-slate-400">10分风速</div>
+                            <div className="font-mono font-bold text-slate-950">{formatAmscWindSpeed(hoverSettlementRow.wind10MinSpeedMps, hoverSettlementRow.wind10MinRaw)}</div>
+                          </div>
+                          <div>
+                            <div className="text-slate-400">阵风</div>
+                            <div className="font-mono font-bold text-slate-950">
+                              {hoverSettlementRow.gustRaw || hoverSettlementRow.gustSpeedMps != null || hoverSettlementRow.gustDirDeg != null
+                                ? `${formatAmscWindDirection(hoverSettlementRow.gustDirDeg, hoverSettlementRow.gustRaw)}/${formatAmscWindSpeed(hoverSettlementRow.gustSpeedMps, hoverSettlementRow.gustRaw)}`
+                                : '--'}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-slate-400">低云</div>
+                            <div className="font-mono font-bold text-slate-950">{formatAmscText(hoverSettlementRow.lowCloud)}</div>
+                          </div>
+                          <div>
+                            <div className="text-slate-400">MOR</div>
+                            <div className="font-mono font-bold text-slate-950">{formatAmscText(hoverSettlementRow.mor)}</div>
+                          </div>
+                          <div>
+                            <div className="text-slate-400">湿度</div>
+                            <div className="font-mono font-bold text-slate-950">{formatPercent(hoverSettlementRow.humidityPct)}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
                 <svg
