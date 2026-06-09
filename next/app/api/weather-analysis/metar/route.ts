@@ -5,11 +5,36 @@ import { cities } from '@/app/weatherlist/cities'
 export const dynamic = 'force-dynamic'
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
+const AVIATION_METAR_TIMEOUT_MS = 8_000
+const AVIATION_METAR_RETRIES = 1
+const METAR_CACHE_TTL_MS = 60_000
+const METAR_STALE_TTL_MS = 20 * 60_000
 
 type AviationMetarRecord = {
   reportTime?: string
   rawOb?: string
 }
+
+type MetarRow = {
+  observed_at_utc: string
+  observed_at_local: string
+  temp_c: number | null
+  dewpoint_c: number | null
+  spread_c: number | null
+  raw_text: string
+}
+
+type MetarCacheEntry = {
+  fetchedAt: number
+  rows: MetarRow[]
+}
+
+const globalForMetar = globalThis as typeof globalThis & {
+  __aviationMetarCache?: Map<string, MetarCacheEntry>
+}
+
+const aviationMetarCache = globalForMetar.__aviationMetarCache ?? new Map<string, MetarCacheEntry>()
+globalForMetar.__aviationMetarCache = aviationMetarCache
 
 function parseSignedMetarNumber(token: string) {
   if (!token) return null
@@ -76,7 +101,43 @@ function toLocalTimestamp(utcString: string, timezone: string) {
   }
 }
 
+function getCachedMetarRows(cacheKey: string, maxAgeMs: number) {
+  const cached = aviationMetarCache.get(cacheKey)
+  if (!cached) return null
+  return Date.now() - cached.fetchedAt <= maxAgeMs ? cached : null
+}
+
+async function fetchAviationMetar(airportCode: string) {
+  let lastError: unknown = null
+  const url = `${AVIATION_METAR_URL}?ids=${airportCode}&format=json&hours=24`
+
+  for (let attempt = 0; attempt <= AVIATION_METAR_RETRIES; attempt += 1) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), AVIATION_METAR_TIMEOUT_MS)
+    try {
+      const response = await fetch(url, {
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        throw new Error(`AviationWeather returned ${response.status}`)
+      }
+      return (await response.json()) as AviationMetarRecord[]
+    } catch (error) {
+      lastError = error
+      if (attempt < AVIATION_METAR_RETRIES) {
+        await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)))
+      }
+    } finally {
+      clearTimeout(timeout)
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(String(lastError))
+}
+
 export async function GET(request: Request) {
+  let cacheKey: string | null = null
   try {
     const { searchParams } = new URL(request.url)
     const cityId = Number(searchParams.get('cityId'))
@@ -92,15 +153,20 @@ export async function GET(request: Request) {
       )
     }
 
-    const response = await fetch(`${AVIATION_METAR_URL}?ids=${city.airportCode}&format=json&hours=24`, {
-      cache: 'no-store',
-    })
-
-    if (!response.ok) {
-      throw new Error(`AviationWeather returned ${response.status}`)
+    cacheKey = `${city.airportCode}:${city.timezone}`
+    const freshCached = getCachedMetarRows(cacheKey, METAR_CACHE_TTL_MS)
+    if (freshCached) {
+      return NextResponse.json({
+        success: true,
+        cityId: city.id,
+        cityName: city.nameEn,
+        airportCode: city.airportCode,
+        rows: freshCached.rows,
+        cached: true,
+      })
     }
 
-    const payload = (await response.json()) as AviationMetarRecord[]
+    const payload = await fetchAviationMetar(city.airportCode)
     const nowParts = getLocalDateParts(new Date(), city.timezone)
     const todayKey = `${nowParts.year}-${nowParts.month}-${nowParts.day}`
 
@@ -120,6 +186,11 @@ export async function GET(request: Request) {
       .sort((left, right) => right.observed_at_utc.localeCompare(left.observed_at_utc))
       .map(({ localDateKey, localHour, ...row }) => row)
 
+    aviationMetarCache.set(cacheKey, {
+      fetchedAt: Date.now(),
+      rows,
+    })
+
     return NextResponse.json({
       success: true,
       cityId: city.id,
@@ -128,14 +199,26 @@ export async function GET(request: Request) {
       rows,
     })
   } catch (error) {
-    console.error('[weather-analysis][metar] failed', error)
+    const staleCached = cacheKey ? getCachedMetarRows(cacheKey, METAR_STALE_TTL_MS) : null
+    if (staleCached) {
+      console.warn('[weather-analysis][metar] upstream failed, serving stale cache', error instanceof Error ? error.message : String(error))
+      return NextResponse.json({
+        success: true,
+        rows: staleCached.rows,
+        cached: true,
+        stale: true,
+        warning: error instanceof Error ? error.message : 'AviationWeather unavailable',
+      })
+    }
+
+    console.warn('[weather-analysis][metar] upstream failed', error instanceof Error ? error.message : String(error))
     return NextResponse.json(
       {
         success: false,
         error: '无法获取机场 METAR 报文',
         detail: error instanceof Error ? error.message : 'Unknown error',
       },
-      { status: 500 },
+      { status: 502 },
     )
   }
 }
