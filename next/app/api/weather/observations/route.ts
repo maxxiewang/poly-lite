@@ -193,11 +193,12 @@ export async function GET(request: NextRequest) {
             FROM qweather_hourly_forecasts
             WHERE UPPER(city_key) = ?
               AND forecast_hours = '24h'
+              AND date(fx_time_local) = ?
             ORDER BY COALESCE(update_time_utc, request_time_utc) DESC, request_time_utc DESC
             LIMIT 1
           `,
         )
-        .get(cityKey) as { version_time_utc: string | null; request_time_utc: string | null; update_time_utc: string | null } | undefined
+        .get(cityKey, localDate) as { version_time_utc: string | null; request_time_utc: string | null; update_time_utc: string | null } | undefined
 
       if (latest?.version_time_utc) {
         const forecastRows = db

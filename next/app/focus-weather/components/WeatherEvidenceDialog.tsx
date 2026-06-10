@@ -164,8 +164,7 @@ function normalizeLocalTimeKey(value: string) {
 }
 
 function getChartWidth(pointCount: number) {
-  if (pointCount <= 1) return 720
-  return Math.max(720, 36 + (pointCount - 1) * 58)
+  return 920
 }
 
 function isChartHour(hour: number) {
@@ -275,6 +274,17 @@ function smoothQWeatherObservationPoints(rows: QWeatherObservationRow[], localDa
       }
     })
     .filter((point) => !referenceTimeKeys.length || referenceSet.has(point.timeKey))
+}
+
+function buildQWeatherObservationPoints(rows: QWeatherObservationRow[], localDate: string | undefined) {
+  return getQWeatherSameDayObservationPoints(rows, localDate)
+    .map(({ row, local }) => ({
+      timeKey: local.key,
+      label: local.label,
+      value: typeof row.tempC === 'number' && Number.isFinite(row.tempC) ? row.tempC : null,
+    }))
+    .filter((point): point is { timeKey: string; label: string; value: number } => typeof point.value === 'number')
+    .sort((left, right) => left.timeKey.localeCompare(right.timeKey))
 }
 
 function getPeak(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
@@ -450,17 +460,25 @@ function buildSeries(
         }
       }),
   ]
-  const referenceTimeKeys = buildReferenceTimeKeys(baseSeries)
   return [
     {
       key: 'qweather_now',
       label: '和风实况',
       color: '#0891b2',
       strokeWidth: 2.75,
-      points: smoothQWeatherObservationPoints(qweatherObservationRows, localDate, referenceTimeKeys),
+      points: buildQWeatherObservationPoints(qweatherObservationRows, localDate),
     },
     ...baseSeries,
   ]
+}
+
+function getMinutesFromTimeKey(timeKey: string) {
+  const match = timeKey.match(/T(\d{2}):(\d{2})/)
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null
+  return hour * 60 + minute
 }
 
 function buildChart(seriesInputs: ChartSeries[], width: number, height: number) {
@@ -473,7 +491,10 @@ function buildChart(seriesInputs: ChartSeries[], width: number, height: number) 
   }))
   const visibleSeries = series.filter((item) => item.points.length)
   const allValues = visibleSeries.flatMap((item) => item.points.map((point) => point.value))
-  const orderedTimes = Array.from(new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey)))).sort()
+  const orderedTimes = Array.from({ length: CHART_END_HOUR - CHART_START_HOUR + 1 }, (_, index) => {
+    const hour = CHART_START_HOUR + index
+    return `${String(hour).padStart(2, '0')}:00`
+  })
   if (!allValues.length || !orderedTimes.length) {
     return {
       series: [],
@@ -495,21 +516,32 @@ function buildChart(seriesInputs: ChartSeries[], width: number, height: number) 
   const innerWidth = width - padding.left - padding.right
   const innerHeight = height - padding.top - padding.bottom
   const yTicks = Array.from({ length: 5 }, (_, index) => minValue + (range / 4) * index)
-  const xPositions = orderedTimes.map((timeKey, index) => ({
-    x: padding.left + (orderedTimes.length === 1 ? innerWidth / 2 : (index / (orderedTimes.length - 1)) * innerWidth),
-    label: timeKey.slice(11, 16),
+  const startMinutes = CHART_START_HOUR * 60
+  const endMinutes = CHART_END_HOUR * 60
+  const minuteRange = endMinutes - startMinutes
+  const xForTimeKey = (timeKey: string) => {
+    const minutes = getMinutesFromTimeKey(timeKey)
+    if (minutes === null) return null
+    const clamped = Math.min(Math.max(minutes, startMinutes), endMinutes)
+    return padding.left + ((clamped - startMinutes) / minuteRange) * innerWidth
+  }
+  const xPositions = orderedTimes.map((label) => ({
+    x: padding.left + (((Number(label.slice(0, 2)) * 60) - startMinutes) / minuteRange) * innerWidth,
+    label,
   }))
-  const xByTime = new Map(orderedTimes.map((timeKey, index) => [timeKey, xPositions[index]?.x ?? padding.left]))
   const yFor = (value: number) => padding.top + innerHeight - ((value - minValue) / range) * innerHeight
 
   return {
     series: visibleSeries.map((item) => {
       const peakValue = Math.max(...item.points.map((point) => point.value))
-      const positions = item.points.map((point) => {
-        const x = xByTime.get(point.timeKey) ?? padding.left
-        const y = yFor(point.value)
-        return { x, y, value: point.value, label: point.label, isPeak: point.value === peakValue }
-      })
+      const positions = item.points
+        .map((point) => {
+          const x = xForTimeKey(point.timeKey)
+          if (x === null) return null
+          const y = yFor(point.value)
+          return { x, y, value: point.value, label: point.label, timeKey: point.timeKey, isPeak: point.value === peakValue }
+        })
+        .filter((position): position is { x: number; y: number; value: number; label: string; timeKey: string; isPeak: boolean } => Boolean(position))
       return {
         ...item,
         path: positions
@@ -538,7 +570,10 @@ function shouldShowChartValueLabel(
   const digits = item.key === 'metar' || item.key === 'qweather_now' ? 0 : 1
   const previous = item.positions[index - 1]
   if (previous && previous.value.toFixed(digits) === position.value.toFixed(digits)) return false
-  return item.key === 'metar' || item.key === 'qweather_now' || position.isPeak || index === 0 || index === item.positions.length - 1
+  if (item.key === 'qweather_now') {
+    return position.isPeak || index === 0 || index === item.positions.length - 1
+  }
+  return item.key === 'metar' || position.isPeak || index === 0 || index === item.positions.length - 1
 }
 
 export function WeatherEvidenceDialog({

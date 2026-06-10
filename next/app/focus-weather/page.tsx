@@ -372,6 +372,10 @@ function summarizeMetar(rows: MetarRow[]) {
 }
 
 function getObservationTimestamp(row: GeovisObservation) {
+  if (row.observedAtLocal) {
+    const localMs = Date.parse(`${row.observedAtLocal.replace(' ', 'T')}+08:00`)
+    if (Number.isFinite(localMs)) return localMs
+  }
   return row.observedAtMs ?? row.createdAtMs ?? 0
 }
 
@@ -386,14 +390,18 @@ function getLocalHourFromValue(value: string | null | undefined) {
 function filterGeovisRowsByDateWindow(rows: GeovisObservation[], localDate: string | null) {
   const domain = getQWeatherChartDomain(localDate)
   return rows.filter((row) => {
+    if (localDate) {
+      const normalized = (row.observedAtLocal || '').replace(' ', 'T')
+      if (normalized) {
+        if (!normalized.startsWith(localDate)) return false
+        const hour = Number(normalized.slice(11, 13))
+        return Number.isFinite(hour) && hour >= 7 && hour <= 19
+      }
+    }
+
     const timestamp = getObservationTimestamp(row)
     if (timestamp && domain) {
       return isWithinDomain(timestamp, domain)
-    }
-
-    if (localDate) {
-      const normalized = (row.observedAtLocal || '').replace(' ', 'T')
-      if (!normalized.startsWith(localDate)) return false
     }
 
     const hour = getLocalHourFromValue(row.observedAtLocal)

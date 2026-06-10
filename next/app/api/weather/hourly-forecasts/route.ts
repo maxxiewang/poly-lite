@@ -114,6 +114,12 @@ export async function GET(request: NextRequest) {
 
     const db = getDatabase()
     const dayRange = getChinaDayUtcRange(localDate)
+    console.log('[weather:hourly-forecasts] request', {
+      cityKey,
+      localDate,
+      utcStart: dayRange.utcStart,
+      utcEnd: dayRange.utcEnd,
+    })
     const city = db
       .prepare(
         `
@@ -144,14 +150,11 @@ export async function GET(request: NextRequest) {
           FROM qweather_hourly_forecasts
           WHERE UPPER(city_key) = ?
             AND forecast_hours = '24h'
-            AND (
-              (update_time_utc IS NOT NULL AND update_time_utc >= ? AND update_time_utc < ?)
-              OR (update_time_utc IS NULL AND request_time_utc >= ? AND request_time_utc < ?)
-            )
+            AND date(datetime(COALESCE(update_time_utc, request_time_utc)), '+8 hours') = ?
           ORDER BY COALESCE(update_time_utc, request_time_utc) ASC, fx_time_utc ASC, id ASC
         `,
       )
-      .all(cityKey, dayRange.utcStart, dayRange.utcEnd, dayRange.utcStart, dayRange.utcEnd) as QWeatherHourlyForecastRow[]
+      .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
 
     const batchMap = new Map<string, QWeatherHourlyForecastRow[]>()
     for (const row of rows) {
@@ -204,12 +207,11 @@ export async function GET(request: NextRequest) {
             FROM seniverse_hourly_forecasts
             WHERE UPPER(city_key) = ?
               AND forecast_hours = '24h'
-              AND request_time_utc >= ?
-              AND request_time_utc < ?
+              AND date(datetime(request_time_utc), '+8 hours') = ?
             ORDER BY request_time_utc ASC, fx_time_utc ASC, id ASC
           `,
         )
-        .all(cityKey, dayRange.utcStart, dayRange.utcEnd) as QWeatherHourlyForecastRow[]
+        .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
 
       const seniverseBatchMap = new Map<string, QWeatherHourlyForecastRow[]>()
       for (const row of seniverseRows) {
@@ -228,6 +230,17 @@ export async function GET(request: NextRequest) {
         rows: batchRows.map(mapHourlyRow),
       }))
     }
+
+    console.log('[weather:hourly-forecasts] result', {
+      cityKey,
+      localDate,
+      qweatherRows: rows.length,
+      qweatherBatches: batches.length,
+      seniverseRows: seniverseBatches.reduce((sum, batch) => sum + batch.rows.length, 0),
+      seniverseBatches: seniverseBatches.length,
+      firstQweatherUpdateTimeUtc: batches[0]?.updateTimeUtc ?? null,
+      lastQweatherUpdateTimeUtc: batches[batches.length - 1]?.updateTimeUtc ?? null,
+    })
 
     return NextResponse.json({
       success: true,

@@ -34,6 +34,13 @@ function getShanghaiMinuteOfDay(date = new Date()) {
   return hour * 60 + minute
 }
 
+function formatShanghaiTime(date = new Date()) {
+  const parts = shanghaiTimeFormatter.formatToParts(date)
+  const hour = parts.find((part) => part.type === 'hour')?.value ?? '00'
+  const minute = parts.find((part) => part.type === 'minute')?.value ?? '00'
+  return `${hour}:${minute}`
+}
+
 function isWeatherCollectionWindowOpen(date = new Date()) {
   const minuteOfDay = getShanghaiMinuteOfDay(date)
   return minuteOfDay >= WEATHER_ACTIVE_START_MINUTE && minuteOfDay < WEATHER_ACTIVE_END_MINUTE
@@ -66,6 +73,17 @@ async function runScheduledCollect() {
     const seniverseAirports = weatherWindowOpen ? getSeniverseAirports() : []
     let qweatherHourlyForecastSummary: Awaited<ReturnType<typeof collectQWeatherHourly24hBatch>> | null = null
     let seniverseHourlyForecastSummary: Awaited<ReturnType<typeof collectSeniverseHourly24hBatch>> | null = null
+    console.log('[WEATHER-SCHEDULER] tick', {
+      startedAtUtc: runStartedAt.toISOString(),
+      shanghaiTime: formatShanghaiTime(runStartedAt),
+      weatherWindowOpen,
+      weatherActiveWindow: WEATHER_ACTIVE_WINDOW_LABEL,
+      qweatherHourlyForecastDue,
+      qweatherCount: qweatherAirports.length,
+      qweatherCities: qweatherAirports.map((airport) => airport.city_key),
+      seniverseHourlyForecastDue,
+      seniverseCount: seniverseAirports.length,
+    })
     if (!weatherWindowOpen) {
       console.log(`[WEATHER-SCHEDULER] 当前不在采集窗口 ${WEATHER_ACTIVE_WINDOW_LABEL}，跳过和风/心知 API`)
     } else {
@@ -74,7 +92,10 @@ async function runScheduledCollect() {
       } else {
         console.log(`[QWEATHER-SCHEDULER] 开始采集: ${qweatherAirports.map((a) => a.city_key).join(', ')}`)
         for (const airport of qweatherAirports) {
-          await collectQWeatherNow(airport)
+          const result = await collectQWeatherNow(airport)
+          if (!result.success) {
+            schedulerRepository.addLog('auto_collect', 'error', `和风实况采集失败: ${result.city_key} ${result.error ?? ''}`)
+          }
         }
       }
 
@@ -109,6 +130,7 @@ async function runScheduledCollect() {
     })
     checkpoint()
   } catch (e: any) {
+    console.error('[WEATHER-SCHEDULER] failed', e)
     schedulerRepository.addLog('auto_collect', 'error', `天气采集异常: ${e?.message || String(e)}`)
     checkpoint()
   } finally {

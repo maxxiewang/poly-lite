@@ -16,6 +16,7 @@ type QWeatherJwtCache = {
 }
 
 let jwtCache: QWeatherJwtCache | null = null
+let qweatherConfigLogged = false
 
 type QWeatherNowResponse = {
   code: string
@@ -81,6 +82,18 @@ function requireEnv(name: string) {
   return value
 }
 
+function maskValue(value: string, visible = 4) {
+  if (!value) return ''
+  if (value.length <= visible * 2) return `${value.slice(0, 1)}***`
+  return `${value.slice(0, visible)}...${value.slice(-visible)}`
+}
+
+function getPublicUrlForLog(url: URL) {
+  const copy = new URL(url.toString())
+  copy.searchParams.delete('key')
+  return copy.toString()
+}
+
 function base64urlJson(value: unknown) {
   return Buffer.from(JSON.stringify(value)).toString('base64url')
 }
@@ -91,6 +104,17 @@ function getQWeatherJwt() {
   const keyId = requireEnv('QWEATHER_KEY_ID')
   const privateKeyPath = requireEnv('QWEATHER_PRIVATE_KEY_PATH')
   const now = Math.floor(Date.now() / 1000)
+
+  if (!qweatherConfigLogged) {
+    qweatherConfigLogged = true
+    console.log('[QWEATHER-CONFIG] loaded', {
+      apiHost,
+      projectId: maskValue(projectId),
+      keyId: maskValue(keyId),
+      privateKeyPath,
+      privateKeyExists: fs.existsSync(privateKeyPath),
+    })
+  }
 
   if (
     jwtCache &&
@@ -228,6 +252,13 @@ export async function collectQWeatherNow(city: ReturnType<typeof getQWeatherAirp
     const url = new URL('/v7/weather/now', apiHost)
     url.searchParams.set('location', `${city.longitude},${city.latitude}`)
 
+    console.log('[QWEATHER] request', {
+      cityKey: city.city_key,
+      cityName: city.city_name,
+      url: getPublicUrlForLog(url),
+      timezone: city.timezone || 'Asia/Shanghai',
+    })
+
     const response = await fetch(url.toString(), {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -235,6 +266,13 @@ export async function collectQWeatherNow(city: ReturnType<typeof getQWeatherAirp
       },
     })
     const text = await response.text()
+    console.log('[QWEATHER] response', {
+      cityKey: city.city_key,
+      status: response.status,
+      ok: response.ok,
+      bytes: text.length,
+      sample: text.slice(0, 160),
+    })
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`)
     }
@@ -277,9 +315,15 @@ export async function collectQWeatherNow(city: ReturnType<typeof getQWeatherAirp
     })
 
     const duration = Date.now() - startTime
-    console.log(
-      `[QWEATHER] ${city.city_key} 完成: temp=${tempC ?? '--'}°C rh=${payload.now.humidity ?? '--'}% text=${payload.now.text ?? '--'} (${duration}ms)`
-    )
+    console.log('[QWEATHER] inserted', {
+      cityKey: city.city_key,
+      obsTime: payload.now.obsTime ?? null,
+      observedUtc,
+      tempC,
+      humidity: payload.now.humidity ?? null,
+      text: payload.now.text ?? null,
+      durationMs: duration,
+    })
 
     return {
       success: true,
@@ -312,6 +356,14 @@ export async function collectQWeatherHourly24h(
     const url = new URL('/v7/weather/24h', apiHost)
     url.searchParams.set('location', `${city.longitude},${city.latitude}`)
 
+    console.log('[QWEATHER-24H] request', {
+      cityKey: city.city_key,
+      cityName: city.city_name,
+      requestTimeUtc: requestTime.toISOString(),
+      url: getPublicUrlForLog(url),
+      timezone: city.timezone || 'Asia/Shanghai',
+    })
+
     const response = await fetch(url.toString(), {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -319,11 +371,26 @@ export async function collectQWeatherHourly24h(
       },
     })
     const text = await response.text()
+    console.log('[QWEATHER-24H] response', {
+      cityKey: city.city_key,
+      status: response.status,
+      ok: response.ok,
+      bytes: text.length,
+      sample: text.slice(0, 160),
+    })
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`)
     }
 
     const payload = JSON.parse(text) as QWeatherHourlyForecastResponse
+    console.log('[QWEATHER-24H] parsed', {
+      cityKey: city.city_key,
+      apiCode: payload.code,
+      updateTime: payload.updateTime ?? null,
+      hourlyCount: Array.isArray(payload.hourly) ? payload.hourly.length : null,
+      firstFxTime: Array.isArray(payload.hourly) ? payload.hourly[0]?.fxTime ?? null : null,
+      lastFxTime: Array.isArray(payload.hourly) ? payload.hourly[payload.hourly.length - 1]?.fxTime ?? null : null,
+    })
     if (payload.code !== '200' || !Array.isArray(payload.hourly)) {
       throw new Error(`API code=${payload.code}`)
     }
@@ -346,7 +413,13 @@ export async function collectQWeatherHourly24h(
 
       if (existingVersion.count > 0) {
         const duration = Date.now() - startTime
-        console.log(`[QWEATHER-24H] ${city.city_key} 跳过: updateTime=${payload.updateTime} 已入库 (${duration}ms)`)
+        console.log('[QWEATHER-24H] skip existing version', {
+          cityKey: city.city_key,
+          updateTime: payload.updateTime ?? null,
+          updateTimeUtc,
+          existingRows: existingVersion.count,
+          durationMs: duration,
+        })
         return {
           success: true,
           city_key: city.city_key,
@@ -408,7 +481,15 @@ export async function collectQWeatherHourly24h(
     insertRows()
 
     const duration = Date.now() - startTime
-    console.log(`[QWEATHER-24H] ${city.city_key} 完成: rows=${inserted}/${payload.hourly.length} (${duration}ms)`)
+    console.log('[QWEATHER-24H] inserted', {
+      cityKey: city.city_key,
+      insertedRows: inserted,
+      responseRows: payload.hourly.length,
+      updateTime: payload.updateTime ?? null,
+      updateTimeUtc,
+      requestTimeUtc,
+      durationMs: duration,
+    })
 
     return {
       success: true,
@@ -447,6 +528,14 @@ export async function collectQWeatherHourly24hBatch(
       error += 1
     }
   }
+
+  console.log('[QWEATHER-24H-BATCH] finished', {
+    total: cities.length,
+    success,
+    error,
+    rows,
+    requestTimeUtc: requestTime.toISOString(),
+  })
 
   return {
     total: cities.length,
