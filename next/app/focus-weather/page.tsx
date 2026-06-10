@@ -2945,7 +2945,7 @@ export default function FocusWeatherPage() {
       const localDate = getLocalDateForCity(amscCities[0])
       const cityKeys = amscCities.map((city) => city.airportCode!).join(',')
       const response = await fetch(
-        `/api/weather/amsc-runway/snapshot/all?${new URLSearchParams({ date: localDate, cityKeys, _: String(Date.now()) }).toString()}`,
+        `/api/weather/amsc-runway/temperature?${new URLSearchParams({ date: localDate, cityKeys, mode: 'snapshot', _: String(Date.now()) }).toString()}`,
         { cache: 'no-store' },
       )
       const payload = (await response.json()) as AmscRunwaySnapshotAllResponse
@@ -3048,13 +3048,11 @@ export default function FocusWeatherPage() {
       const params = new URLSearchParams({
         date: localDate,
         cityKeys: cityKey,
+        mode: 'chart',
         limit: '4000',
-        includeDetails: '1',
-        detailFields: 'temperature',
-        detailMode: 'chart',
         _: String(Date.now()),
       })
-      const response = await fetch(`/api/weather/amsc-runway/snapshot/all?${params.toString()}`, { cache: 'no-store' })
+      const response = await fetch(`/api/weather/amsc-runway/temperature?${params.toString()}`, { cache: 'no-store' })
       const payload = (await response.json()) as AmscRunwaySnapshotAllResponse
       if (!response.ok || !payload.success) {
         throw new Error(payload.detail || payload.error || 'AMSC 跑道详情加载失败')
