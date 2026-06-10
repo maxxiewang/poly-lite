@@ -405,7 +405,7 @@ function buildSeries(
     },
     {
       key: 'qweather_24h',
-      label: '和风24h',
+      label: '和风24H',
       color: '#e11d48',
       strokeWidth: 2.75,
       strokeDasharray: '7 5',
@@ -419,7 +419,7 @@ function buildSeries(
     },
     {
       key: 'seniverse_24h',
-      label: '心知24h',
+      label: '心知24H',
       color: '#0284c7',
       strokeWidth: 2.5,
       strokeDasharray: '5 5',

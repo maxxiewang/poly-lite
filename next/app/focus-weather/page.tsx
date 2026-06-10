@@ -456,7 +456,7 @@ function buildReferenceForecastOverlays(batches: QWeatherHourlyForecastBatch[], 
     .reverse()
     .find((batch) => filterHourlyForecastRowsByDate(batch.rows, localDate).length >= 2)
   const specs = [
-    { key: 'latest', batch: latestBatch, label: '最新24h', color: '#e11d48' },
+    { key: 'latest', batch: latestBatch, label: '和风24H', color: '#e11d48' },
     { hour: 8, label: '08点版', color: '#eab308' },
     { hour: 9, label: '09点版', color: '#0ea5e9' },
     { hour: 10, label: '10点版', color: '#8b5cf6' },
@@ -485,7 +485,7 @@ function buildSeniverseForecastOverlays(batches: QWeatherHourlyForecastBatch[], 
     .reverse()
     .find((batch) => filterHourlyForecastRowsByDate(batch.rows, localDate).length >= 2)
   const specs = [
-    { key: 'latest', batch: latestBatch, label: '最新心知24H', color: '#7c3aed' },
+    { key: 'latest', batch: latestBatch, label: '心知24H', color: '#7c3aed' },
     { hour: 8, label: '心知08版', color: '#06b6d4' },
   ]
   return specs.flatMap((spec) => {
@@ -695,7 +695,7 @@ function GeovisTemperatureChart({
     { key: 'qweather-now', label: '和风实况', color: '#0f9488', available: ordered.length >= 2 },
     { key: 'geovis-now', label: 'G-NOW', color: '#334155', available: orderedGNow.length >= 2 },
     { key: 'metar', label: 'METAR', color: '#f97316', available: orderedMetar.length >= 2 },
-    { key: 'qweather-latest', label: '最新24h', color: '#e11d48', available: orderedForecast.length >= 2 },
+    { key: 'qweather-latest', label: '和风24H', color: '#e11d48', available: orderedForecast.length >= 2 },
     ...orderedForecastOverlays.map((overlay) => ({
       key: overlay.key,
       label: overlay.label,
@@ -780,19 +780,31 @@ function GeovisTemperatureChart({
       value: row.tempC as number,
     })),
   })).filter((overlay) => overlay.positions.length >= 2)
-  const forecastOverlayPeakLabels = forecastOverlayPositions.flatMap((overlay, overlayIndex) => {
+  const forecastOverlayValueLabels = forecastOverlayPositions.flatMap((overlay, overlayIndex) => {
+    const firstPoint = overlay.positions[0]
     const peakValue = Math.max(...overlay.positions.map((point) => point.value))
     const peakPoint = overlay.positions.find((point) => point.value === peakValue)
-    if (!peakPoint) return []
-    return [
-      {
-        key: `${overlay.key}-peak`,
+    const labels = peakPoint
+      ? [
+          {
+            key: `${overlay.key}-peak`,
+            color: overlay.color,
+            x: peakPoint.x,
+            y: Math.max(12, peakPoint.y - 9 - (overlayIndex % 3) * 13),
+            value: peakPoint.value,
+          },
+        ]
+      : []
+    if ((overlay.key === 'qweather-latest' || overlay.key === 'seniverse-latest') && firstPoint && firstPoint !== peakPoint) {
+      labels.push({
+        key: `${overlay.key}-first`,
         color: overlay.color,
-        x: peakPoint.x,
-        y: Math.max(12, peakPoint.y - 9 - (overlayIndex % 3) * 13),
-        value: peakPoint.value,
-      },
-    ]
+        x: firstPoint.x,
+        y: Math.max(12, firstPoint.y - 9 - ((overlayIndex + 1) % 3) * 13),
+        value: firstPoint.value,
+      })
+    }
+    return labels
   })
   const metarPositions = visibleOrderedMetar.map((row) => ({
     row,
@@ -807,6 +819,7 @@ function GeovisTemperatureChart({
   const forecastPeakValue = forecastPositions.length ? Math.max(...forecastPositions.map((point) => point.value)) : null
   const forecastPeakIndex = forecastPeakValue === null ? -1 : forecastPositions.findIndex((point) => point.value === forecastPeakValue)
   const forecastPeakPoint = forecastPeakIndex >= 0 ? forecastPositions[forecastPeakIndex] : null
+  const forecastFirstPoint = forecastPositions[0] ?? null
   const minValueIndex = positions.findIndex((point) => point.value === minRaw)
   const maxValueIndex = positions.findIndex((point) => point.value === maxRaw)
   const axisTicks = Array.from({ length: 6 }, (_, index) => minValue + (tempRange / 5) * index)
@@ -906,7 +919,7 @@ function GeovisTemperatureChart({
               const overlayPath = overlay.positions.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ')
               return <path key={overlay.key} d={overlayPath} fill="none" stroke={overlay.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="4 5" opacity="0.82" />
             })}
-            {forecastOverlayPeakLabels.map((peak) => (
+            {forecastOverlayValueLabels.map((peak) => (
               <g key={peak.key}>
                 <text
                   x={peak.x}
@@ -932,6 +945,16 @@ function GeovisTemperatureChart({
               </g>
             ))}
             {forecastPath ? <path d={forecastPath} fill="none" stroke="#e11d48" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 5" /> : null}
+            {forecastFirstPoint && forecastFirstPoint !== forecastPeakPoint ? (
+              <text
+                x={forecastFirstPoint.x}
+                y={Math.max(12, forecastFirstPoint.y - 9)}
+                textAnchor="middle"
+                className="fill-rose-600 text-[10px] font-semibold"
+              >
+                {forecastFirstPoint.value.toFixed(1)}
+              </text>
+            ) : null}
             {forecastPeakPoint ? (
               <text
                 x={forecastPeakPoint.x}
@@ -1028,7 +1051,7 @@ function GeovisTemperatureChart({
                   {hoveredForecastPoint ? formatTimestampLabel(getForecastTimestamp(hoveredForecastPoint.row)) : hoveredPoint ? getObservationTimeLabel(hoveredPoint.row) : '--'}
                 </text>
                 <text x={tooltipX + 12} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-semibold">
-                  {hoveredForecastPoint ? '● 和风24h预报' : '● 和风实况'}
+                  {hoveredForecastPoint ? '● 和风24H' : '● 和风实况'}
                 </text>
                 <text x={tooltipX + tooltipWidth - 54} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-bold">
                   {activeTooltipPoint.value.toFixed(1)}°C
@@ -1240,7 +1263,7 @@ function buildAmscTemperatureScale(values: number[]) {
   const rawMin = Math.min(...values)
   const rawMax = Math.max(...values)
   const minValue = Math.floor(rawMin) - 1
-  const maxValue = Math.max(Math.ceil(rawMax) + 3, minValue + 3)
+  const maxValue = Math.max(Math.ceil(rawMax) + 6, minValue + 3)
 
   return {
     minValue,
@@ -1249,46 +1272,147 @@ function buildAmscTemperatureScale(values: number[]) {
   }
 }
 
-function AmscMiniChart({ rows }: { rows: AmscRunwaySnapshotPoint[] }) {
-  const points = rows
-    .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
-    .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
-  const width = 360
-  const height = 64
-  const padding = { left: 4, right: 4, top: 6, bottom: 8 }
-  const fixedDomain = getAmscTodayDomain()
+function AmscMiniChart({ state }: { state: FocusCityState }) {
+  const snapshot = state.amscSnapshot
+  const settlement = snapshot?.settlement
+  const fallbackSeries: AmscRunwaySeries[] = settlement && snapshot.sparkline.length
+    ? [
+        {
+          key: `${settlement.runwayNo}:${settlement.position}`,
+          runwayNo: settlement.runwayNo,
+          position: settlement.position,
+          settlement: true,
+          rows: snapshot.sparkline.map((point) => buildAmscRowFromSnapshot(point, state.city.airportCode ?? '', settlement)),
+        },
+      ]
+    : []
+  const rawSeries = state.amscRunwaySeries.length ? state.amscRunwaySeries : fallbackSeries
+  const chartSeries = rawSeries
+    .map((series, seriesIndex) => {
+      const points = series.rows
+        .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
+        .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
+      return {
+        ...series,
+        settlement: series.settlement || series.runwayNo === settlement?.runwayNo,
+        color: AMSC_RUNWAY_SERIES_COLORS[seriesIndex % AMSC_RUNWAY_SERIES_COLORS.length],
+        points,
+      }
+    })
+    .filter((series) => series.points.length >= 2)
+    .sort((left, right) => {
+      if (left.settlement) return -1
+      if (right.settlement) return 1
+      return left.runwayNo.localeCompare(right.runwayNo)
+    })
 
-  if (points.length < 2) {
-    return <div className="h-16 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-xs leading-[4rem] text-slate-400">暂无跑道曲线</div>
+  if (!settlement || !chartSeries.length) {
+    return <div className="h-24 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-xs leading-[6rem] text-slate-400">暂无跑道曲线</div>
   }
 
-  const values = points.map((row) => row.temperatureC as number)
-  const minValue = Math.floor((Math.min(...values) - 0.3) * 2) / 2
-  const maxValue = Math.ceil((Math.max(...values) + 0.3) * 2) / 2
+  const width = 420
+  const height = 96
+  const padding = { left: 5, right: 5, top: 8, bottom: 10 }
+  const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
+  const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
+  const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
+  const latestTimestamp = snapshot.latest ? getAmscTimestamp(snapshot.latest) : maxTimestamp
+  const domain = getAmscChartDomain('day', latestTimestamp, minTimestamp, maxTimestamp)
+  const chartMinTimestamp = domain.start
+  const chartMaxTimestamp = domain.end
+  const visibleSeries = chartSeries
+    .map((series) => ({
+      ...series,
+      points: series.points.filter((row) => {
+        const timestamp = getAmscTimestamp(row)
+        return timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp
+      }),
+    }))
+    .filter((series) => series.points.length >= 2)
+  const values = [
+    ...visibleSeries.flatMap((series) => series.points.map((row) => row.temperatureC as number)),
+    snapshot.latest?.temperatureC,
+    snapshot.high?.temperatureC,
+  ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  const temperatureScale = buildAmscTemperatureScale(values)
+  const minValue = temperatureScale.minValue
+  const maxValue = temperatureScale.maxValue
   const tempRange = Math.max(maxValue - minValue, 1)
-  const timestamps = points.map(getAmscTimestamp)
-  const minTimestamp = fixedDomain?.start ?? Math.min(...timestamps)
-  const maxTimestamp = fixedDomain?.end ?? Math.max(...timestamps)
-  const timeRange = Math.max(maxTimestamp - minTimestamp, 1)
+  const timeRange = Math.max(chartMaxTimestamp - chartMinTimestamp, 1)
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
-  const xFor = (timestamp: number) => padding.left + ((timestamp - minTimestamp) / timeRange) * plotWidth
+  const xFor = (timestamp: number) => padding.left + ((timestamp - chartMinTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
-  const path = points
-    .map((row, index) => `${index === 0 ? 'M' : 'L'} ${xFor(getAmscTimestamp(row)).toFixed(2)} ${yFor(row.temperatureC as number).toFixed(2)}`)
-    .join(' ')
+  const seriesPositions = visibleSeries.map((series) => ({
+    ...series,
+    positions: series.points.map((row) => ({
+      row,
+      x: xFor(getAmscTimestamp(row)),
+      y: yFor(row.temperatureC as number),
+      value: row.temperatureC as number,
+    })),
+  }))
+  const renderSeries = [...seriesPositions].sort((left, right) => {
+    if (left.settlement) return 1
+    if (right.settlement) return -1
+    return left.runwayNo.localeCompare(right.runwayNo)
+  })
+  const settlementPositions = seriesPositions.find((series) => series.settlement)?.positions ?? []
+  const settlementValues = settlementPositions.map((point) => point.value)
+  const settlementMin = settlementValues.length ? Math.min(...settlementValues) : null
+  const settlementMax = settlementValues.length ? Math.max(...settlementValues) : null
+  const firstMinIndex = settlementMin == null ? -1 : settlementPositions.findIndex((point) => point.value === settlementMin)
+  const firstMaxIndex = settlementMax == null ? -1 : settlementPositions.findIndex((point) => point.value === settlementMax)
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-16 w-full overflow-visible">
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-24 w-full overflow-visible">
       <rect x={0} y={0} width={width} height={height} fill="white" />
-      {[0, 1, 2].map((index) => {
-        const y = padding.top + (plotHeight / 2) * index
-        return <line key={index} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(203,213,225,0.65)" strokeDasharray="3 3" />
+      {temperatureScale.ticks.map((tick) => {
+        const y = yFor(tick)
+        return <line key={`mini-y-${tick}`} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="2 7" />
       })}
-      <path d={path} fill="none" stroke="#0f9488" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
-      {points.slice(-1).map((row) => (
-        <circle key={row.id} cx={xFor(getAmscTimestamp(row))} cy={yFor(row.temperatureC as number)} r="3" fill="#0f9488" />
-      ))}
+      {buildAmscTimeTicks(domain, 'day')
+        .filter((_, index) => index % 2 === 0)
+        .map((tick) => {
+          const x = xFor(tick)
+          return <line key={`mini-x-${tick}`} x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(148,163,184,0.18)" strokeDasharray="2 8" />
+        })}
+      {renderSeries.map((series) => {
+        const path = series.positions
+          .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
+          .join(' ')
+        return (
+          <g key={series.key}>
+            <path
+              d={path}
+              fill="none"
+              stroke={series.color}
+              strokeWidth={series.settlement ? 2.8 : 0.9}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray={series.settlement ? undefined : '3 6'}
+              opacity={series.settlement ? 1 : 0.5}
+            />
+            {series.settlement ? (
+              <>
+                {series.positions.map((point, index) => {
+                  const showLabel = index === firstMinIndex || index === firstMaxIndex
+                  return (
+                    <g key={`mini-point-${point.row.id}`}>
+                      <circle cx={point.x} cy={point.y} r="2.4" fill={series.color} stroke="white" strokeWidth="0.8" />
+                      {showLabel ? (
+                        <text x={point.x} y={Math.max(9, point.y - 5)} textAnchor="middle" className="fill-slate-700 text-[9px] font-semibold">
+                          {point.value.toFixed(1)}
+                        </text>
+                      ) : null}
+                    </g>
+                  )
+                })}
+              </>
+            ) : null}
+          </g>
+        )
+      })}
     </svg>
   )
 }
@@ -1331,8 +1455,8 @@ function AmscRunwayStrip({
         </button>
       </div>
       {visible ? (
-        <button type="button" onClick={onOpen} className="block w-full rounded border border-slate-200 bg-white p-1 hover:border-teal-200">
-          <AmscMiniChart rows={snapshot.sparkline} />
+        <button type="button" onClick={onOpen} className="block w-full rounded border border-slate-200 bg-white p-1.5 hover:border-teal-200">
+          <AmscMiniChart state={state} />
         </button>
       ) : null}
     </div>
