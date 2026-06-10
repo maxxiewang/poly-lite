@@ -1343,10 +1343,49 @@ function AmscMiniChart({ state }: { state: FocusCityState }) {
     .join(' ')
   const keyPointIndexes = Array.from(new Set([firstMinIndex, firstMaxIndex].filter((index) => index >= 0)))
   const miniTimeTicks = buildAmscTimeTicks(domain, 'day').filter((_, index) => index % 2 === 0)
+  const latestPosition = positions.at(-1) ?? null
+  const pointBefore = (targetTimestamp: number) => {
+    let best: (typeof positions)[number] | null = null
+    for (const point of positions) {
+      const timestamp = getAmscTimestamp(point.row)
+      if (timestamp <= targetTimestamp) best = point
+      if (timestamp > targetTimestamp) break
+    }
+    return best
+  }
+  const latestValue = latestPosition?.value ?? null
+  const highValue = settlementMax
+  const point15mAgo = latestTimestamp ? pointBefore(latestTimestamp - 15 * 60 * 1000) : null
+  const point30mAgo = latestTimestamp ? pointBefore(latestTimestamp - 30 * 60 * 1000) : null
+  const delta15m = latestValue != null && point15mAgo ? latestValue - point15mAgo.value : null
+  const delta30m = latestValue != null && point30mAgo ? latestValue - point30mAgo.value : null
+  const latestMinutes = latestTimestamp ? getChinaLocalMinutesFromMs(latestTimestamp) : null
+  const isBreakthrough = latestValue != null && highValue != null && latestValue >= highValue
+  const isNearPeak =
+    !isBreakthrough &&
+    latestValue != null &&
+    highValue != null &&
+    highValue - latestValue <= 0.4 &&
+    latestMinutes != null &&
+    latestMinutes >= 10 * 60 + 30 &&
+    ((delta15m != null && delta15m <= 0.2) || (delta30m != null && delta30m <= 0.3))
+  const statusTag = isBreakthrough
+    ? { label: '突破新高', width: 58, fill: '#fff7ed', stroke: '#fb923c', text: '#c2410c', pulse: true }
+    : isNearPeak
+      ? { label: '接近峰值', width: 58, fill: '#fffbeb', stroke: '#fbbf24', text: '#a16207', pulse: false }
+      : null
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-28 w-full overflow-visible">
       <rect x={0} y={0} width={width} height={height} fill="white" />
+      {statusTag ? (
+        <g className={statusTag.pulse ? 'animate-pulse' : undefined}>
+          <rect x={8} y={8} width={statusTag.width} height={18} rx={5} fill={statusTag.fill} stroke={statusTag.stroke} />
+          <text x={8 + statusTag.width / 2} y={21} textAnchor="middle" className="text-[10px] font-bold" fill={statusTag.text}>
+            {statusTag.label}
+          </text>
+        </g>
+      ) : null}
       {temperatureScale.ticks.map((tick) => {
         const y = yFor(tick)
         return <line key={`mini-y-${tick}`} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="2 7" />
