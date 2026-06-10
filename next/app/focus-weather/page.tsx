@@ -1711,6 +1711,7 @@ function AmscRunwayHistoryDialog({
         cityKeys: cityKey,
         limit: '4000',
         includeDetails: '1',
+        detailFields: 'full',
         _: String(Date.now()),
       })
       const response = await fetch(`/api/weather/amsc-runway/snapshot/all?${params.toString()}`, { cache: 'no-store' })
@@ -3048,6 +3049,7 @@ export default function FocusWeatherPage() {
         cityKeys: cityKey,
         limit: '4000',
         includeDetails: '1',
+        detailFields: 'temperature',
         _: String(Date.now()),
       })
       const response = await fetch(`/api/weather/amsc-runway/snapshot/all?${params.toString()}`, { cache: 'no-store' })

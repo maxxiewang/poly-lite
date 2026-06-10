@@ -175,6 +175,43 @@ const SELECT_RUNWAY_POINT_COLUMNS = `
   p.remark
 `
 
+const SELECT_RUNWAY_TEMPERATURE_COLUMNS = `
+  p.id,
+  p.observation_id,
+  p.city_key,
+  p.amsc_city_code,
+  p.observed_at_utc,
+  COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc) AS effective_observed_at_utc,
+  datetime(COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS effective_observed_at_local,
+  p.runway_observed_at_utc,
+  NULL AS observed_at_local,
+  NULL AS collected_at_local,
+  NULL AS metar_report,
+  p.runway_no,
+  p.position,
+  p.runway_end,
+  NULL AS mor,
+  NULL AS rvr,
+  NULL AS wind_2min_raw,
+  NULL AS wind_2min_dir_deg,
+  NULL AS wind_2min_speed_mps,
+  NULL AS wind_10min_raw,
+  NULL AS wind_10min_dir_deg,
+  NULL AS wind_10min_speed_mps,
+  NULL AS gust_raw,
+  NULL AS gust_dir_deg,
+  NULL AS gust_speed_mps,
+  p.temperature_c,
+  NULL AS dewpoint_c,
+  NULL AS humidity_pct,
+  NULL AS qnh_hpa,
+  NULL AS qfe_hpa,
+  NULL AS crosswind_raw,
+  NULL AS runway_component,
+  NULL AS low_cloud,
+  NULL AS remark
+`
+
 function buildEmptyItem(settlement: Settlement | null) {
   return {
     settlement,
@@ -189,20 +226,28 @@ function buildEmptyItem(settlement: Settlement | null) {
   }
 }
 
-function buildCityItem(cityKey: string, localDate: string, limit: number, includeDetails: boolean) {
+function buildCityItem(cityKey: string, localDate: string, limit: number, includeDetails: boolean, detailFields: 'temperature' | 'full') {
   const settlement = SETTLEMENT_POINTS[cityKey] ?? null
   if (!settlement) return buildEmptyItem(null)
 
   const db = getDatabase()
   const localDateKey = toLocalDateKey(localDate)
-  const settlementRows = db
-    .prepare(
-      `
-        SELECT ${SELECT_RUNWAY_POINT_COLUMNS}
+  const detailColumns = detailFields === 'full' ? SELECT_RUNWAY_POINT_COLUMNS : SELECT_RUNWAY_TEMPERATURE_COLUMNS
+  const detailFrom = detailFields === 'full'
+    ? `
         FROM amsc_runway_points p
         LEFT JOIN amsc_runway_observations o
           ON o.observation_id = p.observation_id
          AND o.city_key = p.city_key
+      `
+    : `
+        FROM amsc_runway_points p
+      `
+  const settlementRows = db
+    .prepare(
+      `
+        SELECT ${detailColumns}
+        ${detailFrom}
         WHERE p.city_key = ?
           AND p.runway_no = ?
           AND p.position = ?
@@ -231,11 +276,8 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
   const settlementPositionRows = db
     .prepare(
       `
-        SELECT ${SELECT_RUNWAY_POINT_COLUMNS}
-        FROM amsc_runway_points p
-        LEFT JOIN amsc_runway_observations o
-          ON o.observation_id = p.observation_id
-         AND o.city_key = p.city_key
+        SELECT ${detailColumns}
+        ${detailFrom}
         WHERE p.city_key = ?
           AND p.position = ?
           AND p.temperature_c IS NOT NULL
@@ -270,11 +312,8 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
   const positionRows = db
     .prepare(
       `
-        SELECT ${SELECT_RUNWAY_POINT_COLUMNS}
-        FROM amsc_runway_points p
-        LEFT JOIN amsc_runway_observations o
-          ON o.observation_id = p.observation_id
-         AND o.city_key = p.city_key
+        SELECT ${detailColumns}
+        ${detailFrom}
         WHERE p.city_key = ?
           AND p.position IN ('TDZ', 'END')
           AND p.temperature_c IS NOT NULL
@@ -339,6 +378,7 @@ export async function GET(request: NextRequest) {
     const localDate = parseLocalDate(request.nextUrl.searchParams.get('date'))
     const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get('limit') ?? 1200), 1), 4000)
     const includeDetails = request.nextUrl.searchParams.get('includeDetails') === '1'
+    const detailFields = request.nextUrl.searchParams.get('detailFields') === 'full' ? 'full' : 'temperature'
     const requestedCityKeys = request.nextUrl.searchParams
       .get('cityKeys')
       ?.split(',')
@@ -353,7 +393,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, localDate, items })
     }
 
-    const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildCityItem(cityKey, localDate, limit, includeDetails)]))
+    const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildCityItem(cityKey, localDate, limit, includeDetails, detailFields)]))
     return NextResponse.json({ success: true, localDate, items })
   } catch (error) {
     console.error('[weather:amsc-runway:snapshot:all] failed', error)
