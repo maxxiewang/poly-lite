@@ -226,7 +226,7 @@ function buildEmptyItem(settlement: Settlement | null) {
   }
 }
 
-function buildCityItem(cityKey: string, localDate: string, limit: number, includeDetails: boolean, detailFields: 'temperature' | 'full') {
+function buildCityItem(cityKey: string, localDate: string, limit: number, includeDetails: boolean, detailFields: 'temperature' | 'full', detailMode: 'chart' | 'full') {
   const settlement = SETTLEMENT_POINTS[cityKey] ?? null
   if (!settlement) return buildEmptyItem(null)
 
@@ -253,7 +253,6 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
           AND p.position = ?
           AND p.temperature_c IS NOT NULL
           AND p.effective_local_date_key = ?
-          AND p.effective_local_hour BETWEEN 7 AND 19
         ORDER BY p.effective_observed_at_utc ASC, p.id ASC
         LIMIT ?
       `,
@@ -282,8 +281,6 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
           AND p.position = ?
           AND p.temperature_c IS NOT NULL
           AND p.effective_local_date_key = ?
-          AND p.effective_local_hour BETWEEN 7 AND 19
-        ORDER BY p.runway_no ASC, p.effective_observed_at_utc ASC, p.id ASC
         LIMIT ?
       `,
     )
@@ -309,6 +306,16 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
       return left.runwayNo.localeCompare(right.runwayNo)
     })
 
+  if (detailMode === 'chart') {
+    return {
+      ...snapshot,
+      rows: rows.map(mapRunwayRow),
+      series,
+      runwaySummaries: [],
+      runwayPositionSeries: [],
+    }
+  }
+
   const positionRows = db
     .prepare(
       `
@@ -318,8 +325,6 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
           AND p.position IN ('TDZ', 'END')
           AND p.temperature_c IS NOT NULL
           AND p.effective_local_date_key = ?
-          AND p.effective_local_hour BETWEEN 7 AND 19
-        ORDER BY p.runway_no ASC, p.position ASC, p.effective_observed_at_utc DESC, p.id DESC
         LIMIT ?
       `,
     )
@@ -329,7 +334,12 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
   const latestByRunwayPosition = new Map<string, AmscRunwayPointRow>()
   for (const row of filteredPositionRows) {
     const key = `${row.runway_no}:${row.position}`
-    if (!latestByRunwayPosition.has(key)) latestByRunwayPosition.set(key, row)
+    const current = latestByRunwayPosition.get(key)
+    const currentTime = current ? parseSqliteDateMs(current.effective_observed_at_utc) ?? 0 : 0
+    const rowTime = parseSqliteDateMs(row.effective_observed_at_utc) ?? 0
+    if (!current || rowTime > currentTime || (rowTime === currentTime && row.id > current.id)) {
+      latestByRunwayPosition.set(key, row)
+    }
   }
   const runwayNos = Array.from(new Set(Array.from(latestByRunwayPosition.values()).map((row) => row.runway_no))).sort()
   const runwaySummaries = runwayNos.map((runwayNo) => ({
@@ -379,6 +389,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get('limit') ?? 1200), 1), 4000)
     const includeDetails = request.nextUrl.searchParams.get('includeDetails') === '1'
     const detailFields = request.nextUrl.searchParams.get('detailFields') === 'full' ? 'full' : 'temperature'
+    const detailMode = request.nextUrl.searchParams.get('detailMode') === 'full' ? 'full' : 'chart'
     const requestedCityKeys = request.nextUrl.searchParams
       .get('cityKeys')
       ?.split(',')
@@ -393,7 +404,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, localDate, items })
     }
 
-    const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildCityItem(cityKey, localDate, limit, includeDetails, detailFields)]))
+    const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildCityItem(cityKey, localDate, limit, includeDetails, detailFields, detailMode)]))
     return NextResponse.json({ success: true, localDate, items })
   } catch (error) {
     console.error('[weather:amsc-runway:snapshot:all] failed', error)

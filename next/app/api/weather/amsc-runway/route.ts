@@ -182,7 +182,6 @@ export async function GET(request: NextRequest) {
         AND p.runway_no = ?
         AND p.position = ?
         AND p.effective_local_date_key = ?
-        AND p.effective_local_hour BETWEEN 7 AND 19
       ORDER BY p.effective_observed_at_utc ASC, p.id ASC
       LIMIT ?
     `).all(cityKey, settlement.runwayNo, settlement.position, localDateKey, limit) as AmscRunwayPointRow[]
@@ -233,8 +232,6 @@ export async function GET(request: NextRequest) {
         AND p.position = ?
         AND p.temperature_c IS NOT NULL
         AND p.effective_local_date_key = ?
-        AND p.effective_local_hour BETWEEN 7 AND 19
-      ORDER BY p.runway_no ASC, p.effective_observed_at_utc ASC, p.id ASC
       LIMIT ?
     `).all(cityKey, settlement.position, localDateKey, Math.max(limit, 2400)) as AmscRunwayPointRow[]
 
@@ -303,15 +300,18 @@ export async function GET(request: NextRequest) {
         AND p.position IN ('TDZ', 'END')
         AND p.temperature_c IS NOT NULL
         AND p.effective_local_date_key = ?
-        AND p.effective_local_hour BETWEEN 7 AND 19
-      ORDER BY p.runway_no ASC, p.position ASC, p.effective_observed_at_utc DESC, p.id DESC
       LIMIT 4000
     `).all(cityKey, localDateKey) as AmscRunwayPointRow[]
 
     const latestByRunwayPosition = new Map<string, AmscRunwayPointRow>()
     for (const row of positionRows) {
       const key = `${row.runway_no}:${row.position}`
-      if (!latestByRunwayPosition.has(key)) latestByRunwayPosition.set(key, row)
+      const current = latestByRunwayPosition.get(key)
+      const currentTime = current ? parseSqliteDateMs(current.effective_observed_at_utc) ?? 0 : 0
+      const rowTime = parseSqliteDateMs(row.effective_observed_at_utc) ?? 0
+      if (!current || rowTime > currentTime || (rowTime === currentTime && row.id > current.id)) {
+        latestByRunwayPosition.set(key, row)
+      }
     }
     const runwayNos = Array.from(new Set(Array.from(latestByRunwayPosition.values()).map((row) => row.runway_no))).sort()
     const runwaySummaries = runwayNos.map((runwayNo) => ({

@@ -98,7 +98,6 @@ export async function GET(request: NextRequest) {
         AND p.position = ?
         AND p.temperature_c IS NOT NULL
         AND p.effective_local_date_key = ?
-        AND p.effective_local_hour BETWEEN 7 AND 19
     `
     const args = [cityKey, settlement.runwayNo, settlement.position, localDateKey] as const
 

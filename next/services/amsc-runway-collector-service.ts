@@ -267,6 +267,15 @@ export function ensureAmscRunwayTables() {
 
     CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_position_local_time
       ON amsc_runway_points(city_key, position, effective_local_date_key, effective_local_hour, effective_observed_at_utc DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_runway_date_time
+      ON amsc_runway_points(city_key, runway_no, position, effective_local_date_key, effective_observed_at_utc ASC);
+
+    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_position_date_runway_time
+      ON amsc_runway_points(city_key, position, effective_local_date_key, runway_no, effective_observed_at_utc ASC);
+
+    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_date_runway_position_time
+      ON amsc_runway_points(city_key, effective_local_date_key, runway_no, position, effective_observed_at_utc DESC);
   `)
   if (needsBackfill) {
     db.exec(`
