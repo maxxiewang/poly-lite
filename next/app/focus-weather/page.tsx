@@ -1346,7 +1346,8 @@ function AmscMiniChart({ state }: { state: FocusCityState }) {
         },
       ]
     : []
-  const rawSeries = state.amscRunwaySeries.length ? state.amscRunwaySeries : fallbackSeries
+  const stateSettlementSeries = state.amscRunwaySeries.find((series) => series.runwayNo === settlement?.runwayNo && series.position === settlement?.position)
+  const rawSeries = stateSettlementSeries && stateSettlementSeries.rows.length >= 2 ? state.amscRunwaySeries : fallbackSeries
   const settlementSeries = rawSeries.find((series) => series.runwayNo === settlement?.runwayNo && series.position === settlement?.position) ?? fallbackSeries[0] ?? null
   const points = settlementSeries?.rows
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
@@ -1709,6 +1710,7 @@ function AmscRunwayHistoryDialog({
         date: historyDate,
         cityKeys: cityKey,
         limit: '4000',
+        includeDetails: '1',
         _: String(Date.now()),
       })
       const response = await fetch(`/api/weather/amsc-runway/snapshot/all?${params.toString()}`, { cache: 'no-store' })
@@ -2779,6 +2781,7 @@ export default function FocusWeatherPage() {
   const [geovisRange, setGeovisRange] = useState<GeovisRange>('day')
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
+  const amscRunwayRefreshInFlightRef = useRef(false)
 
   useEffect(() => {
     try {
@@ -2932,37 +2935,43 @@ export default function FocusWeatherPage() {
   }, [refreshAll])
 
   const refreshAmscRunwaySnapshots = useCallback(async () => {
+    if (amscRunwayRefreshInFlightRef.current) return
     const amscCities = focusCities.filter((city) => city.country === '中国' && city.airportCode)
     if (!amscCities.length) return
-    const localDate = getLocalDateForCity(amscCities[0])
-    const cityKeys = amscCities.map((city) => city.airportCode!).join(',')
-    const response = await fetch(
-      `/api/weather/amsc-runway/snapshot/all?${new URLSearchParams({ date: localDate, cityKeys, _: String(Date.now()) }).toString()}`,
-      { cache: 'no-store' },
-    )
-    const payload = (await response.json()) as AmscRunwaySnapshotAllResponse
-    if (!response.ok || !payload.success) {
-      throw new Error(payload.detail || payload.error || 'AMSC 跑道快照加载失败')
-    }
-    const items = payload.items ?? {}
-
-    setCityStates((current) => {
-      let changed = false
-      const next = { ...current }
-      for (const state of Object.values(current)) {
-        const cityKey = state.city.airportCode?.toUpperCase()
-        if (!cityKey || !items[cityKey]) continue
-        next[state.city.id] = patchAmscStateWithSnapshot(state, items[cityKey])
-        changed = true
+    amscRunwayRefreshInFlightRef.current = true
+    try {
+      const localDate = getLocalDateForCity(amscCities[0])
+      const cityKeys = amscCities.map((city) => city.airportCode!).join(',')
+      const response = await fetch(
+        `/api/weather/amsc-runway/snapshot/all?${new URLSearchParams({ date: localDate, cityKeys, _: String(Date.now()) }).toString()}`,
+        { cache: 'no-store' },
+      )
+      const payload = (await response.json()) as AmscRunwaySnapshotAllResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || 'AMSC 跑道快照加载失败')
       }
-      return changed ? next : current
-    })
+      const items = payload.items ?? {}
 
-    setAmscRunwayCity((current) => {
-      const cityKey = current?.city.airportCode?.toUpperCase()
-      if (!current || !cityKey || !items[cityKey]) return current
-      return patchAmscStateWithSnapshot(current, items[cityKey])
-    })
+      setCityStates((current) => {
+        let changed = false
+        const next = { ...current }
+        for (const state of Object.values(current)) {
+          const cityKey = state.city.airportCode?.toUpperCase()
+          if (!cityKey || !items[cityKey]) continue
+          next[state.city.id] = patchAmscStateWithSnapshot(state, items[cityKey])
+          changed = true
+        }
+        return changed ? next : current
+      })
+
+      setAmscRunwayCity((current) => {
+        const cityKey = current?.city.airportCode?.toUpperCase()
+        if (!current || !cityKey || !items[cityKey]) return current
+        return patchAmscStateWithSnapshot(current, items[cityKey])
+      })
+    } finally {
+      amscRunwayRefreshInFlightRef.current = false
+    }
   }, [])
 
   useEffect(() => {
@@ -3026,10 +3035,41 @@ export default function FocusWeatherPage() {
     setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
   }
 
-  function openAmscRunway(state: FocusCityState) {
+  async function openAmscRunway(state: FocusCityState) {
     setAmscRunwayError(null)
-    setAmscRunwayLoading(false)
     setAmscRunwayCity(state)
+    const cityKey = state.city.airportCode?.trim().toUpperCase()
+    if (!cityKey) return
+    setAmscRunwayLoading(true)
+    try {
+      const localDate = getLocalDateForCity(state.city)
+      const params = new URLSearchParams({
+        date: localDate,
+        cityKeys: cityKey,
+        limit: '4000',
+        includeDetails: '1',
+        _: String(Date.now()),
+      })
+      const response = await fetch(`/api/weather/amsc-runway/snapshot/all?${params.toString()}`, { cache: 'no-store' })
+      const payload = (await response.json()) as AmscRunwaySnapshotAllResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || 'AMSC 跑道详情加载失败')
+      }
+      const item = payload.items?.[cityKey]
+      if (!item) return
+      setCityStates((current) => {
+        const currentState = current[state.city.id] ?? state
+        return {
+          ...current,
+          [state.city.id]: patchAmscStateWithSnapshot(currentState, item),
+        }
+      })
+      setAmscRunwayCity((current) => patchAmscStateWithSnapshot(current ?? state, item))
+    } catch (error) {
+      setAmscRunwayError(error instanceof Error ? error.message : 'AMSC 跑道详情加载失败')
+    } finally {
+      setAmscRunwayLoading(false)
+    }
   }
 
   async function saveDailyRemark(city: City, remark: string) {

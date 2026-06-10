@@ -198,7 +198,7 @@ function buildEmptyItem(settlement: Settlement | null) {
   }
 }
 
-function buildCityItem(cityKey: string, localDate: string, limit: number) {
+function buildCityItem(cityKey: string, localDate: string, limit: number, includeDetails: boolean) {
   const settlement = SETTLEMENT_POINTS[cityKey] ?? null
   if (!settlement) return buildEmptyItem(null)
 
@@ -225,6 +225,15 @@ function buildCityItem(cityKey: string, localDate: string, limit: number) {
   const latest = rows.at(-1) ?? null
   const high = [...rows].sort((left, right) => (right.temperature_c ?? -Infinity) - (left.temperature_c ?? -Infinity) || (parseSqliteDateMs(right.effective_observed_at_utc) ?? 0) - (parseSqliteDateMs(left.effective_observed_at_utc) ?? 0))[0] ?? null
   const sparkline = rows.slice(-80)
+  const snapshot = {
+    settlement,
+    latest: latest ? mapSnapshotPoint(latest) : null,
+    high: high ? mapSnapshotPoint(high) : null,
+    count: rows.length,
+    sparkline: sparkline.map(mapSnapshotPoint),
+  }
+
+  if (!includeDetails) return snapshot
 
   const settlementPositionRows = db
     .prepare(
@@ -322,11 +331,7 @@ function buildCityItem(cityKey: string, localDate: string, limit: number) {
     })
 
   return {
-    settlement,
-    latest: latest ? mapSnapshotPoint(latest) : null,
-    high: high ? mapSnapshotPoint(high) : null,
-    count: rows.length,
-    sparkline: sparkline.map(mapSnapshotPoint),
+    ...snapshot,
     rows: rows.map(mapRunwayRow),
     series,
     runwaySummaries,
@@ -338,6 +343,7 @@ export async function GET(request: NextRequest) {
   try {
     const localDate = parseLocalDate(request.nextUrl.searchParams.get('date'))
     const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get('limit') ?? 1200), 1), 4000)
+    const includeDetails = request.nextUrl.searchParams.get('includeDetails') === '1'
     const requestedCityKeys = request.nextUrl.searchParams
       .get('cityKeys')
       ?.split(',')
@@ -352,7 +358,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, localDate, items })
     }
 
-    const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildCityItem(cityKey, localDate, limit)]))
+    const items = Object.fromEntries(cityKeys.map((cityKey) => [cityKey, buildCityItem(cityKey, localDate, limit, includeDetails)]))
     return NextResponse.json({ success: true, localDate, items })
   } catch (error) {
     console.error('[weather:amsc-runway:snapshot:all] failed', error)
