@@ -178,11 +178,11 @@ async function runScheduledAmscRunwaySnapshot() {
 
 schedulerRepository.ensureTables()
 schedulerRepository.updateStatus('auto_collect', true)
-console.log('[WEATHER-SCHEDULER] started, cron: */5 * * * * (Asia/Shanghai)')
+console.log('[WEATHER-SCHEDULER] started, cron: */15 * * * * (Asia/Shanghai)')
 console.log('[WEATHER-TASK-SCHEDULER] started, cron: * * * * * (Asia/Shanghai)')
 console.log('[AMSC-RUNWAY-SCHEDULER] started, cron: */30 * * * * * (Asia/Shanghai)')
 
-cron.schedule('*/5 * * * *', runScheduledCollect, { timezone: 'Asia/Shanghai' })
+cron.schedule('*/15 * * * *', runScheduledCollect, { timezone: 'Asia/Shanghai' })
 cron.schedule('* * * * *', runScheduledCollectionTasks, { timezone: 'Asia/Shanghai' })
 cron.schedule('*/30 * * * * *', runScheduledAmscRunwaySnapshot, { timezone: 'Asia/Shanghai' })
 runScheduledCollect()
