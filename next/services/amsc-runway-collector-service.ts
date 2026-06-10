@@ -229,6 +229,12 @@ export function ensureAmscRunwayTables() {
 
     CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_runway
       ON amsc_runway_points(city_key, runway_no, position, runway_end, observed_at_utc DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_runway_effective_time
+      ON amsc_runway_points(city_key, runway_no, position, COALESCE(runway_observed_at_utc, observed_at_utc) DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_position_effective_time
+      ON amsc_runway_points(city_key, position, COALESCE(runway_observed_at_utc, observed_at_utc) DESC);
   `)
 }
 
