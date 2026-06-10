@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
         `
           SELECT airport_code, name_cn, name_en, country
           FROM weather_cities
-          WHERE UPPER(airport_code) = ?
+          WHERE airport_code = ?
             AND is_active = 1
           LIMIT 1
         `,
@@ -151,7 +151,7 @@ export async function GET(request: NextRequest) {
             weather_code, weather_text, wind_desc, wind_speed_desc,
             payload_json, source_time_raw, observed_at_utc, observed_at_local, created_at
           FROM weather_observations
-          WHERE UPPER(city_key) = ?
+          WHERE city_key = ?
             AND (? IS NULL OR source = ?)
             AND (
               (observed_at_utc IS NOT NULL AND observed_at_utc >= ? AND observed_at_utc < ?)
@@ -191,14 +191,15 @@ export async function GET(request: NextRequest) {
               request_time_utc,
               update_time_utc
             FROM qweather_hourly_forecasts
-            WHERE UPPER(city_key) = ?
+            WHERE city_key = ?
               AND forecast_hours = '24h'
-              AND date(fx_time_local) = ?
+              AND fx_time_utc >= ?
+              AND fx_time_utc < ?
             ORDER BY COALESCE(update_time_utc, request_time_utc) DESC, request_time_utc DESC
             LIMIT 1
           `,
         )
-        .get(cityKey, localDate) as { version_time_utc: string | null; request_time_utc: string | null; update_time_utc: string | null } | undefined
+        .get(cityKey, dayRange.utcStart, dayRange.utcEnd) as { version_time_utc: string | null; request_time_utc: string | null; update_time_utc: string | null } | undefined
 
       if (latest?.version_time_utc) {
         const forecastRows = db
@@ -213,7 +214,7 @@ export async function GET(request: NextRequest) {
                 wind_dir_deg, wind_dir, wind_scale, wind_speed_kmh, wind_speed_mps,
                 created_at
               FROM qweather_hourly_forecasts
-              WHERE UPPER(city_key) = ?
+              WHERE city_key = ?
                 AND forecast_hours = '24h'
                 AND COALESCE(update_time_utc, request_time_utc) = ?
               ORDER BY fx_time_utc ASC, id ASC

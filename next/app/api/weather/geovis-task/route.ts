@@ -97,7 +97,7 @@ function getCity(cityKey: string) {
       `
         SELECT airport_code, name_cn, name_en, geovis_area_code, geovis_label
         FROM weather_cities
-        WHERE UPPER(airport_code) = ?
+        WHERE airport_code = ?
           AND is_active = 1
         LIMIT 1
       `,
@@ -117,7 +117,7 @@ function getRows(cityKey: string, localDate: string) {
           weather_code, weather_text, payload_json, source_time_raw,
           observed_at_utc, observed_at_local, created_at
         FROM weather_observations
-        WHERE UPPER(city_key) = ?
+        WHERE city_key = ?
           AND source = 'geovis'
           AND (
             (observed_at_utc IS NOT NULL AND observed_at_utc >= ? AND observed_at_utc < ?)

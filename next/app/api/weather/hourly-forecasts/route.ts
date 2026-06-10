@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import getDatabase from '@/database/db'
+import { ensureQWeatherHourlyForecastTable } from '@/services/qweather-collector-service'
+import { ensureSeniverseHourlyForecastTable } from '@/services/seniverse-collector-service'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,6 +45,10 @@ function getChinaLocalDate() {
 function parseLocalDate(value: string | null) {
   if (!value) return getChinaLocalDate()
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
+}
+
+function toLocalDateKey(localDate: string) {
+  return localDate.replace(/-/g, '')
 }
 
 function getChinaDayUtcRange(localDate: string) {
@@ -113,7 +119,10 @@ export async function GET(request: NextRequest) {
     }
 
     const db = getDatabase()
+    ensureQWeatherHourlyForecastTable()
+    ensureSeniverseHourlyForecastTable()
     const dayRange = getChinaDayUtcRange(localDate)
+    const localDateKey = toLocalDateKey(localDate)
     console.log('[weather:hourly-forecasts] request', {
       cityKey,
       localDate,
@@ -125,7 +134,7 @@ export async function GET(request: NextRequest) {
         `
           SELECT airport_code, name_cn, name_en, country
           FROM weather_cities
-          WHERE UPPER(airport_code) = ?
+          WHERE airport_code = ?
             AND is_active = 1
           LIMIT 1
         `,
@@ -148,13 +157,13 @@ export async function GET(request: NextRequest) {
             wind_dir_deg, wind_dir, wind_scale, wind_speed_kmh, wind_speed_mps,
             created_at
           FROM qweather_hourly_forecasts
-          WHERE UPPER(city_key) = ?
+          WHERE city_key = ?
             AND forecast_hours = '24h'
-            AND date(datetime(COALESCE(update_time_utc, request_time_utc)), '+8 hours') = ?
+            AND version_local_date_key = ?
           ORDER BY COALESCE(update_time_utc, request_time_utc) ASC, fx_time_utc ASC, id ASC
         `,
       )
-      .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
+      .all(cityKey, localDateKey) as QWeatherHourlyForecastRow[]
 
     const batchMap = new Map<string, QWeatherHourlyForecastRow[]>()
     for (const row of rows) {
@@ -205,13 +214,13 @@ export async function GET(request: NextRequest) {
               wind_speed_kmh, wind_speed_mps,
               created_at
             FROM seniverse_hourly_forecasts
-            WHERE UPPER(city_key) = ?
+            WHERE city_key = ?
               AND forecast_hours = '24h'
-              AND date(datetime(request_time_utc), '+8 hours') = ?
+              AND request_local_date_key = ?
             ORDER BY request_time_utc ASC, fx_time_utc ASC, id ASC
           `,
         )
-        .all(cityKey, localDate) as QWeatherHourlyForecastRow[]
+        .all(cityKey, localDateKey) as QWeatherHourlyForecastRow[]
 
       const seniverseBatchMap = new Map<string, QWeatherHourlyForecastRow[]>()
       for (const row of seniverseRows) {

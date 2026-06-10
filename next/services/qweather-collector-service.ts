@@ -162,13 +162,17 @@ function formatInTimezone(date: Date, timezone: string) {
   return `${values.year}-${values.month}-${values.day} ${hour}:${values.minute}:${values.second}`
 }
 
+function getLocalDateKey(date: Date, timezone: string) {
+  return formatInTimezone(date, timezone).slice(0, 10).replace(/-/g, '')
+}
+
 function toUtcSqlite(value: string | undefined) {
   if (!value) return new Date().toISOString()
   const parsed = new Date(value)
   return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString()
 }
 
-function ensureQWeatherHourlyForecastTable() {
+export function ensureQWeatherHourlyForecastTable() {
   const db = getDatabase()
   db.exec(`
     CREATE TABLE IF NOT EXISTS qweather_hourly_forecasts (
@@ -177,6 +181,7 @@ function ensureQWeatherHourlyForecastTable() {
       source TEXT NOT NULL DEFAULT 'qweather',
       forecast_hours TEXT NOT NULL DEFAULT '24h',
       request_time_utc TEXT NOT NULL,
+      version_local_date_key TEXT,
       update_time_raw TEXT,
       update_time_utc TEXT,
       fx_time_raw TEXT NOT NULL,
@@ -213,6 +218,23 @@ function ensureQWeatherHourlyForecastTable() {
 
     CREATE INDEX IF NOT EXISTS idx_qweather_hourly_source_request
       ON qweather_hourly_forecasts(source, request_time_utc DESC);
+  `)
+
+  const columns = new Set(
+    (db.prepare(`PRAGMA table_info(qweather_hourly_forecasts)`).all() as Array<{ name: string }>).map((column) => column.name),
+  )
+  if (!columns.has('version_local_date_key')) {
+    db.exec(`
+      ALTER TABLE qweather_hourly_forecasts ADD COLUMN version_local_date_key TEXT;
+
+      UPDATE qweather_hourly_forecasts
+      SET version_local_date_key = strftime('%Y%m%d', datetime(COALESCE(update_time_utc, request_time_utc), '+8 hours'))
+      WHERE version_local_date_key IS NULL;
+    `)
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_qweather_hourly_city_version_date
+      ON qweather_hourly_forecasts(city_key, forecast_hours, version_local_date_key, update_time_utc, request_time_utc);
   `)
 }
 
@@ -398,6 +420,8 @@ export async function collectQWeatherHourly24h(
     const db = getDatabase()
     const requestTimeUtc = requestTime.toISOString()
     const updateTimeUtc = payload.updateTime ? toUtcSqlite(payload.updateTime) : null
+    const versionDate = new Date(updateTimeUtc ?? requestTimeUtc)
+    const versionLocalDateKey = getLocalDateKey(versionDate, city.timezone || 'Asia/Shanghai')
     if (updateTimeUtc) {
       const existingVersion = db
         .prepare(
@@ -432,7 +456,7 @@ export async function collectQWeatherHourly24h(
     const insert = db.prepare(`
       INSERT OR IGNORE INTO qweather_hourly_forecasts (
         city_key, source, forecast_hours,
-        request_time_utc, update_time_raw, update_time_utc,
+        request_time_utc, version_local_date_key, update_time_raw, update_time_utc,
         fx_time_raw, fx_time_utc, fx_time_local, timezone,
         temp_c, dewpoint_c, rh_pct, pressure_hpa,
         precip_mm, pop_pct, cloud_pct,
@@ -440,7 +464,7 @@ export async function collectQWeatherHourly24h(
         wind_dir_deg, wind_dir, wind_scale, wind_speed_kmh, wind_speed_mps,
         payload_json
       )
-      VALUES (?, 'qweather', '24h', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, 'qweather', '24h', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
 
     let inserted = 0
@@ -453,6 +477,7 @@ export async function collectQWeatherHourly24h(
         const result = insert.run(
           city.city_key,
           requestTimeUtc,
+          versionLocalDateKey,
           payload.updateTime ?? null,
           updateTimeUtc,
           row.fxTime,

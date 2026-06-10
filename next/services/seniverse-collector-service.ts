@@ -79,6 +79,10 @@ function formatInTimezone(date: Date, timezone: string) {
   return `${values.year}-${values.month}-${values.day} ${hour}:${values.minute}:${values.second}`
 }
 
+function getLocalDateKey(date: Date, timezone: string) {
+  return formatInTimezone(date, timezone).slice(0, 10).replace(/-/g, '')
+}
+
 function buildHourlyPayloadHash(hourly: SeniverseHourlyRow[]) {
   const normalized = hourly
     .map((row) => ({
@@ -105,6 +109,7 @@ export function ensureSeniverseHourlyForecastTable() {
       forecast_hours TEXT NOT NULL DEFAULT '24h',
       request_time_utc TEXT NOT NULL,
       request_time_local TEXT,
+      request_local_date_key TEXT,
       payload_hash TEXT NOT NULL,
       location_id TEXT,
       location_name TEXT,
@@ -138,6 +143,23 @@ export function ensureSeniverseHourlyForecastTable() {
 
     CREATE INDEX IF NOT EXISTS idx_seniverse_hourly_source_request
       ON seniverse_hourly_forecasts(source, request_time_utc DESC);
+  `)
+
+  const columns = new Set(
+    (db.prepare(`PRAGMA table_info(seniverse_hourly_forecasts)`).all() as Array<{ name: string }>).map((column) => column.name),
+  )
+  if (!columns.has('request_local_date_key')) {
+    db.exec(`
+      ALTER TABLE seniverse_hourly_forecasts ADD COLUMN request_local_date_key TEXT;
+
+      UPDATE seniverse_hourly_forecasts
+      SET request_local_date_key = strftime('%Y%m%d', datetime(request_time_utc, '+8 hours'))
+      WHERE request_local_date_key IS NULL;
+    `)
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_seniverse_hourly_city_request_date
+      ON seniverse_hourly_forecasts(city_key, forecast_hours, request_local_date_key, request_time_utc);
   `)
 }
 
@@ -226,10 +248,11 @@ export async function collectSeniverseHourly24h(
     const requestTimeUtc = requestTime.toISOString()
     const timezone = result?.location?.timezone || city.timezone || 'Asia/Shanghai'
     const requestTimeLocal = formatInTimezone(requestTime, timezone)
+    const requestLocalDateKey = getLocalDateKey(requestTime, timezone)
     const insert = db.prepare(`
       INSERT OR IGNORE INTO seniverse_hourly_forecasts (
         city_key, source, forecast_hours,
-        request_time_utc, request_time_local, payload_hash,
+        request_time_utc, request_time_local, request_local_date_key, payload_hash,
         location_id, location_name, location_country, location_path,
         timezone, timezone_offset,
         fx_time_raw, fx_time_utc, fx_time_local,
@@ -237,7 +260,7 @@ export async function collectSeniverseHourly24h(
         wind_dir, wind_speed_kmh, wind_speed_mps,
         payload_json
       )
-      VALUES (?, 'seniverse', '24h', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, 'seniverse', '24h', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
 
     let inserted = 0
@@ -251,6 +274,7 @@ export async function collectSeniverseHourly24h(
           city.city_key,
           requestTimeUtc,
           requestTimeLocal,
+          requestLocalDateKey,
           payloadHash,
           result?.location?.id ?? null,
           result?.location?.name ?? city.city_name,
