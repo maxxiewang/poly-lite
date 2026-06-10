@@ -134,6 +134,16 @@ function formatInTimezone(date: Date, timeZone = 'Asia/Shanghai') {
   return `${values.year}-${values.month}-${values.day} ${hour}:${values.minute}:${values.second}`
 }
 
+function getEffectiveLocalTimeFields(value: string | null | undefined) {
+  const date = parseUtcDate(value)
+  const local = formatInTimezone(date)
+  return {
+    effectiveObservedAtUtc: date.toISOString().slice(0, 19).replace('T', ' '),
+    effectiveLocalDateKey: local.slice(0, 10).replace(/-/g, ''),
+    effectiveLocalHour: Number(local.slice(11, 13)),
+  }
+}
+
 function parseWind(raw: string | null | undefined) {
   if (!raw) return { dirDeg: null as number | null, speedMps: null as number | null }
   const [direction, speed] = raw.split('/')
@@ -192,6 +202,9 @@ export function ensureAmscRunwayTables() {
       city_key TEXT NOT NULL,
       amsc_city_code TEXT NOT NULL,
       observed_at_utc TEXT NOT NULL,
+      effective_observed_at_utc TEXT,
+      effective_local_date_key TEXT,
+      effective_local_hour INTEGER,
       runway_no TEXT NOT NULL,
       runway_observed_at_utc TEXT,
       position TEXT NOT NULL,
@@ -230,12 +243,43 @@ export function ensureAmscRunwayTables() {
     CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_runway
       ON amsc_runway_points(city_key, runway_no, position, runway_end, observed_at_utc DESC);
 
-    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_runway_effective_time
-      ON amsc_runway_points(city_key, runway_no, position, COALESCE(runway_observed_at_utc, observed_at_utc) DESC);
-
-    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_position_effective_time
-      ON amsc_runway_points(city_key, position, COALESCE(runway_observed_at_utc, observed_at_utc) DESC);
   `)
+
+  const columns = new Set(
+    (db.prepare(`PRAGMA table_info(amsc_runway_points)`).all() as Array<{ name: string }>).map((column) => column.name),
+  )
+  let needsBackfill = false
+  if (!columns.has('effective_observed_at_utc')) {
+    db.exec(`ALTER TABLE amsc_runway_points ADD COLUMN effective_observed_at_utc TEXT;`)
+    needsBackfill = true
+  }
+  if (!columns.has('effective_local_date_key')) {
+    db.exec(`ALTER TABLE amsc_runway_points ADD COLUMN effective_local_date_key TEXT;`)
+    needsBackfill = true
+  }
+  if (!columns.has('effective_local_hour')) {
+    db.exec(`ALTER TABLE amsc_runway_points ADD COLUMN effective_local_hour INTEGER;`)
+    needsBackfill = true
+  }
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_runway_local_time
+      ON amsc_runway_points(city_key, runway_no, position, effective_local_date_key, effective_local_hour, effective_observed_at_utc DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_city_position_local_time
+      ON amsc_runway_points(city_key, position, effective_local_date_key, effective_local_hour, effective_observed_at_utc DESC);
+  `)
+  if (needsBackfill) {
+    db.exec(`
+    UPDATE amsc_runway_points
+    SET
+      effective_observed_at_utc = COALESCE(runway_observed_at_utc, observed_at_utc),
+      effective_local_date_key = strftime('%Y%m%d', datetime(COALESCE(runway_observed_at_utc, observed_at_utc), '+8 hours')),
+      effective_local_hour = CAST(strftime('%H', datetime(COALESCE(runway_observed_at_utc, observed_at_utc), '+8 hours')) AS INTEGER)
+    WHERE effective_observed_at_utc IS NULL
+       OR effective_local_date_key IS NULL
+       OR effective_local_hour IS NULL;
+  `)
+  }
 }
 
 export function getAmscRunwayCityCodes() {
@@ -311,6 +355,7 @@ export async function collectAmscRunwaySnapshot(cityCodes = getAmscRunwayCityCod
     const insertPoint = db.prepare(`
       INSERT OR IGNORE INTO amsc_runway_points (
         observation_id, city_key, amsc_city_code, observed_at_utc,
+        effective_observed_at_utc, effective_local_date_key, effective_local_hour,
         runway_no, runway_observed_at_utc, position, runway_end,
         mor, rvr,
         wind_2min_raw, wind_2min_dir_deg, wind_2min_speed_mps,
@@ -319,7 +364,7 @@ export async function collectAmscRunwaySnapshot(cityCodes = getAmscRunwayCityCod
         temperature_c, dewpoint_c, humidity_pct, qnh_hpa, qfe_hpa,
         crosswind_raw, runway_component, low_cloud, remark, payload_json
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
 
     let observationRowsInserted = 0
@@ -367,6 +412,7 @@ export async function collectAmscRunwaySnapshot(cityCodes = getAmscRunwayCityCod
           const runwayNo = runway.runwayNo ?? ''
           if (!runwayNo) continue
           const runwayObservedAtUtc = runway.observedAtUtc ? toUtcSqlite(runway.observedAtUtc) : null
+          const effectiveTime = getEffectiveLocalTimeFields(runway.observedAtUtc ?? observation.observedAtUtc)
           for (const point of runway.points ?? []) {
             const position = point.position ?? ''
             const runwayEnd = point.runwayEnd ?? ''
@@ -379,6 +425,9 @@ export async function collectAmscRunwaySnapshot(cityCodes = getAmscRunwayCityCod
               cityKey,
               amscCityCode,
               observedAtUtc,
+              effectiveTime.effectiveObservedAtUtc,
+              effectiveTime.effectiveLocalDateKey,
+              effectiveTime.effectiveLocalHour,
               runwayNo,
               runwayObservedAtUtc,
               position,

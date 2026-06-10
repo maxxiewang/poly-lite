@@ -76,17 +76,8 @@ function parseLocalDate(value: string | null) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
 }
 
-function formatUtcSqlite(ms: number) {
-  return new Date(ms).toISOString().slice(0, 19).replace('T', ' ')
-}
-
-function getChinaLocalDateUtcBounds(localDate: string) {
-  const [year, month, day] = localDate.split('-').map(Number)
-  const startMs = Date.UTC(year, month - 1, day) - 8 * 60 * 60 * 1000
-  return {
-    startUtc: formatUtcSqlite(startMs),
-    endUtc: formatUtcSqlite(startMs + 24 * 60 * 60 * 1000),
-  }
+function toLocalDateKey(localDate: string) {
+  return localDate.replace(/-/g, '')
 }
 
 function parseSqliteDateMs(value: string | null) {
@@ -94,19 +85,6 @@ function parseSqliteDateMs(value: string | null) {
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
   const ms = Date.parse(normalized)
   return Number.isFinite(ms) ? ms : null
-}
-
-function getLocalHour(value: string | null) {
-  if (!value) return null
-  const match = value.replace(' ', 'T').match(/T(\d{2}):/)
-  if (!match) return null
-  const hour = Number(match[1])
-  return Number.isFinite(hour) ? hour : null
-}
-
-function isTradingHour(row: AmscRunwayPointRow) {
-  const hour = getLocalHour(row.effective_observed_at_local)
-  return hour === null || (hour >= 7 && hour <= 19)
 }
 
 function mapRunwayRow(row: AmscRunwayPointRow) {
@@ -166,8 +144,8 @@ const SELECT_RUNWAY_POINT_COLUMNS = `
   p.city_key,
   p.amsc_city_code,
   p.observed_at_utc,
-  COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS effective_observed_at_utc,
-  datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS effective_observed_at_local,
+  COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc) AS effective_observed_at_utc,
+  datetime(COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS effective_observed_at_local,
   p.runway_observed_at_utc,
   o.observed_at_local,
   o.collected_at_local,
@@ -216,7 +194,7 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
   if (!settlement) return buildEmptyItem(null)
 
   const db = getDatabase()
-  const { startUtc, endUtc } = getChinaLocalDateUtcBounds(localDate)
+  const localDateKey = toLocalDateKey(localDate)
   const settlementRows = db
     .prepare(
       `
@@ -229,14 +207,14 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
           AND p.runway_no = ?
           AND p.position = ?
           AND p.temperature_c IS NOT NULL
-          AND COALESCE(p.runway_observed_at_utc, p.observed_at_utc) >= ?
-          AND COALESCE(p.runway_observed_at_utc, p.observed_at_utc) < ?
-        ORDER BY COALESCE(p.runway_observed_at_utc, p.observed_at_utc) ASC, p.id ASC
+          AND p.effective_local_date_key = ?
+          AND p.effective_local_hour BETWEEN 7 AND 19
+        ORDER BY p.effective_observed_at_utc ASC, p.id ASC
         LIMIT ?
       `,
     )
-    .all(cityKey, settlement.runwayNo, settlement.position, startUtc, endUtc, limit) as AmscRunwayPointRow[]
-  const rows = settlementRows.filter(isTradingHour)
+    .all(cityKey, settlement.runwayNo, settlement.position, localDateKey, limit) as AmscRunwayPointRow[]
+  const rows = settlementRows
   const latest = rows.at(-1) ?? null
   const high = [...rows].sort((left, right) => (right.temperature_c ?? -Infinity) - (left.temperature_c ?? -Infinity) || (parseSqliteDateMs(right.effective_observed_at_utc) ?? 0) - (parseSqliteDateMs(left.effective_observed_at_utc) ?? 0))[0] ?? null
   const sparkline = rows.slice(-80)
@@ -261,16 +239,16 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
         WHERE p.city_key = ?
           AND p.position = ?
           AND p.temperature_c IS NOT NULL
-          AND COALESCE(p.runway_observed_at_utc, p.observed_at_utc) >= ?
-          AND COALESCE(p.runway_observed_at_utc, p.observed_at_utc) < ?
-        ORDER BY p.runway_no ASC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) ASC, p.id ASC
+          AND p.effective_local_date_key = ?
+          AND p.effective_local_hour BETWEEN 7 AND 19
+        ORDER BY p.runway_no ASC, p.effective_observed_at_utc ASC, p.id ASC
         LIMIT ?
       `,
     )
-    .all(cityKey, settlement.position, startUtc, endUtc, Math.max(limit, 2400)) as AmscRunwayPointRow[]
+    .all(cityKey, settlement.position, localDateKey, Math.max(limit, 2400)) as AmscRunwayPointRow[]
 
   const seriesMap = new Map<string, AmscRunwayPointRow[]>()
-  for (const row of settlementPositionRows.filter(isTradingHour)) {
+  for (const row of settlementPositionRows) {
     const rowsForRunway = seriesMap.get(row.runway_no) ?? []
     rowsForRunway.push(row)
     seriesMap.set(row.runway_no, rowsForRunway)
@@ -300,14 +278,14 @@ function buildCityItem(cityKey: string, localDate: string, limit: number, includ
         WHERE p.city_key = ?
           AND p.position IN ('TDZ', 'END')
           AND p.temperature_c IS NOT NULL
-          AND COALESCE(p.runway_observed_at_utc, p.observed_at_utc) >= ?
-          AND COALESCE(p.runway_observed_at_utc, p.observed_at_utc) < ?
-        ORDER BY p.runway_no ASC, p.position ASC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
+          AND p.effective_local_date_key = ?
+          AND p.effective_local_hour BETWEEN 7 AND 19
+        ORDER BY p.runway_no ASC, p.position ASC, p.effective_observed_at_utc DESC, p.id DESC
         LIMIT ?
       `,
     )
-    .all(cityKey, startUtc, endUtc, Math.max(limit, 4000)) as AmscRunwayPointRow[]
-  const filteredPositionRows = positionRows.filter(isTradingHour)
+    .all(cityKey, localDateKey, Math.max(limit, 4000)) as AmscRunwayPointRow[]
+  const filteredPositionRows = positionRows
 
   const latestByRunwayPosition = new Map<string, AmscRunwayPointRow>()
   for (const row of filteredPositionRows) {

@@ -46,6 +46,10 @@ function parseLocalDate(value: string | null) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
 }
 
+function toLocalDateKey(localDate: string) {
+  return localDate.replace(/-/g, '')
+}
+
 function parseSqliteDateMs(value: string | null) {
   if (!value) return null
   const normalized = value.includes('T') ? value : `${value.replace(' ', 'T')}Z`
@@ -83,32 +87,33 @@ export async function GET(request: NextRequest) {
     }
 
     const db = getDatabase()
+    const localDateKey = toLocalDateKey(localDate)
     const baseWhere = `
       FROM amsc_runway_points p
       LEFT JOIN amsc_runway_observations o
         ON o.observation_id = p.observation_id
        AND o.city_key = p.city_key
-      WHERE UPPER(p.city_key) = ?
+      WHERE p.city_key = ?
         AND p.runway_no = ?
         AND p.position = ?
         AND p.temperature_c IS NOT NULL
-        AND date(datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) = ?
-        AND CAST(strftime('%H', datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours')) AS INTEGER) BETWEEN 7 AND 19
+        AND p.effective_local_date_key = ?
+        AND p.effective_local_hour BETWEEN 7 AND 19
     `
-    const args = [cityKey, settlement.runwayNo, settlement.position, localDate] as const
+    const args = [cityKey, settlement.runwayNo, settlement.position, localDateKey] as const
 
     const latest = db
       .prepare(
         `
           SELECT
             p.id,
-            COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
-            datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
+            COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
+            datetime(COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
             p.observed_at_utc AS observation_observed_at_utc,
             p.runway_observed_at_utc,
             p.temperature_c
           ${baseWhere}
-          ORDER BY COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
+          ORDER BY p.effective_observed_at_utc DESC, p.id DESC
           LIMIT 1
         `,
       )
@@ -119,13 +124,13 @@ export async function GET(request: NextRequest) {
         `
           SELECT
             p.id,
-            COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
-            datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
+            COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
+            datetime(COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
             p.observed_at_utc AS observation_observed_at_utc,
             p.runway_observed_at_utc,
             p.temperature_c
           ${baseWhere}
-          ORDER BY p.temperature_c DESC, COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
+          ORDER BY p.temperature_c DESC, p.effective_observed_at_utc DESC, p.id DESC
           LIMIT 1
         `,
       )
@@ -140,13 +145,13 @@ export async function GET(request: NextRequest) {
           FROM (
             SELECT
               p.id,
-              COALESCE(p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
-              datetime(COALESCE(p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
+              COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc) AS observed_at_utc,
+              datetime(COALESCE(p.effective_observed_at_utc, p.runway_observed_at_utc, p.observed_at_utc), '+8 hours') AS observed_at_local,
               p.observed_at_utc AS observation_observed_at_utc,
               p.runway_observed_at_utc,
               p.temperature_c
             ${baseWhere}
-            ORDER BY COALESCE(p.runway_observed_at_utc, p.observed_at_utc) DESC, p.id DESC
+            ORDER BY p.effective_observed_at_utc DESC, p.id DESC
             LIMIT ?
           )
           ORDER BY observed_at_utc ASC, id ASC
