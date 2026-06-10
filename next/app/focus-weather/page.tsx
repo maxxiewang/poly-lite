@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
@@ -1272,6 +1272,58 @@ function buildAmscTemperatureScale(values: number[]) {
   }
 }
 
+type AmscMiniStatusTagCandidate = {
+  key: string
+  label: string
+  width: number
+  fill: string
+  stroke: string
+  text: string
+  pulse: boolean
+} | null
+
+function AmscMiniStatusTag({ candidate }: { candidate: AmscMiniStatusTagCandidate }) {
+  const lastStatusTagKeyRef = useRef<string | null>(null)
+  const [activeStatusTag, setActiveStatusTag] = useState<AmscMiniStatusTagCandidate>(null)
+  const candidateKey = candidate?.key ?? null
+  const candidateLabel = candidate?.label ?? ''
+  const candidateWidth = candidate?.width ?? 0
+  const candidateFill = candidate?.fill ?? ''
+  const candidateStroke = candidate?.stroke ?? ''
+  const candidateText = candidate?.text ?? ''
+  const candidatePulse = candidate?.pulse ?? false
+
+  useEffect(() => {
+    if (!candidateKey || lastStatusTagKeyRef.current === candidateKey) return
+    const nextStatusTag = {
+      key: candidateKey,
+      label: candidateLabel,
+      width: candidateWidth,
+      fill: candidateFill,
+      stroke: candidateStroke,
+      text: candidateText,
+      pulse: candidatePulse,
+    }
+    lastStatusTagKeyRef.current = candidateKey
+    setActiveStatusTag(nextStatusTag)
+    const timeout = window.setTimeout(() => {
+      setActiveStatusTag((current) => (current?.key === candidateKey ? null : current))
+    }, 10_000)
+    return () => window.clearTimeout(timeout)
+  }, [candidateFill, candidateKey, candidateLabel, candidatePulse, candidateStroke, candidateText, candidateWidth])
+
+  if (!activeStatusTag) return null
+
+  return (
+    <g className={activeStatusTag.pulse ? 'animate-pulse' : undefined}>
+      <rect x={8} y={8} width={activeStatusTag.width} height={18} rx={5} fill={activeStatusTag.fill} stroke={activeStatusTag.stroke} />
+      <text x={8 + activeStatusTag.width / 2} y={21} textAnchor="middle" className="text-[10px] font-bold" fill={activeStatusTag.text}>
+        {activeStatusTag.label}
+      </text>
+    </g>
+  )
+}
+
 function AmscMiniChart({ state }: { state: FocusCityState }) {
   const snapshot = state.amscSnapshot
   const settlement = snapshot?.settlement
@@ -1369,23 +1421,16 @@ function AmscMiniChart({ state }: { state: FocusCityState }) {
     latestMinutes != null &&
     latestMinutes >= 10 * 60 + 30 &&
     ((delta15m != null && delta15m <= 0.2) || (delta30m != null && delta30m <= 0.3))
-  const statusTag = isBreakthrough
-    ? { label: '突破新高', width: 58, fill: '#fff7ed', stroke: '#fb923c', text: '#c2410c', pulse: true }
+  const statusTagCandidate = isBreakthrough
+    ? { key: `breakthrough:${state.city.airportCode}:${highValue}:${latestPosition?.row.id ?? latestTimestamp}`, label: '突破新高', width: 58, fill: '#fff7ed', stroke: '#fb923c', text: '#c2410c', pulse: true }
     : isNearPeak
-      ? { label: '接近峰值', width: 58, fill: '#fffbeb', stroke: '#fbbf24', text: '#a16207', pulse: false }
+      ? { key: `near-peak:${state.city.airportCode}:${latestTimestamp}:${latestValue}`, label: '接近峰值', width: 58, fill: '#fffbeb', stroke: '#fbbf24', text: '#a16207', pulse: false }
       : null
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-28 w-full overflow-visible">
       <rect x={0} y={0} width={width} height={height} fill="white" />
-      {statusTag ? (
-        <g className={statusTag.pulse ? 'animate-pulse' : undefined}>
-          <rect x={8} y={8} width={statusTag.width} height={18} rx={5} fill={statusTag.fill} stroke={statusTag.stroke} />
-          <text x={8 + statusTag.width / 2} y={21} textAnchor="middle" className="text-[10px] font-bold" fill={statusTag.text}>
-            {statusTag.label}
-          </text>
-        </g>
-      ) : null}
+      <AmscMiniStatusTag candidate={statusTagCandidate} />
       {temperatureScale.ticks.map((tick) => {
         const y = yFor(tick)
         return <line key={`mini-y-${tick}`} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="2 7" />
@@ -2348,9 +2393,9 @@ function AmscRunwayDialog({
                         d={path}
                         fill="none"
                         stroke={series.settlement ? '#0f9488' : '#94a3b8'}
-                        strokeWidth={series.settlement ? 4 : 0.85}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                        strokeWidth={series.settlement ? 3.4 : 0.85}
+                        strokeLinecap="butt"
+                        strokeLinejoin="miter"
                         strokeDasharray={series.settlement ? undefined : '4 8'}
                         opacity={series.settlement ? 1 : 0.26}
                       />
@@ -2358,15 +2403,15 @@ function AmscRunwayDialog({
                         ? series.positions.map((point, index) => {
                             const showLabel = keyPointIndexes.has(index)
                             const isLatest = settlementLatestPosition?.row.id === point.row.id
-                            return showLabel || isLatest ? (
+                            return (
                               <g key={`${series.key}-${point.row.id}`}>
                                 <circle
                                   cx={point.x}
                                   cy={point.y}
-                                  r={isLatest ? 4.4 : 3.4}
+                                  r={isLatest ? 4.2 : showLabel ? 3.2 : 2.1}
                                   fill="#0f9488"
                                   stroke="white"
-                                  strokeWidth={1.2}
+                                  strokeWidth={showLabel || isLatest ? 1.2 : 0.7}
                                 />
                                 {showLabel ? (
                                   <text x={point.x} y={Math.max(16, point.y - 10)} textAnchor="middle" className="fill-slate-700 text-[12px] font-semibold">
@@ -2374,7 +2419,7 @@ function AmscRunwayDialog({
                                   </text>
                                 ) : null}
                               </g>
-                            ) : null
+                            )
                           })
                         : null}
                     </g>
