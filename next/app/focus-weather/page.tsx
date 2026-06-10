@@ -1287,50 +1287,34 @@ function AmscMiniChart({ state }: { state: FocusCityState }) {
       ]
     : []
   const rawSeries = state.amscRunwaySeries.length ? state.amscRunwaySeries : fallbackSeries
-  const chartSeries = rawSeries
-    .map((series, seriesIndex) => {
-      const points = series.rows
-        .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
-        .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right))
-      return {
-        ...series,
-        settlement: series.settlement || series.runwayNo === settlement?.runwayNo,
-        color: AMSC_RUNWAY_SERIES_COLORS[seriesIndex % AMSC_RUNWAY_SERIES_COLORS.length],
-        points,
-      }
-    })
-    .filter((series) => series.points.length >= 2)
-    .sort((left, right) => {
-      if (left.settlement) return -1
-      if (right.settlement) return 1
-      return left.runwayNo.localeCompare(right.runwayNo)
-    })
+  const settlementSeries = rawSeries.find((series) => series.runwayNo === settlement?.runwayNo && series.position === settlement?.position) ?? fallbackSeries[0] ?? null
+  const points = settlementSeries?.rows
+    .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
+    .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right)) ?? []
 
-  if (!settlement || !chartSeries.length) {
-    return <div className="h-24 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-xs leading-[6rem] text-slate-400">暂无跑道曲线</div>
+  if (!settlement || points.length < 2) {
+    return <div className="h-28 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-xs leading-[7rem] text-slate-400">暂无跑道曲线</div>
   }
 
   const width = 420
-  const height = 96
-  const padding = { left: 5, right: 5, top: 8, bottom: 10 }
-  const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
+  const height = 112
+  const padding = { left: 5, right: 5, top: 8, bottom: 24 }
+  const timestamps = points.map(getAmscTimestamp)
   const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
   const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
   const latestTimestamp = snapshot.latest ? getAmscTimestamp(snapshot.latest) : maxTimestamp
   const domain = getAmscChartDomain('day', latestTimestamp, minTimestamp, maxTimestamp)
   const chartMinTimestamp = domain.start
   const chartMaxTimestamp = domain.end
-  const visibleSeries = chartSeries
-    .map((series) => ({
-      ...series,
-      points: series.points.filter((row) => {
-        const timestamp = getAmscTimestamp(row)
-        return timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp
-      }),
-    }))
-    .filter((series) => series.points.length >= 2)
+  const visiblePoints = points.filter((row) => {
+    const timestamp = getAmscTimestamp(row)
+    return timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp
+  })
+  if (visiblePoints.length < 2) {
+    return <div className="h-28 rounded border border-dashed border-slate-200 bg-slate-50 text-center text-xs leading-[7rem] text-slate-400">暂无跑道曲线</div>
+  }
   const values = [
-    ...visibleSeries.flatMap((series) => series.points.map((row) => row.temperatureC as number)),
+    ...visiblePoints.map((row) => row.temperatureC as number),
     snapshot.latest?.temperatureC,
     snapshot.high?.temperatureC,
   ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
@@ -1343,73 +1327,58 @@ function AmscMiniChart({ state }: { state: FocusCityState }) {
   const plotHeight = height - padding.top - padding.bottom
   const xFor = (timestamp: number) => padding.left + ((timestamp - chartMinTimestamp) / timeRange) * plotWidth
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
-  const seriesPositions = visibleSeries.map((series) => ({
-    ...series,
-    positions: series.points.map((row) => ({
-      row,
-      x: xFor(getAmscTimestamp(row)),
-      y: yFor(row.temperatureC as number),
-      value: row.temperatureC as number,
-    })),
+  const positions = visiblePoints.map((row) => ({
+    row,
+    x: xFor(getAmscTimestamp(row)),
+    y: yFor(row.temperatureC as number),
+    value: row.temperatureC as number,
   }))
-  const renderSeries = [...seriesPositions].sort((left, right) => {
-    if (left.settlement) return 1
-    if (right.settlement) return -1
-    return left.runwayNo.localeCompare(right.runwayNo)
-  })
-  const settlementPositions = seriesPositions.find((series) => series.settlement)?.positions ?? []
-  const settlementValues = settlementPositions.map((point) => point.value)
+  const settlementValues = positions.map((point) => point.value)
   const settlementMin = settlementValues.length ? Math.min(...settlementValues) : null
   const settlementMax = settlementValues.length ? Math.max(...settlementValues) : null
-  const firstMinIndex = settlementMin == null ? -1 : settlementPositions.findIndex((point) => point.value === settlementMin)
-  const firstMaxIndex = settlementMax == null ? -1 : settlementPositions.findIndex((point) => point.value === settlementMax)
+  const firstMinIndex = settlementMin == null ? -1 : positions.findIndex((point) => point.value === settlementMin)
+  const firstMaxIndex = settlementMax == null ? -1 : positions.findIndex((point) => point.value === settlementMax)
+  const path = positions
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
+    .join(' ')
+  const keyPointIndexes = Array.from(new Set([firstMinIndex, firstMaxIndex].filter((index) => index >= 0)))
+  const miniTimeTicks = buildAmscTimeTicks(domain, 'day').filter((_, index) => index % 2 === 0)
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="h-24 w-full overflow-visible">
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-28 w-full overflow-visible">
       <rect x={0} y={0} width={width} height={height} fill="white" />
       {temperatureScale.ticks.map((tick) => {
         const y = yFor(tick)
         return <line key={`mini-y-${tick}`} x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="2 7" />
       })}
-      {buildAmscTimeTicks(domain, 'day')
-        .filter((_, index) => index % 2 === 0)
-        .map((tick) => {
-          const x = xFor(tick)
-          return <line key={`mini-x-${tick}`} x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(148,163,184,0.18)" strokeDasharray="2 8" />
-        })}
-      {renderSeries.map((series) => {
-        const path = series.positions
-          .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
-          .join(' ')
+      {miniTimeTicks.map((tick) => {
+        const x = xFor(tick)
         return (
-          <g key={series.key}>
-            <path
-              d={path}
-              fill="none"
-              stroke={series.color}
-              strokeWidth={series.settlement ? 2.8 : 0.9}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeDasharray={series.settlement ? undefined : '3 6'}
-              opacity={series.settlement ? 1 : 0.5}
-            />
-            {series.settlement ? (
-              <>
-                {series.positions.map((point, index) => {
-                  const showLabel = index === firstMinIndex || index === firstMaxIndex
-                  return (
-                    <g key={`mini-point-${point.row.id}`}>
-                      <circle cx={point.x} cy={point.y} r="2.4" fill={series.color} stroke="white" strokeWidth="0.8" />
-                      {showLabel ? (
-                        <text x={point.x} y={Math.max(9, point.y - 5)} textAnchor="middle" className="fill-slate-700 text-[9px] font-semibold">
-                          {point.value.toFixed(1)}
-                        </text>
-                      ) : null}
-                    </g>
-                  )
-                })}
-              </>
-            ) : null}
+          <g key={`mini-x-${tick}`}>
+            <line x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(148,163,184,0.18)" strokeDasharray="2 8" />
+            <text x={x} y={height - 7} textAnchor="middle" className="fill-slate-400 text-[8px] font-medium">
+              {formatTimestampLabel(tick)}
+            </text>
+          </g>
+        )
+      })}
+      <path
+        d={path}
+        fill="none"
+        stroke="#0f9488"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {keyPointIndexes.map((index) => {
+        const point = positions[index]
+        if (!point) return null
+        return (
+          <g key={`mini-key-point-${point.row.id}`}>
+            <circle cx={point.x} cy={point.y} r="2.7" fill="#0f9488" stroke="white" strokeWidth="1" />
+            <text x={point.x} y={Math.max(9, point.y - 6)} textAnchor="middle" className="fill-slate-700 text-[9px] font-semibold">
+              {point.value.toFixed(1)}
+            </text>
           </g>
         )
       })}
@@ -2026,6 +1995,8 @@ function AmscRunwayDialog({
     if (right.settlement) return -1
     return left.runwayNo.localeCompare(right.runwayNo)
   })
+  const settlementSeriesPositions = chartSeriesPositions.find((series) => series.settlement)?.positions ?? []
+  const settlementLatestPosition = settlementSeriesPositions.at(-1) ?? null
   const hoverTimes = Array.from(new Set(chartSeriesPositions.flatMap((series) => series.positions.map((point) => point.timestamp))))
     .filter((timestamp) => timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp)
     .sort((left, right) => left - right)
@@ -2331,39 +2302,42 @@ function AmscRunwayDialog({
                   const seriesMax = Math.max(...seriesValues)
                   const firstMinIndex = series.positions.findIndex((point) => point.value === seriesMin)
                   const firstMaxIndex = series.positions.findIndex((point) => point.value === seriesMax)
+                  const keyPointIndexes = series.settlement ? new Set([firstMinIndex, firstMaxIndex].filter((index) => index >= 0)) : new Set<number>()
                   return (
                     <g key={series.key}>
                       <path
                         d={path}
                         fill="none"
-                        stroke={series.color}
-                        strokeWidth={series.settlement ? 3.6 : 1.15}
+                        stroke={series.settlement ? '#0f9488' : '#94a3b8'}
+                        strokeWidth={series.settlement ? 4 : 0.85}
                         strokeLinecap="round"
                         strokeLinejoin="round"
-                        strokeDasharray={series.settlement ? undefined : '3 6'}
-                        opacity={series.settlement ? 1 : 0.62}
+                        strokeDasharray={series.settlement ? undefined : '4 8'}
+                        opacity={series.settlement ? 1 : 0.26}
                       />
-                      {series.positions.map((point, index) => {
-                        const showLabel = series.settlement && (index === firstMinIndex || index === firstMaxIndex)
-                        return (
-                          <g key={`${series.key}-${point.row.id}`}>
-	                            <circle
-	                              cx={point.x}
-	                              cy={point.y}
-	                              r={series.settlement ? 3.9 : 2.1}
-	                              fill={series.color}
-	                              stroke="white"
-	                              strokeWidth={series.settlement ? 1.2 : 0.6}
-                                opacity={series.settlement ? 1 : 0.58}
-	                            />
-                            {showLabel ? (
-                              <text x={point.x} y={Math.max(16, point.y - 10)} textAnchor="middle" className="fill-slate-700 text-[12px] font-semibold">
-                                {point.value.toFixed(1)}
-                              </text>
-                            ) : null}
-                          </g>
-                        )
-                      })}
+                      {series.settlement
+                        ? series.positions.map((point, index) => {
+                            const showLabel = keyPointIndexes.has(index)
+                            const isLatest = settlementLatestPosition?.row.id === point.row.id
+                            return showLabel || isLatest ? (
+                              <g key={`${series.key}-${point.row.id}`}>
+                                <circle
+                                  cx={point.x}
+                                  cy={point.y}
+                                  r={isLatest ? 4.4 : 3.4}
+                                  fill="#0f9488"
+                                  stroke="white"
+                                  strokeWidth={1.2}
+                                />
+                                {showLabel ? (
+                                  <text x={point.x} y={Math.max(16, point.y - 10)} textAnchor="middle" className="fill-slate-700 text-[12px] font-semibold">
+                                    {point.value.toFixed(1)}
+                                  </text>
+                                ) : null}
+                              </g>
+                            ) : null
+                          })
+                        : null}
                     </g>
 	                  )
 	                })}
