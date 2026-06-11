@@ -127,6 +127,27 @@ function emptyItem(settlement: (typeof SETTLEMENT_POINTS)[string] | null) {
   }
 }
 
+function buildRunwaySummaries(rows: TemperatureRow[], settlement: (typeof SETTLEMENT_POINTS)[string]) {
+  const latestByRunwayPosition = new Map<string, TemperatureRow>()
+  for (const row of rows) {
+    const key = `${row.runway_no}:${row.position}`
+    const current = latestByRunwayPosition.get(key)
+    const currentTime = current ? parseSqliteDateMs(current.effective_observed_at_utc) ?? 0 : 0
+    const rowTime = parseSqliteDateMs(row.effective_observed_at_utc) ?? 0
+    if (!current || rowTime > currentTime || (rowTime === currentTime && row.id > current.id)) {
+      latestByRunwayPosition.set(key, row)
+    }
+  }
+
+  const runwayNos = Array.from(new Set(Array.from(latestByRunwayPosition.values()).map((row) => row.runway_no))).sort()
+  return runwayNos.map((runwayNo) => ({
+    runwayNo,
+    settlement: runwayNo === settlement.runwayNo,
+    tdz: latestByRunwayPosition.get(`${runwayNo}:TDZ`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:TDZ`)!) : null,
+    end: latestByRunwayPosition.get(`${runwayNo}:END`) ? mapRunwayRow(latestByRunwayPosition.get(`${runwayNo}:END`)!) : null,
+  }))
+}
+
 const SELECT_TEMPERATURE_COLUMNS = `
   p.id,
   p.observation_id,
@@ -216,11 +237,24 @@ function buildItem(cityKey: string, localDateKey: string, mode: 'snapshot' | 'ch
       return left.runwayNo.localeCompare(right.runwayNo)
     })
 
+  const summaryRows = db
+    .prepare(
+      `
+        SELECT ${SELECT_TEMPERATURE_COLUMNS}
+        FROM amsc_runway_points p
+        WHERE p.city_key = ?
+          AND p.position IN ('TDZ', 'END')
+          AND p.temperature_c IS NOT NULL
+          AND p.effective_local_date_key = ?
+      `,
+    )
+    .all(cityKey, localDateKey) as TemperatureRow[]
+
   return {
     ...snapshot,
     rows: settlementRows.map(mapRunwayRow),
     series,
-    runwaySummaries: [],
+    runwaySummaries: buildRunwaySummaries(summaryRows, settlement),
     runwayPositionSeries: [],
   }
 }
