@@ -202,42 +202,7 @@ function buildItem(cityKey: string, localDateKey: string, mode: 'snapshot' | 'ch
 
   if (mode === 'snapshot') return snapshot
 
-  const seriesRows = db
-    .prepare(
-      `
-        SELECT ${SELECT_TEMPERATURE_COLUMNS}
-        FROM amsc_runway_points p
-        WHERE p.city_key = ?
-          AND p.position = ?
-          AND p.temperature_c IS NOT NULL
-          AND p.effective_local_date_key = ?
-        LIMIT ?
-      `,
-    )
-    .all(cityKey, settlement.position, localDateKey, limit) as TemperatureRow[]
-
-  const seriesMap = new Map<string, TemperatureRow[]>()
-  for (const row of seriesRows) {
-    const rows = seriesMap.get(row.runway_no) ?? []
-    rows.push(row)
-    seriesMap.set(row.runway_no, rows)
-  }
-
-  const series = Array.from(seriesMap.entries())
-    .map(([runwayNo, rows]) => ({
-      key: `${runwayNo}:${settlement.position}`,
-      runwayNo,
-      position: settlement.position,
-      settlement: runwayNo === settlement.runwayNo,
-      rows: rows.map(mapRunwayRow),
-    }))
-    .sort((left, right) => {
-      if (left.settlement) return -1
-      if (right.settlement) return 1
-      return left.runwayNo.localeCompare(right.runwayNo)
-    })
-
-  const summaryRows = db
+  const positionRows = db
     .prepare(
       `
         SELECT ${SELECT_TEMPERATURE_COLUMNS}
@@ -246,16 +211,42 @@ function buildItem(cityKey: string, localDateKey: string, mode: 'snapshot' | 'ch
           AND p.position IN ('TDZ', 'END')
           AND p.temperature_c IS NOT NULL
           AND p.effective_local_date_key = ?
+        ORDER BY p.effective_observed_at_utc ASC, p.id ASC
+        LIMIT ?
       `,
     )
-    .all(cityKey, localDateKey) as TemperatureRow[]
+    .all(cityKey, localDateKey, Math.min(Math.max(limit * 4, 8000), 16000)) as TemperatureRow[]
+
+  const positionSeriesMap = new Map<string, TemperatureRow[]>()
+  for (const row of positionRows) {
+    const key = `${row.runway_no}:${row.position}`
+    const rows = positionSeriesMap.get(key) ?? []
+    rows.push(row)
+    positionSeriesMap.set(key, rows)
+  }
+
+  const runwayPositionSeries = Array.from(positionSeriesMap.entries())
+    .map(([key, rows]) => ({
+      key,
+      runwayNo: rows[0]?.runway_no ?? key.split(':')[0],
+      position: rows[0]?.position ?? key.split(':')[1],
+      settlement: rows[0]?.runway_no === settlement.runwayNo && rows[0]?.position === settlement.position,
+      rows: rows.map(mapRunwayRow),
+    }))
+    .sort((left, right) => {
+      if (left.settlement) return -1
+      if (right.settlement) return 1
+      return left.runwayNo.localeCompare(right.runwayNo) || left.position.localeCompare(right.position)
+    })
+
+  const series = runwayPositionSeries.filter((item) => item.position === settlement.position)
 
   return {
     ...snapshot,
     rows: settlementRows.map(mapRunwayRow),
     series,
-    runwaySummaries: buildRunwaySummaries(summaryRows, settlement),
-    runwayPositionSeries: [],
+    runwaySummaries: buildRunwaySummaries(positionRows, settlement),
+    runwayPositionSeries,
   }
 }
 
