@@ -2121,22 +2121,24 @@ function AmscRunwayDialog({
           const endRows = positionSeries.find((series) => series.runwayNo === runwayNo && series.position === 'END')?.rows ?? []
           const tdz = findNearestAmscRow(tdzRows, activeHover.timestamp)
           const end = findNearestAmscRow(endRows, activeHover.timestamp)
+          const point = settlement.position === 'TDZ' ? tdz : end
           return {
             runwayNo,
             settlement: runwayNo === settlement.runwayNo,
             tdz,
             end,
-            time: tdz?.observedAtLocal ?? end?.observedAtLocal ?? null,
+            point,
+            time: point?.observedAtLocal ?? null,
           }
         })
-        .filter((item) => item.tdz || item.end)
+        .filter((item) => item.point)
         .sort((left, right) => {
           if (left.runwayNo === settlement.runwayNo) return -1
           if (right.runwayNo === settlement.runwayNo) return 1
           return left.runwayNo.localeCompare(right.runwayNo)
         })
     : []
-  const tooltipWidth = 390
+  const tooltipWidth = 300
   const tooltipRowHeight = 24
   const tooltipDetailHeight = 0
   const tooltipHeight = hoverSummaryRows.length ? 30 + hoverSummaryRows.length * tooltipRowHeight + tooltipDetailHeight : 0
@@ -2273,29 +2275,24 @@ function AmscRunwayDialog({
                 </div>
                 {activeHover && hoverSummaryRows.length ? (
                   <div
-                    className="pointer-events-none absolute z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[12px] shadow-sm backdrop-blur"
+                    className="pointer-events-none absolute z-10 w-[300px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[12px] shadow-sm backdrop-blur"
                     style={{
                       left: `${(tooltipX / width) * 100}%`,
                       top: `${(tooltipY / height) * 100}%`,
                     }}
                   >
-                    <div className="grid grid-cols-[88px_82px_82px_64px] border-b border-slate-100 bg-slate-50/95 px-2 py-1 text-[11px] font-bold text-slate-500">
+                    <div className="grid grid-cols-[92px_94px_64px] border-b border-slate-100 bg-slate-50/95 px-2 py-1 text-[11px] font-bold text-slate-500">
                       <div>跑道</div>
-                      <div>TDZ</div>
-                      <div>END</div>
+                      <div>{settlement.position}</div>
                       <div>时间</div>
                     </div>
                     {hoverSummaryRows.map((item) => {
-                      const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
-                      const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
+                      const isSettlement = item.runwayNo === settlement.runwayNo
                       return (
-                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[88px_82px_82px_64px] items-center border-b border-slate-100 px-2 py-1 last:border-b-0">
+                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[92px_94px_64px] items-center border-b border-slate-100 px-2 py-1 last:border-b-0">
                           <div className={item.settlement ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
-                          <div className={tdzSettlement ? 'w-fit rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700' : 'px-1.5 py-0.5 font-semibold text-slate-900'}>
-                            {formatTemp(item.tdz?.temperatureC, 1)}
-                          </div>
-                          <div className={endSettlement ? 'w-fit rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700' : 'px-1.5 py-0.5 font-semibold text-slate-900'}>
-                            {formatTemp(item.end?.temperatureC, 1)}
+                          <div className={isSettlement ? 'w-fit rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700' : 'px-1.5 py-0.5 font-semibold text-slate-900'}>
+                            {formatTemp(item.point?.temperatureC, 1)}
                           </div>
                           <div className="font-mono text-[11px] font-semibold text-slate-600">{formatTime(item.time)}</div>
                         </div>
