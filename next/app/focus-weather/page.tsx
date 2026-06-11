@@ -1335,7 +1335,7 @@ function AmscMiniStatusTag({ candidate }: { candidate: AmscMiniStatusTagCandidat
 function AmscMiniChart({ state }: { state: FocusCityState }) {
   const snapshot = state.amscSnapshot
   const settlement = snapshot?.settlement
-  const fallbackSeries: AmscRunwaySeries[] = settlement && snapshot.sparkline.length
+  const sparklineSeries: AmscRunwaySeries[] = settlement && snapshot.sparkline.length
     ? [
         {
           key: `${settlement.runwayNo}:${settlement.position}`,
@@ -1347,8 +1347,7 @@ function AmscMiniChart({ state }: { state: FocusCityState }) {
       ]
     : []
   const stateSettlementSeries = state.amscRunwaySeries.find((series) => series.runwayNo === settlement?.runwayNo && series.position === settlement?.position)
-  const rawSeries = stateSettlementSeries && stateSettlementSeries.rows.length >= 2 ? state.amscRunwaySeries : fallbackSeries
-  const settlementSeries = rawSeries.find((series) => series.runwayNo === settlement?.runwayNo && series.position === settlement?.position) ?? fallbackSeries[0] ?? null
+  const settlementSeries = sparklineSeries[0] ?? (stateSettlementSeries && stateSettlementSeries.rows.length >= 2 ? stateSettlementSeries : null)
   const points = settlementSeries?.rows
     .filter((row) => typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) && getAmscTimestamp(row) > 0)
     .sort((left, right) => getAmscTimestamp(left) - getAmscTimestamp(right)) ?? []
