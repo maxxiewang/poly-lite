@@ -45,26 +45,8 @@ function parseLocalDate(value: string | null) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null
 }
 
-function formatChinaDate(date: Date) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date)
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
-  return `${values.year}-${values.month}-${values.day}`
-}
-
-function getChinaDayRange(localDate: string) {
-  const start = new Date(`${localDate}T00:00:00+08:00`)
-  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000)
-  return {
-    localStart: `${localDate} 00:00:00`,
-    localEnd: `${formatChinaDate(end)} 00:00:00`,
-    utcStart: start.toISOString().slice(0, 19).replace('T', ' '),
-    utcEnd: end.toISOString().slice(0, 19).replace('T', ' '),
-  }
+function toLocalDateKey(localDate: string) {
+  return localDate.replace(/-/g, '')
 }
 
 function parseSqliteDateMs(value: string | null) {
@@ -108,7 +90,7 @@ function getCity(cityKey: string) {
 function getRows(cityKey: string, localDate: string) {
   weatherObservationRepository.ensureTables()
   const db = getDatabase()
-  const dayRange = getChinaDayRange(localDate)
+  const localDateKey = toLocalDateKey(localDate)
   const rows = db
     .prepare(
       `
@@ -119,22 +101,13 @@ function getRows(cityKey: string, localDate: string) {
         FROM weather_observations
         WHERE city_key = ?
           AND source = 'geovis'
-          AND (
-            (observed_at_utc IS NOT NULL AND observed_at_utc >= ? AND observed_at_utc < ?)
-            OR (observed_at_utc IS NULL AND observed_at_local IS NOT NULL AND observed_at_local >= ? AND observed_at_local < ?)
-            OR (observed_at_utc IS NULL AND observed_at_local IS NULL AND created_at >= ? AND created_at < ?)
-          )
-        ORDER BY observed_at_utc ASC, created_at ASC, id ASC
+          AND observed_local_date_key = ?
+        ORDER BY observed_at_local ASC, id ASC
       `,
     )
     .all(
       cityKey,
-      dayRange.utcStart,
-      dayRange.utcEnd,
-      dayRange.localStart,
-      dayRange.localEnd,
-      dayRange.utcStart,
-      dayRange.utcEnd,
+      localDateKey,
     ) as GeovisObservationRow[]
 
   const dedupedRows = rows.reduce<GeovisObservationRow[]>((items, row) => {

@@ -57,6 +57,15 @@ export interface WeatherObservationInput {
 
 let tablesInitialized = false
 
+function getLocalDateKey(observedAtLocal: string) {
+  return observedAtLocal.slice(0, 10).replace(/-/g, '')
+}
+
+function getLocalHour(observedAtLocal: string) {
+  const hour = Number(observedAtLocal.slice(11, 13))
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null
+}
+
 export class WeatherObservationRepository {
   ensureTables() {
     if (tablesInitialized) return
@@ -101,6 +110,8 @@ export class WeatherObservationRepository {
         source_time_raw TEXT,
         observed_at_utc TEXT NOT NULL,
         observed_at_local TEXT NOT NULL,
+        observed_local_date_key TEXT,
+        observed_local_hour INTEGER,
         temp_c REAL,
         dewpoint_c REAL,
         spread_c REAL,
@@ -157,6 +168,8 @@ export class WeatherObservationRepository {
       ['source_time_raw', 'TEXT'],
       ['observed_at_utc', `TEXT NOT NULL DEFAULT ''`],
       ['observed_at_local', `TEXT NOT NULL DEFAULT ''`],
+      ['observed_local_date_key', 'TEXT'],
+      ['observed_local_hour', 'INTEGER'],
       ['dewpoint_c', 'REAL'],
       ['spread_c', 'REAL'],
       ['real_temp_c', 'REAL'],
@@ -185,6 +198,22 @@ export class WeatherObservationRepository {
         db.exec(`ALTER TABLE weather_observations ADD COLUMN ${name} ${definition}`)
       }
     }
+
+    db.exec(`
+      UPDATE weather_observations
+      SET
+        observed_local_date_key = replace(substr(observed_at_local, 1, 10), '-', ''),
+        observed_local_hour = CAST(substr(observed_at_local, 12, 2) AS INTEGER)
+      WHERE (observed_local_date_key IS NULL OR observed_local_hour IS NULL)
+        AND observed_at_local IS NOT NULL
+        AND length(observed_at_local) >= 13;
+
+      CREATE INDEX IF NOT EXISTS idx_weather_observations_city_source_local_date
+        ON weather_observations(city_key, source, observed_local_date_key, observed_at_local DESC, id DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_weather_observations_city_local_date
+        ON weather_observations(city_key, observed_local_date_key, observed_at_local DESC, id DESC);
+    `)
   }
 
   upsertCityConfig(input: WeatherCityConfigInput) {
@@ -224,11 +253,14 @@ export class WeatherObservationRepository {
   insertObservation(input: WeatherObservationInput) {
     this.ensureTables()
     const db = getDatabase()
+    const observedLocalDateKey = getLocalDateKey(input.observed_at_local)
+    const observedLocalHour = getLocalHour(input.observed_at_local)
     db.prepare(`
       INSERT INTO weather_observations (
         city_key, station_group, source, source_station_id, source_station_name,
         geovis_area_code, geovis_location_key, geovis_location_type,
         timezone, source_time_raw, observed_at_utc, observed_at_local,
+        observed_local_date_key, observed_local_hour,
         temp_c, dewpoint_c, spread_c, real_temp_c, rh_pct,
         wind_dir_deg, wind_speed_mps, wind_gust_mps,
         cloud_cover_pct, cloud_code, radiation_wm2,
@@ -241,6 +273,7 @@ export class WeatherObservationRepository {
         ?, ?, ?, ?, ?,
         ?, ?, ?,
         ?, ?, ?, ?,
+        ?, ?,
         ?, ?, ?, ?, ?,
         ?, ?, ?,
         ?, ?, ?,
@@ -270,6 +303,8 @@ export class WeatherObservationRepository {
       input.source_time_raw ?? null,
       input.observed_at_utc,
       input.observed_at_local,
+      observedLocalDateKey,
+      observedLocalHour,
       input.temp_c ?? null,
       input.dewpoint_c ?? null,
       input.spread_c ?? null,
@@ -361,10 +396,10 @@ export class WeatherObservationRepository {
          WHERE city_key = ?
            AND source = ?
            AND source_station_id = ?
-           AND substr(observed_at_local, 1, 10) = ?
+           AND observed_local_date_key = ?
          ORDER BY observed_at_utc ASC`
       )
-      .all(cityKey, source, sourceStationId, localDate)
+      .all(cityKey, source, sourceStationId, localDate.replace(/-/g, ''))
   }
 }
 
