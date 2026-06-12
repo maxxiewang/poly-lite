@@ -1251,7 +1251,8 @@ function getAmscChartDomain(range: AmscRunwayRange, latestTimestamp: number, fal
   }
   const hours = range === '4h' ? 4 : 2
   const reference = Math.max(latestTimestamp > 0 ? latestTimestamp : fallbackMax, Date.now())
-  const end = reference + 2 * 60 * 60 * 1000
+  const futurePaddingMs = range === '2h' ? 20 * 60 * 1000 : 60 * 60 * 1000
+  const end = reference + futurePaddingMs
   const start = reference - hours * 60 * 60 * 1000
   return {
     start,
@@ -1259,7 +1260,7 @@ function getAmscChartDomain(range: AmscRunwayRange, latestTimestamp: number, fal
   }
 }
 
-function buildAmscTemperatureScale(values: number[]) {
+function buildAmscTemperatureScale(values: number[], compact = false) {
   if (!values.length) {
     return {
       minValue: 25,
@@ -1270,6 +1271,17 @@ function buildAmscTemperatureScale(values: number[]) {
 
   const rawMin = Math.min(...values)
   const rawMax = Math.max(...values)
+  if (compact) {
+    const minValue = Math.floor(rawMin * 2) / 2 - 0.5
+    const maxValue = Math.max(Math.ceil(rawMax * 2) / 2 + 1, minValue + 2.5)
+    const tickCount = Math.round((maxValue - minValue) * 2) + 1
+    return {
+      minValue,
+      maxValue,
+      ticks: Array.from({ length: tickCount }, (_, index) => minValue + index * 0.5),
+    }
+  }
+
   const minValue = Math.floor(rawMin) - 1
   const maxValue = Math.max(Math.ceil(rawMax) + 6, minValue + 3)
 
@@ -2072,7 +2084,7 @@ function AmscRunwayDialog({
     state.amscSnapshot.latest?.temperatureC,
     state.amscSnapshot.high?.temperatureC,
   ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
-  const temperatureScale = buildAmscTemperatureScale(scaleValues)
+  const temperatureScale = buildAmscTemperatureScale(scaleValues, amscRange === '2h')
   const minValue = temperatureScale.minValue
   const maxValue = temperatureScale.maxValue
   const tempRange = Math.max(maxValue - minValue, 1)
