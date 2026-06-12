@@ -1280,6 +1280,27 @@ function buildAmscTemperatureScale(values: number[]) {
   }
 }
 
+function getAmscRateStyle(ratePerMinute: number) {
+  if (ratePerMinute >= 0.08) return { stroke: '#dc2626', fill: '#dc2626', label: '急升' }
+  if (ratePerMinute >= 0.04) return { stroke: '#f97316', fill: '#f97316', label: '快升' }
+  if (ratePerMinute >= 0.015) return { stroke: '#eab308', fill: '#eab308', label: '慢升' }
+  if (ratePerMinute > -0.015) return { stroke: '#0f9488', fill: '#14b8a6', label: '横盘' }
+  return { stroke: '#2563eb', fill: '#3b82f6', label: '降温' }
+}
+
+function formatAmscRate(ratePerMinute: number | null) {
+  if (ratePerMinute == null || !Number.isFinite(ratePerMinute)) return '-'
+  const value = ratePerMinute * 10
+  return `${value > 0 ? '+' : ''}${value.toFixed(1)}°/10m`
+}
+
+function buildAmscRateAxis(ratePerMinuteValues: number[]) {
+  const maxAbsRatePer10m = Math.max(1.2, ...ratePerMinuteValues.map((value) => Math.abs(value * 10)))
+  const axisMax = Math.min(6, Math.ceil(maxAbsRatePer10m * 2) / 2)
+  const ticks = [-axisMax, -axisMax / 2, 0, axisMax / 2, axisMax]
+  return { minValue: -axisMax, maxValue: axisMax, ticks }
+}
+
 type AmscMiniStatusTagCandidate = {
   key: string
   label: string
@@ -2038,8 +2059,10 @@ function AmscRunwayDialog({
   const displayLatest = state.amscSnapshot.latest ?? latest
   const displayCount = state.amscSnapshot.count || rows.length
   const width = 1440
-  const height = 360
-  const padding = { left: 28, right: 64, top: 20, bottom: 38 }
+  const height = 460
+  const padding = { left: 34, right: 70, top: 22, bottom: 40 }
+  const tempPlot = { top: padding.top, height: 252 }
+  const ratePlot = { top: 318, height: 96 }
   const timestamps = chartSeries.flatMap((series) => series.points.map(getAmscTimestamp))
   const minTimestamp = timestamps.length ? Math.min(...timestamps) : 0
   const maxTimestamp = timestamps.length ? Math.max(...timestamps) : 1
@@ -2069,8 +2092,9 @@ function AmscRunwayDialog({
   const maxValue = temperatureScale.maxValue
   const tempRange = Math.max(maxValue - minValue, 1)
   const plotWidth = width - padding.left - padding.right
-  const plotHeight = height - padding.top - padding.bottom
-  const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
+  const tempPlotHeight = tempPlot.height
+  const ratePlotHeight = ratePlot.height
+  const yFor = (value: number) => tempPlot.top + tempPlotHeight - ((value - minValue) / tempRange) * tempPlotHeight
   const yTicks = temperatureScale.ticks
   const chartTimeRange = Math.max(chartMaxTimestamp - chartMinTimestamp, 1)
   const chartXFor = (timestamp: number) => padding.left + ((timestamp - chartMinTimestamp) / chartTimeRange) * plotWidth
@@ -2092,6 +2116,41 @@ function AmscRunwayDialog({
   })
   const settlementSeriesPositions = chartSeriesPositions.find((series) => series.settlement)?.positions ?? []
   const settlementLatestPosition = settlementSeriesPositions.at(-1) ?? null
+  const settlementRateSegments = settlementSeriesPositions
+    .slice(1)
+    .map((point, index) => {
+      const previous = settlementSeriesPositions[index]
+      const minutes = Math.max((point.timestamp - previous.timestamp) / 60_000, 0)
+      const delta = point.value - previous.value
+      const ratePerMinute = minutes > 0 && minutes <= 45 ? delta / minutes : 0
+      const style = getAmscRateStyle(ratePerMinute)
+      return {
+        previous,
+        point,
+        minutes,
+        delta,
+        ratePerMinute,
+        style,
+        width: Math.max(point.x - previous.x, 1),
+      }
+    })
+  const positiveRateSegments = settlementRateSegments.filter((segment) => segment.ratePerMinute > 0)
+  const maxRateSegment = positiveRateSegments.reduce<(typeof settlementRateSegments)[number] | null>(
+    (best, segment) => (!best || segment.ratePerMinute > best.ratePerMinute ? segment : best),
+    null,
+  )
+  const latestRateSegment = settlementRateSegments.at(-1) ?? null
+  const recent30mRateSegments = settlementRateSegments.filter((segment) => {
+    if (!settlementLatestPosition) return false
+    return segment.point.timestamp >= settlementLatestPosition.timestamp - 30 * 60 * 1000
+  })
+  const recent30mDelta = recent30mRateSegments.reduce((sum, segment) => sum + segment.delta, 0)
+  const recent30mMinutes = recent30mRateSegments.reduce((sum, segment) => sum + segment.minutes, 0)
+  const recent30mRate = recent30mMinutes > 0 ? recent30mDelta / recent30mMinutes : null
+  const rateAxis = buildAmscRateAxis(settlementRateSegments.map((segment) => segment.ratePerMinute))
+  const rateRange = Math.max(rateAxis.maxValue - rateAxis.minValue, 0.1)
+  const rateYFor = (ratePer10m: number) => ratePlot.top + ratePlotHeight - ((ratePer10m - rateAxis.minValue) / rateRange) * ratePlotHeight
+  const rateZeroY = rateYFor(0)
   const hoverTimes = Array.from(new Set(chartSeriesPositions.flatMap((series) => series.positions.map((point) => point.timestamp))))
     .filter((timestamp) => timestamp >= chartMinTimestamp && timestamp <= chartMaxTimestamp)
     .sort((left, right) => left - right)
@@ -2136,7 +2195,7 @@ function AmscRunwayDialog({
           return left.runwayNo.localeCompare(right.runwayNo)
         })
     : []
-  const tooltipWidth = 390
+  const tooltipWidth = 460
   const tooltipRowHeight = 24
   const tooltipDetailHeight = 0
   const tooltipHeight = hoverSummaryRows.length ? 30 + hoverSummaryRows.length * tooltipRowHeight + tooltipDetailHeight : 0
@@ -2270,26 +2329,33 @@ function AmscRunwayDialog({
                   <span>最新 <span className="font-mono text-teal-700">{formatTemp(displayLatest?.temperatureC, 1)}</span></span>
                   <span>时间 <span className="font-mono text-slate-700">{formatTime(displayLatest?.observedAtLocal)}</span></span>
                   <span>最高 <span className="font-mono text-slate-900">{formatTemp(displayHigh, 1)}</span></span>
+                  <span>当前速度 <span className="font-mono text-orange-700">{formatAmscRate(latestRateSegment?.ratePerMinute ?? null)}</span></span>
+                  <span>30m <span className="font-mono text-slate-700">{formatAmscRate(recent30mRate)}</span></span>
+                  <span>最快 <span className="font-mono text-red-600">{formatAmscRate(maxRateSegment?.ratePerMinute ?? null)}</span></span>
                 </div>
                 {activeHover && hoverSummaryRows.length ? (
                   <div
-                    className="pointer-events-none absolute z-10 w-[390px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[12px] shadow-sm backdrop-blur"
+                    className="pointer-events-none absolute z-10 w-[460px] overflow-hidden rounded-md border border-slate-200 bg-white/95 text-[12px] shadow-sm backdrop-blur"
                     style={{
                       left: `${(tooltipX / width) * 100}%`,
                       top: `${(tooltipY / height) * 100}%`,
                     }}
                   >
-                    <div className="grid grid-cols-[88px_82px_82px_64px] border-b border-slate-100 bg-slate-50/95 px-2 py-1 text-[11px] font-bold text-slate-500">
+                    <div className="grid grid-cols-[88px_82px_82px_64px_70px] border-b border-slate-100 bg-slate-50/95 px-2 py-1 text-[11px] font-bold text-slate-500">
                       <div>跑道</div>
                       <div>TDZ</div>
                       <div>END</div>
                       <div>时间</div>
+                      <div>速度</div>
                     </div>
                     {hoverSummaryRows.map((item) => {
                       const tdzSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'TDZ'
                       const endSettlement = item.runwayNo === settlement.runwayNo && settlement.position === 'END'
+                      const hoveredRateSegment = item.settlement
+                        ? settlementRateSegments.find((segment) => Math.abs(segment.point.timestamp - activeHover.timestamp) <= 90_000)
+                        : null
                       return (
-                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[88px_82px_82px_64px] items-center border-b border-slate-100 px-2 py-1 last:border-b-0">
+                        <div key={`tooltip-${item.runwayNo}`} className="grid grid-cols-[88px_82px_82px_64px_70px] items-center border-b border-slate-100 px-2 py-1 last:border-b-0">
                           <div className={item.settlement ? 'font-bold text-amber-700' : 'font-bold text-slate-800'}>{item.runwayNo}</div>
                           <div className={tdzSettlement ? 'w-fit rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-700' : 'px-1.5 py-0.5 font-semibold text-slate-900'}>
                             {formatTemp(item.tdz?.temperatureC, 1)}
@@ -2298,6 +2364,9 @@ function AmscRunwayDialog({
                             {formatTemp(item.end?.temperatureC, 1)}
                           </div>
                           <div className="font-mono text-[11px] font-semibold text-slate-600">{formatTime(item.time)}</div>
+                          <div className="font-mono text-[11px] font-bold" style={{ color: hoveredRateSegment?.style.stroke ?? '#64748b' }}>
+                            {formatAmscRate(hoveredRateSegment?.ratePerMinute ?? null)}
+                          </div>
                         </div>
                       )
                     })}
@@ -2305,10 +2374,11 @@ function AmscRunwayDialog({
                 ) : null}
                 <svg
                   viewBox={`0 0 ${width} ${height}`}
-                  className="h-[360px] max-h-[48vh] w-full overflow-visible"
+                  className="h-[460px] max-h-[58vh] w-full overflow-visible"
                   onMouseLeave={() => setHoveredAmscTimeMs(null)}
                 >
-	                <rect x={padding.left} y={padding.top} width={plotWidth} height={plotHeight} fill="#ffffff" />
+	                <rect x={padding.left} y={tempPlot.top} width={plotWidth} height={tempPlotHeight} fill="#ffffff" />
+	                <rect x={padding.left} y={ratePlot.top} width={plotWidth} height={ratePlotHeight} fill="#ffffff" />
 	                {yTicks.map((tick) => {
                   const y = yFor(tick)
                   return (
@@ -2320,11 +2390,37 @@ function AmscRunwayDialog({
                     </g>
                   )
                 })}
+                <text x={padding.left} y={tempPlot.top - 8} className="fill-slate-500 text-[11px] font-bold">
+                  温度 °C
+                </text>
+                <text x={padding.left} y={ratePlot.top - 10} className="fill-slate-500 text-[11px] font-bold">
+                  升温率 °C/10m
+                </text>
+                {rateAxis.ticks.map((tick) => {
+                  const y = rateYFor(tick)
+                  const isZero = Math.abs(tick) < 0.0001
+                  return (
+                    <g key={`rate-y-${tick}`}>
+                      <line
+                        x1={padding.left}
+                        x2={width - padding.right}
+                        y1={y}
+                        y2={y}
+                        stroke={isZero ? 'rgba(71,85,105,0.52)' : 'rgba(148,163,184,0.26)'}
+                        strokeDasharray={isZero ? undefined : '2 7'}
+                        strokeWidth={isZero ? 1.2 : 1}
+                      />
+                      <text x={width - padding.right + 14} y={y + 4} className={isZero ? 'fill-slate-600 text-[11px] font-bold' : 'fill-slate-500 text-[11px]'}>
+                        {tick > 0 ? '+' : ''}{tick.toFixed(1)}
+                      </text>
+                    </g>
+                  )
+                })}
                 {xTicks.map((tick) => {
                   const x = chartXFor(tick)
                   return (
                     <g key={`x-${tick}`}>
-                      <line x1={x} x2={x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(148,163,184,0.28)" strokeDasharray="2 8" />
+                      <line x1={x} x2={x} y1={tempPlot.top} y2={ratePlot.top + ratePlotHeight} stroke="rgba(148,163,184,0.24)" strokeDasharray="2 8" />
                       <text x={x} y={height - 14} textAnchor="middle" className="fill-slate-500 text-[11px]">
                         {formatTimestampLabel(tick)}
                       </text>
@@ -2347,7 +2443,7 @@ function AmscRunwayDialog({
                         d={path}
                         fill="none"
                         stroke={series.settlement ? '#0f9488' : '#94a3b8'}
-                        strokeWidth={series.settlement ? 3.4 : 0.85}
+                        strokeWidth={series.settlement ? 3.2 : 0.85}
                         strokeLinecap="butt"
                         strokeLinejoin="miter"
                         strokeDasharray={series.settlement ? undefined : '4 8'}
@@ -2379,20 +2475,57 @@ function AmscRunwayDialog({
                     </g>
 	                  )
 	                })}
+                {settlementRateSegments.length ? (
+                  <g>
+                    {settlementRateSegments.map((segment) => (
+                      (() => {
+                        const ratePer10m = segment.ratePerMinute * 10
+                        const y = rateYFor(ratePer10m)
+                        const top = Math.min(y, rateZeroY)
+                        const barHeight = Math.max(Math.abs(rateZeroY - y), 1.5)
+                        return (
+                          <rect
+                            key={`rate-bar-${segment.previous.row.id}-${segment.point.row.id}`}
+                            x={segment.previous.x}
+                            y={top}
+                            width={Math.max(segment.width - 1.5, 1)}
+                            height={barHeight}
+                            fill={segment.style.fill}
+                            opacity={0.82}
+                          />
+                        )
+                      })()
+                    ))}
+                    {[
+                      { x: padding.left + 92, color: '#dc2626', label: '急升' },
+                      { x: padding.left + 140, color: '#f97316', label: '快升' },
+                      { x: padding.left + 188, color: '#eab308', label: '慢升' },
+                      { x: padding.left + 236, color: '#14b8a6', label: '横盘' },
+                      { x: padding.left + 284, color: '#3b82f6', label: '降温' },
+                    ].map((item) => (
+                      <g key={`rate-legend-${item.label}`}>
+                        <rect x={item.x} y={ratePlot.top - 20} width={10} height={10} fill={item.color} opacity={0.82} />
+                        <text x={item.x + 14} y={ratePlot.top - 11} className="fill-slate-500 text-[11px] font-semibold">
+                          {item.label}
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                ) : null}
 	                {hoverTimes.map((item) => (
                   <rect
                     key={`hover-${item.timestamp}`}
                     x={item.left}
-                    y={padding.top}
+                    y={tempPlot.top}
                     width={Math.max(8, item.right - item.left)}
-                    height={plotHeight}
+                    height={ratePlot.top + ratePlotHeight - tempPlot.top}
                     fill="transparent"
                     onMouseEnter={() => setHoveredAmscTimeMs(item.timestamp)}
                   />
                 ))}
                 {activeHover && hoverSummaryRows.length ? (
                   <g pointerEvents="none">
-                    <line x1={activeHover.x} x2={activeHover.x} y1={padding.top} y2={height - padding.bottom} stroke="rgba(71,85,105,0.52)" strokeWidth="1.2" />
+                    <line x1={activeHover.x} x2={activeHover.x} y1={tempPlot.top} y2={ratePlot.top + ratePlotHeight} stroke="rgba(71,85,105,0.52)" strokeWidth="1.2" />
                   </g>
                 ) : null}
                 </svg>
