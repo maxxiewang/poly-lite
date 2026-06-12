@@ -1652,11 +1652,31 @@ function patchAmscStateWithSnapshot(state: FocusCityState, snapshot: AmscRunwayS
       rows: mergeAmscRows(series.rows, latestRow),
     }
   })
+  const amscRunwayPositionSeries = state.amscRunwayPositionSeries.map((series) => {
+    if (series.runwayNo !== snapshot.settlement?.runwayNo || series.position !== snapshot.settlement.position) return series
+    return {
+      ...series,
+      rows: mergeAmscRows(series.rows, latestRow),
+    }
+  })
   const hasSettlementSeries = amscRunwaySeries.some((series) => series.runwayNo === snapshot.settlement?.runwayNo && series.position === snapshot.settlement.position)
   const nextSeries = hasSettlementSeries
     ? amscRunwaySeries
     : [
         ...amscRunwaySeries,
+        {
+          key: `${snapshot.settlement.runwayNo}:${snapshot.settlement.position}`,
+          runwayNo: snapshot.settlement.runwayNo,
+          position: snapshot.settlement.position,
+          settlement: true,
+          rows: [latestRow],
+        },
+      ]
+  const hasSettlementPositionSeries = amscRunwayPositionSeries.some((series) => series.runwayNo === snapshot.settlement?.runwayNo && series.position === snapshot.settlement.position)
+  const nextPositionSeries = hasSettlementPositionSeries
+    ? amscRunwayPositionSeries
+    : [
+        ...amscRunwayPositionSeries,
         {
           key: `${snapshot.settlement.runwayNo}:${snapshot.settlement.position}`,
           runwayNo: snapshot.settlement.runwayNo,
@@ -1678,6 +1698,7 @@ function patchAmscStateWithSnapshot(state: FocusCityState, snapshot: AmscRunwayS
     ...state,
     amscRunwayRows,
     amscRunwaySeries: nextSeries,
+    amscRunwayPositionSeries: nextPositionSeries,
     amscRunwaySummaries: hasSettlementSummary
       ? amscRunwaySummaries
       : [
