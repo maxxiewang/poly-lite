@@ -2035,6 +2035,15 @@ function AmscRunwayDialog({
   const [showMetarRaw, setShowMetarRaw] = useState(false)
   const [showHistoryLookup, setShowHistoryLookup] = useState(false)
   const [amscRange, setAmscRange] = useState<AmscRunwayRange>('day')
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
   if (!state?.amscSnapshot?.settlement) return null
   const settlement = state.amscSnapshot.settlement
   const eventHref = state.marketCard?.href ?? '#'
