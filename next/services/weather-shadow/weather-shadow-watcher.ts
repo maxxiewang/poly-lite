@@ -7,10 +7,11 @@ import type { WeatherShadowLineState, WeatherShadowRuntimeDetails } from './type
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
-const HISTORY_MS = 10 * 60_000
+const HISTORY_MS = Number(process.env.WEATHER_SHADOW_HISTORY_MS ?? 2 * 60_000)
 const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 25_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
+const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 1000)
 const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .split(',')
   .map((value) => Number(value.trim()))
@@ -56,6 +57,13 @@ type ShadowGroup = {
   lines: ShadowLine[]
 }
 
+type ShadowPair = {
+  key: string
+  group: ShadowGroup
+  oldLine: ShadowLine
+  newLine: ShadowLine
+}
+
 type AssetState = {
   assetId: string
   bestBid: number | null
@@ -97,7 +105,7 @@ function parseRegions(input = process.env.WEATHER_SHADOW_REGIONS ?? 'all'): Shad
     .split(',')
     .map((item) => item.trim().toLowerCase())
     .filter((item): item is ShadowRegion => item === 'asia' || item === 'europe' || item === 'americas' || item === 'other' || item === 'all')
-  return values.length ? values : ['asia']
+  return values.length ? values : ['all']
 }
 
 function cityRegion(city: City): ShadowRegion {
@@ -241,6 +249,10 @@ async function fetchEventBySlug(slug: string): Promise<GammaEvent | null> {
 
 export class WeatherShadowWatcher {
   private groups: ShadowGroup[] = []
+  private pairs: ShadowPair[] = []
+  private pairByKey = new Map<string, ShadowPair>()
+  private assetToPairKeys = new Map<string, Set<string>>()
+  private dirtyPairKeys = new Set<string>()
   private states = new Map<string, AssetState>()
   private ws: WebSocket | null = null
   private stopped = true
@@ -269,6 +281,7 @@ export class WeatherShadowWatcher {
   }
   private evalWindow = this.createEvalWindow()
   private lastSummaryMinuteKey = ''
+  private lastEvaluateAt = 0
 
   constructor(
     private onError: (error: string | null) => void,
@@ -319,6 +332,8 @@ export class WeatherShadowWatcher {
   private async discoverAndConnect() {
     const groups = await this.discoverGroups()
     this.groups = groups
+    this.pairs = this.buildPairs(groups)
+    this.rebuildPairIndexes()
     const assetIds = this.assetIds()
     this.details.lastDiscoveryAt = new Date().toISOString()
     this.details.discoveredGroupCount = groups.length
@@ -370,6 +385,7 @@ export class WeatherShadowWatcher {
     console.log('[WEATHER-SHADOW] discovered groups', {
       cities: cities.length,
       groups: groups.length,
+      pairs: this.buildPairs(groups).length,
       assets: groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])).length,
       regions: this.regions,
     })
@@ -379,6 +395,43 @@ export class WeatherShadowWatcher {
 
   private assetIds() {
     return Array.from(new Set(this.groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])))).sort()
+  }
+
+  private buildPairs(groups: ShadowGroup[]) {
+    const pairs: ShadowPair[] = []
+    for (const group of groups) {
+      for (let index = 0; index < group.lines.length - 1; index += 1) {
+        const oldLine = group.lines[index]
+        const newLine = group.lines[index + 1]
+        if (!Number.isFinite(oldLine.tempC) || !Number.isFinite(newLine.tempC)) continue
+        pairs.push({
+          key: `${group.eventId}:${oldLine.marketId}:${newLine.marketId}`,
+          group,
+          oldLine,
+          newLine,
+        })
+      }
+    }
+    return pairs
+  }
+
+  private rebuildPairIndexes() {
+    this.pairByKey = new Map(this.pairs.map((pair) => [pair.key, pair]))
+    this.assetToPairKeys = new Map()
+    this.pairs.forEach((pair) => {
+      const assetIds = [pair.oldLine.yesAssetId, pair.oldLine.noAssetId, pair.newLine.yesAssetId, pair.newLine.noAssetId]
+      assetIds.forEach((assetId) => {
+        const current = this.assetToPairKeys.get(assetId) ?? new Set<string>()
+        current.add(pair.key)
+        this.assetToPairKeys.set(assetId, current)
+      })
+    })
+  }
+
+  private markDirty(assetId: string) {
+    const pairKeys = this.assetToPairKeys.get(assetId)
+    if (!pairKeys) return
+    pairKeys.forEach((pairKey) => this.dirtyPairKeys.add(pairKey))
   }
 
   private connectWs(assetIds: string[]) {
@@ -404,7 +457,7 @@ export class WeatherShadowWatcher {
       this.details.lastWsMessageAt = new Date().toISOString()
       this.details.wsMessageCount += 1
       this.handleWsMessage(data.toString())
-      this.evaluateSignals()
+      this.evaluateSignalsThrottled()
     })
 
     socket.on('error', () => {
@@ -440,7 +493,10 @@ export class WeatherShadowWatcher {
     if (price == null) return
     const now = Date.now()
     const last = state.samples[state.samples.length - 1]
-    if (!last || Math.abs(last.p - price) >= 0.0001) state.samples.push({ t: now, p: price })
+    if (!last || Math.abs(last.p - price) >= 0.001) {
+      state.samples.push({ t: now, p: price })
+      this.markDirty(assetId)
+    }
     const cutoff = now - HISTORY_MS
     state.samples = state.samples.filter((sample) => sample.t >= cutoff)
   }
@@ -536,17 +592,30 @@ export class WeatherShadowWatcher {
     }
   }
 
-  private evaluateSignals() {
+  private evaluateSignalsThrottled() {
     if (!inTradingWindow()) return
-    const minuteKey = new Date().toISOString().slice(0, 16)
+    const now = Date.now()
+    if (now - this.lastEvaluateAt < EVALUATE_INTERVAL_MS) return
+    this.lastEvaluateAt = now
+    this.evaluateSignals()
+  }
 
-    for (const group of this.groups) {
-      for (let index = 0; index < group.lines.length - 1; index += 1) {
+  private evaluateSignals() {
+    const minuteKey = new Date().toISOString().slice(0, 16)
+    const dirtyPairs = Array.from(this.dirtyPairKeys)
+      .map((pairKey) => this.pairByKey.get(pairKey))
+      .filter((pair): pair is ShadowPair => Boolean(pair))
+    this.dirtyPairKeys.clear()
+    if (!dirtyPairs.length) {
+      this.maybeLogEvalSummary(minuteKey)
+      return
+    }
+
+    for (const pair of dirtyPairs) {
         this.details.evaluatedPairCount += 1
         this.evalWindow.evaluatedPairCount += 1
-        const oldLine = group.lines[index]
-        const newLine = group.lines[index + 1]
-        const signalKey = `${group.eventId}:${oldLine.marketId}:${newLine.marketId}`
+        const { group, oldLine, newLine } = pair
+        const signalKey = pair.key
         if (this.seenSignals.has(signalKey)) continue
 
         const oldYesState = this.states.get(oldLine.yesAssetId)
@@ -614,27 +683,37 @@ export class WeatherShadowWatcher {
           })
           this.scheduleFollowups(signalId, oldLine, newLine, signal.simulatedEntryPrice)
         }
-      }
     }
 
+    this.maybeLogEvalSummary(minuteKey)
+  }
+
+  private maybeLogEvalSummary(minuteKey: string) {
     if (minuteKey !== this.lastSummaryMinuteKey) {
       this.lastSummaryMinuteKey = minuteKey
       this.details.lastEvalSummaryAt = new Date().toISOString()
       this.details.topRejected = [...this.evalWindow.topRejected]
-      console.log('[WEATHER-SHADOW] eval summary', {
+      console.log('[WEATHER-SHADOW] eval summary', JSON.stringify({
         groups: this.groups.length,
-        pairs: this.evalWindow.evaluatedPairCount,
+        configuredPairs: this.pairs.length,
+        evaluatedPairs: this.evalWindow.evaluatedPairCount,
         missingLookback: this.evalWindow.missingLookbackCount,
         belowScore: this.evalWindow.belowScoreCount,
         signals: this.evalWindow.signalCount,
         topRejected: this.evalWindow.topRejected,
-      })
+      }, null, 2))
       this.evalWindow = this.createEvalWindow()
       this.publishDetails()
     }
   }
 
   private rememberRejected(candidate: RejectedCandidate) {
+    const key = `${candidate.city}:${candidate.oldLine}:${candidate.newLine}`
+    const existingIndex = this.evalWindow.topRejected.findIndex((item) => `${item.city}:${item.oldLine}:${item.newLine}` === key)
+    if (existingIndex >= 0) {
+      if (candidate.score <= this.evalWindow.topRejected[existingIndex].score) return
+      this.evalWindow.topRejected.splice(existingIndex, 1)
+    }
     this.evalWindow.topRejected.push(candidate)
     this.evalWindow.topRejected = this.evalWindow.topRejected.sort((left, right) => right.score - left.score).slice(0, 5)
   }
