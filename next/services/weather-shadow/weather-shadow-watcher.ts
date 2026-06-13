@@ -1,6 +1,7 @@
 import { weatherCityRepository, type WeatherCityWithTradingLogs } from '@/database/repositories/weather-city-repository'
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
 import type { City } from '@/app/weatherlist/types'
+import WebSocket from 'ws'
 import { evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
 import type { WeatherShadowLineState } from './types'
 
@@ -339,29 +340,30 @@ export class WeatherShadowWatcher {
     const socket = new WebSocket(CLOB_MARKET_WS)
     this.ws = socket
 
-    socket.onopen = () => {
+    socket.on('open', () => {
       if (this.ws !== socket || this.stopped) return
       socket.send(JSON.stringify({ assets_ids: assetIds, type: 'market', custom_feature_enabled: true }))
+      this.onError(null)
       console.log('[WEATHER-SHADOW] websocket subscribed', { assets: assetIds.length })
-    }
+    })
 
-    socket.onmessage = (event) => {
+    socket.on('message', (data) => {
       if (this.ws !== socket || this.stopped) return
-      this.handleWsMessage(String(event.data))
+      this.handleWsMessage(data.toString())
       this.evaluateSignals()
-    }
+    })
 
-    socket.onerror = () => {
+    socket.on('error', () => {
       if (this.ws !== socket || this.stopped) return
       this.onError('Polymarket market WebSocket error')
-    }
+    })
 
-    socket.onclose = (event) => {
+    socket.on('close', (code, reason) => {
       if (this.ws !== socket || this.stopped) return
-      this.onError(event.reason || `Polymarket market WebSocket closed (${event.code})`)
+      this.onError(reason.toString() || `Polymarket market WebSocket closed (${code})`)
       if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
       this.reconnectTimer = setTimeout(() => this.connectWs(this.assetIds()), 5000)
-    }
+    })
   }
 
   private state(assetId: string) {
