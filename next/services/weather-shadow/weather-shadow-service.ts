@@ -41,8 +41,25 @@ class WeatherShadowService {
     return this.status
   }
 
+  setError(error: string | null) {
+    this.status.lastError = error
+    this.status.lastHeartbeatAt = new Date().toISOString()
+    weatherShadowRepository.updateRuntimeStatus(this.status)
+  }
+
   getStatus() {
-    return weatherShadowRepository.getRuntimeStatus()
+    const status = weatherShadowRepository.getRuntimeStatus()
+    if (!status.enabled || !status.lastHeartbeatAt) return status
+    const heartbeatMs = new Date(status.lastHeartbeatAt).getTime()
+    if (Number.isNaN(heartbeatMs)) return status
+    if (Date.now() - heartbeatMs > 30_000) {
+      return {
+        ...status,
+        enabled: false,
+        lastError: status.lastError ?? 'Worker heartbeat stale',
+      }
+    }
+    return status
   }
 
   recordSignal(input: WeatherShadowSignalInput) {

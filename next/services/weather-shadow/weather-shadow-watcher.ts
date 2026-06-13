@@ -1,0 +1,567 @@
+import { weatherCityRepository, type WeatherCityWithTradingLogs } from '@/database/repositories/weather-city-repository'
+import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
+import type { City } from '@/app/weatherlist/types'
+import { evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
+import type { WeatherShadowLineState } from './types'
+
+const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
+const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
+const HISTORY_MS = 10 * 60_000
+const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 25_000)
+const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
+const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
+const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
+  .split(',')
+  .map((value) => Number(value.trim()))
+  .filter((value) => Number.isInteger(value) && value > 0)
+
+type GammaMarket = {
+  id?: string
+  question?: string
+  slug?: string
+  groupItemTitle?: string
+  outcomes?: string | unknown[]
+  clobTokenIds?: string | unknown[]
+  conditionId?: string
+  active?: boolean
+  closed?: boolean
+  archived?: boolean
+  acceptingOrders?: boolean
+}
+
+type GammaEvent = {
+  id?: string
+  slug?: string
+  title?: string
+  markets?: GammaMarket[]
+}
+
+type ShadowRegion = 'asia' | 'europe' | 'americas' | 'other' | 'all'
+
+type ShadowLine = {
+  label: string
+  tempC: number
+  marketId: string
+  question: string
+  yesAssetId: string
+  noAssetId: string
+}
+
+type ShadowGroup = {
+  city: City
+  eventId: string
+  eventSlug: string
+  eventTitle: string
+  lines: ShadowLine[]
+}
+
+type AssetState = {
+  assetId: string
+  bestBid: number | null
+  bestAsk: number | null
+  lastTradePrice: number | null
+  samples: Array<{ t: number; p: number }>
+}
+
+function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
+  return {
+    id: row.legacy_id ?? row.id,
+    dbId: row.id,
+    nameEn: row.name_en,
+    nameCn: row.name_cn,
+    country: row.country,
+    countryEn: row.country_en,
+    timezone: row.timezone,
+    utcOffset: row.utc_offset ?? '',
+    airportName: row.airport_name ?? undefined,
+    airportCode: row.airport_code ?? undefined,
+    latitude: row.latitude ?? undefined,
+    longitude: row.longitude ?? undefined,
+    grade: row.grade,
+    tradingNotesLog: row.latest_trading_note ?? row.trading_notes_log,
+    tradingLogs: row.trading_logs.map((log) => ({
+      id: log.id,
+      note: log.note,
+      source: log.source,
+      createdAt: log.created_at,
+      updatedAt: log.updated_at,
+    })),
+  }
+}
+
+function parseRegions(input = process.env.WEATHER_SHADOW_REGIONS ?? 'asia'): ShadowRegion[] {
+  const values = input
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter((item): item is ShadowRegion => item === 'asia' || item === 'europe' || item === 'americas' || item === 'other' || item === 'all')
+  return values.length ? values : ['asia']
+}
+
+function cityRegion(city: City): ShadowRegion {
+  if (city.timezone.startsWith('Asia/')) return 'asia'
+  if (city.timezone.startsWith('Europe/')) return 'europe'
+  if (city.timezone.startsWith('America/')) return 'americas'
+  return 'other'
+}
+
+function cityMatchesRegions(city: City, regions: ShadowRegion[]) {
+  return regions.includes('all') || regions.includes(cityRegion(city))
+}
+
+function dateSlug(date = new Date()) {
+  const months = [
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
+  ]
+  return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
+}
+
+function eventSlug(cityNameEn: string, slugDate: string) {
+  return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${slugDate}`
+}
+
+function parseJsonArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function compactMarketLabel(market: GammaMarket) {
+  const raw = market.groupItemTitle || market.question || 'Unknown'
+  return raw
+    .replace(/^Will the highest temperature in .*? be /i, '')
+    .replace(/\?$/, '')
+    .replace(/\s+on\s+[A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?$/i, '')
+}
+
+function parseTemperature(label: string) {
+  const match = label.match(/-?\d+(?:\.\d+)?/)
+  if (!match) return null
+  const value = Number(match[0])
+  return Number.isFinite(value) ? value : null
+}
+
+function toNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  return null
+}
+
+function getCurrentPrice(state: AssetState | undefined) {
+  if (!state) return null
+  if (state.bestBid != null) return state.bestBid
+  return state.lastTradePrice
+}
+
+function getFillPrice(state: AssetState | undefined) {
+  if (!state) return null
+  if (state.bestAsk != null) return state.bestAsk
+  return state.lastTradePrice
+}
+
+function priceAtOrBefore(state: AssetState | undefined, msAgo: number) {
+  if (!state) return null
+  const cutoff = Date.now() - msAgo
+  let candidate: number | null = null
+  for (const sample of state.samples) {
+    if (sample.t <= cutoff) candidate = sample.p
+    else break
+  }
+  return candidate
+}
+
+function maxSince(state: AssetState | undefined, msAgo: number) {
+  if (!state) return null
+  const cutoff = Date.now() - msAgo
+  const prices = state.samples.filter((sample) => sample.t >= cutoff).map((sample) => sample.p)
+  return prices.length ? Math.max(...prices) : null
+}
+
+function inTradingWindow(date = new Date()) {
+  const minute = date.getMinutes()
+  return minute >= 54 || minute <= 2 || (minute >= 28 && minute <= 32)
+}
+
+function isOpenMarket(market: GammaMarket) {
+  return Boolean(market.id && market.active && !market.archived && !market.closed && market.acceptingOrders !== false)
+}
+
+function extractLine(market: GammaMarket): ShadowLine | null {
+  if (!isOpenMarket(market)) return null
+  const label = compactMarketLabel(market)
+  const tempC = parseTemperature(label)
+  if (tempC == null) return null
+
+  const outcomes = parseJsonArray(market.outcomes).map((item) => String(item).toLowerCase())
+  const tokenIds = parseJsonArray(market.clobTokenIds).map(String)
+  const yesIndex = outcomes.findIndex((outcome) => outcome === 'yes')
+  const noIndex = outcomes.findIndex((outcome) => outcome === 'no')
+  if (yesIndex < 0 || noIndex < 0 || !tokenIds[yesIndex] || !tokenIds[noIndex]) return null
+
+  return {
+    label,
+    tempC,
+    marketId: market.id!,
+    question: market.question ?? '',
+    yesAssetId: tokenIds[yesIndex],
+    noAssetId: tokenIds[noIndex],
+  }
+}
+
+async function fetchEventBySlug(slug: string): Promise<GammaEvent | null> {
+  const response = await fetch(`${GAMMA_EVENTS_API}?slug=${encodeURIComponent(slug)}`, {
+    cache: 'no-store',
+    headers: { 'User-Agent': 'poly-lite-weather-shadow/0.1' },
+  })
+  if (!response.ok) throw new Error(`Gamma API returned ${response.status}`)
+  const payload = (await response.json()) as GammaEvent[]
+  return payload[0] ?? null
+}
+
+export class WeatherShadowWatcher {
+  private groups: ShadowGroup[] = []
+  private states = new Map<string, AssetState>()
+  private ws: WebSocket | null = null
+  private stopped = true
+  private discoveryTimer: ReturnType<typeof setTimeout> | null = null
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private seenSignals = new Set<string>()
+  private lastAssetKey = ''
+  private regions = parseRegions()
+
+  constructor(private onError: (error: string | null) => void) {}
+
+  async start() {
+    this.stopped = false
+    await this.discoverAndConnect()
+    this.scheduleDiscovery()
+  }
+
+  stop() {
+    this.stopped = true
+    if (this.discoveryTimer) clearTimeout(this.discoveryTimer)
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    this.discoveryTimer = null
+    this.reconnectTimer = null
+    this.ws?.close()
+    this.ws = null
+  }
+
+  private scheduleDiscovery() {
+    if (this.stopped) return
+    if (this.discoveryTimer) clearTimeout(this.discoveryTimer)
+    this.discoveryTimer = setTimeout(() => {
+      this.discoverAndConnect().catch((error) => this.onError(error instanceof Error ? error.message : String(error)))
+      this.scheduleDiscovery()
+    }, DISCOVERY_INTERVAL_MS)
+  }
+
+  private async discoverAndConnect() {
+    const groups = await this.discoverGroups()
+    this.groups = groups
+    const assetIds = this.assetIds()
+    const assetKey = assetIds.join(',')
+    if (!assetIds.length) {
+      this.onError('No weather shadow asset ids discovered')
+      return
+    }
+    this.onError(null)
+    if (assetKey !== this.lastAssetKey || !this.ws) {
+      this.lastAssetKey = assetKey
+      this.connectWs(assetIds)
+    }
+  }
+
+  private async discoverGroups() {
+    const cities = weatherCityRepository
+      .listActive()
+      .map(mapWeatherCity)
+      .filter((city) => cityMatchesRegions(city, this.regions))
+    const slugDate = dateSlug()
+    const groups: ShadowGroup[] = []
+
+    for (const city of cities) {
+      const slug = eventSlug(city.nameEn, slugDate)
+      try {
+        const event = await fetchEventBySlug(slug)
+        if (!event?.id) continue
+        const lines = (event.markets ?? [])
+          .map(extractLine)
+          .filter((line): line is ShadowLine => Boolean(line))
+          .sort((left, right) => left.tempC - right.tempC)
+        if (lines.length < 2) continue
+        groups.push({
+          city,
+          eventId: event.id,
+          eventSlug: slug,
+          eventTitle: event.title ?? slug,
+          lines,
+        })
+      } catch (error) {
+        this.onError(`Discovery failed for ${city.nameEn}: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+
+    console.log('[WEATHER-SHADOW] discovered groups', {
+      cities: cities.length,
+      groups: groups.length,
+      assets: groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])).length,
+      regions: this.regions,
+    })
+
+    return groups
+  }
+
+  private assetIds() {
+    return Array.from(new Set(this.groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])))).sort()
+  }
+
+  private connectWs(assetIds: string[]) {
+    this.ws?.close()
+    const socket = new WebSocket(CLOB_MARKET_WS)
+    this.ws = socket
+
+    socket.onopen = () => {
+      if (this.ws !== socket || this.stopped) return
+      socket.send(JSON.stringify({ assets_ids: assetIds, type: 'market', custom_feature_enabled: true }))
+      console.log('[WEATHER-SHADOW] websocket subscribed', { assets: assetIds.length })
+    }
+
+    socket.onmessage = (event) => {
+      if (this.ws !== socket || this.stopped) return
+      this.handleWsMessage(String(event.data))
+      this.evaluateSignals()
+    }
+
+    socket.onerror = () => {
+      if (this.ws !== socket || this.stopped) return
+      this.onError('Polymarket market WebSocket error')
+    }
+
+    socket.onclose = (event) => {
+      if (this.ws !== socket || this.stopped) return
+      this.onError(event.reason || `Polymarket market WebSocket closed (${event.code})`)
+      if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = setTimeout(() => this.connectWs(this.assetIds()), 5000)
+    }
+  }
+
+  private state(assetId: string) {
+    let state = this.states.get(assetId)
+    if (!state) {
+      state = { assetId, bestBid: null, bestAsk: null, lastTradePrice: null, samples: [] }
+      this.states.set(assetId, state)
+    }
+    return state
+  }
+
+  private record(assetId: string) {
+    const state = this.states.get(assetId)
+    if (!state) return
+    const price = getCurrentPrice(state)
+    if (price == null) return
+    const now = Date.now()
+    const last = state.samples[state.samples.length - 1]
+    if (!last || Math.abs(last.p - price) >= 0.0001) state.samples.push({ t: now, p: price })
+    const cutoff = now - HISTORY_MS
+    state.samples = state.samples.filter((sample) => sample.t >= cutoff)
+  }
+
+  private handleWsMessage(raw: string) {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return
+    }
+    const messages = Array.isArray(parsed) ? parsed : [parsed]
+    messages.forEach((message) => {
+      if (!message || typeof message !== 'object') return
+      const record = message as Record<string, unknown>
+      const eventType = String(record.event_type || record.type || '')
+
+      if (eventType === 'book' || Array.isArray(record.bids) || Array.isArray(record.asks)) {
+        const assetId = String(record.asset_id || record.assetId || '')
+        if (!assetId) return
+        const state = this.state(assetId)
+        const bids = Array.isArray(record.bids) ? record.bids : []
+        const asks = Array.isArray(record.asks) ? record.asks : []
+        state.bestBid = this.extractBestPrice(bids, 'bid')
+        state.bestAsk = this.extractBestPrice(asks, 'ask')
+        this.record(assetId)
+        return
+      }
+
+      if (eventType === 'price_change') {
+        const changes = Array.isArray(record.price_changes) ? record.price_changes : Array.isArray(record.changes) ? record.changes : []
+        changes.forEach((change) => {
+          if (!change || typeof change !== 'object') return
+          const next = change as Record<string, unknown>
+          const assetId = String(next.asset_id || next.assetId || '')
+          if (!assetId) return
+          const state = this.state(assetId)
+          const bestBid = toNumber(next.best_bid)
+          const bestAsk = toNumber(next.best_ask)
+          if (bestBid != null) state.bestBid = bestBid
+          if (bestAsk != null) state.bestAsk = bestAsk
+          this.record(assetId)
+        })
+        return
+      }
+
+      if (eventType === 'best_bid_ask') {
+        const assetId = String(record.asset_id || record.assetId || '')
+        if (!assetId) return
+        const state = this.state(assetId)
+        state.bestBid = toNumber(record.best_bid)
+        state.bestAsk = toNumber(record.best_ask)
+        this.record(assetId)
+        return
+      }
+
+      if (eventType === 'last_trade_price' || eventType === 'trade') {
+        const assetId = String(record.asset_id || record.assetId || '')
+        if (!assetId) return
+        const state = this.state(assetId)
+        state.lastTradePrice = toNumber(record.price)
+        this.record(assetId)
+      }
+    })
+  }
+
+  private extractBestPrice(levels: unknown[], side: 'bid' | 'ask') {
+    const prices = levels
+      .map((level) => {
+        if (!level || typeof level !== 'object') return null
+        return toNumber((level as Record<string, unknown>).price)
+      })
+      .filter((price): price is number => price != null)
+    if (!prices.length) return null
+    return side === 'bid' ? Math.max(...prices) : Math.min(...prices)
+  }
+
+  private lineState(line: ShadowLine): WeatherShadowLineState {
+    const yesState = this.states.get(line.yesAssetId)
+    const noState = this.states.get(line.noAssetId)
+    return {
+      label: line.label,
+      tempC: line.tempC,
+      marketId: line.marketId,
+      yesAssetId: line.yesAssetId,
+      noAssetId: line.noAssetId,
+      yesBid: yesState?.bestBid ?? null,
+      yesAsk: yesState?.bestAsk ?? null,
+      yesPrice: getCurrentPrice(yesState),
+      noBid: noState?.bestBid ?? null,
+      noAsk: noState?.bestAsk ?? null,
+      noPrice: getCurrentPrice(noState),
+    }
+  }
+
+  private evaluateSignals() {
+    if (!inTradingWindow()) return
+
+    for (const group of this.groups) {
+      for (let index = 0; index < group.lines.length - 1; index += 1) {
+        const oldLine = group.lines[index]
+        const newLine = group.lines[index + 1]
+        const signalKey = `${group.eventId}:${oldLine.marketId}:${newLine.marketId}`
+        if (this.seenSignals.has(signalKey)) continue
+
+        const oldYesState = this.states.get(oldLine.yesAssetId)
+        const oldNoState = this.states.get(oldLine.noAssetId)
+        const newYesState = this.states.get(newLine.yesAssetId)
+        const newNoState = this.states.get(newLine.noAssetId)
+        const signal = evaluateWeatherShadowLinePair(
+          {
+            signalKey,
+            cityName: group.city.nameEn,
+            cityId: group.city.dbId ?? group.city.id,
+            eventId: group.eventId,
+            eventSlug: group.eventSlug,
+            eventTitle: group.eventTitle,
+            oldLine: this.lineState(oldLine),
+            newLine: this.lineState(newLine),
+            oldYesLookback: priceAtOrBefore(oldYesState, LOOKBACK_MS),
+            oldNoLookback: priceAtOrBefore(oldNoState, LOOKBACK_MS),
+            newYesLookback: priceAtOrBefore(newYesState, LOOKBACK_MS),
+            newNoLookback: priceAtOrBefore(newNoState, LOOKBACK_MS),
+            priorNewYesMax: maxSince(newYesState, PRIOR_LOOKBACK_MS),
+            crossAgeSeconds: null,
+            snapshot: {
+              oldLine,
+              newLine,
+              oldYesSamples: oldYesState?.samples ?? [],
+              oldNoSamples: oldNoState?.samples ?? [],
+              newYesSamples: newYesState?.samples ?? [],
+              newNoSamples: newNoState?.samples ?? [],
+            },
+          },
+          defaultWeatherShadowSignalConfig,
+        )
+
+        if (!signal) continue
+        const signalId = weatherShadowRepository.createSignal(signal)
+        this.seenSignals.add(signalKey)
+        if (signalId) {
+          console.log('[WEATHER-SHADOW] signal', {
+            signalId,
+            city: group.city.nameEn,
+            oldLine: oldLine.label,
+            newLine: newLine.label,
+            score: signal.score,
+            entry: signal.simulatedEntryPrice,
+          })
+          this.scheduleFollowups(signalId, oldLine, newLine, signal.simulatedEntryPrice)
+        }
+      }
+    }
+  }
+
+  private scheduleFollowups(signalId: number, oldLine: ShadowLine, newLine: ShadowLine, entryPrice: number | null) {
+    FOLLOWUP_SECONDS.forEach((seconds) => {
+      setTimeout(() => {
+        const oldYes = getCurrentPrice(this.states.get(oldLine.yesAssetId))
+        const oldNo = getCurrentPrice(this.states.get(oldLine.noAssetId))
+        const newYes = getCurrentPrice(this.states.get(newLine.yesAssetId))
+        const newNo = getCurrentPrice(this.states.get(newLine.noAssetId))
+        const exitBid = this.states.get(newLine.yesAssetId)?.bestBid ?? newYes
+        const paperPnl = entryPrice != null && exitBid != null ? exitBid - entryPrice : null
+        weatherShadowRepository.addFollowup({
+          signalId,
+          secondsAfter: seconds,
+          oldYesPrice: oldYes,
+          oldNoPrice: oldNo,
+          newYesPrice: newYes,
+          newNoPrice: newNo,
+          exitBidPrice: exitBid,
+          paperPnl,
+          snapshot: {
+            oldLine,
+            newLine,
+            entryPrice,
+            checkedAt: new Date().toISOString(),
+          },
+        })
+      }, seconds * 1000)
+    })
+  }
+}
