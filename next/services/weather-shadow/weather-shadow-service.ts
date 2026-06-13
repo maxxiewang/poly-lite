@@ -24,8 +24,10 @@ class WeatherShadowService {
       lastHeartbeatAt: now,
       lastError: null,
     }
+    weatherShadowRepository.updateRuntimeStatus(this.status)
     this.heartbeatTimer = setInterval(() => {
       this.status.lastHeartbeatAt = new Date().toISOString()
+      weatherShadowRepository.updateRuntimeStatus(this.status)
     }, 10_000)
     return this.status
   }
@@ -34,11 +36,13 @@ class WeatherShadowService {
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
     this.heartbeatTimer = null
     this.status.enabled = false
+    this.status.lastHeartbeatAt = new Date().toISOString()
+    weatherShadowRepository.updateRuntimeStatus(this.status)
     return this.status
   }
 
   getStatus() {
-    return this.status
+    return weatherShadowRepository.getRuntimeStatus()
   }
 
   recordSignal(input: WeatherShadowSignalInput) {

@@ -2,6 +2,7 @@ import getDatabase, { checkpoint } from '../db'
 import type {
   WeatherShadowFollowupInput,
   WeatherShadowManualLabel,
+  WeatherShadowRuntimeStatus,
   WeatherShadowSignalInput,
   WeatherShadowSignalStatus,
 } from '@/services/weather-shadow/types'
@@ -148,7 +149,65 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_weather_shadow_followups_signal
         ON weather_shadow_followups(signal_id, seconds_after);
+
+      CREATE TABLE IF NOT EXISTS weather_shadow_runtime_status (
+        key TEXT PRIMARY KEY,
+        enabled INTEGER NOT NULL DEFAULT 0,
+        started_at TEXT,
+        last_heartbeat_at TEXT,
+        last_error TEXT,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
     `)
+  }
+
+  getRuntimeStatus(): WeatherShadowRuntimeStatus {
+    this.ensureTables()
+    const row = getDatabase()
+      .prepare(`SELECT * FROM weather_shadow_runtime_status WHERE key = 'worker'`)
+      .get() as
+      | {
+          enabled: number
+          started_at: string | null
+          last_heartbeat_at: string | null
+          last_error: string | null
+        }
+      | undefined
+
+    if (!row) {
+      return {
+        enabled: false,
+        startedAt: null,
+        lastHeartbeatAt: null,
+        lastError: null,
+      }
+    }
+
+    return {
+      enabled: Boolean(row.enabled),
+      startedAt: row.started_at,
+      lastHeartbeatAt: row.last_heartbeat_at,
+      lastError: row.last_error,
+    }
+  }
+
+  updateRuntimeStatus(status: WeatherShadowRuntimeStatus) {
+    this.ensureTables()
+    getDatabase()
+      .prepare(
+        `INSERT INTO weather_shadow_runtime_status (
+          key, enabled, started_at, last_heartbeat_at, last_error, updated_at
+        )
+        VALUES ('worker', ?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(key) DO UPDATE SET
+          enabled = excluded.enabled,
+          started_at = excluded.started_at,
+          last_heartbeat_at = excluded.last_heartbeat_at,
+          last_error = excluded.last_error,
+          updated_at = excluded.updated_at`,
+      )
+      .run(status.enabled ? 1 : 0, status.startedAt, status.lastHeartbeatAt, status.lastError)
+    checkpoint()
   }
 
   createSignal(input: WeatherShadowSignalInput): number | null {
