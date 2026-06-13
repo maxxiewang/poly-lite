@@ -1,0 +1,43 @@
+gamma_base_url: "https://gamma-api.polymarket.com"
+clob_ws_url: "wss://ws-subscriptions-clob.polymarket.com/ws/market"
+data_dir: "data"
+
+market_filters:
+  # Optional exact event slugs. This is the most reliable way to watch known
+  # city/date markets, for example:
+  # - "highest-temperature-in-beijing-on-june-13-2026"
+  event_slugs: []
+  keywords:
+    - "highest temperature"
+    - "temperature"
+  include_closed: false
+  max_events: 80
+  scan_pages: 5
+
+watch:
+  # City allowlist is optional. Empty means watch every discovered weather group.
+  cities: []
+  minute_windows:
+    - [54, 59]
+    - [0, 2]
+    - [28, 32]
+  history_seconds: 90
+  confirm_seconds: 2
+
+signal:
+  max_notional_usd: 1.00
+  max_chase_price: 0.85
+  min_current_price: 0.70
+  min_new_yes_rise: 0.25
+  min_old_yes_fall: 0.20
+  min_old_no_rise: 0.20
+  max_prior_new_yes: 0.65
+  prior_lookback_seconds: 60
+  move_lookback_seconds: 25
+  min_score_to_log: 70
+  min_score_to_trade_later: 85
+
+paper:
+  followup_seconds:
+    - 30
+    - 120
