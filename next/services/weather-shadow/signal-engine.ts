@@ -65,54 +65,31 @@ export function evaluateWeatherShadowLinePair(
   const wasPrepriced = input.priorNewYesMax != null && input.priorNewYesMax > config.maxPriorNewYes
   const wasFlatHigh = input.priorNewYesMax != null && input.newYesLookback != null && input.priorNewYesMax >= config.minCurrentPrice
 
-  let score = 0
   const reasons: string[] = []
+  const conditions = [
+    {
+      ok: newYesNow >= config.minCurrentPrice,
+      reason: `new_yes_current=${newYesNow.toFixed(2)}`,
+    },
+    {
+      ok: oldNoNow >= config.minCurrentPrice,
+      reason: `old_no_current=${oldNoNow.toFixed(2)}`,
+    },
+    {
+      ok: newYesRise != null && oldNoRise != null && newYesRise >= config.minNewYesRise && oldNoRise >= config.minOldNoRise,
+      reason: `new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
+    },
+    {
+      ok: !wasPrepriced && simulatedEntryPrice <= config.maxChasePrice,
+      reason: `prior_new_yes_max=${input.priorNewYesMax?.toFixed(2) ?? 'na'} entry=${simulatedEntryPrice.toFixed(2)}`,
+    },
+  ]
 
-  if (newYesNow >= config.minCurrentPrice) {
-    score += 15
-    reasons.push(`new_yes_current=${newYesNow.toFixed(2)}`)
-  }
-  if (oldNoNow >= config.minCurrentPrice) {
-    score += 15
-    reasons.push(`old_no_current=${oldNoNow.toFixed(2)}`)
-  }
-  if (newYesNow > oldYesNow) {
-    score += 15
-    reasons.push('new_yes_crossed_above_old_yes')
-  }
-  if (newYesRise != null && newYesRise >= config.minNewYesRise) {
-    score += 15
-    reasons.push(`new_yes_rise=${newYesRise.toFixed(2)}`)
-  }
-  if (oldYesFall != null && oldYesFall >= config.minOldYesFall) {
-    score += 15
-    reasons.push(`old_yes_fall=${oldYesFall.toFixed(2)}`)
-  }
-  if (oldNoRise != null && oldNoRise >= config.minOldNoRise) {
-    score += 15
-    reasons.push(`old_no_rise=${oldNoRise.toFixed(2)}`)
-  }
-  if (!wasPrepriced) {
-    score += 10
-    reasons.push(`new_yes_not_prepriced_max=${input.priorNewYesMax?.toFixed(2) ?? 'na'}`)
-  }
-  if (simulatedEntryPrice <= config.maxChasePrice) {
-    score += 10
-    reasons.push(`entry_under_cap=${simulatedEntryPrice.toFixed(2)}`)
-  } else {
-    score -= 30
-    reasons.push(`entry_too_high=${simulatedEntryPrice.toFixed(2)}`)
-  }
-  if (wasPrepriced) {
-    score -= 20
-    reasons.push(`new_yes_may_be_prepriced=${input.priorNewYesMax?.toFixed(2)}`)
-  }
-  if (wasFlatHigh) {
-    score -= 15
-    reasons.push('new_yes_flat_high_before_cross')
-  }
+  conditions.forEach((condition) => {
+    if (condition.ok) reasons.push(condition.reason)
+  })
 
-  if (score < config.minScoreToLog) return null
+  if (!conditions.every((condition) => condition.ok)) return null
 
   return {
     signalKey: input.signalKey,
@@ -145,7 +122,7 @@ export function evaluateWeatherShadowLinePair(
     wasFlatHigh,
     simulatedEntryPrice,
     maxNotionalUsd: config.maxNotionalUsd,
-    score,
+    score: 100,
     reasons,
     snapshot: input.snapshot,
   }

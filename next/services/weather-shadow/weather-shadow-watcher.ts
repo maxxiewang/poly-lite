@@ -655,65 +655,42 @@ export class WeatherShadowWatcher {
     const entry = newState.yesAsk ?? newYesNow
     if (oldYesNow == null || oldNoNow == null || newYesNow == null || entry == null) return null
 
-    let score = 0
     const reasons: string[] = []
     const missing: string[] = []
     const cfg = defaultWeatherShadowSignalConfig
     const newYesRise = newYesLookback == null ? null : newYesNow - newYesLookback
-    const oldYesFall = oldYesLookback == null ? null : oldYesLookback - oldYesNow
     const oldNoRise = oldNoLookback == null ? null : oldNoNow - oldNoLookback
     const priorNewYesMax = maxSince(this.states.get(newLine.yesAssetId), PRIOR_LOOKBACK_MS)
 
     if (newYesNow >= cfg.minCurrentPrice) {
-      score += 15
       reasons.push(`new_yes_current=${newYesNow.toFixed(2)}`)
     } else {
       missing.push(`new_yes_below_${cfg.minCurrentPrice}`)
     }
     if (oldNoNow >= cfg.minCurrentPrice) {
-      score += 15
       reasons.push(`old_no_current=${oldNoNow.toFixed(2)}`)
     } else {
       missing.push(`old_no_below_${cfg.minCurrentPrice}`)
     }
-    if (newYesNow > oldYesNow) {
-      score += 15
-      reasons.push('new_yes_crossed_above_old_yes')
+    if (newYesRise != null && oldNoRise != null && newYesRise >= cfg.minNewYesRise && oldNoRise >= cfg.minOldNoRise) {
+      reasons.push(`new_yes_rise=${newYesRise.toFixed(2)} old_no_rise=${oldNoRise.toFixed(2)}`)
     } else {
-      missing.push('not_crossed')
-    }
-    if (newYesRise != null && newYesRise >= cfg.minNewYesRise) {
-      score += 15
-      reasons.push(`new_yes_rise=${newYesRise.toFixed(2)}`)
-    } else {
-      missing.push(newYesRise == null ? 'missing_new_yes_lookback' : `new_yes_rise_low=${newYesRise.toFixed(2)}`)
-    }
-    if (oldYesFall != null && oldYesFall >= cfg.minOldYesFall) {
-      score += 15
-      reasons.push(`old_yes_fall=${oldYesFall.toFixed(2)}`)
-    } else {
-      missing.push(oldYesFall == null ? 'missing_old_yes_lookback' : `old_yes_fall_low=${oldYesFall.toFixed(2)}`)
-    }
-    if (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) {
-      score += 15
-      reasons.push(`old_no_rise=${oldNoRise.toFixed(2)}`)
-    } else {
-      missing.push(oldNoRise == null ? 'missing_old_no_lookback' : `old_no_rise_low=${oldNoRise.toFixed(2)}`)
+      if (newYesRise == null) missing.push('missing_new_yes_lookback')
+      else if (newYesRise < cfg.minNewYesRise) missing.push(`new_yes_rise_low=${newYesRise.toFixed(2)}`)
+      if (oldNoRise == null) missing.push('missing_old_no_lookback')
+      else if (oldNoRise < cfg.minOldNoRise) missing.push(`old_no_rise_low=${oldNoRise.toFixed(2)}`)
     }
     if (priorNewYesMax == null || priorNewYesMax <= cfg.maxPriorNewYes) {
-      score += 10
       reasons.push(`new_yes_not_prepriced_max=${priorNewYesMax?.toFixed(2) ?? 'na'}`)
     } else {
-      score -= 20
       missing.push(`new_yes_prepriced=${priorNewYesMax.toFixed(2)}`)
     }
     if (entry <= cfg.maxChasePrice) {
-      score += 10
       reasons.push(`entry_under_cap=${entry.toFixed(2)}`)
     } else {
-      score -= 30
       missing.push(`entry_too_high=${entry.toFixed(2)}`)
     }
+    const score = Math.round((reasons.length / 5) * 100)
 
     return {
       city: group.city.nameEn,
