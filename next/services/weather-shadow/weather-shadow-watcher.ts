@@ -89,7 +89,7 @@ function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
   }
 }
 
-function parseRegions(input = process.env.WEATHER_SHADOW_REGIONS ?? 'asia'): ShadowRegion[] {
+function parseRegions(input = process.env.WEATHER_SHADOW_REGIONS ?? 'all'): ShadowRegion[] {
   const values = input
     .split(',')
     .map((item) => item.trim().toLowerCase())
