@@ -1,0 +1,413 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Activity, CheckCircle2, Clock, Database, RefreshCw, Tag, XCircle } from 'lucide-react'
+
+import { PCLayout } from '@/components/layout/PCLayout'
+
+type ShadowStatusResponse = {
+  success: boolean
+  status?: {
+    enabled: boolean
+    startedAt: string | null
+    lastHeartbeatAt: string | null
+    lastError: string | null
+  }
+  error?: string
+  detail?: string
+}
+
+type ShadowReportResponse = {
+  success: boolean
+  report?: {
+    totals: {
+      total: number
+      avg_score: number | null
+      true_switch_count: number
+      fake_switch_count: number
+      unlabeled_count: number
+    }
+    followups: Array<{
+      seconds_after: number
+      total: number
+      avg_pnl: number | null
+      win_count: number
+    }>
+  }
+  error?: string
+  detail?: string
+}
+
+type ShadowSignal = {
+  id: number
+  signal_key: string
+  city_name: string
+  event_slug: string
+  event_title: string
+  old_line_label: string
+  new_line_label: string
+  old_yes_now: number | null
+  old_no_now: number | null
+  new_yes_now: number | null
+  new_no_now: number | null
+  old_yes_fall: number | null
+  old_no_rise: number | null
+  new_yes_rise: number | null
+  cross_age_seconds: number | null
+  was_prepriced: number
+  was_flat_high: number
+  simulated_entry_price: number | null
+  max_notional_usd: number
+  score: number
+  reasons_json: string
+  snapshot_json: string
+  status: string
+  manual_label: ShadowManualLabel | null
+  manual_note: string | null
+  triggered_at: string
+  created_at: string
+  updated_at: string
+}
+
+type ShadowFollowup = {
+  id: number
+  signal_id: number
+  seconds_after: number
+  checked_at: string
+  old_yes_price: number | null
+  old_no_price: number | null
+  new_yes_price: number | null
+  new_no_price: number | null
+  exit_bid_price: number | null
+  paper_pnl: number | null
+}
+
+type SignalsResponse = {
+  success: boolean
+  signals?: ShadowSignal[]
+  error?: string
+  detail?: string
+}
+
+type SignalDetailResponse = {
+  success: boolean
+  signal?: ShadowSignal
+  followups?: ShadowFollowup[]
+  error?: string
+  detail?: string
+}
+
+type ShadowManualLabel = 'true_switch' | 'fake_switch' | 'too_late' | 'flat_already' | 'bad_liquidity' | 'unclear'
+
+const labelOptions: Array<{ label: ShadowManualLabel; text: string }> = [
+  { label: 'true_switch', text: '真切换' },
+  { label: 'fake_switch', text: '假切换' },
+  { label: 'too_late', text: '太晚' },
+  { label: 'flat_already', text: '已横盘' },
+  { label: 'bad_liquidity', text: '流动性差' },
+  { label: 'unclear', text: '不确定' },
+]
+
+function formatPrice(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${Math.round(value * 100)}c`
+}
+
+function formatSigned(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${Math.round(value * 100)}c`
+}
+
+function formatTime(value: string | null | undefined) {
+  if (!value) return '--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('zh-CN', { hour12: false })
+}
+
+function parseReasons(value: string) {
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return []
+  }
+}
+
+function StatCard({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-xs text-gray-500">{label}</div>
+          <div className="mt-1 text-2xl font-semibold text-gray-900">{value}</div>
+        </div>
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-700">{icon}</div>
+      </div>
+      {hint ? <div className="mt-2 text-xs text-gray-500">{hint}</div> : null}
+    </div>
+  )
+}
+
+export default function WeatherShadowPage() {
+  const [status, setStatus] = useState<ShadowStatusResponse['status'] | null>(null)
+  const [report, setReport] = useState<NonNullable<ShadowReportResponse['report']> | null>(null)
+  const [signals, setSignals] = useState<ShadowSignal[]>([])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
+  const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [statusRes, reportRes, signalsRes] = await Promise.all([
+        fetch('/api/weather-shadow/status', { cache: 'no-store' }),
+        fetch('/api/weather-shadow/report', { cache: 'no-store' }),
+        fetch('/api/weather-shadow/signals?limit=100', { cache: 'no-store' }),
+      ])
+      const statusJson = (await statusRes.json()) as ShadowStatusResponse
+      const reportJson = (await reportRes.json()) as ShadowReportResponse
+      const signalsJson = (await signalsRes.json()) as SignalsResponse
+      if (!statusJson.success) throw new Error(statusJson.detail || statusJson.error || 'status failed')
+      if (!reportJson.success) throw new Error(reportJson.detail || reportJson.error || 'report failed')
+      if (!signalsJson.success) throw new Error(signalsJson.detail || signalsJson.error || 'signals failed')
+      setStatus(statusJson.status ?? null)
+      setReport(reportJson.report ?? null)
+      setSignals(signalsJson.signals ?? [])
+      setSelectedId((current) => current ?? signalsJson.signals?.[0]?.id ?? null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const loadDetail = useCallback(async (id: number) => {
+    try {
+      const response = await fetch(`/api/weather-shadow/signals/${id}`, { cache: 'no-store' })
+      const json = (await response.json()) as SignalDetailResponse
+      if (!json.success) throw new Error(json.detail || json.error || 'detail failed')
+      setDetail(json)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '详情加载失败')
+    }
+  }, [])
+
+  const labelSignal = async (label: ShadowManualLabel) => {
+    if (!selectedSignal) return
+    const response = await fetch(`/api/weather-shadow/signals/${selectedSignal.id}/label`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label }),
+    })
+    const json = (await response.json()) as { success: boolean; error?: string; detail?: string }
+    if (!json.success) {
+      setError(json.detail || json.error || '标注失败')
+      return
+    }
+    await loadOverview()
+    await loadDetail(selectedSignal.id)
+  }
+
+  useEffect(() => {
+    loadOverview()
+  }, [loadOverview])
+
+  useEffect(() => {
+    if (selectedId) loadDetail(selectedId)
+  }, [loadDetail, selectedId])
+
+  const followup30 = report?.followups.find((item) => item.seconds_after === 30)
+  const followup120 = report?.followups.find((item) => item.seconds_after === 120)
+
+  return (
+    <PCLayout>
+      <div className="mx-auto max-w-7xl px-5 py-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold text-gray-950">Weather Shadow</h1>
+            <p className="mt-1 text-sm text-gray-600">温度盘口切换的影子信号、模拟成交和人工标注。</p>
+          </div>
+          <button
+            onClick={loadOverview}
+            disabled={loading}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            刷新
+          </button>
+        </div>
+
+        {error ? (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        ) : null}
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+          <StatCard
+            icon={status?.enabled ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <XCircle className="h-5 w-5 text-gray-500" />}
+            label="Worker"
+            value={status?.enabled ? '运行中' : '未运行'}
+            hint={`心跳 ${formatTime(status?.lastHeartbeatAt)}`}
+          />
+          <StatCard icon={<Database className="h-5 w-5" />} label="信号数" value={String(report?.totals.total ?? 0)} hint="已入库候选" />
+          <StatCard icon={<Activity className="h-5 w-5" />} label="平均分" value={report?.totals.avg_score == null ? '--' : report.totals.avg_score.toFixed(1)} />
+          <StatCard
+            icon={<Clock className="h-5 w-5" />}
+            label="30s 胜率"
+            value={followup30 && followup30.total ? `${Math.round((followup30.win_count / followup30.total) * 100)}%` : '--'}
+            hint={followup30 ? `样本 ${followup30.total}，均值 ${formatSigned(followup30.avg_pnl)}` : '暂无 follow-up'}
+          />
+          <StatCard
+            icon={<Tag className="h-5 w-5" />}
+            label="待标注"
+            value={String(report?.totals.unlabeled_count ?? 0)}
+            hint={`真 ${report?.totals.true_switch_count ?? 0} / 假 ${report?.totals.fake_switch_count ?? 0}`}
+          />
+        </div>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)]">
+          <section className="rounded-lg border border-gray-200 bg-white">
+            <div className="border-b border-gray-200 px-4 py-3">
+              <div className="text-sm font-semibold text-gray-900">信号列表</div>
+            </div>
+            <div className="max-h-[680px] overflow-auto">
+              {signals.length ? (
+                signals.map((signal) => (
+                  <button
+                    key={signal.id}
+                    onClick={() => setSelectedId(signal.id)}
+                    className={`block w-full border-b border-gray-100 px-4 py-3 text-left hover:bg-gray-50 ${
+                      selectedId === signal.id ? 'bg-teal-50' : 'bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</div>
+                        <div className="mt-1 truncate text-xs text-gray-500">
+                          {signal.old_line_label} → {signal.new_line_label}
+                        </div>
+                      </div>
+                      <div className="shrink-0 rounded-md bg-gray-900 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-600">
+                      <span>新YES {formatPrice(signal.new_yes_now)}</span>
+                      <span>旧NO {formatPrice(signal.old_no_now)}</span>
+                      <span>entry {formatPrice(signal.simulated_entry_price)}</span>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-400">
+                      <span>{formatTime(signal.triggered_at)}</span>
+                      <span>{signal.manual_label ?? '未标注'}</span>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div className="px-4 py-10 text-center text-sm text-gray-500">暂无信号</div>
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-gray-200 bg-white">
+            <div className="border-b border-gray-200 px-5 py-4">
+              <div className="text-sm font-semibold text-gray-900">信号详情</div>
+            </div>
+            {selectedSignal ? (
+              <div className="p-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
+                    <div className="mt-1 text-sm text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
+                  </div>
+                  <div className="rounded-lg bg-gray-950 px-3 py-2 text-center text-white">
+                    <div className="text-xs text-gray-300">score</div>
+                    <div className="text-2xl font-semibold">{selectedSignal.score}</div>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-3 md:grid-cols-4">
+                  <StatCard icon={<Activity className="h-5 w-5" />} label="旧 YES" value={formatPrice(selectedSignal.old_yes_now)} hint={formatSigned(selectedSignal.old_yes_fall)} />
+                  <StatCard icon={<Activity className="h-5 w-5" />} label="旧 NO" value={formatPrice(selectedSignal.old_no_now)} hint={formatSigned(selectedSignal.old_no_rise)} />
+                  <StatCard icon={<Activity className="h-5 w-5" />} label="新 YES" value={formatPrice(selectedSignal.new_yes_now)} hint={formatSigned(selectedSignal.new_yes_rise)} />
+                  <StatCard icon={<Clock className="h-5 w-5" />} label="模拟进场" value={formatPrice(selectedSignal.simulated_entry_price)} hint={`$${selectedSignal.max_notional_usd}`} />
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="text-sm font-semibold text-gray-900">
+                    {selectedSignal.old_line_label} → {selectedSignal.new_line_label}
+                  </div>
+                  <div className="mt-3 grid gap-2 text-sm text-gray-700 md:grid-cols-2">
+                    <div>触发时间：{formatTime(selectedSignal.triggered_at)}</div>
+                    <div>交叉年龄：{selectedSignal.cross_age_seconds == null ? '--' : `${selectedSignal.cross_age_seconds}s`}</div>
+                    <div>提前定价：{selectedSignal.was_prepriced ? '是' : '否'}</div>
+                    <div>高位横盘：{selectedSignal.was_flat_high ? '是' : '否'}</div>
+                    <div>状态：{selectedSignal.status}</div>
+                    <div>人工标注：{selectedSignal.manual_label ?? '未标注'}</div>
+                  </div>
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="text-sm font-semibold text-gray-900">Follow-up</div>
+                  <div className="mt-3 grid gap-3 md:grid-cols-2">
+                    {(detail?.followups ?? []).length ? (
+                      detail?.followups?.map((followup) => (
+                        <div key={followup.id} className="rounded-lg bg-gray-50 p-3 text-sm">
+                          <div className="font-semibold text-gray-900">{followup.seconds_after}s</div>
+                          <div className="mt-1 text-gray-600">新 YES {formatPrice(followup.new_yes_price)}</div>
+                          <div className="text-gray-600">退出 bid {formatPrice(followup.exit_bid_price)}</div>
+                          <div className={followup.paper_pnl != null && followup.paper_pnl > 0 ? 'text-emerald-700' : 'text-gray-600'}>
+                            paper PnL {formatSigned(followup.paper_pnl)}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-sm text-gray-500">暂无 follow-up 记录</div>
+                    )}
+                  </div>
+                  {followup120 ? (
+                    <div className="mt-3 text-xs text-gray-500">
+                      120s 汇总：样本 {followup120.total}，胜率 {followup120.total ? Math.round((followup120.win_count / followup120.total) * 100) : 0}%，均值{' '}
+                      {formatSigned(followup120.avg_pnl)}
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="text-sm font-semibold text-gray-900">触发原因</div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {reasons.length ? reasons.map((reason) => <span key={reason} className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-700">{reason}</span>) : <span className="text-sm text-gray-500">暂无</span>}
+                  </div>
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="text-sm font-semibold text-gray-900">人工标注</div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {labelOptions.map((option) => (
+                      <button
+                        key={option.label}
+                        onClick={() => labelSignal(option.label)}
+                        className={`h-9 rounded-lg border px-3 text-sm font-medium ${
+                          selectedSignal.manual_label === option.label
+                            ? 'border-teal-600 bg-teal-50 text-teal-700'
+                            : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        {option.text}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="px-5 py-20 text-center text-sm text-gray-500">选择一条信号查看详情</div>
+            )}
+          </section>
+        </div>
+      </div>
+    </PCLayout>
+  )
+}
