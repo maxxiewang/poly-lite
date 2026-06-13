@@ -31,5 +31,20 @@ module.exports = {
         BARK_KEY: '2KKDD5jVnDaF4vMQefDu8W',
       },
     },
+    {
+      name: 'weather-shadow',
+      script: 'npm',
+      args: 'run weather-shadow',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/weather-shadow.log',
+      error_file: '/var/log/poly-lite/weather-shadow-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+      },
+    },
   ],
 }

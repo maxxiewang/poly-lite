@@ -1,0 +1,80 @@
+export type WeatherShadowManualLabel =
+  | 'true_switch'
+  | 'fake_switch'
+  | 'too_late'
+  | 'flat_already'
+  | 'bad_liquidity'
+  | 'unclear'
+
+export type WeatherShadowSignalStatus = 'candidate' | 'paper_open' | 'paper_done' | 'ignored'
+
+export type WeatherShadowLineState = {
+  label: string
+  tempC: number
+  marketId: string
+  yesAssetId: string
+  noAssetId: string
+  yesBid: number | null
+  yesAsk: number | null
+  yesPrice: number | null
+  noBid: number | null
+  noAsk: number | null
+  noPrice: number | null
+}
+
+export type WeatherShadowSignalInput = {
+  signalKey: string
+  cityName: string
+  cityId?: number | null
+  eventId: string
+  eventSlug: string
+  eventTitle: string
+  oldLineLabel: string
+  newLineLabel: string
+  oldTempC: number | null
+  newTempC: number | null
+  oldYesAssetId: string
+  oldNoAssetId: string
+  newYesAssetId: string
+  newNoAssetId?: string | null
+  oldYesNow: number | null
+  oldNoNow: number | null
+  newYesNow: number | null
+  newNoNow?: number | null
+  oldYesLookback: number | null
+  oldNoLookback: number | null
+  newYesLookback: number | null
+  newNoLookback?: number | null
+  oldYesFall: number | null
+  oldNoRise: number | null
+  newYesRise: number | null
+  crossAgeSeconds: number | null
+  wasPrepriced: boolean
+  wasFlatHigh: boolean
+  simulatedEntryPrice: number | null
+  maxNotionalUsd: number
+  score: number
+  reasons: string[]
+  snapshot: unknown
+  triggeredAt?: string
+}
+
+export type WeatherShadowFollowupInput = {
+  signalId: number
+  secondsAfter: number
+  checkedAt?: string
+  oldYesPrice: number | null
+  oldNoPrice: number | null
+  newYesPrice: number | null
+  newNoPrice: number | null
+  exitBidPrice: number | null
+  paperPnl: number | null
+  snapshot: unknown
+}
+
+export type WeatherShadowRuntimeStatus = {
+  enabled: boolean
+  startedAt: string | null
+  lastHeartbeatAt: string | null
+  lastError: string | null
+}

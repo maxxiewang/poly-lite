@@ -1,0 +1,343 @@
+import getDatabase, { checkpoint } from '../db'
+import type {
+  WeatherShadowFollowupInput,
+  WeatherShadowManualLabel,
+  WeatherShadowSignalInput,
+  WeatherShadowSignalStatus,
+} from '@/services/weather-shadow/types'
+
+export type WeatherShadowSignalRow = {
+  id: number
+  signal_key: string
+  city_name: string
+  city_id: number | null
+  event_id: string
+  event_slug: string
+  event_title: string
+  old_line_label: string
+  new_line_label: string
+  old_temp_c: number | null
+  new_temp_c: number | null
+  old_yes_asset_id: string
+  old_no_asset_id: string
+  new_yes_asset_id: string
+  new_no_asset_id: string | null
+  old_yes_now: number | null
+  old_no_now: number | null
+  new_yes_now: number | null
+  new_no_now: number | null
+  old_yes_lookback: number | null
+  old_no_lookback: number | null
+  new_yes_lookback: number | null
+  new_no_lookback: number | null
+  old_yes_fall: number | null
+  old_no_rise: number | null
+  new_yes_rise: number | null
+  cross_age_seconds: number | null
+  was_prepriced: number
+  was_flat_high: number
+  simulated_entry_price: number | null
+  max_notional_usd: number
+  score: number
+  reasons_json: string
+  snapshot_json: string
+  status: WeatherShadowSignalStatus
+  manual_label: WeatherShadowManualLabel | null
+  manual_note: string | null
+  triggered_at: string
+  created_at: string
+  updated_at: string
+}
+
+export type WeatherShadowFollowupRow = {
+  id: number
+  signal_id: number
+  seconds_after: number
+  checked_at: string
+  old_yes_price: number | null
+  old_no_price: number | null
+  new_yes_price: number | null
+  new_no_price: number | null
+  exit_bid_price: number | null
+  paper_pnl: number | null
+  snapshot_json: string
+  created_at: string
+}
+
+let tablesInitialized = false
+
+function jsonStringify(value: unknown) {
+  return JSON.stringify(value ?? null)
+}
+
+export class WeatherShadowRepository {
+  ensureTables() {
+    if (tablesInitialized) return
+    tablesInitialized = true
+
+    const db = getDatabase()
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS weather_shadow_signals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_key TEXT NOT NULL UNIQUE,
+        city_name TEXT NOT NULL,
+        city_id INTEGER,
+        event_id TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        event_title TEXT NOT NULL,
+        old_line_label TEXT NOT NULL,
+        new_line_label TEXT NOT NULL,
+        old_temp_c REAL,
+        new_temp_c REAL,
+        old_yes_asset_id TEXT NOT NULL,
+        old_no_asset_id TEXT NOT NULL,
+        new_yes_asset_id TEXT NOT NULL,
+        new_no_asset_id TEXT,
+        old_yes_now REAL,
+        old_no_now REAL,
+        new_yes_now REAL,
+        new_no_now REAL,
+        old_yes_lookback REAL,
+        old_no_lookback REAL,
+        new_yes_lookback REAL,
+        new_no_lookback REAL,
+        old_yes_fall REAL,
+        old_no_rise REAL,
+        new_yes_rise REAL,
+        cross_age_seconds REAL,
+        was_prepriced INTEGER NOT NULL DEFAULT 0,
+        was_flat_high INTEGER NOT NULL DEFAULT 0,
+        simulated_entry_price REAL,
+        max_notional_usd REAL NOT NULL DEFAULT 1,
+        score INTEGER NOT NULL,
+        reasons_json TEXT NOT NULL,
+        snapshot_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'candidate',
+        manual_label TEXT,
+        manual_note TEXT,
+        triggered_at TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_signals_triggered
+        ON weather_shadow_signals(triggered_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_signals_city_triggered
+        ON weather_shadow_signals(city_name, triggered_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_signals_label
+        ON weather_shadow_signals(manual_label, triggered_at DESC);
+
+      CREATE TABLE IF NOT EXISTS weather_shadow_followups (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL,
+        seconds_after INTEGER NOT NULL,
+        checked_at TEXT NOT NULL,
+        old_yes_price REAL,
+        old_no_price REAL,
+        new_yes_price REAL,
+        new_no_price REAL,
+        exit_bid_price REAL,
+        paper_pnl REAL,
+        snapshot_json TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(signal_id, seconds_after),
+        FOREIGN KEY (signal_id) REFERENCES weather_shadow_signals(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_followups_signal
+        ON weather_shadow_followups(signal_id, seconds_after);
+    `)
+  }
+
+  createSignal(input: WeatherShadowSignalInput): number | null {
+    this.ensureTables()
+    const db = getDatabase()
+    const result = db.prepare(`
+      INSERT OR IGNORE INTO weather_shadow_signals (
+        signal_key, city_name, city_id, event_id, event_slug, event_title,
+        old_line_label, new_line_label, old_temp_c, new_temp_c,
+        old_yes_asset_id, old_no_asset_id, new_yes_asset_id, new_no_asset_id,
+        old_yes_now, old_no_now, new_yes_now, new_no_now,
+        old_yes_lookback, old_no_lookback, new_yes_lookback, new_no_lookback,
+        old_yes_fall, old_no_rise, new_yes_rise, cross_age_seconds,
+        was_prepriced, was_flat_high, simulated_entry_price, max_notional_usd,
+        score, reasons_json, snapshot_json, status, triggered_at, updated_at
+      )
+      VALUES (
+        ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, ?,
+        ?, ?, ?, 'paper_open', ?, datetime('now')
+      )
+    `).run(
+      input.signalKey,
+      input.cityName,
+      input.cityId ?? null,
+      input.eventId,
+      input.eventSlug,
+      input.eventTitle,
+      input.oldLineLabel,
+      input.newLineLabel,
+      input.oldTempC,
+      input.newTempC,
+      input.oldYesAssetId,
+      input.oldNoAssetId,
+      input.newYesAssetId,
+      input.newNoAssetId ?? null,
+      input.oldYesNow,
+      input.oldNoNow,
+      input.newYesNow,
+      input.newNoNow ?? null,
+      input.oldYesLookback,
+      input.oldNoLookback,
+      input.newYesLookback,
+      input.newNoLookback ?? null,
+      input.oldYesFall,
+      input.oldNoRise,
+      input.newYesRise,
+      input.crossAgeSeconds,
+      input.wasPrepriced ? 1 : 0,
+      input.wasFlatHigh ? 1 : 0,
+      input.simulatedEntryPrice,
+      input.maxNotionalUsd,
+      input.score,
+      jsonStringify(input.reasons),
+      jsonStringify(input.snapshot),
+      input.triggeredAt ?? new Date().toISOString(),
+    )
+
+    if (!result.changes) return null
+    checkpoint()
+    return Number(result.lastInsertRowid)
+  }
+
+  addFollowup(input: WeatherShadowFollowupInput) {
+    this.ensureTables()
+    const db = getDatabase()
+    db.prepare(`
+      INSERT INTO weather_shadow_followups (
+        signal_id, seconds_after, checked_at, old_yes_price, old_no_price,
+        new_yes_price, new_no_price, exit_bid_price, paper_pnl, snapshot_json
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(signal_id, seconds_after) DO UPDATE SET
+        checked_at = excluded.checked_at,
+        old_yes_price = excluded.old_yes_price,
+        old_no_price = excluded.old_no_price,
+        new_yes_price = excluded.new_yes_price,
+        new_no_price = excluded.new_no_price,
+        exit_bid_price = excluded.exit_bid_price,
+        paper_pnl = excluded.paper_pnl,
+        snapshot_json = excluded.snapshot_json
+    `).run(
+      input.signalId,
+      input.secondsAfter,
+      input.checkedAt ?? new Date().toISOString(),
+      input.oldYesPrice,
+      input.oldNoPrice,
+      input.newYesPrice,
+      input.newNoPrice,
+      input.exitBidPrice,
+      input.paperPnl,
+      jsonStringify(input.snapshot),
+    )
+
+    const expectedFollowups = db
+      .prepare(`SELECT COUNT(*) AS count FROM weather_shadow_followups WHERE signal_id = ?`)
+      .get(input.signalId) as { count: number }
+    if (expectedFollowups.count >= 2) {
+      db.prepare(`UPDATE weather_shadow_signals SET status = 'paper_done', updated_at = datetime('now') WHERE id = ?`).run(input.signalId)
+    }
+    checkpoint()
+  }
+
+  listSignals(options: { limit?: number; label?: WeatherShadowManualLabel | 'unlabeled'; cityName?: string } = {}) {
+    this.ensureTables()
+    const limit = Math.max(1, Math.min(options.limit ?? 100, 500))
+    const filters: string[] = []
+    const params: unknown[] = []
+
+    if (options.label === 'unlabeled') {
+      filters.push('manual_label IS NULL')
+    } else if (options.label) {
+      filters.push('manual_label = ?')
+      params.push(options.label)
+    }
+
+    if (options.cityName) {
+      filters.push('city_name = ?')
+      params.push(options.cityName)
+    }
+
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
+    return getDatabase()
+      .prepare(`SELECT * FROM weather_shadow_signals ${where} ORDER BY triggered_at DESC LIMIT ?`)
+      .all(...params, limit) as WeatherShadowSignalRow[]
+  }
+
+  getSignal(id: number) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_shadow_signals WHERE id = ?`).get(id) as WeatherShadowSignalRow | undefined
+  }
+
+  listFollowups(signalId: number) {
+    this.ensureTables()
+    return getDatabase()
+      .prepare(`SELECT * FROM weather_shadow_followups WHERE signal_id = ? ORDER BY seconds_after ASC`)
+      .all(signalId) as WeatherShadowFollowupRow[]
+  }
+
+  labelSignal(id: number, label: WeatherShadowManualLabel, note?: string | null) {
+    this.ensureTables()
+    const result = getDatabase()
+      .prepare(
+        `UPDATE weather_shadow_signals
+         SET manual_label = ?, manual_note = ?, updated_at = datetime('now')
+         WHERE id = ?`,
+      )
+      .run(label, note ?? null, id)
+    checkpoint()
+    return result.changes > 0
+  }
+
+  getReport() {
+    this.ensureTables()
+    const db = getDatabase()
+    const totals = db.prepare(`
+      SELECT
+        COUNT(*) AS total,
+        AVG(score) AS avg_score,
+        SUM(CASE WHEN manual_label = 'true_switch' THEN 1 ELSE 0 END) AS true_switch_count,
+        SUM(CASE WHEN manual_label = 'fake_switch' THEN 1 ELSE 0 END) AS fake_switch_count,
+        SUM(CASE WHEN manual_label IS NULL THEN 1 ELSE 0 END) AS unlabeled_count
+      FROM weather_shadow_signals
+    `).get() as {
+      total: number
+      avg_score: number | null
+      true_switch_count: number
+      fake_switch_count: number
+      unlabeled_count: number
+    }
+
+    const followups = db.prepare(`
+      SELECT
+        seconds_after,
+        COUNT(*) AS total,
+        AVG(paper_pnl) AS avg_pnl,
+        SUM(CASE WHEN paper_pnl > 0 THEN 1 ELSE 0 END) AS win_count
+      FROM weather_shadow_followups
+      GROUP BY seconds_after
+      ORDER BY seconds_after ASC
+    `).all() as Array<{ seconds_after: number; total: number; avg_pnl: number | null; win_count: number }>
+
+    return { totals, followups }
+  }
+}
+
+export const weatherShadowRepository = new WeatherShadowRepository()
