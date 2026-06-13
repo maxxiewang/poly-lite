@@ -1,5 +1,5 @@
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
-import type { WeatherShadowManualLabel, WeatherShadowRuntimeStatus, WeatherShadowSignalInput } from './types'
+import type { WeatherShadowManualLabel, WeatherShadowRuntimeDetails, WeatherShadowRuntimeStatus, WeatherShadowSignalInput } from './types'
 
 class WeatherShadowService {
   private status: WeatherShadowRuntimeStatus = {
@@ -43,6 +43,12 @@ class WeatherShadowService {
 
   setError(error: string | null) {
     this.status.lastError = error
+    this.status.lastHeartbeatAt = new Date().toISOString()
+    weatherShadowRepository.updateRuntimeStatus(this.status)
+  }
+
+  updateDetails(details: WeatherShadowRuntimeDetails) {
+    this.status.details = details
     this.status.lastHeartbeatAt = new Date().toISOString()
     weatherShadowRepository.updateRuntimeStatus(this.status)
   }

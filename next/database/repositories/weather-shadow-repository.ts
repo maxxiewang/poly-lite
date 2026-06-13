@@ -156,9 +156,15 @@ export class WeatherShadowRepository {
         started_at TEXT,
         last_heartbeat_at TEXT,
         last_error TEXT,
+        details_json TEXT,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
     `)
+
+    const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>
+    if (!runtimeColumns.some((column) => column.name === 'details_json')) {
+      db.exec(`ALTER TABLE weather_shadow_runtime_status ADD COLUMN details_json TEXT`)
+    }
   }
 
   getRuntimeStatus(): WeatherShadowRuntimeStatus {
@@ -171,6 +177,7 @@ export class WeatherShadowRepository {
           started_at: string | null
           last_heartbeat_at: string | null
           last_error: string | null
+          details_json: string | null
         }
       | undefined
 
@@ -188,6 +195,7 @@ export class WeatherShadowRepository {
       startedAt: row.started_at,
       lastHeartbeatAt: row.last_heartbeat_at,
       lastError: row.last_error,
+      details: row.details_json ? JSON.parse(row.details_json) : undefined,
     }
   }
 
@@ -196,17 +204,18 @@ export class WeatherShadowRepository {
     getDatabase()
       .prepare(
         `INSERT INTO weather_shadow_runtime_status (
-          key, enabled, started_at, last_heartbeat_at, last_error, updated_at
+          key, enabled, started_at, last_heartbeat_at, last_error, details_json, updated_at
         )
-        VALUES ('worker', ?, ?, ?, ?, datetime('now'))
+        VALUES ('worker', ?, ?, ?, ?, ?, datetime('now'))
         ON CONFLICT(key) DO UPDATE SET
           enabled = excluded.enabled,
           started_at = excluded.started_at,
           last_heartbeat_at = excluded.last_heartbeat_at,
           last_error = excluded.last_error,
+          details_json = excluded.details_json,
           updated_at = excluded.updated_at`,
       )
-      .run(status.enabled ? 1 : 0, status.startedAt, status.lastHeartbeatAt, status.lastError)
+      .run(status.enabled ? 1 : 0, status.startedAt, status.lastHeartbeatAt, status.lastError, jsonStringify(status.details ?? null))
     checkpoint()
   }
 

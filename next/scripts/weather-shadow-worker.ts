@@ -14,6 +14,8 @@ console.log('[WEATHER-SHADOW] live watcher enabled', {
 const watcher = new WeatherShadowWatcher((error) => {
   weatherShadowService.setError(error)
   if (error) console.error('[WEATHER-SHADOW]', error)
+}, (details) => {
+  weatherShadowService.updateDetails(details)
 })
 
 watcher.start().catch((error) => {

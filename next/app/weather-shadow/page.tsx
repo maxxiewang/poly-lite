@@ -12,6 +12,31 @@ type ShadowStatusResponse = {
     startedAt: string | null
     lastHeartbeatAt: string | null
     lastError: string | null
+    details?: {
+      regions: string[]
+      wsStatus: string
+      lastDiscoveryAt: string | null
+      discoveredCityCount: number
+      discoveredGroupCount: number
+      subscribedAssetCount: number
+      lastWsOpenAt: string | null
+      lastWsMessageAt: string | null
+      wsMessageCount: number
+      evaluatedPairCount: number
+      missingLookbackCount: number
+      belowScoreCount: number
+      signalCount: number
+      lastSignalAt: string | null
+      lastEvalSummaryAt: string | null
+      topRejected: Array<{
+        city: string
+        oldLine: string
+        newLine: string
+        score: number
+        reasons: string[]
+        missing: string[]
+      }>
+    }
   }
   error?: string
   detail?: string
@@ -225,6 +250,7 @@ export default function WeatherShadowPage() {
 
   const followup30 = report?.followups.find((item) => item.seconds_after === 30)
   const followup120 = report?.followups.find((item) => item.seconds_after === 120)
+  const runtime = status?.details
 
   return (
     <PCLayout>
@@ -270,6 +296,57 @@ export default function WeatherShadowPage() {
             hint={`真 ${report?.totals.true_switch_count ?? 0} / 假 ${report?.totals.fake_switch_count ?? 0}`}
           />
         </div>
+
+        <section className="mt-5 rounded-lg border border-gray-200 bg-white p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="text-sm font-semibold text-gray-900">运行状态</div>
+            <div className="text-xs text-gray-500">regions: {runtime?.regions?.join(', ') || '--'}</div>
+          </div>
+          <div className="grid gap-3 text-sm md:grid-cols-4">
+            <div className="rounded-lg bg-gray-50 p-3">
+              <div className="text-xs text-gray-500">WS</div>
+              <div className="mt-1 font-semibold text-gray-900">{runtime?.wsStatus ?? '--'}</div>
+              <div className="mt-1 text-xs text-gray-500">last msg {formatTime(runtime?.lastWsMessageAt)}</div>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <div className="text-xs text-gray-500">发现市场</div>
+              <div className="mt-1 font-semibold text-gray-900">
+                {runtime?.discoveredGroupCount ?? 0} / {runtime?.discoveredCityCount ?? 0}
+              </div>
+              <div className="mt-1 text-xs text-gray-500">assets {runtime?.subscribedAssetCount ?? 0}</div>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <div className="text-xs text-gray-500">评估 pair</div>
+              <div className="mt-1 font-semibold text-gray-900">{runtime?.evaluatedPairCount ?? 0}</div>
+              <div className="mt-1 text-xs text-gray-500">missing {runtime?.missingLookbackCount ?? 0}</div>
+            </div>
+            <div className="rounded-lg bg-gray-50 p-3">
+              <div className="text-xs text-gray-500">Rejected</div>
+              <div className="mt-1 font-semibold text-gray-900">{runtime?.belowScoreCount ?? 0}</div>
+              <div className="mt-1 text-xs text-gray-500">last summary {formatTime(runtime?.lastEvalSummaryAt)}</div>
+            </div>
+          </div>
+          {status?.lastError ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
+          {runtime?.topRejected?.length ? (
+            <div className="mt-4">
+              <div className="mb-2 text-xs font-semibold text-gray-700">Top rejected</div>
+              <div className="grid gap-2">
+                {runtime.topRejected.map((item, index) => (
+                  <div key={`${item.city}-${item.oldLine}-${item.newLine}-${index}`} className="rounded-lg border border-gray-100 p-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-semibold text-gray-900">
+                        {item.city}: {item.oldLine} → {item.newLine}
+                      </div>
+                      <div className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">{item.score}</div>
+                    </div>
+                    <div className="mt-2 text-gray-600">hit: {item.reasons.join(', ') || '--'}</div>
+                    <div className="mt-1 text-gray-500">miss: {item.missing.join(', ') || '--'}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)]">
           <section className="rounded-lg border border-gray-200 bg-white">

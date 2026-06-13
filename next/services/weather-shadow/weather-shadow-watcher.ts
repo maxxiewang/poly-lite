@@ -3,7 +3,7 @@ import { weatherShadowRepository } from '@/database/repositories/weather-shadow-
 import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
 import { evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
-import type { WeatherShadowLineState } from './types'
+import type { WeatherShadowLineState, WeatherShadowRuntimeDetails } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
@@ -63,6 +63,8 @@ type AssetState = {
   lastTradePrice: number | null
   samples: Array<{ t: number; p: number }>
 }
+
+type RejectedCandidate = WeatherShadowRuntimeDetails['topRejected'][number]
 
 function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
   return {
@@ -247,8 +249,31 @@ export class WeatherShadowWatcher {
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
   private regions = parseRegions()
+  private details: WeatherShadowRuntimeDetails = {
+    regions: this.regions,
+    wsStatus: 'idle',
+    lastDiscoveryAt: null,
+    discoveredCityCount: 0,
+    discoveredGroupCount: 0,
+    subscribedAssetCount: 0,
+    lastWsOpenAt: null,
+    lastWsMessageAt: null,
+    wsMessageCount: 0,
+    evaluatedPairCount: 0,
+    missingLookbackCount: 0,
+    belowScoreCount: 0,
+    signalCount: 0,
+    lastSignalAt: null,
+    lastEvalSummaryAt: null,
+    topRejected: [],
+  }
+  private evalWindow = this.createEvalWindow()
+  private lastSummaryMinuteKey = ''
 
-  constructor(private onError: (error: string | null) => void) {}
+  constructor(
+    private onError: (error: string | null) => void,
+    private onDetails: (details: WeatherShadowRuntimeDetails) => void,
+  ) {}
 
   async start() {
     this.stopped = false
@@ -264,6 +289,22 @@ export class WeatherShadowWatcher {
     this.reconnectTimer = null
     this.ws?.close()
     this.ws = null
+    this.details.wsStatus = 'closed'
+    this.publishDetails()
+  }
+
+  private createEvalWindow() {
+    return {
+      evaluatedPairCount: 0,
+      missingLookbackCount: 0,
+      belowScoreCount: 0,
+      signalCount: 0,
+      topRejected: [] as RejectedCandidate[],
+    }
+  }
+
+  private publishDetails() {
+    this.onDetails({ ...this.details, topRejected: [...this.details.topRejected] })
   }
 
   private scheduleDiscovery() {
@@ -279,6 +320,10 @@ export class WeatherShadowWatcher {
     const groups = await this.discoverGroups()
     this.groups = groups
     const assetIds = this.assetIds()
+    this.details.lastDiscoveryAt = new Date().toISOString()
+    this.details.discoveredGroupCount = groups.length
+    this.details.subscribedAssetCount = assetIds.length
+    this.publishDetails()
     const assetKey = assetIds.join(',')
     if (!assetIds.length) {
       this.onError('No weather shadow asset ids discovered')
@@ -298,6 +343,7 @@ export class WeatherShadowWatcher {
       .filter((city) => cityMatchesRegions(city, this.regions))
     const slugDate = dateSlug()
     const groups: ShadowGroup[] = []
+    this.details.discoveredCityCount = cities.length
 
     for (const city of cities) {
       const slug = eventSlug(city.nameEn, slugDate)
@@ -339,9 +385,15 @@ export class WeatherShadowWatcher {
     this.ws?.close()
     const socket = new WebSocket(CLOB_MARKET_WS)
     this.ws = socket
+    this.details.wsStatus = 'connecting'
+    this.publishDetails()
 
     socket.on('open', () => {
       if (this.ws !== socket || this.stopped) return
+      this.details.wsStatus = 'open'
+      this.details.lastWsOpenAt = new Date().toISOString()
+      this.details.subscribedAssetCount = assetIds.length
+      this.publishDetails()
       socket.send(JSON.stringify({ assets_ids: assetIds, type: 'market', custom_feature_enabled: true }))
       this.onError(null)
       console.log('[WEATHER-SHADOW] websocket subscribed', { assets: assetIds.length })
@@ -349,17 +401,23 @@ export class WeatherShadowWatcher {
 
     socket.on('message', (data) => {
       if (this.ws !== socket || this.stopped) return
+      this.details.lastWsMessageAt = new Date().toISOString()
+      this.details.wsMessageCount += 1
       this.handleWsMessage(data.toString())
       this.evaluateSignals()
     })
 
     socket.on('error', () => {
       if (this.ws !== socket || this.stopped) return
+      this.details.wsStatus = 'error'
+      this.publishDetails()
       this.onError('Polymarket market WebSocket error')
     })
 
     socket.on('close', (code, reason) => {
       if (this.ws !== socket || this.stopped) return
+      this.details.wsStatus = 'closed'
+      this.publishDetails()
       this.onError(reason.toString() || `Polymarket market WebSocket closed (${code})`)
       if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
       this.reconnectTimer = setTimeout(() => this.connectWs(this.assetIds()), 5000)
@@ -480,9 +538,12 @@ export class WeatherShadowWatcher {
 
   private evaluateSignals() {
     if (!inTradingWindow()) return
+    const minuteKey = new Date().toISOString().slice(0, 16)
 
     for (const group of this.groups) {
       for (let index = 0; index < group.lines.length - 1; index += 1) {
+        this.details.evaluatedPairCount += 1
+        this.evalWindow.evaluatedPairCount += 1
         const oldLine = group.lines[index]
         const newLine = group.lines[index + 1]
         const signalKey = `${group.eventId}:${oldLine.marketId}:${newLine.marketId}`
@@ -492,6 +553,14 @@ export class WeatherShadowWatcher {
         const oldNoState = this.states.get(oldLine.noAssetId)
         const newYesState = this.states.get(newLine.yesAssetId)
         const newNoState = this.states.get(newLine.noAssetId)
+        const oldYesLookback = priceAtOrBefore(oldYesState, LOOKBACK_MS)
+        const oldNoLookback = priceAtOrBefore(oldNoState, LOOKBACK_MS)
+        const newYesLookback = priceAtOrBefore(newYesState, LOOKBACK_MS)
+        const newNoLookback = priceAtOrBefore(newNoState, LOOKBACK_MS)
+        if (oldYesLookback == null || oldNoLookback == null || newYesLookback == null) {
+          this.details.missingLookbackCount += 1
+          this.evalWindow.missingLookbackCount += 1
+        }
         const signal = evaluateWeatherShadowLinePair(
           {
             signalKey,
@@ -502,10 +571,10 @@ export class WeatherShadowWatcher {
             eventTitle: group.eventTitle,
             oldLine: this.lineState(oldLine),
             newLine: this.lineState(newLine),
-            oldYesLookback: priceAtOrBefore(oldYesState, LOOKBACK_MS),
-            oldNoLookback: priceAtOrBefore(oldNoState, LOOKBACK_MS),
-            newYesLookback: priceAtOrBefore(newYesState, LOOKBACK_MS),
-            newNoLookback: priceAtOrBefore(newNoState, LOOKBACK_MS),
+            oldYesLookback,
+            oldNoLookback,
+            newYesLookback,
+            newNoLookback,
             priorNewYesMax: maxSince(newYesState, PRIOR_LOOKBACK_MS),
             crossAgeSeconds: null,
             snapshot: {
@@ -520,10 +589,21 @@ export class WeatherShadowWatcher {
           defaultWeatherShadowSignalConfig,
         )
 
-        if (!signal) continue
+        if (!signal) {
+          const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback)
+          if (rejected) {
+            this.details.belowScoreCount += 1
+            this.evalWindow.belowScoreCount += 1
+            this.rememberRejected(rejected)
+          }
+          continue
+        }
         const signalId = weatherShadowRepository.createSignal(signal)
         this.seenSignals.add(signalKey)
         if (signalId) {
+          this.details.signalCount += 1
+          this.details.lastSignalAt = new Date().toISOString()
+          this.evalWindow.signalCount += 1
           console.log('[WEATHER-SHADOW] signal', {
             signalId,
             city: group.city.nameEn,
@@ -535,6 +615,113 @@ export class WeatherShadowWatcher {
           this.scheduleFollowups(signalId, oldLine, newLine, signal.simulatedEntryPrice)
         }
       }
+    }
+
+    if (minuteKey !== this.lastSummaryMinuteKey) {
+      this.lastSummaryMinuteKey = minuteKey
+      this.details.lastEvalSummaryAt = new Date().toISOString()
+      this.details.topRejected = [...this.evalWindow.topRejected]
+      console.log('[WEATHER-SHADOW] eval summary', {
+        groups: this.groups.length,
+        pairs: this.evalWindow.evaluatedPairCount,
+        missingLookback: this.evalWindow.missingLookbackCount,
+        belowScore: this.evalWindow.belowScoreCount,
+        signals: this.evalWindow.signalCount,
+        topRejected: this.evalWindow.topRejected,
+      })
+      this.evalWindow = this.createEvalWindow()
+      this.publishDetails()
+    }
+  }
+
+  private rememberRejected(candidate: RejectedCandidate) {
+    this.evalWindow.topRejected.push(candidate)
+    this.evalWindow.topRejected = this.evalWindow.topRejected.sort((left, right) => right.score - left.score).slice(0, 5)
+  }
+
+  private scoreRejectedCandidate(
+    group: ShadowGroup,
+    oldLine: ShadowLine,
+    newLine: ShadowLine,
+    oldYesLookback: number | null,
+    oldNoLookback: number | null,
+    newYesLookback: number | null,
+  ): RejectedCandidate | null {
+    const oldState = this.lineState(oldLine)
+    const newState = this.lineState(newLine)
+    const oldYesNow = oldState.yesPrice
+    const oldNoNow = oldState.noPrice
+    const newYesNow = newState.yesPrice
+    const entry = newState.yesAsk ?? newYesNow
+    if (oldYesNow == null || oldNoNow == null || newYesNow == null || entry == null) return null
+
+    let score = 0
+    const reasons: string[] = []
+    const missing: string[] = []
+    const cfg = defaultWeatherShadowSignalConfig
+    const newYesRise = newYesLookback == null ? null : newYesNow - newYesLookback
+    const oldYesFall = oldYesLookback == null ? null : oldYesLookback - oldYesNow
+    const oldNoRise = oldNoLookback == null ? null : oldNoNow - oldNoLookback
+    const priorNewYesMax = maxSince(this.states.get(newLine.yesAssetId), PRIOR_LOOKBACK_MS)
+
+    if (newYesNow >= cfg.minCurrentPrice) {
+      score += 15
+      reasons.push(`new_yes_current=${newYesNow.toFixed(2)}`)
+    } else {
+      missing.push(`new_yes_below_${cfg.minCurrentPrice}`)
+    }
+    if (oldNoNow >= cfg.minCurrentPrice) {
+      score += 15
+      reasons.push(`old_no_current=${oldNoNow.toFixed(2)}`)
+    } else {
+      missing.push(`old_no_below_${cfg.minCurrentPrice}`)
+    }
+    if (newYesNow > oldYesNow) {
+      score += 15
+      reasons.push('new_yes_crossed_above_old_yes')
+    } else {
+      missing.push('not_crossed')
+    }
+    if (newYesRise != null && newYesRise >= cfg.minNewYesRise) {
+      score += 15
+      reasons.push(`new_yes_rise=${newYesRise.toFixed(2)}`)
+    } else {
+      missing.push(newYesRise == null ? 'missing_new_yes_lookback' : `new_yes_rise_low=${newYesRise.toFixed(2)}`)
+    }
+    if (oldYesFall != null && oldYesFall >= cfg.minOldYesFall) {
+      score += 15
+      reasons.push(`old_yes_fall=${oldYesFall.toFixed(2)}`)
+    } else {
+      missing.push(oldYesFall == null ? 'missing_old_yes_lookback' : `old_yes_fall_low=${oldYesFall.toFixed(2)}`)
+    }
+    if (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) {
+      score += 15
+      reasons.push(`old_no_rise=${oldNoRise.toFixed(2)}`)
+    } else {
+      missing.push(oldNoRise == null ? 'missing_old_no_lookback' : `old_no_rise_low=${oldNoRise.toFixed(2)}`)
+    }
+    if (priorNewYesMax == null || priorNewYesMax <= cfg.maxPriorNewYes) {
+      score += 10
+      reasons.push(`new_yes_not_prepriced_max=${priorNewYesMax?.toFixed(2) ?? 'na'}`)
+    } else {
+      score -= 20
+      missing.push(`new_yes_prepriced=${priorNewYesMax.toFixed(2)}`)
+    }
+    if (entry <= cfg.maxChasePrice) {
+      score += 10
+      reasons.push(`entry_under_cap=${entry.toFixed(2)}`)
+    } else {
+      score -= 30
+      missing.push(`entry_too_high=${entry.toFixed(2)}`)
+    }
+
+    return {
+      city: group.city.nameEn,
+      oldLine: oldLine.label,
+      newLine: newLine.label,
+      score,
+      reasons,
+      missing,
     }
   }
 

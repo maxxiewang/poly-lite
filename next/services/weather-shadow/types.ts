@@ -77,4 +77,31 @@ export type WeatherShadowRuntimeStatus = {
   startedAt: string | null
   lastHeartbeatAt: string | null
   lastError: string | null
+  details?: WeatherShadowRuntimeDetails
+}
+
+export type WeatherShadowRuntimeDetails = {
+  regions: string[]
+  wsStatus: 'idle' | 'connecting' | 'open' | 'closed' | 'error'
+  lastDiscoveryAt: string | null
+  discoveredCityCount: number
+  discoveredGroupCount: number
+  subscribedAssetCount: number
+  lastWsOpenAt: string | null
+  lastWsMessageAt: string | null
+  wsMessageCount: number
+  evaluatedPairCount: number
+  missingLookbackCount: number
+  belowScoreCount: number
+  signalCount: number
+  lastSignalAt: string | null
+  lastEvalSummaryAt: string | null
+  topRejected: Array<{
+    city: string
+    oldLine: string
+    newLine: string
+    score: number
+    reasons: string[]
+    missing: string[]
+  }>
 }
