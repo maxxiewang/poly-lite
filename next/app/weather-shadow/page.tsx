@@ -153,6 +153,36 @@ function formatTime(value: string | null | undefined) {
   return date.toLocaleString('zh-CN', { hour12: false })
 }
 
+function secondsSince(value: string | null | undefined) {
+  if (!value) return null
+  const time = new Date(value).getTime()
+  if (Number.isNaN(time)) return null
+  return Math.max(0, Math.round((Date.now() - time) / 1000))
+}
+
+function formatAge(value: string | null | undefined) {
+  const seconds = secondsSince(value)
+  if (seconds == null) return '--'
+  if (seconds < 60) return `${seconds}s 前`
+  return `${Math.floor(seconds / 60)}m ${seconds % 60}s 前`
+}
+
+function describeCondition(value: string) {
+  if (value.startsWith('new_yes_current=')) return `新 YES bid ${value.split('=')[1]}`
+  if (value.startsWith('old_no_current=')) return `旧 NO bid ${value.split('=')[1]}`
+  if (value.startsWith('new_yes_not_prepriced_max=')) return `新 YES 未提前高位 max ${value.split('=')[1]}`
+  if (value.startsWith('entry_under_cap=')) return `追价 ask ${value.split('=')[1]}`
+  if (value.startsWith('new_yes_below_')) return `新 YES bid 未到 ${value.replace('new_yes_below_', '')}`
+  if (value.startsWith('old_no_below_')) return `旧 NO bid 未到 ${value.replace('old_no_below_', '')}`
+  if (value.startsWith('new_yes_rise_low=')) return `新 YES 25s 涨幅不足 ${value.split('=')[1]}`
+  if (value.startsWith('old_no_rise_low=')) return `旧 NO 25s 涨幅不足 ${value.split('=')[1]}`
+  if (value === 'missing_new_yes_lookback') return '缺少新 YES 25s 前样本'
+  if (value === 'missing_old_no_lookback') return '缺少旧 NO 25s 前样本'
+  if (value.startsWith('new_yes_prepriced=')) return `新 YES 已提前高位 ${value.split('=')[1]}`
+  if (value.startsWith('entry_too_high=')) return `追价过高 ${value.split('=')[1]}`
+  return value
+}
+
 function parseReasons(value: string) {
   try {
     const parsed = JSON.parse(value)
@@ -253,6 +283,9 @@ export default function WeatherShadowPage() {
   const followup30 = report?.followups.find((item) => item.seconds_after === 30)
   const followup120 = report?.followups.find((item) => item.seconds_after === 120)
   const runtime = status?.details
+  const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
+  const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
+  const workerHealthy = Boolean(status?.enabled && !wsStale)
 
   return (
     <PCLayout>
@@ -278,10 +311,10 @@ export default function WeatherShadowPage() {
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           <StatCard
-            icon={status?.enabled ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <XCircle className="h-5 w-5 text-gray-500" />}
+            icon={workerHealthy ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <XCircle className="h-5 w-5 text-gray-500" />}
             label="Worker"
-            value={status?.enabled ? '运行中' : '未运行'}
-            hint={`心跳 ${formatTime(status?.lastHeartbeatAt)}`}
+            value={workerHealthy ? '运行中' : status?.enabled ? 'WS 延迟' : '未运行'}
+            hint={`心跳 ${formatAge(status?.lastHeartbeatAt)}`}
           />
           <StatCard icon={<Database className="h-5 w-5" />} label="信号数" value={String(report?.totals.total ?? 0)} hint="已入库候选" />
           <StatCard icon={<Activity className="h-5 w-5" />} label="平均分" value={report?.totals.avg_score == null ? '--' : report.totals.avg_score.toFixed(1)} />
@@ -307,8 +340,10 @@ export default function WeatherShadowPage() {
           <div className="grid gap-3 text-sm md:grid-cols-4">
             <div className="rounded-lg bg-gray-50 p-3">
               <div className="text-xs text-gray-500">WS</div>
-              <div className="mt-1 font-semibold text-gray-900">{runtime?.wsStatus ?? '--'}</div>
-              <div className="mt-1 text-xs text-gray-500">last msg {formatTime(runtime?.lastWsMessageAt)}</div>
+              <div className={`mt-1 font-semibold ${wsStale ? 'text-amber-700' : 'text-gray-900'}`}>
+                {wsStale ? 'stale' : runtime?.wsStatus ?? '--'}
+              </div>
+              <div className="mt-1 text-xs text-gray-500">最近消息 {formatAge(runtime?.lastWsMessageAt)}</div>
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
               <div className="text-xs text-gray-500">发现市场</div>
@@ -318,16 +353,17 @@ export default function WeatherShadowPage() {
               <div className="mt-1 text-xs text-gray-500">assets {runtime?.subscribedAssetCount ?? 0}</div>
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
-              <div className="text-xs text-gray-500">评估 pair</div>
+              <div className="text-xs text-gray-500">累计评估 pair</div>
               <div className="mt-1 font-semibold text-gray-900">{runtime?.evaluatedPairCount ?? 0}</div>
-              <div className="mt-1 text-xs text-gray-500">missing {runtime?.missingLookbackCount ?? 0}</div>
+              <div className="mt-1 text-xs text-gray-500">缺样本 {runtime?.missingLookbackCount ?? 0}</div>
             </div>
             <div className="rounded-lg bg-gray-50 p-3">
-              <div className="text-xs text-gray-500">Rejected</div>
+              <div className="text-xs text-gray-500">累计未通过</div>
               <div className="mt-1 font-semibold text-gray-900">{runtime?.belowScoreCount ?? 0}</div>
-              <div className="mt-1 text-xs text-gray-500">last summary {formatTime(runtime?.lastEvalSummaryAt)}</div>
+              <div className="mt-1 text-xs text-gray-500">最近摘要 {formatAge(runtime?.lastEvalSummaryAt)}</div>
             </div>
           </div>
+          {wsStale ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">WebSocket 已超过 120 秒没有新盘口消息，worker 会自动重连；如果持续出现，说明 Polymarket WS 或网络不稳定。</div> : null}
           {status?.lastError ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
           {runtime?.topRejected?.length ? (
             <div className="mt-4">
@@ -343,8 +379,8 @@ export default function WeatherShadowPage() {
                         {item.passed ?? Math.round((item.score / 100) * 4)}/{item.total ?? 4}
                       </div>
                     </div>
-                    <div className="mt-2 text-gray-600">hit: {item.reasons.join(', ') || '--'}</div>
-                    <div className="mt-1 text-gray-500">miss: {item.missing.join(', ') || '--'}</div>
+                    <div className="mt-2 text-gray-600">已满足：{item.reasons.map(describeCondition).join('，') || '--'}</div>
+                    <div className="mt-1 text-gray-500">未满足：{item.missing.map(describeCondition).join('，') || '--'}</div>
                   </div>
                 ))}
               </div>
