@@ -753,7 +753,7 @@ export class WeatherShadowWatcher {
     const oldYesNow = oldState.yesPrice
     const oldNoNow = oldState.noPrice
     const newYesNow = newState.yesPrice
-    const entry = newState.yesAsk ?? newYesNow
+    const entry = oldState.noAsk ?? oldNoNow
     if (oldYesNow == null || oldNoNow == null || newYesNow == null || entry == null) return null
 
     const reasons: string[] = []
@@ -761,15 +761,15 @@ export class WeatherShadowWatcher {
     const cfg = defaultWeatherShadowSignalConfig
     const newYesRise = newYesLookback == null ? null : newYesNow - newYesLookback
     const oldNoRise = oldNoLookback == null ? null : oldNoNow - oldNoLookback
-    if (newYesNow >= cfg.minCurrentPrice) {
-      reasons.push(`new_yes_current=${newYesNow.toFixed(2)}`)
-    } else {
-      missing.push(`new_yes_below_${cfg.minCurrentPrice}`)
-    }
     if (oldNoNow >= cfg.minCurrentPrice) {
       reasons.push(`old_no_current=${oldNoNow.toFixed(2)}`)
     } else {
       missing.push(`old_no_below_${cfg.minCurrentPrice}`)
+    }
+    if (newYesNow >= 0.65) {
+      reasons.push(`new_yes_current=${newYesNow.toFixed(2)}`)
+    } else {
+      missing.push('new_yes_below_0.65')
     }
     if (newYesRise != null && oldNoRise != null && newYesRise >= cfg.minNewYesRise && oldNoRise >= cfg.minOldNoRise) {
       reasons.push(`new_yes_rise=${newYesRise.toFixed(2)} old_no_rise=${oldNoRise.toFixed(2)}`)
@@ -779,10 +779,10 @@ export class WeatherShadowWatcher {
       if (oldNoRise == null) missing.push('missing_old_no_lookback')
       else if (oldNoRise < cfg.minOldNoRise) missing.push(`old_no_rise_low=${oldNoRise.toFixed(2)}`)
     }
-    if (newYesLookback != null && newYesLookback <= cfg.maxPriorNewYes) {
-      reasons.push(`new_yes_lookback_under_cap=${newYesLookback.toFixed(2)}`)
+    if (oldNoLookback != null && oldNoLookback <= cfg.maxPriorNewYes) {
+      reasons.push(`old_no_lookback_under_cap=${oldNoLookback.toFixed(2)}`)
     } else {
-      missing.push(newYesLookback == null ? 'missing_new_yes_lookback_for_preprice' : `new_yes_lookback_high=${newYesLookback.toFixed(2)}`)
+      missing.push(oldNoLookback == null ? 'missing_old_no_lookback_for_preprice' : `old_no_lookback_high=${oldNoLookback.toFixed(2)}`)
     }
     if (entry <= cfg.maxChasePrice) {
       reasons.push(`entry_under_cap=${entry.toFixed(2)}`)
@@ -791,10 +791,10 @@ export class WeatherShadowWatcher {
     }
     const total = 4
     let passed = 0
-    if (newYesNow >= cfg.minCurrentPrice) passed += 1
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
+    if (newYesNow >= 0.65) passed += 1
     if (newYesRise != null && oldNoRise != null && newYesRise >= cfg.minNewYesRise && oldNoRise >= cfg.minOldNoRise) passed += 1
-    if (newYesLookback != null && newYesLookback <= cfg.maxPriorNewYes && entry <= cfg.maxChasePrice) passed += 1
+    if (oldNoLookback != null && oldNoLookback <= cfg.maxPriorNewYes && entry <= cfg.maxChasePrice) passed += 1
     const score = Math.round((passed / total) * 100)
 
     return {
@@ -816,7 +816,7 @@ export class WeatherShadowWatcher {
         const oldNo = getCurrentPrice(this.states.get(oldLine.noAssetId))
         const newYes = getCurrentPrice(this.states.get(newLine.yesAssetId))
         const newNo = getCurrentPrice(this.states.get(newLine.noAssetId))
-        const exitBid = this.states.get(newLine.yesAssetId)?.bestBid ?? newYes
+        const exitBid = this.states.get(oldLine.noAssetId)?.bestBid ?? oldNo
         const paperPnl = entryPrice != null && exitBid != null ? exitBid - entryPrice : null
         weatherShadowRepository.addFollowup({
           signalId,

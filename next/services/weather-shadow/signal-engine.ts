@@ -15,7 +15,7 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   maxNotionalUsd: 1,
   maxChasePrice: 0.85,
   minCurrentPrice: 0.7,
-  minNewYesRise: 0.25,
+  minNewYesRise: 0.15,
   minOldYesFall: 0.2,
   minOldNoRise: 0.2,
   maxPriorNewYes: 0.65,
@@ -61,27 +61,27 @@ export function evaluateWeatherShadowLinePair(
   const oldYesFall = fall(oldYesNow, input.oldYesLookback)
   const oldNoRise = diff(oldNoNow, input.oldNoLookback)
   const newYesRise = diff(newYesNow, input.newYesLookback)
-  const simulatedEntryPrice = input.newLine.yesAsk ?? newYesNow
-  const wasPrepriced = input.newYesLookback != null && input.newYesLookback > config.maxPriorNewYes
+  const simulatedEntryPrice = input.oldLine.noAsk ?? oldNoNow
+  const wasPrepriced = input.oldNoLookback != null && input.oldNoLookback > config.maxPriorNewYes
   const wasFlatHigh = input.priorNewYesMax != null && input.newYesLookback != null && input.priorNewYesMax >= config.minCurrentPrice
 
   const reasons: string[] = []
   const conditions = [
     {
-      ok: newYesNow >= config.minCurrentPrice,
-      reason: `new_yes_current=${newYesNow.toFixed(2)}`,
-    },
-    {
       ok: oldNoNow >= config.minCurrentPrice,
       reason: `old_no_current=${oldNoNow.toFixed(2)}`,
+    },
+    {
+      ok: newYesNow >= 0.65,
+      reason: `new_yes_current=${newYesNow.toFixed(2)}`,
     },
     {
       ok: newYesRise != null && oldNoRise != null && newYesRise >= config.minNewYesRise && oldNoRise >= config.minOldNoRise,
       reason: `new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
     },
     {
-      ok: input.newYesLookback != null && input.newYesLookback <= config.maxPriorNewYes && simulatedEntryPrice <= config.maxChasePrice,
-      reason: `new_yes_lookback=${input.newYesLookback?.toFixed(2) ?? 'na'} entry=${simulatedEntryPrice.toFixed(2)}`,
+      ok: input.oldNoLookback != null && input.oldNoLookback <= config.maxPriorNewYes && simulatedEntryPrice <= config.maxChasePrice,
+      reason: `old_no_lookback=${input.oldNoLookback?.toFixed(2) ?? 'na'} entry=${simulatedEntryPrice.toFixed(2)}`,
     },
   ]
 

@@ -172,7 +172,8 @@ function describeCondition(value: string) {
   if (value.startsWith('old_no_current=')) return `旧 NO bid ${value.split('=')[1]}`
   if (value.startsWith('new_yes_not_prepriced_max=')) return `新 YES 未提前高位 max ${value.split('=')[1]}`
   if (value.startsWith('new_yes_lookback_under_cap=')) return `新 YES 25s 前未高位 ${value.split('=')[1]}`
-  if (value.startsWith('entry_under_cap=')) return `追价 ask ${value.split('=')[1]}`
+  if (value.startsWith('old_no_lookback_under_cap=')) return `旧 NO 25s 前未高位 ${value.split('=')[1]}`
+  if (value.startsWith('entry_under_cap=')) return `买旧 NO ask ${value.split('=')[1]}`
   if (value.startsWith('new_yes_below_')) return `新 YES bid 未到 ${value.replace('new_yes_below_', '')}`
   if (value.startsWith('old_no_below_')) return `旧 NO bid 未到 ${value.replace('old_no_below_', '')}`
   if (value.startsWith('new_yes_rise_low=')) return `新 YES 25s 涨幅不足 ${value.split('=')[1]}`
@@ -180,9 +181,11 @@ function describeCondition(value: string) {
   if (value === 'missing_new_yes_lookback') return '缺少新 YES 25s 前样本'
   if (value === 'missing_old_no_lookback') return '缺少旧 NO 25s 前样本'
   if (value === 'missing_new_yes_lookback_for_preprice') return '缺少新 YES 25s 前预热样本'
+  if (value === 'missing_old_no_lookback_for_preprice') return '缺少旧 NO 25s 前预热样本'
   if (value.startsWith('new_yes_lookback_high=')) return `新 YES 25s 前已高位 ${value.split('=')[1]}`
+  if (value.startsWith('old_no_lookback_high=')) return `旧 NO 25s 前已高位 ${value.split('=')[1]}`
   if (value.startsWith('new_yes_prepriced=')) return `新 YES 已提前高位 ${value.split('=')[1]}`
-  if (value.startsWith('entry_too_high=')) return `追价过高 ${value.split('=')[1]}`
+  if (value.startsWith('entry_too_high=')) return `买旧 NO 追价过高 ${value.split('=')[1]}`
   return value
 }
 
@@ -418,7 +421,7 @@ export default function WeatherShadowPage() {
                     <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-600">
                       <span>新YES {formatPrice(signal.new_yes_now)}</span>
                       <span>旧NO {formatPrice(signal.old_no_now)}</span>
-                      <span>entry {formatPrice(signal.simulated_entry_price)}</span>
+                      <span>买旧NO {formatPrice(signal.simulated_entry_price)}</span>
                     </div>
                     <div className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-400">
                       <span>{formatTime(signal.triggered_at)}</span>
@@ -453,7 +456,7 @@ export default function WeatherShadowPage() {
                   <StatCard icon={<Activity className="h-5 w-5" />} label="旧 YES" value={formatPrice(selectedSignal.old_yes_now)} hint={formatSigned(selectedSignal.old_yes_fall)} />
                   <StatCard icon={<Activity className="h-5 w-5" />} label="旧 NO" value={formatPrice(selectedSignal.old_no_now)} hint={formatSigned(selectedSignal.old_no_rise)} />
                   <StatCard icon={<Activity className="h-5 w-5" />} label="新 YES" value={formatPrice(selectedSignal.new_yes_now)} hint={formatSigned(selectedSignal.new_yes_rise)} />
-                  <StatCard icon={<Clock className="h-5 w-5" />} label="模拟进场" value={formatPrice(selectedSignal.simulated_entry_price)} hint={`$${selectedSignal.max_notional_usd}`} />
+                  <StatCard icon={<Clock className="h-5 w-5" />} label="买旧 NO" value={formatPrice(selectedSignal.simulated_entry_price)} hint={`$${selectedSignal.max_notional_usd}`} />
                 </div>
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
@@ -478,7 +481,7 @@ export default function WeatherShadowPage() {
                         <div key={followup.id} className="rounded-lg bg-gray-50 p-3 text-sm">
                           <div className="font-semibold text-gray-900">{followup.seconds_after}s</div>
                           <div className="mt-1 text-gray-600">新 YES {formatPrice(followup.new_yes_price)}</div>
-                          <div className="text-gray-600">退出 bid {formatPrice(followup.exit_bid_price)}</div>
+                          <div className="text-gray-600">旧 NO 退出 bid {formatPrice(followup.exit_bid_price)}</div>
                           <div className={followup.paper_pnl != null && followup.paper_pnl > 0 ? 'text-emerald-700' : 'text-gray-600'}>
                             paper PnL {formatSigned(followup.paper_pnl)}
                           </div>
