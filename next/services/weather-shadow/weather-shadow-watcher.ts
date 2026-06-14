@@ -755,6 +755,7 @@ export class WeatherShadowWatcher {
     const newYesNow = newState.yesPrice
     const entry = oldState.noAsk ?? oldNoNow
     if (oldYesNow == null || oldNoNow == null || newYesNow == null || entry == null) return null
+    if (oldNoNow > defaultWeatherShadowSignalConfig.maxSignalBid || newYesNow > defaultWeatherShadowSignalConfig.maxSignalBid) return null
 
     const reasons: string[] = []
     const missing: string[] = []

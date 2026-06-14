@@ -3,6 +3,7 @@ import type { WeatherShadowLineState, WeatherShadowSignalInput } from './types'
 export type WeatherShadowSignalConfig = {
   maxNotionalUsd: number
   maxChasePrice: number
+  maxSignalBid: number
   minCurrentPrice: number
   minNewYesRise: number
   minOldYesFall: number
@@ -14,7 +15,8 @@ export type WeatherShadowSignalConfig = {
 export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   maxNotionalUsd: 1,
   maxChasePrice: 0.85,
-  minCurrentPrice: 0.7,
+  maxSignalBid: 0.9,
+  minCurrentPrice: 0.65,
   minNewYesRise: 0.15,
   minOldYesFall: 0.2,
   minOldNoRise: 0.2,
@@ -57,6 +59,7 @@ export function evaluateWeatherShadowLinePair(
   const newYesNow = input.newLine.yesPrice
   const newNoNow = input.newLine.noPrice
   if (oldYesNow == null || oldNoNow == null || newYesNow == null) return null
+  if (oldNoNow > config.maxSignalBid || newYesNow > config.maxSignalBid) return null
 
   const oldYesFall = fall(oldYesNow, input.oldYesLookback)
   const oldNoRise = diff(oldNoNow, input.oldNoLookback)
