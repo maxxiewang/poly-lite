@@ -8,7 +8,7 @@ import type { WeatherShadowLineState, WeatherShadowRuntimeDetails } from './type
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
 const HISTORY_MS = Number(process.env.WEATHER_SHADOW_HISTORY_MS ?? 2 * 60_000)
-const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 25_000)
+const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 1000)

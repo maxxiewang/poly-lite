@@ -102,3 +102,9 @@ ORDER BY
   p.runway_no,
   p.position,
   p.runway_end;
+
+
+  上跳切换
+低温桶 -> 高温桶
+
+还有一种是下跳切换

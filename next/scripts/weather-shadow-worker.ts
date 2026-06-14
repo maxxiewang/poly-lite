@@ -6,7 +6,7 @@ weatherShadowService.start()
 console.log('[WEATHER-SHADOW] worker started')
 console.log('[WEATHER-SHADOW] live watcher enabled', {
   regions: process.env.WEATHER_SHADOW_REGIONS ?? 'all',
-  lookbackMs: process.env.WEATHER_SHADOW_LOOKBACK_MS ?? '25000',
+  lookbackMs: process.env.WEATHER_SHADOW_LOOKBACK_MS ?? '35000',
   priorLookbackMs: process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? '60000',
   followups: process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120',
 })
