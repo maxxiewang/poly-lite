@@ -101,6 +101,8 @@ export type WeatherShadowRuntimeDetails = {
     oldLine: string
     newLine: string
     score: number
+    passed: number
+    total: number
     reasons: string[]
     missing: string[]
   }>

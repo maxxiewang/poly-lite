@@ -33,6 +33,8 @@ type ShadowStatusResponse = {
         oldLine: string
         newLine: string
         score: number
+        passed: number
+        total: number
         reasons: string[]
         missing: string[]
       }>
@@ -337,7 +339,9 @@ export default function WeatherShadowPage() {
                       <div className="font-semibold text-gray-900">
                         {item.city}: {item.oldLine} → {item.newLine}
                       </div>
-                      <div className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">{item.score}</div>
+                      <div className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">
+                        {item.passed ?? Math.round((item.score / 100) * 4)}/{item.total ?? 4}
+                      </div>
                     </div>
                     <div className="mt-2 text-gray-600">hit: {item.reasons.join(', ') || '--'}</div>
                     <div className="mt-1 text-gray-500">miss: {item.missing.join(', ') || '--'}</div>

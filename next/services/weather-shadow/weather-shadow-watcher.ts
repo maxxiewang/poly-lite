@@ -12,6 +12,7 @@ const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 25_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 1000)
+const WS_STALE_MS = Number(process.env.WEATHER_SHADOW_WS_STALE_MS ?? 120_000)
 const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .split(',')
   .map((value) => Number(value.trim()))
@@ -257,6 +258,7 @@ export class WeatherShadowWatcher {
   private ws: WebSocket | null = null
   private stopped = true
   private discoveryTimer: ReturnType<typeof setTimeout> | null = null
+  private staleCheckTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
@@ -292,13 +294,16 @@ export class WeatherShadowWatcher {
     this.stopped = false
     await this.discoverAndConnect()
     this.scheduleDiscovery()
+    this.startStaleCheck()
   }
 
   stop() {
     this.stopped = true
     if (this.discoveryTimer) clearTimeout(this.discoveryTimer)
+    if (this.staleCheckTimer) clearInterval(this.staleCheckTimer)
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     this.discoveryTimer = null
+    this.staleCheckTimer = null
     this.reconnectTimer = null
     this.ws?.close()
     this.ws = null
@@ -327,6 +332,17 @@ export class WeatherShadowWatcher {
       this.discoverAndConnect().catch((error) => this.onError(error instanceof Error ? error.message : String(error)))
       this.scheduleDiscovery()
     }, DISCOVERY_INTERVAL_MS)
+  }
+
+  private startStaleCheck() {
+    if (this.staleCheckTimer) clearInterval(this.staleCheckTimer)
+    this.staleCheckTimer = setInterval(() => {
+      if (this.stopped || this.details.wsStatus !== 'open') return
+      const lastMessageMs = this.details.lastWsMessageAt ? new Date(this.details.lastWsMessageAt).getTime() : 0
+      if (lastMessageMs && Date.now() - lastMessageMs < WS_STALE_MS) return
+      this.onError(`Polymarket market WebSocket stale: no message for ${Math.round(WS_STALE_MS / 1000)}s`)
+      this.connectWs(this.assetIds())
+    }, Math.max(10_000, Math.floor(WS_STALE_MS / 2)))
   }
 
   private async discoverAndConnect() {
@@ -711,11 +727,17 @@ export class WeatherShadowWatcher {
     const key = `${candidate.city}:${candidate.oldLine}:${candidate.newLine}`
     const existingIndex = this.evalWindow.topRejected.findIndex((item) => `${item.city}:${item.oldLine}:${item.newLine}` === key)
     if (existingIndex >= 0) {
-      if (candidate.score <= this.evalWindow.topRejected[existingIndex].score) return
+      if (candidate.passed <= this.evalWindow.topRejected[existingIndex].passed) return
       this.evalWindow.topRejected.splice(existingIndex, 1)
     }
     this.evalWindow.topRejected.push(candidate)
-    this.evalWindow.topRejected = this.evalWindow.topRejected.sort((left, right) => right.score - left.score).slice(0, 5)
+    this.evalWindow.topRejected = this.evalWindow.topRejected
+      .sort((left, right) => {
+        const passedDelta = right.passed - left.passed
+        if (passedDelta !== 0) return passedDelta
+        return right.score - left.score
+      })
+      .slice(0, 5)
   }
 
   private scoreRejectedCandidate(
@@ -769,13 +791,21 @@ export class WeatherShadowWatcher {
     } else {
       missing.push(`entry_too_high=${entry.toFixed(2)}`)
     }
-    const score = Math.round((reasons.length / 5) * 100)
+    const total = 4
+    let passed = 0
+    if (newYesNow >= cfg.minCurrentPrice) passed += 1
+    if (oldNoNow >= cfg.minCurrentPrice) passed += 1
+    if (newYesRise != null && oldNoRise != null && newYesRise >= cfg.minNewYesRise && oldNoRise >= cfg.minOldNoRise) passed += 1
+    if ((priorNewYesMax == null || priorNewYesMax <= cfg.maxPriorNewYes) && entry <= cfg.maxChasePrice) passed += 1
+    const score = Math.round((passed / total) * 100)
 
     return {
       city: group.city.nameEn,
       oldLine: oldLine.label,
       newLine: newLine.label,
       score,
+      passed,
+      total,
       reasons,
       missing,
     }
