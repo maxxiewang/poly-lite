@@ -171,6 +171,7 @@ function describeCondition(value: string) {
   if (value.startsWith('new_yes_current=')) return `新 YES bid ${value.split('=')[1]}`
   if (value.startsWith('old_no_current=')) return `旧 NO bid ${value.split('=')[1]}`
   if (value.startsWith('new_yes_not_prepriced_max=')) return `新 YES 未提前高位 max ${value.split('=')[1]}`
+  if (value.startsWith('new_yes_lookback_under_cap=')) return `新 YES 25s 前未高位 ${value.split('=')[1]}`
   if (value.startsWith('entry_under_cap=')) return `追价 ask ${value.split('=')[1]}`
   if (value.startsWith('new_yes_below_')) return `新 YES bid 未到 ${value.replace('new_yes_below_', '')}`
   if (value.startsWith('old_no_below_')) return `旧 NO bid 未到 ${value.replace('old_no_below_', '')}`
@@ -178,6 +179,8 @@ function describeCondition(value: string) {
   if (value.startsWith('old_no_rise_low=')) return `旧 NO 25s 涨幅不足 ${value.split('=')[1]}`
   if (value === 'missing_new_yes_lookback') return '缺少新 YES 25s 前样本'
   if (value === 'missing_old_no_lookback') return '缺少旧 NO 25s 前样本'
+  if (value === 'missing_new_yes_lookback_for_preprice') return '缺少新 YES 25s 前预热样本'
+  if (value.startsWith('new_yes_lookback_high=')) return `新 YES 25s 前已高位 ${value.split('=')[1]}`
   if (value.startsWith('new_yes_prepriced=')) return `新 YES 已提前高位 ${value.split('=')[1]}`
   if (value.startsWith('entry_too_high=')) return `追价过高 ${value.split('=')[1]}`
   return value

@@ -62,7 +62,7 @@ export function evaluateWeatherShadowLinePair(
   const oldNoRise = diff(oldNoNow, input.oldNoLookback)
   const newYesRise = diff(newYesNow, input.newYesLookback)
   const simulatedEntryPrice = input.newLine.yesAsk ?? newYesNow
-  const wasPrepriced = input.priorNewYesMax != null && input.priorNewYesMax > config.maxPriorNewYes
+  const wasPrepriced = input.newYesLookback != null && input.newYesLookback > config.maxPriorNewYes
   const wasFlatHigh = input.priorNewYesMax != null && input.newYesLookback != null && input.priorNewYesMax >= config.minCurrentPrice
 
   const reasons: string[] = []
@@ -80,8 +80,8 @@ export function evaluateWeatherShadowLinePair(
       reason: `new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
     },
     {
-      ok: !wasPrepriced && simulatedEntryPrice <= config.maxChasePrice,
-      reason: `prior_new_yes_max=${input.priorNewYesMax?.toFixed(2) ?? 'na'} entry=${simulatedEntryPrice.toFixed(2)}`,
+      ok: input.newYesLookback != null && input.newYesLookback <= config.maxPriorNewYes && simulatedEntryPrice <= config.maxChasePrice,
+      reason: `new_yes_lookback=${input.newYesLookback?.toFixed(2) ?? 'na'} entry=${simulatedEntryPrice.toFixed(2)}`,
     },
   ]
 

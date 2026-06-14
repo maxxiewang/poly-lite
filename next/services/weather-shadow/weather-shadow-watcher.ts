@@ -761,8 +761,6 @@ export class WeatherShadowWatcher {
     const cfg = defaultWeatherShadowSignalConfig
     const newYesRise = newYesLookback == null ? null : newYesNow - newYesLookback
     const oldNoRise = oldNoLookback == null ? null : oldNoNow - oldNoLookback
-    const priorNewYesMax = maxSince(this.states.get(newLine.yesAssetId), PRIOR_LOOKBACK_MS)
-
     if (newYesNow >= cfg.minCurrentPrice) {
       reasons.push(`new_yes_current=${newYesNow.toFixed(2)}`)
     } else {
@@ -781,10 +779,10 @@ export class WeatherShadowWatcher {
       if (oldNoRise == null) missing.push('missing_old_no_lookback')
       else if (oldNoRise < cfg.minOldNoRise) missing.push(`old_no_rise_low=${oldNoRise.toFixed(2)}`)
     }
-    if (priorNewYesMax == null || priorNewYesMax <= cfg.maxPriorNewYes) {
-      reasons.push(`new_yes_not_prepriced_max=${priorNewYesMax?.toFixed(2) ?? 'na'}`)
+    if (newYesLookback != null && newYesLookback <= cfg.maxPriorNewYes) {
+      reasons.push(`new_yes_lookback_under_cap=${newYesLookback.toFixed(2)}`)
     } else {
-      missing.push(`new_yes_prepriced=${priorNewYesMax.toFixed(2)}`)
+      missing.push(newYesLookback == null ? 'missing_new_yes_lookback_for_preprice' : `new_yes_lookback_high=${newYesLookback.toFixed(2)}`)
     }
     if (entry <= cfg.maxChasePrice) {
       reasons.push(`entry_under_cap=${entry.toFixed(2)}`)
@@ -796,7 +794,7 @@ export class WeatherShadowWatcher {
     if (newYesNow >= cfg.minCurrentPrice) passed += 1
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
     if (newYesRise != null && oldNoRise != null && newYesRise >= cfg.minNewYesRise && oldNoRise >= cfg.minOldNoRise) passed += 1
-    if ((priorNewYesMax == null || priorNewYesMax <= cfg.maxPriorNewYes) && entry <= cfg.maxChasePrice) passed += 1
+    if (newYesLookback != null && newYesLookback <= cfg.maxPriorNewYes && entry <= cfg.maxChasePrice) passed += 1
     const score = Math.round((passed / total) * 100)
 
     return {
