@@ -59,6 +59,21 @@ export type WeatherShadowSignalInput = {
   triggeredAt?: string
 }
 
+export type WeatherShadowRejectedInput = {
+  rejectedKey: string
+  cityName: string
+  eventSlug: string
+  oldLineLabel: string
+  newLineLabel: string
+  score: number
+  passed: number
+  total: number
+  reasons: string[]
+  missing: string[]
+  snapshot: unknown
+  rejectedAt?: string
+}
+
 export type WeatherShadowFollowupInput = {
   signalId: number
   secondsAfter: number

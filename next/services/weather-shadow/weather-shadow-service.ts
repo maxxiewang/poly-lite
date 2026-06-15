@@ -76,6 +76,10 @@ class WeatherShadowService {
     return weatherShadowRepository.listSignals(options)
   }
 
+  listRejected(options: Parameters<typeof weatherShadowRepository.listRejected>[0] = {}) {
+    return weatherShadowRepository.listRejected(options)
+  }
+
   getSignalDetail(id: number) {
     const signal = weatherShadowRepository.getSignal(id)
     if (!signal) return null

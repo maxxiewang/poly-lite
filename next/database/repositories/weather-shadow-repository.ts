@@ -2,6 +2,7 @@ import getDatabase, { checkpoint } from '../db'
 import type {
   WeatherShadowFollowupInput,
   WeatherShadowManualLabel,
+  WeatherShadowRejectedInput,
   WeatherShadowRuntimeStatus,
   WeatherShadowSignalInput,
   WeatherShadowSignalStatus,
@@ -63,6 +64,24 @@ export type WeatherShadowFollowupRow = {
   paper_pnl: number | null
   snapshot_json: string
   created_at: string
+}
+
+export type WeatherShadowRejectedRow = {
+  id: number
+  rejected_key: string
+  city_name: string
+  event_slug: string
+  old_line_label: string
+  new_line_label: string
+  score: number
+  passed: number
+  total: number
+  reasons_json: string
+  missing_json: string
+  snapshot_json: string
+  rejected_at: string
+  created_at: string
+  updated_at: string
 }
 
 let tablesInitialized = false
@@ -149,6 +168,30 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_weather_shadow_followups_signal
         ON weather_shadow_followups(signal_id, seconds_after);
+
+      CREATE TABLE IF NOT EXISTS weather_shadow_rejected (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        rejected_key TEXT NOT NULL UNIQUE,
+        city_name TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        old_line_label TEXT NOT NULL,
+        new_line_label TEXT NOT NULL,
+        score INTEGER NOT NULL,
+        passed INTEGER NOT NULL,
+        total INTEGER NOT NULL,
+        reasons_json TEXT NOT NULL,
+        missing_json TEXT NOT NULL,
+        snapshot_json TEXT NOT NULL,
+        rejected_at TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_rejected_at
+        ON weather_shadow_rejected(rejected_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_rejected_city_at
+        ON weather_shadow_rejected(city_name, rejected_at DESC);
 
       CREATE TABLE IF NOT EXISTS weather_shadow_runtime_status (
         key TEXT PRIMARY KEY,
@@ -285,6 +328,42 @@ export class WeatherShadowRepository {
     return Number(result.lastInsertRowid)
   }
 
+  createRejected(input: WeatherShadowRejectedInput) {
+    this.ensureTables()
+    getDatabase()
+      .prepare(
+        `INSERT INTO weather_shadow_rejected (
+          rejected_key, city_name, event_slug, old_line_label, new_line_label,
+          score, passed, total, reasons_json, missing_json, snapshot_json, rejected_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(rejected_key) DO UPDATE SET
+          score = excluded.score,
+          passed = excluded.passed,
+          total = excluded.total,
+          reasons_json = excluded.reasons_json,
+          missing_json = excluded.missing_json,
+          snapshot_json = excluded.snapshot_json,
+          rejected_at = excluded.rejected_at,
+          updated_at = excluded.updated_at`,
+      )
+      .run(
+        input.rejectedKey,
+        input.cityName,
+        input.eventSlug,
+        input.oldLineLabel,
+        input.newLineLabel,
+        input.score,
+        input.passed,
+        input.total,
+        jsonStringify(input.reasons),
+        jsonStringify(input.missing),
+        jsonStringify(input.snapshot),
+        input.rejectedAt ?? new Date().toISOString(),
+      )
+    checkpoint()
+  }
+
   addFollowup(input: WeatherShadowFollowupInput) {
     this.ensureTables()
     const db = getDatabase()
@@ -352,6 +431,23 @@ export class WeatherShadowRepository {
   getSignal(id: number) {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM weather_shadow_signals WHERE id = ?`).get(id) as WeatherShadowSignalRow | undefined
+  }
+
+  listRejected(options: { limit?: number; cityName?: string } = {}) {
+    this.ensureTables()
+    const limit = Math.max(1, Math.min(options.limit ?? 100, 500))
+    const filters: string[] = []
+    const params: unknown[] = []
+
+    if (options.cityName) {
+      filters.push('city_name = ?')
+      params.push(options.cityName)
+    }
+
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
+    return getDatabase()
+      .prepare(`SELECT * FROM weather_shadow_rejected ${where} ORDER BY rejected_at DESC LIMIT ?`)
+      .all(...params, limit) as WeatherShadowRejectedRow[]
   }
 
   listFollowups(signalId: number) {

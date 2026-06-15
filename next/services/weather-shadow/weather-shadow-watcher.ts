@@ -699,6 +699,28 @@ export class WeatherShadowWatcher {
             this.details.belowScoreCount += 1
             this.evalWindow.belowScoreCount += 1
             this.rememberRejected(rejected)
+            if (rejected.passed >= 2) {
+              weatherShadowRepository.createRejected({
+                rejectedKey: `${signalKey}:rejected:${minuteKey}`,
+                cityName: rejected.city,
+                eventSlug: rejected.eventSlug,
+                oldLineLabel: rejected.oldLine,
+                newLineLabel: rejected.newLine,
+                score: rejected.score,
+                passed: rejected.passed,
+                total: rejected.total,
+                reasons: rejected.reasons,
+                missing: rejected.missing,
+                snapshot: {
+                  oldLine: this.lineState(oldLine),
+                  newLine: this.lineState(newLine),
+                  oldYesLookback,
+                  oldNoLookback,
+                  newYesLookback,
+                  newNoLookback,
+                },
+              })
+            }
           }
           continue
         }

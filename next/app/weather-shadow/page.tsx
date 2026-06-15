@@ -121,6 +121,31 @@ type SignalsResponse = {
   detail?: string
 }
 
+type ShadowRejected = {
+  id: number
+  rejected_key: string
+  city_name: string
+  event_slug: string
+  old_line_label: string
+  new_line_label: string
+  score: number
+  passed: number
+  total: number
+  reasons_json: string
+  missing_json: string
+  snapshot_json: string
+  rejected_at: string
+  created_at: string
+  updated_at: string
+}
+
+type RejectedResponse = {
+  success: boolean
+  rejected?: ShadowRejected[]
+  error?: string
+  detail?: string
+}
+
 type SignalDetailResponse = {
   success: boolean
   signal?: ShadowSignal
@@ -340,6 +365,7 @@ export default function WeatherShadowPage() {
   const [status, setStatus] = useState<ShadowStatusResponse['status'] | null>(null)
   const [report, setReport] = useState<NonNullable<ShadowReportResponse['report']> | null>(null)
   const [signals, setSignals] = useState<ShadowSignal[]>([])
+  const [rejected, setRejected] = useState<ShadowRejected[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
   const [loading, setLoading] = useState(false)
@@ -354,20 +380,24 @@ export default function WeatherShadowPage() {
     setLoading(true)
     setError(null)
     try {
-      const [statusRes, reportRes, signalsRes] = await Promise.all([
+      const [statusRes, reportRes, signalsRes, rejectedRes] = await Promise.all([
         fetch('/api/weather-shadow/status', { cache: 'no-store' }),
         fetch('/api/weather-shadow/report', { cache: 'no-store' }),
         fetch('/api/weather-shadow/signals?limit=100', { cache: 'no-store' }),
+        fetch('/api/weather-shadow/rejected?limit=100', { cache: 'no-store' }),
       ])
       const statusJson = (await statusRes.json()) as ShadowStatusResponse
       const reportJson = (await reportRes.json()) as ShadowReportResponse
       const signalsJson = (await signalsRes.json()) as SignalsResponse
+      const rejectedJson = (await rejectedRes.json()) as RejectedResponse
       if (!statusJson.success) throw new Error(statusJson.detail || statusJson.error || 'status failed')
       if (!reportJson.success) throw new Error(reportJson.detail || reportJson.error || 'report failed')
       if (!signalsJson.success) throw new Error(signalsJson.detail || signalsJson.error || 'signals failed')
+      if (!rejectedJson.success) throw new Error(rejectedJson.detail || rejectedJson.error || 'rejected failed')
       setStatus(statusJson.status ?? null)
       setReport(reportJson.report ?? null)
       setSignals(signalsJson.signals ?? [])
+      setRejected(rejectedJson.rejected ?? [])
       setSelectedId((current) => current ?? signalsJson.signals?.[0]?.id ?? null)
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载失败')
@@ -498,7 +528,7 @@ export default function WeatherShadowPage() {
           {status?.lastError ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
           {runtime?.topRejected?.length ? (
             <div className="mt-4">
-              <div className="mb-2 text-xs font-semibold text-gray-700">Top rejected</div>
+              <div className="mb-2 text-xs font-semibold text-gray-700">Top rejected 实时内存</div>
               <div className="grid gap-2">
                 {runtime.topRejected.map((item, index) => {
                   const eventHref = polymarketEventHref(item.eventSlug)
@@ -532,6 +562,54 @@ export default function WeatherShadowPage() {
               </div>
             </div>
           ) : null}
+          <div className="mt-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-gray-700">落选记录 已入库</div>
+              <div className="text-xs text-gray-500">最近 {rejected.length} 条</div>
+            </div>
+            {rejected.length ? (
+              <div className="grid gap-2">
+                {rejected.slice(0, 8).map((item) => {
+                  const eventHref = polymarketEventHref(item.event_slug)
+                  const reasons = parseReasons(item.reasons_json)
+                  const missing = parseReasons(item.missing_json)
+                  return (
+                    <div key={item.id} className="rounded-lg border border-gray-100 p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {eventHref ? (
+                          <a
+                            href={eventHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-gray-900 hover:text-teal-700"
+                          >
+                            {item.city_name}: {item.old_line_label} → {item.new_line_label}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <div className="font-semibold text-gray-900">
+                            {item.city_name}: {item.old_line_label} → {item.new_line_label}
+                          </div>
+                        )}
+                        <div className="flex items-center gap-2">
+                          <span className="text-gray-400">{formatTime(item.rejected_at)}</span>
+                          <span className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">
+                            {item.passed}/{item.total}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mt-2 text-gray-600">已满足：{reasons.map(describeCondition).join('，') || '--'}</div>
+                      <div className="mt-1 text-gray-500">未满足：{missing.map(describeCondition).join('，') || '--'}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-dashed border-gray-200 px-3 py-4 text-center text-xs text-gray-500">
+                暂无入库落选记录
+              </div>
+            )}
+          </div>
         </section>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-[420px_minmax(0,1fr)]">
