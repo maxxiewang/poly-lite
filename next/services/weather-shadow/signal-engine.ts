@@ -5,6 +5,8 @@ export type WeatherShadowSignalConfig = {
   maxChasePrice: number
   maxSignalBid: number
   minCurrentPrice: number
+  minNewYesConfirmPrice: number
+  minNewYesConfirmRise: number
   minNewYesRise: number
   minOldYesFall: number
   minOldNoRise: number
@@ -17,6 +19,8 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   maxChasePrice: 0.85,
   maxSignalBid: 0.9,
   minCurrentPrice: 0.55,
+  minNewYesConfirmPrice: 0.5,
+  minNewYesConfirmRise: 0.05,
   minNewYesRise: 0.15,
   minOldYesFall: 0.2,
   minOldNoRise: 0.2,
@@ -72,6 +76,10 @@ export function evaluateWeatherShadowLinePair(
     {
       ok: oldNoNow >= config.minCurrentPrice,
       reason: `old_no_current=${oldNoNow.toFixed(2)}`,
+    },
+    {
+      ok: newYesNow >= config.minNewYesConfirmPrice && newYesRise != null && newYesRise >= config.minNewYesConfirmRise,
+      reason: `new_yes_confirm=${newYesNow.toFixed(2)} new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'}`,
     },
     {
       ok:

@@ -765,6 +765,13 @@ export class WeatherShadowWatcher {
     } else {
       missing.push(`old_no_below_${cfg.minCurrentPrice}`)
     }
+    if (newYesNow >= cfg.minNewYesConfirmPrice && newYesRise != null && newYesRise >= cfg.minNewYesConfirmRise) {
+      reasons.push(`new_yes_confirm=${newYesNow.toFixed(2)} new_yes_rise=${newYesRise.toFixed(2)}`)
+    } else {
+      if (newYesNow < cfg.minNewYesConfirmPrice) missing.push(`new_yes_confirm_below_${cfg.minNewYesConfirmPrice}`)
+      if (newYesRise == null) missing.push('missing_new_yes_confirm_lookback')
+      else if (newYesRise < cfg.minNewYesConfirmRise) missing.push(`new_yes_confirm_rise_low=${newYesRise.toFixed(2)}`)
+    }
     if (
       (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
       (newYesRise != null && newYesRise >= cfg.minNewYesRise)
@@ -781,9 +788,10 @@ export class WeatherShadowWatcher {
     } else {
       missing.push(`entry_too_high=${entry.toFixed(2)}`)
     }
-    const total = 3
+    const total = 4
     let passed = 0
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
+    if (newYesNow >= cfg.minNewYesConfirmPrice && newYesRise != null && newYesRise >= cfg.minNewYesConfirmRise) passed += 1
     if (
       (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
       (newYesRise != null && newYesRise >= cfg.minNewYesRise)

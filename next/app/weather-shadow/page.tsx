@@ -169,15 +169,22 @@ function formatAge(value: string | null | undefined) {
 
 function describeCondition(value: string) {
   if (value.startsWith('new_yes_current=')) return `新 YES bid ${value.split('=')[1]}`
+  if (value.startsWith('new_yes_confirm=')) {
+    const [pricePart, risePart] = value.split(' ')
+    return `新 YES 确认 ${pricePart.split('=')[1]}，35s 涨幅 ${risePart?.split('=')[1] ?? '--'}`
+  }
   if (value.startsWith('old_no_current=')) return `旧 NO bid ${value.split('=')[1]}`
   if (value.startsWith('new_yes_not_prepriced_max=')) return `新 YES 未提前高位 max ${value.split('=')[1]}`
   if (value.startsWith('new_yes_lookback_under_cap=')) return `新 YES 25s 前未高位 ${value.split('=')[1]}`
   if (value.startsWith('old_no_lookback_under_cap=')) return `旧 NO 25s 前未高位 ${value.split('=')[1]}`
   if (value.startsWith('entry_under_cap=')) return `买旧 NO ask ${value.split('=')[1]}`
   if (value.startsWith('new_yes_below_')) return `新 YES bid 未到 ${value.replace('new_yes_below_', '')}`
+  if (value.startsWith('new_yes_confirm_below_')) return `新 YES bid 未到 ${value.replace('new_yes_confirm_below_', '')}`
   if (value.startsWith('old_no_below_')) return `旧 NO bid 未到 ${value.replace('old_no_below_', '')}`
-  if (value.startsWith('new_yes_rise_low=')) return `新 YES 25s 涨幅不足 ${value.split('=')[1]}`
-  if (value.startsWith('old_no_rise_low=')) return `旧 NO 25s 涨幅不足 ${value.split('=')[1]}`
+  if (value.startsWith('new_yes_rise_low=')) return `新 YES 35s 涨幅不足 ${value.split('=')[1]}`
+  if (value === 'missing_new_yes_confirm_lookback') return '缺少新 YES 35s 前确认样本'
+  if (value.startsWith('new_yes_confirm_rise_low=')) return `新 YES 35s 确认涨幅不足 ${value.split('=')[1]}`
+  if (value.startsWith('old_no_rise_low=')) return `旧 NO 35s 涨幅不足 ${value.split('=')[1]}`
   if (value === 'missing_new_yes_lookback') return '缺少新 YES 25s 前样本'
   if (value === 'missing_old_no_lookback') return '缺少旧 NO 25s 前样本'
   if (value === 'missing_new_yes_lookback_for_preprice') return '缺少新 YES 25s 前预热样本'
@@ -382,7 +389,7 @@ export default function WeatherShadowPage() {
                         {item.city}: {item.oldLine} → {item.newLine}
                       </div>
                       <div className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">
-                        {item.passed ?? Math.round((item.score / 100) * 3)}/{item.total ?? 3}
+                        {item.passed ?? Math.round((item.score / 100) * 4)}/{item.total ?? 4}
                       </div>
                     </div>
                     <div className="mt-2 text-gray-600">已满足：{item.reasons.map(describeCondition).join('，') || '--'}</div>
