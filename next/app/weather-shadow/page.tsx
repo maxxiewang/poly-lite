@@ -78,6 +78,10 @@ type ShadowSignal = {
   old_no_now: number | null
   new_yes_now: number | null
   new_no_now: number | null
+  old_yes_lookback: number | null
+  old_no_lookback: number | null
+  new_yes_lookback: number | null
+  new_no_lookback: number | null
   old_yes_fall: number | null
   old_no_rise: number | null
   new_yes_rise: number | null
@@ -135,6 +139,15 @@ const labelOptions: Array<{ label: ShadowManualLabel; text: string }> = [
   { label: 'bad_liquidity', text: '流动性差' },
   { label: 'unclear', text: '不确定' },
 ]
+
+const signalRuleThresholds = {
+  oldNoBid: 0.55,
+  newYesBid: 0.5,
+  newYesConfirmRise: 0.05,
+  newYesStrongRise: 0.15,
+  oldNoStrongRise: 0.2,
+  maxEntry: 0.85,
+}
 
 function formatPrice(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
@@ -211,6 +224,51 @@ function parseReasons(value: string) {
   }
 }
 
+function buildSignalRuleChecks(signal: ShadowSignal) {
+  const hasNewYesRise = typeof signal.new_yes_rise === 'number' && Number.isFinite(signal.new_yes_rise)
+  const hasOldNoRise = typeof signal.old_no_rise === 'number' && Number.isFinite(signal.old_no_rise)
+  const hasMomentumSample = hasNewYesRise || hasOldNoRise
+  const newYesConfirmOk =
+    typeof signal.new_yes_now === 'number' &&
+    signal.new_yes_now >= signalRuleThresholds.newYesBid &&
+    (!hasNewYesRise || (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesConfirmRise)
+  const momentumOk =
+    !hasMomentumSample ||
+    (hasNewYesRise && (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesStrongRise) ||
+    (hasOldNoRise && (signal.old_no_rise ?? 0) >= signalRuleThresholds.oldNoStrongRise)
+
+  return [
+    {
+      title: '旧桶 NO 买盘够强',
+      ok: typeof signal.old_no_now === 'number' && signal.old_no_now >= signalRuleThresholds.oldNoBid,
+      value: `旧 NO bid ${formatPrice(signal.old_no_now)}`,
+      threshold: `要求 >= ${formatPrice(signalRuleThresholds.oldNoBid)}`,
+      note: '旧温度桶被否定，说明盘口在押更高温度。',
+    },
+    {
+      title: '新桶 YES 有确认',
+      ok: newYesConfirmOk,
+      value: `新 YES bid ${formatPrice(signal.new_yes_now)}，35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}`,
+      threshold: `要求 bid >= ${formatPrice(signalRuleThresholds.newYesBid)}；有样本时涨幅 >= ${formatSigned(signalRuleThresholds.newYesConfirmRise)}`,
+      note: hasNewYesRise ? '新温度桶也在跟随上涨。' : '没有 35s 前样本，本条只按当前新 YES 价格判断。',
+    },
+    {
+      title: '盘口有快速异动',
+      ok: momentumOk,
+      value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
+      threshold: `要求旧 NO 涨幅 >= ${formatSigned(signalRuleThresholds.oldNoStrongRise)}，或新 YES 涨幅 >= ${formatSigned(signalRuleThresholds.newYesStrongRise)}`,
+      note: hasMomentumSample ? '两条线里至少一条需要明显上冲。' : '没有 35s 前样本，涨幅条件暂时放行。',
+    },
+    {
+      title: '买旧 NO 不太贵',
+      ok: typeof signal.simulated_entry_price === 'number' && signal.simulated_entry_price <= signalRuleThresholds.maxEntry,
+      value: `买旧 NO ask ${formatPrice(signal.simulated_entry_price)}`,
+      threshold: `要求 <= ${formatPrice(signalRuleThresholds.maxEntry)}`,
+      note: '这里用 ask，因为真实 taker 买入旧 NO 要扫卖单。',
+    },
+  ]
+}
+
 function StatCard({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -237,6 +295,7 @@ export default function WeatherShadowPage() {
 
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
+  const ruleChecks = useMemo(() => (selectedSignal ? buildSignalRuleChecks(selectedSignal) : []), [selectedSignal])
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -542,8 +601,33 @@ export default function WeatherShadowPage() {
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">触发原因</div>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {reasons.length ? reasons.map((reason) => <span key={reason} className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-700">{reason}</span>) : <span className="text-sm text-gray-500">暂无</span>}
+                  <div className="mt-1 text-xs text-gray-500">
+                    当前只做上跳切换：从 {selectedSignal.old_line_label} 切到 {selectedSignal.new_line_label}，影子买入旧桶 NO。
+                  </div>
+                  <div className="mt-3 grid gap-2">
+                    {ruleChecks.map((rule, index) => (
+                      <div key={rule.title} className="rounded-lg border border-gray-100 bg-gray-50 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-sm font-semibold text-gray-900">
+                            {index + 1}. {rule.title}
+                          </div>
+                          <div className={`rounded-md px-2 py-1 text-xs font-semibold ${rule.ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                            {rule.ok ? '通过' : '未通过'}
+                          </div>
+                        </div>
+                        <div className="mt-2 grid gap-1 text-xs text-gray-600 md:grid-cols-2">
+                          <div>当前：{rule.value}</div>
+                          <div>阈值：{rule.threshold}</div>
+                        </div>
+                        <div className="mt-1 text-xs text-gray-500">{rule.note}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 border-t border-gray-100 pt-3">
+                    <div className="text-xs font-semibold text-gray-700">原始记录</div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {reasons.length ? reasons.map((reason) => <span key={reason} className="rounded-md bg-white px-2 py-1 text-xs text-gray-600 ring-1 ring-gray-100">{describeCondition(reason)}</span>) : <span className="text-sm text-gray-500">暂无</span>}
+                    </div>
                   </div>
                 </div>
 
