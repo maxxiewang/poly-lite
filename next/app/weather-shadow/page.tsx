@@ -169,8 +169,8 @@ const signalRuleThresholds = {
   oldNoBid: 0.55,
   newYesBid: 0.5,
   newYesConfirmRise: 0.05,
-  newYesStrongRise: 0.15,
-  oldNoStrongRise: 0.2,
+  newYesStrongRise: 0.3,
+  oldNoStrongRise: 0.3,
   maxEntry: 0.85,
   earlyOldNoBid: 0.45,
   earlyNewYesBid: 0.4,
@@ -274,8 +274,8 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
     signal.new_yes_now >= signalRuleThresholds.newYesBid &&
     (!hasNewYesRise || (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesConfirmRise)
   const momentumOk =
-    (hasNewYesRise && (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesStrongRise) ||
-    (hasOldNoRise && (signal.old_no_rise ?? 0) >= signalRuleThresholds.oldNoStrongRise)
+    (hasNewYesRise && (signal.new_yes_rise ?? 0) > signalRuleThresholds.newYesStrongRise) ||
+    (hasOldNoRise && (signal.old_no_rise ?? 0) > signalRuleThresholds.oldNoStrongRise)
 
   if (signalKind === 'early') {
     const earlyMomentumOk =
@@ -333,7 +333,7 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
       title: '盘口有快速异动',
       ok: momentumOk,
       value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
-      threshold: `要求旧 NO 涨幅 >= ${formatSigned(signalRuleThresholds.oldNoStrongRise)}，或新 YES 涨幅 >= ${formatSigned(signalRuleThresholds.newYesStrongRise)}`,
+      threshold: `要求旧 NO 涨幅 > ${formatSigned(signalRuleThresholds.oldNoStrongRise)}，或新 YES 涨幅 > ${formatSigned(signalRuleThresholds.newYesStrongRise)}`,
       note: hasMomentumSample ? '两条线里至少一条需要明显上冲。' : '没有 35s 前样本时不会产生新信号；旧数据可能来自上一次规则版本。',
     },
     {

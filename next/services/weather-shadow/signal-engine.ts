@@ -29,9 +29,9 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   earlyMinRise: 0.1,
   minNewYesConfirmPrice: 0.5,
   minNewYesConfirmRise: 0.05,
-  minNewYesRise: 0.15,
+  minNewYesRise: 0.3,
   minOldYesFall: 0.2,
-  minOldNoRise: 0.2,
+  minOldNoRise: 0.3,
   maxPriorNewYes: 0.65,
   minScoreToLog: 70,
 }
@@ -92,8 +92,8 @@ export function evaluateWeatherShadowLinePair(
     },
     {
       ok:
-        (oldNoRise != null && oldNoRise >= config.minOldNoRise) ||
-        (newYesRise != null && newYesRise >= config.minNewYesRise),
+        (oldNoRise != null && oldNoRise > config.minOldNoRise) ||
+        (newYesRise != null && newYesRise > config.minNewYesRise),
       reason: `new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
     },
     {

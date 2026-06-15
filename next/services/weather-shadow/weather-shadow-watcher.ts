@@ -818,13 +818,13 @@ export class WeatherShadowWatcher {
       if (newYesRise != null && newYesRise < cfg.minNewYesConfirmRise) missing.push(`new_yes_confirm_rise_low=${newYesRise.toFixed(2)}`)
     }
     if (
-      (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
-      (newYesRise != null && newYesRise >= cfg.minNewYesRise)
+      (oldNoRise != null && oldNoRise > cfg.minOldNoRise) ||
+      (newYesRise != null && newYesRise > cfg.minNewYesRise)
     ) {
       reasons.push(`new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`)
     } else {
-      if (newYesRise != null && newYesRise < cfg.minNewYesRise) missing.push(`new_yes_rise_low=${newYesRise.toFixed(2)}`)
-      if (oldNoRise != null && oldNoRise < cfg.minOldNoRise) missing.push(`old_no_rise_low=${oldNoRise.toFixed(2)}`)
+      if (newYesRise != null && newYesRise <= cfg.minNewYesRise) missing.push(`new_yes_rise_low=${newYesRise.toFixed(2)}`)
+      if (oldNoRise != null && oldNoRise <= cfg.minOldNoRise) missing.push(`old_no_rise_low=${oldNoRise.toFixed(2)}`)
     }
     if (entry <= cfg.maxChasePrice) {
       reasons.push(`entry_under_cap=${entry.toFixed(2)}`)
@@ -836,8 +836,8 @@ export class WeatherShadowWatcher {
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
     if (newYesNow >= cfg.minNewYesConfirmPrice && (newYesRise == null || newYesRise >= cfg.minNewYesConfirmRise)) passed += 1
     if (
-      (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
-      (newYesRise != null && newYesRise >= cfg.minNewYesRise)
+      (oldNoRise != null && oldNoRise > cfg.minOldNoRise) ||
+      (newYesRise != null && newYesRise > cfg.minNewYesRise)
     ) {
       passed += 1
     }
