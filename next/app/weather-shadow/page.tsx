@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, CheckCircle2, Clock, Database, RefreshCw, Tag, XCircle } from 'lucide-react'
+import { Activity, CheckCircle2, Clock, Database, ExternalLink, RefreshCw, Tag, XCircle } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -30,6 +30,7 @@ type ShadowStatusResponse = {
       lastEvalSummaryAt: string | null
       topRejected: Array<{
         city: string
+        eventSlug: string
         oldLine: string
         newLine: string
         score: number
@@ -167,6 +168,11 @@ function formatAge(value: string | null | undefined) {
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s 前`
 }
 
+function polymarketEventHref(eventSlug: string | null | undefined) {
+  if (!eventSlug) return null
+  return `https://polymarket.com/event/${eventSlug}`
+}
+
 function describeCondition(value: string) {
   if (value.startsWith('new_yes_current=')) return `新 YES bid ${value.split('=')[1]}`
   if (value.startsWith('new_yes_confirm=')) {
@@ -175,8 +181,8 @@ function describeCondition(value: string) {
   }
   if (value.startsWith('old_no_current=')) return `旧 NO bid ${value.split('=')[1]}`
   if (value.startsWith('new_yes_not_prepriced_max=')) return `新 YES 未提前高位 max ${value.split('=')[1]}`
-  if (value.startsWith('new_yes_lookback_under_cap=')) return `新 YES 25s 前未高位 ${value.split('=')[1]}`
-  if (value.startsWith('old_no_lookback_under_cap=')) return `旧 NO 25s 前未高位 ${value.split('=')[1]}`
+  if (value.startsWith('new_yes_lookback_under_cap=')) return `新 YES 35s 前未高位 ${value.split('=')[1]}`
+  if (value.startsWith('old_no_lookback_under_cap=')) return `旧 NO 35s 前未高位 ${value.split('=')[1]}`
   if (value.startsWith('entry_under_cap=')) return `买旧 NO ask ${value.split('=')[1]}`
   if (value.startsWith('new_yes_below_')) return `新 YES bid 未到 ${value.replace('new_yes_below_', '')}`
   if (value.startsWith('new_yes_confirm_below_')) return `新 YES bid 未到 ${value.replace('new_yes_confirm_below_', '')}`
@@ -185,12 +191,12 @@ function describeCondition(value: string) {
   if (value === 'missing_new_yes_confirm_lookback') return '缺少新 YES 35s 前确认样本'
   if (value.startsWith('new_yes_confirm_rise_low=')) return `新 YES 35s 确认涨幅不足 ${value.split('=')[1]}`
   if (value.startsWith('old_no_rise_low=')) return `旧 NO 35s 涨幅不足 ${value.split('=')[1]}`
-  if (value === 'missing_new_yes_lookback') return '缺少新 YES 25s 前样本'
-  if (value === 'missing_old_no_lookback') return '缺少旧 NO 25s 前样本'
-  if (value === 'missing_new_yes_lookback_for_preprice') return '缺少新 YES 25s 前预热样本'
-  if (value === 'missing_old_no_lookback_for_preprice') return '缺少旧 NO 25s 前预热样本'
-  if (value.startsWith('new_yes_lookback_high=')) return `新 YES 25s 前已高位 ${value.split('=')[1]}`
-  if (value.startsWith('old_no_lookback_high=')) return `旧 NO 25s 前已高位 ${value.split('=')[1]}`
+  if (value === 'missing_new_yes_lookback') return '缺少新 YES 35s 前样本'
+  if (value === 'missing_old_no_lookback') return '缺少旧 NO 35s 前样本'
+  if (value === 'missing_new_yes_lookback_for_preprice') return '缺少新 YES 35s 前预热样本'
+  if (value === 'missing_old_no_lookback_for_preprice') return '缺少旧 NO 35s 前预热样本'
+  if (value.startsWith('new_yes_lookback_high=')) return `新 YES 35s 前已高位 ${value.split('=')[1]}`
+  if (value.startsWith('old_no_lookback_high=')) return `旧 NO 35s 前已高位 ${value.split('=')[1]}`
   if (value.startsWith('new_yes_prepriced=')) return `新 YES 已提前高位 ${value.split('=')[1]}`
   if (value.startsWith('entry_too_high=')) return `买旧 NO 追价过高 ${value.split('=')[1]}`
   return value
@@ -382,12 +388,26 @@ export default function WeatherShadowPage() {
             <div className="mt-4">
               <div className="mb-2 text-xs font-semibold text-gray-700">Top rejected</div>
               <div className="grid gap-2">
-                {runtime.topRejected.map((item, index) => (
+                {runtime.topRejected.map((item, index) => {
+                  const eventHref = polymarketEventHref(item.eventSlug)
+                  return (
                   <div key={`${item.city}-${item.oldLine}-${item.newLine}-${index}`} className="rounded-lg border border-gray-100 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="font-semibold text-gray-900">
-                        {item.city}: {item.oldLine} → {item.newLine}
-                      </div>
+                      {eventHref ? (
+                        <a
+                          href={eventHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-gray-900 hover:text-teal-700"
+                        >
+                          {item.city}: {item.oldLine} → {item.newLine}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <div className="font-semibold text-gray-900">
+                          {item.city}: {item.oldLine} → {item.newLine}
+                        </div>
+                      )}
                       <div className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">
                         {item.passed ?? Math.round((item.score / 100) * 4)}/{item.total ?? 4}
                       </div>
@@ -395,7 +415,8 @@ export default function WeatherShadowPage() {
                     <div className="mt-2 text-gray-600">已满足：{item.reasons.map(describeCondition).join('，') || '--'}</div>
                     <div className="mt-1 text-gray-500">未满足：{item.missing.map(describeCondition).join('，') || '--'}</div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           ) : null}
@@ -450,7 +471,20 @@ export default function WeatherShadowPage() {
               <div className="p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
+                      {polymarketEventHref(selectedSignal.event_slug) ? (
+                        <a
+                          href={polymarketEventHref(selectedSignal.event_slug) ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
+                        >
+                          打开 Polymarket
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null}
+                    </div>
                     <div className="mt-1 text-sm text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
                   </div>
                   <div className="rounded-lg bg-gray-950 px-3 py-2 text-center text-white">
