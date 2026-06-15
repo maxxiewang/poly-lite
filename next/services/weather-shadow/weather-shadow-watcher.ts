@@ -210,7 +210,7 @@ function maxSince(state: AssetState | undefined, msAgo: number) {
 
 function inTradingWindow(date = new Date()) {
   const minute = date.getMinutes()
-  return minute >= 54 || minute <= 2 || (minute >= 28 && minute <= 32)
+  return minute >= 50 || minute <= 5 || (minute >= 20 && minute <= 25)
 }
 
 function isOpenMarket(market: GammaMarket) {
@@ -637,6 +637,10 @@ export class WeatherShadowWatcher {
       .map((pairKey) => this.pairByKey.get(pairKey))
       .filter((pair): pair is ShadowPair => Boolean(pair))
     this.dirtyPairKeys.clear()
+    if (!inTradingWindow()) {
+      this.maybeLogEvalSummary(minuteKey)
+      return
+    }
     if (!dirtyPairs.length) {
       this.maybeLogEvalSummary(minuteKey)
       return
