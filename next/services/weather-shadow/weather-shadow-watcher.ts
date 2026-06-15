@@ -12,6 +12,7 @@ const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 1000)
+const SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_SAMPLE_INTERVAL_MS ?? 1000)
 const WS_STALE_MS = Number(process.env.WEATHER_SHADOW_WS_STALE_MS ?? 120_000)
 const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .split(',')
@@ -259,6 +260,7 @@ export class WeatherShadowWatcher {
   private stopped = true
   private discoveryTimer: ReturnType<typeof setTimeout> | null = null
   private staleCheckTimer: ReturnType<typeof setInterval> | null = null
+  private sampleTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
@@ -295,15 +297,18 @@ export class WeatherShadowWatcher {
     await this.discoverAndConnect()
     this.scheduleDiscovery()
     this.startStaleCheck()
+    this.startSampler()
   }
 
   stop() {
     this.stopped = true
     if (this.discoveryTimer) clearTimeout(this.discoveryTimer)
     if (this.staleCheckTimer) clearInterval(this.staleCheckTimer)
+    if (this.sampleTimer) clearInterval(this.sampleTimer)
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     this.discoveryTimer = null
     this.staleCheckTimer = null
+    this.sampleTimer = null
     this.reconnectTimer = null
     this.ws?.close()
     this.ws = null
@@ -343,6 +348,16 @@ export class WeatherShadowWatcher {
       this.onError(`Polymarket market WebSocket stale: no message for ${Math.round(WS_STALE_MS / 1000)}s`)
       this.connectWs(this.assetIds())
     }, Math.max(10_000, Math.floor(WS_STALE_MS / 2)))
+  }
+
+  private startSampler() {
+    if (this.sampleTimer) clearInterval(this.sampleTimer)
+    this.sampleTimer = setInterval(() => {
+      if (this.stopped) return
+      for (const assetId of this.assetIds()) {
+        this.record(assetId, { force: true, markDirty: false })
+      }
+    }, SAMPLE_INTERVAL_MS)
   }
 
   private async discoverAndConnect() {
@@ -502,16 +517,17 @@ export class WeatherShadowWatcher {
     return state
   }
 
-  private record(assetId: string) {
+  private record(assetId: string, options: { force?: boolean; markDirty?: boolean } = {}) {
     const state = this.states.get(assetId)
     if (!state) return
     const price = getCurrentPrice(state)
     if (price == null) return
     const now = Date.now()
     const last = state.samples[state.samples.length - 1]
-    if (!last || Math.abs(last.p - price) >= 0.001) {
+    const priceChanged = !last || Math.abs(last.p - price) >= 0.001
+    if (options.force || priceChanged) {
       state.samples.push({ t: now, p: price })
-      this.markDirty(assetId)
+      if (options.markDirty !== false && priceChanged) this.markDirty(assetId)
     }
     const cutoff = now - HISTORY_MS
     state.samples = state.samples.filter((sample) => sample.t >= cutoff)
