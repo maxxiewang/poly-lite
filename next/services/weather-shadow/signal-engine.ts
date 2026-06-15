@@ -16,7 +16,7 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   maxNotionalUsd: 1,
   maxChasePrice: 0.85,
   maxSignalBid: 0.9,
-  minCurrentPrice: 0.65,
+  minCurrentPrice: 0.55,
   minNewYesRise: 0.15,
   minOldYesFall: 0.2,
   minOldNoRise: 0.2,
@@ -59,7 +59,6 @@ export function evaluateWeatherShadowLinePair(
   const newYesNow = input.newLine.yesPrice
   const newNoNow = input.newLine.noPrice
   if (oldYesNow == null || oldNoNow == null || newYesNow == null) return null
-  if (oldNoNow > config.maxSignalBid || newYesNow > config.maxSignalBid) return null
 
   const oldYesFall = fall(oldYesNow, input.oldYesLookback)
   const oldNoRise = diff(oldNoNow, input.oldNoLookback)
@@ -75,16 +74,14 @@ export function evaluateWeatherShadowLinePair(
       reason: `old_no_current=${oldNoNow.toFixed(2)}`,
     },
     {
-      ok: newYesNow >= 0.65,
-      reason: `new_yes_current=${newYesNow.toFixed(2)}`,
-    },
-    {
-      ok: newYesRise != null && oldNoRise != null && newYesRise >= config.minNewYesRise && oldNoRise >= config.minOldNoRise,
+      ok:
+        (oldNoRise != null && oldNoRise >= config.minOldNoRise) ||
+        (newYesRise != null && newYesRise >= config.minNewYesRise),
       reason: `new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
     },
     {
-      ok: input.oldNoLookback != null && input.oldNoLookback <= config.maxPriorNewYes && simulatedEntryPrice <= config.maxChasePrice,
-      reason: `old_no_lookback=${input.oldNoLookback?.toFixed(2) ?? 'na'} entry=${simulatedEntryPrice.toFixed(2)}`,
+      ok: simulatedEntryPrice <= config.maxChasePrice,
+      reason: `entry=${simulatedEntryPrice.toFixed(2)}`,
     },
   ]
 

@@ -609,7 +609,6 @@ export class WeatherShadowWatcher {
   }
 
   private evaluateSignalsThrottled() {
-    if (!inTradingWindow()) return
     const now = Date.now()
     if (now - this.lastEvaluateAt < EVALUATE_INTERVAL_MS) return
     this.lastEvaluateAt = now
@@ -755,7 +754,6 @@ export class WeatherShadowWatcher {
     const newYesNow = newState.yesPrice
     const entry = oldState.noAsk ?? oldNoNow
     if (oldYesNow == null || oldNoNow == null || newYesNow == null || entry == null) return null
-    if (oldNoNow > defaultWeatherShadowSignalConfig.maxSignalBid || newYesNow > defaultWeatherShadowSignalConfig.maxSignalBid) return null
 
     const reasons: string[] = []
     const missing: string[] = []
@@ -767,35 +765,32 @@ export class WeatherShadowWatcher {
     } else {
       missing.push(`old_no_below_${cfg.minCurrentPrice}`)
     }
-    if (newYesNow >= 0.65) {
-      reasons.push(`new_yes_current=${newYesNow.toFixed(2)}`)
-    } else {
-      missing.push('new_yes_below_0.65')
-    }
-    if (newYesRise != null && oldNoRise != null && newYesRise >= cfg.minNewYesRise && oldNoRise >= cfg.minOldNoRise) {
-      reasons.push(`new_yes_rise=${newYesRise.toFixed(2)} old_no_rise=${oldNoRise.toFixed(2)}`)
+    if (
+      (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
+      (newYesRise != null && newYesRise >= cfg.minNewYesRise)
+    ) {
+      reasons.push(`new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`)
     } else {
       if (newYesRise == null) missing.push('missing_new_yes_lookback')
       else if (newYesRise < cfg.minNewYesRise) missing.push(`new_yes_rise_low=${newYesRise.toFixed(2)}`)
       if (oldNoRise == null) missing.push('missing_old_no_lookback')
       else if (oldNoRise < cfg.minOldNoRise) missing.push(`old_no_rise_low=${oldNoRise.toFixed(2)}`)
     }
-    if (oldNoLookback != null && oldNoLookback <= cfg.maxPriorNewYes) {
-      reasons.push(`old_no_lookback_under_cap=${oldNoLookback.toFixed(2)}`)
-    } else {
-      missing.push(oldNoLookback == null ? 'missing_old_no_lookback_for_preprice' : `old_no_lookback_high=${oldNoLookback.toFixed(2)}`)
-    }
     if (entry <= cfg.maxChasePrice) {
       reasons.push(`entry_under_cap=${entry.toFixed(2)}`)
     } else {
       missing.push(`entry_too_high=${entry.toFixed(2)}`)
     }
-    const total = 4
+    const total = 3
     let passed = 0
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
-    if (newYesNow >= 0.65) passed += 1
-    if (newYesRise != null && oldNoRise != null && newYesRise >= cfg.minNewYesRise && oldNoRise >= cfg.minOldNoRise) passed += 1
-    if (oldNoLookback != null && oldNoLookback <= cfg.maxPriorNewYes && entry <= cfg.maxChasePrice) passed += 1
+    if (
+      (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
+      (newYesRise != null && newYesRise >= cfg.minNewYesRise)
+    ) {
+      passed += 1
+    }
+    if (entry <= cfg.maxChasePrice) passed += 1
     const score = Math.round((passed / total) * 100)
 
     return {

@@ -382,7 +382,7 @@ export default function WeatherShadowPage() {
                         {item.city}: {item.oldLine} → {item.newLine}
                       </div>
                       <div className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">
-                        {item.passed ?? Math.round((item.score / 100) * 4)}/{item.total ?? 4}
+                        {item.passed ?? Math.round((item.score / 100) * 3)}/{item.total ?? 3}
                       </div>
                     </div>
                     <div className="mt-2 text-gray-600">已满足：{item.reasons.map(describeCondition).join('，') || '--'}</div>
