@@ -233,7 +233,6 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
     signal.new_yes_now >= signalRuleThresholds.newYesBid &&
     (!hasNewYesRise || (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesConfirmRise)
   const momentumOk =
-    !hasMomentumSample ||
     (hasNewYesRise && (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesStrongRise) ||
     (hasOldNoRise && (signal.old_no_rise ?? 0) >= signalRuleThresholds.oldNoStrongRise)
 
@@ -257,7 +256,7 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
       ok: momentumOk,
       value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
       threshold: `要求旧 NO 涨幅 >= ${formatSigned(signalRuleThresholds.oldNoStrongRise)}，或新 YES 涨幅 >= ${formatSigned(signalRuleThresholds.newYesStrongRise)}`,
-      note: hasMomentumSample ? '两条线里至少一条需要明显上冲。' : '没有 35s 前样本，涨幅条件暂时放行。',
+      note: hasMomentumSample ? '两条线里至少一条需要明显上冲。' : '没有 35s 前样本时不会产生新信号；旧数据可能来自上一次规则版本。',
     },
     {
       title: '买旧 NO 不太贵',

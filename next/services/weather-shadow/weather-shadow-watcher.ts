@@ -761,6 +761,7 @@ export class WeatherShadowWatcher {
     const newYesRise = newYesLookback == null ? null : newYesNow - newYesLookback
     const oldNoRise = oldNoLookback == null ? null : oldNoNow - oldNoLookback
     const hasMomentumSample = oldNoRise != null || newYesRise != null
+    if (!hasMomentumSample) return null
     if (oldNoNow >= cfg.minCurrentPrice) {
       reasons.push(`old_no_current=${oldNoNow.toFixed(2)}`)
     } else {
@@ -773,7 +774,6 @@ export class WeatherShadowWatcher {
       if (newYesRise != null && newYesRise < cfg.minNewYesConfirmRise) missing.push(`new_yes_confirm_rise_low=${newYesRise.toFixed(2)}`)
     }
     if (
-      !hasMomentumSample ||
       (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
       (newYesRise != null && newYesRise >= cfg.minNewYesRise)
     ) {
@@ -792,7 +792,6 @@ export class WeatherShadowWatcher {
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
     if (newYesNow >= cfg.minNewYesConfirmPrice && (newYesRise == null || newYesRise >= cfg.minNewYesConfirmRise)) passed += 1
     if (
-      !hasMomentumSample ||
       (oldNoRise != null && oldNoRise >= cfg.minOldNoRise) ||
       (newYesRise != null && newYesRise >= cfg.minNewYesRise)
     ) {
