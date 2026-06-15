@@ -384,7 +384,7 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
       value: momentumReason
         ? `${momentumReason.window} 命中：新 YES ${formatSigned(momentumReason.newYesRise)}；旧 NO ${formatSigned(momentumReason.oldNoRise)}`
         : `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
-      threshold: '要求 5s >= +15c，或 15s >= +25c，或 35s > +30c',
+      threshold: '要求 5s / 15s / 35s 任一窗口 > +30c',
       note: momentumReason
         ? `正式强异动由 ${momentumReason.window} 窗口触发。`
         : hasMomentumSample
@@ -401,56 +401,35 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
   ]
 }
 
-function buildSignalTimeline(signal: ShadowSignal, followups: ShadowFollowup[] = []) {
+function buildSignalSummary(signal: ShadowSignal, reasons: string[], followups: ShadowFollowup[] = []) {
+  const kind = signalKindFromReasons(reasons)
+  const momentum = parseMomentumReason(reasons, kind)
   const snapshot = parseSnapshot(signal.snapshot_json)
-  const sortedFollowups = [...followups].sort((left, right) => left.seconds_after - right.seconds_after)
-  return [
-    {
-      label: '-35s',
-      time: '触发前样本',
-      newYes: signal.new_yes_lookback,
-      oldNo: signal.old_no_lookback,
-      entry: null,
-      pnl: null,
-      note: '用于计算35s涨幅',
-    },
-    {
-      label: '-15s',
-      time: '触发前样本',
-      newYes: snapshotNumber(snapshot, 'newYesLookback15s'),
-      oldNo: snapshotNumber(snapshot, 'oldNoLookback15s'),
-      entry: null,
-      pnl: null,
-      note: '用于计算15s涨幅',
-    },
-    {
-      label: '-5s',
-      time: '触发前样本',
-      newYes: snapshotNumber(snapshot, 'newYesLookback5s'),
-      oldNo: snapshotNumber(snapshot, 'oldNoLookback5s'),
-      entry: null,
-      pnl: null,
-      note: '用于计算5s涨幅',
-    },
-    {
-      label: '触发',
-      time: formatTime(signal.triggered_at),
-      newYes: signal.new_yes_now,
-      oldNo: signal.old_no_now,
-      entry: signal.simulated_entry_price,
-      pnl: null,
-      note: `新YES ${formatSigned(signal.new_yes_rise)}，旧NO ${formatSigned(signal.old_no_rise)}`,
-    },
-    ...sortedFollowups.map((followup) => ({
-      label: `${followup.seconds_after}s`,
-      time: formatTime(followup.checked_at),
-      newYes: followup.new_yes_price,
-      oldNo: followup.exit_bid_price ?? followup.old_no_price,
-      entry: null,
-      pnl: followup.paper_pnl,
-      note: '模拟退出旧NO bid',
-    })),
-  ]
+  const newYes5s = snapshotNumber(snapshot, 'newYesLookback5s')
+  const oldNo5s = snapshotNumber(snapshot, 'oldNoLookback5s')
+  const newYes15s = snapshotNumber(snapshot, 'newYesLookback15s')
+  const oldNo15s = snapshotNumber(snapshot, 'oldNoLookback15s')
+  const followup30 = followups.find((item) => item.seconds_after === 30)
+  const followup120 = followups.find((item) => item.seconds_after === 120)
+
+  return {
+    kind,
+    momentumWindow: momentum?.window ?? '--',
+    rows: [
+      { label: '触发时间', value: formatTime(signal.triggered_at) },
+      { label: '切换方向', value: `${signal.old_line_label} → ${signal.new_line_label}` },
+      { label: '买入目标', value: `旧 NO @ ${formatPrice(signal.simulated_entry_price)}` },
+      { label: '当前盘口', value: `新 YES ${formatPrice(signal.new_yes_now)} / 旧 NO ${formatPrice(signal.old_no_now)}` },
+      { label: '5s 涨幅', value: `新 YES ${formatSigned(diffForDisplay(signal.new_yes_now, newYes5s))} / 旧 NO ${formatSigned(diffForDisplay(signal.old_no_now, oldNo5s))}` },
+      { label: '15s 涨幅', value: `新 YES ${formatSigned(diffForDisplay(signal.new_yes_now, newYes15s))} / 旧 NO ${formatSigned(diffForDisplay(signal.old_no_now, oldNo15s))}` },
+      { label: '35s 涨幅', value: `新 YES ${formatSigned(signal.new_yes_rise)} / 旧 NO ${formatSigned(signal.old_no_rise)}` },
+      { label: '后续表现', value: `30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}` },
+    ],
+  }
+}
+
+function diffForDisplay(current: number | null | undefined, previous: number | null | undefined) {
+  return typeof current === 'number' && typeof previous === 'number' ? current - previous : null
 }
 
 function StatCard({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint?: string }) {
@@ -482,9 +461,9 @@ export default function WeatherShadowPage() {
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
   const selectedSignalKind = useMemo(() => signalKindFromReasons(reasons), [reasons])
   const ruleChecks = useMemo(() => (selectedSignal ? buildSignalRuleChecks(selectedSignal) : []), [selectedSignal])
-  const signalTimeline = useMemo(
-    () => (selectedSignal ? buildSignalTimeline(selectedSignal, detail?.followups ?? []) : []),
-    [detail?.followups, selectedSignal],
+  const signalSummary = useMemo(
+    () => (selectedSignal ? buildSignalSummary(selectedSignal, reasons, detail?.followups ?? []) : null),
+    [detail?.followups, reasons, selectedSignal],
   )
 
   const loadOverview = useCallback(async () => {
@@ -805,66 +784,24 @@ export default function WeatherShadowPage() {
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-3 md:grid-cols-4">
-                  <StatCard icon={<Activity className="h-5 w-5" />} label="旧 YES" value={formatPrice(selectedSignal.old_yes_now)} hint={formatSigned(selectedSignal.old_yes_fall)} />
-                  <StatCard icon={<Activity className="h-5 w-5" />} label="旧 NO" value={formatPrice(selectedSignal.old_no_now)} hint={formatSigned(selectedSignal.old_no_rise)} />
-                  <StatCard icon={<Activity className="h-5 w-5" />} label="新 YES" value={formatPrice(selectedSignal.new_yes_now)} hint={formatSigned(selectedSignal.new_yes_rise)} />
-                  <StatCard icon={<Clock className="h-5 w-5" />} label="买旧 NO" value={formatPrice(selectedSignal.simulated_entry_price)} hint={`$${selectedSignal.max_notional_usd}`} />
-                </div>
-
-                <div className="mt-5 rounded-lg border border-gray-200 p-4">
-                  <div className="text-sm font-semibold text-gray-900">
-                    {selectedSignal.old_line_label} → {selectedSignal.new_line_label}
-                  </div>
-                  <div className="mt-3 grid gap-2 text-sm text-gray-700 md:grid-cols-2">
-                    <div>触发时间：{formatTime(selectedSignal.triggered_at)}</div>
-                    <div>交叉年龄：{selectedSignal.cross_age_seconds == null ? '--' : `${selectedSignal.cross_age_seconds}s`}</div>
-                    <div>提前定价：{selectedSignal.was_prepriced ? '是' : '否'}</div>
-                    <div>高位横盘：{selectedSignal.was_flat_high ? '是' : '否'}</div>
-                    <div>状态：{selectedSignal.status}</div>
-                    <div>人工标注：{selectedSignal.manual_label ?? '未标注'}</div>
-                  </div>
-                </div>
-
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-semibold text-gray-900">价格时间线</div>
-                      <div className="mt-1 text-xs text-gray-500">把触发前、触发时和后续 follow-up 放在一起看。</div>
-                    </div>
+                    <div className="text-sm font-semibold text-gray-900">触发摘要</div>
                     <div className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedSignalKind === 'early' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                      {selectedSignalKind === 'early' ? '早期异动' : '正式信号'}
+                      命中窗口 {signalSummary?.momentumWindow ?? '--'}
                     </div>
                   </div>
-                  <div className="mt-3 grid gap-2 md:grid-cols-4">
-                    {signalTimeline.map((point) => (
-                      <div key={`${point.label}-${point.time}`} className="rounded-lg bg-gray-50 p-3 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="font-semibold text-gray-900">{point.label}</div>
-                          <div className="text-xs text-gray-400">{point.time}</div>
-                        </div>
-                        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-600">
-                          <div>
-                            <div className="text-gray-400">新 YES</div>
-                            <div className="text-base font-semibold text-gray-900">{formatPrice(point.newYes)}</div>
-                          </div>
-                          <div>
-                            <div className="text-gray-400">旧 NO</div>
-                            <div className="text-base font-semibold text-gray-900">{formatPrice(point.oldNo)}</div>
-                          </div>
-                        </div>
-                        {point.entry != null ? <div className="mt-2 text-xs text-gray-600">买旧 NO ask {formatPrice(point.entry)}</div> : null}
-                        {point.pnl != null ? (
-                          <div className={`mt-2 text-xs font-semibold ${point.pnl > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>paper PnL {formatSigned(point.pnl)}</div>
-                        ) : null}
-                        <div className="mt-2 text-xs text-gray-500">{point.note}</div>
+                  <div className="mt-3 grid gap-2 md:grid-cols-2">
+                    {signalSummary?.rows.map((row) => (
+                      <div key={row.label} className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                        <div className="shrink-0 text-xs text-gray-500">{row.label}</div>
+                        <div className="min-w-0 text-right font-medium text-gray-900">{row.value}</div>
                       </div>
                     ))}
                   </div>
                   {followup120 ? (
                     <div className="mt-3 text-xs text-gray-500">
-                      120s 汇总：样本 {followup120.total}，胜率 {followup120.total ? Math.round((followup120.win_count / followup120.total) * 100) : 0}%，均值{' '}
-                      {formatSigned(followup120.avg_pnl)}
+                      全部 120s 汇总：样本 {followup120.total}，胜率 {followup120.total ? Math.round((followup120.win_count / followup120.total) * 100) : 0}%，均值 {formatSigned(followup120.avg_pnl)}
                     </div>
                   ) : null}
                 </div>
@@ -877,7 +814,7 @@ export default function WeatherShadowPage() {
                   <div className={`mt-3 rounded-lg px-3 py-2 text-xs ${selectedSignalKind === 'early' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
                     {selectedSignalKind === 'early'
                       ? '早期异动标准：5s >= +8c，或 15s >= +10c，或 35s >= +10c；买旧 NO ask <= 80c。'
-                      : '正式强异动标准：5s >= +15c，或 15s >= +25c，或 35s > +30c；买旧 NO ask <= 85c。'}
+                      : '正式强异动标准：5s / 15s / 35s 任一窗口 > +30c；买旧 NO ask <= 85c。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {ruleChecks.map((rule, index) => (

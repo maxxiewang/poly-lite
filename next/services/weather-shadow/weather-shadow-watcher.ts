@@ -832,9 +832,9 @@ export class WeatherShadowWatcher {
     const oldNoRise5s = oldNoLookback5s == null ? null : oldNoNow - oldNoLookback5s
     const hasMomentumSample = [oldNoRise, newYesRise, oldNoRise15s, newYesRise15s, oldNoRise5s, newYesRise5s].some((value) => value != null)
     const formalMomentum =
-      (oldNoRise5s != null && oldNoRise5s >= cfg.minBurstRise) || (newYesRise5s != null && newYesRise5s >= cfg.minBurstRise)
+      (oldNoRise5s != null && oldNoRise5s > cfg.minBurstRise) || (newYesRise5s != null && newYesRise5s > cfg.minBurstRise)
         ? { window: '5s', oldNoRise: oldNoRise5s, newYesRise: newYesRise5s }
-        : (oldNoRise15s != null && oldNoRise15s >= cfg.minFastRise) || (newYesRise15s != null && newYesRise15s >= cfg.minFastRise)
+        : (oldNoRise15s != null && oldNoRise15s > cfg.minFastRise) || (newYesRise15s != null && newYesRise15s > cfg.minFastRise)
           ? { window: '15s', oldNoRise: oldNoRise15s, newYesRise: newYesRise15s }
           : (oldNoRise != null && oldNoRise > cfg.minOldNoRise) || (newYesRise != null && newYesRise > cfg.minNewYesRise)
             ? { window: '35s', oldNoRise, newYesRise }

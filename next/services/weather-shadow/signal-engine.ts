@@ -35,8 +35,8 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   earlyMinBurstRise: 0.08,
   minNewYesConfirmPrice: 0.5,
   minNewYesConfirmRise: 0.05,
-  minFastRise: 0.25,
-  minBurstRise: 0.15,
+  minFastRise: 0.3,
+  minBurstRise: 0.3,
   minNewYesRise: 0.3,
   minOldYesFall: 0.2,
   minOldNoRise: 0.3,
@@ -107,8 +107,8 @@ export function evaluateWeatherShadowLinePair(
   const hasMomentumSample = [oldNoRise, newYesRise, oldNoRise15s, newYesRise15s, oldNoRise5s, newYesRise5s].some((value) => value != null)
   if (!hasMomentumSample) return null
   const formalMomentum = bestMomentum([
-    { window: '5s', oldNoRise: oldNoRise5s, newYesRise: newYesRise5s, threshold: config.minBurstRise },
-    { window: '15s', oldNoRise: oldNoRise15s, newYesRise: newYesRise15s, threshold: config.minFastRise },
+    { window: '5s', oldNoRise: oldNoRise5s, newYesRise: newYesRise5s, threshold: config.minBurstRise, strict: true },
+    { window: '15s', oldNoRise: oldNoRise15s, newYesRise: newYesRise15s, threshold: config.minFastRise, strict: true },
     { window: '35s', oldNoRise, newYesRise, threshold: config.minOldNoRise, strict: true },
   ])
   const earlyMomentum = bestMomentum([
