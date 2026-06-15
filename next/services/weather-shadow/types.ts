@@ -98,6 +98,7 @@ export type WeatherShadowRuntimeDetails = {
   lastEvalSummaryAt: string | null
   topRejected: Array<{
     city: string
+    eventSlug: string
     oldLine: string
     newLine: string
     score: number

@@ -803,6 +803,7 @@ export class WeatherShadowWatcher {
 
     return {
       city: group.city.nameEn,
+      eventSlug: group.eventSlug,
       oldLine: oldLine.label,
       newLine: newLine.label,
       score,
