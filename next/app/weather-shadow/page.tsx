@@ -189,6 +189,14 @@ function formatSigned(value: number | null | undefined) {
   return `${sign}${Math.round(value * 100)}c`
 }
 
+function formatDeltaToThreshold(value: number | null | undefined, threshold: number, strict = false) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '缺样本'
+  const diff = value - threshold
+  const ok = strict ? value > threshold : value >= threshold
+  if (ok) return `超出 ${formatSigned(diff)}`
+  return `差 ${formatSigned(Math.abs(diff))}`
+}
+
 function formatTime(value: string | null | undefined) {
   if (!value) return '--'
   const date = new Date(value)
@@ -298,11 +306,13 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
         note: '新温度桶不能完全没跟上，否则容易只是旧 NO 单边跳动。',
       },
       {
-        title: '35s 内已经启动',
+        title: '盘口启动异动',
         ok: earlyMomentumOk,
         value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
         threshold: `要求旧 NO 或新 YES 涨幅 >= ${formatSigned(signalRuleThresholds.earlyRise)}`,
-        note: hasMomentumSample ? '早期层只要求至少一条线先动起来。' : '没有 35s 前样本时不会产生新信号。',
+        note: hasMomentumSample
+          ? `早期雷达只要求至少一条线先动起来。新 YES ${formatDeltaToThreshold(signal.new_yes_rise, signalRuleThresholds.earlyRise)}，旧 NO ${formatDeltaToThreshold(signal.old_no_rise, signalRuleThresholds.earlyRise)}。`
+          : '没有 35s 前样本时不会产生新信号。',
       },
       {
         title: '还没追太贵',
@@ -330,11 +340,13 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
       note: hasNewYesRise ? '新温度桶也在跟随上涨。' : '没有 35s 前样本，本条只按当前新 YES 价格判断。',
     },
     {
-      title: '盘口有快速异动',
+      title: '盘口强异动',
       ok: momentumOk,
       value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
       threshold: `要求旧 NO 涨幅 > ${formatSigned(signalRuleThresholds.oldNoStrongRise)}，或新 YES 涨幅 > ${formatSigned(signalRuleThresholds.newYesStrongRise)}`,
-      note: hasMomentumSample ? '两条线里至少一条需要明显上冲。' : '没有 35s 前样本时不会产生新信号；旧数据可能来自上一次规则版本。',
+      note: hasMomentumSample
+        ? `正式信号只认强异动。新 YES ${formatDeltaToThreshold(signal.new_yes_rise, signalRuleThresholds.newYesStrongRise, true)}，旧 NO ${formatDeltaToThreshold(signal.old_no_rise, signalRuleThresholds.oldNoStrongRise, true)}。`
+        : '没有 35s 前样本时不会产生新信号；旧数据可能来自上一次规则版本。',
     },
     {
       title: '买旧 NO 不太贵',
@@ -745,6 +757,11 @@ export default function WeatherShadowPage() {
                   <div className="text-sm font-semibold text-gray-900">触发原因</div>
                   <div className="mt-1 text-xs text-gray-500">
                     当前只做上跳切换：从 {selectedSignal.old_line_label} 切到 {selectedSignal.new_line_label}，影子买入旧桶 NO。{selectedSignalKind === 'early' ? '这条是早期雷达，不等于正式下单信号。' : '这条满足正式信号阈值。'}
+                  </div>
+                  <div className={`mt-3 rounded-lg px-3 py-2 text-xs ${selectedSignalKind === 'early' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
+                    {selectedSignalKind === 'early'
+                      ? '早期异动标准：旧 NO 或新 YES 35s 涨幅 >= +10c，并且买旧 NO ask <= 80c。'
+                      : '正式强异动标准：旧 NO 或新 YES 35s 涨幅必须 > +30c，并且买旧 NO ask <= 85c。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {ruleChecks.map((rule, index) => (
