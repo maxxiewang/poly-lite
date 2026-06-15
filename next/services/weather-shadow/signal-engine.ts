@@ -70,6 +70,7 @@ export function evaluateWeatherShadowLinePair(
   const simulatedEntryPrice = input.oldLine.noAsk ?? oldNoNow
   const wasPrepriced = input.oldNoLookback != null && input.oldNoLookback > config.maxPriorNewYes
   const wasFlatHigh = input.priorNewYesMax != null && input.newYesLookback != null && input.priorNewYesMax >= config.minCurrentPrice
+  const hasMomentumSample = oldNoRise != null || newYesRise != null
 
   const reasons: string[] = []
   const conditions = [
@@ -78,11 +79,12 @@ export function evaluateWeatherShadowLinePair(
       reason: `old_no_current=${oldNoNow.toFixed(2)}`,
     },
     {
-      ok: newYesNow >= config.minNewYesConfirmPrice && newYesRise != null && newYesRise >= config.minNewYesConfirmRise,
+      ok: newYesNow >= config.minNewYesConfirmPrice && (newYesRise == null || newYesRise >= config.minNewYesConfirmRise),
       reason: `new_yes_confirm=${newYesNow.toFixed(2)} new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'}`,
     },
     {
       ok:
+        !hasMomentumSample ||
         (oldNoRise != null && oldNoRise >= config.minOldNoRise) ||
         (newYesRise != null && newYesRise >= config.minNewYesRise),
       reason: `new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
