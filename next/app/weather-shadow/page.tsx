@@ -147,6 +147,10 @@ const signalRuleThresholds = {
   newYesStrongRise: 0.15,
   oldNoStrongRise: 0.2,
   maxEntry: 0.85,
+  earlyOldNoBid: 0.45,
+  earlyNewYesBid: 0.4,
+  earlyRise: 0.1,
+  earlyMaxEntry: 0.8,
 }
 
 function formatPrice(value: number | null | undefined) {
@@ -187,6 +191,12 @@ function polymarketEventHref(eventSlug: string | null | undefined) {
 }
 
 function describeCondition(value: string) {
+  if (value === 'signal_type=formal') return '正式信号'
+  if (value === 'signal_type=early') return '早期异动'
+  if (value.startsWith('early_old_no_current=')) return `早期旧 NO bid ${value.split('=')[1]}`
+  if (value.startsWith('early_new_yes_current=')) return `早期新 YES bid ${value.split('=')[1]}`
+  if (value.startsWith('early_rise ')) return `早期涨幅 ${value.replace('early_rise ', '')}`
+  if (value.startsWith('early_entry=')) return `早期买旧 NO ask ${value.split('=')[1]}`
   if (value.startsWith('new_yes_current=')) return `新 YES bid ${value.split('=')[1]}`
   if (value.startsWith('new_yes_confirm=')) {
     const [pricePart, risePart] = value.split(' ')
@@ -224,7 +234,13 @@ function parseReasons(value: string) {
   }
 }
 
+function signalKindFromReasons(reasons: string[]) {
+  return reasons.includes('signal_type=early') ? 'early' : 'formal'
+}
+
 function buildSignalRuleChecks(signal: ShadowSignal) {
+  const reasons = parseReasons(signal.reasons_json)
+  const signalKind = signalKindFromReasons(reasons)
   const hasNewYesRise = typeof signal.new_yes_rise === 'number' && Number.isFinite(signal.new_yes_rise)
   const hasOldNoRise = typeof signal.old_no_rise === 'number' && Number.isFinite(signal.old_no_rise)
   const hasMomentumSample = hasNewYesRise || hasOldNoRise
@@ -235,6 +251,43 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
   const momentumOk =
     (hasNewYesRise && (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesStrongRise) ||
     (hasOldNoRise && (signal.old_no_rise ?? 0) >= signalRuleThresholds.oldNoStrongRise)
+
+  if (signalKind === 'early') {
+    const earlyMomentumOk =
+      (hasNewYesRise && (signal.new_yes_rise ?? 0) >= signalRuleThresholds.earlyRise) ||
+      (hasOldNoRise && (signal.old_no_rise ?? 0) >= signalRuleThresholds.earlyRise)
+
+    return [
+      {
+        title: '旧桶 NO 开始异动',
+        ok: typeof signal.old_no_now === 'number' && signal.old_no_now >= signalRuleThresholds.earlyOldNoBid,
+        value: `旧 NO bid ${formatPrice(signal.old_no_now)}`,
+        threshold: `要求 >= ${formatPrice(signalRuleThresholds.earlyOldNoBid)}`,
+        note: '早期层不等旧 NO 到 55c，先抓 45c 以上的启动段。',
+      },
+      {
+        title: '新桶 YES 有初步确认',
+        ok: typeof signal.new_yes_now === 'number' && signal.new_yes_now >= signalRuleThresholds.earlyNewYesBid,
+        value: `新 YES bid ${formatPrice(signal.new_yes_now)}`,
+        threshold: `要求 >= ${formatPrice(signalRuleThresholds.earlyNewYesBid)}`,
+        note: '新温度桶不能完全没跟上，否则容易只是旧 NO 单边跳动。',
+      },
+      {
+        title: '35s 内已经启动',
+        ok: earlyMomentumOk,
+        value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
+        threshold: `要求旧 NO 或新 YES 涨幅 >= ${formatSigned(signalRuleThresholds.earlyRise)}`,
+        note: hasMomentumSample ? '早期层只要求至少一条线先动起来。' : '没有 35s 前样本时不会产生新信号。',
+      },
+      {
+        title: '还没追太贵',
+        ok: typeof signal.simulated_entry_price === 'number' && signal.simulated_entry_price <= signalRuleThresholds.earlyMaxEntry,
+        value: `买旧 NO ask ${formatPrice(signal.simulated_entry_price)}`,
+        threshold: `要求 <= ${formatPrice(signalRuleThresholds.earlyMaxEntry)}`,
+        note: '早期层目标是在 80c 之前捕捉，不是等确认完成。',
+      },
+    ]
+  }
 
   return [
     {
@@ -294,6 +347,7 @@ export default function WeatherShadowPage() {
 
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
+  const selectedSignalKind = useMemo(() => signalKindFromReasons(reasons), [reasons])
   const ruleChecks = useMemo(() => (selectedSignal ? buildSignalRuleChecks(selectedSignal) : []), [selectedSignal])
 
   const loadOverview = useCallback(async () => {
@@ -487,7 +541,9 @@ export default function WeatherShadowPage() {
             </div>
             <div className="max-h-[680px] overflow-auto">
               {signals.length ? (
-                signals.map((signal) => (
+                signals.map((signal) => {
+                  const signalKind = signalKindFromReasons(parseReasons(signal.reasons_json))
+                  return (
                   <button
                     key={signal.id}
                     onClick={() => setSelectedId(signal.id)}
@@ -497,12 +553,17 @@ export default function WeatherShadowPage() {
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</div>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</div>
+                          <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${signalKind === 'early' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                            {signalKind === 'early' ? '早期' : '正式'}
+                          </span>
+                        </div>
                         <div className="mt-1 truncate text-xs text-gray-500">
                           {signal.old_line_label} → {signal.new_line_label}
                         </div>
                       </div>
-                      <div className="shrink-0 rounded-md bg-gray-900 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
+                      <div className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-white ${signalKind === 'early' ? 'bg-amber-600' : 'bg-gray-900'}`}>{signal.score}</div>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-600">
                       <span>新YES {formatPrice(signal.new_yes_now)}</span>
@@ -514,7 +575,8 @@ export default function WeatherShadowPage() {
                       <span>{signal.manual_label ?? '未标注'}</span>
                     </div>
                   </button>
-                ))
+                  )
+                })
               ) : (
                 <div className="px-4 py-10 text-center text-sm text-gray-500">暂无信号</div>
               )}
@@ -531,6 +593,9 @@ export default function WeatherShadowPage() {
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
+                      <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedSignalKind === 'early' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                        {selectedSignalKind === 'early' ? '早期异动' : '正式信号'}
+                      </span>
                       {polymarketEventHref(selectedSignal.event_slug) ? (
                         <a
                           href={polymarketEventHref(selectedSignal.event_slug) ?? undefined}
@@ -601,7 +666,7 @@ export default function WeatherShadowPage() {
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">触发原因</div>
                   <div className="mt-1 text-xs text-gray-500">
-                    当前只做上跳切换：从 {selectedSignal.old_line_label} 切到 {selectedSignal.new_line_label}，影子买入旧桶 NO。
+                    当前只做上跳切换：从 {selectedSignal.old_line_label} 切到 {selectedSignal.new_line_label}，影子买入旧桶 NO。{selectedSignalKind === 'early' ? '这条是早期雷达，不等于正式下单信号。' : '这条满足正式信号阈值。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {ruleChecks.map((rule, index) => (

@@ -3,8 +3,12 @@ import type { WeatherShadowLineState, WeatherShadowSignalInput } from './types'
 export type WeatherShadowSignalConfig = {
   maxNotionalUsd: number
   maxChasePrice: number
+  earlyMaxChasePrice: number
   maxSignalBid: number
   minCurrentPrice: number
+  earlyMinOldNoPrice: number
+  earlyMinNewYesPrice: number
+  earlyMinRise: number
   minNewYesConfirmPrice: number
   minNewYesConfirmRise: number
   minNewYesRise: number
@@ -17,8 +21,12 @@ export type WeatherShadowSignalConfig = {
 export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   maxNotionalUsd: 1,
   maxChasePrice: 0.85,
+  earlyMaxChasePrice: 0.8,
   maxSignalBid: 0.9,
   minCurrentPrice: 0.55,
+  earlyMinOldNoPrice: 0.45,
+  earlyMinNewYesPrice: 0.4,
+  earlyMinRise: 0.1,
   minNewYesConfirmPrice: 0.5,
   minNewYesConfirmRise: 0.05,
   minNewYesRise: 0.15,
@@ -73,8 +81,7 @@ export function evaluateWeatherShadowLinePair(
   const hasMomentumSample = oldNoRise != null || newYesRise != null
   if (!hasMomentumSample) return null
 
-  const reasons: string[] = []
-  const conditions = [
+  const formalConditions = [
     {
       ok: oldNoNow >= config.minCurrentPrice,
       reason: `old_no_current=${oldNoNow.toFixed(2)}`,
@@ -95,14 +102,38 @@ export function evaluateWeatherShadowLinePair(
     },
   ]
 
-  conditions.forEach((condition) => {
-    if (condition.ok) reasons.push(condition.reason)
-  })
+  const earlyConditions = [
+    {
+      ok: oldNoNow >= config.earlyMinOldNoPrice,
+      reason: `early_old_no_current=${oldNoNow.toFixed(2)}`,
+    },
+    {
+      ok: newYesNow >= config.earlyMinNewYesPrice,
+      reason: `early_new_yes_current=${newYesNow.toFixed(2)}`,
+    },
+    {
+      ok:
+        (oldNoRise != null && oldNoRise >= config.earlyMinRise) ||
+        (newYesRise != null && newYesRise >= config.earlyMinRise),
+      reason: `early_rise new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
+    },
+    {
+      ok: simulatedEntryPrice <= config.earlyMaxChasePrice,
+      reason: `early_entry=${simulatedEntryPrice.toFixed(2)}`,
+    },
+  ]
 
-  if (!conditions.every((condition) => condition.ok)) return null
+  const isFormal = formalConditions.every((condition) => condition.ok)
+  const isEarly = earlyConditions.every((condition) => condition.ok)
+  if (!isFormal && !isEarly) return null
+
+  const reasons = (isFormal ? formalConditions : earlyConditions)
+    .filter((condition) => condition.ok)
+    .map((condition) => condition.reason)
+  reasons.unshift(`signal_type=${isFormal ? 'formal' : 'early'}`)
 
   return {
-    signalKey: input.signalKey,
+    signalKey: `${input.signalKey}:${isFormal ? 'formal' : 'early'}`,
     cityName: input.cityName,
     cityId: input.cityId ?? null,
     eventId: input.eventId,
@@ -132,7 +163,7 @@ export function evaluateWeatherShadowLinePair(
     wasFlatHigh,
     simulatedEntryPrice,
     maxNotionalUsd: config.maxNotionalUsd,
-    score: 100,
+    score: isFormal ? 100 : 70,
     reasons,
     snapshot: input.snapshot,
   }

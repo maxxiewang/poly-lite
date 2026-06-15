@@ -651,7 +651,7 @@ export class WeatherShadowWatcher {
         this.evalWindow.evaluatedPairCount += 1
         const { group, oldLine, newLine } = pair
         const signalKey = pair.key
-        if (this.seenSignals.has(signalKey)) continue
+        if (this.seenSignals.has(`${signalKey}:formal`)) continue
 
         const oldYesState = this.states.get(oldLine.yesAssetId)
         const oldNoState = this.states.get(oldLine.noAssetId)
@@ -702,8 +702,10 @@ export class WeatherShadowWatcher {
           }
           continue
         }
+        if (this.seenSignals.has(signal.signalKey)) continue
         const signalId = weatherShadowRepository.createSignal(signal)
         this.seenSignals.add(signalKey)
+        this.seenSignals.add(signal.signalKey)
         if (signalId) {
           this.details.signalCount += 1
           this.details.lastSignalAt = new Date().toISOString()
