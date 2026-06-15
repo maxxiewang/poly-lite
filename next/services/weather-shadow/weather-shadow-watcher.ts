@@ -9,6 +9,8 @@ const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
 const HISTORY_MS = Number(process.env.WEATHER_SHADOW_HISTORY_MS ?? 2 * 60_000)
 const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
+const FAST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FAST_LOOKBACK_MS ?? 15_000)
+const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ?? 5_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 250)
@@ -661,6 +663,10 @@ export class WeatherShadowWatcher {
         const oldNoLookback = priceAtOrBefore(oldNoState, LOOKBACK_MS)
         const newYesLookback = priceAtOrBefore(newYesState, LOOKBACK_MS)
         const newNoLookback = priceAtOrBefore(newNoState, LOOKBACK_MS)
+        const oldNoLookback15s = priceAtOrBefore(oldNoState, FAST_LOOKBACK_MS)
+        const newYesLookback15s = priceAtOrBefore(newYesState, FAST_LOOKBACK_MS)
+        const oldNoLookback5s = priceAtOrBefore(oldNoState, BURST_LOOKBACK_MS)
+        const newYesLookback5s = priceAtOrBefore(newYesState, BURST_LOOKBACK_MS)
         if (oldYesLookback == null || oldNoLookback == null || newYesLookback == null) {
           this.details.missingLookbackCount += 1
           this.evalWindow.missingLookbackCount += 1
@@ -679,11 +685,19 @@ export class WeatherShadowWatcher {
             oldNoLookback,
             newYesLookback,
             newNoLookback,
+            oldNoLookback15s,
+            newYesLookback15s,
+            oldNoLookback5s,
+            newYesLookback5s,
             priorNewYesMax: maxSince(newYesState, PRIOR_LOOKBACK_MS),
             crossAgeSeconds: null,
             snapshot: {
               oldLine,
               newLine,
+              oldNoLookback15s,
+              newYesLookback15s,
+              oldNoLookback5s,
+              newYesLookback5s,
               oldYesSamples: oldYesState?.samples ?? [],
               oldNoSamples: oldNoState?.samples ?? [],
               newYesSamples: newYesState?.samples ?? [],
@@ -694,7 +708,7 @@ export class WeatherShadowWatcher {
         )
 
         if (!signal) {
-          const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback)
+          const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback, oldNoLookback15s, newYesLookback15s, oldNoLookback5s, newYesLookback5s)
           if (rejected) {
             this.details.belowScoreCount += 1
             this.evalWindow.belowScoreCount += 1
@@ -718,6 +732,10 @@ export class WeatherShadowWatcher {
                   oldNoLookback,
                   newYesLookback,
                   newNoLookback,
+                  oldNoLookback15s,
+                  newYesLookback15s,
+                  oldNoLookback5s,
+                  newYesLookback5s,
                 },
               })
             }
@@ -790,6 +808,10 @@ export class WeatherShadowWatcher {
     oldYesLookback: number | null,
     oldNoLookback: number | null,
     newYesLookback: number | null,
+    oldNoLookback15s: number | null,
+    newYesLookback15s: number | null,
+    oldNoLookback5s: number | null,
+    newYesLookback5s: number | null,
   ): RejectedCandidate | null {
     const oldState = this.lineState(oldLine)
     const newState = this.lineState(newLine)
@@ -804,7 +826,19 @@ export class WeatherShadowWatcher {
     const cfg = defaultWeatherShadowSignalConfig
     const newYesRise = newYesLookback == null ? null : newYesNow - newYesLookback
     const oldNoRise = oldNoLookback == null ? null : oldNoNow - oldNoLookback
-    const hasMomentumSample = oldNoRise != null || newYesRise != null
+    const newYesRise15s = newYesLookback15s == null ? null : newYesNow - newYesLookback15s
+    const oldNoRise15s = oldNoLookback15s == null ? null : oldNoNow - oldNoLookback15s
+    const newYesRise5s = newYesLookback5s == null ? null : newYesNow - newYesLookback5s
+    const oldNoRise5s = oldNoLookback5s == null ? null : oldNoNow - oldNoLookback5s
+    const hasMomentumSample = [oldNoRise, newYesRise, oldNoRise15s, newYesRise15s, oldNoRise5s, newYesRise5s].some((value) => value != null)
+    const formalMomentum =
+      (oldNoRise5s != null && oldNoRise5s >= cfg.minBurstRise) || (newYesRise5s != null && newYesRise5s >= cfg.minBurstRise)
+        ? { window: '5s', oldNoRise: oldNoRise5s, newYesRise: newYesRise5s }
+        : (oldNoRise15s != null && oldNoRise15s >= cfg.minFastRise) || (newYesRise15s != null && newYesRise15s >= cfg.minFastRise)
+          ? { window: '15s', oldNoRise: oldNoRise15s, newYesRise: newYesRise15s }
+          : (oldNoRise != null && oldNoRise > cfg.minOldNoRise) || (newYesRise != null && newYesRise > cfg.minNewYesRise)
+            ? { window: '35s', oldNoRise, newYesRise }
+            : null
     if (!hasMomentumSample) return null
     if (oldNoNow >= cfg.minCurrentPrice) {
       reasons.push(`old_no_current=${oldNoNow.toFixed(2)}`)
@@ -817,14 +851,10 @@ export class WeatherShadowWatcher {
       if (newYesNow < cfg.minNewYesConfirmPrice) missing.push(`new_yes_confirm_below_${cfg.minNewYesConfirmPrice}`)
       if (newYesRise != null && newYesRise < cfg.minNewYesConfirmRise) missing.push(`new_yes_confirm_rise_low=${newYesRise.toFixed(2)}`)
     }
-    if (
-      (oldNoRise != null && oldNoRise > cfg.minOldNoRise) ||
-      (newYesRise != null && newYesRise > cfg.minNewYesRise)
-    ) {
-      reasons.push(`new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`)
+    if (formalMomentum) {
+      reasons.push(`momentum_window=${formalMomentum.window} new_yes_rise=${formalMomentum.newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${formalMomentum.oldNoRise?.toFixed(2) ?? 'na'}`)
     } else {
-      if (newYesRise != null && newYesRise <= cfg.minNewYesRise) missing.push(`new_yes_rise_low=${newYesRise.toFixed(2)}`)
-      if (oldNoRise != null && oldNoRise <= cfg.minOldNoRise) missing.push(`old_no_rise_low=${oldNoRise.toFixed(2)}`)
+      missing.push(`momentum_low 5s_new=${newYesRise5s?.toFixed(2) ?? 'na'} 5s_old=${oldNoRise5s?.toFixed(2) ?? 'na'} 15s_new=${newYesRise15s?.toFixed(2) ?? 'na'} 15s_old=${oldNoRise15s?.toFixed(2) ?? 'na'} 35s_new=${newYesRise?.toFixed(2) ?? 'na'} 35s_old=${oldNoRise?.toFixed(2) ?? 'na'}`)
     }
     if (entry <= cfg.maxChasePrice) {
       reasons.push(`entry_under_cap=${entry.toFixed(2)}`)
@@ -835,12 +865,7 @@ export class WeatherShadowWatcher {
     let passed = 0
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
     if (newYesNow >= cfg.minNewYesConfirmPrice && (newYesRise == null || newYesRise >= cfg.minNewYesConfirmRise)) passed += 1
-    if (
-      (oldNoRise != null && oldNoRise > cfg.minOldNoRise) ||
-      (newYesRise != null && newYesRise > cfg.minNewYesRise)
-    ) {
-      passed += 1
-    }
+    if (formalMomentum) passed += 1
     if (entry <= cfg.maxChasePrice) passed += 1
     const score = Math.round((passed / total) * 100)
 

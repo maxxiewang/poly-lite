@@ -229,6 +229,9 @@ function describeCondition(value: string) {
   if (value.startsWith('early_old_no_current=')) return `早期旧 NO bid ${value.split('=')[1]}`
   if (value.startsWith('early_new_yes_current=')) return `早期新 YES bid ${value.split('=')[1]}`
   if (value.startsWith('early_rise ')) return `早期涨幅 ${value.replace('early_rise ', '')}`
+  if (value.startsWith('early_momentum_window=')) return `早期异动窗口 ${value.replace('early_momentum_window=', '')}`
+  if (value.startsWith('momentum_window=')) return `正式异动窗口 ${value.replace('momentum_window=', '')}`
+  if (value.startsWith('momentum_low ')) return `异动不足 ${value.replace('momentum_low ', '')}`
   if (value.startsWith('early_entry=')) return `早期买旧 NO ask ${value.split('=')[1]}`
   if (value.startsWith('new_yes_current=')) return `新 YES bid ${value.split('=')[1]}`
   if (value.startsWith('new_yes_confirm=')) {
@@ -267,13 +270,43 @@ function parseReasons(value: string) {
   }
 }
 
+function parseSnapshot(value: string) {
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}
+  } catch {
+    return {}
+  }
+}
+
+function snapshotNumber(snapshot: Record<string, unknown>, key: string) {
+  const value = snapshot[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
 function signalKindFromReasons(reasons: string[]) {
   return reasons.includes('signal_type=early') ? 'early' : 'formal'
+}
+
+function parseMomentumReason(reasons: string[], kind: 'early' | 'formal') {
+  const prefix = kind === 'early' ? 'early_momentum_window=' : 'momentum_window='
+  const reason = reasons.find((item) => item.startsWith(prefix))
+  if (!reason) return null
+  const parts = reason.split(/\s+/)
+  const window = parts[0]?.replace(prefix, '') || '--'
+  const newYesRise = parts.find((part) => part.startsWith('new_yes_rise='))?.split('=')[1] ?? 'na'
+  const oldNoRise = parts.find((part) => part.startsWith('old_no_rise='))?.split('=')[1] ?? 'na'
+  return {
+    window,
+    newYesRise: newYesRise === 'na' ? null : Number(newYesRise),
+    oldNoRise: oldNoRise === 'na' ? null : Number(oldNoRise),
+  }
 }
 
 function buildSignalRuleChecks(signal: ShadowSignal) {
   const reasons = parseReasons(signal.reasons_json)
   const signalKind = signalKindFromReasons(reasons)
+  const momentumReason = parseMomentumReason(reasons, signalKind)
   const hasNewYesRise = typeof signal.new_yes_rise === 'number' && Number.isFinite(signal.new_yes_rise)
   const hasOldNoRise = typeof signal.old_no_rise === 'number' && Number.isFinite(signal.old_no_rise)
   const hasMomentumSample = hasNewYesRise || hasOldNoRise
@@ -282,11 +315,13 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
     signal.new_yes_now >= signalRuleThresholds.newYesBid &&
     (!hasNewYesRise || (signal.new_yes_rise ?? 0) >= signalRuleThresholds.newYesConfirmRise)
   const momentumOk =
+    Boolean(momentumReason) ||
     (hasNewYesRise && (signal.new_yes_rise ?? 0) > signalRuleThresholds.newYesStrongRise) ||
     (hasOldNoRise && (signal.old_no_rise ?? 0) > signalRuleThresholds.oldNoStrongRise)
 
   if (signalKind === 'early') {
     const earlyMomentumOk =
+      Boolean(momentumReason) ||
       (hasNewYesRise && (signal.new_yes_rise ?? 0) >= signalRuleThresholds.earlyRise) ||
       (hasOldNoRise && (signal.old_no_rise ?? 0) >= signalRuleThresholds.earlyRise)
 
@@ -308,10 +343,14 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
       {
         title: '盘口启动异动',
         ok: earlyMomentumOk,
-        value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
-        threshold: `要求旧 NO 或新 YES 涨幅 >= ${formatSigned(signalRuleThresholds.earlyRise)}`,
-        note: hasMomentumSample
-          ? `早期雷达只要求至少一条线先动起来。新 YES ${formatDeltaToThreshold(signal.new_yes_rise, signalRuleThresholds.earlyRise)}，旧 NO ${formatDeltaToThreshold(signal.old_no_rise, signalRuleThresholds.earlyRise)}。`
+        value: momentumReason
+          ? `${momentumReason.window} 命中：新 YES ${formatSigned(momentumReason.newYesRise)}；旧 NO ${formatSigned(momentumReason.oldNoRise)}`
+          : `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
+        threshold: '要求 5s >= +8c，或 15s >= +10c，或 35s >= +10c',
+        note: momentumReason
+          ? `早期雷达由 ${momentumReason.window} 窗口触发。`
+          : hasMomentumSample
+            ? `早期雷达只要求至少一条线先动起来。新 YES ${formatDeltaToThreshold(signal.new_yes_rise, signalRuleThresholds.earlyRise)}，旧 NO ${formatDeltaToThreshold(signal.old_no_rise, signalRuleThresholds.earlyRise)}。`
           : '没有 35s 前样本时不会产生新信号。',
       },
       {
@@ -342,10 +381,14 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
     {
       title: '盘口强异动',
       ok: momentumOk,
-      value: `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
-      threshold: `要求旧 NO 涨幅 > ${formatSigned(signalRuleThresholds.oldNoStrongRise)}，或新 YES 涨幅 > ${formatSigned(signalRuleThresholds.newYesStrongRise)}`,
-      note: hasMomentumSample
-        ? `正式信号只认强异动。新 YES ${formatDeltaToThreshold(signal.new_yes_rise, signalRuleThresholds.newYesStrongRise, true)}，旧 NO ${formatDeltaToThreshold(signal.old_no_rise, signalRuleThresholds.oldNoStrongRise, true)}。`
+      value: momentumReason
+        ? `${momentumReason.window} 命中：新 YES ${formatSigned(momentumReason.newYesRise)}；旧 NO ${formatSigned(momentumReason.oldNoRise)}`
+        : `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
+      threshold: '要求 5s >= +15c，或 15s >= +25c，或 35s > +30c',
+      note: momentumReason
+        ? `正式强异动由 ${momentumReason.window} 窗口触发。`
+        : hasMomentumSample
+          ? `正式信号只认强异动。新 YES ${formatDeltaToThreshold(signal.new_yes_rise, signalRuleThresholds.newYesStrongRise, true)}，旧 NO ${formatDeltaToThreshold(signal.old_no_rise, signalRuleThresholds.oldNoStrongRise, true)}。`
         : '没有 35s 前样本时不会产生新信号；旧数据可能来自上一次规则版本。',
     },
     {
@@ -355,6 +398,58 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
       threshold: `要求 <= ${formatPrice(signalRuleThresholds.maxEntry)}`,
       note: '这里用 ask，因为真实 taker 买入旧 NO 要扫卖单。',
     },
+  ]
+}
+
+function buildSignalTimeline(signal: ShadowSignal, followups: ShadowFollowup[] = []) {
+  const snapshot = parseSnapshot(signal.snapshot_json)
+  const sortedFollowups = [...followups].sort((left, right) => left.seconds_after - right.seconds_after)
+  return [
+    {
+      label: '-35s',
+      time: '触发前样本',
+      newYes: signal.new_yes_lookback,
+      oldNo: signal.old_no_lookback,
+      entry: null,
+      pnl: null,
+      note: '用于计算35s涨幅',
+    },
+    {
+      label: '-15s',
+      time: '触发前样本',
+      newYes: snapshotNumber(snapshot, 'newYesLookback15s'),
+      oldNo: snapshotNumber(snapshot, 'oldNoLookback15s'),
+      entry: null,
+      pnl: null,
+      note: '用于计算15s涨幅',
+    },
+    {
+      label: '-5s',
+      time: '触发前样本',
+      newYes: snapshotNumber(snapshot, 'newYesLookback5s'),
+      oldNo: snapshotNumber(snapshot, 'oldNoLookback5s'),
+      entry: null,
+      pnl: null,
+      note: '用于计算5s涨幅',
+    },
+    {
+      label: '触发',
+      time: formatTime(signal.triggered_at),
+      newYes: signal.new_yes_now,
+      oldNo: signal.old_no_now,
+      entry: signal.simulated_entry_price,
+      pnl: null,
+      note: `新YES ${formatSigned(signal.new_yes_rise)}，旧NO ${formatSigned(signal.old_no_rise)}`,
+    },
+    ...sortedFollowups.map((followup) => ({
+      label: `${followup.seconds_after}s`,
+      time: formatTime(followup.checked_at),
+      newYes: followup.new_yes_price,
+      oldNo: followup.exit_bid_price ?? followup.old_no_price,
+      entry: null,
+      pnl: followup.paper_pnl,
+      note: '模拟退出旧NO bid',
+    })),
   ]
 }
 
@@ -387,6 +482,10 @@ export default function WeatherShadowPage() {
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
   const selectedSignalKind = useMemo(() => signalKindFromReasons(reasons), [reasons])
   const ruleChecks = useMemo(() => (selectedSignal ? buildSignalRuleChecks(selectedSignal) : []), [selectedSignal])
+  const signalTimeline = useMemo(
+    () => (selectedSignal ? buildSignalTimeline(selectedSignal, detail?.followups ?? []) : []),
+    [detail?.followups, selectedSignal],
+  )
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -728,22 +827,39 @@ export default function WeatherShadowPage() {
                 </div>
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
-                  <div className="text-sm font-semibold text-gray-900">Follow-up</div>
-                  <div className="mt-3 grid gap-3 md:grid-cols-2">
-                    {(detail?.followups ?? []).length ? (
-                      detail?.followups?.map((followup) => (
-                        <div key={followup.id} className="rounded-lg bg-gray-50 p-3 text-sm">
-                          <div className="font-semibold text-gray-900">{followup.seconds_after}s</div>
-                          <div className="mt-1 text-gray-600">新 YES {formatPrice(followup.new_yes_price)}</div>
-                          <div className="text-gray-600">旧 NO 退出 bid {formatPrice(followup.exit_bid_price)}</div>
-                          <div className={followup.paper_pnl != null && followup.paper_pnl > 0 ? 'text-emerald-700' : 'text-gray-600'}>
-                            paper PnL {formatSigned(followup.paper_pnl)}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-semibold text-gray-900">价格时间线</div>
+                      <div className="mt-1 text-xs text-gray-500">把触发前、触发时和后续 follow-up 放在一起看。</div>
+                    </div>
+                    <div className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedSignalKind === 'early' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                      {selectedSignalKind === 'early' ? '早期异动' : '正式信号'}
+                    </div>
+                  </div>
+                  <div className="mt-3 grid gap-2 md:grid-cols-4">
+                    {signalTimeline.map((point) => (
+                      <div key={`${point.label}-${point.time}`} className="rounded-lg bg-gray-50 p-3 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="font-semibold text-gray-900">{point.label}</div>
+                          <div className="text-xs text-gray-400">{point.time}</div>
+                        </div>
+                        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-600">
+                          <div>
+                            <div className="text-gray-400">新 YES</div>
+                            <div className="text-base font-semibold text-gray-900">{formatPrice(point.newYes)}</div>
+                          </div>
+                          <div>
+                            <div className="text-gray-400">旧 NO</div>
+                            <div className="text-base font-semibold text-gray-900">{formatPrice(point.oldNo)}</div>
                           </div>
                         </div>
-                      ))
-                    ) : (
-                      <div className="text-sm text-gray-500">暂无 follow-up 记录</div>
-                    )}
+                        {point.entry != null ? <div className="mt-2 text-xs text-gray-600">买旧 NO ask {formatPrice(point.entry)}</div> : null}
+                        {point.pnl != null ? (
+                          <div className={`mt-2 text-xs font-semibold ${point.pnl > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>paper PnL {formatSigned(point.pnl)}</div>
+                        ) : null}
+                        <div className="mt-2 text-xs text-gray-500">{point.note}</div>
+                      </div>
+                    ))}
                   </div>
                   {followup120 ? (
                     <div className="mt-3 text-xs text-gray-500">
@@ -754,14 +870,14 @@ export default function WeatherShadowPage() {
                 </div>
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
-                  <div className="text-sm font-semibold text-gray-900">触发原因</div>
+                  <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">
                     当前只做上跳切换：从 {selectedSignal.old_line_label} 切到 {selectedSignal.new_line_label}，影子买入旧桶 NO。{selectedSignalKind === 'early' ? '这条是早期雷达，不等于正式下单信号。' : '这条满足正式信号阈值。'}
                   </div>
                   <div className={`mt-3 rounded-lg px-3 py-2 text-xs ${selectedSignalKind === 'early' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
                     {selectedSignalKind === 'early'
-                      ? '早期异动标准：旧 NO 或新 YES 35s 涨幅 >= +10c，并且买旧 NO ask <= 80c。'
-                      : '正式强异动标准：旧 NO 或新 YES 35s 涨幅必须 > +30c，并且买旧 NO ask <= 85c。'}
+                      ? '早期异动标准：5s >= +8c，或 15s >= +10c，或 35s >= +10c；买旧 NO ask <= 80c。'
+                      : '正式强异动标准：5s >= +15c，或 15s >= +25c，或 35s > +30c；买旧 NO ask <= 85c。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {ruleChecks.map((rule, index) => (

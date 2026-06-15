@@ -9,8 +9,12 @@ export type WeatherShadowSignalConfig = {
   earlyMinOldNoPrice: number
   earlyMinNewYesPrice: number
   earlyMinRise: number
+  earlyMinFastRise: number
+  earlyMinBurstRise: number
   minNewYesConfirmPrice: number
   minNewYesConfirmRise: number
+  minFastRise: number
+  minBurstRise: number
   minNewYesRise: number
   minOldYesFall: number
   minOldNoRise: number
@@ -27,8 +31,12 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   earlyMinOldNoPrice: 0.45,
   earlyMinNewYesPrice: 0.4,
   earlyMinRise: 0.1,
+  earlyMinFastRise: 0.1,
+  earlyMinBurstRise: 0.08,
   minNewYesConfirmPrice: 0.5,
   minNewYesConfirmRise: 0.05,
+  minFastRise: 0.25,
+  minBurstRise: 0.15,
   minNewYesRise: 0.3,
   minOldYesFall: 0.2,
   minOldNoRise: 0.3,
@@ -49,6 +57,10 @@ export type WeatherShadowLinePairEvaluationInput = {
   oldNoLookback: number | null
   newYesLookback: number | null
   newNoLookback?: number | null
+  oldNoLookback15s?: number | null
+  newYesLookback15s?: number | null
+  oldNoLookback5s?: number | null
+  newYesLookback5s?: number | null
   priorNewYesMax: number | null
   crossAgeSeconds: number | null
   snapshot: unknown
@@ -60,6 +72,16 @@ function diff(current: number | null, previous: number | null) {
 
 function fall(current: number | null, previous: number | null) {
   return current == null || previous == null ? null : previous - current
+}
+
+function bestMomentum(
+  windows: Array<{ window: '5s' | '15s' | '35s'; oldNoRise: number | null; newYesRise: number | null; threshold: number; strict?: boolean }>,
+) {
+  return windows.find((item) => {
+    const oldNoOk = item.oldNoRise != null && (item.strict ? item.oldNoRise > item.threshold : item.oldNoRise >= item.threshold)
+    const newYesOk = item.newYesRise != null && (item.strict ? item.newYesRise > item.threshold : item.newYesRise >= item.threshold)
+    return oldNoOk || newYesOk
+  }) ?? null
 }
 
 export function evaluateWeatherShadowLinePair(
@@ -75,11 +97,25 @@ export function evaluateWeatherShadowLinePair(
   const oldYesFall = fall(oldYesNow, input.oldYesLookback)
   const oldNoRise = diff(oldNoNow, input.oldNoLookback)
   const newYesRise = diff(newYesNow, input.newYesLookback)
+  const oldNoRise15s = diff(oldNoNow, input.oldNoLookback15s ?? null)
+  const newYesRise15s = diff(newYesNow, input.newYesLookback15s ?? null)
+  const oldNoRise5s = diff(oldNoNow, input.oldNoLookback5s ?? null)
+  const newYesRise5s = diff(newYesNow, input.newYesLookback5s ?? null)
   const simulatedEntryPrice = input.oldLine.noAsk ?? oldNoNow
   const wasPrepriced = input.oldNoLookback != null && input.oldNoLookback > config.maxPriorNewYes
   const wasFlatHigh = input.priorNewYesMax != null && input.newYesLookback != null && input.priorNewYesMax >= config.minCurrentPrice
-  const hasMomentumSample = oldNoRise != null || newYesRise != null
+  const hasMomentumSample = [oldNoRise, newYesRise, oldNoRise15s, newYesRise15s, oldNoRise5s, newYesRise5s].some((value) => value != null)
   if (!hasMomentumSample) return null
+  const formalMomentum = bestMomentum([
+    { window: '5s', oldNoRise: oldNoRise5s, newYesRise: newYesRise5s, threshold: config.minBurstRise },
+    { window: '15s', oldNoRise: oldNoRise15s, newYesRise: newYesRise15s, threshold: config.minFastRise },
+    { window: '35s', oldNoRise, newYesRise, threshold: config.minOldNoRise, strict: true },
+  ])
+  const earlyMomentum = bestMomentum([
+    { window: '5s', oldNoRise: oldNoRise5s, newYesRise: newYesRise5s, threshold: config.earlyMinBurstRise },
+    { window: '15s', oldNoRise: oldNoRise15s, newYesRise: newYesRise15s, threshold: config.earlyMinFastRise },
+    { window: '35s', oldNoRise, newYesRise, threshold: config.earlyMinRise },
+  ])
 
   const formalConditions = [
     {
@@ -91,10 +127,8 @@ export function evaluateWeatherShadowLinePair(
       reason: `new_yes_confirm=${newYesNow.toFixed(2)} new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'}`,
     },
     {
-      ok:
-        (oldNoRise != null && oldNoRise > config.minOldNoRise) ||
-        (newYesRise != null && newYesRise > config.minNewYesRise),
-      reason: `new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
+      ok: Boolean(formalMomentum),
+      reason: `momentum_window=${formalMomentum?.window ?? 'na'} new_yes_rise=${formalMomentum?.newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${formalMomentum?.oldNoRise?.toFixed(2) ?? 'na'}`,
     },
     {
       ok: simulatedEntryPrice <= config.maxChasePrice,
@@ -112,10 +146,8 @@ export function evaluateWeatherShadowLinePair(
       reason: `early_new_yes_current=${newYesNow.toFixed(2)}`,
     },
     {
-      ok:
-        (oldNoRise != null && oldNoRise >= config.earlyMinRise) ||
-        (newYesRise != null && newYesRise >= config.earlyMinRise),
-      reason: `early_rise new_yes_rise=${newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${oldNoRise?.toFixed(2) ?? 'na'}`,
+      ok: Boolean(earlyMomentum),
+      reason: `early_momentum_window=${earlyMomentum?.window ?? 'na'} new_yes_rise=${earlyMomentum?.newYesRise?.toFixed(2) ?? 'na'} old_no_rise=${earlyMomentum?.oldNoRise?.toFixed(2) ?? 'na'}`,
     },
     {
       ok: simulatedEntryPrice <= config.earlyMaxChasePrice,
