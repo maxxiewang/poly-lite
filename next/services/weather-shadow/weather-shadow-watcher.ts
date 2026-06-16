@@ -141,6 +141,24 @@ function dateSlug(date = new Date()) {
   return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
 }
 
+function cityDateSlug(city: City, date = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: city.timezone,
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    }).formatToParts(date)
+    const month = parts.find((part) => part.type === 'month')?.value.toLowerCase()
+    const day = parts.find((part) => part.type === 'day')?.value
+    const year = parts.find((part) => part.type === 'year')?.value
+    if (month && day && year) return `${month}-${day}-${year}`
+  } catch {
+    // Fall back to server-local date if the configured city timezone is invalid.
+  }
+  return dateSlug(date)
+}
+
 function eventSlug(cityNameEn: string, slugDate: string) {
   return `highest-temperature-in-${cityNameEn.toLowerCase().replace(/\s+/g, '-')}-on-${slugDate}`
 }
@@ -389,11 +407,11 @@ export class WeatherShadowWatcher {
       .listActive()
       .map(mapWeatherCity)
       .filter((city) => cityMatchesRegions(city, this.regions))
-    const slugDate = dateSlug()
     const groups: ShadowGroup[] = []
     this.details.discoveredCityCount = cities.length
 
     for (const city of cities) {
+      const slugDate = cityDateSlug(city)
       const slug = eventSlug(city.nameEn, slugDate)
       try {
         const event = await fetchEventBySlug(slug)
