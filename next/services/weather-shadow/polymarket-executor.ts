@@ -1,6 +1,6 @@
-import { OrderSide, OrderType } from '@polymarket/client'
+import { spawn } from 'node:child_process'
+import path from 'node:path'
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
-import { createWeatherShadowPolymarketClient } from '@/services/polymarket/polymarket-secure-client'
 import type { WeatherShadowSignalInput } from './types'
 
 type ExecutionConfig = {
@@ -8,7 +8,7 @@ type ExecutionConfig = {
   executeEarly: boolean
   executeFormal: boolean
   notionalUsd: number
-  orderType: OrderType.FAK | OrderType.FOK
+  orderType: 'FAK' | 'FOK'
   oneTradePerSignal: boolean
   earlyMaxPrice: number
   formalMaxPrice: number
@@ -27,7 +27,7 @@ function numberEnv(name: string, fallback: number) {
 }
 
 function orderTypeEnv() {
-  return process.env.WEATHER_SHADOW_ORDER_TYPE?.trim().toUpperCase() === 'FOK' ? OrderType.FOK : OrderType.FAK
+  return process.env.WEATHER_SHADOW_ORDER_TYPE?.trim().toUpperCase() === 'FOK' ? 'FOK' : 'FAK'
 }
 
 function executionConfig(): ExecutionConfig {
@@ -53,6 +53,40 @@ function signalType(signal: WeatherShadowSignalInput): 'early' | 'formal' | 'unk
 function errorMessage(error: unknown) {
   if (error instanceof Error) return error.stack || error.message
   return String(error)
+}
+
+function placePolymarketOrder(input: { tokenId: string; amount: number; orderType: 'FAK' | 'FOK' }) {
+  return new Promise<unknown>((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts/polymarket-place-order.mjs')], {
+      cwd: process.cwd(),
+      env: process.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+
+    let stdout = ''
+    let stderr = ''
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk
+    })
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk
+    })
+    child.on('error', reject)
+    child.on('close', (code) => {
+      if (code !== 0) {
+        reject(new Error(stderr.trim() || stdout.trim() || `polymarket-place-order exited with code ${code}`))
+        return
+      }
+      try {
+        resolve(stdout.trim() ? JSON.parse(stdout) : null)
+      } catch (error) {
+        reject(new Error(`Invalid polymarket-place-order response: ${errorMessage(error)}; stdout=${stdout}`))
+      }
+    })
+    child.stdin.end(JSON.stringify(input))
+  })
 }
 
 function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
@@ -133,12 +167,9 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   })
 
   try {
-    const client = await createWeatherShadowPolymarketClient()
-    const response = await client.placeMarketOrder({
+    const response = await placePolymarketOrder({
       tokenId: signal.oldNoAssetId,
-      side: OrderSide.BUY,
-      amount: String(config.notionalUsd),
-      maxSpend: String(config.notionalUsd),
+      amount: config.notionalUsd,
       orderType: config.orderType,
     })
 
