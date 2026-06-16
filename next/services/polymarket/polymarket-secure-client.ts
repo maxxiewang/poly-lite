@@ -1,4 +1,4 @@
-import { createSecureClient, relayerApiKey } from '@polymarket/client'
+import { createSecureClient, production, relayerApiKey } from '@polymarket/client'
 import { privateKey } from '@polymarket/client/viem'
 import { http } from 'viem'
 import { polygon } from 'viem/chains'
@@ -15,6 +15,7 @@ export function getPolymarketConfigStatus() {
     'POLYMARKET_WALLET_ADDRESS',
     'RELAYER_API_KEY',
     'RELAYER_API_KEY_ADDRESS',
+    'POLYGON_RPC_URL',
   ] as const
 
   return Object.fromEntries(names.map((name) => [name, Boolean(process.env[name]?.trim())]))
@@ -36,8 +37,10 @@ export async function createWeatherShadowPolymarketClient() {
     key: requireEnv('RELAYER_API_KEY'),
     address: requireEnv('RELAYER_API_KEY_ADDRESS'),
   })
+  const environment = rpcUrl ? ({ ...production, rpc: rpcUrl } as typeof production) : production
 
   return createSecureClient({
+    environment,
     wallet,
     signer,
     apiKey,
