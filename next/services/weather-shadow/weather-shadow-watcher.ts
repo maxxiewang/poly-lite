@@ -3,6 +3,7 @@ import { weatherShadowRepository } from '@/database/repositories/weather-shadow-
 import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
 import { evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
+import { executeWeatherShadowSignal } from './polymarket-executor'
 import type { WeatherShadowLineState, WeatherShadowRuntimeDetails } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
@@ -776,6 +777,7 @@ export class WeatherShadowWatcher {
             score: signal.score,
             entry: signal.simulatedEntryPrice,
           })
+          void executeWeatherShadowSignal(signalId, signal)
           this.scheduleFollowups(signalId, oldLine, newLine, signal.simulatedEntryPrice)
         }
     }

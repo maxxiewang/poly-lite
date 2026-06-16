@@ -2,6 +2,8 @@ import getDatabase, { checkpoint } from '../db'
 import type {
   WeatherShadowFollowupInput,
   WeatherShadowManualLabel,
+  WeatherShadowOrderInput,
+  WeatherShadowOrderStatus,
   WeatherShadowRejectedInput,
   WeatherShadowRuntimeStatus,
   WeatherShadowSignalInput,
@@ -80,6 +82,32 @@ export type WeatherShadowRejectedRow = {
   missing_json: string
   snapshot_json: string
   rejected_at: string
+  created_at: string
+  updated_at: string
+}
+
+export type WeatherShadowOrderRow = {
+  id: number
+  signal_id: number
+  signal_key: string
+  signal_type: string
+  city_name: string
+  event_slug: string
+  old_line_label: string
+  new_line_label: string
+  token_id: string
+  side: string
+  outcome: string
+  order_type: string
+  status: WeatherShadowOrderStatus
+  notional_usd: number
+  max_spend_usd: number
+  price_cap: number | null
+  observed_ask: number | null
+  reason: string | null
+  response_json: string
+  error: string | null
+  attempted_at: string
   created_at: string
   updated_at: string
 }
@@ -202,6 +230,39 @@ export class WeatherShadowRepository {
         details_json TEXT,
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
+
+      CREATE TABLE IF NOT EXISTS weather_shadow_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL UNIQUE,
+        signal_key TEXT NOT NULL,
+        signal_type TEXT NOT NULL,
+        city_name TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        old_line_label TEXT NOT NULL,
+        new_line_label TEXT NOT NULL,
+        token_id TEXT NOT NULL,
+        side TEXT NOT NULL,
+        outcome TEXT NOT NULL,
+        order_type TEXT NOT NULL,
+        status TEXT NOT NULL,
+        notional_usd REAL NOT NULL,
+        max_spend_usd REAL NOT NULL,
+        price_cap REAL,
+        observed_ask REAL,
+        reason TEXT,
+        response_json TEXT NOT NULL,
+        error TEXT,
+        attempted_at TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (signal_id) REFERENCES weather_shadow_signals(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_orders_attempted
+        ON weather_shadow_orders(attempted_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_orders_status
+        ON weather_shadow_orders(status, attempted_at DESC);
     `)
 
     const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>
@@ -402,6 +463,101 @@ export class WeatherShadowRepository {
       db.prepare(`UPDATE weather_shadow_signals SET status = 'paper_done', updated_at = datetime('now') WHERE id = ?`).run(input.signalId)
     }
     checkpoint()
+  }
+
+  hasOrderForSignal(signalId: number) {
+    this.ensureTables()
+    const row = getDatabase()
+      .prepare(`SELECT id FROM weather_shadow_orders WHERE signal_id = ? LIMIT 1`)
+      .get(signalId) as { id: number } | undefined
+    return Boolean(row)
+  }
+
+  upsertOrder(input: WeatherShadowOrderInput) {
+    this.ensureTables()
+    const result = getDatabase()
+      .prepare(
+        `INSERT INTO weather_shadow_orders (
+          signal_id, signal_key, signal_type, city_name, event_slug,
+          old_line_label, new_line_label, token_id, side, outcome, order_type,
+          status, notional_usd, max_spend_usd, price_cap, observed_ask,
+          reason, response_json, error, attempted_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(signal_id) DO UPDATE SET
+          signal_key = excluded.signal_key,
+          signal_type = excluded.signal_type,
+          city_name = excluded.city_name,
+          event_slug = excluded.event_slug,
+          old_line_label = excluded.old_line_label,
+          new_line_label = excluded.new_line_label,
+          token_id = excluded.token_id,
+          side = excluded.side,
+          outcome = excluded.outcome,
+          order_type = excluded.order_type,
+          status = excluded.status,
+          notional_usd = excluded.notional_usd,
+          max_spend_usd = excluded.max_spend_usd,
+          price_cap = excluded.price_cap,
+          observed_ask = excluded.observed_ask,
+          reason = excluded.reason,
+          response_json = excluded.response_json,
+          error = excluded.error,
+          attempted_at = excluded.attempted_at,
+          updated_at = excluded.updated_at`,
+      )
+      .run(
+        input.signalId,
+        input.signalKey,
+        input.signalType,
+        input.cityName,
+        input.eventSlug,
+        input.oldLineLabel,
+        input.newLineLabel,
+        input.tokenId,
+        input.side,
+        input.outcome,
+        input.orderType,
+        input.status,
+        input.notionalUsd,
+        input.maxSpendUsd,
+        input.priceCap,
+        input.observedAsk,
+        input.reason,
+        jsonStringify(input.response),
+        input.error,
+        input.attemptedAt ?? new Date().toISOString(),
+      )
+    checkpoint()
+    return result.changes > 0
+  }
+
+  getTodayExecutedNotional() {
+    this.ensureTables()
+    const row = getDatabase()
+      .prepare(
+        `SELECT COALESCE(SUM(notional_usd), 0) AS total
+         FROM weather_shadow_orders
+         WHERE status IN ('pending', 'submitted')
+           AND attempted_at >= datetime('now', 'start of day')`,
+      )
+      .get() as { total: number | null }
+    return row.total ?? 0
+  }
+
+  listOrders(options: { limit?: number; signalId?: number } = {}) {
+    this.ensureTables()
+    const limit = Math.max(1, Math.min(options.limit ?? 100, 500))
+    const filters: string[] = []
+    const params: unknown[] = []
+    if (options.signalId) {
+      filters.push('signal_id = ?')
+      params.push(options.signalId)
+    }
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
+    return getDatabase()
+      .prepare(`SELECT * FROM weather_shadow_orders ${where} ORDER BY attempted_at DESC LIMIT ?`)
+      .all(...params, limit) as WeatherShadowOrderRow[]
   }
 
   listSignals(options: { limit?: number; label?: WeatherShadowManualLabel | 'unlabeled'; cityName?: string } = {}) {

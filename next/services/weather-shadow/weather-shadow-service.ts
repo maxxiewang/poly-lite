@@ -86,6 +86,7 @@ class WeatherShadowService {
     return {
       signal,
       followups: weatherShadowRepository.listFollowups(id),
+      orders: weatherShadowRepository.listOrders({ signalId: id }),
     }
   }
 

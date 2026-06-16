@@ -8,6 +8,8 @@ export type WeatherShadowManualLabel =
 
 export type WeatherShadowSignalStatus = 'candidate' | 'paper_open' | 'paper_done' | 'ignored'
 
+export type WeatherShadowOrderStatus = 'skipped' | 'pending' | 'submitted' | 'failed'
+
 export type WeatherShadowLineState = {
   label: string
   tempC: number
@@ -85,6 +87,29 @@ export type WeatherShadowFollowupInput = {
   exitBidPrice: number | null
   paperPnl: number | null
   snapshot: unknown
+}
+
+export type WeatherShadowOrderInput = {
+  signalId: number
+  signalKey: string
+  signalType: 'early' | 'formal' | 'unknown'
+  cityName: string
+  eventSlug: string
+  oldLineLabel: string
+  newLineLabel: string
+  tokenId: string
+  side: 'BUY'
+  outcome: 'NO'
+  orderType: string
+  status: WeatherShadowOrderStatus
+  notionalUsd: number
+  maxSpendUsd: number
+  priceCap: number | null
+  observedAsk: number | null
+  reason: string | null
+  response: unknown
+  error: string | null
+  attemptedAt?: string
 }
 
 export type WeatherShadowRuntimeStatus = {

@@ -1,0 +1,174 @@
+import { OrderSide, OrderType } from '@polymarket/client'
+import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
+import { createWeatherShadowPolymarketClient } from '@/services/polymarket/polymarket-secure-client'
+import type { WeatherShadowSignalInput } from './types'
+
+type ExecutionConfig = {
+  enabled: boolean
+  executeEarly: boolean
+  executeFormal: boolean
+  notionalUsd: number
+  orderType: OrderType.FAK | OrderType.FOK
+  oneTradePerSignal: boolean
+  earlyMaxPrice: number
+  formalMaxPrice: number
+  dailyMaxNotionalUsd: number
+}
+
+function boolEnv(name: string, fallback: boolean) {
+  const value = process.env[name]?.trim().toLowerCase()
+  if (value == null || value === '') return fallback
+  return value === '1' || value === 'true' || value === 'yes' || value === 'on'
+}
+
+function numberEnv(name: string, fallback: number) {
+  const value = Number(process.env[name])
+  return Number.isFinite(value) ? value : fallback
+}
+
+function orderTypeEnv() {
+  return process.env.WEATHER_SHADOW_ORDER_TYPE?.trim().toUpperCase() === 'FOK' ? OrderType.FOK : OrderType.FAK
+}
+
+function executionConfig(): ExecutionConfig {
+  return {
+    enabled: boolEnv('WEATHER_SHADOW_EXECUTION_ENABLED', false),
+    executeEarly: boolEnv('WEATHER_SHADOW_EXECUTE_EARLY', true),
+    executeFormal: boolEnv('WEATHER_SHADOW_EXECUTE_FORMAL', true),
+    notionalUsd: numberEnv('WEATHER_SHADOW_ORDER_USD', 1),
+    orderType: orderTypeEnv(),
+    oneTradePerSignal: boolEnv('WEATHER_SHADOW_ONE_TRADE_PER_SIGNAL', true),
+    earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
+    formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
+    dailyMaxNotionalUsd: numberEnv('WEATHER_SHADOW_DAILY_MAX_NOTIONAL_USD', 10),
+  }
+}
+
+function signalType(signal: WeatherShadowSignalInput): 'early' | 'formal' | 'unknown' {
+  const raw = signal.reasons.find((reason) => reason.startsWith('signal_type='))?.split('=')[1]
+  if (raw === 'early' || raw === 'formal') return raw
+  return 'unknown'
+}
+
+function errorMessage(error: unknown) {
+  if (error instanceof Error) return error.stack || error.message
+  return String(error)
+}
+
+function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  const type = signalType(signal)
+  const priceCap = type === 'early' ? config.earlyMaxPrice : config.formalMaxPrice
+  return {
+    signalId,
+    signalKey: signal.signalKey,
+    signalType: type,
+    cityName: signal.cityName,
+    eventSlug: signal.eventSlug,
+    oldLineLabel: signal.oldLineLabel,
+    newLineLabel: signal.newLineLabel,
+    tokenId: signal.oldNoAssetId,
+    side: 'BUY' as const,
+    outcome: 'NO' as const,
+    orderType: config.orderType,
+    notionalUsd: config.notionalUsd,
+    maxSpendUsd: config.notionalUsd,
+    priceCap,
+    observedAsk: signal.simulatedEntryPrice,
+  }
+}
+
+export async function executeWeatherShadowSignal(signalId: number, signal: WeatherShadowSignalInput) {
+  const config = executionConfig()
+  const record = baseOrderRecord(signalId, signal, config)
+
+  if (config.oneTradePerSignal && weatherShadowRepository.hasOrderForSignal(signalId)) return
+
+  const skip = (reason: string) => {
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'skipped',
+      reason,
+      response: null,
+      error: null,
+    })
+    console.log('[WEATHER-SHADOW] execution skipped', { signalId, city: signal.cityName, reason })
+  }
+
+  if (!config.enabled) {
+    skip('execution_disabled')
+    return
+  }
+  if (record.signalType === 'early' && !config.executeEarly) {
+    skip('early_execution_disabled')
+    return
+  }
+  if (record.signalType === 'formal' && !config.executeFormal) {
+    skip('formal_execution_disabled')
+    return
+  }
+  if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {
+    skip('invalid_notional')
+    return
+  }
+  if (record.observedAsk == null) {
+    skip('missing_old_no_ask')
+    return
+  }
+  if (record.observedAsk > (record.priceCap ?? 0)) {
+    skip('price_above_cap')
+    return
+  }
+  const usedToday = weatherShadowRepository.getTodayExecutedNotional()
+  if (usedToday + config.notionalUsd > config.dailyMaxNotionalUsd) {
+    skip('daily_max_notional_reached')
+    return
+  }
+
+  weatherShadowRepository.upsertOrder({
+    ...record,
+    status: 'pending',
+    reason: 'placing_market_order',
+    response: null,
+    error: null,
+  })
+
+  try {
+    const client = await createWeatherShadowPolymarketClient()
+    const response = await client.placeMarketOrder({
+      tokenId: signal.oldNoAssetId,
+      side: OrderSide.BUY,
+      amount: String(config.notionalUsd),
+      maxSpend: String(config.notionalUsd),
+      orderType: config.orderType,
+    })
+
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'submitted',
+      reason: 'place_market_order_ok',
+      response,
+      error: null,
+    })
+    console.log('[WEATHER-SHADOW] execution submitted', {
+      signalId,
+      city: signal.cityName,
+      tokenId: signal.oldNoAssetId,
+      notionalUsd: config.notionalUsd,
+      response,
+    })
+  } catch (error) {
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'failed',
+      reason: 'place_market_order_failed',
+      response: null,
+      error: errorMessage(error),
+    })
+    console.error('[WEATHER-SHADOW] execution failed', {
+      signalId,
+      city: signal.cityName,
+      tokenId: signal.oldNoAssetId,
+      error,
+    })
+  }
+}

@@ -114,6 +114,32 @@ type ShadowFollowup = {
   paper_pnl: number | null
 }
 
+type ShadowOrder = {
+  id: number
+  signal_id: number
+  signal_key: string
+  signal_type: string
+  city_name: string
+  event_slug: string
+  old_line_label: string
+  new_line_label: string
+  token_id: string
+  side: string
+  outcome: string
+  order_type: string
+  status: 'skipped' | 'pending' | 'submitted' | 'failed'
+  notional_usd: number
+  max_spend_usd: number
+  price_cap: number | null
+  observed_ask: number | null
+  reason: string | null
+  response_json: string
+  error: string | null
+  attempted_at: string
+  created_at: string
+  updated_at: string
+}
+
 type SignalsResponse = {
   success: boolean
   signals?: ShadowSignal[]
@@ -150,6 +176,7 @@ type SignalDetailResponse = {
   success: boolean
   signal?: ShadowSignal
   followups?: ShadowFollowup[]
+  orders?: ShadowOrder[]
   error?: string
   detail?: string
 }
@@ -216,6 +243,42 @@ function formatAge(value: string | null | undefined) {
   if (seconds == null) return '--'
   if (seconds < 60) return `${seconds}s 前`
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s 前`
+}
+
+function formatUsd(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `$${value.toFixed(value >= 10 ? 0 : 2)}`
+}
+
+function describeOrderStatus(status: ShadowOrder['status']) {
+  if (status === 'submitted') return '已提交'
+  if (status === 'pending') return '提交中'
+  if (status === 'failed') return '失败'
+  return '跳过'
+}
+
+function orderStatusClass(status: ShadowOrder['status']) {
+  if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
+  if (status === 'pending') return 'bg-blue-100 text-blue-700'
+  if (status === 'failed') return 'bg-rose-100 text-rose-700'
+  return 'bg-gray-100 text-gray-700'
+}
+
+function describeOrderReason(reason: string | null | undefined) {
+  if (!reason) return '--'
+  const map: Record<string, string> = {
+    execution_disabled: '实盘开关关闭',
+    early_execution_disabled: '早期信号下单关闭',
+    formal_execution_disabled: '正式信号下单关闭',
+    invalid_notional: '下单金额无效',
+    missing_old_no_ask: '缺少旧 NO ask，无法 taker 买入',
+    price_above_cap: '买旧 NO ask 超过价格上限',
+    daily_max_notional_reached: '达到当天实盘金额上限',
+    placing_market_order: '正在提交 Polymarket market order',
+    place_market_order_ok: 'Polymarket 已接受下单请求',
+    place_market_order_failed: 'Polymarket 下单失败',
+  }
+  return map[reason] ?? reason
 }
 
 function polymarketEventHref(eventSlug: string | null | undefined) {
@@ -465,6 +528,7 @@ export default function WeatherShadowPage() {
     () => (selectedSignal ? buildSignalSummary(selectedSignal, reasons, detail?.followups ?? []) : null),
     [detail?.followups, reasons, selectedSignal],
   )
+  const selectedOrder = detail?.orders?.[0] ?? null
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -544,7 +608,7 @@ export default function WeatherShadowPage() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-gray-950">Weather Shadow</h1>
-            <p className="mt-1 text-sm text-gray-600">温度盘口切换的影子信号、模拟成交和人工标注。</p>
+            <p className="mt-1 text-sm text-gray-600">温度盘口切换的影子信号、实盘订单和人工标注。</p>
           </div>
           <button
             onClick={loadOverview}
@@ -804,6 +868,56 @@ export default function WeatherShadowPage() {
                       全部 120s 汇总：样本 {followup120.total}，胜率 {followup120.total ? Math.round((followup120.win_count / followup120.total) * 100) : 0}%，均值 {formatSigned(followup120.avg_pnl)}
                     </div>
                   ) : null}
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-semibold text-gray-900">实盘订单</div>
+                    {selectedOrder ? (
+                      <span className={`rounded-md px-2 py-1 text-xs font-semibold ${orderStatusClass(selectedOrder.status)}`}>
+                        {describeOrderStatus(selectedOrder.status)}
+                      </span>
+                    ) : (
+                      <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">暂无记录</span>
+                    )}
+                  </div>
+                  {selectedOrder ? (
+                    <>
+                      <div className="mt-3 grid gap-2 md:grid-cols-2">
+                        <div className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                          <span className="text-xs text-gray-500">动作</span>
+                          <span className="font-medium text-gray-900">{selectedOrder.side} 旧桶 {selectedOrder.outcome}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                          <span className="text-xs text-gray-500">金额 / 类型</span>
+                          <span className="font-medium text-gray-900">{formatUsd(selectedOrder.notional_usd)} / {selectedOrder.order_type}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                          <span className="text-xs text-gray-500">观察 ask / 上限</span>
+                          <span className="font-medium text-gray-900">{formatPrice(selectedOrder.observed_ask)} / {formatPrice(selectedOrder.price_cap)}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
+                          <span className="text-xs text-gray-500">尝试时间</span>
+                          <span className="font-medium text-gray-900">{formatTime(selectedOrder.attempted_at)}</span>
+                        </div>
+                      </div>
+                      <div className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">
+                        原因：{describeOrderReason(selectedOrder.reason)}
+                      </div>
+                      {selectedOrder.error ? (
+                        <div className="mt-2 max-h-32 overflow-auto rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                          {selectedOrder.error}
+                        </div>
+                      ) : null}
+                      <div className="mt-2 break-all rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+                        tokenId: {selectedOrder.token_id}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="mt-3 rounded-lg bg-gray-50 px-3 py-4 text-center text-xs text-gray-500">
+                      新版本部署并重启 worker 后，新触发的信号会在这里显示下单结果。
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
