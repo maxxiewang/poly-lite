@@ -37,6 +37,10 @@ fi
 
 # 构建项目 (构建时会读取 .env.production)
 echo "🏗️ 开始构建..."
+# Next.js 在生产构建末尾会做 lint/type check，默认 Node 堆内存可能只有 512MB，
+# 低内存机器容易在这里 OOM。允许通过 NODE_MAX_OLD_SPACE_SIZE 覆盖。
+export NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE:-768}"
+echo "🧠 NODE_OPTIONS=$NODE_OPTIONS"
 npm run build
 
 # 重启服务
