@@ -10,6 +10,8 @@
     "lint": "next lint",
     "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
     "weather-shadow": "tsx --env-file=.env.production scripts/weather-shadow-worker.ts",
+    "polymarket:check": "tsx --env-file=.env.production scripts/polymarket-check.ts",
+    "polymarket:setup": "tsx --env-file=.env.production scripts/polymarket-check.ts --setup-approvals",
     "tomorrow-tracker": "tsx --env-file=.env.production scripts/tomorrow-tracker.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
@@ -17,6 +19,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^2.0.86",
+    "@polymarket/client": "0.1.0-beta.6",
     "@tanstack/react-query": "^5.28.0",
     "@types/better-sqlite3": "^7.6.13",
     "ai": "^5.0.113",
@@ -34,6 +37,7 @@
     "recharts": "^3.5.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^2.2.0",
+    "viem": "^2.46.3",
     "ws": "^8.21.0",
     "zod": "^4.1.13",
     "zustand": "^5.0.9"
