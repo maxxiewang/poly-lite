@@ -1,5 +1,7 @@
 import { createSecureClient, relayerApiKey } from '@polymarket/client'
 import { privateKey } from '@polymarket/client/viem'
+import { http } from 'viem'
+import { polygon } from 'viem/chains'
 
 function requireEnv(name) {
   const value = process.env[name]?.trim()
@@ -19,9 +21,18 @@ function configStatus() {
 }
 
 async function createClient() {
+  const rpcUrl = process.env.POLYGON_RPC_URL?.trim()
   return createSecureClient({
     wallet: requireEnv('POLYMARKET_WALLET_ADDRESS'),
-    signer: privateKey(requireEnv('POLYMARKET_PRIVATE_KEY')),
+    signer: privateKey(
+      requireEnv('POLYMARKET_PRIVATE_KEY'),
+      rpcUrl
+        ? {
+            chain: polygon,
+            transport: http(rpcUrl),
+          }
+        : undefined,
+    ),
     apiKey: relayerApiKey({
       key: requireEnv('RELAYER_API_KEY'),
       address: requireEnv('RELAYER_API_KEY_ADDRESS'),
