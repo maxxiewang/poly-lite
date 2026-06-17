@@ -520,6 +520,7 @@ export default function WeatherShadowPage() {
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showRejected, setShowRejected] = useState(false)
 
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
@@ -720,9 +721,18 @@ export default function WeatherShadowPage() {
           <div className="mt-4">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold text-gray-700">落选记录 已入库</div>
-              <div className="text-xs text-gray-500">最近 {rejected.length} 条</div>
+              <div className="flex items-center gap-2">
+                <div className="text-xs text-gray-500">最近 {rejected.length} 条</div>
+                <button
+                  type="button"
+                  onClick={() => setShowRejected((value) => !value)}
+                  className="h-7 rounded-md border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                >
+                  {showRejected ? '隐藏' : '展开'}
+                </button>
+              </div>
             </div>
-            {rejected.length ? (
+            {showRejected && rejected.length ? (
               <div className="grid gap-2">
                 {rejected.slice(0, 8).map((item) => {
                   const eventHref = polymarketEventHref(item.event_slug)
@@ -759,11 +769,11 @@ export default function WeatherShadowPage() {
                   )
                 })}
               </div>
-            ) : (
+            ) : showRejected ? (
               <div className="rounded-lg border border-dashed border-gray-200 px-3 py-4 text-center text-xs text-gray-500">
                 暂无入库落选记录
               </div>
-            )}
+            ) : null}
           </div>
         </section>
 
