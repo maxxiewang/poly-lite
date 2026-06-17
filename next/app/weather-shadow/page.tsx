@@ -498,15 +498,15 @@ function diffForDisplay(current: number | null | undefined, previous: number | n
 
 function StatCard({ icon, label, value, hint }: { icon: React.ReactNode; label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <div className="flex items-center justify-between gap-3">
+    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <div className="text-xs text-gray-500">{label}</div>
-          <div className="mt-1 text-2xl font-semibold text-gray-900">{value}</div>
+          <div className="mt-0.5 text-xl font-semibold leading-tight text-gray-900">{value}</div>
         </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100 text-gray-700">{icon}</div>
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-gray-100 text-gray-700">{icon}</div>
       </div>
-      {hint ? <div className="mt-2 text-xs text-gray-500">{hint}</div> : null}
+      {hint ? <div className="mt-1 text-xs text-gray-500">{hint}</div> : null}
     </div>
   )
 }
@@ -606,18 +606,17 @@ export default function WeatherShadowPage() {
 
   return (
     <PCLayout>
-      <div className="mx-auto max-w-7xl px-5 py-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto max-w-7xl px-5 py-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-950">Weather Shadow</h1>
-            <p className="mt-1 text-sm text-gray-600">温度盘口切换的影子信号、实盘订单和人工标注。</p>
+            <h1 className="text-xl font-semibold text-gray-950">Weather Shadow</h1>
           </div>
           <button
             onClick={loadOverview}
             disabled={loading}
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             刷新
           </button>
         </div>
@@ -626,58 +625,61 @@ export default function WeatherShadowPage() {
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
         ) : null}
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
           <StatCard
-            icon={workerHealthy ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <XCircle className="h-5 w-5 text-gray-500" />}
+            icon={workerHealthy ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <XCircle className="h-4 w-4 text-gray-500" />}
             label="Worker"
             value={workerHealthy ? '运行中' : status?.enabled ? 'WS 延迟' : '未运行'}
             hint={`心跳 ${formatAge(status?.lastHeartbeatAt)}`}
           />
-          <StatCard icon={<Database className="h-5 w-5" />} label="信号数" value={String(report?.totals.total ?? 0)} hint="已入库候选" />
-          <StatCard icon={<Activity className="h-5 w-5" />} label="平均分" value={report?.totals.avg_score == null ? '--' : report.totals.avg_score.toFixed(1)} />
+          <StatCard icon={<Database className="h-4 w-4" />} label="信号数" value={String(report?.totals.total ?? 0)} hint="已入库候选" />
+          <StatCard icon={<Activity className="h-4 w-4" />} label="平均分" value={report?.totals.avg_score == null ? '--' : report.totals.avg_score.toFixed(1)} />
           <StatCard
-            icon={<Clock className="h-5 w-5" />}
+            icon={<Clock className="h-4 w-4" />}
             label="30s 胜率"
             value={followup30 && followup30.total ? `${Math.round((followup30.win_count / followup30.total) * 100)}%` : '--'}
             hint={followup30 ? `样本 ${followup30.total}，均值 ${formatSigned(followup30.avg_pnl)}` : '暂无 follow-up'}
           />
           <StatCard
-            icon={<Tag className="h-5 w-5" />}
+            icon={<Tag className="h-4 w-4" />}
             label="待标注"
             value={String(report?.totals.unlabeled_count ?? 0)}
             hint={`真 ${report?.totals.true_switch_count ?? 0} / 假 ${report?.totals.fake_switch_count ?? 0}`}
           />
         </div>
 
-        <section className="mt-5 rounded-lg border border-gray-200 bg-white p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div className="text-sm font-semibold text-gray-900">运行状态</div>
-            <div className="text-xs text-gray-500">regions: {runtime?.regions?.join(', ') || '--'}</div>
-          </div>
-          <div className="grid gap-3 text-sm md:grid-cols-4">
-            <div className="rounded-lg bg-gray-50 p-3">
-              <div className="text-xs text-gray-500">WS</div>
-              <div className={`mt-1 font-semibold ${wsStale ? 'text-amber-700' : 'text-gray-900'}`}>
-                {wsStale ? 'stale' : runtime?.wsStatus ?? '--'}
+        <section className="mt-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5">
+          <div className="grid gap-2 text-xs md:grid-cols-4">
+            <div className="rounded-md bg-gray-50 px-2.5 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-500">WS</span>
+                <span className={`font-semibold ${wsStale ? 'text-amber-700' : 'text-gray-900'}`}>{wsStale ? 'stale' : runtime?.wsStatus ?? '--'}</span>
               </div>
-              <div className="mt-1 text-xs text-gray-500">最近消息 {formatAge(runtime?.lastWsMessageAt)}</div>
+              <div className="mt-0.5 text-gray-500">消息 {formatAge(runtime?.lastWsMessageAt)}</div>
             </div>
-            <div className="rounded-lg bg-gray-50 p-3">
-              <div className="text-xs text-gray-500">发现市场</div>
-              <div className="mt-1 font-semibold text-gray-900">
-                {runtime?.discoveredGroupCount ?? 0} / {runtime?.discoveredCityCount ?? 0}
+            <div className="rounded-md bg-gray-50 px-2.5 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-500">市场</span>
+                <span className="font-semibold text-gray-900">{runtime?.discoveredGroupCount ?? 0} / {runtime?.discoveredCityCount ?? 0}</span>
               </div>
-              <div className="mt-1 text-xs text-gray-500">assets {runtime?.subscribedAssetCount ?? 0}</div>
+              <div className="mt-0.5 text-gray-500">assets {runtime?.subscribedAssetCount ?? 0}</div>
             </div>
-            <div className="rounded-lg bg-gray-50 p-3">
-              <div className="text-xs text-gray-500">累计评估 pair</div>
-              <div className="mt-1 font-semibold text-gray-900">{runtime?.evaluatedPairCount ?? 0}</div>
-              <div className="mt-1 text-xs text-gray-500">缺样本 {runtime?.missingLookbackCount ?? 0}</div>
+            <div className="rounded-md bg-gray-50 px-2.5 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-500">评估 pair</span>
+                <span className="font-semibold text-gray-900">{runtime?.evaluatedPairCount ?? 0}</span>
+              </div>
+              <div className="mt-0.5 text-gray-500">缺样本 {runtime?.missingLookbackCount ?? 0}</div>
             </div>
-            <div className="rounded-lg bg-gray-50 p-3">
-              <div className="text-xs text-gray-500">累计未通过</div>
-              <div className="mt-1 font-semibold text-gray-900">{runtime?.belowScoreCount ?? 0}</div>
-              <div className="mt-1 text-xs text-gray-500">最近摘要 {formatAge(runtime?.lastEvalSummaryAt)}</div>
+            <div className="rounded-md bg-gray-50 px-2.5 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-gray-500">未通过</span>
+                <span className="font-semibold text-gray-900">{runtime?.belowScoreCount ?? 0}</span>
+              </div>
+              <div className="mt-0.5 flex items-center justify-between gap-2 text-gray-500">
+                <span>摘要 {formatAge(runtime?.lastEvalSummaryAt)}</span>
+                <span>regions {runtime?.regions?.join(', ') || '--'}</span>
+              </div>
             </div>
           </div>
           {wsStale ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">WebSocket 已超过 120 秒没有新盘口消息，worker 会自动重连；如果持续出现，说明 Polymarket WS 或网络不稳定。</div> : null}
