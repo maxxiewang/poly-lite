@@ -271,6 +271,7 @@ function describeOrderReason(reason: string | null | undefined) {
     early_execution_disabled: '早期信号下单关闭',
     formal_execution_disabled: '正式信号下单关闭',
     invalid_notional: '下单金额无效',
+    invalid_max_spend: '总支出上限小于买入金额',
     missing_old_no_ask: '缺少旧 NO ask，无法 taker 买入',
     price_above_cap: '买旧 NO ask 超过价格上限',
     daily_max_notional_reached: '达到当天实盘金额上限',

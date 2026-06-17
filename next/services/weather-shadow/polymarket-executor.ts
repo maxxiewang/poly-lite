@@ -8,6 +8,7 @@ type ExecutionConfig = {
   executeEarly: boolean
   executeFormal: boolean
   notionalUsd: number
+  maxSpendUsd: number
   orderType: 'FAK' | 'FOK'
   oneTradePerSignal: boolean
   earlyMaxPrice: number
@@ -36,6 +37,7 @@ function executionConfig(): ExecutionConfig {
     executeEarly: boolEnv('WEATHER_SHADOW_EXECUTE_EARLY', true),
     executeFormal: boolEnv('WEATHER_SHADOW_EXECUTE_FORMAL', true),
     notionalUsd: numberEnv('WEATHER_SHADOW_ORDER_USD', 1),
+    maxSpendUsd: numberEnv('WEATHER_SHADOW_MAX_SPEND_USD', 1.05),
     orderType: orderTypeEnv(),
     oneTradePerSignal: boolEnv('WEATHER_SHADOW_ONE_TRADE_PER_SIGNAL', true),
     earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
@@ -55,7 +57,7 @@ function errorMessage(error: unknown) {
   return String(error)
 }
 
-function placePolymarketOrder(input: { tokenId: string; amount: number; orderType: 'FAK' | 'FOK' }) {
+function placePolymarketOrder(input: { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' | 'FOK' }) {
   return new Promise<unknown>((resolve, reject) => {
     const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts/polymarket-place-order.mjs')], {
       cwd: process.cwd(),
@@ -105,7 +107,7 @@ function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, con
     outcome: 'NO' as const,
     orderType: config.orderType,
     notionalUsd: config.notionalUsd,
-    maxSpendUsd: config.notionalUsd,
+    maxSpendUsd: config.maxSpendUsd,
     priceCap,
     observedAsk: signal.simulatedEntryPrice,
   }
@@ -144,6 +146,10 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
     skip('invalid_notional')
     return
   }
+  if (!Number.isFinite(config.maxSpendUsd) || config.maxSpendUsd < config.notionalUsd) {
+    skip('invalid_max_spend')
+    return
+  }
   if (record.observedAsk == null) {
     skip('missing_old_no_ask')
     return
@@ -170,6 +176,7 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
     const response = await placePolymarketOrder({
       tokenId: signal.oldNoAssetId,
       amount: config.notionalUsd,
+      maxSpend: config.maxSpendUsd,
       orderType: config.orderType,
     })
 
@@ -185,6 +192,7 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
       city: signal.cityName,
       tokenId: signal.oldNoAssetId,
       notionalUsd: config.notionalUsd,
+      maxSpendUsd: config.maxSpendUsd,
       response,
     })
   } catch (error) {

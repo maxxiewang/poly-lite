@@ -47,6 +47,8 @@ async function main() {
   if (!payload.tokenId || typeof payload.tokenId !== 'string') throw new Error('tokenId is required')
   const amount = Number(payload.amount)
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('amount must be positive')
+  const maxSpend = Number(payload.maxSpend ?? payload.amount)
+  if (!Number.isFinite(maxSpend) || maxSpend < amount) throw new Error('maxSpend must be greater than or equal to amount')
   const orderType = payload.orderType === 'FOK' ? OrderType.FOK : OrderType.FAK
 
   const client = await createClient()
@@ -54,7 +56,7 @@ async function main() {
     tokenId: payload.tokenId,
     side: OrderSide.BUY,
     amount: String(amount),
-    maxSpend: String(amount),
+    maxSpend: String(maxSpend),
     orderType,
   })
   process.stdout.write(JSON.stringify(response))
