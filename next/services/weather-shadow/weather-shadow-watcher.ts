@@ -76,6 +76,9 @@ type AssetState = {
   bestBid: number | null
   bestAsk: number | null
   lastTradePrice: number | null
+  lastRecordedBid: number | null
+  lastRecordedAsk: number | null
+  lastRecordedTradePrice: number | null
   samples: Array<{ t: number; p: number }>
 }
 
@@ -287,6 +290,7 @@ export class WeatherShadowWatcher {
   private sampleTimer: ReturnType<typeof setInterval> | null = null
   private snapshotTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private trailingEvaluateTimer: ReturnType<typeof setTimeout> | null = null
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
   private regions = parseRegions()
@@ -301,6 +305,7 @@ export class WeatherShadowWatcher {
     lastWsMessageAt: null,
     wsMessageCount: 0,
     evaluatedPairCount: 0,
+    trailingEvaluateCount: 0,
     missingLookbackCount: 0,
     belowScoreCount: 0,
     signalCount: 0,
@@ -335,11 +340,13 @@ export class WeatherShadowWatcher {
     if (this.sampleTimer) clearInterval(this.sampleTimer)
     if (this.snapshotTimer) clearInterval(this.snapshotTimer)
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+    if (this.trailingEvaluateTimer) clearTimeout(this.trailingEvaluateTimer)
     this.discoveryTimer = null
     this.staleCheckTimer = null
     this.sampleTimer = null
     this.snapshotTimer = null
     this.reconnectTimer = null
+    this.trailingEvaluateTimer = null
     this.ws?.close()
     this.ws = null
     this.details.wsStatus = 'closed'
@@ -349,6 +356,7 @@ export class WeatherShadowWatcher {
   private createEvalWindow() {
     return {
       evaluatedPairCount: 0,
+      trailingEvaluateCount: 0,
       missingLookbackCount: 0,
       belowScoreCount: 0,
       signalCount: 0,
@@ -387,6 +395,7 @@ export class WeatherShadowWatcher {
       for (const assetId of this.assetIds()) {
         this.record(assetId, { force: true, markDirty: false })
       }
+      if (inTradingWindow() && this.dirtyPairKeys.size) this.evaluateSignalsThrottled()
     }, SAMPLE_INTERVAL_MS)
   }
 
@@ -558,7 +567,16 @@ export class WeatherShadowWatcher {
   private state(assetId: string) {
     let state = this.states.get(assetId)
     if (!state) {
-      state = { assetId, bestBid: null, bestAsk: null, lastTradePrice: null, samples: [] }
+      state = {
+        assetId,
+        bestBid: null,
+        bestAsk: null,
+        lastTradePrice: null,
+        lastRecordedBid: null,
+        lastRecordedAsk: null,
+        lastRecordedTradePrice: null,
+        samples: [],
+      }
       this.states.set(assetId, state)
     }
     return state
@@ -572,10 +590,17 @@ export class WeatherShadowWatcher {
     const now = Date.now()
     const last = state.samples[state.samples.length - 1]
     const priceChanged = !last || Math.abs(last.p - price) >= 0.001
+    const quoteChanged =
+      state.bestBid !== state.lastRecordedBid ||
+      state.bestAsk !== state.lastRecordedAsk ||
+      state.lastTradePrice !== state.lastRecordedTradePrice
     if (options.force || priceChanged) {
       state.samples.push({ t: now, p: price })
-      if (options.markDirty !== false && priceChanged) this.markDirty(assetId)
     }
+    if (options.markDirty !== false && quoteChanged) this.markDirty(assetId)
+    state.lastRecordedBid = state.bestBid
+    state.lastRecordedAsk = state.bestAsk
+    state.lastRecordedTradePrice = state.lastTradePrice
     const cutoff = now - HISTORY_MS
     state.samples = state.samples.filter((sample) => sample.t >= cutoff)
   }
@@ -716,21 +741,38 @@ export class WeatherShadowWatcher {
 
   private evaluateSignalsThrottled() {
     const now = Date.now()
-    if (now - this.lastEvaluateAt < EVALUATE_INTERVAL_MS) return
+    const elapsed = now - this.lastEvaluateAt
+    if (elapsed < EVALUATE_INTERVAL_MS) {
+      if (!this.trailingEvaluateTimer && this.dirtyPairKeys.size) {
+        this.trailingEvaluateTimer = setTimeout(() => {
+          this.trailingEvaluateTimer = null
+          if (this.stopped || !this.dirtyPairKeys.size) return
+          this.lastEvaluateAt = Date.now()
+          this.details.trailingEvaluateCount += 1
+          this.evalWindow.trailingEvaluateCount += 1
+          this.evaluateSignals()
+        }, Math.max(1, EVALUATE_INTERVAL_MS - elapsed))
+      }
+      return
+    }
+    if (this.trailingEvaluateTimer) {
+      clearTimeout(this.trailingEvaluateTimer)
+      this.trailingEvaluateTimer = null
+    }
     this.lastEvaluateAt = now
     this.evaluateSignals()
   }
 
   private evaluateSignals() {
     const minuteKey = new Date().toISOString().slice(0, 16)
-    const dirtyPairs = Array.from(this.dirtyPairKeys)
-      .map((pairKey) => this.pairByKey.get(pairKey))
-      .filter((pair): pair is ShadowPair => Boolean(pair))
-    this.dirtyPairKeys.clear()
     if (!inTradingWindow()) {
       this.maybeLogEvalSummary(minuteKey)
       return
     }
+    const dirtyPairs = Array.from(this.dirtyPairKeys)
+      .map((pairKey) => this.pairByKey.get(pairKey))
+      .filter((pair): pair is ShadowPair => Boolean(pair))
+    this.dirtyPairKeys.clear()
     if (!dirtyPairs.length) {
       this.maybeLogEvalSummary(minuteKey)
       return
@@ -873,6 +915,7 @@ export class WeatherShadowWatcher {
         groups: this.groups.length,
         configuredPairs: this.pairs.length,
         evaluatedPairs: this.evalWindow.evaluatedPairCount,
+        trailingEvaluates: this.evalWindow.trailingEvaluateCount,
         missingLookback: this.evalWindow.missingLookbackCount,
         belowScore: this.evalWindow.belowScoreCount,
         signals: this.evalWindow.signalCount,

@@ -23,6 +23,7 @@ type ShadowStatusResponse = {
       lastWsMessageAt: string | null
       wsMessageCount: number
       evaluatedPairCount: number
+      trailingEvaluateCount: number
       missingLookbackCount: number
       belowScoreCount: number
       signalCount: number
@@ -693,7 +694,7 @@ export default function WeatherShadowPage() {
                 <span className="text-gray-500">评估 pair</span>
                 <span className="font-semibold text-gray-900">{runtime?.evaluatedPairCount ?? 0}</span>
               </div>
-              <div className="mt-0.5 text-gray-500">缺样本 {runtime?.missingLookbackCount ?? 0}</div>
+              <div className="mt-0.5 text-gray-500">补评估 {runtime?.trailingEvaluateCount ?? 0} / 缺样本 {runtime?.missingLookbackCount ?? 0}</div>
             </div>
             <div className="rounded-md bg-gray-50 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
