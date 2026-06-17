@@ -19,6 +19,8 @@ export type WeatherShadowSignalConfig = {
   minOldYesFall: number
   minOldNoRise: number
   maxPriorNewYes: number
+  minOldYesHistoryMedian30m: number
+  minOldYesHistorySampleCount30m: number
   minScoreToLog: number
 }
 
@@ -41,6 +43,8 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   minOldYesFall: 0.2,
   minOldNoRise: 0.3,
   maxPriorNewYes: 0.65,
+  minOldYesHistoryMedian30m: 0.55,
+  minOldYesHistorySampleCount30m: 20,
   minScoreToLog: 70,
 }
 
@@ -62,6 +66,8 @@ export type WeatherShadowLinePairEvaluationInput = {
   oldNoLookback5s?: number | null
   newYesLookback5s?: number | null
   priorNewYesMax: number | null
+  oldYesHistoryMedian30m: number | null
+  oldYesHistorySampleCount30m: number
   crossAgeSeconds: number | null
   snapshot: unknown
 }
@@ -154,6 +160,16 @@ export function evaluateWeatherShadowLinePair(
       reason: `early_entry=${simulatedEntryPrice.toFixed(2)}`,
     },
   ]
+  const oldYesHistoryOk =
+    input.oldYesHistorySampleCount30m >= config.minOldYesHistorySampleCount30m &&
+    input.oldYesHistoryMedian30m != null &&
+    input.oldYesHistoryMedian30m >= config.minOldYesHistoryMedian30m
+  const historyCondition = {
+    ok: oldYesHistoryOk,
+    reason: `old_yes_history_30m_median=${input.oldYesHistoryMedian30m?.toFixed(2) ?? 'na'} samples=${input.oldYesHistorySampleCount30m}`,
+  }
+  formalConditions.push(historyCondition)
+  earlyConditions.push(historyCondition)
 
   const isFormal = formalConditions.every((condition) => condition.ok)
   const isEarly = earlyConditions.every((condition) => condition.ok)
@@ -191,6 +207,9 @@ export function evaluateWeatherShadowLinePair(
     oldNoRise,
     newYesRise,
     crossAgeSeconds: input.crossAgeSeconds,
+    oldYesHistoryMedian30m: input.oldYesHistoryMedian30m,
+    oldYesHistorySampleCount30m: input.oldYesHistorySampleCount30m,
+    oldYesHistoryRequiredCount30m: config.minOldYesHistorySampleCount30m,
     wasPrepriced,
     wasFlatHigh,
     simulatedEntryPrice,

@@ -86,6 +86,9 @@ type ShadowSignal = {
   old_no_rise: number | null
   new_yes_rise: number | null
   cross_age_seconds: number | null
+  old_yes_history_median_30m: number | null
+  old_yes_history_sample_count_30m: number
+  old_yes_history_required_count_30m: number
   was_prepriced: number
   was_flat_high: number
   simulated_entry_price: number | null
@@ -203,6 +206,8 @@ const signalRuleThresholds = {
   earlyNewYesBid: 0.4,
   earlyRise: 0.25,
   earlyMaxEntry: 0.8,
+  oldYesHistoryMedian30m: 0.55,
+  oldYesHistorySampleCount30m: 20,
 }
 
 function formatPrice(value: number | null | undefined) {
@@ -303,6 +308,11 @@ function describeCondition(value: string) {
     return `新 YES 确认 ${pricePart.split('=')[1]}，35s 涨幅 ${risePart?.split('=')[1] ?? '--'}`
   }
   if (value.startsWith('old_no_current=')) return `旧 NO bid ${value.split('=')[1]}`
+  if (value.startsWith('old_yes_history_30m_median=')) {
+    const [medianPart, samplePart] = value.split(' ')
+    return `旧 YES 30m 中位 ${medianPart.split('=')[1]}，样本 ${samplePart?.split('=')[1] ?? '--'}`
+  }
+  if (value.startsWith('old_yes_history_low ')) return `旧 YES 30m 历史不足 ${value.replace('old_yes_history_low ', '')}`
   if (value.startsWith('new_yes_not_prepriced_max=')) return `新 YES 未提前高位 max ${value.split('=')[1]}`
   if (value.startsWith('new_yes_lookback_under_cap=')) return `新 YES 35s 前未高位 ${value.split('=')[1]}`
   if (value.startsWith('old_no_lookback_under_cap=')) return `旧 NO 35s 前未高位 ${value.split('=')[1]}`
@@ -382,6 +392,18 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
     Boolean(momentumReason) ||
     (hasNewYesRise && (signal.new_yes_rise ?? 0) > signalRuleThresholds.newYesStrongRise) ||
     (hasOldNoRise && (signal.old_no_rise ?? 0) > signalRuleThresholds.oldNoStrongRise)
+  const historyRequiredCount = signal.old_yes_history_required_count_30m || signalRuleThresholds.oldYesHistorySampleCount30m
+  const historyOk =
+    signal.old_yes_history_sample_count_30m >= historyRequiredCount &&
+    typeof signal.old_yes_history_median_30m === 'number' &&
+    signal.old_yes_history_median_30m >= signalRuleThresholds.oldYesHistoryMedian30m
+  const historyRule = {
+    title: '旧 YES 30m 主线',
+    ok: historyOk,
+    value: `30m 中位 ${formatPrice(signal.old_yes_history_median_30m)}，样本 ${signal.old_yes_history_sample_count_30m}/${historyRequiredCount}`,
+    threshold: `中位 >= ${formatPrice(signalRuleThresholds.oldYesHistoryMedian30m)}，样本 >= ${historyRequiredCount}`,
+    note: '确认旧桶 YES 在触发前半小时是被市场长期看好的主线。',
+  }
 
   if (signalKind === 'early') {
     const earlyMomentumOk =
@@ -424,6 +446,7 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
         threshold: `要求 <= ${formatPrice(signalRuleThresholds.earlyMaxEntry)}`,
         note: '早期层目标是在 80c 之前捕捉，不是等确认完成。',
       },
+      historyRule,
     ]
   }
 
@@ -462,6 +485,7 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
       threshold: `要求 <= ${formatPrice(signalRuleThresholds.maxEntry)}`,
       note: '这里用 ask，因为真实 taker 买入旧 NO 要扫卖单。',
     },
+    historyRule,
   ]
 }
 

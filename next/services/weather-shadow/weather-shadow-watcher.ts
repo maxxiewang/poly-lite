@@ -16,6 +16,8 @@ const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ??
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 250)
 const SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_SAMPLE_INTERVAL_MS ?? 1000)
+const PRICE_SNAPSHOT_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_INTERVAL_MS ?? 60_000)
+const PRICE_SNAPSHOT_RETENTION_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_RETENTION_MS ?? 6 * 60 * 60_000)
 const WS_STALE_MS = Number(process.env.WEATHER_SHADOW_WS_STALE_MS ?? 120_000)
 const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .split(',')
@@ -283,6 +285,7 @@ export class WeatherShadowWatcher {
   private discoveryTimer: ReturnType<typeof setTimeout> | null = null
   private staleCheckTimer: ReturnType<typeof setInterval> | null = null
   private sampleTimer: ReturnType<typeof setInterval> | null = null
+  private snapshotTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
@@ -303,6 +306,8 @@ export class WeatherShadowWatcher {
     signalCount: 0,
     lastSignalAt: null,
     lastEvalSummaryAt: null,
+    lastSnapshotAt: null,
+    snapshotAssetCount: 0,
     topRejected: [],
   }
   private evalWindow = this.createEvalWindow()
@@ -320,6 +325,7 @@ export class WeatherShadowWatcher {
     this.scheduleDiscovery()
     this.startStaleCheck()
     this.startSampler()
+    this.startPriceSnapshotter()
   }
 
   stop() {
@@ -327,10 +333,12 @@ export class WeatherShadowWatcher {
     if (this.discoveryTimer) clearTimeout(this.discoveryTimer)
     if (this.staleCheckTimer) clearInterval(this.staleCheckTimer)
     if (this.sampleTimer) clearInterval(this.sampleTimer)
+    if (this.snapshotTimer) clearInterval(this.snapshotTimer)
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     this.discoveryTimer = null
     this.staleCheckTimer = null
     this.sampleTimer = null
+    this.snapshotTimer = null
     this.reconnectTimer = null
     this.ws?.close()
     this.ws = null
@@ -382,12 +390,22 @@ export class WeatherShadowWatcher {
     }, SAMPLE_INTERVAL_MS)
   }
 
+  private startPriceSnapshotter() {
+    if (this.snapshotTimer) clearInterval(this.snapshotTimer)
+    this.snapshotTimer = setInterval(() => {
+      if (this.stopped) return
+      this.writePriceSnapshots()
+    }, PRICE_SNAPSHOT_INTERVAL_MS)
+    this.writePriceSnapshots()
+  }
+
   private async discoverAndConnect() {
     const groups = await this.discoverGroups()
     this.groups = groups
     this.pairs = this.buildPairs(groups)
     this.rebuildPairIndexes()
     const assetIds = this.assetIds()
+    this.pruneUnsubscribedStates(assetIds)
     this.details.lastDiscoveryAt = new Date().toISOString()
     this.details.discoveredGroupCount = groups.length
     this.details.subscribedAssetCount = assetIds.length
@@ -448,6 +466,13 @@ export class WeatherShadowWatcher {
 
   private assetIds() {
     return Array.from(new Set(this.groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])))).sort()
+  }
+
+  private pruneUnsubscribedStates(assetIds: string[]) {
+    const active = new Set(assetIds)
+    for (const assetId of Array.from(this.states.keys())) {
+      if (!active.has(assetId)) this.states.delete(assetId)
+    }
   }
 
   private buildPairs(groups: ShadowGroup[]) {
@@ -553,6 +578,49 @@ export class WeatherShadowWatcher {
     }
     const cutoff = now - HISTORY_MS
     state.samples = state.samples.filter((sample) => sample.t >= cutoff)
+  }
+
+  private writePriceSnapshots() {
+    const sampledAt = new Date().toISOString()
+    const rows = this.groups.flatMap((group) =>
+      group.lines.flatMap((line) => {
+        const yesState = this.states.get(line.yesAssetId)
+        const noState = this.states.get(line.noAssetId)
+        const yesPrice = getCurrentPrice(yesState)
+        const noPrice = getCurrentPrice(noState)
+        return [
+          yesPrice == null
+            ? null
+            : {
+                assetId: line.yesAssetId,
+                eventSlug: group.eventSlug,
+                lineLabel: line.label,
+                side: 'YES' as const,
+                bid: yesState?.bestBid ?? null,
+                ask: yesState?.bestAsk ?? null,
+                price: yesPrice,
+                sampledAt,
+              },
+          noPrice == null
+            ? null
+            : {
+                assetId: line.noAssetId,
+                eventSlug: group.eventSlug,
+                lineLabel: line.label,
+                side: 'NO' as const,
+                bid: noState?.bestBid ?? null,
+                ask: noState?.bestAsk ?? null,
+                price: noPrice,
+                sampledAt,
+              },
+        ]
+      }),
+    ).filter((row): row is NonNullable<typeof row> => Boolean(row))
+    const pruneBefore = new Date(Date.now() - PRICE_SNAPSHOT_RETENTION_MS).toISOString()
+    const count = weatherShadowRepository.createPriceSnapshots(rows, { pruneBefore })
+    this.details.lastSnapshotAt = sampledAt
+    this.details.snapshotAssetCount = count
+    this.publishDetails()
   }
 
   private handleWsMessage(raw: string) {
@@ -687,6 +755,7 @@ export class WeatherShadowWatcher {
         const newYesLookback15s = priceAtOrBefore(newYesState, FAST_LOOKBACK_MS)
         const oldNoLookback5s = priceAtOrBefore(oldNoState, BURST_LOOKBACK_MS)
         const newYesLookback5s = priceAtOrBefore(newYesState, BURST_LOOKBACK_MS)
+        const oldYesHistory = this.oldYesHistoryStats(oldLine.yesAssetId)
         if (oldYesLookback == null || oldNoLookback == null || newYesLookback == null) {
           this.details.missingLookbackCount += 1
           this.evalWindow.missingLookbackCount += 1
@@ -710,10 +779,13 @@ export class WeatherShadowWatcher {
             oldNoLookback5s,
             newYesLookback5s,
             priorNewYesMax: maxSince(newYesState, PRIOR_LOOKBACK_MS),
+            oldYesHistoryMedian30m: oldYesHistory.median,
+            oldYesHistorySampleCount30m: oldYesHistory.sampleCount,
             crossAgeSeconds: null,
             snapshot: {
               oldLine,
               newLine,
+              oldYesHistory30m: oldYesHistory,
               oldNoLookback15s,
               newYesLookback15s,
               oldNoLookback5s,
@@ -728,7 +800,7 @@ export class WeatherShadowWatcher {
         )
 
         if (!signal) {
-          const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback, oldNoLookback15s, newYesLookback15s, oldNoLookback5s, newYesLookback5s)
+          const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback, oldNoLookback15s, newYesLookback15s, oldNoLookback5s, newYesLookback5s, oldYesHistory)
           if (rejected) {
             this.details.belowScoreCount += 1
             this.evalWindow.belowScoreCount += 1
@@ -756,6 +828,7 @@ export class WeatherShadowWatcher {
                   newYesLookback15s,
                   oldNoLookback5s,
                   newYesLookback5s,
+                  oldYesHistory30m: oldYesHistory,
                 },
               })
             }
@@ -784,6 +857,11 @@ export class WeatherShadowWatcher {
     }
 
     this.maybeLogEvalSummary(minuteKey)
+  }
+
+  private oldYesHistoryStats(assetId: string) {
+    const sinceIso = new Date(Date.now() - 30 * 60_000).toISOString()
+    return weatherShadowRepository.getAssetHistoryStats(assetId, sinceIso)
   }
 
   private maybeLogEvalSummary(minuteKey: string) {
@@ -833,6 +911,7 @@ export class WeatherShadowWatcher {
     newYesLookback15s: number | null,
     oldNoLookback5s: number | null,
     newYesLookback5s: number | null,
+    oldYesHistory: { sampleCount: number; median: number | null },
   ): RejectedCandidate | null {
     const oldState = this.lineState(oldLine)
     const newState = this.lineState(newLine)
@@ -882,12 +961,18 @@ export class WeatherShadowWatcher {
     } else {
       missing.push(`entry_too_high=${entry.toFixed(2)}`)
     }
-    const total = 4
+    if (oldYesHistory.sampleCount >= cfg.minOldYesHistorySampleCount30m && oldYesHistory.median != null && oldYesHistory.median >= cfg.minOldYesHistoryMedian30m) {
+      reasons.push(`old_yes_history_30m_median=${oldYesHistory.median.toFixed(2)} samples=${oldYesHistory.sampleCount}`)
+    } else {
+      missing.push(`old_yes_history_low median=${oldYesHistory.median?.toFixed(2) ?? 'na'} samples=${oldYesHistory.sampleCount}`)
+    }
+    const total = 5
     let passed = 0
     if (oldNoNow >= cfg.minCurrentPrice) passed += 1
     if (newYesNow >= cfg.minNewYesConfirmPrice && (newYesRise == null || newYesRise >= cfg.minNewYesConfirmRise)) passed += 1
     if (formalMomentum) passed += 1
     if (entry <= cfg.maxChasePrice) passed += 1
+    if (oldYesHistory.sampleCount >= cfg.minOldYesHistorySampleCount30m && oldYesHistory.median != null && oldYesHistory.median >= cfg.minOldYesHistoryMedian30m) passed += 1
     const score = Math.round((passed / total) * 100)
 
     return {

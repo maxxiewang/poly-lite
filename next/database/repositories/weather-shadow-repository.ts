@@ -38,6 +38,9 @@ export type WeatherShadowSignalRow = {
   old_no_rise: number | null
   new_yes_rise: number | null
   cross_age_seconds: number | null
+  old_yes_history_median_30m: number | null
+  old_yes_history_sample_count_30m: number
+  old_yes_history_required_count_30m: number
   was_prepriced: number
   was_flat_high: number
   simulated_entry_price: number | null
@@ -112,6 +115,22 @@ export type WeatherShadowOrderRow = {
   updated_at: string
 }
 
+export type WeatherShadowPriceSnapshotInput = {
+  assetId: string
+  eventSlug: string
+  lineLabel: string
+  side: 'YES' | 'NO'
+  bid: number | null
+  ask: number | null
+  price: number
+  sampledAt?: string
+}
+
+export type WeatherShadowHistoryStats = {
+  sampleCount: number
+  median: number | null
+}
+
 let tablesInitialized = false
 
 function jsonStringify(value: unknown) {
@@ -153,6 +172,9 @@ export class WeatherShadowRepository {
         old_no_rise REAL,
         new_yes_rise REAL,
         cross_age_seconds REAL,
+        old_yes_history_median_30m REAL,
+        old_yes_history_sample_count_30m INTEGER NOT NULL DEFAULT 0,
+        old_yes_history_required_count_30m INTEGER NOT NULL DEFAULT 0,
         was_prepriced INTEGER NOT NULL DEFAULT 0,
         was_flat_high INTEGER NOT NULL DEFAULT 0,
         simulated_entry_price REAL,
@@ -263,11 +285,40 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_weather_shadow_orders_status
         ON weather_shadow_orders(status, attempted_at DESC);
+
+      CREATE TABLE IF NOT EXISTS weather_shadow_price_snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        asset_id TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        line_label TEXT NOT NULL,
+        side TEXT NOT NULL,
+        bid REAL,
+        ask REAL,
+        price REAL NOT NULL,
+        sampled_at TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_price_snapshots_asset_time
+        ON weather_shadow_price_snapshots(asset_id, sampled_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_price_snapshots_time
+        ON weather_shadow_price_snapshots(sampled_at DESC);
     `)
 
     const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>
     if (!runtimeColumns.some((column) => column.name === 'details_json')) {
       db.exec(`ALTER TABLE weather_shadow_runtime_status ADD COLUMN details_json TEXT`)
+    }
+    const signalColumns = db.prepare(`PRAGMA table_info(weather_shadow_signals)`).all() as Array<{ name: string }>
+    if (!signalColumns.some((column) => column.name === 'old_yes_history_median_30m')) {
+      db.exec(`ALTER TABLE weather_shadow_signals ADD COLUMN old_yes_history_median_30m REAL`)
+    }
+    if (!signalColumns.some((column) => column.name === 'old_yes_history_sample_count_30m')) {
+      db.exec(`ALTER TABLE weather_shadow_signals ADD COLUMN old_yes_history_sample_count_30m INTEGER NOT NULL DEFAULT 0`)
+    }
+    if (!signalColumns.some((column) => column.name === 'old_yes_history_required_count_30m')) {
+      db.exec(`ALTER TABLE weather_shadow_signals ADD COLUMN old_yes_history_required_count_30m INTEGER NOT NULL DEFAULT 0`)
     }
   }
 
@@ -334,6 +385,7 @@ export class WeatherShadowRepository {
         old_yes_now, old_no_now, new_yes_now, new_no_now,
         old_yes_lookback, old_no_lookback, new_yes_lookback, new_no_lookback,
         old_yes_fall, old_no_rise, new_yes_rise, cross_age_seconds,
+        old_yes_history_median_30m, old_yes_history_sample_count_30m, old_yes_history_required_count_30m,
         was_prepriced, was_flat_high, simulated_entry_price, max_notional_usd,
         score, reasons_json, snapshot_json, status, triggered_at, updated_at
       )
@@ -344,6 +396,7 @@ export class WeatherShadowRepository {
         ?, ?, ?, ?,
         ?, ?, ?, ?,
         ?, ?, ?, ?,
+        ?, ?, ?,
         ?, ?, ?, ?,
         ?, ?, ?, 'paper_open', ?, datetime('now')
       )
@@ -374,6 +427,9 @@ export class WeatherShadowRepository {
       input.oldNoRise,
       input.newYesRise,
       input.crossAgeSeconds,
+      input.oldYesHistoryMedian30m,
+      input.oldYesHistorySampleCount30m,
+      input.oldYesHistoryRequiredCount30m,
       input.wasPrepriced ? 1 : 0,
       input.wasFlatHigh ? 1 : 0,
       input.simulatedEntryPrice,
@@ -423,6 +479,60 @@ export class WeatherShadowRepository {
         input.rejectedAt ?? new Date().toISOString(),
       )
     checkpoint()
+  }
+
+  createPriceSnapshots(inputs: WeatherShadowPriceSnapshotInput[], options: { pruneBefore?: string } = {}) {
+    this.ensureTables()
+    if (!inputs.length) return 0
+    const db = getDatabase()
+    const insert = db.prepare(`
+      INSERT INTO weather_shadow_price_snapshots (
+        asset_id, event_slug, line_label, side, bid, ask, price, sampled_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    const sampledAt = new Date().toISOString()
+    const run = db.transaction((rows: WeatherShadowPriceSnapshotInput[]) => {
+      rows.forEach((input) => {
+        insert.run(
+          input.assetId,
+          input.eventSlug,
+          input.lineLabel,
+          input.side,
+          input.bid,
+          input.ask,
+          input.price,
+          input.sampledAt ?? sampledAt,
+        )
+      })
+      if (options.pruneBefore) {
+        db.prepare(`DELETE FROM weather_shadow_price_snapshots WHERE sampled_at < ?`).run(options.pruneBefore)
+      }
+    })
+    run(inputs)
+    checkpoint()
+    return inputs.length
+  }
+
+  getAssetHistoryStats(assetId: string, sinceIso: string): WeatherShadowHistoryStats {
+    this.ensureTables()
+    const rows = getDatabase()
+      .prepare(
+        `SELECT price
+         FROM weather_shadow_price_snapshots
+         WHERE asset_id = ?
+           AND sampled_at >= ?
+         ORDER BY sampled_at ASC`,
+      )
+      .all(assetId, sinceIso) as Array<{ price: number | null }>
+    const prices = rows
+      .map((row) => row.price)
+      .filter((price): price is number => typeof price === 'number' && Number.isFinite(price))
+      .sort((left, right) => left - right)
+    if (!prices.length) return { sampleCount: 0, median: null }
+    const middle = Math.floor(prices.length / 2)
+    const median = prices.length % 2 ? prices[middle] : (prices[middle - 1] + prices[middle]) / 2
+    return { sampleCount: prices.length, median }
   }
 
   addFollowup(input: WeatherShadowFollowupInput) {

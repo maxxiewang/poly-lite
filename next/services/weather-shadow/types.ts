@@ -51,6 +51,9 @@ export type WeatherShadowSignalInput = {
   oldNoRise: number | null
   newYesRise: number | null
   crossAgeSeconds: number | null
+  oldYesHistoryMedian30m: number | null
+  oldYesHistorySampleCount30m: number
+  oldYesHistoryRequiredCount30m: number
   wasPrepriced: boolean
   wasFlatHigh: boolean
   simulatedEntryPrice: number | null
@@ -136,6 +139,8 @@ export type WeatherShadowRuntimeDetails = {
   signalCount: number
   lastSignalAt: string | null
   lastEvalSummaryAt: string | null
+  lastSnapshotAt: string | null
+  snapshotAssetCount: number
   topRejected: Array<{
     city: string
     eventSlug: string
