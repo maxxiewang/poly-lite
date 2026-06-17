@@ -204,7 +204,7 @@ const signalRuleThresholds = {
   maxEntry: 0.85,
   earlyOldNoBid: 0.45,
   earlyNewYesBid: 0.4,
-  earlyRise: 0.25,
+  earlyRise: 0.3,
   earlyMaxEntry: 0.8,
   oldYesHistoryMedian30m: 0.55,
   oldYesHistorySampleCount30m: 20,
@@ -432,7 +432,7 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
         value: momentumReason
           ? `${momentumReason.window} 命中：新 YES ${formatSigned(momentumReason.newYesRise)}；旧 NO ${formatSigned(momentumReason.oldNoRise)}`
           : `新 YES 35s 涨幅 ${hasNewYesRise ? formatSigned(signal.new_yes_rise) : '缺样本'}；旧 NO 35s 涨幅 ${hasOldNoRise ? formatSigned(signal.old_no_rise) : '缺样本'}`,
-        threshold: '要求 5s / 15s / 35s 任一窗口 > +25c',
+        threshold: '要求 5s / 15s / 35s 任一窗口 > +30c',
         note: momentumReason
           ? `早期雷达由 ${momentumReason.window} 窗口触发。`
           : hasMomentumSample
@@ -964,7 +964,7 @@ export default function WeatherShadowPage() {
                   </div>
                   <div className={`mt-3 rounded-lg px-3 py-2 text-xs ${selectedSignalKind === 'early' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
                     {selectedSignalKind === 'early'
-                      ? '早期异动标准：5s / 15s / 35s 任一窗口 > +25c；买旧 NO ask <= 80c。'
+                      ? '早期异动标准：5s / 15s / 35s 任一窗口 > +30c；买旧 NO ask <= 80c。'
                       : '正式强异动标准：5s / 15s / 35s 任一窗口 > +30c；买旧 NO ask <= 85c。'}
                   </div>
                   <div className="mt-3 grid gap-2">
