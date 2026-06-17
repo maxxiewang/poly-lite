@@ -135,6 +135,7 @@ export type WeatherShadowRuntimeDetails = {
   wsMessageCount: number
   evaluatedPairCount: number
   trailingEvaluateCount: number
+  armedPairCount: number
   missingLookbackCount: number
   belowScoreCount: number
   signalCount: number

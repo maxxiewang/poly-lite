@@ -13,11 +13,12 @@ const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
 const FAST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FAST_LOOKBACK_MS ?? 15_000)
 const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ?? 5_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
-const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 10 * 60_000)
+const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 2 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 250)
 const SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_SAMPLE_INTERVAL_MS ?? 1000)
 const PRICE_SNAPSHOT_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_INTERVAL_MS ?? 60_000)
 const PRICE_SNAPSHOT_RETENTION_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_RETENTION_MS ?? 6 * 60 * 60_000)
+const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
 const WS_STALE_MS = Number(process.env.WEATHER_SHADOW_WS_STALE_MS ?? 120_000)
 const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .split(',')
@@ -83,6 +84,17 @@ type AssetState = {
 }
 
 type RejectedCandidate = WeatherShadowRuntimeDetails['topRejected'][number]
+
+type ArmedPair = {
+  pairKey: string
+  armedAt: number
+  oldYes: number
+  oldNo: number
+  newYes: number
+  entry: number
+  oldYesHistoryMedian30m: number
+  oldYesHistorySampleCount30m: number
+}
 
 function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
   return {
@@ -291,6 +303,7 @@ export class WeatherShadowWatcher {
   private snapshotTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private trailingEvaluateTimer: ReturnType<typeof setTimeout> | null = null
+  private armedPairs = new Map<string, ArmedPair>()
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
   private regions = parseRegions()
@@ -306,6 +319,7 @@ export class WeatherShadowWatcher {
     wsMessageCount: 0,
     evaluatedPairCount: 0,
     trailingEvaluateCount: 0,
+    armedPairCount: 0,
     missingLookbackCount: 0,
     belowScoreCount: 0,
     signalCount: 0,
@@ -357,6 +371,7 @@ export class WeatherShadowWatcher {
     return {
       evaluatedPairCount: 0,
       trailingEvaluateCount: 0,
+      armedPairCount: 0,
       missingLookbackCount: 0,
       belowScoreCount: 0,
       signalCount: 0,
@@ -365,6 +380,7 @@ export class WeatherShadowWatcher {
   }
 
   private publishDetails() {
+    this.details.armedPairCount = this.armedPairs.size
     this.onDetails({ ...this.details, topRejected: [...this.details.topRejected] })
   }
 
@@ -395,7 +411,8 @@ export class WeatherShadowWatcher {
       for (const assetId of this.assetIds()) {
         this.record(assetId, { force: true, markDirty: false })
       }
-      if (inTradingWindow() && this.dirtyPairKeys.size) this.evaluateSignalsThrottled()
+      this.pruneArmedPairs()
+      if (inTradingWindow() && (this.dirtyPairKeys.size || this.armedPairs.size)) this.evaluateSignalsThrottled()
     }, SAMPLE_INTERVAL_MS)
   }
 
@@ -481,6 +498,10 @@ export class WeatherShadowWatcher {
     const active = new Set(assetIds)
     for (const assetId of Array.from(this.states.keys())) {
       if (!active.has(assetId)) this.states.delete(assetId)
+    }
+    const activePairs = new Set(this.pairs.map((pair) => pair.key))
+    for (const pairKey of Array.from(this.armedPairs.keys())) {
+      if (!activePairs.has(pairKey)) this.armedPairs.delete(pairKey)
     }
   }
 
@@ -743,10 +764,10 @@ export class WeatherShadowWatcher {
     const now = Date.now()
     const elapsed = now - this.lastEvaluateAt
     if (elapsed < EVALUATE_INTERVAL_MS) {
-      if (!this.trailingEvaluateTimer && this.dirtyPairKeys.size) {
+      if (!this.trailingEvaluateTimer && (this.dirtyPairKeys.size || this.armedPairs.size)) {
         this.trailingEvaluateTimer = setTimeout(() => {
           this.trailingEvaluateTimer = null
-          if (this.stopped || !this.dirtyPairKeys.size) return
+          if (this.stopped || (!this.dirtyPairKeys.size && !this.armedPairs.size)) return
           this.lastEvaluateAt = Date.now()
           this.details.trailingEvaluateCount += 1
           this.evalWindow.trailingEvaluateCount += 1
@@ -769,7 +790,8 @@ export class WeatherShadowWatcher {
       this.maybeLogEvalSummary(minuteKey)
       return
     }
-    const dirtyPairs = Array.from(this.dirtyPairKeys)
+    const candidatePairKeys = new Set([...Array.from(this.dirtyPairKeys), ...Array.from(this.armedPairs.keys())])
+    const dirtyPairs = Array.from(candidatePairKeys)
       .map((pairKey) => this.pairByKey.get(pairKey))
       .filter((pair): pair is ShadowPair => Boolean(pair))
     this.dirtyPairKeys.clear()
@@ -798,11 +820,13 @@ export class WeatherShadowWatcher {
         const oldNoLookback5s = priceAtOrBefore(oldNoState, BURST_LOOKBACK_MS)
         const newYesLookback5s = priceAtOrBefore(newYesState, BURST_LOOKBACK_MS)
         const oldYesHistory = this.oldYesHistoryStats(oldLine.yesAssetId)
+        const oldLineState = this.lineState(oldLine)
+        const newLineState = this.lineState(newLine)
         if (oldYesLookback == null || oldNoLookback == null || newYesLookback == null) {
           this.details.missingLookbackCount += 1
           this.evalWindow.missingLookbackCount += 1
         }
-        const signal = evaluateWeatherShadowLinePair(
+        const normalSignal = evaluateWeatherShadowLinePair(
           {
             signalKey,
             cityName: group.city.nameEn,
@@ -810,8 +834,8 @@ export class WeatherShadowWatcher {
             eventId: group.eventId,
             eventSlug: group.eventSlug,
             eventTitle: group.eventTitle,
-            oldLine: this.lineState(oldLine),
-            newLine: this.lineState(newLine),
+            oldLine: oldLineState,
+            newLine: newLineState,
             oldYesLookback,
             oldNoLookback,
             newYesLookback,
@@ -840,8 +864,25 @@ export class WeatherShadowWatcher {
           },
           defaultWeatherShadowSignalConfig,
         )
+        const signal =
+          normalSignal ??
+          this.evaluateArmedPair(
+            pair,
+            oldLineState,
+            newLineState,
+            oldYesLookback,
+            oldNoLookback,
+            newYesLookback,
+            newNoLookback,
+            oldNoLookback15s,
+            newYesLookback15s,
+            oldNoLookback5s,
+            newYesLookback5s,
+            oldYesHistory,
+          )
 
         if (!signal) {
+          this.maybeArmPair(pair, oldLineState, newLineState, oldYesHistory)
           const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback, oldNoLookback15s, newYesLookback15s, oldNoLookback5s, newYesLookback5s, oldYesHistory)
           if (rejected) {
             this.details.belowScoreCount += 1
@@ -881,6 +922,7 @@ export class WeatherShadowWatcher {
         const signalId = weatherShadowRepository.createSignal(signal)
         this.seenSignals.add(signalKey)
         this.seenSignals.add(signal.signalKey)
+        this.armedPairs.delete(pair.key)
         if (signalId) {
           this.details.signalCount += 1
           this.details.lastSignalAt = new Date().toISOString()
@@ -914,6 +956,7 @@ export class WeatherShadowWatcher {
       console.log('[WEATHER-SHADOW] eval summary', JSON.stringify({
         groups: this.groups.length,
         configuredPairs: this.pairs.length,
+        armedPairs: this.armedPairs.size,
         evaluatedPairs: this.evalWindow.evaluatedPairCount,
         trailingEvaluates: this.evalWindow.trailingEvaluateCount,
         missingLookback: this.evalWindow.missingLookbackCount,
@@ -941,6 +984,145 @@ export class WeatherShadowWatcher {
         return right.score - left.score
       })
       .slice(0, 5)
+  }
+
+  private pruneArmedPairs() {
+    const cutoff = Date.now() - ARMED_TTL_MS
+    for (const [pairKey, armed] of Array.from(this.armedPairs.entries())) {
+      if (armed.armedAt < cutoff) this.armedPairs.delete(pairKey)
+    }
+    this.details.armedPairCount = this.armedPairs.size
+  }
+
+  private maybeArmPair(pair: ShadowPair, oldState: WeatherShadowLineState, newState: WeatherShadowLineState, oldYesHistory: { sampleCount: number; median: number | null }) {
+    const cfg = defaultWeatherShadowSignalConfig
+    const now = Date.now()
+    const entry = oldState.noAsk ?? oldState.noPrice
+    if (
+      oldState.yesPrice == null ||
+      oldState.noPrice == null ||
+      newState.yesPrice == null ||
+      entry == null ||
+      entry > cfg.earlyMaxChasePrice ||
+      oldYesHistory.sampleCount < cfg.minOldYesHistorySampleCount30m ||
+      oldYesHistory.median == null ||
+      oldYesHistory.median < cfg.minOldYesHistoryMedian30m
+    ) {
+      return
+    }
+
+    const existing = this.armedPairs.get(pair.key)
+    if (existing && now - existing.armedAt <= ARMED_TTL_MS && existing.entry <= entry) return
+    this.armedPairs.set(pair.key, {
+      pairKey: pair.key,
+      armedAt: now,
+      oldYes: oldState.yesPrice,
+      oldNo: oldState.noPrice,
+      newYes: newState.yesPrice,
+      entry,
+      oldYesHistoryMedian30m: oldYesHistory.median,
+      oldYesHistorySampleCount30m: oldYesHistory.sampleCount,
+    })
+    this.details.armedPairCount = this.armedPairs.size
+  }
+
+  private evaluateArmedPair(
+    pair: ShadowPair,
+    oldState: WeatherShadowLineState,
+    newState: WeatherShadowLineState,
+    oldYesLookback: number | null,
+    oldNoLookback: number | null,
+    newYesLookback: number | null,
+    newNoLookback: number | null,
+    oldNoLookback15s: number | null,
+    newYesLookback15s: number | null,
+    oldNoLookback5s: number | null,
+    newYesLookback5s: number | null,
+    oldYesHistory: { sampleCount: number; median: number | null },
+  ) {
+    const armed = this.armedPairs.get(pair.key)
+    if (!armed || Date.now() - armed.armedAt > ARMED_TTL_MS) return null
+    const cfg = defaultWeatherShadowSignalConfig
+    const oldNoNow = oldState.noPrice
+    const newYesNow = newState.yesPrice
+    const oldYesNow = oldState.yesPrice
+    const entry = oldState.noAsk ?? oldNoNow
+    if (oldNoNow == null || newYesNow == null || oldYesNow == null || entry == null) return null
+    const oldNoRiseFromArmed = oldNoNow - armed.oldNo
+    const newYesRiseFromArmed = newYesNow - armed.newYes
+    const oldYesFallFromArmed = armed.oldYes - oldYesNow
+    const historyOk =
+      oldYesHistory.sampleCount >= cfg.minOldYesHistorySampleCount30m &&
+      oldYesHistory.median != null &&
+      oldYesHistory.median >= cfg.minOldYesHistoryMedian30m
+    const armedMomentum = oldNoRiseFromArmed > cfg.minOldNoRise || newYesRiseFromArmed > cfg.minNewYesRise
+    if (
+      !historyOk ||
+      oldNoNow < cfg.minCurrentPrice ||
+      newYesNow < cfg.minNewYesConfirmPrice ||
+      !armedMomentum ||
+      entry > cfg.maxChasePrice
+    ) {
+      return null
+    }
+
+    const { group, oldLine, newLine } = pair
+    return {
+      signalKey: `${pair.key}:formal`,
+      cityName: group.city.nameEn,
+      cityId: group.city.dbId ?? group.city.id,
+      eventId: group.eventId,
+      eventSlug: group.eventSlug,
+      eventTitle: group.eventTitle,
+      oldLineLabel: oldLine.label,
+      newLineLabel: newLine.label,
+      oldTempC: oldLine.tempC,
+      newTempC: newLine.tempC,
+      oldYesAssetId: oldLine.yesAssetId,
+      oldNoAssetId: oldLine.noAssetId,
+      newYesAssetId: newLine.yesAssetId,
+      newNoAssetId: newLine.noAssetId,
+      oldYesNow,
+      oldNoNow,
+      newYesNow,
+      newNoNow: newState.noPrice,
+      oldYesLookback,
+      oldNoLookback,
+      newYesLookback,
+      newNoLookback,
+      oldYesFall: oldYesFallFromArmed,
+      oldNoRise: oldNoRiseFromArmed,
+      newYesRise: newYesRiseFromArmed,
+      crossAgeSeconds: Math.round((Date.now() - armed.armedAt) / 1000),
+      oldYesHistoryMedian30m: oldYesHistory.median,
+      oldYesHistorySampleCount30m: oldYesHistory.sampleCount,
+      oldYesHistoryRequiredCount30m: cfg.minOldYesHistorySampleCount30m,
+      wasPrepriced: false,
+      wasFlatHigh: false,
+      simulatedEntryPrice: entry,
+      maxNotionalUsd: cfg.maxNotionalUsd,
+      score: 100,
+      reasons: [
+        'signal_type=formal',
+        'trigger_mode=armed',
+        `armed_age=${Math.round((Date.now() - armed.armedAt) / 1000)}`,
+        `old_no_current=${oldNoNow.toFixed(2)}`,
+        `new_yes_confirm=${newYesNow.toFixed(2)} new_yes_rise=${newYesRiseFromArmed.toFixed(2)}`,
+        `momentum_window=armed new_yes_rise=${newYesRiseFromArmed.toFixed(2)} old_no_rise=${oldNoRiseFromArmed.toFixed(2)}`,
+        `entry=${entry.toFixed(2)}`,
+        `old_yes_history_30m_median=${oldYesHistory.median?.toFixed(2) ?? 'na'} samples=${oldYesHistory.sampleCount}`,
+      ],
+      snapshot: {
+        oldLine,
+        newLine,
+        armed,
+        oldYesHistory30m: oldYesHistory,
+        oldNoLookback15s,
+        newYesLookback15s,
+        oldNoLookback5s,
+        newYesLookback5s,
+      },
+    }
   }
 
   private scoreRejectedCandidate(

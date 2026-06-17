@@ -24,6 +24,7 @@ type ShadowStatusResponse = {
       wsMessageCount: number
       evaluatedPairCount: number
       trailingEvaluateCount: number
+      armedPairCount: number
       missingLookbackCount: number
       belowScoreCount: number
       signalCount: number
@@ -296,6 +297,8 @@ function polymarketEventHref(eventSlug: string | null | undefined) {
 function describeCondition(value: string) {
   if (value === 'signal_type=formal') return '正式信号'
   if (value === 'signal_type=early') return '早期异动'
+  if (value === 'trigger_mode=armed') return 'armed 触发'
+  if (value.startsWith('armed_age=')) return `armed 等待 ${value.split('=')[1]}s`
   if (value.startsWith('early_old_no_current=')) return `早期旧 NO bid ${value.split('=')[1]}`
   if (value.startsWith('early_new_yes_current=')) return `早期新 YES bid ${value.split('=')[1]}`
   if (value.startsWith('early_rise ')) return `早期涨幅 ${value.replace('early_rise ', '')}`
@@ -694,7 +697,7 @@ export default function WeatherShadowPage() {
                 <span className="text-gray-500">评估 pair</span>
                 <span className="font-semibold text-gray-900">{runtime?.evaluatedPairCount ?? 0}</span>
               </div>
-              <div className="mt-0.5 text-gray-500">补评估 {runtime?.trailingEvaluateCount ?? 0} / 缺样本 {runtime?.missingLookbackCount ?? 0}</div>
+              <div className="mt-0.5 text-gray-500">武装 {runtime?.armedPairCount ?? 0} / 补评估 {runtime?.trailingEvaluateCount ?? 0}</div>
             </div>
             <div className="rounded-md bg-gray-50 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
