@@ -19,6 +19,9 @@ const SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_SAMPLE_INTERVAL_MS 
 const PRICE_SNAPSHOT_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_INTERVAL_MS ?? 60_000)
 const PRICE_SNAPSHOT_RETENTION_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_RETENTION_MS ?? 6 * 60 * 60_000)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
+const LOCAL_ACTIVE_START_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_START_HOUR ?? 8)
+const LOCAL_ACTIVE_END_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_END_HOUR ?? 19)
+const LOCAL_ACTIVE_HOURS_ENABLED = (process.env.WEATHER_SHADOW_LOCAL_ACTIVE_HOURS_ENABLED ?? 'true').toLowerCase() !== 'false'
 const WS_STALE_MS = Number(process.env.WEATHER_SHADOW_WS_STALE_MS ?? 120_000)
 const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .split(',')
@@ -139,6 +142,32 @@ function cityRegion(city: City): ShadowRegion {
 
 function cityMatchesRegions(city: City, regions: ShadowRegion[]) {
   return regions.includes('all') || regions.includes(cityRegion(city))
+}
+
+function cityLocalHour(city: City, date = new Date()) {
+  try {
+    const hour = new Intl.DateTimeFormat('en-US', {
+      timeZone: city.timezone,
+      hour: 'numeric',
+      hour12: false,
+    }).format(date)
+    const parsed = Number(hour)
+    if (!Number.isInteger(parsed)) return null
+    return parsed === 24 ? 0 : parsed
+  } catch {
+    return null
+  }
+}
+
+function isWithinLocalActiveHours(city: City, date = new Date()) {
+  if (!LOCAL_ACTIVE_HOURS_ENABLED) return true
+  const hour = cityLocalHour(city, date)
+  if (hour == null) return true
+  if (LOCAL_ACTIVE_START_HOUR === LOCAL_ACTIVE_END_HOUR) return true
+  if (LOCAL_ACTIVE_START_HOUR < LOCAL_ACTIVE_END_HOUR) {
+    return hour >= LOCAL_ACTIVE_START_HOUR && hour < LOCAL_ACTIVE_END_HOUR
+  }
+  return hour >= LOCAL_ACTIVE_START_HOUR || hour < LOCAL_ACTIVE_END_HOUR
 }
 
 function dateSlug(date = new Date()) {
@@ -312,6 +341,9 @@ export class WeatherShadowWatcher {
     wsStatus: 'idle',
     lastDiscoveryAt: null,
     discoveredCityCount: 0,
+    localActiveHoursEnabled: LOCAL_ACTIVE_HOURS_ENABLED,
+    skippedInactiveLocalTimeCityCount: 0,
+    skippedInactiveLocalTimeCities: [],
     discoveredGroupCount: 0,
     subscribedAssetCount: 0,
     lastWsOpenAt: null,
@@ -453,10 +485,18 @@ export class WeatherShadowWatcher {
       .listActive()
       .map(mapWeatherCity)
       .filter((city) => cityMatchesRegions(city, this.regions))
+    const localActiveCities = cities.filter((city) => isWithinLocalActiveHours(city))
+    const activeHourCities = LOCAL_ACTIVE_HOURS_ENABLED ? localActiveCities : cities
+    const skippedInactiveLocalTimeCities = cities
+      .filter((city) => !isWithinLocalActiveHours(city))
+      .map((city) => city.nameEn)
     const groups: ShadowGroup[] = []
     this.details.discoveredCityCount = cities.length
+    this.details.localActiveHoursEnabled = LOCAL_ACTIVE_HOURS_ENABLED
+    this.details.skippedInactiveLocalTimeCityCount = skippedInactiveLocalTimeCities.length
+    this.details.skippedInactiveLocalTimeCities = LOCAL_ACTIVE_HOURS_ENABLED ? skippedInactiveLocalTimeCities : []
 
-    for (const city of cities) {
+    for (const city of activeHourCities) {
       const slugDate = cityDateSlug(city)
       const slug = eventSlug(city.nameEn, slugDate)
       try {
@@ -481,6 +521,7 @@ export class WeatherShadowWatcher {
 
     console.log('[WEATHER-SHADOW] discovered groups', {
       cities: cities.length,
+      skippedInactiveLocalTimeCities: this.details.skippedInactiveLocalTimeCityCount,
       groups: groups.length,
       pairs: this.buildPairs(groups).length,
       assets: groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])).length,

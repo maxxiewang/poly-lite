@@ -17,6 +17,9 @@ type ShadowStatusResponse = {
       wsStatus: string
       lastDiscoveryAt: string | null
       discoveredCityCount: number
+      localActiveHoursEnabled: boolean
+      skippedInactiveLocalTimeCityCount: number
+      skippedInactiveLocalTimeCities: string[]
       discoveredGroupCount: number
       subscribedAssetCount: number
       lastWsOpenAt: string | null
@@ -690,7 +693,10 @@ export default function WeatherShadowPage() {
                 <span className="text-gray-500">市场</span>
                 <span className="font-semibold text-gray-900">{runtime?.discoveredGroupCount ?? 0} / {runtime?.discoveredCityCount ?? 0}</span>
               </div>
-              <div className="mt-0.5 text-gray-500">assets {runtime?.subscribedAssetCount ?? 0}</div>
+              <div className="mt-0.5 text-gray-500">
+                assets {runtime?.subscribedAssetCount ?? 0}
+                {runtime?.skippedInactiveLocalTimeCityCount ? ` / 夜间跳过 ${runtime.skippedInactiveLocalTimeCityCount}` : ''}
+              </div>
             </div>
             <div className="rounded-md bg-gray-50 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
@@ -710,6 +716,12 @@ export default function WeatherShadowPage() {
               </div>
             </div>
           </div>
+          {runtime?.skippedInactiveLocalTimeCities?.length ? (
+            <div className="mt-2 rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
+              <span className="font-semibold">夜间过滤：</span>
+              {runtime.skippedInactiveLocalTimeCities.join(', ')}
+            </div>
+          ) : null}
           {wsStale ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">WebSocket 已超过 120 秒没有新盘口消息，worker 会自动重连；如果持续出现，说明 Polymarket WS 或网络不稳定。</div> : null}
           {status?.lastError ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
           {runtime?.topRejected?.length ? (

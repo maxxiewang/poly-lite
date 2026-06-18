@@ -128,6 +128,9 @@ export type WeatherShadowRuntimeDetails = {
   wsStatus: 'idle' | 'connecting' | 'open' | 'closed' | 'error'
   lastDiscoveryAt: string | null
   discoveredCityCount: number
+  localActiveHoursEnabled: boolean
+  skippedInactiveLocalTimeCityCount: number
+  skippedInactiveLocalTimeCities: string[]
   discoveredGroupCount: number
   subscribedAssetCount: number
   lastWsOpenAt: string | null
