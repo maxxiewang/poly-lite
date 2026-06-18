@@ -124,9 +124,11 @@ SELECT
   missing_json,
   rejected_at
 FROM weather_shadow_rejected
-WHERE city_name = 'Moscow'
-  AND rejected_at >= '2026-06-17 00:00:00'
-  AND rejected_at <  '2026-06-18 00:00:00'
-  and old_line_label = '18°C'
- and new_line_label = '19°C'
+WHERE city_name = 'Hong Kong'
+  AND rejected_at >= '2026-06-18 00:00:00'
+  AND rejected_at <  '2026-06-18 16:00:00'
+  and old_line_label = '28°C'
+ and new_line_label = '29°C'
 ORDER BY rejected_at DESC;
+
+
