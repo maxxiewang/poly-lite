@@ -75,6 +75,8 @@ type ShadowPair = {
   newLine: ShadowLine
 }
 
+type SwitchDirection = 'up' | 'down'
+
 type AssetState = {
   assetId: string
   bestBid: number | null
@@ -90,6 +92,7 @@ type RejectedCandidate = WeatherShadowRuntimeDetails['topRejected'][number]
 
 type ArmedPair = {
   pairKey: string
+  direction: SwitchDirection
   armedAt: number
   oldYes: number
   oldNo: number
@@ -283,6 +286,18 @@ function inTradingWindow(date = new Date()) {
 
 function isOpenMarket(market: GammaMarket) {
   return Boolean(market.id && market.active && !market.archived && !market.closed && market.acceptingOrders !== false)
+}
+
+function directionSignalBaseKey(pair: ShadowPair, direction: SwitchDirection) {
+  return direction === 'up' ? pair.key : `${pair.key}:down`
+}
+
+function armedPairKey(pair: ShadowPair, direction: SwitchDirection) {
+  return directionSignalBaseKey(pair, direction)
+}
+
+function basePairKeyFromArmedKey(key: string) {
+  return key.endsWith(':down') ? key.slice(0, -':down'.length) : key
 }
 
 function extractLine(market: GammaMarket): ShadowLine | null {
@@ -542,7 +557,7 @@ export class WeatherShadowWatcher {
     }
     const activePairs = new Set(this.pairs.map((pair) => pair.key))
     for (const pairKey of Array.from(this.armedPairs.keys())) {
-      if (!activePairs.has(pairKey)) this.armedPairs.delete(pairKey)
+      if (!activePairs.has(basePairKeyFromArmedKey(pairKey))) this.armedPairs.delete(pairKey)
     }
   }
 
@@ -831,7 +846,10 @@ export class WeatherShadowWatcher {
       this.maybeLogEvalSummary(minuteKey)
       return
     }
-    const candidatePairKeys = new Set([...Array.from(this.dirtyPairKeys), ...Array.from(this.armedPairs.keys())])
+    const candidatePairKeys = new Set([
+      ...Array.from(this.dirtyPairKeys),
+      ...Array.from(this.armedPairs.keys()).map(basePairKeyFromArmedKey),
+    ])
     const dirtyPairs = Array.from(candidatePairKeys)
       .map((pairKey) => this.pairByKey.get(pairKey))
       .filter((pair): pair is ShadowPair => Boolean(pair))
@@ -844,140 +862,150 @@ export class WeatherShadowWatcher {
     for (const pair of dirtyPairs) {
         this.details.evaluatedPairCount += 1
         this.evalWindow.evaluatedPairCount += 1
-        const { group, oldLine, newLine } = pair
-        const signalKey = pair.key
-        if (this.seenSignals.has(`${signalKey}:formal`)) continue
+        for (const direction of ['up', 'down'] as const) {
+          const { group } = pair
+          const oldLine = direction === 'up' ? pair.oldLine : pair.newLine
+          const newLine = direction === 'up' ? pair.newLine : pair.oldLine
+          const signalKey = directionSignalBaseKey(pair, direction)
+          if (this.seenSignals.has(`${signalKey}:formal`)) continue
 
-        const oldYesState = this.states.get(oldLine.yesAssetId)
-        const oldNoState = this.states.get(oldLine.noAssetId)
-        const newYesState = this.states.get(newLine.yesAssetId)
-        const newNoState = this.states.get(newLine.noAssetId)
-        const oldYesLookback = priceAtOrBefore(oldYesState, LOOKBACK_MS)
-        const oldNoLookback = priceAtOrBefore(oldNoState, LOOKBACK_MS)
-        const newYesLookback = priceAtOrBefore(newYesState, LOOKBACK_MS)
-        const newNoLookback = priceAtOrBefore(newNoState, LOOKBACK_MS)
-        const oldNoLookback15s = priceAtOrBefore(oldNoState, FAST_LOOKBACK_MS)
-        const newYesLookback15s = priceAtOrBefore(newYesState, FAST_LOOKBACK_MS)
-        const oldNoLookback5s = priceAtOrBefore(oldNoState, BURST_LOOKBACK_MS)
-        const newYesLookback5s = priceAtOrBefore(newYesState, BURST_LOOKBACK_MS)
-        const oldYesHistory = this.oldYesHistoryStats(oldLine.yesAssetId)
-        const oldLineState = this.lineState(oldLine)
-        const newLineState = this.lineState(newLine)
-        if (oldYesLookback == null || oldNoLookback == null || newYesLookback == null) {
-          this.details.missingLookbackCount += 1
-          this.evalWindow.missingLookbackCount += 1
-        }
-        const normalSignal = evaluateWeatherShadowLinePair(
-          {
-            signalKey,
-            cityName: group.city.nameEn,
-            cityId: group.city.dbId ?? group.city.id,
-            eventId: group.eventId,
-            eventSlug: group.eventSlug,
-            eventTitle: group.eventTitle,
-            oldLine: oldLineState,
-            newLine: newLineState,
-            oldYesLookback,
-            oldNoLookback,
-            newYesLookback,
-            newNoLookback,
-            oldNoLookback15s,
-            newYesLookback15s,
-            oldNoLookback5s,
-            newYesLookback5s,
-            priorNewYesMax: maxSince(newYesState, PRIOR_LOOKBACK_MS),
-            oldYesHistoryMedian30m: oldYesHistory.median,
-            oldYesHistorySampleCount30m: oldYesHistory.sampleCount,
-            crossAgeSeconds: null,
-            snapshot: {
-              oldLine,
-              newLine,
-              oldYesHistory30m: oldYesHistory,
+          const oldYesState = this.states.get(oldLine.yesAssetId)
+          const oldNoState = this.states.get(oldLine.noAssetId)
+          const newYesState = this.states.get(newLine.yesAssetId)
+          const newNoState = this.states.get(newLine.noAssetId)
+          const oldYesLookback = priceAtOrBefore(oldYesState, LOOKBACK_MS)
+          const oldNoLookback = priceAtOrBefore(oldNoState, LOOKBACK_MS)
+          const newYesLookback = priceAtOrBefore(newYesState, LOOKBACK_MS)
+          const newNoLookback = priceAtOrBefore(newNoState, LOOKBACK_MS)
+          const oldNoLookback15s = priceAtOrBefore(oldNoState, FAST_LOOKBACK_MS)
+          const newYesLookback15s = priceAtOrBefore(newYesState, FAST_LOOKBACK_MS)
+          const oldNoLookback5s = priceAtOrBefore(oldNoState, BURST_LOOKBACK_MS)
+          const newYesLookback5s = priceAtOrBefore(newYesState, BURST_LOOKBACK_MS)
+          const oldYesHistory = this.oldYesHistoryStats(oldLine.yesAssetId)
+          const oldLineState = this.lineState(oldLine)
+          const newLineState = this.lineState(newLine)
+          if (oldYesLookback == null || oldNoLookback == null || newYesLookback == null) {
+            this.details.missingLookbackCount += 1
+            this.evalWindow.missingLookbackCount += 1
+          }
+          const normalSignal = evaluateWeatherShadowLinePair(
+            {
+              signalKey,
+              cityName: group.city.nameEn,
+              cityId: group.city.dbId ?? group.city.id,
+              eventId: group.eventId,
+              eventSlug: group.eventSlug,
+              eventTitle: group.eventTitle,
+              oldLine: oldLineState,
+              newLine: newLineState,
+              oldYesLookback,
+              oldNoLookback,
+              newYesLookback,
+              newNoLookback,
               oldNoLookback15s,
               newYesLookback15s,
               oldNoLookback5s,
               newYesLookback5s,
-              oldYesSamples: oldYesState?.samples ?? [],
-              oldNoSamples: oldNoState?.samples ?? [],
-              newYesSamples: newYesState?.samples ?? [],
-              newNoSamples: newNoState?.samples ?? [],
+              priorNewYesMax: maxSince(newYesState, PRIOR_LOOKBACK_MS),
+              oldYesHistoryMedian30m: oldYesHistory.median,
+              oldYesHistorySampleCount30m: oldYesHistory.sampleCount,
+              crossAgeSeconds: null,
+              snapshot: {
+                switchDirection: direction,
+                oldLine,
+                newLine,
+                oldYesHistory30m: oldYesHistory,
+                oldNoLookback15s,
+                newYesLookback15s,
+                oldNoLookback5s,
+                newYesLookback5s,
+                oldYesSamples: oldYesState?.samples ?? [],
+                oldNoSamples: oldNoState?.samples ?? [],
+                newYesSamples: newYesState?.samples ?? [],
+                newNoSamples: newNoState?.samples ?? [],
+              },
             },
-          },
-          defaultWeatherShadowSignalConfig,
-        )
-        const signal =
-          normalSignal ??
-          this.evaluateArmedPair(
-            pair,
-            oldLineState,
-            newLineState,
-            oldYesLookback,
-            oldNoLookback,
-            newYesLookback,
-            newNoLookback,
-            oldNoLookback15s,
-            newYesLookback15s,
-            oldNoLookback5s,
-            newYesLookback5s,
-            oldYesHistory,
+            defaultWeatherShadowSignalConfig,
           )
+          if (normalSignal) normalSignal.reasons.splice(1, 0, `switch_direction=${direction}`)
+          const signal =
+            normalSignal ??
+            this.evaluateArmedPair(
+              pair,
+              direction,
+              oldLineState,
+              newLineState,
+              oldYesLookback,
+              oldNoLookback,
+              newYesLookback,
+              newNoLookback,
+              oldNoLookback15s,
+              newYesLookback15s,
+              oldNoLookback5s,
+              newYesLookback5s,
+              oldYesHistory,
+            )
 
-        if (!signal) {
-          this.maybeArmPair(pair, oldLineState, newLineState, oldYesHistory)
-          const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback, oldNoLookback15s, newYesLookback15s, oldNoLookback5s, newYesLookback5s, oldYesHistory)
-          if (rejected) {
-            this.details.belowScoreCount += 1
-            this.evalWindow.belowScoreCount += 1
-            this.rememberRejected(rejected)
-            if (rejected.passed >= 2) {
-              weatherShadowRepository.createRejected({
-                rejectedKey: `${signalKey}:rejected:${minuteKey}`,
-                cityName: rejected.city,
-                eventSlug: rejected.eventSlug,
-                oldLineLabel: rejected.oldLine,
-                newLineLabel: rejected.newLine,
-                score: rejected.score,
-                passed: rejected.passed,
-                total: rejected.total,
-                reasons: rejected.reasons,
-                missing: rejected.missing,
-                snapshot: {
-                  oldLine: this.lineState(oldLine),
-                  newLine: this.lineState(newLine),
-                  oldYesLookback,
-                  oldNoLookback,
-                  newYesLookback,
-                  newNoLookback,
-                  oldNoLookback15s,
-                  newYesLookback15s,
-                  oldNoLookback5s,
-                  newYesLookback5s,
-                  oldYesHistory30m: oldYesHistory,
-                },
-              })
+          if (!signal) {
+            this.maybeArmPair(pair, direction, oldLineState, newLineState, oldYesHistory)
+            const rejected = this.scoreRejectedCandidate(group, oldLine, newLine, oldYesLookback, oldNoLookback, newYesLookback, oldNoLookback15s, newYesLookback15s, oldNoLookback5s, newYesLookback5s, oldYesHistory)
+            if (rejected) {
+              this.details.belowScoreCount += 1
+              this.evalWindow.belowScoreCount += 1
+              rejected.reasons.unshift(`switch_direction=${direction}`)
+              this.rememberRejected(rejected)
+              if (rejected.passed >= 2) {
+                weatherShadowRepository.createRejected({
+                  rejectedKey: `${signalKey}:rejected:${minuteKey}`,
+                  cityName: rejected.city,
+                  eventSlug: rejected.eventSlug,
+                  oldLineLabel: rejected.oldLine,
+                  newLineLabel: rejected.newLine,
+                  score: rejected.score,
+                  passed: rejected.passed,
+                  total: rejected.total,
+                  reasons: rejected.reasons,
+                  missing: rejected.missing,
+                  snapshot: {
+                    switchDirection: direction,
+                    oldLine: oldLineState,
+                    newLine: newLineState,
+                    oldYesLookback,
+                    oldNoLookback,
+                    newYesLookback,
+                    newNoLookback,
+                    oldNoLookback15s,
+                    newYesLookback15s,
+                    oldNoLookback5s,
+                    newYesLookback5s,
+                    oldYesHistory30m: oldYesHistory,
+                  },
+                })
+              }
             }
+            continue
           }
-          continue
-        }
-        if (this.seenSignals.has(signal.signalKey)) continue
-        const signalId = weatherShadowRepository.createSignal(signal)
-        this.seenSignals.add(signalKey)
-        this.seenSignals.add(signal.signalKey)
-        this.armedPairs.delete(pair.key)
-        if (signalId) {
-          this.details.signalCount += 1
-          this.details.lastSignalAt = new Date().toISOString()
-          this.evalWindow.signalCount += 1
-          console.log('[WEATHER-SHADOW] signal', {
-            signalId,
-            city: group.city.nameEn,
-            oldLine: oldLine.label,
-            newLine: newLine.label,
-            score: signal.score,
-            entry: signal.simulatedEntryPrice,
-          })
-          void executeWeatherShadowSignal(signalId, signal)
-          this.scheduleFollowups(signalId, oldLine, newLine, signal.simulatedEntryPrice)
+          if (this.seenSignals.has(signal.signalKey)) continue
+          const signalId = weatherShadowRepository.createSignal(signal)
+          this.seenSignals.add(signalKey)
+          this.seenSignals.add(signal.signalKey)
+          this.armedPairs.delete(armedPairKey(pair, direction))
+          if (signalId) {
+            this.details.signalCount += 1
+            this.details.lastSignalAt = new Date().toISOString()
+            this.evalWindow.signalCount += 1
+            console.log('[WEATHER-SHADOW] signal', {
+              signalId,
+              direction,
+              city: group.city.nameEn,
+              oldLine: oldLine.label,
+              newLine: newLine.label,
+              score: signal.score,
+              entry: signal.simulatedEntryPrice,
+            })
+            void executeWeatherShadowSignal(signalId, signal)
+            this.scheduleFollowups(signalId, oldLine, newLine, signal.simulatedEntryPrice)
+          }
         }
     }
 
@@ -1035,7 +1063,7 @@ export class WeatherShadowWatcher {
     this.details.armedPairCount = this.armedPairs.size
   }
 
-  private maybeArmPair(pair: ShadowPair, oldState: WeatherShadowLineState, newState: WeatherShadowLineState, oldYesHistory: { sampleCount: number; median: number | null }) {
+  private maybeArmPair(pair: ShadowPair, direction: SwitchDirection, oldState: WeatherShadowLineState, newState: WeatherShadowLineState, oldYesHistory: { sampleCount: number; median: number | null }) {
     const cfg = defaultWeatherShadowSignalConfig
     const now = Date.now()
     const entry = oldState.noAsk ?? oldState.noPrice
@@ -1052,10 +1080,12 @@ export class WeatherShadowWatcher {
       return
     }
 
-    const existing = this.armedPairs.get(pair.key)
+    const key = armedPairKey(pair, direction)
+    const existing = this.armedPairs.get(key)
     if (existing && now - existing.armedAt <= ARMED_TTL_MS && existing.entry <= entry) return
-    this.armedPairs.set(pair.key, {
-      pairKey: pair.key,
+    this.armedPairs.set(key, {
+      pairKey: key,
+      direction,
       armedAt: now,
       oldYes: oldState.yesPrice,
       oldNo: oldState.noPrice,
@@ -1069,6 +1099,7 @@ export class WeatherShadowWatcher {
 
   private evaluateArmedPair(
     pair: ShadowPair,
+    direction: SwitchDirection,
     oldState: WeatherShadowLineState,
     newState: WeatherShadowLineState,
     oldYesLookback: number | null,
@@ -1081,7 +1112,7 @@ export class WeatherShadowWatcher {
     newYesLookback5s: number | null,
     oldYesHistory: { sampleCount: number; median: number | null },
   ) {
-    const armed = this.armedPairs.get(pair.key)
+    const armed = this.armedPairs.get(armedPairKey(pair, direction))
     if (!armed || Date.now() - armed.armedAt > ARMED_TTL_MS) return null
     const cfg = defaultWeatherShadowSignalConfig
     const oldNoNow = oldState.noPrice
@@ -1107,9 +1138,11 @@ export class WeatherShadowWatcher {
       return null
     }
 
-    const { group, oldLine, newLine } = pair
+    const { group } = pair
+    const oldLine = direction === 'up' ? pair.oldLine : pair.newLine
+    const newLine = direction === 'up' ? pair.newLine : pair.oldLine
     return {
-      signalKey: `${pair.key}:formal`,
+      signalKey: `${directionSignalBaseKey(pair, direction)}:formal`,
       cityName: group.city.nameEn,
       cityId: group.city.dbId ?? group.city.id,
       eventId: group.eventId,
@@ -1145,6 +1178,7 @@ export class WeatherShadowWatcher {
       score: 100,
       reasons: [
         'signal_type=formal',
+        `switch_direction=${direction}`,
         'trigger_mode=armed',
         `armed_age=${Math.round((Date.now() - armed.armedAt) / 1000)}`,
         `old_no_current=${oldNoNow.toFixed(2)}`,
@@ -1154,6 +1188,7 @@ export class WeatherShadowWatcher {
         `old_yes_history_30m_median=${oldYesHistory.median?.toFixed(2) ?? 'na'} samples=${oldYesHistory.sampleCount}`,
       ],
       snapshot: {
+        switchDirection: direction,
         oldLine,
         newLine,
         armed,
