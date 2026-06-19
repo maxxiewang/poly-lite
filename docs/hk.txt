@@ -82,18 +82,6 @@ mgm_ankara_scraper.py 是土耳其的爬虫脚本
 你这跳来跳去的，亏手续费都能亏不少，比盈利的部分还多，但你的指标确实受影响了，你该咋办？
 
 
-目前考虑的提高方向，首先就是50-05这个区间，是不是得考虑到55左右了，50被情绪单误撞信号太多了。
-还有一点就是单只是YES的涨价不行，NO的必须限制，原来是5s / 15s / 35s 任一窗口 > +30，现在要求NO比须在15+，没有NO不可以。
-
-
-
-
-
-
-
-
-
-
 SELECT
   p.runway_no AS runway,
   p.position,
@@ -136,11 +124,11 @@ SELECT
   missing_json,
   rejected_at
 FROM weather_shadow_rejected
-WHERE city_name = 'Amsterdam'
-  AND rejected_at >= '2026-06-18 22:00:00'
-  AND rejected_at <  '2026-06-18 22:00:00'
-  and old_line_label = '27°C'
- and new_line_label = '28°C'
+WHERE city_name = 'Hong Kong'
+  AND rejected_at >= '2026-06-18 00:00:00'
+  AND rejected_at <  '2026-06-18 16:00:00'
+  and old_line_label = '28°C'
+ and new_line_label = '29°C'
 ORDER BY rejected_at DESC;
 
 

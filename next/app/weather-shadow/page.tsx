@@ -300,8 +300,6 @@ function polymarketEventHref(eventSlug: string | null | undefined) {
 function describeCondition(value: string) {
   if (value === 'signal_type=formal') return '正式信号'
   if (value === 'signal_type=early') return '早期异动'
-  if (value === 'switch_direction=up') return '上跳切换'
-  if (value === 'switch_direction=down') return '下跳切换'
   if (value === 'trigger_mode=armed') return 'armed 触发'
   if (value.startsWith('armed_age=')) return `armed 等待 ${value.split('=')[1]}s`
   if (value.startsWith('early_old_no_current=')) return `早期旧 NO bid ${value.split('=')[1]}`
@@ -369,10 +367,6 @@ function snapshotNumber(snapshot: Record<string, unknown>, key: string) {
 
 function signalKindFromReasons(reasons: string[]) {
   return reasons.includes('signal_type=early') ? 'early' : 'formal'
-}
-
-function switchDirectionFromReasons(reasons: string[]) {
-  return reasons.includes('switch_direction=down') ? 'down' : 'up'
 }
 
 function parseMomentumReason(reasons: string[], kind: 'early' | 'formal') {
@@ -504,7 +498,6 @@ function buildSignalRuleChecks(signal: ShadowSignal) {
 
 function buildSignalSummary(signal: ShadowSignal, reasons: string[], followups: ShadowFollowup[] = []) {
   const kind = signalKindFromReasons(reasons)
-  const direction = switchDirectionFromReasons(reasons)
   const momentum = parseMomentumReason(reasons, kind)
   const snapshot = parseSnapshot(signal.snapshot_json)
   const newYes5s = snapshotNumber(snapshot, 'newYesLookback5s')
@@ -516,11 +509,10 @@ function buildSignalSummary(signal: ShadowSignal, reasons: string[], followups: 
 
   return {
     kind,
-    direction,
     momentumWindow: momentum?.window ?? '--',
     rows: [
       { label: '触发时间', value: formatTime(signal.triggered_at) },
-      { label: '切换方向', value: `${direction === 'down' ? '下跳' : '上跳'} ${signal.old_line_label} → ${signal.new_line_label}` },
+      { label: '切换方向', value: `${signal.old_line_label} → ${signal.new_line_label}` },
       { label: '买入目标', value: `旧 NO @ ${formatPrice(signal.simulated_entry_price)}` },
       { label: '当前盘口', value: `新 YES ${formatPrice(signal.new_yes_now)} / 旧 NO ${formatPrice(signal.old_no_now)}` },
       { label: '5s 涨幅', value: `新 YES ${formatSigned(diffForDisplay(signal.new_yes_now, newYes5s))} / 旧 NO ${formatSigned(diffForDisplay(signal.old_no_now, oldNo5s))}` },
@@ -564,7 +556,6 @@ export default function WeatherShadowPage() {
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
   const selectedSignalKind = useMemo(() => signalKindFromReasons(reasons), [reasons])
-  const selectedSwitchDirection = useMemo(() => switchDirectionFromReasons(reasons), [reasons])
   const ruleChecks = useMemo(() => (selectedSignal ? buildSignalRuleChecks(selectedSignal) : []), [selectedSignal])
   const signalSummary = useMemo(
     () => (selectedSignal ? buildSignalSummary(selectedSignal, reasons, detail?.followups ?? []) : null),
@@ -739,30 +730,24 @@ export default function WeatherShadowPage() {
               <div className="grid gap-2">
                 {runtime.topRejected.map((item, index) => {
                   const eventHref = polymarketEventHref(item.eventSlug)
-                  const direction = switchDirectionFromReasons(item.reasons)
                   return (
-                  <div key={`${direction}-${item.city}-${item.oldLine}-${item.newLine}-${index}`} className="rounded-lg border border-gray-100 p-3 text-xs">
+                  <div key={`${item.city}-${item.oldLine}-${item.newLine}-${index}`} className="rounded-lg border border-gray-100 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-gray-100 px-2 py-0.5 font-semibold text-gray-700">
-                          {direction === 'down' ? '下跳' : '上跳'}
-                        </span>
-                        {eventHref ? (
-                          <a
-                            href={eventHref}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-gray-900 hover:text-teal-700"
-                          >
-                            {item.city}: {item.oldLine} → {item.newLine}
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ) : (
-                          <div className="font-semibold text-gray-900">
-                            {item.city}: {item.oldLine} → {item.newLine}
-                          </div>
-                        )}
-                      </div>
+                      {eventHref ? (
+                        <a
+                          href={eventHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-gray-900 hover:text-teal-700"
+                        >
+                          {item.city}: {item.oldLine} → {item.newLine}
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <div className="font-semibold text-gray-900">
+                          {item.city}: {item.oldLine} → {item.newLine}
+                        </div>
+                      )}
                       <div className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">
                         {item.passed ?? Math.round((item.score / 100) * 4)}/{item.total ?? 4}
                       </div>
@@ -795,30 +780,24 @@ export default function WeatherShadowPage() {
                   const eventHref = polymarketEventHref(item.event_slug)
                   const reasons = parseReasons(item.reasons_json)
                   const missing = parseReasons(item.missing_json)
-                  const direction = switchDirectionFromReasons(reasons)
                   return (
                     <div key={item.id} className="rounded-lg border border-gray-100 p-3 text-xs">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <span className="rounded-md bg-gray-100 px-2 py-0.5 font-semibold text-gray-700">
-                            {direction === 'down' ? '下跳' : '上跳'}
-                          </span>
-                          {eventHref ? (
-                            <a
-                              href={eventHref}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold text-gray-900 hover:text-teal-700"
-                            >
-                              {item.city_name}: {item.old_line_label} → {item.new_line_label}
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <div className="font-semibold text-gray-900">
-                              {item.city_name}: {item.old_line_label} → {item.new_line_label}
-                            </div>
-                          )}
-                        </div>
+                        {eventHref ? (
+                          <a
+                            href={eventHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-gray-900 hover:text-teal-700"
+                          >
+                            {item.city_name}: {item.old_line_label} → {item.new_line_label}
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <div className="font-semibold text-gray-900">
+                            {item.city_name}: {item.old_line_label} → {item.new_line_label}
+                          </div>
+                        )}
                         <div className="flex items-center gap-2">
                           <span className="text-gray-400">{formatTime(item.rejected_at)}</span>
                           <span className="rounded-md bg-gray-900 px-2 py-1 font-semibold text-white">
@@ -848,9 +827,7 @@ export default function WeatherShadowPage() {
             <div className="max-h-[680px] overflow-auto">
               {signals.length ? (
                 signals.map((signal) => {
-                  const signalReasons = parseReasons(signal.reasons_json)
-                  const signalKind = signalKindFromReasons(signalReasons)
-                  const signalDirection = switchDirectionFromReasons(signalReasons)
+                  const signalKind = signalKindFromReasons(parseReasons(signal.reasons_json))
                   return (
                   <button
                     key={signal.id}
@@ -865,9 +842,6 @@ export default function WeatherShadowPage() {
                           <div className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</div>
                           <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${signalKind === 'early' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
                             {signalKind === 'early' ? '早期' : '正式'}
-                          </span>
-                          <span className="shrink-0 rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
-                            {signalDirection === 'down' ? '下跳' : '上跳'}
                           </span>
                         </div>
                         <div className="mt-1 truncate text-xs text-gray-500">
@@ -906,9 +880,6 @@ export default function WeatherShadowPage() {
                       <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
                       <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedSignalKind === 'early' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
                         {selectedSignalKind === 'early' ? '早期异动' : '正式信号'}
-                      </span>
-                      <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">
-                        {selectedSwitchDirection === 'down' ? '下跳' : '上跳'}
                       </span>
                       {polymarketEventHref(selectedSignal.event_slug) ? (
                         <a
@@ -1005,7 +976,7 @@ export default function WeatherShadowPage() {
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">
-                    当前做{selectedSwitchDirection === 'down' ? '下跳' : '上跳'}切换：从 {selectedSignal.old_line_label} 切到 {selectedSignal.new_line_label}，影子买入旧桶 NO。{selectedSignalKind === 'early' ? '这条是早期雷达，不等于正式下单信号。' : '这条满足正式信号阈值。'}
+                    当前只做上跳切换：从 {selectedSignal.old_line_label} 切到 {selectedSignal.new_line_label}，影子买入旧桶 NO。{selectedSignalKind === 'early' ? '这条是早期雷达，不等于正式下单信号。' : '这条满足正式信号阈值。'}
                   </div>
                   <div className={`mt-3 rounded-lg px-3 py-2 text-xs ${selectedSignalKind === 'early' ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
                     {selectedSignalKind === 'early'
