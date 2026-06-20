@@ -570,7 +570,7 @@ export default function WeatherShadowPage() {
       const [statusRes, reportRes, signalsRes, rejectedRes] = await Promise.all([
         fetch('/api/weather-shadow/status', { cache: 'no-store' }),
         fetch('/api/weather-shadow/report', { cache: 'no-store' }),
-        fetch('/api/weather-shadow/signals?limit=100', { cache: 'no-store' }),
+        fetch('/api/weather-shadow/signals?limit=100&excludeSignalType=flash_crash', { cache: 'no-store' }),
         fetch('/api/weather-shadow/rejected?limit=100', { cache: 'no-store' }),
       ])
       const statusJson = (await statusRes.json()) as ShadowStatusResponse

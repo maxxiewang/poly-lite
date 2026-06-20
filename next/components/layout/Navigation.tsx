@@ -11,6 +11,7 @@ export function Navigation() {
     { href: '/focus-weather', label: '重点天气' },
     { href: '/weather-analysis', label: '气象分析' },
     { href: '/weather-shadow', label: '影子信号' },
+    { href: '/weather-shadow/flash-crash', label: '闪崩信号' },
     { href: '/sql', label: 'SQL' },
     { href: '/logs', label: '日志' },
   ]

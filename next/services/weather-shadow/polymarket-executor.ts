@@ -7,12 +7,14 @@ type ExecutionConfig = {
   enabled: boolean
   executeEarly: boolean
   executeFormal: boolean
+  executeFlashCrash: boolean
   notionalUsd: number
   maxSpendUsd: number
   orderType: 'FAK' | 'FOK'
   oneTradePerSignal: boolean
   earlyMaxPrice: number
   formalMaxPrice: number
+  flashCrashMaxPrice: number
   dailyMaxNotionalUsd: number
 }
 
@@ -36,19 +38,21 @@ function executionConfig(): ExecutionConfig {
     enabled: boolEnv('WEATHER_SHADOW_EXECUTION_ENABLED', false),
     executeEarly: boolEnv('WEATHER_SHADOW_EXECUTE_EARLY', true),
     executeFormal: boolEnv('WEATHER_SHADOW_EXECUTE_FORMAL', true),
+    executeFlashCrash: boolEnv('WEATHER_SHADOW_EXECUTE_FLASH_CRASH', true),
     notionalUsd: numberEnv('WEATHER_SHADOW_ORDER_USD', 1),
     maxSpendUsd: numberEnv('WEATHER_SHADOW_MAX_SPEND_USD', 1.05),
     orderType: orderTypeEnv(),
     oneTradePerSignal: boolEnv('WEATHER_SHADOW_ONE_TRADE_PER_SIGNAL', true),
     earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
+    flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
     dailyMaxNotionalUsd: numberEnv('WEATHER_SHADOW_DAILY_MAX_NOTIONAL_USD', 10),
   }
 }
 
-function signalType(signal: WeatherShadowSignalInput): 'early' | 'formal' | 'unknown' {
+function signalType(signal: WeatherShadowSignalInput): 'early' | 'formal' | 'flash_crash' | 'unknown' {
   const raw = signal.reasons.find((reason) => reason.startsWith('signal_type='))?.split('=')[1]
-  if (raw === 'early' || raw === 'formal') return raw
+  if (raw === 'early' || raw === 'formal' || raw === 'flash_crash') return raw
   return 'unknown'
 }
 
@@ -93,7 +97,7 @@ function placePolymarketOrder(input: { tokenId: string; amount: number; maxSpend
 
 function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
   const type = signalType(signal)
-  const priceCap = type === 'early' ? config.earlyMaxPrice : config.formalMaxPrice
+  const priceCap = type === 'early' ? config.earlyMaxPrice : type === 'flash_crash' ? config.flashCrashMaxPrice : config.formalMaxPrice
   return {
     signalId,
     signalKey: signal.signalKey,
@@ -140,6 +144,10 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   }
   if (record.signalType === 'formal' && !config.executeFormal) {
     skip('formal_execution_disabled')
+    return
+  }
+  if (record.signalType === 'flash_crash' && !config.executeFlashCrash) {
+    skip('flash_crash_execution_disabled')
     return
   }
   if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {

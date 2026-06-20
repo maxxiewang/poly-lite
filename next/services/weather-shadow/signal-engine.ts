@@ -22,6 +22,10 @@ export type WeatherShadowSignalConfig = {
   minOldYesHistoryMedian30m: number
   minOldYesHistorySampleCount30m: number
   minScoreToLog: number
+  flashCrashMaxChasePrice: number
+  flashCrashMinNoPrice: number
+  flashCrashMinYesLookback: number
+  flashCrashMinYesDropRatio: number
 }
 
 export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
@@ -46,6 +50,10 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   minOldYesHistoryMedian30m: 0.55,
   minOldYesHistorySampleCount30m: 20,
   minScoreToLog: 70,
+  flashCrashMaxChasePrice: 0.9,
+  flashCrashMinNoPrice: 0.5,
+  flashCrashMinYesLookback: 0.1,
+  flashCrashMinYesDropRatio: 0.5,
 }
 
 export type WeatherShadowLinePairEvaluationInput = {
@@ -69,6 +77,18 @@ export type WeatherShadowLinePairEvaluationInput = {
   oldYesHistoryMedian30m: number | null
   oldYesHistorySampleCount30m: number
   crossAgeSeconds: number | null
+  snapshot: unknown
+}
+
+export type WeatherShadowFlashCrashEvaluationInput = {
+  signalKey: string
+  cityName: string
+  cityId?: number | null
+  eventId: string
+  eventSlug: string
+  eventTitle: string
+  line: WeatherShadowLineState
+  yesLookback10s: number | null
   snapshot: unknown
 }
 
@@ -215,6 +235,81 @@ export function evaluateWeatherShadowLinePair(
     simulatedEntryPrice,
     maxNotionalUsd: config.maxNotionalUsd,
     score: isFormal ? 100 : 70,
+    reasons,
+    snapshot: input.snapshot,
+  }
+}
+
+export function evaluateWeatherShadowFlashCrashLine(
+  input: WeatherShadowFlashCrashEvaluationInput,
+  config: WeatherShadowSignalConfig = defaultWeatherShadowSignalConfig,
+): WeatherShadowSignalInput | null {
+  const yesNow = input.line.yesBid
+  const noNow = input.line.noBid
+  const entry = input.line.noAsk ?? noNow
+  if (yesNow == null || noNow == null || input.yesLookback10s == null || entry == null) return null
+  if (input.yesLookback10s <= 0) return null
+
+  const yesFall = input.yesLookback10s - yesNow
+  const yesDropRatio = yesFall / input.yesLookback10s
+  const conditions = [
+    {
+      ok: noNow >= config.flashCrashMinNoPrice && noNow > yesNow,
+      reason: `flash_no_dominant no=${noNow.toFixed(2)} yes=${yesNow.toFixed(2)}`,
+    },
+    {
+      ok: input.yesLookback10s >= config.flashCrashMinYesLookback,
+      reason: `flash_yes_lookback=${input.yesLookback10s.toFixed(2)}`,
+    },
+    {
+      ok: yesDropRatio >= config.flashCrashMinYesDropRatio,
+      reason: `flash_yes_drop_10s from=${input.yesLookback10s.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
+    },
+    {
+      ok: entry <= config.flashCrashMaxChasePrice,
+      reason: `flash_entry=${entry.toFixed(2)}`,
+    },
+  ]
+  if (!conditions.every((condition) => condition.ok)) return null
+
+  const reasons = conditions.map((condition) => condition.reason)
+  reasons.unshift('signal_type=flash_crash')
+
+  return {
+    signalKey: `${input.signalKey}:flash_crash`,
+    cityName: input.cityName,
+    cityId: input.cityId ?? null,
+    eventId: input.eventId,
+    eventSlug: input.eventSlug,
+    eventTitle: input.eventTitle,
+    oldLineLabel: input.line.label,
+    newLineLabel: input.line.label,
+    oldTempC: input.line.tempC,
+    newTempC: input.line.tempC,
+    oldYesAssetId: input.line.yesAssetId,
+    oldNoAssetId: input.line.noAssetId,
+    newYesAssetId: input.line.yesAssetId,
+    newNoAssetId: input.line.noAssetId,
+    oldYesNow: yesNow,
+    oldNoNow: noNow,
+    newYesNow: yesNow,
+    newNoNow: noNow,
+    oldYesLookback: input.yesLookback10s,
+    oldNoLookback: null,
+    newYesLookback: input.yesLookback10s,
+    newNoLookback: null,
+    oldYesFall: yesFall,
+    oldNoRise: null,
+    newYesRise: null,
+    crossAgeSeconds: null,
+    oldYesHistoryMedian30m: null,
+    oldYesHistorySampleCount30m: 0,
+    oldYesHistoryRequiredCount30m: 0,
+    wasPrepriced: false,
+    wasFlatHigh: false,
+    simulatedEntryPrice: entry,
+    maxNotionalUsd: config.maxNotionalUsd,
+    score: 100,
     reasons,
     snapshot: input.snapshot,
   }

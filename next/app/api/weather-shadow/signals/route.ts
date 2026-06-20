@@ -21,6 +21,8 @@ export async function GET(request: Request) {
     const label = searchParams.get('label')
     const limit = Number(searchParams.get('limit') ?? 100)
     const cityName = searchParams.get('cityName') ?? undefined
+    const signalType = searchParams.get('signalType') ?? undefined
+    const excludeSignalType = searchParams.get('excludeSignalType') ?? undefined
     const normalizedLabel = label === 'unlabeled' || (label && validLabels.has(label as WeatherShadowManualLabel))
       ? (label as WeatherShadowManualLabel | 'unlabeled')
       : undefined
@@ -31,6 +33,8 @@ export async function GET(request: Request) {
         limit: Number.isFinite(limit) ? limit : 100,
         label: normalizedLabel,
         cityName,
+        signalType,
+        excludeSignalType,
       }),
     })
   } catch (error) {

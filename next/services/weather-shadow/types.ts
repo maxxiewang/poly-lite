@@ -95,7 +95,7 @@ export type WeatherShadowFollowupInput = {
 export type WeatherShadowOrderInput = {
   signalId: number
   signalKey: string
-  signalType: 'early' | 'formal' | 'unknown'
+  signalType: 'early' | 'formal' | 'flash_crash' | 'unknown'
   cityName: string
   eventSlug: string
   oldLineLabel: string
@@ -157,4 +157,5 @@ export type WeatherShadowRuntimeDetails = {
     reasons: string[]
     missing: string[]
   }>
+  flashCrashLineCount?: number
 }

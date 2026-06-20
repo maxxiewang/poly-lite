@@ -1,0 +1,450 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CheckCircle2, Clock, ExternalLink, RefreshCw, XCircle } from 'lucide-react'
+
+import { PCLayout } from '@/components/layout/PCLayout'
+
+type ShadowStatusResponse = {
+  success: boolean
+  status?: {
+    enabled: boolean
+    lastHeartbeatAt: string | null
+    lastError: string | null
+    details?: {
+      wsStatus: string
+      lastWsMessageAt: string | null
+      discoveredGroupCount: number
+      discoveredCityCount: number
+      subscribedAssetCount: number
+      flashCrashLineCount?: number
+      signalCount: number
+      regions: string[]
+    }
+  }
+  error?: string
+  detail?: string
+}
+
+type ShadowSignal = {
+  id: number
+  signal_key: string
+  city_name: string
+  event_slug: string
+  event_title: string
+  old_line_label: string
+  old_yes_now: number | null
+  old_no_now: number | null
+  old_yes_lookback: number | null
+  old_yes_fall: number | null
+  simulated_entry_price: number | null
+  score: number
+  reasons_json: string
+  snapshot_json: string
+  manual_label: string | null
+  triggered_at: string
+}
+
+type ShadowFollowup = {
+  id: number
+  signal_id: number
+  seconds_after: number
+  checked_at: string
+  old_yes_price: number | null
+  old_no_price: number | null
+  exit_bid_price: number | null
+  paper_pnl: number | null
+}
+
+type ShadowOrder = {
+  id: number
+  signal_id: number
+  signal_type: string
+  token_id: string
+  side: string
+  outcome: string
+  order_type: string
+  status: 'skipped' | 'pending' | 'submitted' | 'failed'
+  notional_usd: number
+  price_cap: number | null
+  observed_ask: number | null
+  reason: string | null
+  error: string | null
+  attempted_at: string
+}
+
+type SignalsResponse = {
+  success: boolean
+  signals?: ShadowSignal[]
+  error?: string
+  detail?: string
+}
+
+type SignalDetailResponse = {
+  success: boolean
+  signal?: ShadowSignal
+  followups?: ShadowFollowup[]
+  orders?: ShadowOrder[]
+  error?: string
+  detail?: string
+}
+
+function parseReasons(value: string) {
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return []
+  }
+}
+
+function formatPrice(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${Math.round(value * 100)}c`
+}
+
+function formatMagnitude(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${Math.round(Math.abs(value) * 100)}c`
+}
+
+function formatSigned(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${Math.round(value * 100)}c`
+}
+
+function formatTime(value: string | null | undefined) {
+  if (!value) return '--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('zh-CN', { hour12: false })
+}
+
+function secondsSince(value: string | null | undefined) {
+  if (!value) return null
+  const time = new Date(value).getTime()
+  if (Number.isNaN(time)) return null
+  return Math.max(0, Math.round((Date.now() - time) / 1000))
+}
+
+function formatAge(value: string | null | undefined) {
+  const seconds = secondsSince(value)
+  if (seconds == null) return '--'
+  if (seconds < 60) return `${seconds}s 前`
+  return `${Math.floor(seconds / 60)}m ${seconds % 60}s 前`
+}
+
+function formatUsd(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `$${value.toFixed(value >= 10 ? 0 : 2)}`
+}
+
+function polymarketEventHref(eventSlug: string | null | undefined) {
+  if (!eventSlug) return null
+  return `https://polymarket.com/event/${eventSlug}`
+}
+
+function parseFlashCrashReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_10s '))
+  if (!reason) return null
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const fall = parts.find((part) => part.startsWith('fall='))?.split('=')[1]
+  const ratio = parts.find((part) => part.startsWith('ratio='))?.split('=')[1]
+  return {
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    fall: fall == null ? null : Number(fall),
+    ratio: ratio == null ? null : Number(ratio),
+  }
+}
+
+function orderStatusClass(status: ShadowOrder['status']) {
+  if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
+  if (status === 'pending') return 'bg-blue-100 text-blue-700'
+  if (status === 'failed') return 'bg-rose-100 text-rose-700'
+  return 'bg-gray-100 text-gray-700'
+}
+
+function orderStatusText(status: ShadowOrder['status']) {
+  if (status === 'submitted') return '已提交'
+  if (status === 'pending') return '提交中'
+  if (status === 'failed') return '失败'
+  return '跳过'
+}
+
+function orderReasonText(reason: string | null | undefined) {
+  const map: Record<string, string> = {
+    execution_disabled: '实盘开关关闭',
+    flash_crash_execution_disabled: '闪崩信号下单关闭',
+    invalid_notional: '下单金额无效',
+    invalid_max_spend: '总支出上限小于买入金额',
+    missing_old_no_ask: '缺少 NO ask，无法 taker 买入',
+    price_above_cap: '买 NO ask 超过价格上限',
+    daily_max_notional_reached: '达到当天实盘金额上限',
+    placing_market_order: '正在提交 Polymarket market order',
+    place_market_order_ok: 'Polymarket 已接受下单请求',
+    place_market_order_failed: 'Polymarket 下单失败',
+  }
+  return reason ? map[reason] ?? reason : '--'
+}
+
+function SummaryCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-gray-50 px-3 py-2">
+      <div className="text-xs text-gray-500">{label}</div>
+      <div className="mt-1 text-sm font-semibold text-gray-900">{value}</div>
+    </div>
+  )
+}
+
+export default function WeatherShadowFlashCrashPage() {
+  const [status, setStatus] = useState<ShadowStatusResponse['status'] | null>(null)
+  const [signals, setSignals] = useState<ShadowSignal[]>([])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
+  const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
+  const flash = useMemo(() => parseFlashCrashReason(reasons), [reasons])
+  const selectedOrder = detail?.orders?.[0] ?? null
+  const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
+  const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [statusRes, signalsRes] = await Promise.all([
+        fetch('/api/weather-shadow/status', { cache: 'no-store' }),
+        fetch('/api/weather-shadow/signals?limit=100&signalType=flash_crash', { cache: 'no-store' }),
+      ])
+      const statusJson = (await statusRes.json()) as ShadowStatusResponse
+      const signalsJson = (await signalsRes.json()) as SignalsResponse
+      if (!statusJson.success) throw new Error(statusJson.detail || statusJson.error || 'status failed')
+      if (!signalsJson.success) throw new Error(signalsJson.detail || signalsJson.error || 'signals failed')
+      setStatus(statusJson.status ?? null)
+      setSignals(signalsJson.signals ?? [])
+      setSelectedId((current) => current ?? signalsJson.signals?.[0]?.id ?? null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const loadDetail = useCallback(async (id: number) => {
+    try {
+      const response = await fetch(`/api/weather-shadow/signals/${id}`, { cache: 'no-store' })
+      const json = (await response.json()) as SignalDetailResponse
+      if (!json.success) throw new Error(json.detail || json.error || 'detail failed')
+      setDetail(json)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '详情加载失败')
+    }
+  }, [])
+
+  useEffect(() => {
+    loadOverview()
+  }, [loadOverview])
+
+  useEffect(() => {
+    if (selectedId) loadDetail(selectedId)
+  }, [loadDetail, selectedId])
+
+  const runtime = status?.details
+  const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
+  const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
+  const workerHealthy = Boolean(status?.enabled && !wsStale)
+
+  return (
+    <PCLayout>
+      <div className="mx-auto max-w-7xl px-5 py-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold text-gray-950">Flash Crash</h1>
+            <div className="mt-1 text-xs text-gray-500">单温度桶 YES 10 秒闪崩，实盘买当前桶 NO。</div>
+          </div>
+          <button
+            onClick={loadOverview}
+            disabled={loading}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            刷新
+          </button>
+        </div>
+
+        {error ? <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
+
+        <section className="rounded-lg border border-gray-200 bg-white p-3">
+          <div className="grid gap-2 text-xs md:grid-cols-4">
+            <SummaryCell label="Worker" value={workerHealthy ? '运行中' : status?.enabled ? 'WS 延迟' : '未运行'} />
+            <SummaryCell label="WS" value={`${wsStale ? 'stale' : runtime?.wsStatus ?? '--'} / ${formatAge(runtime?.lastWsMessageAt)}`} />
+            <SummaryCell label="市场" value={`${runtime?.discoveredGroupCount ?? 0}/${runtime?.discoveredCityCount ?? 0}，assets ${runtime?.subscribedAssetCount ?? 0}`} />
+            <SummaryCell label="闪崩评估" value={`line ${runtime?.flashCrashLineCount ?? 0}，信号 ${signals.length}`} />
+          </div>
+          {status?.lastError ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
+        </section>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
+          <section className="rounded-lg border border-gray-200 bg-white">
+            <div className="border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-900">闪崩列表</div>
+            <div className="max-h-[720px] overflow-auto">
+              {signals.length ? (
+                signals.map((signal) => {
+                  const itemFlash = parseFlashCrashReason(parseReasons(signal.reasons_json))
+                  return (
+                    <button
+                      key={signal.id}
+                      onClick={() => setSelectedId(signal.id)}
+                      className={`block w-full border-b border-gray-100 px-4 py-3 text-left hover:bg-gray-50 ${selectedId === signal.id ? 'bg-rose-50' : 'bg-white'}`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</div>
+                          <div className="mt-1 truncate text-xs text-gray-500">当前桶 {signal.old_line_label}</div>
+                        </div>
+                        <div className="rounded-md bg-rose-700 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
+                      </div>
+                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-600">
+                        <span>YES {formatPrice(signal.old_yes_now)}</span>
+                        <span>NO {formatPrice(signal.old_no_now)}</span>
+                        <span>跌幅 {formatMagnitude(itemFlash?.fall)} / {typeof itemFlash?.ratio === 'number' ? `${Math.round(itemFlash.ratio * 100)}%` : '--'}</span>
+                        <span>买NO {formatPrice(signal.simulated_entry_price)}</span>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-400">
+                        <span>{formatTime(signal.triggered_at)}</span>
+                        <span>{signal.manual_label ?? '未标注'}</span>
+                      </div>
+                    </button>
+                  )
+                })
+              ) : (
+                <div className="px-4 py-10 text-center text-sm text-gray-500">暂无闪崩信号</div>
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-lg border border-gray-200 bg-white">
+            <div className="border-b border-gray-200 px-5 py-4 text-sm font-semibold text-gray-900">闪崩详情</div>
+            {selectedSignal ? (
+              <div className="p-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
+                      <span className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">闪崩信号</span>
+                      {polymarketEventHref(selectedSignal.event_slug) ? (
+                        <a
+                          href={polymarketEventHref(selectedSignal.event_slug) ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          打开 Polymarket
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : null}
+                    </div>
+                    <div className="mt-1 text-sm text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
+                  </div>
+                  <div className="rounded-lg bg-gray-950 px-3 py-2 text-center text-white">
+                    <div className="text-xs text-gray-300">score</div>
+                    <div className="text-2xl font-semibold">{selectedSignal.score}</div>
+                  </div>
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-semibold text-gray-900">触发摘要</div>
+                    <div className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">命中窗口 10s</div>
+                  </div>
+                  <div className="mt-3 grid gap-2 md:grid-cols-2">
+                    <SummaryCell label="触发时间" value={formatTime(selectedSignal.triggered_at)} />
+                    <SummaryCell label="当前温度桶" value={selectedSignal.old_line_label} />
+                    <SummaryCell label="买入目标" value={`当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
+                    <SummaryCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
+                    <SummaryCell label="YES 10s 前" value={formatPrice(flash?.from)} />
+                    <SummaryCell label="YES 跌幅" value={`${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`} />
+                    <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
+                  </div>
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-semibold text-gray-900">实盘订单</div>
+                    {selectedOrder ? (
+                      <span className={`rounded-md px-2 py-1 text-xs font-semibold ${orderStatusClass(selectedOrder.status)}`}>{orderStatusText(selectedOrder.status)}</span>
+                    ) : (
+                      <span className="rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700">暂无记录</span>
+                    )}
+                  </div>
+                  {selectedOrder ? (
+                    <>
+                      <div className="mt-3 grid gap-2 md:grid-cols-2">
+                        <SummaryCell label="动作" value={`${selectedOrder.side} 当前桶 ${selectedOrder.outcome}`} />
+                        <SummaryCell label="金额 / 类型" value={`${formatUsd(selectedOrder.notional_usd)} / ${selectedOrder.order_type}`} />
+                        <SummaryCell label="观察 ask / 上限" value={`${formatPrice(selectedOrder.observed_ask)} / ${formatPrice(selectedOrder.price_cap)}`} />
+                        <SummaryCell label="尝试时间" value={formatTime(selectedOrder.attempted_at)} />
+                      </div>
+                      <div className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">原因：{orderReasonText(selectedOrder.reason)}</div>
+                      {selectedOrder.error ? <div className="mt-2 max-h-32 overflow-auto rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{selectedOrder.error}</div> : null}
+                      <div className="mt-2 break-all rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">tokenId: {selectedOrder.token_id}</div>
+                    </>
+                  ) : (
+                    <div className="mt-3 rounded-lg bg-gray-50 px-3 py-4 text-center text-xs text-gray-500">新触发的闪崩信号会在这里显示下单结果。</div>
+                  )}
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="text-sm font-semibold text-gray-900">规则判定</div>
+                  <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在 10 秒内被砸穿，实盘买入当前桶 NO。</div>
+                  <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                    {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
+                  </div>
+                  <div className="mt-3 grid gap-2">
+                    {[
+                      {
+                        title: 'NO 已经强于 YES',
+                        value: `NO bid ${formatPrice(selectedSignal.old_no_now)} / YES bid ${formatPrice(selectedSignal.old_yes_now)}`,
+                        threshold: 'NO bid >= 50c 且 NO > YES',
+                      },
+                      {
+                        title: 'YES 10s 内跌幅过半',
+                        value: `10s 前 ${formatPrice(flash?.from)}，当前 ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
+                        threshold: '10s 内跌幅 >= 50%',
+                      },
+                      {
+                        title: '买当前 NO 不太贵',
+                        value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,
+                        threshold: '要求 <= 90c',
+                      },
+                    ].map((rule, index) => (
+                      <div key={rule.title} className="rounded-lg border border-gray-100 bg-gray-50 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-sm font-semibold text-gray-900">{index + 1}. {rule.title}</div>
+                          <div className="rounded-md bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-700">通过</div>
+                        </div>
+                        <div className="mt-2 grid gap-1 text-xs text-gray-600 md:grid-cols-2">
+                          <div>当前：{rule.value}</div>
+                          <div>阈值：{rule.threshold}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="px-5 py-20 text-center text-sm text-gray-500">选择一条闪崩信号查看详情</div>
+            )}
+          </section>
+        </div>
+      </div>
+    </PCLayout>
+  )
+}

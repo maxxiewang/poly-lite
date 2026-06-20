@@ -670,7 +670,7 @@ export class WeatherShadowRepository {
       .all(...params, limit) as WeatherShadowOrderRow[]
   }
 
-  listSignals(options: { limit?: number; label?: WeatherShadowManualLabel | 'unlabeled'; cityName?: string } = {}) {
+  listSignals(options: { limit?: number; label?: WeatherShadowManualLabel | 'unlabeled'; cityName?: string; signalType?: string; excludeSignalType?: string } = {}) {
     this.ensureTables()
     const limit = Math.max(1, Math.min(options.limit ?? 100, 500))
     const filters: string[] = []
@@ -686,6 +686,22 @@ export class WeatherShadowRepository {
     if (options.cityName) {
       filters.push('city_name = ?')
       params.push(options.cityName)
+    }
+
+    if (options.signalType) {
+      filters.push(`EXISTS (
+        SELECT 1 FROM json_each(weather_shadow_signals.reasons_json)
+        WHERE value = ?
+      )`)
+      params.push(`signal_type=${options.signalType}`)
+    }
+
+    if (options.excludeSignalType) {
+      filters.push(`NOT EXISTS (
+        SELECT 1 FROM json_each(weather_shadow_signals.reasons_json)
+        WHERE value = ?
+      )`)
+      params.push(`signal_type=${options.excludeSignalType}`)
     }
 
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''

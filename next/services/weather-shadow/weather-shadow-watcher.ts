@@ -2,7 +2,7 @@ import { weatherCityRepository, type WeatherCityWithTradingLogs } from '@/databa
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
 import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
-import { evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
+import { evaluateWeatherShadowFlashCrashLine, evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
 import { executeWeatherShadowSignal } from './polymarket-executor'
 import type { WeatherShadowLineState, WeatherShadowRuntimeDetails } from './types'
 
@@ -12,6 +12,7 @@ const HISTORY_MS = Number(process.env.WEATHER_SHADOW_HISTORY_MS ?? 2 * 60_000)
 const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
 const FAST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FAST_LOOKBACK_MS ?? 15_000)
 const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ?? 5_000)
+const FLASH_CRASH_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LOOKBACK_MS ?? 10_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 2 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 250)
@@ -321,8 +322,11 @@ export class WeatherShadowWatcher {
   private groups: ShadowGroup[] = []
   private pairs: ShadowPair[] = []
   private pairByKey = new Map<string, ShadowPair>()
+  private lineByKey = new Map<string, { group: ShadowGroup; line: ShadowLine }>()
   private assetToPairKeys = new Map<string, Set<string>>()
+  private assetToLineKeys = new Map<string, Set<string>>()
   private dirtyPairKeys = new Set<string>()
+  private dirtyLineKeys = new Set<string>()
   private states = new Map<string, AssetState>()
   private ws: WebSocket | null = null
   private stopped = true
@@ -360,6 +364,7 @@ export class WeatherShadowWatcher {
     lastSnapshotAt: null,
     snapshotAssetCount: 0,
     topRejected: [],
+    flashCrashLineCount: 0,
   }
   private evalWindow = this.createEvalWindow()
   private lastSummaryMinuteKey = ''
@@ -408,6 +413,7 @@ export class WeatherShadowWatcher {
       belowScoreCount: 0,
       signalCount: 0,
       topRejected: [] as RejectedCandidate[],
+      flashCrashLineCount: 0,
     }
   }
 
@@ -444,7 +450,7 @@ export class WeatherShadowWatcher {
         this.record(assetId, { force: true, markDirty: false })
       }
       this.pruneArmedPairs()
-      if (inTradingWindow() && (this.dirtyPairKeys.size || this.armedPairs.size)) this.evaluateSignalsThrottled()
+      if (inTradingWindow() && (this.dirtyPairKeys.size || this.dirtyLineKeys.size || this.armedPairs.size)) this.evaluateSignalsThrottled()
     }, SAMPLE_INTERVAL_MS)
   }
 
@@ -544,6 +550,10 @@ export class WeatherShadowWatcher {
     for (const pairKey of Array.from(this.armedPairs.keys())) {
       if (!activePairs.has(pairKey)) this.armedPairs.delete(pairKey)
     }
+    const activeLines = new Set(this.groups.flatMap((group) => group.lines.map((line) => `${group.eventId}:${line.marketId}`)))
+    for (const lineKey of Array.from(this.dirtyLineKeys)) {
+      if (!activeLines.has(lineKey)) this.dirtyLineKeys.delete(lineKey)
+    }
   }
 
   private buildPairs(groups: ShadowGroup[]) {
@@ -566,7 +576,20 @@ export class WeatherShadowWatcher {
 
   private rebuildPairIndexes() {
     this.pairByKey = new Map(this.pairs.map((pair) => [pair.key, pair]))
+    this.lineByKey = new Map()
     this.assetToPairKeys = new Map()
+    this.assetToLineKeys = new Map()
+    this.groups.forEach((group) => {
+      group.lines.forEach((line) => {
+        const lineKey = `${group.eventId}:${line.marketId}`
+        this.lineByKey.set(lineKey, { group, line })
+        ;[line.yesAssetId, line.noAssetId].forEach((assetId) => {
+          const current = this.assetToLineKeys.get(assetId) ?? new Set<string>()
+          current.add(lineKey)
+          this.assetToLineKeys.set(assetId, current)
+        })
+      })
+    })
     this.pairs.forEach((pair) => {
       const assetIds = [pair.oldLine.yesAssetId, pair.oldLine.noAssetId, pair.newLine.yesAssetId, pair.newLine.noAssetId]
       assetIds.forEach((assetId) => {
@@ -579,8 +602,9 @@ export class WeatherShadowWatcher {
 
   private markDirty(assetId: string) {
     const pairKeys = this.assetToPairKeys.get(assetId)
-    if (!pairKeys) return
-    pairKeys.forEach((pairKey) => this.dirtyPairKeys.add(pairKey))
+    pairKeys?.forEach((pairKey) => this.dirtyPairKeys.add(pairKey))
+    const lineKeys = this.assetToLineKeys.get(assetId)
+    lineKeys?.forEach((lineKey) => this.dirtyLineKeys.add(lineKey))
   }
 
   private connectWs(assetIds: string[]) {
@@ -805,10 +829,10 @@ export class WeatherShadowWatcher {
     const now = Date.now()
     const elapsed = now - this.lastEvaluateAt
     if (elapsed < EVALUATE_INTERVAL_MS) {
-      if (!this.trailingEvaluateTimer && (this.dirtyPairKeys.size || this.armedPairs.size)) {
+      if (!this.trailingEvaluateTimer && (this.dirtyPairKeys.size || this.dirtyLineKeys.size || this.armedPairs.size)) {
         this.trailingEvaluateTimer = setTimeout(() => {
           this.trailingEvaluateTimer = null
-          if (this.stopped || (!this.dirtyPairKeys.size && !this.armedPairs.size)) return
+          if (this.stopped || (!this.dirtyPairKeys.size && !this.dirtyLineKeys.size && !this.armedPairs.size)) return
           this.lastEvaluateAt = Date.now()
           this.details.trailingEvaluateCount += 1
           this.evalWindow.trailingEvaluateCount += 1
@@ -831,14 +855,69 @@ export class WeatherShadowWatcher {
       this.maybeLogEvalSummary(minuteKey)
       return
     }
+    const dirtyLines = Array.from(this.dirtyLineKeys)
+      .map((lineKey) => this.lineByKey.get(lineKey))
+      .filter((item): item is { group: ShadowGroup; line: ShadowLine } => Boolean(item))
     const candidatePairKeys = new Set([...Array.from(this.dirtyPairKeys), ...Array.from(this.armedPairs.keys())])
     const dirtyPairs = Array.from(candidatePairKeys)
       .map((pairKey) => this.pairByKey.get(pairKey))
       .filter((pair): pair is ShadowPair => Boolean(pair))
     this.dirtyPairKeys.clear()
-    if (!dirtyPairs.length) {
+    this.dirtyLineKeys.clear()
+    if (!dirtyLines.length && !dirtyPairs.length) {
       this.maybeLogEvalSummary(minuteKey)
       return
+    }
+
+    for (const { group, line } of dirtyLines) {
+      this.details.flashCrashLineCount = (this.details.flashCrashLineCount ?? 0) + 1
+      this.evalWindow.flashCrashLineCount += 1
+      const lineKey = `${group.eventId}:${line.marketId}`
+      const signalKey = `${lineKey}:flash_crash`
+      if (this.seenSignals.has(signalKey)) continue
+      const yesState = this.states.get(line.yesAssetId)
+      const noState = this.states.get(line.noAssetId)
+      const yesLookback10s = priceAtOrBefore(yesState, FLASH_CRASH_LOOKBACK_MS)
+      const lineState = this.lineState(line)
+      const signal = evaluateWeatherShadowFlashCrashLine(
+        {
+          signalKey: lineKey,
+          cityName: group.city.nameEn,
+          cityId: group.city.dbId ?? group.city.id,
+          eventId: group.eventId,
+          eventSlug: group.eventSlug,
+          eventTitle: group.eventTitle,
+          line: lineState,
+          yesLookback10s,
+          snapshot: {
+            line,
+            flashCrashLookbackMs: FLASH_CRASH_LOOKBACK_MS,
+            yesLookback10s,
+            yesSamples: yesState?.samples ?? [],
+            noSamples: noState?.samples ?? [],
+          },
+        },
+        defaultWeatherShadowSignalConfig,
+      )
+      if (!signal || this.seenSignals.has(signal.signalKey)) continue
+      const signalId = weatherShadowRepository.createSignal(signal)
+      this.seenSignals.add(signalKey)
+      this.seenSignals.add(signal.signalKey)
+      if (signalId) {
+        this.details.signalCount += 1
+        this.details.lastSignalAt = new Date().toISOString()
+        this.evalWindow.signalCount += 1
+        console.log('[WEATHER-SHADOW] flash crash signal', {
+          signalId,
+          city: group.city.nameEn,
+          line: line.label,
+          yes: signal.oldYesNow,
+          yesLookback10s,
+          entry: signal.simulatedEntryPrice,
+        })
+        void executeWeatherShadowSignal(signalId, signal)
+        this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
+      }
     }
 
     for (const pair of dirtyPairs) {
@@ -998,6 +1077,7 @@ export class WeatherShadowWatcher {
         groups: this.groups.length,
         configuredPairs: this.pairs.length,
         armedPairs: this.armedPairs.size,
+        flashCrashLines: this.evalWindow.flashCrashLineCount,
         evaluatedPairs: this.evalWindow.evaluatedPairCount,
         trailingEvaluates: this.evalWindow.trailingEvaluateCount,
         missingLookback: this.evalWindow.missingLookbackCount,
