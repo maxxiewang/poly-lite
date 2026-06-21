@@ -825,6 +825,34 @@ export class WeatherShadowWatcher {
     }
   }
 
+  private marketSnapshot(group: ShadowGroup, focusMarketId?: string) {
+    return {
+      sampledAt: new Date().toISOString(),
+      eventId: group.eventId,
+      eventSlug: group.eventSlug,
+      eventTitle: group.eventTitle,
+      cityName: group.city.nameEn,
+      focusMarketId: focusMarketId ?? null,
+      lines: group.lines.map((line) => {
+        const state = this.lineState(line)
+        return {
+          label: line.label,
+          tempC: line.tempC,
+          marketId: line.marketId,
+          yesAssetId: line.yesAssetId,
+          noAssetId: line.noAssetId,
+          yesBid: state.yesBid,
+          yesAsk: state.yesAsk,
+          yesPrice: state.yesPrice,
+          noBid: state.noBid,
+          noAsk: state.noAsk,
+          noPrice: state.noPrice,
+          isFocus: focusMarketId === line.marketId,
+        }
+      }),
+    }
+  }
+
   private evaluateSignalsThrottled() {
     const now = Date.now()
     const elapsed = now - this.lastEvaluateAt
@@ -879,6 +907,8 @@ export class WeatherShadowWatcher {
       const noState = this.states.get(line.noAssetId)
       const yesLookback10s = priceAtOrBefore(yesState, FLASH_CRASH_LOOKBACK_MS)
       const lineState = this.lineState(line)
+      const lineIndex = group.lines.findIndex((item) => item.marketId === line.marketId)
+      const isLowestLine = lineIndex === 0
       const signal = evaluateWeatherShadowFlashCrashLine(
         {
           signalKey: lineKey,
@@ -891,6 +921,12 @@ export class WeatherShadowWatcher {
           yesLookback10s,
           snapshot: {
             line,
+            marketSnapshot: this.marketSnapshot(group, line.marketId),
+            flashCrashCorrection: {
+              lineIndex,
+              lineCount: group.lines.length,
+              isLowestLine,
+            },
             flashCrashLookbackMs: FLASH_CRASH_LOOKBACK_MS,
             yesLookback10s,
             yesSamples: yesState?.samples ?? [],
@@ -900,6 +936,9 @@ export class WeatherShadowWatcher {
         defaultWeatherShadowSignalConfig,
       )
       if (!signal || this.seenSignals.has(signal.signalKey)) continue
+      signal.reasons.push(`flash_line_index=${lineIndex}`)
+      signal.reasons.push(`flash_line_count=${group.lines.length}`)
+      signal.reasons.push(`flash_is_lowest_line=${isLowestLine ? 'true' : 'false'}`)
       const signalId = weatherShadowRepository.createSignal(signal)
       this.seenSignals.add(signalKey)
       this.seenSignals.add(signal.signalKey)
@@ -971,6 +1010,7 @@ export class WeatherShadowWatcher {
             snapshot: {
               oldLine,
               newLine,
+              marketSnapshot: this.marketSnapshot(group, oldLine.marketId),
               oldYesHistory30m: oldYesHistory,
               oldNoLookback15s,
               newYesLookback15s,
@@ -1236,6 +1276,7 @@ export class WeatherShadowWatcher {
       snapshot: {
         oldLine,
         newLine,
+        marketSnapshot: this.marketSnapshot(group, oldLine.marketId),
         armed,
         oldYesHistory30m: oldYesHistory,
         oldNoLookback15s,

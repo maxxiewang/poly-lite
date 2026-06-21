@@ -15,6 +15,7 @@ type ExecutionConfig = {
   earlyMaxPrice: number
   formalMaxPrice: number
   flashCrashMaxPrice: number
+  flashCrashSkipRealCities: string[]
   dailyMaxNotionalUsd: number
 }
 
@@ -27,6 +28,13 @@ function boolEnv(name: string, fallback: boolean) {
 function numberEnv(name: string, fallback: number) {
   const value = Number(process.env[name])
   return Number.isFinite(value) ? value : fallback
+}
+
+function listEnv(name: string) {
+  return (process.env[name] ?? '')
+    .split(',')
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
 }
 
 function orderTypeEnv() {
@@ -46,6 +54,7 @@ function executionConfig(): ExecutionConfig {
     earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
+    flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
     dailyMaxNotionalUsd: numberEnv('WEATHER_SHADOW_DAILY_MAX_NOTIONAL_USD', 10),
   }
 }
@@ -59,6 +68,10 @@ function signalType(signal: WeatherShadowSignalInput): 'early' | 'formal' | 'fla
 function errorMessage(error: unknown) {
   if (error instanceof Error) return error.stack || error.message
   return String(error)
+}
+
+function reasonValue(signal: WeatherShadowSignalInput, key: string) {
+  return signal.reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1]
 }
 
 function placePolymarketOrder(input: { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' | 'FOK' }) {
@@ -148,6 +161,14 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   }
   if (record.signalType === 'flash_crash' && !config.executeFlashCrash) {
     skip('flash_crash_execution_disabled')
+    return
+  }
+  if (record.signalType === 'flash_crash' && reasonValue(signal, 'flash_is_lowest_line') !== 'true') {
+    skip('flash_crash_not_lowest_line')
+    return
+  }
+  if (record.signalType === 'flash_crash' && config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {
+    skip('flash_crash_city_disabled')
     return
   }
   if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {

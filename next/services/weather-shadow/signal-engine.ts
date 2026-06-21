@@ -246,7 +246,7 @@ export function evaluateWeatherShadowFlashCrashLine(
 ): WeatherShadowSignalInput | null {
   const yesNow = input.line.yesBid
   const noNow = input.line.noBid
-  const entry = input.line.noAsk ?? noNow
+  const entry = input.line.noAsk
   if (yesNow == null || noNow == null || input.yesLookback10s == null || entry == null) return null
   if (input.yesLookback10s <= 0) return null
 

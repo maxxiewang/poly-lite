@@ -98,6 +98,49 @@ function parseReasons(value: string) {
   }
 }
 
+function parseSnapshot(value: string) {
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}
+  } catch {
+    return {}
+  }
+}
+
+type MarketSnapshotLine = {
+  label: string
+  yesBid: number | null
+  yesAsk: number | null
+  yesPrice: number | null
+  noBid: number | null
+  noAsk: number | null
+  noPrice: number | null
+  isFocus: boolean
+}
+
+function marketSnapshotLines(snapshot: Record<string, unknown>) {
+  const marketSnapshot = snapshot.marketSnapshot
+  if (!marketSnapshot || typeof marketSnapshot !== 'object') return []
+  const lines = (marketSnapshot as { lines?: unknown }).lines
+  if (!Array.isArray(lines)) return []
+  return lines
+    .map((line) => {
+      if (!line || typeof line !== 'object') return null
+      const item = line as Record<string, unknown>
+      return {
+        label: String(item.label ?? ''),
+        yesBid: typeof item.yesBid === 'number' ? item.yesBid : null,
+        yesAsk: typeof item.yesAsk === 'number' ? item.yesAsk : null,
+        yesPrice: typeof item.yesPrice === 'number' ? item.yesPrice : null,
+        noBid: typeof item.noBid === 'number' ? item.noBid : null,
+        noAsk: typeof item.noAsk === 'number' ? item.noAsk : null,
+        noPrice: typeof item.noPrice === 'number' ? item.noPrice : null,
+        isFocus: Boolean(item.isFocus),
+      } satisfies MarketSnapshotLine
+    })
+    .filter((line): line is MarketSnapshotLine => Boolean(line && line.label))
+}
+
 function formatPrice(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${Math.round(value * 100)}c`
@@ -161,6 +204,10 @@ function parseFlashCrashReason(reasons: string[]) {
   }
 }
 
+function reasonValue(reasons: string[], key: string) {
+  return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
+}
+
 function orderStatusClass(status: ShadowOrder['status']) {
   if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
   if (status === 'pending') return 'bg-blue-100 text-blue-700'
@@ -179,6 +226,8 @@ function orderReasonText(reason: string | null | undefined) {
   const map: Record<string, string> = {
     execution_disabled: '实盘开关关闭',
     flash_crash_execution_disabled: '闪崩信号下单关闭',
+    flash_crash_not_lowest_line: '非最低档位，仅模拟',
+    flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
     invalid_notional: '下单金额无效',
     invalid_max_spend: '总支出上限小于买入金额',
     missing_old_no_ask: '缺少 NO ask，无法 taker 买入',
@@ -211,6 +260,11 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
   const flash = useMemo(() => parseFlashCrashReason(reasons), [reasons])
+  const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
+  const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
+  const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
+  const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
+  const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
@@ -359,6 +413,35 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                 </div>
 
+                {selectedMarketSnapshotLines.length ? (
+                  <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                    <div className="text-sm font-semibold text-gray-900">触发时全档位快照</div>
+                    <div className="mt-1 text-xs text-gray-500">信号生成时该城市全部温度档位的盘口状态，用于判断是否只是单桶闪崩，还是全局重定价。</div>
+                    <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-gray-100">
+                      <table className="w-full min-w-[560px] text-left text-xs">
+                        <thead className="sticky top-0 bg-gray-50 text-gray-500">
+                          <tr>
+                            <th className="px-3 py-2 font-medium">档位</th>
+                            <th className="px-3 py-2 font-medium">YES bid/ask</th>
+                            <th className="px-3 py-2 font-medium">NO bid/ask</th>
+                            <th className="px-3 py-2 font-medium">当前价</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedMarketSnapshotLines.map((line) => (
+                            <tr key={line.label} className={line.isFocus ? 'bg-rose-50' : 'odd:bg-white even:bg-gray-50/40'}>
+                              <td className="px-3 py-2 font-semibold text-gray-900">{line.label}{line.isFocus ? ' *' : ''}</td>
+                              <td className="px-3 py-2 text-gray-700">{formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)}</td>
+                              <td className="px-3 py-2 text-gray-700">{formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</td>
+                              <td className="px-3 py-2 text-gray-500">Y {formatPrice(line.yesPrice)} / N {formatPrice(line.noPrice)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ) : null}
+
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-gray-900">触发摘要</div>
@@ -372,6 +455,21 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="YES 10s 前" value={formatPrice(flash?.from)} />
                     <SummaryCell label="YES 跌幅" value={`${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`} />
                     <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
+                  </div>
+                </div>
+
+                <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-sm font-semibold text-gray-900">下单前纠正</div>
+                    <span className={`rounded-md px-2 py-1 text-xs font-semibold ${isLowestLine ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                      {isLowestLine ? '允许实盘档位' : '仅模拟档位'}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid gap-2 md:grid-cols-2">
+                    <SummaryCell label="最低档位检查" value={isLowestLine ? '是最低档位' : '不是最低档位'} />
+                    <SummaryCell label="档位序号" value={lineIndex != null && lineCount != null ? `${Number(lineIndex) + 1} / ${lineCount}` : '--'} />
+                    <SummaryCell label="城市实盘限制" value={selectedSignal.city_name === 'Chongqing' ? 'Chongqing 仅模拟' : '未命中城市禁用'} />
+                    <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
                 </div>
 
