@@ -74,6 +74,13 @@ function reasonValue(signal: WeatherShadowSignalInput, key: string) {
   return signal.reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1]
 }
 
+function isFlashCrashLateMinute(signal: WeatherShadowSignalInput) {
+  const date = signal.triggeredAt ? new Date(signal.triggeredAt) : new Date()
+  if (Number.isNaN(date.getTime())) return false
+  const minute = date.getMinutes()
+  return minute >= 1 && minute <= 5
+}
+
 function placePolymarketOrder(input: { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' | 'FOK' }) {
   return new Promise<unknown>((resolve, reject) => {
     const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts/polymarket-place-order.mjs')], {
@@ -161,6 +168,14 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   }
   if (record.signalType === 'flash_crash' && !config.executeFlashCrash) {
     skip('flash_crash_execution_disabled')
+    return
+  }
+  if (record.signalType === 'flash_crash' && reasonValue(signal, 'flash_window') === '20s') {
+    skip('flash_crash_20s_simulation_only')
+    return
+  }
+  if (record.signalType === 'flash_crash' && isFlashCrashLateMinute(signal)) {
+    skip('flash_crash_late_minute_simulation_only')
     return
   }
   if (record.signalType === 'flash_crash' && reasonValue(signal, 'flash_is_lowest_line') !== 'true') {

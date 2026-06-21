@@ -13,6 +13,7 @@ const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
 const FAST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FAST_LOOKBACK_MS ?? 15_000)
 const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ?? 5_000)
 const FLASH_CRASH_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LOOKBACK_MS ?? 10_000)
+const FLASH_CRASH_LONG_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LONG_LOOKBACK_MS ?? 20_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 2 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 250)
@@ -902,11 +903,8 @@ export class WeatherShadowWatcher {
       this.details.flashCrashLineCount = (this.details.flashCrashLineCount ?? 0) + 1
       this.evalWindow.flashCrashLineCount += 1
       const lineKey = `${group.eventId}:${line.marketId}`
-      const signalKey = `${lineKey}:flash_crash`
-      if (this.seenSignals.has(signalKey)) continue
       const yesState = this.states.get(line.yesAssetId)
       const noState = this.states.get(line.noAssetId)
-      const yesLookback10s = priceAtOrBefore(yesState, FLASH_CRASH_LOOKBACK_MS)
       const lineState = this.lineState(line)
       const lineIndex = group.lines.findIndex((item) => item.marketId === line.marketId)
       const effectiveLowestLineIndex = group.lines.findIndex((item) => {
@@ -915,59 +913,77 @@ export class WeatherShadowWatcher {
       })
       const effectiveLowestLine = effectiveLowestLineIndex >= 0 ? group.lines[effectiveLowestLineIndex] : null
       const isEffectiveLowestLine = effectiveLowestLine?.marketId === line.marketId
-      const signal = evaluateWeatherShadowFlashCrashLine(
-        {
-          signalKey: lineKey,
-          cityName: group.city.nameEn,
-          cityId: group.city.dbId ?? group.city.id,
-          eventId: group.eventId,
-          eventSlug: group.eventSlug,
-          eventTitle: group.eventTitle,
-          line: lineState,
-          yesLookback10s,
-          snapshot: {
-            line,
-            marketSnapshot: this.marketSnapshot(group, line.marketId),
-            flashCrashCorrection: {
-              lineIndex,
-              lineCount: group.lines.length,
-              effectiveLowestLineIndex,
-              effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
-              maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
-              isLowestLine: isEffectiveLowestLine,
+
+      const flashWindows = [
+        { seconds: 10 as const, lookbackMs: FLASH_CRASH_LOOKBACK_MS },
+        { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
+      ]
+      for (const window of flashWindows) {
+        const flashSignalKey = `${lineKey}:flash_crash:${window.seconds}s`
+        if (this.seenSignals.has(flashSignalKey)) continue
+
+        const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
+        const signal = evaluateWeatherShadowFlashCrashLine(
+          {
+            signalKey: lineKey,
+            cityName: group.city.nameEn,
+            cityId: group.city.dbId ?? group.city.id,
+            eventId: group.eventId,
+            eventSlug: group.eventSlug,
+            eventTitle: group.eventTitle,
+            line: lineState,
+            yesLookback,
+            windowSeconds: window.seconds,
+            snapshot: {
+              line,
+              marketSnapshot: this.marketSnapshot(group, line.marketId),
+              flashCrashCorrection: {
+                lineIndex,
+                lineCount: group.lines.length,
+                effectiveLowestLineIndex,
+                effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
+                maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
+                isLowestLine: isEffectiveLowestLine,
+              },
+              flashCrashLookbackMs: window.lookbackMs,
+              flashCrashWindowSeconds: window.seconds,
+              yesLookback,
+              yesLookback10s: window.seconds === 10 ? yesLookback : null,
+              yesLookback20s: window.seconds === 20 ? yesLookback : null,
+              yesSamples: yesState?.samples ?? [],
+              noSamples: noState?.samples ?? [],
             },
-            flashCrashLookbackMs: FLASH_CRASH_LOOKBACK_MS,
-            yesLookback10s,
-            yesSamples: yesState?.samples ?? [],
-            noSamples: noState?.samples ?? [],
           },
-        },
-        defaultWeatherShadowSignalConfig,
-      )
-      if (!signal || this.seenSignals.has(signal.signalKey)) continue
-      signal.reasons.push(`flash_line_index=${lineIndex}`)
-      signal.reasons.push(`flash_line_count=${group.lines.length}`)
-      signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
-      signal.reasons.push(`flash_effective_lowest_line_label=${effectiveLowestLine?.label ?? 'na'}`)
-      signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(2)}`)
-      signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
-      const signalId = weatherShadowRepository.createSignal(signal)
-      this.seenSignals.add(signalKey)
-      this.seenSignals.add(signal.signalKey)
-      if (signalId) {
-        this.details.signalCount += 1
-        this.details.lastSignalAt = new Date().toISOString()
-        this.evalWindow.signalCount += 1
-        console.log('[WEATHER-SHADOW] flash crash signal', {
-          signalId,
-          city: group.city.nameEn,
-          line: line.label,
-          yes: signal.oldYesNow,
-          yesLookback10s,
-          entry: signal.simulatedEntryPrice,
-        })
-        void executeWeatherShadowSignal(signalId, signal)
-        this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
+          defaultWeatherShadowSignalConfig,
+        )
+        if (!signal || this.seenSignals.has(signal.signalKey)) continue
+
+        signal.triggeredAt = new Date().toISOString()
+        signal.reasons.push(`flash_line_index=${lineIndex}`)
+        signal.reasons.push(`flash_line_count=${group.lines.length}`)
+        signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
+        signal.reasons.push(`flash_effective_lowest_line_label=${effectiveLowestLine?.label ?? 'na'}`)
+        signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(2)}`)
+        signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
+        const signalId = weatherShadowRepository.createSignal(signal)
+        this.seenSignals.add(signal.signalKey)
+        if (signalId) {
+          this.details.signalCount += 1
+          this.details.lastSignalAt = signal.triggeredAt
+          this.evalWindow.signalCount += 1
+          console.log('[WEATHER-SHADOW] flash crash signal', {
+            signalId,
+            city: group.city.nameEn,
+            line: line.label,
+            window: `${window.seconds}s`,
+            yes: signal.oldYesNow,
+            yesLookback,
+            entry: signal.simulatedEntryPrice,
+          })
+          void executeWeatherShadowSignal(signalId, signal)
+          this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
+        }
+        break
       }
     }
 

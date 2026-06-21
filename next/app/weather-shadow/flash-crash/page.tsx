@@ -189,14 +189,17 @@ function polymarketEventHref(eventSlug: string | null | undefined) {
 }
 
 function parseFlashCrashReason(reasons: string[]) {
-  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_10s '))
+  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
   if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_yes_drop_20s ') ? 20 : 10
   const parts = reason.split(/\s+/)
   const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
   const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
   const fall = parts.find((part) => part.startsWith('fall='))?.split('=')[1]
   const ratio = parts.find((part) => part.startsWith('ratio='))?.split('=')[1]
   return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
     from: from == null ? null : Number(from),
     now: now == null ? null : Number(now),
     fall: fall == null ? null : Number(fall),
@@ -226,6 +229,8 @@ function orderReasonText(reason: string | null | undefined) {
   const map: Record<string, string> = {
     execution_disabled: '实盘开关关闭',
     flash_crash_execution_disabled: '闪崩信号下单关闭',
+    flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
+    flash_crash_late_minute_simulation_only: '01-05 时间段仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
     flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
     invalid_notional: '下单金额无效',
@@ -238,6 +243,43 @@ function orderReasonText(reason: string | null | undefined) {
     place_market_order_failed: 'Polymarket 下单失败',
   }
   return reason ? map[reason] ?? reason : '--'
+}
+
+function isLateMinuteSignal(value: string | null | undefined) {
+  if (!value) return false
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return false
+  const minute = date.getMinutes()
+  return minute >= 1 && minute <= 5
+}
+
+function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash: ReturnType<typeof parseFlashCrashReason>) {
+  if (flash?.windowSeconds === 20) return '20s 仅模拟'
+  if (isLateMinuteSignal(signal.triggered_at)) return '01-05 仅模拟'
+  if (reasonValue(reasons, 'flash_is_lowest_line') !== 'true') return '非最低档'
+  if (signal.city_name === 'Chongqing') return '城市禁用'
+  return '实盘候选'
+}
+
+function correctionBadge(signal: ShadowSignal, reasons: string[], flash: ReturnType<typeof parseFlashCrashReason>, order?: ShadowOrder | null) {
+  if (order?.status === 'submitted') {
+    return { label: '已下单', detail: orderReasonText(order.reason), className: 'bg-emerald-100 text-emerald-700' }
+  }
+  if (order?.status === 'pending') {
+    return { label: '提交中', detail: orderReasonText(order.reason), className: 'bg-blue-100 text-blue-700' }
+  }
+  if (order?.status === 'failed') {
+    return { label: '下单失败', detail: orderReasonText(order.reason), className: 'bg-rose-100 text-rose-700' }
+  }
+  if (order?.status === 'skipped') {
+    return { label: 'Skipped', detail: orderReasonText(order.reason), className: 'bg-amber-100 text-amber-700' }
+  }
+
+  const predicted = predictedCorrectionText(signal, reasons, flash)
+  if (predicted === '实盘候选') {
+    return { label: '实盘候选', detail: '等待订单记录', className: 'bg-emerald-100 text-emerald-700' }
+  }
+  return { label: 'Skipped', detail: predicted, className: 'bg-amber-100 text-amber-700' }
 }
 
 function SummaryCell({ label, value }: { label: string; value: string }) {
@@ -269,6 +311,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
+  const selectedCorrectionBadge = selectedSignal ? correctionBadge(selectedSignal, reasons, flash, selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
 
@@ -324,7 +367,7 @@ export default function WeatherShadowFlashCrashPage() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold text-gray-950">Flash Crash</h1>
-            <div className="mt-1 text-xs text-gray-500">单温度桶 YES 10 秒闪崩，实盘买当前桶 NO。</div>
+            <div className="mt-1 text-xs text-gray-500">单温度桶 YES 闪崩，10s 实盘候选，20s 仅模拟。</div>
           </div>
           <button
             onClick={loadOverview}
@@ -354,7 +397,9 @@ export default function WeatherShadowFlashCrashPage() {
             <div className="max-h-[720px] overflow-auto">
               {signals.length ? (
                 signals.map((signal) => {
-                  const itemFlash = parseFlashCrashReason(parseReasons(signal.reasons_json))
+                  const itemReasons = parseReasons(signal.reasons_json)
+                  const itemFlash = parseFlashCrashReason(itemReasons)
+                  const itemCorrectionBadge = correctionBadge(signal, itemReasons, itemFlash)
                   return (
                     <button
                       key={signal.id}
@@ -363,7 +408,10 @@ export default function WeatherShadowFlashCrashPage() {
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</div>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</span>
+                            <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
+                          </div>
                           <div className="mt-1 truncate text-xs text-gray-500">当前桶 {signal.old_line_label}</div>
                         </div>
                         <div className="rounded-md bg-rose-700 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
@@ -376,7 +424,7 @@ export default function WeatherShadowFlashCrashPage() {
                       </div>
                       <div className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-400">
                         <span>{formatTime(signal.triggered_at)}</span>
-                        <span>{signal.manual_label ?? '未标注'}</span>
+                        <span>{itemCorrectionBadge.detail}</span>
                       </div>
                     </button>
                   )
@@ -396,6 +444,9 @@ export default function WeatherShadowFlashCrashPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
                       <span className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">闪崩信号</span>
+                      {selectedCorrectionBadge ? (
+                        <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedCorrectionBadge.className}`}>{selectedCorrectionBadge.label}</span>
+                      ) : null}
                       {polymarketEventHref(selectedSignal.event_slug) ? (
                         <a
                           href={polymarketEventHref(selectedSignal.event_slug) ?? undefined}
@@ -448,14 +499,14 @@ export default function WeatherShadowFlashCrashPage() {
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-gray-900">触发摘要</div>
-                    <div className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">命中窗口 10s</div>
+                    <div className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">命中窗口 {flash?.windowLabel ?? '--'}</div>
                   </div>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
                     <SummaryCell label="触发时间" value={formatTime(selectedSignal.triggered_at)} />
                     <SummaryCell label="当前温度桶" value={selectedSignal.old_line_label} />
                     <SummaryCell label="买入目标" value={`当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
                     <SummaryCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
-                    <SummaryCell label="YES 10s 前" value={formatPrice(flash?.from)} />
+                    <SummaryCell label={`YES ${flash?.windowLabel ?? '--'} 前`} value={formatPrice(flash?.from)} />
                     <SummaryCell label="YES 跌幅" value={`${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`} />
                     <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
                   </div>
@@ -476,6 +527,7 @@ export default function WeatherShadowFlashCrashPage() {
                       value={effectiveLowestLineIndex != null && lineCount != null ? `${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}` : '--'}
                     />
                     <SummaryCell label="有效阈值" value={effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'} />
+                    <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : '10s 可实盘'} />
                     <SummaryCell label="城市实盘限制" value={selectedSignal.city_name === 'Chongqing' ? 'Chongqing 仅模拟' : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
@@ -509,9 +561,9 @@ export default function WeatherShadowFlashCrashPage() {
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
-                  <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在 10 秒内被砸穿，实盘买入当前桶 NO。</div>
+                  <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
+                    {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 或 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。20s 与 01-05 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
@@ -521,9 +573,9 @@ export default function WeatherShadowFlashCrashPage() {
                         threshold: 'NO bid >= 50c 且 NO > YES',
                       },
                       {
-                        title: 'YES 10s 内跌幅过半',
-                        value: `10s 前 ${formatPrice(flash?.from)}，当前 ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
-                        threshold: '10s 内跌幅 >= 50%',
+                        title: `YES ${flash?.windowLabel ?? '--'} 内跌幅过半`,
+                        value: `${flash?.windowLabel ?? '--'} 前 ${formatPrice(flash?.from)}，当前 ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
+                        threshold: `${flash?.windowLabel ?? '10s/20s'} 内跌幅 >= 50%`,
                       },
                       {
                         title: '买当前 NO 不太贵',
