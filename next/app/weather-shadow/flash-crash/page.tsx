@@ -263,6 +263,9 @@ export default function WeatherShadowFlashCrashPage() {
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
   const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
   const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
+  const effectiveLowestLineIndex = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_line_index'), [reasons])
+  const effectiveLowestLineLabel = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_line_label'), [reasons])
+  const effectiveLowestMaxNoAsk = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_max_no_ask'), [reasons])
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
@@ -466,8 +469,13 @@ export default function WeatherShadowFlashCrashPage() {
                     </span>
                   </div>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
-                    <SummaryCell label="最低档位检查" value={isLowestLine ? '是最低档位' : '不是最低档位'} />
-                    <SummaryCell label="档位序号" value={lineIndex != null && lineCount != null ? `${Number(lineIndex) + 1} / ${lineCount}` : '--'} />
+                    <SummaryCell label="有效最低档检查" value={isLowestLine ? '是有效最低档' : '不是有效最低档'} />
+                    <SummaryCell label="当前档位序号" value={lineIndex != null && lineCount != null ? `${Number(lineIndex) + 1} / ${lineCount}` : '--'} />
+                    <SummaryCell
+                      label="有效最低档"
+                      value={effectiveLowestLineIndex != null && lineCount != null ? `${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}` : '--'}
+                    />
+                    <SummaryCell label="有效阈值" value={effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'} />
                     <SummaryCell label="城市实盘限制" value={selectedSignal.city_name === 'Chongqing' ? 'Chongqing 仅模拟' : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>

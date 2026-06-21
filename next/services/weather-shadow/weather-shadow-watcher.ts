@@ -20,6 +20,7 @@ const SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_SAMPLE_INTERVAL_MS 
 const PRICE_SNAPSHOT_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_INTERVAL_MS ?? 60_000)
 const PRICE_SNAPSHOT_RETENTION_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_RETENTION_MS ?? 6 * 60 * 60_000)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
+const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.99)
 const LOCAL_ACTIVE_START_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_START_HOUR ?? 8)
 const LOCAL_ACTIVE_END_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_END_HOUR ?? 19)
 const LOCAL_ACTIVE_HOURS_ENABLED = (process.env.WEATHER_SHADOW_LOCAL_ACTIVE_HOURS_ENABLED ?? 'true').toLowerCase() !== 'false'
@@ -908,7 +909,12 @@ export class WeatherShadowWatcher {
       const yesLookback10s = priceAtOrBefore(yesState, FLASH_CRASH_LOOKBACK_MS)
       const lineState = this.lineState(line)
       const lineIndex = group.lines.findIndex((item) => item.marketId === line.marketId)
-      const isLowestLine = lineIndex === 0
+      const effectiveLowestLineIndex = group.lines.findIndex((item) => {
+        const noAsk = this.lineState(item).noAsk
+        return noAsk != null && noAsk <= FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK
+      })
+      const effectiveLowestLine = effectiveLowestLineIndex >= 0 ? group.lines[effectiveLowestLineIndex] : null
+      const isEffectiveLowestLine = effectiveLowestLine?.marketId === line.marketId
       const signal = evaluateWeatherShadowFlashCrashLine(
         {
           signalKey: lineKey,
@@ -925,7 +931,10 @@ export class WeatherShadowWatcher {
             flashCrashCorrection: {
               lineIndex,
               lineCount: group.lines.length,
-              isLowestLine,
+              effectiveLowestLineIndex,
+              effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
+              maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
+              isLowestLine: isEffectiveLowestLine,
             },
             flashCrashLookbackMs: FLASH_CRASH_LOOKBACK_MS,
             yesLookback10s,
@@ -938,7 +947,10 @@ export class WeatherShadowWatcher {
       if (!signal || this.seenSignals.has(signal.signalKey)) continue
       signal.reasons.push(`flash_line_index=${lineIndex}`)
       signal.reasons.push(`flash_line_count=${group.lines.length}`)
-      signal.reasons.push(`flash_is_lowest_line=${isLowestLine ? 'true' : 'false'}`)
+      signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
+      signal.reasons.push(`flash_effective_lowest_line_label=${effectiveLowestLine?.label ?? 'na'}`)
+      signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(2)}`)
+      signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
       const signalId = weatherShadowRepository.createSignal(signal)
       this.seenSignals.add(signalKey)
       this.seenSignals.add(signal.signalKey)
