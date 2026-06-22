@@ -422,6 +422,7 @@ export default function WeatherShadowFlashCrashPage() {
                         <span>{formatTime(signal.triggered_at)}</span>
                         <span>当前桶 {signal.old_line_label}</span>
                       </div>
+                      <div className="mt-1 truncate text-xs text-gray-400">{itemCorrectionBadge.detail}</div>
                     </button>
                   )
                 })
