@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CloudSun, Radar, Thermometer } from 'lucide-react'
+import { CloudSun, Radar, Thermometer, Zap } from 'lucide-react'
 
 const navItems = [
   { href: '/m/focus-weather', label: '重点天气', icon: Thermometer },
   { href: '/m/weather-analysis', label: '天气分析', icon: CloudSun },
   { href: '/m/weather-shadow', label: '影子信号', icon: Radar },
+  { href: '/m/weather-shadow/flash-crash', label: '闪崩信号', icon: Zap },
 ]
 
 export function MobileNav() {
@@ -18,7 +19,7 @@ export function MobileNav() {
       <div className="mx-auto flex h-14 max-w-md items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
+          const isActive = pathname === item.href || (item.href !== '/m/weather-shadow' && pathname.startsWith(`${item.href}/`))
 
           return (
             <Link

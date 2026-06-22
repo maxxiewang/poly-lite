@@ -167,7 +167,8 @@ export default function MobileWeatherShadowPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
+  const selectedDetail = detail?.signal?.id === selectedId ? detail : null
+  const selectedSignal = selectedDetail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
   const selectedKind = signalKindFromReasons(reasons)
 
@@ -178,7 +179,7 @@ export default function MobileWeatherShadowPage() {
       const [statusRes, reportRes, signalsRes] = await Promise.all([
         fetch('/api/weather-shadow/status', { cache: 'no-store' }),
         fetch('/api/weather-shadow/report', { cache: 'no-store' }),
-        fetch('/api/weather-shadow/signals?limit=50', { cache: 'no-store' }),
+        fetch('/api/weather-shadow/signals?limit=100&excludeSignalType=flash_crash', { cache: 'no-store' }),
       ])
       const statusJson = (await statusRes.json()) as ShadowStatusResponse
       const reportJson = (await reportRes.json()) as ShadowReportResponse
