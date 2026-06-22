@@ -231,6 +231,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
     flash_crash_late_minute_simulation_only: '01-05 时间段仅模拟',
+    flash_crash_no_bid_too_low: 'NO bid 低于 60c，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
     flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
     invalid_notional: '下单金额无效',
@@ -256,6 +257,7 @@ function isLateMinuteSignal(value: string | null | undefined) {
 function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash: ReturnType<typeof parseFlashCrashReason>) {
   if (flash?.windowSeconds === 20) return '20s 仅模拟'
   if (isLateMinuteSignal(signal.triggered_at)) return '01-05 仅模拟'
+  if (signal.old_no_now == null || signal.old_no_now < 0.6) return 'NO bid < 60c'
   if (reasonValue(reasons, 'flash_is_lowest_line') !== 'true') return '非最低档'
   if (signal.city_name === 'Chongqing') return '城市禁用'
   return '实盘候选'
@@ -527,6 +529,7 @@ export default function WeatherShadowFlashCrashPage() {
                       value={effectiveLowestLineIndex != null && lineCount != null ? `${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}` : '--'}
                     />
                     <SummaryCell label="有效阈值" value={effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'} />
+                    <SummaryCell label="NO bid 实盘门槛" value={(selectedSignal.old_no_now ?? 0) >= 0.6 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`} />
                     <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : '10s 可实盘'} />
                     <SummaryCell label="城市实盘限制" value={selectedSignal.city_name === 'Chongqing' ? 'Chongqing 仅模拟' : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />

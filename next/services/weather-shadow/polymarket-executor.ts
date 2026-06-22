@@ -15,6 +15,7 @@ type ExecutionConfig = {
   earlyMaxPrice: number
   formalMaxPrice: number
   flashCrashMaxPrice: number
+  flashCrashMinNoBidForReal: number
   flashCrashSkipRealCities: string[]
   dailyMaxNotionalUsd: number
 }
@@ -54,6 +55,7 @@ function executionConfig(): ExecutionConfig {
     earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
+    flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.6),
     flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
     dailyMaxNotionalUsd: numberEnv('WEATHER_SHADOW_DAILY_MAX_NOTIONAL_USD', 10),
   }
@@ -176,6 +178,13 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   }
   if (record.signalType === 'flash_crash' && isFlashCrashLateMinute(signal)) {
     skip('flash_crash_late_minute_simulation_only')
+    return
+  }
+  if (
+    record.signalType === 'flash_crash' &&
+    (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)
+  ) {
+    skip('flash_crash_no_bid_too_low')
     return
   }
   if (record.signalType === 'flash_crash' && reasonValue(signal, 'flash_is_lowest_line') !== 'true') {
