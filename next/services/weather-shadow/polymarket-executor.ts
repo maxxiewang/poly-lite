@@ -58,7 +58,7 @@ function executionConfig(): ExecutionConfig {
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.6),
-    flashCrashNextYesMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_MIN', 0.45),
+    flashCrashNextYesMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_MIN', 0.4),
     flashCrashNextYesLead: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_LEAD', 0.08),
     flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
     dailyMaxNotionalUsd: numberEnv('WEATHER_SHADOW_DAILY_MAX_NOTIONAL_USD', 10),

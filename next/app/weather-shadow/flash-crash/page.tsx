@@ -262,7 +262,7 @@ function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash:
   if (reasonValue(reasons, 'flash_is_lowest_line') !== 'true') return '非最低档'
   const nextYesBid = Number(reasonValue(reasons, 'flash_next_yes_bid'))
   const nextYesLead = Number(reasonValue(reasons, 'flash_next_yes_lead'))
-  if (!Number.isFinite(nextYesBid) || !Number.isFinite(nextYesLead) || nextYesBid < 0.45 || nextYesLead < 0.08) return '高一档未确认'
+  if (!Number.isFinite(nextYesBid) || !Number.isFinite(nextYesLead) || nextYesBid < 0.4 || nextYesLead < 0.08) return '高一档未确认'
   if (signal.city_name === 'Chongqing') return '城市禁用'
   return '实盘候选'
 }
@@ -317,7 +317,7 @@ export default function WeatherShadowFlashCrashPage() {
   const nextLineLabel = useMemo(() => reasonValue(reasons, 'flash_next_line_label'), [reasons])
   const nextYesBid = useMemo(() => Number(reasonValue(reasons, 'flash_next_yes_bid')), [reasons])
   const nextYesLead = useMemo(() => Number(reasonValue(reasons, 'flash_next_yes_lead')), [reasons])
-  const nextLineConfirmed = Number.isFinite(nextYesBid) && Number.isFinite(nextYesLead) && nextYesBid >= 0.45 && nextYesLead >= 0.08
+  const nextLineConfirmed = Number.isFinite(nextYesBid) && Number.isFinite(nextYesLead) && nextYesBid >= 0.4 && nextYesLead >= 0.08
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
@@ -401,9 +401,9 @@ export default function WeatherShadowFlashCrashPage() {
           {status?.lastError ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
         </section>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
           <section className="rounded-lg border border-gray-200 bg-white">
-            <div className="border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-900">闪崩列表</div>
+            <div className="border-b border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-900">闪崩列表</div>
             <div className="max-h-[720px] overflow-auto">
               {signals.length ? (
                 signals.map((signal) => {
@@ -414,25 +414,22 @@ export default function WeatherShadowFlashCrashPage() {
                     <button
                       key={signal.id}
                       onClick={() => setSelectedId(signal.id)}
-                      className={`block w-full border-b border-gray-100 px-4 py-3 text-left hover:bg-gray-50 ${selectedId === signal.id ? 'bg-rose-50' : 'bg-white'}`}
+                      className={`block w-full border-b border-gray-100 px-3 py-2.5 text-left hover:bg-gray-50 ${selectedId === signal.id ? 'bg-rose-50' : 'bg-white'}`}
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <span className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</span>
-                            <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
-                          </div>
-                          <div className="mt-1 truncate text-xs text-gray-500">当前桶 {signal.old_line_label}</div>
+                      <div className="min-w-0">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</span>
+                          <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
                         </div>
-                        <div className="rounded-md bg-rose-700 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
+                        <div className="mt-0.5 truncate text-xs text-gray-500">当前桶 {signal.old_line_label}</div>
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-600">
+                      <div className="mt-1.5 flex flex-wrap gap-x-2 gap-y-1 text-xs text-gray-600">
                         <span>YES {formatPrice(signal.old_yes_now)}</span>
                         <span>NO {formatPrice(signal.old_no_now)}</span>
                         <span>跌幅 {formatMagnitude(itemFlash?.fall)} / {typeof itemFlash?.ratio === 'number' ? `${Math.round(itemFlash.ratio * 100)}%` : '--'}</span>
                         <span>买NO {formatPrice(signal.simulated_entry_price)}</span>
                       </div>
-                      <div className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-400">
+                      <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-gray-400">
                         <span>{formatTime(signal.triggered_at)}</span>
                         <span>{itemCorrectionBadge.detail}</span>
                       </div>
@@ -446,13 +443,13 @@ export default function WeatherShadowFlashCrashPage() {
           </section>
 
           <section className="rounded-lg border border-gray-200 bg-white">
-            <div className="border-b border-gray-200 px-5 py-4 text-sm font-semibold text-gray-900">闪崩详情</div>
+            <div className="border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-900">闪崩详情</div>
             {selectedSignal ? (
-              <div className="p-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="text-xl font-semibold text-gray-950">{selectedSignal.city_name}</div>
+                      <div className="text-lg font-semibold text-gray-950">{selectedSignal.city_name}</div>
                       <span className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">闪崩信号</span>
                       {selectedCorrectionBadge ? (
                         <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedCorrectionBadge.className}`}>{selectedCorrectionBadge.label}</span>
@@ -469,19 +466,15 @@ export default function WeatherShadowFlashCrashPage() {
                         </a>
                       ) : null}
                     </div>
-                    <div className="mt-1 text-sm text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
-                  </div>
-                  <div className="rounded-lg bg-gray-950 px-3 py-2 text-center text-white">
-                    <div className="text-xs text-gray-300">score</div>
-                    <div className="text-2xl font-semibold">{selectedSignal.score}</div>
+                    <div className="mt-0.5 text-sm text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
                   </div>
                 </div>
 
                 {selectedMarketSnapshotLines.length ? (
-                  <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                  <div className="mt-4 rounded-lg border border-gray-200 p-3">
                     <div className="text-sm font-semibold text-gray-900">触发时全档位快照</div>
                     <div className="mt-1 text-xs text-gray-500">信号生成时该城市全部温度档位的盘口状态，用于判断是否只是单桶闪崩，还是全局重定价。</div>
-                    <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-gray-100">
+                    <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-100">
                       <table className="w-full min-w-[560px] text-left text-xs">
                         <thead className="sticky top-0 bg-gray-50 text-gray-500">
                           <tr>
