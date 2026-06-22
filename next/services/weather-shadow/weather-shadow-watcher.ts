@@ -913,6 +913,10 @@ export class WeatherShadowWatcher {
       })
       const effectiveLowestLine = effectiveLowestLineIndex >= 0 ? group.lines[effectiveLowestLineIndex] : null
       const isEffectiveLowestLine = effectiveLowestLine?.marketId === line.marketId
+      const nextHigherLine = lineIndex >= 0 ? group.lines[lineIndex + 1] : undefined
+      const nextHigherLineState = nextHigherLine ? this.lineState(nextHigherLine) : null
+      const nextHigherYesBid = nextHigherLineState?.yesBid ?? null
+      const nextHigherYesLead = nextHigherYesBid != null && lineState.yesBid != null ? nextHigherYesBid - lineState.yesBid : null
 
       const flashWindows = [
         { seconds: 10 as const, lookbackMs: FLASH_CRASH_LOOKBACK_MS },
@@ -944,6 +948,9 @@ export class WeatherShadowWatcher {
                 effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
                 maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
                 isLowestLine: isEffectiveLowestLine,
+                nextHigherLineLabel: nextHigherLine?.label ?? null,
+                nextHigherYesBid,
+                nextHigherYesLead,
               },
               flashCrashLookbackMs: window.lookbackMs,
               flashCrashWindowSeconds: window.seconds,
@@ -965,6 +972,9 @@ export class WeatherShadowWatcher {
         signal.reasons.push(`flash_effective_lowest_line_label=${effectiveLowestLine?.label ?? 'na'}`)
         signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(2)}`)
         signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
+        signal.reasons.push(`flash_next_line_label=${nextHigherLine?.label ?? 'na'}`)
+        signal.reasons.push(`flash_next_yes_bid=${nextHigherYesBid == null ? 'na' : nextHigherYesBid.toFixed(2)}`)
+        signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
         const signalId = weatherShadowRepository.createSignal(signal)
         this.seenSignals.add(signal.signalKey)
         if (signalId) {

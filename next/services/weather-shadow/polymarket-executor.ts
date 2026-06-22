@@ -16,6 +16,8 @@ type ExecutionConfig = {
   formalMaxPrice: number
   flashCrashMaxPrice: number
   flashCrashMinNoBidForReal: number
+  flashCrashNextYesMin: number
+  flashCrashNextYesLead: number
   flashCrashSkipRealCities: string[]
   dailyMaxNotionalUsd: number
 }
@@ -56,6 +58,8 @@ function executionConfig(): ExecutionConfig {
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.6),
+    flashCrashNextYesMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_MIN', 0.45),
+    flashCrashNextYesLead: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_LEAD', 0.08),
     flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
     dailyMaxNotionalUsd: numberEnv('WEATHER_SHADOW_DAILY_MAX_NOTIONAL_USD', 10),
   }
@@ -74,6 +78,11 @@ function errorMessage(error: unknown) {
 
 function reasonValue(signal: WeatherShadowSignalInput, key: string) {
   return signal.reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1]
+}
+
+function numberReasonValue(signal: WeatherShadowSignalInput, key: string) {
+  const value = Number(reasonValue(signal, key))
+  return Number.isFinite(value) ? value : null
 }
 
 function isFlashCrashLateMinute(signal: WeatherShadowSignalInput) {
@@ -190,6 +199,19 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   if (record.signalType === 'flash_crash' && reasonValue(signal, 'flash_is_lowest_line') !== 'true') {
     skip('flash_crash_not_lowest_line')
     return
+  }
+  if (record.signalType === 'flash_crash') {
+    const nextYesBid = numberReasonValue(signal, 'flash_next_yes_bid')
+    const nextYesLead = numberReasonValue(signal, 'flash_next_yes_lead')
+    if (
+      nextYesBid == null ||
+      nextYesLead == null ||
+      nextYesBid < config.flashCrashNextYesMin ||
+      nextYesLead < config.flashCrashNextYesLead
+    ) {
+      skip('flash_crash_next_line_not_confirmed')
+      return
+    }
   }
   if (record.signalType === 'flash_crash' && config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {
     skip('flash_crash_city_disabled')

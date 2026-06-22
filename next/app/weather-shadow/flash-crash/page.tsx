@@ -232,6 +232,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
     flash_crash_late_minute_simulation_only: '01-05 时间段仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 60c，仅模拟',
+    flash_crash_next_line_not_confirmed: '高一档 YES 未确认，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
     flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
     invalid_notional: '下单金额无效',
@@ -259,6 +260,9 @@ function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash:
   if (isLateMinuteSignal(signal.triggered_at)) return '01-05 仅模拟'
   if (signal.old_no_now == null || signal.old_no_now < 0.6) return 'NO bid < 60c'
   if (reasonValue(reasons, 'flash_is_lowest_line') !== 'true') return '非最低档'
+  const nextYesBid = Number(reasonValue(reasons, 'flash_next_yes_bid'))
+  const nextYesLead = Number(reasonValue(reasons, 'flash_next_yes_lead'))
+  if (!Number.isFinite(nextYesBid) || !Number.isFinite(nextYesLead) || nextYesBid < 0.45 || nextYesLead < 0.08) return '高一档未确认'
   if (signal.city_name === 'Chongqing') return '城市禁用'
   return '实盘候选'
 }
@@ -310,6 +314,10 @@ export default function WeatherShadowFlashCrashPage() {
   const effectiveLowestLineIndex = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_line_index'), [reasons])
   const effectiveLowestLineLabel = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_line_label'), [reasons])
   const effectiveLowestMaxNoAsk = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_max_no_ask'), [reasons])
+  const nextLineLabel = useMemo(() => reasonValue(reasons, 'flash_next_line_label'), [reasons])
+  const nextYesBid = useMemo(() => Number(reasonValue(reasons, 'flash_next_yes_bid')), [reasons])
+  const nextYesLead = useMemo(() => Number(reasonValue(reasons, 'flash_next_yes_lead')), [reasons])
+  const nextLineConfirmed = Number.isFinite(nextYesBid) && Number.isFinite(nextYesLead) && nextYesBid >= 0.45 && nextYesLead >= 0.08
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
@@ -530,6 +538,12 @@ export default function WeatherShadowFlashCrashPage() {
                     />
                     <SummaryCell label="有效阈值" value={effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'} />
                     <SummaryCell label="NO bid 实盘门槛" value={(selectedSignal.old_no_now ?? 0) >= 0.6 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`} />
+                    <SummaryCell
+                      label="高一档 YES 确认"
+                      value={Number.isFinite(nextYesBid) && Number.isFinite(nextYesLead)
+                        ? `${nextLineLabel ?? '--'} YES ${formatPrice(nextYesBid)}，领先 ${formatSigned(nextYesLead)}，${nextLineConfirmed ? '通过' : '仅模拟'}`
+                        : '缺少高一档，仅模拟'}
+                    />
                     <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : '10s 可实盘'} />
                     <SummaryCell label="城市实盘限制" value={selectedSignal.city_name === 'Chongqing' ? 'Chongqing 仅模拟' : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
