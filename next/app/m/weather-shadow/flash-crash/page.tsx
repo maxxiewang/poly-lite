@@ -149,6 +149,38 @@ function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
 
+function orderStatusClass(status: ShadowOrder['status']) {
+  if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
+  if (status === 'pending') return 'bg-blue-100 text-blue-700'
+  if (status === 'failed') return 'bg-rose-100 text-rose-700'
+  return 'bg-amber-100 text-amber-700'
+}
+
+function orderStatusText(status: ShadowOrder['status']) {
+  if (status === 'submitted') return '已下单'
+  if (status === 'pending') return '提交中'
+  if (status === 'failed') return '失败'
+  return '跳过'
+}
+
+function orderReasonText(reason: string | null | undefined) {
+  const map: Record<string, string> = {
+    execution_disabled: '实盘开关关闭',
+    flash_crash_execution_disabled: '闪崩信号下单关闭',
+    flash_crash_20s_simulation_only: '20s 仅模拟',
+    flash_crash_late_minute_simulation_only: '01-05 仅模拟',
+    flash_crash_not_lowest_line: '非最低档',
+    flash_crash_city_disabled: '城市禁用',
+    invalid_notional: '金额无效',
+    missing_old_no_ask: '缺 NO ask',
+    price_above_cap: '超过上限',
+    daily_max_notional_reached: '达到日上限',
+    place_market_order_ok: 'Polymarket 已接受',
+    place_market_order_failed: 'Polymarket 失败',
+  }
+  return reason ? map[reason] ?? reason : '--'
+}
+
 function polymarketEventHref(eventSlug: string | null | undefined) {
   return eventSlug ? `https://polymarket.com/event/${eventSlug}` : null
 }
@@ -167,6 +199,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const [signals, setSignals] = useState<ShadowSignal[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
+  const [listOrders, setListOrders] = useState<Record<number, ShadowOrder>>({})
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const selectedDetail = detail?.signal?.id === selectedId ? detail : null
@@ -217,6 +250,43 @@ export default function MobileWeatherShadowFlashCrashPage() {
   useEffect(() => {
     if (selectedId) void loadDetail(selectedId)
   }, [loadDetail, selectedId])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadListOrders() {
+      setListOrders({})
+      const entries: Array<[number, ShadowOrder]> = []
+      const batchSize = 8
+
+      for (let start = 0; start < signals.length; start += batchSize) {
+        const batch = signals.slice(start, start + batchSize)
+        const results = await Promise.allSettled(
+          batch.map(async (signal) => {
+            const response = await fetch(`/api/weather-shadow/signals/${signal.id}`, { cache: 'no-store' })
+            const json = (await response.json()) as SignalDetailResponse
+            if (!json.success) return null
+            const order = json.orders?.[0]
+            return order ? ([signal.id, order] as [number, ShadowOrder]) : null
+          }),
+        )
+
+        for (const result of results) {
+          if (result.status === 'fulfilled' && result.value) entries.push(result.value)
+        }
+
+        if (cancelled) return
+        setListOrders(Object.fromEntries(entries))
+      }
+    }
+
+    if (signals.length) void loadListOrders()
+    else setListOrders({})
+
+    return () => {
+      cancelled = true
+    }
+  }, [signals])
 
   const runtime = status?.details
   const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
@@ -281,6 +351,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             {signals.length ? (
               signals.map((signal) => {
                 const flash = parseFlashCrashReason(parseReasons(signal.reasons_json))
+                const listOrder = listOrders[signal.id]
                 return (
                   <button
                     key={signal.id}
@@ -292,7 +363,14 @@ export default function MobileWeatherShadowFlashCrashPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-slate-950">{signal.city_name}</div>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="truncate text-sm font-semibold text-slate-950">{signal.city_name}</div>
+                          {listOrder ? (
+                            <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${orderStatusClass(listOrder.status)}`}>
+                              {orderStatusText(listOrder.status)}
+                            </span>
+                          ) : null}
+                        </div>
                         <div className="mt-1 truncate text-xs text-slate-500">当前桶 {signal.old_line_label}</div>
                       </div>
                       <div className="shrink-0 rounded-md bg-rose-700 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
@@ -303,7 +381,10 @@ export default function MobileWeatherShadowFlashCrashPage() {
                       <span>{flash?.windowLabel ?? '--'} {formatMagnitude(flash?.fall ?? signal.old_yes_fall)}</span>
                       <span>买NO {formatPrice(signal.simulated_entry_price)}</span>
                     </div>
-                    <div className="mt-2 text-[11px] text-slate-400">{formatTime(signal.triggered_at)}</div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                      <span>{formatTime(signal.triggered_at)}</span>
+                      {listOrder ? <span className="truncate">{orderReasonText(listOrder.reason)}</span> : null}
+                    </div>
                   </button>
                 )
               })
