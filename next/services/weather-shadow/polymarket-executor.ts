@@ -239,12 +239,14 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
     return
   }
 
+  const attemptedAt = new Date().toISOString()
   weatherShadowRepository.upsertOrder({
     ...record,
     status: 'pending',
     reason: 'placing_market_order',
     response: null,
     error: null,
+    attemptedAt,
   })
 
   try {
@@ -261,6 +263,7 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
       reason: 'place_market_order_ok',
       response,
       error: null,
+      attemptedAt,
     })
     console.log('[WEATHER-SHADOW] execution submitted', {
       signalId,
@@ -277,6 +280,7 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
       reason: 'place_market_order_failed',
       response: null,
       error: errorMessage(error),
+      attemptedAt,
     })
     console.error('[WEATHER-SHADOW] execution failed', {
       signalId,

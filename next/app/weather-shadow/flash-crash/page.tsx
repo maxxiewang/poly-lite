@@ -164,6 +164,26 @@ function formatTime(value: string | null | undefined) {
   return date.toLocaleString('zh-CN', { hour12: false })
 }
 
+function formatClockMs(value: string | null | undefined) {
+  if (!value) return '--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  const ss = String(date.getSeconds()).padStart(2, '0')
+  const ms = String(date.getMilliseconds()).padStart(3, '0')
+  return `${hh}:${mm}:${ss}.${ms}`
+}
+
+function formatLatencyMs(from: string | null | undefined, to: string | null | undefined) {
+  if (!from || !to) return '--'
+  const fromMs = new Date(from).getTime()
+  const toMs = new Date(to).getTime()
+  if (Number.isNaN(fromMs) || Number.isNaN(toMs)) return '--'
+  const diff = toMs - fromMs
+  return `${diff >= 0 ? '+' : ''}${diff}ms`
+}
+
 function secondsSince(value: string | null | undefined) {
   if (!value) return null
   const time = new Date(value).getTime()
@@ -547,7 +567,9 @@ export default function WeatherShadowFlashCrashPage() {
                         <SummaryCell label="动作" value={`${selectedOrder.side} 当前桶 ${selectedOrder.outcome}`} />
                         <SummaryCell label="金额 / 类型" value={`${formatUsd(selectedOrder.notional_usd)} / ${selectedOrder.order_type}`} />
                         <SummaryCell label="观察 ask / 上限" value={`${formatPrice(selectedOrder.observed_ask)} / ${formatPrice(selectedOrder.price_cap)}`} />
-                        <SummaryCell label="尝试时间" value={formatTime(selectedOrder.attempted_at)} />
+                        <SummaryCell label="触发时间" value={formatClockMs(selectedSignal.triggered_at)} />
+                        <SummaryCell label="下单尝试" value={formatClockMs(selectedOrder.attempted_at)} />
+                        <SummaryCell label="触发到下单" value={formatLatencyMs(selectedSignal.triggered_at, selectedOrder.attempted_at)} />
                       </div>
                       <div className="mt-3 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600">原因：{orderReasonText(selectedOrder.reason)}</div>
                       {selectedOrder.error ? <div className="mt-2 max-h-32 overflow-auto rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{selectedOrder.error}</div> : null}
