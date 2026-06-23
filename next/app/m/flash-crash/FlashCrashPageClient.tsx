@@ -429,7 +429,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%。买当前 NO ask <= 90c 是实盘纠正。'}
+              {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
             </div>
 
             <div className="mt-3">

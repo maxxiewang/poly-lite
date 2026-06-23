@@ -585,7 +585,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%。买当前 NO ask <= 90c 是实盘纠正，不阻止信号记录。20s、01-05 与 31-34 时间段仅模拟。'}
+                    {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。20s、01-05 与 31-34 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
@@ -598,6 +598,11 @@ export default function WeatherShadowFlashCrashPage() {
                         title: `YES ${flash?.windowLabel ?? '--'} 内跌幅过半`,
                         value: `${flash?.windowLabel ?? '--'} 前 ${formatPrice(flash?.from)}，当前 ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
                         threshold: `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 50%`,
+                      },
+                      {
+                        title: '买当前 NO 不太贵',
+                        value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,
+                        threshold: '要求 <= 90c',
                       },
                     ].map((rule, index) => (
                       <div key={rule.title} className="rounded-lg border border-gray-100 bg-gray-50 p-3">
