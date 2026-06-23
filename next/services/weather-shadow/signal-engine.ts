@@ -95,6 +95,7 @@ export type WeatherShadowFlashCrashEvaluationInput = {
   yesLookback: number | null
   yesAskLookback: number | null
   noBidLookback: number | null
+  isEffectiveLowestLine: boolean
   windowSeconds: 5 | 10 | 20
   snapshot: unknown
 }
@@ -291,6 +292,10 @@ export function evaluateWeatherShadowFlashCrashLine(
     {
       ok: entry <= config.flashCrashMaxChasePrice,
       reason: `flash_entry=${entry.toFixed(2)}`,
+    },
+    {
+      ok: input.isEffectiveLowestLine,
+      reason: `flash_is_lowest_line=${input.isEffectiveLowestLine ? 'true' : 'false'}`,
     },
   ]
   if (!conditions.every((condition) => condition.ok)) return null

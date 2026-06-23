@@ -558,7 +558,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；YES ask 跌幅 >= 20%；NO bid 上涨 >= 8c；买当前 NO ask <= 90c。'}
+              {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；YES ask 跌幅 >= 20%；NO bid 上涨 >= 8c；买当前 NO ask <= 90c；必须是有效最低档。'}
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (
@@ -584,8 +584,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <DetailCell label="有效最低档" value={reasonValue(selectedReasons, 'flash_is_lowest_line') === 'true' ? '是' : '否'} />
-              <DetailCell label="档位序号" value={reasonValue(selectedReasons, 'flash_line_index') ?? '--'} />
+              <DetailCell label="规则：有效最低档" value={reasonValue(selectedReasons, 'flash_is_lowest_line') === 'true' ? '通过' : '未通过'} />
+              <DetailCell label="有效最低档" value={reasonValue(selectedReasons, 'flash_effective_lowest_line_label') ?? '--'} />
             </div>
           </section>
         ) : null}

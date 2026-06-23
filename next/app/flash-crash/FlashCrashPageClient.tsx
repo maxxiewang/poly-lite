@@ -608,20 +608,8 @@ export default function WeatherShadowFlashCrashPage() {
                 </div>
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-sm font-semibold text-gray-900">下单前纠正</div>
-                    <span className={`rounded-md px-2 py-1 text-xs font-semibold ${isLowestLine ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                      {isLowestLine ? '允许实盘档位' : '仅模拟档位'}
-                    </span>
-                  </div>
+                  <div className="text-sm font-semibold text-gray-900">下单前纠正</div>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
-                    <SummaryCell label="有效最低档检查" value={isLowestLine ? '是有效最低档' : '不是有效最低档'} />
-                    <SummaryCell label="当前档位序号" value={lineIndex != null && lineCount != null ? `${Number(lineIndex) + 1} / ${lineCount}` : '--'} />
-                    <SummaryCell
-                      label="有效最低档"
-                      value={effectiveLowestLineIndex != null && lineCount != null ? `${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}` : '--'}
-                    />
-                    <SummaryCell label="有效阈值" value={effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'} />
                     <SummaryCell label="NO bid 实盘门槛" value={(selectedSignal.old_no_now ?? 0) >= 0.6 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`} />
                     <SummaryCell
                       label="高一档 YES 确认"
@@ -667,7 +655,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；YES ask 跌幅 >= 20%；NO bid 上涨 >= 8c；买当前 NO ask <= 90c。20s、01-05 与 31-34 时间段仅模拟。'}
+                    {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；YES ask 跌幅 >= 20%；NO bid 上涨 >= 8c；买当前 NO ask <= 90c；必须是有效最低档。20s、01-05 与 31-34 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
@@ -685,6 +673,15 @@ export default function WeatherShadowFlashCrashPage() {
                         title: '买当前 NO 不太贵',
                         value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,
                         threshold: '要求 <= 90c',
+                      },
+                      {
+                        title: '必须是有效最低档',
+                        value: isLowestLine
+                          ? `当前 ${selectedSignal.old_line_label} 是有效最低档`
+                          : `当前 ${selectedSignal.old_line_label} 不是有效最低档`,
+                        threshold: effectiveLowestLineIndex != null && lineCount != null
+                          ? `有效最低档：${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}；阈值 ${effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'}`
+                          : '要求当前桶等于有效最低档',
                       },
                     ].map((rule, index) => (
                       <div key={rule.title} className="rounded-lg border border-gray-100 bg-gray-50 p-3">

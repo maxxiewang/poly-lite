@@ -991,6 +991,7 @@ export class WeatherShadowWatcher {
             yesLookback,
             yesAskLookback: yesLookbackSample?.ask ?? null,
             noBidLookback: noLookbackSample?.bid ?? null,
+            isEffectiveLowestLine,
             windowSeconds: window.seconds,
             snapshot: {
               line,

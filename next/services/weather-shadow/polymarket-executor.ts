@@ -346,10 +346,6 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_no_bid_too_low')
     return
   }
-  if (record.signalType === 'flash_crash' && reasonValue(signal, 'flash_is_lowest_line') !== 'true') {
-    skip('flash_crash_not_lowest_line')
-    return
-  }
   if (record.signalType === 'flash_crash') {
     const nextYesBid = numberReasonValue(signal, 'flash_next_yes_bid')
     const nextYesLead = numberReasonValue(signal, 'flash_next_yes_lead')
@@ -490,11 +486,6 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_no_bid_too_low')
     return
   }
-  if (reasonValue(signal, 'flash_is_lowest_line') !== 'true') {
-    skip('flash_crash_not_lowest_line')
-    return
-  }
-
   const nextYesBid = numberReasonValue(signal, 'flash_next_yes_bid')
   const nextYesLead = numberReasonValue(signal, 'flash_next_yes_lead')
   if (
