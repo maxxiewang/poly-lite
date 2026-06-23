@@ -273,6 +273,8 @@ function isLateMinuteSignal(value: string | null | undefined) {
   return minute >= 1 && minute <= 5
 }
 
+const flashCrashRealDisabledCities = new Set(['Chongqing', 'Qingdao'])
+
 function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash: ReturnType<typeof parseFlashCrashReason>) {
   if (flash?.windowSeconds === 20) return '20s 仅模拟'
   if (isLateMinuteSignal(signal.triggered_at)) return '01-05 仅模拟'
@@ -281,7 +283,7 @@ function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash:
   const nextYesBid = Number(reasonValue(reasons, 'flash_next_yes_bid'))
   const nextYesLead = Number(reasonValue(reasons, 'flash_next_yes_lead'))
   if (!Number.isFinite(nextYesBid) || !Number.isFinite(nextYesLead) || nextYesBid < 0.4 || nextYesLead < 0.08) return '高一档未确认'
-  if (signal.city_name === 'Chongqing') return '城市禁用'
+  if (flashCrashRealDisabledCities.has(signal.city_name)) return '城市禁用'
   return '实盘候选'
 }
 
@@ -545,7 +547,7 @@ export default function WeatherShadowFlashCrashPage() {
                         : '缺少高一档，仅模拟'}
                     />
                     <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : '10s 可实盘'} />
-                    <SummaryCell label="城市实盘限制" value={selectedSignal.city_name === 'Chongqing' ? 'Chongqing 仅模拟' : '未命中城市禁用'} />
+                    <SummaryCell label="城市实盘限制" value={flashCrashRealDisabledCities.has(selectedSignal.city_name) ? `${selectedSignal.city_name} 仅模拟` : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
                 </div>
