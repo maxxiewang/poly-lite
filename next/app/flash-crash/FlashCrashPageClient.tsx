@@ -168,6 +168,21 @@ function MarketSnapshotTable({ lines }: { lines: MarketSnapshotLine[] }) {
   )
 }
 
+function SnapshotMissingNotice({ flash }: { flash: ReturnType<typeof parseFlashCrashReason> }) {
+  return (
+    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+      <div className="text-sm font-semibold text-amber-900">窗口起点全档位快照缺失</div>
+      <div className="mt-1 text-xs text-amber-800">
+        这条信号没有保存 {flash?.windowLabel ?? '--'} 前的全档位 bid/ask 快照。规则判定仍来自窗口价格样本：
+        {flash ? ` ${flash.windowLabel} 前 YES ${formatPrice(flash.from)}，当前 YES ${formatPrice(flash.now)}，下跌 ${formatMagnitude(flash.fall)} / ${Math.round((flash.ratio ?? 0) * 100)}%。` : ' --'}
+      </div>
+      <div className="mt-1 text-xs text-amber-700">
+        新版 worker 重启后产生的新信号才会带完整窗口起点快照；旧信号无法回补。
+      </div>
+    </div>
+  )
+}
+
 function formatPrice(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${Math.round(value * 100)}c`
@@ -516,7 +531,9 @@ export default function WeatherShadowFlashCrashPage() {
                     </div>
                     <MarketSnapshotTable lines={selectedLookbackMarketSnapshotLines} />
                   </div>
-                ) : null}
+                ) : (
+                  <SnapshotMissingNotice flash={flash} />
+                )}
 
                 {selectedMarketSnapshotLines.length ? (
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">

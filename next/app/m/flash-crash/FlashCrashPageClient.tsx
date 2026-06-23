@@ -184,6 +184,20 @@ function SnapshotLines({ title, lines }: { title: string; lines: MarketSnapshotL
   )
 }
 
+function SnapshotMissingNotice({ flash }: { flash: ReturnType<typeof parseFlashCrashReason> }) {
+  return (
+    <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+      <div className="font-semibold">窗口起点快照缺失</div>
+      <div className="mt-1">
+        {flash
+          ? `${flash.windowLabel} 前 YES ${formatPrice(flash.from)}，当前 ${formatPrice(flash.now)}，下跌 ${formatMagnitude(flash.fall)} / ${Math.round((flash.ratio ?? 0) * 100)}%。`
+          : '这条信号没有保存窗口起点全档位快照。'}
+      </div>
+      <div className="mt-1 text-amber-700">新版 worker 重启后产生的新信号才会带完整快照。</div>
+    </div>
+  )
+}
+
 function parseFlashCrashReason(reasons: string[]) {
   const reason = reasons.find((item) => item.startsWith('flash_yes_drop_5s ') || item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
   if (!reason) return null
@@ -493,7 +507,11 @@ export default function MobileWeatherShadowFlashCrashPage() {
               {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
             </div>
 
-            <SnapshotLines title={`窗口起点快照（${selectedFlash?.windowLabel ?? '--'} 前）`} lines={selectedLookbackMarketSnapshotLines} />
+            {selectedLookbackMarketSnapshotLines.length ? (
+              <SnapshotLines title={`窗口起点快照（${selectedFlash?.windowLabel ?? '--'} 前）`} lines={selectedLookbackMarketSnapshotLines} />
+            ) : (
+              <SnapshotMissingNotice flash={selectedFlash} />
+            )}
             <SnapshotLines title="触发时快照" lines={selectedMarketSnapshotLines} />
 
             <div className="mt-3">
