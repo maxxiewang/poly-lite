@@ -167,7 +167,11 @@ function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSna
     .filter((line): line is MarketSnapshotLine => {
       if (!line || !line.label) return false
       if (line.isFocus) return true
-      return !(line.yesBid === 0 && line.yesAsk === 0 && line.noBid === 1 && line.noAsk === 1)
+      const yesBid = line.yesBid ?? 0
+      const yesAsk = line.yesAsk ?? 0
+      const noBid = line.noBid ?? 0
+      const noAsk = line.noAsk ?? 0
+      return !(yesBid <= 0.01 && yesAsk <= 0.05 && noBid >= 0.95 && noAsk >= 0.95)
     })
 }
 
