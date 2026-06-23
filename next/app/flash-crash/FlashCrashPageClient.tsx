@@ -250,6 +250,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
     flash_crash_late_minute_simulation_only: '01-05 时间段仅模拟',
+    flash_crash_window_simulation_only: '01-05 / 31-34 时间段仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 60c，仅模拟',
     flash_crash_next_line_not_confirmed: '高一档 YES 未确认，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
@@ -265,19 +266,19 @@ function orderReasonText(reason: string | null | undefined) {
   return reason ? map[reason] ?? reason : '--'
 }
 
-function isLateMinuteSignal(value: string | null | undefined) {
+function isSimulationMinuteSignal(value: string | null | undefined) {
   if (!value) return false
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return false
   const minute = date.getMinutes()
-  return minute >= 1 && minute <= 5
+  return (minute >= 1 && minute <= 5) || (minute >= 31 && minute <= 34)
 }
 
 const flashCrashRealDisabledCities = new Set(['Chongqing', 'Qingdao'])
 
 function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash: ReturnType<typeof parseFlashCrashReason>) {
   if (flash?.windowSeconds === 20) return '20s 仅模拟'
-  if (isLateMinuteSignal(signal.triggered_at)) return '01-05 仅模拟'
+  if (isSimulationMinuteSignal(signal.triggered_at)) return '01-05 / 31-34 仅模拟'
   if (signal.old_no_now == null || signal.old_no_now < 0.6) return 'NO bid < 60c'
   if (reasonValue(reasons, 'flash_is_lowest_line') !== 'true') return '非最低档'
   const nextYesBid = Number(reasonValue(reasons, 'flash_next_yes_bid'))
@@ -546,7 +547,7 @@ export default function WeatherShadowFlashCrashPage() {
                         ? `${nextLineLabel ?? '--'} YES ${formatPrice(nextYesBid)}，领先 ${formatSigned(nextYesLead)}，${nextLineConfirmed ? '通过' : '仅模拟'}`
                         : '缺少高一档，仅模拟'}
                     />
-                    <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : '10s 可实盘'} />
+                    <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '01-05 / 31-34 仅模拟' : '10s 可实盘'} />
                     <SummaryCell label="城市实盘限制" value={flashCrashRealDisabledCities.has(selectedSignal.city_name) ? `${selectedSignal.city_name} 仅模拟` : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
@@ -584,7 +585,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 或 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。20s 与 01-05 时间段仅模拟。'}
+                    {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 或 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。20s、01-05 与 31-34 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[

@@ -169,6 +169,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 仅模拟',
     flash_crash_late_minute_simulation_only: '01-05 仅模拟',
+    flash_crash_window_simulation_only: '01-05 / 31-34 仅模拟',
     flash_crash_not_lowest_line: '非最低档',
     flash_crash_city_disabled: '城市禁用',
     invalid_notional: '金额无效',

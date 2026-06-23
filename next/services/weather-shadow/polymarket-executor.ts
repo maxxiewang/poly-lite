@@ -86,11 +86,11 @@ function numberReasonValue(signal: WeatherShadowSignalInput, key: string) {
   return Number.isFinite(value) ? value : null
 }
 
-function isFlashCrashLateMinute(signal: WeatherShadowSignalInput) {
+function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
   const date = signal.triggeredAt ? new Date(signal.triggeredAt) : new Date()
   if (Number.isNaN(date.getTime())) return false
   const minute = date.getMinutes()
-  return minute >= 1 && minute <= 5
+  return (minute >= 1 && minute <= 5) || (minute >= 31 && minute <= 34)
 }
 
 type PendingOrder = {
@@ -335,8 +335,8 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (record.signalType === 'flash_crash' && isFlashCrashLateMinute(signal)) {
-    skip('flash_crash_late_minute_simulation_only')
+  if (record.signalType === 'flash_crash' && isFlashCrashSimulationMinute(signal)) {
+    skip('flash_crash_window_simulation_only')
     return
   }
   if (
@@ -482,8 +482,8 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (isFlashCrashLateMinute(signal)) {
-    skip('flash_crash_late_minute_simulation_only')
+  if (isFlashCrashSimulationMinute(signal)) {
+    skip('flash_crash_window_simulation_only')
     return
   }
   if (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal) {
