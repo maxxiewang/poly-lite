@@ -138,7 +138,11 @@ function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSna
         isFocus: Boolean(item.isFocus),
       } satisfies MarketSnapshotLine
     })
-    .filter((line): line is MarketSnapshotLine => Boolean(line && line.label))
+    .filter((line): line is MarketSnapshotLine => {
+      if (!line || !line.label) return false
+      if (line.isFocus) return true
+      return !(line.yesBid === 0 && line.yesAsk === 0 && line.noBid === 1 && line.noAsk === 1)
+    })
 }
 
 function MarketSnapshotTable({ lines }: { lines: MarketSnapshotLine[] }) {
