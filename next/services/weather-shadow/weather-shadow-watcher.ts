@@ -3,7 +3,7 @@ import { weatherShadowRepository } from '@/database/repositories/weather-shadow-
 import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
 import { evaluateWeatherShadowFlashCrashLine, evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
-import { executeWeatherShadowSignal } from './polymarket-executor'
+import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
 import type { WeatherShadowLineState, WeatherShadowRuntimeDetails } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
@@ -965,7 +965,8 @@ export class WeatherShadowWatcher {
         )
         if (!signal || this.seenSignals.has(signal.signalKey)) continue
 
-        signal.triggeredAt = new Date().toISOString()
+        const triggeredAt = new Date().toISOString()
+        signal.triggeredAt = triggeredAt
         signal.reasons.push(`flash_line_index=${lineIndex}`)
         signal.reasons.push(`flash_line_count=${group.lines.length}`)
         signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
@@ -975,11 +976,10 @@ export class WeatherShadowWatcher {
         signal.reasons.push(`flash_next_line_label=${nextHigherLine?.label ?? 'na'}`)
         signal.reasons.push(`flash_next_yes_bid=${nextHigherYesBid == null ? 'na' : nextHigherYesBid.toFixed(2)}`)
         signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
-        const signalId = weatherShadowRepository.createSignal(signal)
         this.seenSignals.add(signal.signalKey)
-        if (signalId) {
+        executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {
           this.details.signalCount += 1
-          this.details.lastSignalAt = signal.triggeredAt
+          this.details.lastSignalAt = triggeredAt
           this.evalWindow.signalCount += 1
           console.log('[WEATHER-SHADOW] flash crash signal', {
             signalId,
@@ -990,9 +990,8 @@ export class WeatherShadowWatcher {
             yesLookback,
             entry: signal.simulatedEntryPrice,
           })
-          void executeWeatherShadowSignal(signalId, signal)
           this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
-        }
+        })
         break
       }
     }

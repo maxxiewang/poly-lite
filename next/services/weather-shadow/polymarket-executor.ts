@@ -242,6 +242,38 @@ class WeatherShadowExecutionQueue {
 
 const executionQueue = new WeatherShadowExecutionQueue()
 
+type FlashCrashExecutionTask = {
+  signal: WeatherShadowSignalInput
+  onSignalCreated?: (signalId: number) => void
+}
+
+class WeatherShadowFlashCrashExecutionQueue {
+  private queue: FlashCrashExecutionTask[] = []
+  private running = false
+
+  enqueue(signal: WeatherShadowSignalInput, onSignalCreated?: (signalId: number) => void) {
+    this.queue.push({ signal, onSignalCreated })
+    if (!this.running) setImmediate(() => void this.drain())
+  }
+
+  private async drain() {
+    if (this.running) return
+    this.running = true
+    try {
+      while (this.queue.length) {
+        const task = this.queue.shift()
+        if (!task) continue
+        await executeWeatherShadowFlashCrashSignalNow(task.signal, task.onSignalCreated)
+      }
+    } finally {
+      this.running = false
+      if (this.queue.length) setImmediate(() => void this.drain())
+    }
+  }
+}
+
+const flashCrashExecutionQueue = new WeatherShadowFlashCrashExecutionQueue()
+
 function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
   const type = signalType(signal)
   const priceCap = type === 'early' ? config.earlyMaxPrice : type === 'flash_crash' ? config.flashCrashMaxPrice : config.formalMaxPrice
@@ -266,6 +298,10 @@ function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, con
 
 export function executeWeatherShadowSignal(signalId: number, signal: WeatherShadowSignalInput) {
   executionQueue.enqueue(signalId, signal)
+}
+
+export function executeWeatherShadowFlashCrashSignalFast(signal: WeatherShadowSignalInput, onSignalCreated?: (signalId: number) => void) {
+  flashCrashExecutionQueue.enqueue(signal, onSignalCreated)
 }
 
 async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherShadowSignalInput) {
@@ -402,6 +438,171 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       attemptedAt,
     })
     console.error('[WEATHER-SHADOW] execution failed', {
+      signalId,
+      city: signal.cityName,
+      tokenId: signal.oldNoAssetId,
+      error,
+    })
+  }
+}
+
+async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSignalInput, onSignalCreated?: (signalId: number) => void) {
+  const config = executionConfig()
+  let savedSignalId: number | null = null
+  const priceCap = config.flashCrashMaxPrice
+  const observedAsk = signal.simulatedEntryPrice
+
+  const ensureSignalId = () => {
+    if (savedSignalId) return savedSignalId
+    const createdSignalId = weatherShadowRepository.createSignal(signal)
+    if (!createdSignalId) throw new Error(`Unable to create flash crash signal before order write: ${signal.signalKey}`)
+    savedSignalId = createdSignalId
+    onSignalCreated?.(createdSignalId)
+    return createdSignalId
+  }
+
+  const skip = (reason: string) => {
+    const signalId = ensureSignalId()
+    const record = baseOrderRecord(signalId, signal, config)
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'skipped',
+      reason,
+      response: null,
+      error: null,
+    })
+    console.log('[WEATHER-SHADOW] flash crash execution skipped', { signalId, city: signal.cityName, reason })
+  }
+
+  if (!config.executeFlashCrash) {
+    skip('flash_crash_execution_disabled')
+    return
+  }
+  if (reasonValue(signal, 'flash_window') === '20s') {
+    skip('flash_crash_20s_simulation_only')
+    return
+  }
+  if (isFlashCrashLateMinute(signal)) {
+    skip('flash_crash_late_minute_simulation_only')
+    return
+  }
+  if (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal) {
+    skip('flash_crash_no_bid_too_low')
+    return
+  }
+  if (reasonValue(signal, 'flash_is_lowest_line') !== 'true') {
+    skip('flash_crash_not_lowest_line')
+    return
+  }
+
+  const nextYesBid = numberReasonValue(signal, 'flash_next_yes_bid')
+  const nextYesLead = numberReasonValue(signal, 'flash_next_yes_lead')
+  if (
+    nextYesBid == null ||
+    nextYesLead == null ||
+    nextYesBid < config.flashCrashNextYesMin ||
+    nextYesLead < config.flashCrashNextYesLead
+  ) {
+    skip('flash_crash_next_line_not_confirmed')
+    return
+  }
+  if (config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {
+    skip('flash_crash_city_disabled')
+    return
+  }
+  if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {
+    skip('invalid_notional')
+    return
+  }
+  if (!Number.isFinite(config.maxSpendUsd) || config.maxSpendUsd < config.notionalUsd) {
+    skip('invalid_max_spend')
+    return
+  }
+  if (observedAsk == null) {
+    skip('missing_old_no_ask')
+    return
+  }
+  if (observedAsk > priceCap) {
+    skip('price_above_cap')
+    return
+  }
+
+  const attemptedAt = new Date().toISOString()
+  const orderPromise = placePolymarketOrder({
+    tokenId: signal.oldNoAssetId,
+    amount: config.notionalUsd,
+    maxSpend: config.maxSpendUsd,
+    orderType: config.orderType,
+  })
+  let signalId: number
+  let record: ReturnType<typeof baseOrderRecord>
+  try {
+    signalId = ensureSignalId()
+    record = baseOrderRecord(signalId, signal, config)
+  } catch (error) {
+    console.error('[WEATHER-SHADOW] flash crash signal write failed after order dispatch', {
+      city: signal.cityName,
+      signalKey: signal.signalKey,
+      error,
+    })
+    try {
+      await orderPromise
+    } catch (orderError) {
+      console.error('[WEATHER-SHADOW] flash crash execution failed without signal record', {
+        city: signal.cityName,
+        tokenId: signal.oldNoAssetId,
+        error: orderError,
+      })
+    }
+    return
+  }
+
+  try {
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'pending',
+      reason: 'placing_market_order',
+      response: null,
+      error: null,
+      attemptedAt,
+    })
+  } catch (error) {
+    console.error('[WEATHER-SHADOW] flash crash pending order write failed after order dispatch', {
+      signalId,
+      city: signal.cityName,
+      error,
+    })
+  }
+
+  try {
+    const response = await orderPromise
+
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'submitted',
+      reason: 'place_market_order_ok',
+      response,
+      error: null,
+      attemptedAt,
+    })
+    console.log('[WEATHER-SHADOW] flash crash execution submitted', {
+      signalId,
+      city: signal.cityName,
+      tokenId: signal.oldNoAssetId,
+      notionalUsd: config.notionalUsd,
+      maxSpendUsd: config.maxSpendUsd,
+      response,
+    })
+  } catch (error) {
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'failed',
+      reason: 'place_market_order_failed',
+      response: null,
+      error: errorMessage(error),
+      attemptedAt,
+    })
+    console.error('[WEATHER-SHADOW] flash crash execution failed', {
       signalId,
       city: signal.cityName,
       tokenId: signal.oldNoAssetId,
