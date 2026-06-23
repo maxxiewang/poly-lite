@@ -11,7 +11,6 @@ type OrderRequest = {
 }
 
 type ExecutionConfig = {
-  enabled: boolean
   executeEarly: boolean
   executeFormal: boolean
   executeFlashCrash: boolean
@@ -51,7 +50,6 @@ function orderTypeEnv() {
 
 function executionConfig(): ExecutionConfig {
   return {
-    enabled: boolEnv('WEATHER_SHADOW_EXECUTION_ENABLED', false),
     executeEarly: boolEnv('WEATHER_SHADOW_EXECUTE_EARLY', true),
     executeFormal: boolEnv('WEATHER_SHADOW_EXECUTE_FORMAL', true),
     executeFlashCrash: boolEnv('WEATHER_SHADOW_EXECUTE_FLASH_CRASH', true),
@@ -212,6 +210,38 @@ function placePolymarketOrder(input: OrderRequest) {
   return polymarketOrderDaemon.placeOrder(input)
 }
 
+type ExecutionTask = {
+  signalId: number
+  signal: WeatherShadowSignalInput
+}
+
+class WeatherShadowExecutionQueue {
+  private queue: ExecutionTask[] = []
+  private running = false
+
+  enqueue(signalId: number, signal: WeatherShadowSignalInput) {
+    this.queue.push({ signalId, signal })
+    if (!this.running) setImmediate(() => void this.drain())
+  }
+
+  private async drain() {
+    if (this.running) return
+    this.running = true
+    try {
+      while (this.queue.length) {
+        const task = this.queue.shift()
+        if (!task) continue
+        await executeWeatherShadowSignalNow(task.signalId, task.signal)
+      }
+    } finally {
+      this.running = false
+      if (this.queue.length) setImmediate(() => void this.drain())
+    }
+  }
+}
+
+const executionQueue = new WeatherShadowExecutionQueue()
+
 function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
   const type = signalType(signal)
   const priceCap = type === 'early' ? config.earlyMaxPrice : type === 'flash_crash' ? config.flashCrashMaxPrice : config.formalMaxPrice
@@ -234,7 +264,11 @@ function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, con
   }
 }
 
-export async function executeWeatherShadowSignal(signalId: number, signal: WeatherShadowSignalInput) {
+export function executeWeatherShadowSignal(signalId: number, signal: WeatherShadowSignalInput) {
+  executionQueue.enqueue(signalId, signal)
+}
+
+async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherShadowSignalInput) {
   const config = executionConfig()
   const record = baseOrderRecord(signalId, signal, config)
 
@@ -249,10 +283,6 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
     console.log('[WEATHER-SHADOW] execution skipped', { signalId, city: signal.cityName, reason })
   }
 
-  if (!config.enabled) {
-    skip('execution_disabled')
-    return
-  }
   if (record.signalType === 'early' && !config.executeEarly) {
     skip('early_execution_disabled')
     return
@@ -319,22 +349,32 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   }
 
   const attemptedAt = new Date().toISOString()
-  weatherShadowRepository.upsertOrder({
-    ...record,
-    status: 'pending',
-    reason: 'placing_market_order',
-    response: null,
-    error: null,
-    attemptedAt,
+  const orderPromise = placePolymarketOrder({
+    tokenId: signal.oldNoAssetId,
+    amount: config.notionalUsd,
+    maxSpend: config.maxSpendUsd,
+    orderType: config.orderType,
   })
 
   try {
-    const response = await placePolymarketOrder({
-      tokenId: signal.oldNoAssetId,
-      amount: config.notionalUsd,
-      maxSpend: config.maxSpendUsd,
-      orderType: config.orderType,
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'pending',
+      reason: 'placing_market_order',
+      response: null,
+      error: null,
+      attemptedAt,
     })
+  } catch (error) {
+    console.error('[WEATHER-SHADOW] pending order write failed after order dispatch', {
+      signalId,
+      city: signal.cityName,
+      error,
+    })
+  }
+
+  try {
+    const response = await orderPromise
 
     weatherShadowRepository.upsertOrder({
       ...record,

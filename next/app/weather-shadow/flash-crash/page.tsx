@@ -247,7 +247,6 @@ function orderStatusText(status: ShadowOrder['status']) {
 
 function orderReasonText(reason: string | null | undefined) {
   const map: Record<string, string> = {
-    execution_disabled: '实盘开关关闭',
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
     flash_crash_late_minute_simulation_only: '01-05 时间段仅模拟',
