@@ -8,7 +8,7 @@ const navItems = [
   { href: '/m/focus-weather', label: '重点天气', icon: Thermometer },
   { href: '/m/weather-analysis', label: '天气分析', icon: CloudSun },
   { href: '/m/weather-shadow', label: '影子信号', icon: Radar },
-  { href: '/m/weather-shadow/flash-crash', label: '闪崩信号', icon: Zap },
+  { href: '/m/flash-crash', label: '闪崩信号', icon: Zap },
 ]
 
 export function MobileNav() {

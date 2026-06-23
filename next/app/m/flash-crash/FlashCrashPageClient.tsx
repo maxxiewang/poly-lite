@@ -1,0 +1,458 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { CheckCircle2, ExternalLink, RefreshCw, XCircle } from 'lucide-react'
+
+type ShadowStatusResponse = {
+  success: boolean
+  status?: {
+    enabled: boolean
+    lastHeartbeatAt: string | null
+    lastError: string | null
+    details?: {
+      wsStatus: string
+      lastWsMessageAt: string | null
+      discoveredGroupCount: number
+      discoveredCityCount: number
+      subscribedAssetCount: number
+      flashCrashLineCount?: number
+    }
+  }
+  error?: string
+  detail?: string
+}
+
+type ShadowSignal = {
+  id: number
+  city_name: string
+  event_slug: string
+  event_title: string
+  old_line_label: string
+  old_yes_now: number | null
+  old_no_now: number | null
+  old_yes_fall: number | null
+  simulated_entry_price: number | null
+  score: number
+  reasons_json: string
+  triggered_at: string
+}
+
+type ShadowFollowup = {
+  id: number
+  signal_id: number
+  seconds_after: number
+  old_yes_price: number | null
+  old_no_price: number | null
+  exit_bid_price: number | null
+  paper_pnl: number | null
+}
+
+type ShadowOrder = {
+  id: number
+  signal_id: number
+  signal_type: string
+  token_id: string
+  side: string
+  outcome: string
+  order_type: string
+  status: 'skipped' | 'pending' | 'submitted' | 'failed'
+  notional_usd: number
+  price_cap: number | null
+  observed_ask: number | null
+  reason: string | null
+  error: string | null
+  attempted_at: string
+}
+
+type SignalsResponse = {
+  success: boolean
+  signals?: ShadowSignal[]
+  error?: string
+  detail?: string
+}
+
+type SignalDetailResponse = {
+  success: boolean
+  signal?: ShadowSignal
+  followups?: ShadowFollowup[]
+  orders?: ShadowOrder[]
+  error?: string
+  detail?: string
+}
+
+function formatPrice(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${Math.round(value * 100)}c`
+}
+
+function formatMagnitude(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${Math.round(Math.abs(value) * 100)}c`
+}
+
+function formatSigned(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  const sign = value > 0 ? '+' : ''
+  return `${sign}${Math.round(value * 100)}c`
+}
+
+function formatTime(value: string | null | undefined) {
+  if (!value) return '--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+function secondsSince(value: string | null | undefined) {
+  if (!value) return null
+  const time = new Date(value).getTime()
+  if (Number.isNaN(time)) return null
+  return Math.max(0, Math.round((Date.now() - time) / 1000))
+}
+
+function formatAge(value: string | null | undefined) {
+  const seconds = secondsSince(value)
+  if (seconds == null) return '--'
+  if (seconds < 60) return `${seconds}s 前`
+  return `${Math.floor(seconds / 60)}m 前`
+}
+
+function parseReasons(value: string) {
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return []
+  }
+}
+
+function parseFlashCrashReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
+  if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_yes_drop_20s ') ? 20 : 10
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const fall = parts.find((part) => part.startsWith('fall='))?.split('=')[1]
+  const ratio = parts.find((part) => part.startsWith('ratio='))?.split('=')[1]
+  return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    fall: fall == null ? null : Number(fall),
+    ratio: ratio == null ? null : Number(ratio),
+  }
+}
+
+function reasonValue(reasons: string[], key: string) {
+  return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
+}
+
+function orderStatusClass(status: ShadowOrder['status']) {
+  if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
+  if (status === 'pending') return 'bg-blue-100 text-blue-700'
+  if (status === 'failed') return 'bg-rose-100 text-rose-700'
+  return 'bg-amber-100 text-amber-700'
+}
+
+function orderStatusText(status: ShadowOrder['status']) {
+  if (status === 'submitted') return '已下单'
+  if (status === 'pending') return '提交中'
+  if (status === 'failed') return '失败'
+  return '跳过'
+}
+
+function orderReasonText(reason: string | null | undefined) {
+  const map: Record<string, string> = {
+    execution_disabled: '实盘开关关闭',
+    flash_crash_execution_disabled: '闪崩信号下单关闭',
+    flash_crash_20s_simulation_only: '20s 仅模拟',
+    flash_crash_late_minute_simulation_only: '01-05 仅模拟',
+    flash_crash_not_lowest_line: '非最低档',
+    flash_crash_city_disabled: '城市禁用',
+    invalid_notional: '金额无效',
+    missing_old_no_ask: '缺 NO ask',
+    price_above_cap: '超过上限',
+    daily_max_notional_reached: '达到日上限',
+    place_market_order_ok: 'Polymarket 已接受',
+    place_market_order_failed: 'Polymarket 失败',
+  }
+  return reason ? map[reason] ?? reason : '--'
+}
+
+function polymarketEventHref(eventSlug: string | null | undefined) {
+  return eventSlug ? `https://polymarket.com/event/${eventSlug}` : null
+}
+
+function DetailCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-slate-50 px-3 py-2">
+      <div className="text-[11px] text-slate-500">{label}</div>
+      <div className="mt-0.5 text-sm font-semibold text-slate-950">{value}</div>
+    </div>
+  )
+}
+
+export default function MobileWeatherShadowFlashCrashPage() {
+  const [status, setStatus] = useState<ShadowStatusResponse['status'] | null>(null)
+  const [signals, setSignals] = useState<ShadowSignal[]>([])
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
+  const [listOrders, setListOrders] = useState<Record<number, ShadowOrder>>({})
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const selectedDetail = detail?.signal?.id === selectedId ? detail : null
+  const selectedSignal = selectedDetail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
+  const selectedReasons = selectedSignal ? parseReasons(selectedSignal.reasons_json) : []
+  const selectedFlash = parseFlashCrashReason(selectedReasons)
+  const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
+  const followup120 = selectedDetail?.followups?.find((item) => item.seconds_after === 120)
+  const eventHref = polymarketEventHref(selectedSignal?.event_slug)
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [statusRes, signalsRes] = await Promise.all([
+        fetch('/api/flash-crash/status', { cache: 'no-store' }),
+        fetch('/api/flash-crash/signals?limit=100', { cache: 'no-store' }),
+      ])
+      const statusJson = (await statusRes.json()) as ShadowStatusResponse
+      const signalsJson = (await signalsRes.json()) as SignalsResponse
+      if (!statusJson.success) throw new Error(statusJson.detail || statusJson.error || 'status failed')
+      if (!signalsJson.success) throw new Error(signalsJson.detail || signalsJson.error || 'signals failed')
+      setStatus(statusJson.status ?? null)
+      setSignals(signalsJson.signals ?? [])
+      setSelectedId((current) => current ?? signalsJson.signals?.[0]?.id ?? null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const loadDetail = useCallback(async (id: number) => {
+    try {
+      const response = await fetch(`/api/flash-crash/signals/${id}`, { cache: 'no-store' })
+      const json = (await response.json()) as SignalDetailResponse
+      if (!json.success) throw new Error(json.detail || json.error || 'detail failed')
+      setDetail(json)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '详情加载失败')
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadOverview()
+  }, [loadOverview])
+
+  useEffect(() => {
+    if (selectedId) void loadDetail(selectedId)
+  }, [loadDetail, selectedId])
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadListOrders() {
+      setListOrders({})
+      const entries: Array<[number, ShadowOrder]> = []
+      const batchSize = 8
+
+      for (let start = 0; start < signals.length; start += batchSize) {
+        const batch = signals.slice(start, start + batchSize)
+        const results = await Promise.allSettled(
+          batch.map(async (signal) => {
+            const response = await fetch(`/api/flash-crash/signals/${signal.id}`, { cache: 'no-store' })
+            const json = (await response.json()) as SignalDetailResponse
+            if (!json.success) return null
+            const order = json.orders?.[0]
+            return order ? ([signal.id, order] as [number, ShadowOrder]) : null
+          }),
+        )
+
+        for (const result of results) {
+          if (result.status === 'fulfilled' && result.value) entries.push(result.value)
+        }
+
+        if (cancelled) return
+        setListOrders(Object.fromEntries(entries))
+      }
+    }
+
+    if (signals.length) void loadListOrders()
+    else setListOrders({})
+
+    return () => {
+      cancelled = true
+    }
+  }, [signals])
+
+  const runtime = status?.details
+  const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
+  const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
+  const workerHealthy = Boolean(status?.enabled && !wsStale)
+
+  return (
+    <div className="flex min-h-full w-full min-w-0 flex-col overflow-x-hidden bg-slate-50">
+      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-base font-semibold text-slate-950">闪崩信号</h1>
+            <p className="mt-0.5 truncate text-xs text-slate-500">Flash Crash 移动监控</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadOverview()}
+            disabled={loading}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 active:border-rose-200 active:text-rose-700 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            刷新
+          </button>
+        </div>
+      </div>
+
+      <div className="min-w-0 flex-1 px-3 py-3">
+        {error ? <div className="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
+
+        <section className="rounded-lg border border-slate-200 bg-white p-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              {workerHealthy ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <XCircle className="h-4 w-4 text-slate-400" />}
+              <div>
+                <div className="text-sm font-semibold text-slate-950">{workerHealthy ? 'Worker 运行中' : status?.enabled ? 'WS 延迟' : 'Worker 未运行'}</div>
+                <div className="text-xs text-slate-500">心跳 {formatAge(status?.lastHeartbeatAt)} / WS {formatAge(runtime?.lastWsMessageAt)}</div>
+              </div>
+            </div>
+            <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{wsStale ? 'stale' : runtime?.wsStatus ?? '--'}</span>
+          </div>
+          {status?.lastError ? <div className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
+        </section>
+
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <div className="text-[11px] text-slate-500">闪崩评估</div>
+            <div className="mt-0.5 text-lg font-semibold text-slate-950">{runtime?.flashCrashLineCount ?? 0}</div>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <div className="text-[11px] text-slate-500">信号数</div>
+            <div className="mt-0.5 text-lg font-semibold text-slate-950">{signals.length}</div>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <div className="text-[11px] text-slate-500">市场</div>
+            <div className="mt-0.5 text-lg font-semibold text-slate-950">{runtime?.discoveredGroupCount ?? 0}</div>
+          </div>
+        </div>
+
+        <section className="mt-3">
+          <div className="mb-2 px-1 text-sm font-semibold text-slate-950">闪崩列表</div>
+          <div className="grid gap-2">
+            {signals.length ? (
+              signals.map((signal) => {
+                const flash = parseFlashCrashReason(parseReasons(signal.reasons_json))
+                const listOrder = listOrders[signal.id]
+                return (
+                  <button
+                    key={signal.id}
+                    type="button"
+                    onClick={() => setSelectedId(signal.id)}
+                    className={`w-full rounded-lg border px-3 py-3 text-left ${
+                      selectedId === signal.id ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="truncate text-sm font-semibold text-slate-950">{signal.city_name}</div>
+                          {listOrder ? (
+                            <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${orderStatusClass(listOrder.status)}`}>
+                              {orderStatusText(listOrder.status)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="mt-1 truncate text-xs text-slate-500">当前桶 {signal.old_line_label}</div>
+                      </div>
+                      <div className="shrink-0 rounded-md bg-rose-700 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
+                    </div>
+                    <div className="mt-2 grid grid-cols-4 gap-2 text-xs text-slate-600">
+                      <span>YES {formatPrice(signal.old_yes_now)}</span>
+                      <span>NO {formatPrice(signal.old_no_now)}</span>
+                      <span>{flash?.windowLabel ?? '--'} {formatMagnitude(flash?.fall ?? signal.old_yes_fall)}</span>
+                      <span>买NO {formatPrice(signal.simulated_entry_price)}</span>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                      <span>{formatTime(signal.triggered_at)}</span>
+                      {listOrder ? <span className="truncate">{orderReasonText(listOrder.reason)}</span> : null}
+                    </div>
+                  </button>
+                )
+              })
+            ) : (
+              <div className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-8 text-center text-sm text-slate-500">暂无闪崩信号</div>
+            )}
+          </div>
+        </section>
+
+        {selectedSignal ? (
+          <section className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <div className="truncate text-base font-semibold text-slate-950">{selectedSignal.city_name}</div>
+                  <span className="shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                    闪崩信号
+                  </span>
+                </div>
+                <div className="mt-1 line-clamp-2 text-xs text-slate-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
+              </div>
+              {eventHref ? (
+                <a href={eventHref} target="_blank" rel="noreferrer" className="shrink-0 rounded-md border border-slate-200 p-2 text-slate-600 active:border-rose-200 active:text-rose-700">
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              ) : null}
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <DetailCell label="当前温度桶" value={selectedSignal.old_line_label} />
+              <DetailCell label="买入目标" value={`当前 NO ${formatPrice(selectedSignal.simulated_entry_price)}`} />
+              <DetailCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
+              <DetailCell
+                label={`YES ${selectedFlash?.windowLabel ?? '--'} 跌幅`}
+                value={`${formatMagnitude(selectedFlash?.fall ?? selectedSignal.old_yes_fall)} / ${typeof selectedFlash?.ratio === 'number' ? `${Math.round(selectedFlash.ratio * 100)}%` : '--'}`}
+              />
+              <DetailCell label={`${selectedFlash?.windowLabel ?? '--'} 前 YES`} value={formatPrice(selectedFlash?.from)} />
+              <DetailCell label="当前 YES" value={formatPrice(selectedFlash?.now ?? selectedSignal.old_yes_now)} />
+              <DetailCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
+              <DetailCell label="触发时间" value={formatTime(selectedSignal.triggered_at)} />
+            </div>
+
+            <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
+              {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 或 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
+            </div>
+
+            <div className="mt-3">
+              <div className="mb-2 text-xs font-semibold text-slate-700">触发条件</div>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedReasons.length ? (
+                  selectedReasons.map((reason) => (
+                    <span key={reason} className="rounded-md bg-slate-50 px-2 py-1 text-[11px] text-slate-600 ring-1 ring-slate-100">
+                      {reason}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-slate-500">暂无</span>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <DetailCell label="有效最低档" value={reasonValue(selectedReasons, 'flash_is_lowest_line') === 'true' ? '是' : '否'} />
+              <DetailCell label="档位序号" value={reasonValue(selectedReasons, 'flash_line_index') ?? '--'} />
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </div>
+  )
+}
