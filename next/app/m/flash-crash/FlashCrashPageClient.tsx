@@ -225,6 +225,42 @@ function parseFlashCrashReason(reasons: string[]) {
   }
 }
 
+function parseFlashCrashAskDropReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_yes_ask_drop_5s ') || item.startsWith('flash_yes_ask_drop_10s ') || item.startsWith('flash_yes_ask_drop_20s '))
+  if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_yes_ask_drop_20s ') ? 20 : reason.startsWith('flash_yes_ask_drop_10s ') ? 10 : 5
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const fall = parts.find((part) => part.startsWith('fall='))?.split('=')[1]
+  const ratio = parts.find((part) => part.startsWith('ratio='))?.split('=')[1]
+  return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    fall: fall == null ? null : Number(fall),
+    ratio: ratio == null ? null : Number(ratio),
+  }
+}
+
+function parseFlashCrashNoBidRiseReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_no_bid_rise_5s ') || item.startsWith('flash_no_bid_rise_10s ') || item.startsWith('flash_no_bid_rise_20s '))
+  if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_no_bid_rise_20s ') ? 20 : reason.startsWith('flash_no_bid_rise_10s ') ? 10 : 5
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const rise = parts.find((part) => part.startsWith('rise='))?.split('=')[1]
+  return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    rise: rise == null ? null : Number(rise),
+  }
+}
+
 function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
@@ -287,6 +323,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedSignal = selectedDetail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const selectedReasons = selectedSignal ? parseReasons(selectedSignal.reasons_json) : []
   const selectedFlash = parseFlashCrashReason(selectedReasons)
+  const selectedFlashAskDrop = parseFlashCrashAskDropReason(selectedReasons)
+  const selectedFlashNoBidRise = parseFlashCrashNoBidRiseReason(selectedReasons)
   const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = selectedDetail?.followups?.find((item) => item.seconds_after === 120)
   const eventHref = polymarketEventHref(selectedSignal?.event_slug)
@@ -502,8 +540,16 @@ export default function MobileWeatherShadowFlashCrashPage() {
               <DetailCell label="买入目标" value={`当前 NO ${formatPrice(selectedSignal.simulated_entry_price)}`} />
               <DetailCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
               <DetailCell
-                label={`YES ${selectedFlash?.windowLabel ?? '--'} 跌幅`}
+                label={`YES bid ${selectedFlash?.windowLabel ?? '--'} 跌幅`}
                 value={`${formatMagnitude(selectedFlash?.fall ?? selectedSignal.old_yes_fall)} / ${typeof selectedFlash?.ratio === 'number' ? `${Math.round(selectedFlash.ratio * 100)}%` : '--'}`}
+              />
+              <DetailCell
+                label="YES ask 跌幅"
+                value={`${formatMagnitude(selectedFlashAskDrop?.fall)} / ${typeof selectedFlashAskDrop?.ratio === 'number' ? `${Math.round(selectedFlashAskDrop.ratio * 100)}%` : '--'}`}
+              />
+              <DetailCell
+                label="NO bid 上涨"
+                value={`${formatPrice(selectedFlashNoBidRise?.from)} -> ${formatPrice(selectedFlashNoBidRise?.now)}，${formatSigned(selectedFlashNoBidRise?.rise)}`}
               />
               <DetailCell label={`${selectedFlash?.windowLabel ?? '--'} 前 YES`} value={formatPrice(selectedFlash?.from)} />
               <DetailCell label="当前 YES" value={formatPrice(selectedFlash?.now ?? selectedSignal.old_yes_now)} />
@@ -512,7 +558,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
+              {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；YES ask 跌幅 >= 20%；NO bid 上涨 >= 8c；买当前 NO ask <= 90c。'}
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (

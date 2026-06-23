@@ -977,6 +977,8 @@ export class WeatherShadowWatcher {
         if (this.seenSignals.has(flashSignalKey)) continue
 
         const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
+        const yesLookbackSample = sampleAtOrBefore(yesState, window.lookbackMs)
+        const noLookbackSample = sampleAtOrBefore(noState, window.lookbackMs)
         const signal = evaluateWeatherShadowFlashCrashLine(
           {
             signalKey: lineKey,
@@ -987,6 +989,8 @@ export class WeatherShadowWatcher {
             eventTitle: group.eventTitle,
             line: lineState,
             yesLookback,
+            yesAskLookback: yesLookbackSample?.ask ?? null,
+            noBidLookback: noLookbackSample?.bid ?? null,
             windowSeconds: window.seconds,
             snapshot: {
               line,
@@ -1006,6 +1010,8 @@ export class WeatherShadowWatcher {
               flashCrashLookbackMs: window.lookbackMs,
               flashCrashWindowSeconds: window.seconds,
               yesLookback,
+              yesAskLookback: yesLookbackSample?.ask ?? null,
+              noBidLookback: noLookbackSample?.bid ?? null,
               yesLookback5s: window.seconds === 5 ? yesLookback : null,
               yesLookback10s: window.seconds === 10 ? yesLookback : null,
               yesLookback20s: window.seconds === 20 ? yesLookback : null,

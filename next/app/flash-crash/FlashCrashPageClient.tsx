@@ -277,6 +277,42 @@ function parseFlashCrashReason(reasons: string[]) {
   }
 }
 
+function parseFlashCrashAskDropReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_yes_ask_drop_5s ') || item.startsWith('flash_yes_ask_drop_10s ') || item.startsWith('flash_yes_ask_drop_20s '))
+  if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_yes_ask_drop_20s ') ? 20 : reason.startsWith('flash_yes_ask_drop_10s ') ? 10 : 5
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const fall = parts.find((part) => part.startsWith('fall='))?.split('=')[1]
+  const ratio = parts.find((part) => part.startsWith('ratio='))?.split('=')[1]
+  return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    fall: fall == null ? null : Number(fall),
+    ratio: ratio == null ? null : Number(ratio),
+  }
+}
+
+function parseFlashCrashNoBidRiseReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_no_bid_rise_5s ') || item.startsWith('flash_no_bid_rise_10s ') || item.startsWith('flash_no_bid_rise_20s '))
+  if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_no_bid_rise_20s ') ? 20 : reason.startsWith('flash_no_bid_rise_10s ') ? 10 : 5
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const rise = parts.find((part) => part.startsWith('rise='))?.split('=')[1]
+  return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    rise: rise == null ? null : Number(rise),
+  }
+}
+
 function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
@@ -379,6 +415,8 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
   const flash = useMemo(() => parseFlashCrashReason(reasons), [reasons])
+  const flashAskDrop = useMemo(() => parseFlashCrashAskDropReason(reasons), [reasons])
+  const flashNoBidRise = useMemo(() => parseFlashCrashNoBidRiseReason(reasons), [reasons])
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
   const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
   const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
@@ -562,7 +600,9 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="买入目标" value={`当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
                     <SummaryCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
                     <SummaryCell label={`YES ${flash?.windowLabel ?? '--'} 前`} value={formatPrice(flash?.from)} />
-                    <SummaryCell label="YES 跌幅" value={`${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`} />
+                    <SummaryCell label="YES bid 跌幅" value={`${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`} />
+                    <SummaryCell label="YES ask 跌幅" value={`${formatMagnitude(flashAskDrop?.fall)} / ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`} />
+                    <SummaryCell label="NO bid 上涨" value={`${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，${formatSigned(flashNoBidRise?.rise)}`} />
                     <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
                   </div>
                 </div>
@@ -627,7 +667,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。20s、01-05 与 31-34 时间段仅模拟。'}
+                    {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；YES ask 跌幅 >= 20%；NO bid 上涨 >= 8c；买当前 NO ask <= 90c。20s、01-05 与 31-34 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
@@ -637,9 +677,9 @@ export default function WeatherShadowFlashCrashPage() {
                         threshold: 'NO bid >= 50c',
                       },
                       {
-                        title: `YES ${flash?.windowLabel ?? '--'} 内跌幅过半`,
-                        value: `${flash?.windowLabel ?? '--'} 前 ${formatPrice(flash?.from)}，当前 ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
-                        threshold: `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 50%`,
+                        title: `${flash?.windowLabel ?? '--'} 盘口共振下杀`,
+                        value: `YES bid ${formatPrice(flash?.from)} -> ${formatPrice(flash?.now)}，跌 ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}；YES ask ${formatPrice(flashAskDrop?.from)} -> ${formatPrice(flashAskDrop?.now)}，跌 ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}；NO bid ${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，涨 ${formatSigned(flashNoBidRise?.rise)}`,
+                        threshold: `YES bid 跌幅 >= 50%，YES ask 跌幅 >= 20%，NO bid 上涨 >= 8c`,
                       },
                       {
                         title: '买当前 NO 不太贵',
