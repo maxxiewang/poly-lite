@@ -87,7 +87,7 @@ type AssetState = {
   lastRecordedBid: number | null
   lastRecordedAsk: number | null
   lastRecordedTradePrice: number | null
-  samples: Array<{ t: number; p: number }>
+  samples: Array<{ t: number; p: number; bid: number | null; ask: number | null; trade: number | null }>
 }
 
 type RejectedCandidate = WeatherShadowRuntimeDetails['topRejected'][number]
@@ -267,6 +267,17 @@ function priceAtOrBefore(state: AssetState | undefined, msAgo: number) {
   let candidate: number | null = null
   for (const sample of state.samples) {
     if (sample.t <= cutoff) candidate = sample.p
+    else break
+  }
+  return candidate
+}
+
+function sampleAtOrBefore(state: AssetState | undefined, msAgo: number) {
+  if (!state) return null
+  const cutoff = Date.now() - msAgo
+  let candidate: AssetState['samples'][number] | null = null
+  for (const sample of state.samples) {
+    if (sample.t <= cutoff) candidate = sample
     else break
   }
   return candidate
@@ -684,7 +695,13 @@ export class WeatherShadowWatcher {
       state.bestAsk !== state.lastRecordedAsk ||
       state.lastTradePrice !== state.lastRecordedTradePrice
     if (options.force || priceChanged) {
-      state.samples.push({ t: now, p: price })
+      state.samples.push({
+        t: now,
+        p: price,
+        bid: state.bestBid,
+        ask: state.bestAsk,
+        trade: state.lastTradePrice,
+      })
     }
     if (options.markDirty !== false && quoteChanged) this.markDirty(assetId)
     state.lastRecordedBid = state.bestBid
@@ -856,6 +873,37 @@ export class WeatherShadowWatcher {
     }
   }
 
+  private marketSnapshotAt(group: ShadowGroup, focusMarketId: string | undefined, msAgo: number) {
+    const sampledAt = new Date(Date.now() - msAgo).toISOString()
+    return {
+      sampledAt,
+      eventId: group.eventId,
+      eventSlug: group.eventSlug,
+      eventTitle: group.eventTitle,
+      cityName: group.city.nameEn,
+      focusMarketId: focusMarketId ?? null,
+      lookbackMs: msAgo,
+      lines: group.lines.map((line) => {
+        const yesSample = sampleAtOrBefore(this.states.get(line.yesAssetId), msAgo)
+        const noSample = sampleAtOrBefore(this.states.get(line.noAssetId), msAgo)
+        return {
+          label: line.label,
+          tempC: line.tempC,
+          marketId: line.marketId,
+          yesAssetId: line.yesAssetId,
+          noAssetId: line.noAssetId,
+          yesBid: yesSample?.bid ?? null,
+          yesAsk: yesSample?.ask ?? null,
+          yesPrice: yesSample?.p ?? null,
+          noBid: noSample?.bid ?? null,
+          noAsk: noSample?.ask ?? null,
+          noPrice: noSample?.p ?? null,
+          isFocus: focusMarketId === line.marketId,
+        }
+      }),
+    }
+  }
+
   private evaluateSignalsThrottled() {
     const now = Date.now()
     const elapsed = now - this.lastEvaluateAt
@@ -942,6 +990,7 @@ export class WeatherShadowWatcher {
             windowSeconds: window.seconds,
             snapshot: {
               line,
+              lookbackMarketSnapshot: this.marketSnapshotAt(group, line.marketId, window.lookbackMs),
               marketSnapshot: this.marketSnapshot(group, line.marketId),
               flashCrashCorrection: {
                 lineIndex,

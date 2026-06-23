@@ -34,6 +34,7 @@ type ShadowSignal = {
   simulated_entry_price: number | null
   score: number
   reasons_json: string
+  snapshot_json: string
   triggered_at: string
 }
 
@@ -126,6 +127,63 @@ function parseReasons(value: string) {
   }
 }
 
+function parseSnapshot(value: string | null | undefined) {
+  if (!value) return {}
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}
+  } catch {
+    return {}
+  }
+}
+
+type MarketSnapshotLine = {
+  label: string
+  yesBid: number | null
+  yesAsk: number | null
+  noBid: number | null
+  noAsk: number | null
+  isFocus: boolean
+}
+
+function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSnapshot') {
+  const marketSnapshot = snapshot[key]
+  if (!marketSnapshot || typeof marketSnapshot !== 'object') return []
+  const lines = (marketSnapshot as { lines?: unknown }).lines
+  if (!Array.isArray(lines)) return []
+  return lines
+    .map((line) => {
+      if (!line || typeof line !== 'object') return null
+      const item = line as Record<string, unknown>
+      return {
+        label: String(item.label ?? ''),
+        yesBid: typeof item.yesBid === 'number' ? item.yesBid : null,
+        yesAsk: typeof item.yesAsk === 'number' ? item.yesAsk : null,
+        noBid: typeof item.noBid === 'number' ? item.noBid : null,
+        noAsk: typeof item.noAsk === 'number' ? item.noAsk : null,
+        isFocus: Boolean(item.isFocus),
+      } satisfies MarketSnapshotLine
+    })
+    .filter((line): line is MarketSnapshotLine => Boolean(line && line.label))
+}
+
+function SnapshotLines({ title, lines }: { title: string; lines: MarketSnapshotLine[] }) {
+  if (!lines.length) return null
+  return (
+    <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="text-xs font-semibold text-slate-800">{title}</div>
+      <div className="mt-2 space-y-1">
+        {lines.map((line) => (
+          <div key={line.label} className={`rounded-md px-2 py-1.5 text-[11px] ${line.isFocus ? 'bg-rose-50 text-rose-900' : 'bg-slate-50 text-slate-600'}`}>
+            <div className="font-semibold">{line.label}{line.isFocus ? ' *' : ''}</div>
+            <div className="mt-0.5">YES {formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)} · NO {formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function parseFlashCrashReason(reasons: string[]) {
   const reason = reasons.find((item) => item.startsWith('flash_yes_drop_5s ') || item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
   if (!reason) return null
@@ -210,6 +268,9 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = selectedDetail?.followups?.find((item) => item.seconds_after === 120)
   const eventHref = polymarketEventHref(selectedSignal?.event_slug)
+  const selectedSnapshot = parseSnapshot(selectedSignal?.snapshot_json)
+  const selectedLookbackMarketSnapshotLines = marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot')
+  const selectedMarketSnapshotLines = marketSnapshotLines(selectedSnapshot)
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -431,6 +492,9 @@ export default function MobileWeatherShadowFlashCrashPage() {
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
               {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
             </div>
+
+            <SnapshotLines title={`窗口起点快照（${selectedFlash?.windowLabel ?? '--'} 前）`} lines={selectedLookbackMarketSnapshotLines} />
+            <SnapshotLines title="触发时快照" lines={selectedMarketSnapshotLines} />
 
             <div className="mt-3">
               <div className="mb-2 text-xs font-semibold text-slate-700">触发条件</div>

@@ -118,8 +118,8 @@ type MarketSnapshotLine = {
   isFocus: boolean
 }
 
-function marketSnapshotLines(snapshot: Record<string, unknown>) {
-  const marketSnapshot = snapshot.marketSnapshot
+function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSnapshot') {
+  const marketSnapshot = snapshot[key]
   if (!marketSnapshot || typeof marketSnapshot !== 'object') return []
   const lines = (marketSnapshot as { lines?: unknown }).lines
   if (!Array.isArray(lines)) return []
@@ -139,6 +139,33 @@ function marketSnapshotLines(snapshot: Record<string, unknown>) {
       } satisfies MarketSnapshotLine
     })
     .filter((line): line is MarketSnapshotLine => Boolean(line && line.label))
+}
+
+function MarketSnapshotTable({ lines }: { lines: MarketSnapshotLine[] }) {
+  return (
+    <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-100">
+      <table className="w-full min-w-[560px] text-left text-xs">
+        <thead className="sticky top-0 bg-gray-50 text-gray-500">
+          <tr>
+            <th className="px-3 py-2 font-medium">档位</th>
+            <th className="px-3 py-2 font-medium">YES bid/ask</th>
+            <th className="px-3 py-2 font-medium">NO bid/ask</th>
+            <th className="px-3 py-2 font-medium">当前价</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr key={line.label} className={line.isFocus ? 'bg-rose-50' : 'odd:bg-white even:bg-gray-50/40'}>
+              <td className="px-3 py-2 font-semibold text-gray-900">{line.label}{line.isFocus ? ' *' : ''}</td>
+              <td className="px-3 py-2 text-gray-700">{formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)}</td>
+              <td className="px-3 py-2 text-gray-700">{formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</td>
+              <td className="px-3 py-2 text-gray-500">Y {formatPrice(line.yesPrice)} / N {formatPrice(line.noPrice)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 function formatPrice(value: number | null | undefined) {
@@ -341,6 +368,7 @@ export default function WeatherShadowFlashCrashPage() {
   const nextLineConfirmed = Number.isFinite(nextYesBid) && Number.isFinite(nextYesLead) && nextYesBid >= 0.4 && nextYesLead >= 0.08
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
+  const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
   const selectedCorrectionBadge = selectedSignal ? correctionBadge(selectedSignal, reasons, flash, selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
@@ -480,32 +508,21 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                 </div>
 
+                {selectedLookbackMarketSnapshotLines.length ? (
+                  <div className="mt-4 rounded-lg border border-gray-200 p-3">
+                    <div className="text-sm font-semibold text-gray-900">窗口起点全档位快照（{flash?.windowLabel ?? '--'} 前）</div>
+                    <div className="mt-1 text-xs text-gray-500">
+                      用来对比本次 {flash?.windowLabel ?? '--'} 闪崩前，所有温度档位的 bid/ask 状态。
+                    </div>
+                    <MarketSnapshotTable lines={selectedLookbackMarketSnapshotLines} />
+                  </div>
+                ) : null}
+
                 {selectedMarketSnapshotLines.length ? (
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
                     <div className="text-sm font-semibold text-gray-900">触发时全档位快照</div>
                     <div className="mt-1 text-xs text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
-                    <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-100">
-                      <table className="w-full min-w-[560px] text-left text-xs">
-                        <thead className="sticky top-0 bg-gray-50 text-gray-500">
-                          <tr>
-                            <th className="px-3 py-2 font-medium">档位</th>
-                            <th className="px-3 py-2 font-medium">YES bid/ask</th>
-                            <th className="px-3 py-2 font-medium">NO bid/ask</th>
-                            <th className="px-3 py-2 font-medium">当前价</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {selectedMarketSnapshotLines.map((line) => (
-                            <tr key={line.label} className={line.isFocus ? 'bg-rose-50' : 'odd:bg-white even:bg-gray-50/40'}>
-                              <td className="px-3 py-2 font-semibold text-gray-900">{line.label}{line.isFocus ? ' *' : ''}</td>
-                              <td className="px-3 py-2 text-gray-700">{formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)}</td>
-                              <td className="px-3 py-2 text-gray-700">{formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</td>
-                              <td className="px-3 py-2 text-gray-500">Y {formatPrice(line.yesPrice)} / N {formatPrice(line.noPrice)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <MarketSnapshotTable lines={selectedMarketSnapshotLines} />
                   </div>
                 ) : null}
 
