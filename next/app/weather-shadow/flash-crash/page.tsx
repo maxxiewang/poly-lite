@@ -259,7 +259,6 @@ function orderReasonText(reason: string | null | undefined) {
     invalid_max_spend: '总支出上限小于买入金额',
     missing_old_no_ask: '缺少 NO ask，无法 taker 买入',
     price_above_cap: '买 NO ask 超过价格上限',
-    daily_max_notional_reached: '达到当天实盘金额上限',
     placing_market_order: '正在提交 Polymarket market order',
     place_market_order_ok: 'Polymarket 已接受下单请求',
     place_market_order_failed: 'Polymarket 下单失败',

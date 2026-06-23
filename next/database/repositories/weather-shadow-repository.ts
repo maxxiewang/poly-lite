@@ -575,14 +575,6 @@ export class WeatherShadowRepository {
     checkpoint()
   }
 
-  hasOrderForSignal(signalId: number) {
-    this.ensureTables()
-    const row = getDatabase()
-      .prepare(`SELECT id FROM weather_shadow_orders WHERE signal_id = ? LIMIT 1`)
-      .get(signalId) as { id: number } | undefined
-    return Boolean(row)
-  }
-
   upsertOrder(input: WeatherShadowOrderInput) {
     this.ensureTables()
     const result = getDatabase()

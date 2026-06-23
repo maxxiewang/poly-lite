@@ -11,7 +11,6 @@ type ExecutionConfig = {
   notionalUsd: number
   maxSpendUsd: number
   orderType: 'FAK' | 'FOK'
-  oneTradePerSignal: boolean
   earlyMaxPrice: number
   formalMaxPrice: number
   flashCrashMaxPrice: number
@@ -19,7 +18,6 @@ type ExecutionConfig = {
   flashCrashNextYesMin: number
   flashCrashNextYesLead: number
   flashCrashSkipRealCities: string[]
-  dailyMaxNotionalUsd: number
 }
 
 function boolEnv(name: string, fallback: boolean) {
@@ -53,7 +51,6 @@ function executionConfig(): ExecutionConfig {
     notionalUsd: numberEnv('WEATHER_SHADOW_ORDER_USD', 1),
     maxSpendUsd: numberEnv('WEATHER_SHADOW_MAX_SPEND_USD', 1.05),
     orderType: orderTypeEnv(),
-    oneTradePerSignal: boolEnv('WEATHER_SHADOW_ONE_TRADE_PER_SIGNAL', true),
     earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
@@ -61,7 +58,6 @@ function executionConfig(): ExecutionConfig {
     flashCrashNextYesMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_MIN', 0.4),
     flashCrashNextYesLead: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_LEAD', 0.08),
     flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
-    dailyMaxNotionalUsd: numberEnv('WEATHER_SHADOW_DAILY_MAX_NOTIONAL_USD', 10),
   }
 }
 
@@ -152,8 +148,6 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   const config = executionConfig()
   const record = baseOrderRecord(signalId, signal, config)
 
-  if (config.oneTradePerSignal && weatherShadowRepository.hasOrderForSignal(signalId)) return
-
   const skip = (reason: string) => {
     weatherShadowRepository.upsertOrder({
       ...record,
@@ -231,11 +225,6 @@ export async function executeWeatherShadowSignal(signalId: number, signal: Weath
   }
   if (record.observedAsk > (record.priceCap ?? 0)) {
     skip('price_above_cap')
-    return
-  }
-  const usedToday = weatherShadowRepository.getTodayExecutedNotional()
-  if (usedToday + config.notionalUsd > config.dailyMaxNotionalUsd) {
-    skip('daily_max_notional_reached')
     return
   }
 
