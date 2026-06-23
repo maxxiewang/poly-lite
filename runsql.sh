@@ -8,7 +8,7 @@ sqlite3 "$DB_PATH" <<'SQL'
 .timer on
 
 UPDATE weather_cities
-SET is_active = 0
+SET is_active = 1
 WHERE UPPER(airport_code) = 'ZGSZ';
 
 SQL

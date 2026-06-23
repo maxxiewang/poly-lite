@@ -127,9 +127,9 @@ function parseReasons(value: string) {
 }
 
 function parseFlashCrashReason(reasons: string[]) {
-  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
+  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_5s ') || item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
   if (!reason) return null
-  const windowSeconds = reason.startsWith('flash_yes_drop_20s ') ? 20 : 10
+  const windowSeconds = reason.startsWith('flash_yes_drop_20s ') ? 20 : reason.startsWith('flash_yes_drop_10s ') ? 10 : 5
   const parts = reason.split(/\s+/)
   const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
   const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
@@ -429,7 +429,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 或 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。'}
+              {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%。买当前 NO ask <= 90c 是实盘纠正。'}
             </div>
 
             <div className="mt-3">

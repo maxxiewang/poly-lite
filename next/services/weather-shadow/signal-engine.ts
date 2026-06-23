@@ -89,7 +89,7 @@ export type WeatherShadowFlashCrashEvaluationInput = {
   eventTitle: string
   line: WeatherShadowLineState
   yesLookback: number | null
-  windowSeconds: 10 | 20
+  windowSeconds: 5 | 10 | 20
   snapshot: unknown
 }
 
@@ -248,27 +248,19 @@ export function evaluateWeatherShadowFlashCrashLine(
   const yesNow = input.line.yesBid
   const noNow = input.line.noBid
   const entry = input.line.noAsk
-  if (yesNow == null || noNow == null || input.yesLookback == null || entry == null) return null
+  if (yesNow == null || noNow == null || input.yesLookback == null) return null
   if (input.yesLookback <= 0) return null
 
   const yesFall = input.yesLookback - yesNow
   const yesDropRatio = yesFall / input.yesLookback
   const conditions = [
     {
-      ok: noNow >= config.flashCrashMinNoPrice && noNow > yesNow,
-      reason: `flash_no_dominant no=${noNow.toFixed(2)} yes=${yesNow.toFixed(2)}`,
-    },
-    {
-      ok: input.yesLookback >= config.flashCrashMinYesLookback,
-      reason: `flash_yes_lookback=${input.yesLookback.toFixed(2)}`,
+      ok: noNow >= config.flashCrashMinNoPrice,
+      reason: `flash_no_bid no=${noNow.toFixed(2)} threshold=${config.flashCrashMinNoPrice.toFixed(2)}`,
     },
     {
       ok: yesDropRatio >= config.flashCrashMinYesDropRatio,
       reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
-    },
-    {
-      ok: entry <= config.flashCrashMaxChasePrice,
-      reason: `flash_entry=${entry.toFixed(2)}`,
     },
   ]
   if (!conditions.every((condition) => condition.ok)) return null
@@ -276,6 +268,7 @@ export function evaluateWeatherShadowFlashCrashLine(
   const reasons = conditions.map((condition) => condition.reason)
   reasons.unshift('signal_type=flash_crash')
   reasons.push(`flash_window=${input.windowSeconds}s`)
+  if (entry != null) reasons.push(`flash_entry=${entry.toFixed(2)}`)
 
   return {
     signalKey: `${input.signalKey}:flash_crash:${input.windowSeconds}s`,

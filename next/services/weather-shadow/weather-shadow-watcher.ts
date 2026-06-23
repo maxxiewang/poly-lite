@@ -12,6 +12,7 @@ const HISTORY_MS = Number(process.env.WEATHER_SHADOW_HISTORY_MS ?? 2 * 60_000)
 const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
 const FAST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FAST_LOOKBACK_MS ?? 15_000)
 const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ?? 5_000)
+const FLASH_CRASH_BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_BURST_LOOKBACK_MS ?? 5_000)
 const FLASH_CRASH_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LOOKBACK_MS ?? 10_000)
 const FLASH_CRASH_LONG_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LONG_LOOKBACK_MS ?? 20_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
@@ -919,6 +920,7 @@ export class WeatherShadowWatcher {
       const nextHigherYesLead = nextHigherYesBid != null && lineState.yesBid != null ? nextHigherYesBid - lineState.yesBid : null
 
       const flashWindows = [
+        { seconds: 5 as const, lookbackMs: FLASH_CRASH_BURST_LOOKBACK_MS },
         { seconds: 10 as const, lookbackMs: FLASH_CRASH_LOOKBACK_MS },
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
@@ -955,6 +957,7 @@ export class WeatherShadowWatcher {
               flashCrashLookbackMs: window.lookbackMs,
               flashCrashWindowSeconds: window.seconds,
               yesLookback,
+              yesLookback5s: window.seconds === 5 ? yesLookback : null,
               yesLookback10s: window.seconds === 10 ? yesLookback : null,
               yesLookback20s: window.seconds === 20 ? yesLookback : null,
               yesSamples: yesState?.samples ?? [],

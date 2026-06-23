@@ -209,9 +209,9 @@ function polymarketEventHref(eventSlug: string | null | undefined) {
 }
 
 function parseFlashCrashReason(reasons: string[]) {
-  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
+  const reason = reasons.find((item) => item.startsWith('flash_yes_drop_5s ') || item.startsWith('flash_yes_drop_10s ') || item.startsWith('flash_yes_drop_20s '))
   if (!reason) return null
-  const windowSeconds = reason.startsWith('flash_yes_drop_20s ') ? 20 : 10
+  const windowSeconds = reason.startsWith('flash_yes_drop_20s ') ? 20 : reason.startsWith('flash_yes_drop_10s ') ? 10 : 5
   const parts = reason.split(/\s+/)
   const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
   const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
@@ -547,7 +547,7 @@ export default function WeatherShadowFlashCrashPage() {
                         ? `${nextLineLabel ?? '--'} YES ${formatPrice(nextYesBid)}，领先 ${formatSigned(nextYesLead)}，${nextLineConfirmed ? '通过' : '仅模拟'}`
                         : '缺少高一档，仅模拟'}
                     />
-                    <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '01-05 / 31-34 仅模拟' : '10s 可实盘'} />
+                    <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '01-05 / 31-34 仅模拟' : `${flash?.windowLabel ?? '5s/10s'} 可实盘`} />
                     <SummaryCell label="城市实盘限制" value={flashCrashRealDisabledCities.has(selectedSignal.city_name) ? `${selectedSignal.city_name} 仅模拟` : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
@@ -583,26 +583,21 @@ export default function WeatherShadowFlashCrashPage() {
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
-                  <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，10s 信号可实盘，20s 信号只做模拟记录。</div>
+                  <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：NO bid >= 50c 且 NO > YES；YES 10s 或 20s 内跌幅 >= 50%；买当前 NO ask <= 90c。20s、01-05 与 31-34 时间段仅模拟。'}
+                    {'闪崩标准：NO bid >= 50c；YES 5s / 10s / 20s 内跌幅 >= 50%。买当前 NO ask <= 90c 是实盘纠正，不阻止信号记录。20s、01-05 与 31-34 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
                       {
-                        title: 'NO 已经强于 YES',
+                        title: 'NO bid 已到启动线',
                         value: `NO bid ${formatPrice(selectedSignal.old_no_now)} / YES bid ${formatPrice(selectedSignal.old_yes_now)}`,
-                        threshold: 'NO bid >= 50c 且 NO > YES',
+                        threshold: 'NO bid >= 50c',
                       },
                       {
                         title: `YES ${flash?.windowLabel ?? '--'} 内跌幅过半`,
                         value: `${flash?.windowLabel ?? '--'} 前 ${formatPrice(flash?.from)}，当前 ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
-                        threshold: `${flash?.windowLabel ?? '10s/20s'} 内跌幅 >= 50%`,
-                      },
-                      {
-                        title: '买当前 NO 不太贵',
-                        value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,
-                        threshold: '要求 <= 90c',
+                        threshold: `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 50%`,
                       },
                     ].map((rule, index) => (
                       <div key={rule.title} className="rounded-lg border border-gray-100 bg-gray-50 p-3">
