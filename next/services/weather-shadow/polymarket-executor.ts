@@ -1,7 +1,14 @@
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
 import type { WeatherShadowSignalInput } from './types'
+
+type OrderRequest = {
+  tokenId: string
+  amount: number
+  maxSpend: number
+  orderType: 'FAK' | 'FOK'
+}
 
 type ExecutionConfig = {
   enabled: boolean
@@ -88,38 +95,121 @@ function isFlashCrashLateMinute(signal: WeatherShadowSignalInput) {
   return minute >= 1 && minute <= 5
 }
 
-function placePolymarketOrder(input: { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' | 'FOK' }) {
-  return new Promise<unknown>((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts/polymarket-place-order.mjs')], {
+type PendingOrder = {
+  id: number
+  input: OrderRequest
+  resolve: (value: unknown) => void
+  reject: (error: Error) => void
+}
+
+class PolymarketOrderDaemon {
+  private child: ChildProcessWithoutNullStreams | null = null
+  private stdoutBuffer = ''
+  private nextId = 1
+  private inFlight: PendingOrder | null = null
+  private queue: PendingOrder[] = []
+  private lastStderr = ''
+
+  placeOrder(input: OrderRequest) {
+    return new Promise<unknown>((resolve, reject) => {
+      this.queue.push({ id: this.nextId++, input, resolve, reject })
+      this.processQueue()
+    })
+  }
+
+  private ensureChild() {
+    if (this.child && !this.child.killed) return this.child
+    this.stdoutBuffer = ''
+    this.lastStderr = ''
+    const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts/polymarket-order-daemon.mjs')], {
       cwd: process.cwd(),
       env: process.env,
       stdio: ['pipe', 'pipe', 'pipe'],
     })
 
-    let stdout = ''
-    let stderr = ''
+    this.child = child
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
     child.stdout.on('data', (chunk) => {
-      stdout += chunk
+      this.handleStdout(chunk)
     })
     child.stderr.on('data', (chunk) => {
-      stderr += chunk
+      this.lastStderr = `${this.lastStderr}${chunk}`.slice(-4000)
     })
-    child.on('error', reject)
+    child.on('error', (error) => {
+      this.handleChildFailure(error)
+    })
     child.on('close', (code) => {
-      if (code !== 0) {
-        reject(new Error(stderr.trim() || stdout.trim() || `polymarket-place-order exited with code ${code}`))
-        return
-      }
-      try {
-        resolve(stdout.trim() ? JSON.parse(stdout) : null)
-      } catch (error) {
-        reject(new Error(`Invalid polymarket-place-order response: ${errorMessage(error)}; stdout=${stdout}`))
-      }
+      this.handleChildFailure(new Error(this.lastStderr.trim() || `polymarket-order-daemon exited with code ${code}`))
     })
-    child.stdin.end(JSON.stringify(input))
-  })
+
+    return child
+  }
+
+  private handleStdout(chunk: string) {
+    this.stdoutBuffer += chunk
+    let newlineIndex = this.stdoutBuffer.indexOf('\n')
+    while (newlineIndex >= 0) {
+      const line = this.stdoutBuffer.slice(0, newlineIndex).trim()
+      this.stdoutBuffer = this.stdoutBuffer.slice(newlineIndex + 1)
+      if (line) this.handleMessage(line)
+      newlineIndex = this.stdoutBuffer.indexOf('\n')
+    }
+  }
+
+  private handleMessage(line: string) {
+    let message: { id?: number | null; ok?: boolean; response?: unknown; error?: { message?: string; stack?: string | null } }
+    try {
+      message = JSON.parse(line)
+    } catch (error) {
+      if (this.inFlight) {
+        this.inFlight.reject(new Error(`Invalid polymarket-order-daemon response: ${errorMessage(error)}; stdout=${line}`))
+        this.inFlight = null
+      }
+      this.processQueue()
+      return
+    }
+
+    const pending = this.inFlight
+    if (!pending || message.id !== pending.id) return
+    this.inFlight = null
+    if (message.ok) {
+      pending.resolve(message.response ?? null)
+    } else {
+      pending.reject(new Error(message.error?.stack || message.error?.message || 'polymarket-order-daemon failed'))
+    }
+    this.processQueue()
+  }
+
+  private handleChildFailure(error: Error) {
+    this.child = null
+    this.stdoutBuffer = ''
+    const pending = this.inFlight
+    this.inFlight = null
+    if (pending) pending.reject(error)
+    if (this.queue.length) queueMicrotask(() => this.processQueue())
+  }
+
+  private processQueue() {
+    if (this.inFlight || !this.queue.length) return
+    const child = this.ensureChild()
+    const pending = this.queue.shift()
+    if (!pending) return
+    this.inFlight = pending
+    const payload = JSON.stringify({ id: pending.id, input: pending.input })
+    child.stdin.write(`${payload}\n`, (error) => {
+      if (!error) return
+      if (this.inFlight?.id === pending.id) this.inFlight = null
+      pending.reject(error)
+      this.processQueue()
+    })
+  }
+}
+
+const polymarketOrderDaemon = new PolymarketOrderDaemon()
+
+function placePolymarketOrder(input: OrderRequest) {
+  return polymarketOrderDaemon.placeOrder(input)
 }
 
 function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
