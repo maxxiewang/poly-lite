@@ -284,8 +284,8 @@ function orderReasonText(reason: string | null | undefined) {
     execution_disabled: '实盘开关关闭',
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 仅模拟',
-    flash_crash_late_minute_simulation_only: '01-05 仅模拟',
-    flash_crash_window_simulation_only: '01-05 / 31-34 仅模拟',
+    flash_crash_late_minute_simulation_only: '04 / 33-34 仅模拟',
+    flash_crash_window_simulation_only: '04 / 33-34 仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 60c',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足',
     flash_crash_not_lowest_line: '非最低档',
@@ -476,12 +476,12 @@ export default function MobileWeatherShadowFlashCrashPage() {
               signals.map((signal) => {
                 const flash = parseFlashCrashReason(parseReasons(signal.reasons_json))
                 const listOrder = listOrders[signal.id]
+                const href = polymarketEventHref(signal.event_slug)
                 return (
-                  <button
+                  <div
                     key={signal.id}
-                    type="button"
                     onClick={() => setSelectedId(signal.id)}
-                    className={`w-full rounded-lg border px-3 py-3 text-left ${
+                    className={`w-full rounded-lg border px-3 py-3 text-left active:border-rose-300 ${
                       selectedId === signal.id ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white'
                     }`}
                   >
@@ -489,27 +489,46 @@ export default function MobileWeatherShadowFlashCrashPage() {
                       <div className="min-w-0">
                         <div className="flex min-w-0 items-center gap-2">
                           <div className="truncate text-sm font-semibold text-slate-950">{signal.city_name}</div>
-                          {listOrder ? (
-                            <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${orderStatusClass(listOrder.status)}`}>
-                              {orderStatusText(listOrder.status)}
-                            </span>
+                          {href ? (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(event) => event.stopPropagation()}
+                              className="shrink-0 rounded border border-slate-200 p-1 text-slate-500 active:border-rose-200 active:text-rose-700"
+                              aria-label={`打开 ${signal.city_name} Polymarket`}
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
                           ) : null}
                         </div>
-                        <div className="mt-1 truncate text-xs text-slate-500">当前桶 {signal.old_line_label}</div>
                       </div>
-                      <div className="shrink-0 rounded-md bg-rose-700 px-2 py-1 text-xs font-semibold text-white">{signal.score}</div>
+                      {listOrder ? (
+                        <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${orderStatusClass(listOrder.status)}`}>
+                          {orderStatusText(listOrder.status)}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">待记录</span>
+                      )}
                     </div>
-                    <div className="mt-2 grid grid-cols-4 gap-2 text-xs text-slate-600">
-                      <span>YES {formatPrice(signal.old_yes_now)}</span>
-                      <span>NO {formatPrice(signal.old_no_now)}</span>
-                      <span>{flash?.windowLabel ?? '--'} {formatMagnitude(flash?.fall ?? signal.old_yes_fall)}</span>
-                      <span>买NO {formatPrice(signal.simulated_entry_price)}</span>
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                      <div className="rounded-md bg-slate-50 px-2 py-1.5">
+                        <div className="text-[11px] text-slate-500">目标桶</div>
+                        <div className="mt-0.5 font-semibold text-slate-950">{signal.old_line_label}</div>
+                      </div>
+                      <div className="rounded-md bg-slate-50 px-2 py-1.5">
+                        <div className="text-[11px] text-slate-500">NO 档位</div>
+                        <div className="mt-0.5 font-semibold text-slate-950">{formatPrice(signal.simulated_entry_price)}</div>
+                      </div>
                     </div>
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                      <span>{formatTime(signal.triggered_at)}</span>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="rounded-md bg-white/70 px-2 py-1 text-sm font-semibold text-rose-700 ring-1 ring-rose-100">{formatTime(signal.triggered_at)}</span>
+                      <span className="text-xs text-slate-500">{flash?.windowLabel ?? '--'} {formatMagnitude(flash?.fall ?? signal.old_yes_fall)}</span>
+                    </div>
+                    <div className="mt-2 flex items-center justify-end gap-2 text-[11px] text-slate-400">
                       {listOrder ? <span className="truncate">{orderReasonText(listOrder.reason)}</span> : null}
                     </div>
-                  </button>
+                  </div>
                 )
               })
             ) : (
@@ -560,7 +579,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。'}
+              {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、04 与 33-34 时间段仅模拟。'}
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (

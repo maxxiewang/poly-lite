@@ -101,7 +101,7 @@ function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
   const date = signal.triggeredAt ? new Date(signal.triggeredAt) : new Date()
   if (Number.isNaN(date.getTime())) return false
   const minute = date.getMinutes()
-  return (minute >= 1 && minute <= 5) || (minute >= 31 && minute <= 34)
+  return minute === 4 || (minute >= 33 && minute <= 34)
 }
 
 type PendingOrder = {
