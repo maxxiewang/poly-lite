@@ -22,6 +22,7 @@ const SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_SAMPLE_INTERVAL_MS 
 const PRICE_SNAPSHOT_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_INTERVAL_MS ?? 60_000)
 const PRICE_SNAPSHOT_RETENTION_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_RETENTION_MS ?? 6 * 60 * 60_000)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
+const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.99)
 const LOCAL_ACTIVE_START_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_START_HOUR ?? 8)
 const LOCAL_ACTIVE_END_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_END_HOUR ?? 19)
@@ -356,6 +357,7 @@ export class WeatherShadowWatcher {
   private regions = parseRegions()
   private details: WeatherShadowRuntimeDetails = {
     regions: this.regions,
+    switchEngineEnabled: SWITCH_ENGINE_ENABLED,
     wsStatus: 'idle',
     lastDiscoveryAt: null,
     discoveredCityCount: 0,
@@ -395,7 +397,7 @@ export class WeatherShadowWatcher {
     this.scheduleDiscovery()
     this.startStaleCheck()
     this.startSampler()
-    this.startPriceSnapshotter()
+    if (SWITCH_ENGINE_ENABLED) this.startPriceSnapshotter()
   }
 
   stop() {
@@ -432,8 +434,21 @@ export class WeatherShadowWatcher {
   }
 
   private publishDetails() {
-    this.details.armedPairCount = this.armedPairs.size
+    this.details.switchEngineEnabled = SWITCH_ENGINE_ENABLED
+    this.details.armedPairCount = SWITCH_ENGINE_ENABLED ? this.armedPairs.size : 0
+    if (!SWITCH_ENGINE_ENABLED) {
+      this.details.evaluatedPairCount = 0
+      this.details.trailingEvaluateCount = 0
+      this.details.armedPairCount = 0
+      this.details.missingLookbackCount = 0
+      this.details.belowScoreCount = 0
+      this.details.topRejected = []
+    }
     this.onDetails({ ...this.details, topRejected: [...this.details.topRejected] })
+  }
+
+  private hasPendingEvaluations() {
+    return this.dirtyLineKeys.size > 0 || (SWITCH_ENGINE_ENABLED && (this.dirtyPairKeys.size > 0 || this.armedPairs.size > 0))
   }
 
   private scheduleDiscovery() {
@@ -463,8 +478,8 @@ export class WeatherShadowWatcher {
       for (const assetId of this.assetIds()) {
         this.record(assetId, { force: true, markDirty: false })
       }
-      this.pruneArmedPairs()
-      if (inTradingWindow() && (this.dirtyPairKeys.size || this.dirtyLineKeys.size || this.armedPairs.size)) this.evaluateSignalsThrottled()
+      if (SWITCH_ENGINE_ENABLED) this.pruneArmedPairs()
+      if (inTradingWindow() && this.hasPendingEvaluations()) this.evaluateSignalsThrottled()
     }, SAMPLE_INTERVAL_MS)
   }
 
@@ -480,7 +495,7 @@ export class WeatherShadowWatcher {
   private async discoverAndConnect() {
     const groups = await this.discoverGroups()
     this.groups = groups
-    this.pairs = this.buildPairs(groups)
+    this.pairs = SWITCH_ENGINE_ENABLED ? this.buildPairs(groups) : []
     this.rebuildPairIndexes()
     const assetIds = this.assetIds()
     this.pruneUnsubscribedStates(assetIds)
@@ -543,7 +558,8 @@ export class WeatherShadowWatcher {
       cities: cities.length,
       skippedInactiveLocalTimeCities: this.details.skippedInactiveLocalTimeCityCount,
       groups: groups.length,
-      pairs: this.buildPairs(groups).length,
+      pairs: SWITCH_ENGINE_ENABLED ? this.buildPairs(groups).length : 0,
+      switchEngineEnabled: SWITCH_ENGINE_ENABLED,
       assets: groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])).length,
       regions: this.regions,
     })
@@ -560,9 +576,14 @@ export class WeatherShadowWatcher {
     for (const assetId of Array.from(this.states.keys())) {
       if (!active.has(assetId)) this.states.delete(assetId)
     }
-    const activePairs = new Set(this.pairs.map((pair) => pair.key))
-    for (const pairKey of Array.from(this.armedPairs.keys())) {
-      if (!activePairs.has(pairKey)) this.armedPairs.delete(pairKey)
+    if (SWITCH_ENGINE_ENABLED) {
+      const activePairs = new Set(this.pairs.map((pair) => pair.key))
+      for (const pairKey of Array.from(this.armedPairs.keys())) {
+        if (!activePairs.has(pairKey)) this.armedPairs.delete(pairKey)
+      }
+    } else {
+      this.armedPairs.clear()
+      this.dirtyPairKeys.clear()
     }
     const activeLines = new Set(this.groups.flatMap((group) => group.lines.map((line) => `${group.eventId}:${line.marketId}`)))
     for (const lineKey of Array.from(this.dirtyLineKeys)) {
@@ -615,8 +636,10 @@ export class WeatherShadowWatcher {
   }
 
   private markDirty(assetId: string) {
-    const pairKeys = this.assetToPairKeys.get(assetId)
-    pairKeys?.forEach((pairKey) => this.dirtyPairKeys.add(pairKey))
+    if (SWITCH_ENGINE_ENABLED) {
+      const pairKeys = this.assetToPairKeys.get(assetId)
+      pairKeys?.forEach((pairKey) => this.dirtyPairKeys.add(pairKey))
+    }
     const lineKeys = this.assetToLineKeys.get(assetId)
     lineKeys?.forEach((lineKey) => this.dirtyLineKeys.add(lineKey))
   }
@@ -908,10 +931,10 @@ export class WeatherShadowWatcher {
     const now = Date.now()
     const elapsed = now - this.lastEvaluateAt
     if (elapsed < EVALUATE_INTERVAL_MS) {
-      if (!this.trailingEvaluateTimer && (this.dirtyPairKeys.size || this.dirtyLineKeys.size || this.armedPairs.size)) {
+      if (!this.trailingEvaluateTimer && this.hasPendingEvaluations()) {
         this.trailingEvaluateTimer = setTimeout(() => {
           this.trailingEvaluateTimer = null
-          if (this.stopped || (!this.dirtyPairKeys.size && !this.dirtyLineKeys.size && !this.armedPairs.size)) return
+          if (this.stopped || !this.hasPendingEvaluations()) return
           this.lastEvaluateAt = Date.now()
           this.details.trailingEvaluateCount += 1
           this.evalWindow.trailingEvaluateCount += 1
@@ -937,10 +960,12 @@ export class WeatherShadowWatcher {
     const dirtyLines = Array.from(this.dirtyLineKeys)
       .map((lineKey) => this.lineByKey.get(lineKey))
       .filter((item): item is { group: ShadowGroup; line: ShadowLine } => Boolean(item))
-    const candidatePairKeys = new Set([...Array.from(this.dirtyPairKeys), ...Array.from(this.armedPairs.keys())])
-    const dirtyPairs = Array.from(candidatePairKeys)
-      .map((pairKey) => this.pairByKey.get(pairKey))
-      .filter((pair): pair is ShadowPair => Boolean(pair))
+    const candidatePairKeys = SWITCH_ENGINE_ENABLED ? new Set([...Array.from(this.dirtyPairKeys), ...Array.from(this.armedPairs.keys())]) : new Set<string>()
+    const dirtyPairs = SWITCH_ENGINE_ENABLED
+      ? Array.from(candidatePairKeys)
+          .map((pairKey) => this.pairByKey.get(pairKey))
+          .filter((pair): pair is ShadowPair => Boolean(pair))
+      : []
     this.dirtyPairKeys.clear()
     this.dirtyLineKeys.clear()
     if (!dirtyLines.length && !dirtyPairs.length) {
@@ -1212,14 +1237,15 @@ export class WeatherShadowWatcher {
       console.log('[WEATHER-SHADOW] eval summary', JSON.stringify({
         groups: this.groups.length,
         configuredPairs: this.pairs.length,
-        armedPairs: this.armedPairs.size,
+        switchEngineEnabled: SWITCH_ENGINE_ENABLED,
+        armedPairs: SWITCH_ENGINE_ENABLED ? this.armedPairs.size : 0,
         flashCrashLines: this.evalWindow.flashCrashLineCount,
-        evaluatedPairs: this.evalWindow.evaluatedPairCount,
+        evaluatedPairs: SWITCH_ENGINE_ENABLED ? this.evalWindow.evaluatedPairCount : 0,
         trailingEvaluates: this.evalWindow.trailingEvaluateCount,
-        missingLookback: this.evalWindow.missingLookbackCount,
-        belowScore: this.evalWindow.belowScoreCount,
+        missingLookback: SWITCH_ENGINE_ENABLED ? this.evalWindow.missingLookbackCount : 0,
+        belowScore: SWITCH_ENGINE_ENABLED ? this.evalWindow.belowScoreCount : 0,
         signals: this.evalWindow.signalCount,
-        topRejected: this.evalWindow.topRejected,
+        topRejected: SWITCH_ENGINE_ENABLED ? this.evalWindow.topRejected : [],
       }, null, 2))
       this.evalWindow = this.createEvalWindow()
       this.publishDetails()

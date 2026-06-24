@@ -125,6 +125,7 @@ export type WeatherShadowRuntimeStatus = {
 
 export type WeatherShadowRuntimeDetails = {
   regions: string[]
+  switchEngineEnabled: boolean
   wsStatus: 'idle' | 'connecting' | 'open' | 'closed' | 'error'
   lastDiscoveryAt: string | null
   discoveredCityCount: number

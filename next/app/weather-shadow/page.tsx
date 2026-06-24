@@ -14,6 +14,7 @@ type ShadowStatusResponse = {
     lastError: string | null
     details?: {
       regions: string[]
+      switchEngineEnabled: boolean
       wsStatus: string
       lastDiscoveryAt: string | null
       discoveredCityCount: number
@@ -631,6 +632,7 @@ export default function WeatherShadowPage() {
   const followup30 = report?.followups.find((item) => item.seconds_after === 30)
   const followup120 = report?.followups.find((item) => item.seconds_after === 120)
   const runtime = status?.details
+  const switchEngineEnabled = runtime?.switchEngineEnabled ?? true
   const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
   const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
   const workerHealthy = Boolean(status?.enabled && !wsStale)
@@ -700,22 +702,29 @@ export default function WeatherShadowPage() {
             </div>
             <div className="rounded-md bg-gray-50 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-gray-500">评估 pair</span>
-                <span className="font-semibold text-gray-900">{runtime?.evaluatedPairCount ?? 0}</span>
+                <span className="text-gray-500">{switchEngineEnabled ? '评估 pair' : '影子引擎'}</span>
+                <span className="font-semibold text-gray-900">{switchEngineEnabled ? (runtime?.evaluatedPairCount ?? 0) : '已停用'}</span>
               </div>
-              <div className="mt-0.5 text-gray-500">武装 {runtime?.armedPairCount ?? 0} / 补评估 {runtime?.trailingEvaluateCount ?? 0}</div>
+              <div className="mt-0.5 text-gray-500">
+                {switchEngineEnabled ? `武装 ${runtime?.armedPairCount ?? 0} / 补评估 ${runtime?.trailingEvaluateCount ?? 0}` : '相邻桶切换策略不再运行'}
+              </div>
             </div>
             <div className="rounded-md bg-gray-50 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-gray-500">未通过</span>
-                <span className="font-semibold text-gray-900">{runtime?.belowScoreCount ?? 0}</span>
+                <span className="text-gray-500">{switchEngineEnabled ? '未通过' : '落选记录'}</span>
+                <span className="font-semibold text-gray-900">{switchEngineEnabled ? (runtime?.belowScoreCount ?? 0) : '--'}</span>
               </div>
               <div className="mt-0.5 flex items-center justify-between gap-2 text-gray-500">
-                <span>摘要 {formatAge(runtime?.lastEvalSummaryAt)}</span>
+                <span>{switchEngineEnabled ? `摘要 ${formatAge(runtime?.lastEvalSummaryAt)}` : '实时落选已关闭'}</span>
                 <span>regions {runtime?.regions?.join(', ') || '--'}</span>
               </div>
             </div>
           </div>
+          {!switchEngineEnabled ? (
+            <div className="mt-2 rounded-md bg-gray-50 px-2.5 py-2 text-xs text-gray-600">
+              影子信号的相邻桶切换引擎已停用；Flash Crash 独立运行，不受这个页面的旧指标影响。
+            </div>
+          ) : null}
           {runtime?.skippedInactiveLocalTimeCities?.length ? (
             <div className="mt-2 rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
               <span className="font-semibold">夜间过滤：</span>
@@ -724,7 +733,7 @@ export default function WeatherShadowPage() {
           ) : null}
           {wsStale ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">WebSocket 已超过 120 秒没有新盘口消息，worker 会自动重连；如果持续出现，说明 Polymarket WS 或网络不稳定。</div> : null}
           {status?.lastError ? <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
-          {runtime?.topRejected?.length ? (
+          {switchEngineEnabled && runtime?.topRejected?.length ? (
             <div className="mt-4">
               <div className="mb-2 text-xs font-semibold text-gray-700">Top rejected 实时内存</div>
               <div className="grid gap-2">
