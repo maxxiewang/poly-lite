@@ -21,8 +21,8 @@ type ExecutionConfig = {
   formalMaxPrice: number
   flashCrashMaxPrice: number
   flashCrashMinNoBidForReal: number
-  flashCrashNextYesMin: number
-  flashCrashNextYesLead: number
+  flashCrashMinYesAskDropRatioForReal: number
+  flashCrashMinNoBidRiseForReal: number
   flashCrashSkipRealCities: string[]
 }
 
@@ -60,8 +60,8 @@ function executionConfig(): ExecutionConfig {
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.6),
-    flashCrashNextYesMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_MIN', 0.4),
-    flashCrashNextYesLead: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NEXT_YES_LEAD', 0.08),
+    flashCrashMinYesAskDropRatioForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_YES_ASK_DROP_RATIO_FOR_REAL', 0.2),
+    flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.08),
     flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
   }
 }
@@ -84,6 +84,23 @@ function reasonValue(signal: WeatherShadowSignalInput, key: string) {
 function numberReasonValue(signal: WeatherShadowSignalInput, key: string) {
   const value = Number(reasonValue(signal, key))
   return Number.isFinite(value) ? value : null
+}
+
+function reasonWithPrefix(signal: WeatherShadowSignalInput, prefix: string) {
+  return signal.reasons.find((reason) => reason.startsWith(prefix))
+}
+
+function reasonPartNumber(reason: string | undefined, key: string) {
+  const value = Number(reason?.split(/\s+/).find((part) => part.startsWith(`${key}=`))?.split('=')[1])
+  return Number.isFinite(value) ? value : null
+}
+
+function flashCrashYesAskDropRatio(signal: WeatherShadowSignalInput) {
+  return reasonPartNumber(reasonWithPrefix(signal, 'flash_yes_ask_drop_'), 'ratio')
+}
+
+function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
+  return reasonPartNumber(reasonWithPrefix(signal, 'flash_no_bid_rise_'), 'rise')
 }
 
 function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
@@ -347,15 +364,14 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     return
   }
   if (record.signalType === 'flash_crash') {
-    const nextYesBid = numberReasonValue(signal, 'flash_next_yes_bid')
-    const nextYesLead = numberReasonValue(signal, 'flash_next_yes_lead')
-    if (
-      nextYesBid == null ||
-      nextYesLead == null ||
-      nextYesBid < config.flashCrashNextYesMin ||
-      nextYesLead < config.flashCrashNextYesLead
-    ) {
-      skip('flash_crash_next_line_not_confirmed')
+    const yesAskDropRatio = flashCrashYesAskDropRatio(signal)
+    if (yesAskDropRatio == null || yesAskDropRatio < config.flashCrashMinYesAskDropRatioForReal) {
+      skip('flash_crash_yes_ask_drop_too_low')
+      return
+    }
+    const noBidRise = flashCrashNoBidRise(signal)
+    if (noBidRise == null || noBidRise < config.flashCrashMinNoBidRiseForReal) {
+      skip('flash_crash_no_bid_rise_too_low')
       return
     }
   }
@@ -486,15 +502,14 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_no_bid_too_low')
     return
   }
-  const nextYesBid = numberReasonValue(signal, 'flash_next_yes_bid')
-  const nextYesLead = numberReasonValue(signal, 'flash_next_yes_lead')
-  if (
-    nextYesBid == null ||
-    nextYesLead == null ||
-    nextYesBid < config.flashCrashNextYesMin ||
-    nextYesLead < config.flashCrashNextYesLead
-  ) {
-    skip('flash_crash_next_line_not_confirmed')
+  const yesAskDropRatio = flashCrashYesAskDropRatio(signal)
+  if (yesAskDropRatio == null || yesAskDropRatio < config.flashCrashMinYesAskDropRatioForReal) {
+    skip('flash_crash_yes_ask_drop_too_low')
+    return
+  }
+  const noBidRise = flashCrashNoBidRise(signal)
+  if (noBidRise == null || noBidRise < config.flashCrashMinNoBidRiseForReal) {
+    skip('flash_crash_no_bid_rise_too_low')
     return
   }
   if (config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {

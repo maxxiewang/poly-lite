@@ -286,6 +286,9 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_20s_simulation_only: '20s 仅模拟',
     flash_crash_late_minute_simulation_only: '01-05 仅模拟',
     flash_crash_window_simulation_only: '01-05 / 31-34 仅模拟',
+    flash_crash_no_bid_too_low: 'NO bid 低于 60c',
+    flash_crash_yes_ask_drop_too_low: 'YES ask 跌幅不足',
+    flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足',
     flash_crash_not_lowest_line: '非最低档',
     flash_crash_city_disabled: '城市禁用',
     invalid_notional: '金额无效',
@@ -558,7 +561,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；YES ask 跌幅 >= 20%；NO bid 上涨 >= 8c；买当前 NO ask <= 90c；必须是有效最低档。'}
+              {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。YES ask 跌幅与 NO bid 上涨只作为下单前纠正。'}
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (
