@@ -335,27 +335,48 @@ function TradeSideDetails({ title, trades }: { title: string; trades: TradeDetai
   )
 }
 
-function TradeDetailsPanel({ window }: { window: FlashTradeWindowStats | null }) {
-  if (!window) return null
+function hasTradeDetails(window: FlashTradeWindowStats) {
+  return Boolean(
+    window.yes.buy.trades.length ||
+      window.yes.sell.trades.length ||
+      window.no.buy.trades.length ||
+      window.no.sell.trades.length,
+  )
+}
+
+function TradeDetailsPanel({ windows, focusSeconds }: { windows: FlashTradeWindowStats[]; focusSeconds?: number | null }) {
+  if (!windows.length) return null
+  const visibleWindows = windows.filter(hasTradeDetails)
+  const displayWindows = visibleWindows.length ? visibleWindows : windows
   return (
     <div className="mt-3 rounded-lg border border-gray-200 p-4">
-      <div className="text-sm font-semibold text-gray-900">窗口成交明细（{window.seconds}s）</div>
-      <div className="mt-1 text-xs text-gray-500">按 token 和成交方向拆开，只展示该窗口内最近 20 条 trade event。</div>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <div>
-          <div className="mb-2 text-xs font-semibold text-emerald-700">YES 区</div>
-          <div className="grid gap-2">
-            <TradeSideDetails title="YES BUY 明细" trades={window.yes.buy.trades} />
-            <TradeSideDetails title="YES SELL 明细" trades={window.yes.sell.trades} />
+      <div className="text-sm font-semibold text-gray-900">窗口成交明细</div>
+      <div className="mt-1 text-xs text-gray-500">按 5s / 10s / 20s 展开；每个方向最多展示最近 20 条 trade event。</div>
+      <div className="mt-3 space-y-4">
+        {displayWindows.map((window) => (
+          <div key={window.seconds} className="rounded-lg border border-gray-100 p-3">
+            <div className="mb-3 flex items-center gap-2">
+              <div className="text-xs font-semibold text-gray-900">{window.seconds}s 明细</div>
+              {window.seconds === focusSeconds ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">命中窗口</span> : null}
+            </div>
+            <div className="grid gap-3 lg:grid-cols-2">
+              <div>
+                <div className="mb-2 text-xs font-semibold text-emerald-700">YES 区</div>
+                <div className="grid gap-2">
+                  <TradeSideDetails title="YES BUY 明细" trades={window.yes.buy.trades} />
+                  <TradeSideDetails title="YES SELL 明细" trades={window.yes.sell.trades} />
+                </div>
+              </div>
+              <div>
+                <div className="mb-2 text-xs font-semibold text-rose-700">NO 区</div>
+                <div className="grid gap-2">
+                  <TradeSideDetails title="NO BUY 明细" trades={window.no.buy.trades} />
+                  <TradeSideDetails title="NO SELL 明细" trades={window.no.sell.trades} />
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div>
-          <div className="mb-2 text-xs font-semibold text-rose-700">NO 区</div>
-          <div className="grid gap-2">
-            <TradeSideDetails title="NO BUY 明细" trades={window.no.buy.trades} />
-            <TradeSideDetails title="NO SELL 明细" trades={window.no.sell.trades} />
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   )
@@ -594,10 +615,6 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedTradeWindows = useMemo(() => flashTradeWindows(selectedSnapshot), [selectedSnapshot])
-  const selectedFocusTradeWindow = useMemo(
-    () => selectedTradeWindows.find((window) => window.seconds === flash?.windowSeconds) ?? selectedTradeWindows[0] ?? null,
-    [flash?.windowSeconds, selectedTradeWindows],
-  )
   const selectedOrder = detail?.orders?.[0] ?? null
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
@@ -718,6 +735,7 @@ export default function WeatherShadowFlashCrashPage() {
             <div className="max-h-[720px] overflow-auto">
               {signals.length ? (
                 signals.map((signal) => {
+                  const itemFlash = parseFlashCrashReason(parseReasons(signal.reasons_json))
                   const itemOrder = listOrders[signal.id] ?? (signal.id === selectedId ? selectedOrder : null)
                   const itemCorrectionBadge = orderRecordBadge(itemOrder)
                   return (
@@ -735,6 +753,7 @@ export default function WeatherShadowFlashCrashPage() {
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
                         <span>{formatTime(signal.triggered_at)}</span>
                         <span>当前桶 {signal.old_line_label}</span>
+                        <span>窗口 {itemFlash?.windowLabel ?? '--'}</span>
                       </div>
                       <div className="mt-1 truncate text-xs text-gray-400">{itemCorrectionBadge.detail}</div>
                     </button>
@@ -794,7 +813,7 @@ export default function WeatherShadowFlashCrashPage() {
                 ) : null}
 
                 <TradeStatsTable windows={selectedTradeWindows} />
-                <TradeDetailsPanel window={selectedFocusTradeWindow} />
+                <TradeDetailsPanel windows={selectedTradeWindows} focusSeconds={flash?.windowSeconds} />
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">

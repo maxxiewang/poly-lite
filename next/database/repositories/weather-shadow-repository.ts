@@ -670,22 +670,6 @@ export class WeatherShadowRepository {
       .all(...params, limit) as WeatherShadowOrderRow[]
   }
 
-  getFlashCrashOrderForLine(eventSlug: string, lineLabel: string): WeatherShadowOrderRow | null {
-    this.ensureTables()
-    const row = getDatabase()
-      .prepare(
-        `SELECT *
-         FROM weather_shadow_orders
-         WHERE signal_type = 'flash_crash'
-           AND event_slug = ?
-           AND old_line_label = ?
-         ORDER BY attempted_at DESC
-         LIMIT 1`,
-      )
-      .get(eventSlug, lineLabel) as WeatherShadowOrderRow | undefined
-    return row ?? null
-  }
-
   listSignals(options: { limit?: number; label?: WeatherShadowManualLabel | 'unlabeled'; cityName?: string; signalType?: string; excludeSignalType?: string } = {}) {
     this.ensureTables()
     const limit = Math.max(1, Math.min(options.limit ?? 100, 500))

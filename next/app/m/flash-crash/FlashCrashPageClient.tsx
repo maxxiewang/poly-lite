@@ -323,26 +323,47 @@ function TradeSideDetails({ title, trades }: { title: string; trades: TradeDetai
   )
 }
 
-function TradeDetailsList({ window }: { window: FlashTradeWindowStats | null }) {
-  if (!window) return null
+function hasTradeDetails(window: FlashTradeWindowStats) {
+  return Boolean(
+    window.yes.buy.trades.length ||
+      window.yes.sell.trades.length ||
+      window.no.buy.trades.length ||
+      window.no.sell.trades.length,
+  )
+}
+
+function TradeDetailsList({ windows, focusSeconds }: { windows: FlashTradeWindowStats[]; focusSeconds?: number | null }) {
+  if (!windows.length) return null
+  const visibleWindows = windows.filter(hasTradeDetails)
+  const displayWindows = visibleWindows.length ? visibleWindows : windows
   return (
     <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-      <div className="text-xs font-semibold text-slate-800">窗口成交明细（{window.seconds}s）</div>
-      <div className="mt-2 grid gap-2">
-        <div>
-          <div className="mb-1 text-[11px] font-semibold text-emerald-700">YES 区</div>
-          <div className="grid gap-1.5">
-            <TradeSideDetails title="YES BUY" trades={window.yes.buy.trades} />
-            <TradeSideDetails title="YES SELL" trades={window.yes.sell.trades} />
+      <div className="text-xs font-semibold text-slate-800">窗口成交明细</div>
+      <div className="mt-2 grid gap-3">
+        {displayWindows.map((window) => (
+          <div key={window.seconds} className="rounded-md border border-slate-100 p-2">
+            <div className="mb-2 flex items-center gap-1.5">
+              <div className="text-[11px] font-semibold text-slate-900">{window.seconds}s 明细</div>
+              {window.seconds === focusSeconds ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">命中</span> : null}
+            </div>
+            <div className="grid gap-2">
+              <div>
+                <div className="mb-1 text-[11px] font-semibold text-emerald-700">YES 区</div>
+                <div className="grid gap-1.5">
+                  <TradeSideDetails title="YES BUY" trades={window.yes.buy.trades} />
+                  <TradeSideDetails title="YES SELL" trades={window.yes.sell.trades} />
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 text-[11px] font-semibold text-rose-700">NO 区</div>
+                <div className="grid gap-1.5">
+                  <TradeSideDetails title="NO BUY" trades={window.no.buy.trades} />
+                  <TradeSideDetails title="NO SELL" trades={window.no.sell.trades} />
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div>
-          <div className="mb-1 text-[11px] font-semibold text-rose-700">NO 区</div>
-          <div className="grid gap-1.5">
-            <TradeSideDetails title="NO BUY" trades={window.no.buy.trades} />
-            <TradeSideDetails title="NO SELL" trades={window.no.sell.trades} />
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   )
@@ -490,7 +511,6 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedLookbackMarketSnapshotLines = marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot')
   const selectedMarketSnapshotLines = marketSnapshotLines(selectedSnapshot)
   const selectedTradeWindows = flashTradeWindows(selectedSnapshot)
-  const selectedFocusTradeWindow = selectedTradeWindows.find((window) => window.seconds === selectedFlash?.windowSeconds) ?? selectedTradeWindows[0] ?? null
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -744,7 +764,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             )}
             <SnapshotLines title="触发时快照" lines={selectedMarketSnapshotLines} />
             <TradeStatsList windows={selectedTradeWindows} />
-            <TradeDetailsList window={selectedFocusTradeWindow} />
+            <TradeDetailsList windows={selectedTradeWindows} focusSeconds={selectedFlash?.windowSeconds} />
 
             <div className="mt-3">
               <div className="mb-2 text-xs font-semibold text-slate-700">触发条件</div>

@@ -453,18 +453,6 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   const priceCap = config.flashCrashMaxPrice
   const observedAsk = signal.simulatedEntryPrice
 
-  const existingLineOrder = weatherShadowRepository.getFlashCrashOrderForLine(signal.eventSlug, signal.oldLineLabel)
-  if (existingLineOrder) {
-    console.warn('[WEATHER-SHADOW] flash crash duplicate line ignored because an order record already exists', {
-      existingSignalId: existingLineOrder.signal_id,
-      existingStatus: existingLineOrder.status,
-      city: signal.cityName,
-      line: signal.oldLineLabel,
-      signalKey: signal.signalKey,
-    })
-    return
-  }
-
   const ensureSignalRecord = () => {
     if (savedSignalRecord) return savedSignalRecord
     const existingSignalId = weatherShadowRepository.getSignalIdByKey(signal.signalKey)
