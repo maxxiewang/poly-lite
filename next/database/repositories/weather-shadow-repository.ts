@@ -445,6 +445,14 @@ export class WeatherShadowRepository {
     return Number(result.lastInsertRowid)
   }
 
+  getSignalIdByKey(signalKey: string): number | null {
+    this.ensureTables()
+    const row = getDatabase()
+      .prepare(`SELECT id FROM weather_shadow_signals WHERE signal_key = ?`)
+      .get(signalKey) as { id: number } | undefined
+    return row?.id ?? null
+  }
+
   createRejected(input: WeatherShadowRejectedInput) {
     this.ensureTables()
     getDatabase()
@@ -660,6 +668,22 @@ export class WeatherShadowRepository {
     return getDatabase()
       .prepare(`SELECT * FROM weather_shadow_orders ${where} ORDER BY attempted_at DESC LIMIT ?`)
       .all(...params, limit) as WeatherShadowOrderRow[]
+  }
+
+  getFlashCrashOrderForLine(eventSlug: string, lineLabel: string): WeatherShadowOrderRow | null {
+    this.ensureTables()
+    const row = getDatabase()
+      .prepare(
+        `SELECT *
+         FROM weather_shadow_orders
+         WHERE signal_type = 'flash_crash'
+           AND event_slug = ?
+           AND old_line_label = ?
+         ORDER BY attempted_at DESC
+         LIMIT 1`,
+      )
+      .get(eventSlug, lineLabel) as WeatherShadowOrderRow | undefined
+    return row ?? null
   }
 
   listSignals(options: { limit?: number; label?: WeatherShadowManualLabel | 'unlabeled'; cityName?: string; signalType?: string; excludeSignalType?: string } = {}) {

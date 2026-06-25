@@ -460,36 +460,18 @@ function isSimulationMinuteSignal(value: string | null | undefined) {
 
 const flashCrashRealDisabledCities = new Set(['Chongqing', 'Qingdao'])
 
-function predictedCorrectionText(signal: ShadowSignal, reasons: string[], flash: ReturnType<typeof parseFlashCrashReason>) {
-  if (flash?.windowSeconds === 20) return '20s 仅模拟'
-  if (isSimulationMinuteSignal(signal.triggered_at)) return '44-45 仅模拟'
-  if (signal.old_no_now == null || signal.old_no_now < 0.6) return 'NO bid < 60c'
-  if (reasonValue(reasons, 'flash_is_lowest_line') !== 'true') return '非最低档'
-  const noBidRise = parseFlashCrashNoBidRiseReason(reasons)
-  if (noBidRise?.rise == null || noBidRise.rise <= 0.05) return 'NO bid 上涨不足'
-  if (flashCrashRealDisabledCities.has(signal.city_name)) return '城市禁用'
-  return '实盘候选'
-}
-
-function correctionBadge(signal: ShadowSignal, reasons: string[], flash: ReturnType<typeof parseFlashCrashReason>, order?: ShadowOrder | null) {
-  if (order?.status === 'submitted') {
+function orderRecordBadge(order?: ShadowOrder | null) {
+  if (!order) return { label: '待记录', detail: '订单状态未加载', className: 'bg-gray-100 text-gray-500' }
+  if (order.status === 'submitted') {
     return { label: '已下单', detail: orderReasonText(order.reason), className: 'bg-emerald-100 text-emerald-700' }
   }
-  if (order?.status === 'pending') {
+  if (order.status === 'pending') {
     return { label: '提交中', detail: orderReasonText(order.reason), className: 'bg-blue-100 text-blue-700' }
   }
-  if (order?.status === 'failed') {
+  if (order.status === 'failed') {
     return { label: '下单失败', detail: orderReasonText(order.reason), className: 'bg-rose-100 text-rose-700' }
   }
-  if (order?.status === 'skipped') {
-    return { label: 'Skipped', detail: orderReasonText(order.reason), className: 'bg-amber-100 text-amber-700' }
-  }
-
-  const predicted = predictedCorrectionText(signal, reasons, flash)
-  if (predicted === '实盘候选') {
-    return { label: '实盘候选', detail: '等待订单记录', className: 'bg-emerald-100 text-emerald-700' }
-  }
-  return { label: 'Skipped', detail: predicted, className: 'bg-amber-100 text-amber-700' }
+  return { label: 'Skipped', detail: orderReasonText(order.reason), className: 'bg-amber-100 text-amber-700' }
 }
 
 function SummaryCell({ label, value }: { label: string; value: string }) {
@@ -506,6 +488,7 @@ export default function WeatherShadowFlashCrashPage() {
   const [signals, setSignals] = useState<ShadowSignal[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
+  const [listOrders, setListOrders] = useState<Record<number, ShadowOrder>>({})
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -525,7 +508,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedTradeWindows = useMemo(() => flashTradeWindows(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
-  const selectedCorrectionBadge = selectedSignal ? correctionBadge(selectedSignal, reasons, flash, selectedOrder) : null
+  const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
 
@@ -570,6 +553,43 @@ export default function WeatherShadowFlashCrashPage() {
     if (selectedId) loadDetail(selectedId)
   }, [loadDetail, selectedId])
 
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadListOrders() {
+      setListOrders({})
+      const entries: Array<[number, ShadowOrder]> = []
+      const batchSize = 8
+
+      for (let start = 0; start < signals.length; start += batchSize) {
+        const batch = signals.slice(start, start + batchSize)
+        const results = await Promise.allSettled(
+          batch.map(async (signal) => {
+            const response = await fetch(`/api/flash-crash/signals/${signal.id}`, { cache: 'no-store' })
+            const json = (await response.json()) as SignalDetailResponse
+            if (!json.success) return null
+            const order = json.orders?.[0]
+            return order ? ([signal.id, order] as [number, ShadowOrder]) : null
+          }),
+        )
+
+        for (const result of results) {
+          if (result.status === 'fulfilled' && result.value) entries.push(result.value)
+        }
+
+        if (cancelled) return
+        setListOrders(Object.fromEntries(entries))
+      }
+    }
+
+    if (signals.length) void loadListOrders()
+    else setListOrders({})
+
+    return () => {
+      cancelled = true
+    }
+  }, [signals])
+
   const runtime = status?.details
   const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
   const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
@@ -607,9 +627,8 @@ export default function WeatherShadowFlashCrashPage() {
             <div className="max-h-[720px] overflow-auto">
               {signals.length ? (
                 signals.map((signal) => {
-                  const itemReasons = parseReasons(signal.reasons_json)
-                  const itemFlash = parseFlashCrashReason(itemReasons)
-                  const itemCorrectionBadge = correctionBadge(signal, itemReasons, itemFlash)
+                  const itemOrder = listOrders[signal.id] ?? (signal.id === selectedId ? selectedOrder : null)
+                  const itemCorrectionBadge = orderRecordBadge(itemOrder)
                   return (
                     <button
                       key={signal.id}

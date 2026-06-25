@@ -1045,6 +1045,8 @@ export class WeatherShadowWatcher {
       this.details.flashCrashLineCount = (this.details.flashCrashLineCount ?? 0) + 1
       this.evalWindow.flashCrashLineCount += 1
       const lineKey = `${group.eventId}:${line.marketId}`
+      const flashLineKey = `${lineKey}:flash_crash`
+      if (this.seenSignals.has(flashLineKey)) continue
       const yesState = this.states.get(line.yesAssetId)
       const noState = this.states.get(line.noAssetId)
       const lineState = this.lineState(line)
@@ -1066,6 +1068,7 @@ export class WeatherShadowWatcher {
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
       for (const window of flashWindows) {
+        if (this.seenSignals.has(flashLineKey)) break
         const flashSignalKey = `${lineKey}:flash_crash:${window.seconds}s`
         if (this.seenSignals.has(flashSignalKey)) continue
 
@@ -1129,6 +1132,7 @@ export class WeatherShadowWatcher {
         signal.reasons.push(`flash_next_line_label=${nextHigherLine?.label ?? 'na'}`)
         signal.reasons.push(`flash_next_yes_bid=${nextHigherYesBid == null ? 'na' : nextHigherYesBid.toFixed(2)}`)
         signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
+        this.seenSignals.add(flashLineKey)
         this.seenSignals.add(signal.signalKey)
         executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {
           this.details.signalCount += 1

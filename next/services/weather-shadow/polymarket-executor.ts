@@ -449,21 +449,46 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
 
 async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSignalInput, onSignalCreated?: (signalId: number) => void) {
   const config = executionConfig()
-  let savedSignalId: number | null = null
+  let savedSignalRecord: { signalId: number; created: boolean } | null = null
   const priceCap = config.flashCrashMaxPrice
   const observedAsk = signal.simulatedEntryPrice
 
-  const ensureSignalId = () => {
-    if (savedSignalId) return savedSignalId
+  const existingLineOrder = weatherShadowRepository.getFlashCrashOrderForLine(signal.eventSlug, signal.oldLineLabel)
+  if (existingLineOrder) {
+    console.warn('[WEATHER-SHADOW] flash crash duplicate line ignored because an order record already exists', {
+      existingSignalId: existingLineOrder.signal_id,
+      existingStatus: existingLineOrder.status,
+      city: signal.cityName,
+      line: signal.oldLineLabel,
+      signalKey: signal.signalKey,
+    })
+    return
+  }
+
+  const ensureSignalRecord = () => {
+    if (savedSignalRecord) return savedSignalRecord
+    const existingSignalId = weatherShadowRepository.getSignalIdByKey(signal.signalKey)
+    if (existingSignalId) {
+      savedSignalRecord = { signalId: existingSignalId, created: false }
+      return savedSignalRecord
+    }
     const createdSignalId = weatherShadowRepository.createSignal(signal)
     if (!createdSignalId) throw new Error(`Unable to create flash crash signal before order write: ${signal.signalKey}`)
-    savedSignalId = createdSignalId
+    savedSignalRecord = { signalId: createdSignalId, created: true }
     onSignalCreated?.(createdSignalId)
-    return createdSignalId
+    return savedSignalRecord
   }
 
   const skip = (reason: string) => {
-    const signalId = ensureSignalId()
+    const { signalId, created } = ensureSignalRecord()
+    if (!created && weatherShadowRepository.listOrders({ signalId, limit: 1 }).length) {
+      console.warn('[WEATHER-SHADOW] flash crash duplicate skipped without overwriting existing order', {
+        signalId,
+        city: signal.cityName,
+        reason,
+      })
+      return
+    }
     const record = baseOrderRecord(signalId, signal, config)
     weatherShadowRepository.upsertOrder({
       ...record,
@@ -517,6 +542,29 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     return
   }
 
+  let signalId: number
+  let record: ReturnType<typeof baseOrderRecord>
+  try {
+    const signalRecord = ensureSignalRecord()
+    signalId = signalRecord.signalId
+    if (!signalRecord.created && weatherShadowRepository.listOrders({ signalId, limit: 1 }).length) {
+      console.warn('[WEATHER-SHADOW] flash crash duplicate ignored because order already exists', {
+        signalId,
+        city: signal.cityName,
+        signalKey: signal.signalKey,
+      })
+      return
+    }
+    record = baseOrderRecord(signalId, signal, config)
+  } catch (error) {
+    console.error('[WEATHER-SHADOW] flash crash signal write failed before order dispatch', {
+      city: signal.cityName,
+      signalKey: signal.signalKey,
+      error,
+    })
+    return
+  }
+
   const attemptedAt = new Date().toISOString()
   const orderPromise = placePolymarketOrder({
     tokenId: signal.oldNoAssetId,
@@ -524,28 +572,6 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     maxSpend: config.maxSpendUsd,
     orderType: config.orderType,
   })
-  let signalId: number
-  let record: ReturnType<typeof baseOrderRecord>
-  try {
-    signalId = ensureSignalId()
-    record = baseOrderRecord(signalId, signal, config)
-  } catch (error) {
-    console.error('[WEATHER-SHADOW] flash crash signal write failed after order dispatch', {
-      city: signal.cityName,
-      signalKey: signal.signalKey,
-      error,
-    })
-    try {
-      await orderPromise
-    } catch (orderError) {
-      console.error('[WEATHER-SHADOW] flash crash execution failed without signal record', {
-        city: signal.cityName,
-        tokenId: signal.oldNoAssetId,
-        error: orderError,
-      })
-    }
-    return
-  }
 
   try {
     weatherShadowRepository.upsertOrder({
