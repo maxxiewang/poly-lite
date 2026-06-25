@@ -15,6 +15,7 @@ const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ??
 const FLASH_CRASH_BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_BURST_LOOKBACK_MS ?? 5_000)
 const FLASH_CRASH_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LOOKBACK_MS ?? 10_000)
 const FLASH_CRASH_LONG_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LONG_LOOKBACK_MS ?? 20_000)
+const TRADE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_TRADE_HISTORY_MS ?? 60_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 2 * 60_000)
 const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL_MS ?? 250)
@@ -89,6 +90,7 @@ type AssetState = {
   lastRecordedAsk: number | null
   lastRecordedTradePrice: number | null
   samples: Array<{ t: number; p: number; bid: number | null; ask: number | null; trade: number | null }>
+  trades: Array<{ t: number; price: number; size: number; side: 'BUY' | 'SELL' }>
 }
 
 type RejectedCandidate = WeatherShadowRuntimeDetails['topRejected'][number]
@@ -250,6 +252,16 @@ function toNumber(value: unknown): number | null {
   return null
 }
 
+function toTradeSide(value: unknown): 'BUY' | 'SELL' | null {
+  const side = String(value ?? '').toUpperCase()
+  return side === 'BUY' || side === 'SELL' ? side : null
+}
+
+function toTimestampMs(value: unknown) {
+  const parsed = toNumber(value)
+  return parsed != null && parsed > 0 ? parsed : Date.now()
+}
+
 function getCurrentPrice(state: AssetState | undefined) {
   if (!state) return null
   if (state.bestBid != null) return state.bestBid
@@ -289,6 +301,37 @@ function maxSince(state: AssetState | undefined, msAgo: number) {
   const cutoff = Date.now() - msAgo
   const prices = state.samples.filter((sample) => sample.t >= cutoff).map((sample) => sample.p)
   return prices.length ? Math.max(...prices) : null
+}
+
+function emptyTradeSideStats() {
+  return {
+    count: 0,
+    shares: 0,
+    notional: 0,
+    minPrice: null as number | null,
+    maxPrice: null as number | null,
+    lastPrice: null as number | null,
+  }
+}
+
+function tradeStats(state: AssetState | undefined, windowMs: number) {
+  const buy = emptyTradeSideStats()
+  const sell = emptyTradeSideStats()
+  if (!state) return { buy, sell }
+
+  const cutoff = Date.now() - windowMs
+  for (const trade of state.trades) {
+    if (trade.t < cutoff) continue
+    const stats = trade.side === 'BUY' ? buy : sell
+    stats.count += 1
+    stats.shares += trade.size
+    stats.notional += trade.price * trade.size
+    stats.minPrice = stats.minPrice == null ? trade.price : Math.min(stats.minPrice, trade.price)
+    stats.maxPrice = stats.maxPrice == null ? trade.price : Math.max(stats.maxPrice, trade.price)
+    stats.lastPrice = trade.price
+  }
+
+  return { buy, sell }
 }
 
 function inTradingWindow() {
@@ -697,6 +740,7 @@ export class WeatherShadowWatcher {
         lastRecordedAsk: null,
         lastRecordedTradePrice: null,
         samples: [],
+        trades: [],
       }
       this.states.set(assetId, state)
     }
@@ -730,6 +774,8 @@ export class WeatherShadowWatcher {
     state.lastRecordedTradePrice = state.lastTradePrice
     const cutoff = now - HISTORY_MS
     state.samples = state.samples.filter((sample) => sample.t >= cutoff)
+    const tradeCutoff = now - TRADE_HISTORY_MS
+    state.trades = state.trades.filter((trade) => trade.t >= tradeCutoff)
   }
 
   private writePriceSnapshots() {
@@ -831,7 +877,18 @@ export class WeatherShadowWatcher {
         const assetId = String(record.asset_id || record.assetId || '')
         if (!assetId) return
         const state = this.state(assetId)
-        state.lastTradePrice = toNumber(record.price)
+        const price = toNumber(record.price)
+        const size = toNumber(record.size)
+        const side = toTradeSide(record.side)
+        if (price != null) state.lastTradePrice = price
+        if (price != null && size != null && size > 0 && side) {
+          state.trades.push({
+            t: toTimestampMs(record.timestamp),
+            price,
+            size,
+            side,
+          })
+        }
         this.record(assetId)
       }
     })
@@ -922,6 +979,19 @@ export class WeatherShadowWatcher {
           isFocus: focusMarketId === line.marketId,
         }
       }),
+    }
+  }
+
+  private flashTradeStats(yesState: AssetState | undefined, noState: AssetState | undefined, focusWindowSeconds: 5 | 10 | 20) {
+    const windows = [5, 10, 20] as const
+    return {
+      sampledAt: new Date().toISOString(),
+      focusWindowSeconds,
+      windows: windows.map((seconds) => ({
+        seconds,
+        yes: tradeStats(yesState, seconds * 1000),
+        no: tradeStats(noState, seconds * 1000),
+      })),
     }
   }
 
@@ -1020,6 +1090,7 @@ export class WeatherShadowWatcher {
               line,
               lookbackMarketSnapshot: this.marketSnapshotAt(group, line.marketId, window.lookbackMs),
               marketSnapshot: this.marketSnapshot(group, line.marketId),
+              flashTradeStats: this.flashTradeStats(yesState, noState, window.seconds),
               flashCrashCorrection: {
                 lineIndex,
                 lineCount: group.lines.length,

@@ -118,6 +118,21 @@ type MarketSnapshotLine = {
   isFocus: boolean
 }
 
+type TradeSideStats = {
+  count: number
+  shares: number
+  notional: number
+  minPrice: number | null
+  maxPrice: number | null
+  lastPrice: number | null
+}
+
+type FlashTradeWindowStats = {
+  seconds: number
+  yes: { buy: TradeSideStats; sell: TradeSideStats }
+  no: { buy: TradeSideStats; sell: TradeSideStats }
+}
+
 function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSnapshot') {
   const marketSnapshot = snapshot[key]
   if (!marketSnapshot || typeof marketSnapshot !== 'object') return []
@@ -149,6 +164,55 @@ function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSna
     })
 }
 
+function parseTradeSideStats(value: unknown): TradeSideStats {
+  const item = value && typeof value === 'object' ? value as Record<string, unknown> : {}
+  return {
+    count: typeof item.count === 'number' ? item.count : 0,
+    shares: typeof item.shares === 'number' ? item.shares : 0,
+    notional: typeof item.notional === 'number' ? item.notional : 0,
+    minPrice: typeof item.minPrice === 'number' ? item.minPrice : null,
+    maxPrice: typeof item.maxPrice === 'number' ? item.maxPrice : null,
+    lastPrice: typeof item.lastPrice === 'number' ? item.lastPrice : null,
+  }
+}
+
+function flashTradeWindows(snapshot: Record<string, unknown>): FlashTradeWindowStats[] {
+  const stats = snapshot.flashTradeStats
+  if (!stats || typeof stats !== 'object') return []
+  const windows = (stats as { windows?: unknown }).windows
+  if (!Array.isArray(windows)) return []
+  return windows
+    .map((window) => {
+      if (!window || typeof window !== 'object') return null
+      const item = window as Record<string, unknown>
+      const yes = item.yes && typeof item.yes === 'object' ? item.yes as Record<string, unknown> : {}
+      const no = item.no && typeof item.no === 'object' ? item.no as Record<string, unknown> : {}
+      const seconds = typeof item.seconds === 'number' ? item.seconds : null
+      if (!seconds) return null
+      return {
+        seconds,
+        yes: {
+          buy: parseTradeSideStats(yes.buy),
+          sell: parseTradeSideStats(yes.sell),
+        },
+        no: {
+          buy: parseTradeSideStats(no.buy),
+          sell: parseTradeSideStats(no.sell),
+        },
+      }
+    })
+    .filter((window): window is FlashTradeWindowStats => Boolean(window))
+}
+
+function formatShares(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return '0'
+  return value >= 100 ? value.toFixed(0) : value.toFixed(2)
+}
+
+function formatTradeStat(stats: TradeSideStats) {
+  return `${formatUsd(stats.notional)} / ${formatShares(stats.shares)}sh / ${stats.count}笔`
+}
+
 function MarketSnapshotTable({ lines }: { lines: MarketSnapshotLine[] }) {
   return (
     <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-100">
@@ -172,6 +236,40 @@ function MarketSnapshotTable({ lines }: { lines: MarketSnapshotLine[] }) {
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+function TradeStatsTable({ windows }: { windows: FlashTradeWindowStats[] }) {
+  if (!windows.length) return null
+  return (
+    <div className="mt-5 rounded-lg border border-gray-200 p-4">
+      <div className="text-sm font-semibold text-gray-900">窗口成交统计</div>
+      <div className="mt-1 text-xs text-gray-500">只记录 Polymarket WS 推送的 trade event，不参与当前下单规则。</div>
+      <div className="mt-3 overflow-auto rounded-lg border border-gray-100">
+        <table className="w-full min-w-[760px] text-left text-xs">
+          <thead className="bg-gray-50 text-gray-500">
+            <tr>
+              <th className="px-3 py-2 font-medium">窗口</th>
+              <th className="px-3 py-2 font-medium">YES BUY</th>
+              <th className="px-3 py-2 font-medium">YES SELL</th>
+              <th className="px-3 py-2 font-medium">NO BUY</th>
+              <th className="px-3 py-2 font-medium">NO SELL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {windows.map((window) => (
+              <tr key={window.seconds} className="odd:bg-white even:bg-gray-50/40">
+                <td className="px-3 py-2 font-semibold text-gray-900">{window.seconds}s</td>
+                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.yes.buy)}</td>
+                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.yes.sell)}</td>
+                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.no.buy)}</td>
+                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.no.sell)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
@@ -425,6 +523,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
+  const selectedTradeWindows = useMemo(() => flashTradeWindows(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
   const selectedCorrectionBadge = selectedSignal ? correctionBadge(selectedSignal, reasons, flash, selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
@@ -601,6 +700,8 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
                   </div>
                 </div>
+
+                <TradeStatsTable windows={selectedTradeWindows} />
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">下单前纠正</div>
