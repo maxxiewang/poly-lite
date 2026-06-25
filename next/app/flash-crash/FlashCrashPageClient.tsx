@@ -523,6 +523,11 @@ function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
 
+function flashStrategyLabel(strategy: string | null | undefined) {
+  if (strategy === 'dual_drop') return 'Bid/Ask共振'
+  return 'Bid砸穿'
+}
+
 function orderStatusClass(status: ShadowOrder['status']) {
   if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
   if (status === 'pending') return 'bg-blue-100 text-blue-700'
@@ -543,7 +548,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
     flash_crash_late_minute_simulation_only: '44-45 时间段仅模拟',
     flash_crash_window_simulation_only: '44-45 时间段仅模拟',
-    flash_crash_no_bid_too_low: 'NO bid 低于 60c，仅模拟',
+    flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
     flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
@@ -603,6 +608,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
   const flash = useMemo(() => parseFlashCrashReason(reasons), [reasons])
+  const flashStrategy = useMemo(() => reasonValue(reasons, 'flash_strategy'), [reasons])
   const flashAskDrop = useMemo(() => parseFlashCrashAskDropReason(reasons), [reasons])
   const flashNoBidRise = useMemo(() => parseFlashCrashNoBidRiseReason(reasons), [reasons])
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
@@ -735,7 +741,9 @@ export default function WeatherShadowFlashCrashPage() {
             <div className="max-h-[720px] overflow-auto">
               {signals.length ? (
                 signals.map((signal) => {
-                  const itemFlash = parseFlashCrashReason(parseReasons(signal.reasons_json))
+                  const itemReasons = parseReasons(signal.reasons_json)
+                  const itemFlash = parseFlashCrashReason(itemReasons)
+                  const itemStrategy = reasonValue(itemReasons, 'flash_strategy')
                   const itemOrder = listOrders[signal.id] ?? (signal.id === selectedId ? selectedOrder : null)
                   const itemCorrectionBadge = orderRecordBadge(itemOrder)
                   return (
@@ -754,6 +762,7 @@ export default function WeatherShadowFlashCrashPage() {
                         <span>{formatTime(signal.triggered_at)}</span>
                         <span>当前桶 {signal.old_line_label}</span>
                         <span>窗口 {itemFlash?.windowLabel ?? '--'}</span>
+                        <span>{flashStrategyLabel(itemStrategy)}</span>
                       </div>
                       <div className="mt-1 truncate text-xs text-gray-400">{itemCorrectionBadge.detail}</div>
                     </button>
@@ -774,6 +783,7 @@ export default function WeatherShadowFlashCrashPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="text-lg font-semibold text-gray-950">{selectedSignal.city_name}</div>
                       <span className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">闪崩信号</span>
+                      <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{flashStrategyLabel(flashStrategy)}</span>
                       {selectedCorrectionBadge ? (
                         <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedCorrectionBadge.className}`}>{selectedCorrectionBadge.label}</span>
                       ) : null}
@@ -836,7 +846,7 @@ export default function WeatherShadowFlashCrashPage() {
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">下单前纠正</div>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
-                    <SummaryCell label="NO bid 实盘门槛" value={(selectedSignal.old_no_now ?? 0) >= 0.6 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`} />
+                    <SummaryCell label="NO bid 实盘门槛" value={(selectedSignal.old_no_now ?? 0) >= 0.5 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`} />
                     <SummaryCell
                       label="NO bid 上涨确认"
                       value={`${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，涨 ${formatSigned(flashNoBidRise?.rise)}，${typeof flashNoBidRise?.rise === 'number' && flashNoBidRise.rise > 0.05 ? '通过' : '仅模拟'}`}
@@ -879,15 +889,24 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
+                    {flashStrategy === 'dual_drop'
+                      ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
+                      : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
                       {
-                        title: `YES bid ${flash?.windowLabel ?? '--'} 内跌幅过半`,
+                        title: flashStrategy === 'dual_drop' ? `YES bid ${flash?.windowLabel ?? '--'} 内明显下跌` : `YES bid ${flash?.windowLabel ?? '--'} 内跌幅过半`,
                         value: `YES bid ${formatPrice(flash?.from)} -> ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
-                        threshold: `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 50%`,
+                        threshold: flashStrategy === 'dual_drop' ? `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%` : `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 50%`,
                       },
+                      ...(flashStrategy === 'dual_drop'
+                        ? [{
+                            title: `YES ask ${flash?.windowLabel ?? '--'} 内同步下跌`,
+                            value: `YES ask ${formatPrice(flashAskDrop?.from)} -> ${formatPrice(flashAskDrop?.now)}，下跌 ${formatMagnitude(flashAskDrop?.fall)} / ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`,
+                            threshold: `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%`,
+                          }]
+                        : []),
                       {
                         title: '买当前 NO 不太贵',
                         value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,

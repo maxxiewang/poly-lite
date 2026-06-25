@@ -1073,87 +1073,92 @@ export class WeatherShadowWatcher {
         { seconds: 10 as const, lookbackMs: FLASH_CRASH_LOOKBACK_MS },
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
+      const flashStrategies = ['bid_halving', 'dual_drop'] as const
       for (const window of flashWindows) {
-        const flashSignalKey = `${lineKey}:flash_crash:${window.seconds}s`
-        if (this.seenSignals.has(flashSignalKey)) continue
-
         const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
         const yesLookbackSample = sampleAtOrBefore(yesState, window.lookbackMs)
         const noLookbackSample = sampleAtOrBefore(noState, window.lookbackMs)
-        const signal = evaluateWeatherShadowFlashCrashLine(
-          {
-            signalKey: lineKey,
-            cityName: group.city.nameEn,
-            cityId: group.city.dbId ?? group.city.id,
-            eventId: group.eventId,
-            eventSlug: group.eventSlug,
-            eventTitle: group.eventTitle,
-            line: lineState,
-            yesLookback,
-            yesAskLookback: yesLookbackSample?.ask ?? null,
-            noBidLookback: noLookbackSample?.bid ?? null,
-            isEffectiveLowestLine,
-            windowSeconds: window.seconds,
-            snapshot: {
-              line,
-              lookbackMarketSnapshot: this.marketSnapshotAt(group, line.marketId, window.lookbackMs),
-              marketSnapshot: this.marketSnapshot(group, line.marketId),
-              flashTradeStats: this.flashTradeStats(yesState, noState, window.seconds),
-              flashCrashCorrection: {
-                lineIndex,
-                lineCount: group.lines.length,
-                effectiveLowestLineIndex,
-                effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
-                maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
-                isLowestLine: isEffectiveLowestLine,
-                nextHigherLineLabel: nextHigherLine?.label ?? null,
-                nextHigherYesBid,
-                nextHigherYesLead,
-              },
-              flashCrashLookbackMs: window.lookbackMs,
-              flashCrashWindowSeconds: window.seconds,
+        for (const strategy of flashStrategies) {
+          const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
+          if (this.seenSignals.has(flashSignalKey)) continue
+
+          const signal = evaluateWeatherShadowFlashCrashLine(
+            {
+              signalKey: lineKey,
+              cityName: group.city.nameEn,
+              cityId: group.city.dbId ?? group.city.id,
+              eventId: group.eventId,
+              eventSlug: group.eventSlug,
+              eventTitle: group.eventTitle,
+              line: lineState,
               yesLookback,
               yesAskLookback: yesLookbackSample?.ask ?? null,
               noBidLookback: noLookbackSample?.bid ?? null,
-              yesLookback5s: window.seconds === 5 ? yesLookback : null,
-              yesLookback10s: window.seconds === 10 ? yesLookback : null,
-              yesLookback20s: window.seconds === 20 ? yesLookback : null,
-              yesSamples: yesState?.samples ?? [],
-              noSamples: noState?.samples ?? [],
+              isEffectiveLowestLine,
+              windowSeconds: window.seconds,
+              snapshot: {
+                line,
+                lookbackMarketSnapshot: this.marketSnapshotAt(group, line.marketId, window.lookbackMs),
+                marketSnapshot: this.marketSnapshot(group, line.marketId),
+                flashTradeStats: this.flashTradeStats(yesState, noState, window.seconds),
+                flashCrashCorrection: {
+                  lineIndex,
+                  lineCount: group.lines.length,
+                  effectiveLowestLineIndex,
+                  effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
+                  maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
+                  isLowestLine: isEffectiveLowestLine,
+                  nextHigherLineLabel: nextHigherLine?.label ?? null,
+                  nextHigherYesBid,
+                  nextHigherYesLead,
+                },
+                flashCrashLookbackMs: window.lookbackMs,
+                flashCrashWindowSeconds: window.seconds,
+                yesLookback,
+                yesAskLookback: yesLookbackSample?.ask ?? null,
+                noBidLookback: noLookbackSample?.bid ?? null,
+                yesLookback5s: window.seconds === 5 ? yesLookback : null,
+                yesLookback10s: window.seconds === 10 ? yesLookback : null,
+                yesLookback20s: window.seconds === 20 ? yesLookback : null,
+                yesSamples: yesState?.samples ?? [],
+                noSamples: noState?.samples ?? [],
+              },
             },
-          },
-          defaultWeatherShadowSignalConfig,
-        )
-        if (!signal || this.seenSignals.has(signal.signalKey)) continue
+            defaultWeatherShadowSignalConfig,
+            strategy,
+          )
+          if (!signal || this.seenSignals.has(signal.signalKey)) continue
 
-        const triggeredAt = new Date().toISOString()
-        signal.triggeredAt = triggeredAt
-        signal.reasons.push(`flash_line_index=${lineIndex}`)
-        signal.reasons.push(`flash_line_count=${group.lines.length}`)
-        signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
-        signal.reasons.push(`flash_effective_lowest_line_label=${effectiveLowestLine?.label ?? 'na'}`)
-        signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(2)}`)
-        signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
-        signal.reasons.push(`flash_next_line_label=${nextHigherLine?.label ?? 'na'}`)
-        signal.reasons.push(`flash_next_yes_bid=${nextHigherYesBid == null ? 'na' : nextHigherYesBid.toFixed(2)}`)
-        signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
-        this.seenSignals.add(signal.signalKey)
-        executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {
-          this.details.signalCount += 1
-          this.details.lastSignalAt = triggeredAt
-          this.evalWindow.signalCount += 1
-          console.log('[WEATHER-SHADOW] flash crash signal', {
-            signalId,
-            city: group.city.nameEn,
-            line: line.label,
-            window: `${window.seconds}s`,
-            yes: signal.oldYesNow,
-            yesLookback,
-            entry: signal.simulatedEntryPrice,
+          const triggeredAt = new Date().toISOString()
+          signal.triggeredAt = triggeredAt
+          signal.reasons.push(`flash_line_index=${lineIndex}`)
+          signal.reasons.push(`flash_line_count=${group.lines.length}`)
+          signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
+          signal.reasons.push(`flash_effective_lowest_line_label=${effectiveLowestLine?.label ?? 'na'}`)
+          signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(2)}`)
+          signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
+          signal.reasons.push(`flash_next_line_label=${nextHigherLine?.label ?? 'na'}`)
+          signal.reasons.push(`flash_next_yes_bid=${nextHigherYesBid == null ? 'na' : nextHigherYesBid.toFixed(2)}`)
+          signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
+          this.seenSignals.add(signal.signalKey)
+          executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {
+            this.details.signalCount += 1
+            this.details.lastSignalAt = triggeredAt
+            this.evalWindow.signalCount += 1
+            console.log('[WEATHER-SHADOW] flash crash signal', {
+              signalId,
+              city: group.city.nameEn,
+              line: line.label,
+              window: `${window.seconds}s`,
+              strategy,
+              yes: signal.oldYesNow,
+              yesLookback,
+              entry: signal.simulatedEntryPrice,
+            })
+            this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
           })
-          this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
-        })
-        break
+          break
+        }
       }
     }
 

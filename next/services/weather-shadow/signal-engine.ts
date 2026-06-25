@@ -25,6 +25,8 @@ export type WeatherShadowSignalConfig = {
   flashCrashMaxChasePrice: number
   flashCrashMinYesLookback: number
   flashCrashMinYesDropRatio: number
+  flashCrashDualDropMinYesBidDropRatio: number
+  flashCrashDualDropMinYesAskDropRatio: number
 }
 
 export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
@@ -52,6 +54,8 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   flashCrashMaxChasePrice: 0.9,
   flashCrashMinYesLookback: 0.1,
   flashCrashMinYesDropRatio: 0.5,
+  flashCrashDualDropMinYesBidDropRatio: 0.25,
+  flashCrashDualDropMinYesAskDropRatio: 0.15,
 }
 
 export type WeatherShadowLinePairEvaluationInput = {
@@ -245,6 +249,7 @@ export function evaluateWeatherShadowLinePair(
 export function evaluateWeatherShadowFlashCrashLine(
   input: WeatherShadowFlashCrashEvaluationInput,
   config: WeatherShadowSignalConfig = defaultWeatherShadowSignalConfig,
+  strategy: 'bid_halving' | 'dual_drop' = 'bid_halving',
 ): WeatherShadowSignalInput | null {
   const yesNow = input.line.yesBid
   const yesAskNow = input.line.yesAsk
@@ -258,11 +263,26 @@ export function evaluateWeatherShadowFlashCrashLine(
   const yesAskFall = yesAskNow == null || input.yesAskLookback == null ? null : input.yesAskLookback - yesAskNow
   const yesAskDropRatio = yesAskFall == null || input.yesAskLookback == null || input.yesAskLookback <= 0 ? null : yesAskFall / input.yesAskLookback
   const noBidRise = input.noBidLookback == null ? null : noNow - input.noBidLookback
+  const strategyConditions =
+    strategy === 'dual_drop'
+      ? [
+          {
+            ok: yesDropRatio >= config.flashCrashDualDropMinYesBidDropRatio,
+            reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
+          },
+          {
+            ok: yesAskDropRatio != null && yesAskDropRatio >= config.flashCrashDualDropMinYesAskDropRatio,
+            reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
+          },
+        ]
+      : [
+          {
+            ok: yesDropRatio >= config.flashCrashMinYesDropRatio,
+            reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
+          },
+        ]
   const conditions = [
-    {
-      ok: yesDropRatio >= config.flashCrashMinYesDropRatio,
-      reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
-    },
+    ...strategyConditions,
     {
       ok: entry <= config.flashCrashMaxChasePrice,
       reason: `flash_entry=${entry.toFixed(2)}`,
@@ -276,16 +296,19 @@ export function evaluateWeatherShadowFlashCrashLine(
 
   const reasons = conditions.map((condition) => condition.reason)
   reasons.unshift('signal_type=flash_crash')
+  reasons.push(`flash_strategy=${strategy}`)
   reasons.push(`flash_window=${input.windowSeconds}s`)
-  reasons.push(
-    `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
-  )
+  if (!reasons.some((reason) => reason.startsWith(`flash_yes_ask_drop_${input.windowSeconds}s `))) {
+    reasons.push(
+      `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
+    )
+  }
   reasons.push(
     `flash_no_bid_rise_${input.windowSeconds}s from=${input.noBidLookback?.toFixed(2) ?? 'na'} now=${noNow.toFixed(2)} rise=${noBidRise?.toFixed(2) ?? 'na'}`,
   )
 
   return {
-    signalKey: `${input.signalKey}:flash_crash:${input.windowSeconds}s`,
+    signalKey: `${input.signalKey}:flash_crash:${strategy}:${input.windowSeconds}s`,
     cityName: input.cityName,
     cityId: input.cityId ?? null,
     eventId: input.eventId,

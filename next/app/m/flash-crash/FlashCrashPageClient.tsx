@@ -442,6 +442,11 @@ function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
 
+function flashStrategyLabel(strategy: string | null | undefined) {
+  if (strategy === 'dual_drop') return 'Bid/Ask共振'
+  return 'Bid砸穿'
+}
+
 function orderStatusClass(status: ShadowOrder['status']) {
   if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
   if (status === 'pending') return 'bg-blue-100 text-blue-700'
@@ -463,7 +468,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_20s_simulation_only: '20s 仅模拟',
     flash_crash_late_minute_simulation_only: '44-45 仅模拟',
     flash_crash_window_simulation_only: '44-45 仅模拟',
-    flash_crash_no_bid_too_low: 'NO bid 低于 60c',
+    flash_crash_no_bid_too_low: 'NO bid 低于 50c',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足',
     flash_crash_not_lowest_line: '非最低档',
     flash_crash_city_disabled: '城市禁用',
@@ -502,6 +507,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedSignal = selectedDetail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const selectedReasons = selectedSignal ? parseReasons(selectedSignal.reasons_json) : []
   const selectedFlash = parseFlashCrashReason(selectedReasons)
+  const selectedFlashStrategy = reasonValue(selectedReasons, 'flash_strategy')
   const selectedFlashAskDrop = parseFlashCrashAskDropReason(selectedReasons)
   const selectedFlashNoBidRise = parseFlashCrashNoBidRiseReason(selectedReasons)
   const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
@@ -652,7 +658,9 @@ export default function MobileWeatherShadowFlashCrashPage() {
           <div className="grid gap-2">
             {signals.length ? (
               signals.map((signal) => {
-                const flash = parseFlashCrashReason(parseReasons(signal.reasons_json))
+                const itemReasons = parseReasons(signal.reasons_json)
+                const flash = parseFlashCrashReason(itemReasons)
+                const itemStrategy = reasonValue(itemReasons, 'flash_strategy')
                 const listOrder = listOrders[signal.id]
                 const href = polymarketEventHref(signal.event_slug)
                 const isSkipped = listOrder?.status === 'skipped'
@@ -700,6 +708,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
                       <span className="font-semibold text-rose-700">{formatTime(signal.triggered_at)}</span>
                       <span className="min-w-0 truncate text-right text-slate-400">
                         {flash?.windowLabel ?? '--'} {formatMagnitude(flash?.fall ?? signal.old_yes_fall)}
+                        {' · '}
+                        {flashStrategyLabel(itemStrategy)}
                         {listOrder?.reason ? ` · ${orderReasonText(listOrder.reason)}` : ''}
                       </span>
                     </div>
@@ -720,6 +730,9 @@ export default function MobileWeatherShadowFlashCrashPage() {
                   <div className="truncate text-base font-semibold text-slate-950">{selectedSignal.city_name}</div>
                   <span className="shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
                     闪崩信号
+                  </span>
+                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                    {flashStrategyLabel(selectedFlashStrategy)}
                   </span>
                 </div>
                 <div className="mt-1 line-clamp-2 text-xs text-slate-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
@@ -754,7 +767,9 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {'闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
+              {selectedFlashStrategy === 'dual_drop'
+                ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
+                : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (
