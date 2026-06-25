@@ -749,15 +749,10 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-                    {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
+                    {'闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
-                      {
-                        title: 'NO bid 已到启动线',
-                        value: `NO bid ${formatPrice(selectedSignal.old_no_now)} / YES bid ${formatPrice(selectedSignal.old_yes_now)}`,
-                        threshold: 'NO bid >= 50c',
-                      },
                       {
                         title: `YES bid ${flash?.windowLabel ?? '--'} 内跌幅过半`,
                         value: `YES bid ${formatPrice(flash?.from)} -> ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,

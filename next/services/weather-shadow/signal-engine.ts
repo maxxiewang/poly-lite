@@ -23,7 +23,6 @@ export type WeatherShadowSignalConfig = {
   minOldYesHistorySampleCount30m: number
   minScoreToLog: number
   flashCrashMaxChasePrice: number
-  flashCrashMinNoPrice: number
   flashCrashMinYesLookback: number
   flashCrashMinYesDropRatio: number
 }
@@ -51,7 +50,6 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   minOldYesHistorySampleCount30m: 20,
   minScoreToLog: 70,
   flashCrashMaxChasePrice: 0.9,
-  flashCrashMinNoPrice: 0.5,
   flashCrashMinYesLookback: 0.1,
   flashCrashMinYesDropRatio: 0.5,
 }
@@ -261,10 +259,6 @@ export function evaluateWeatherShadowFlashCrashLine(
   const yesAskDropRatio = yesAskFall == null || input.yesAskLookback == null || input.yesAskLookback <= 0 ? null : yesAskFall / input.yesAskLookback
   const noBidRise = input.noBidLookback == null ? null : noNow - input.noBidLookback
   const conditions = [
-    {
-      ok: noNow >= config.flashCrashMinNoPrice,
-      reason: `flash_no_bid no=${noNow.toFixed(2)} threshold=${config.flashCrashMinNoPrice.toFixed(2)}`,
-    },
     {
       ok: yesDropRatio >= config.flashCrashMinYesDropRatio,
       reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
