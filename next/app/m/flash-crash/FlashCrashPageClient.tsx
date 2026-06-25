@@ -688,17 +688,20 @@ export default function MobileWeatherShadowFlashCrashPage() {
                           </a>
                         ) : null}
                       </div>
-                      {isSkipped ? (
-                        <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${orderStatusClass(listOrder.status)}`}>
-                          {orderStatusText(listOrder.status)}
-                        </span>
-                      ) : listOrder ? (
-                        <span className={`shrink-0 text-xs font-semibold ${listOrder.status === 'submitted' ? 'text-emerald-700' : listOrder.status === 'failed' ? 'text-rose-700' : 'text-blue-700'}`}>
-                          {orderStatusText(listOrder.status)}
-                        </span>
-                      ) : (
-                        <span className="shrink-0 text-xs font-medium text-slate-400">待记录</span>
-                      )}
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{flashStrategyLabel(itemStrategy)}</span>
+                        {isSkipped ? (
+                          <span className={`rounded-md px-2 py-1 text-xs font-semibold ${orderStatusClass(listOrder.status)}`}>
+                            {orderStatusText(listOrder.status)}
+                          </span>
+                        ) : listOrder ? (
+                          <span className={`text-xs font-semibold ${listOrder.status === 'submitted' ? 'text-emerald-700' : listOrder.status === 'failed' ? 'text-rose-700' : 'text-blue-700'}`}>
+                            {orderStatusText(listOrder.status)}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-medium text-slate-400">待记录</span>
+                        )}
+                      </div>
                     </div>
                     <div className="mt-1.5 flex items-center gap-3 text-sm text-slate-700">
                       <span>目标桶 <strong className="font-semibold text-slate-950">{signal.old_line_label}</strong></span>
@@ -708,8 +711,6 @@ export default function MobileWeatherShadowFlashCrashPage() {
                       <span className="font-semibold text-rose-700">{formatTime(signal.triggered_at)}</span>
                       <span className="min-w-0 truncate text-right text-slate-400">
                         {flash?.windowLabel ?? '--'} {formatMagnitude(flash?.fall ?? signal.old_yes_fall)}
-                        {' · '}
-                        {flashStrategyLabel(itemStrategy)}
                         {listOrder?.reason ? ` · ${orderReasonText(listOrder.reason)}` : ''}
                       </span>
                     </div>

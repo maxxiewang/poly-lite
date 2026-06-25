@@ -756,13 +756,15 @@ export default function WeatherShadowFlashCrashPage() {
                         <div className="min-w-0">
                           <span className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</span>
                         </div>
-                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">{flashStrategyLabel(itemStrategy)}</span>
+                          <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
+                        </div>
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
                         <span>{formatTime(signal.triggered_at)}</span>
                         <span>当前桶 {signal.old_line_label}</span>
                         <span>窗口 {itemFlash?.windowLabel ?? '--'}</span>
-                        <span>{flashStrategyLabel(itemStrategy)}</span>
                       </div>
                       <div className="mt-1 truncate text-xs text-gray-400">{itemCorrectionBadge.detail}</div>
                     </button>
