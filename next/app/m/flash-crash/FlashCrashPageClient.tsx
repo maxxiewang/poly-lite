@@ -646,14 +646,13 @@ export default function MobileWeatherShadowFlashCrashPage() {
               {'闪崩标准：NO bid >= 50c；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
             </div>
 
-            <TradeStatsList windows={selectedTradeWindows} />
-
             {selectedLookbackMarketSnapshotLines.length ? (
               <SnapshotLines title={`窗口起点快照（${selectedFlash?.windowLabel ?? '--'} 前）`} lines={selectedLookbackMarketSnapshotLines} />
             ) : (
               <SnapshotMissingNotice flash={selectedFlash} />
             )}
             <SnapshotLines title="触发时快照" lines={selectedMarketSnapshotLines} />
+            <TradeStatsList windows={selectedTradeWindows} />
 
             <div className="mt-3">
               <div className="mb-2 text-xs font-semibold text-slate-700">触发条件</div>

@@ -683,6 +683,8 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                 ) : null}
 
+                <TradeStatsTable windows={selectedTradeWindows} />
+
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-gray-900">触发摘要</div>
@@ -700,8 +702,6 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
                   </div>
                 </div>
-
-                <TradeStatsTable windows={selectedTradeWindows} />
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">下单前纠正</div>
