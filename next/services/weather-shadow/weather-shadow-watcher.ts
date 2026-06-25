@@ -311,6 +311,7 @@ function emptyTradeSideStats() {
     minPrice: null as number | null,
     maxPrice: null as number | null,
     lastPrice: null as number | null,
+    trades: [] as Array<{ t: number; price: number; size: number; notional: number }>,
   }
 }
 
@@ -329,6 +330,13 @@ function tradeStats(state: AssetState | undefined, windowMs: number) {
     stats.minPrice = stats.minPrice == null ? trade.price : Math.min(stats.minPrice, trade.price)
     stats.maxPrice = stats.maxPrice == null ? trade.price : Math.max(stats.maxPrice, trade.price)
     stats.lastPrice = trade.price
+    stats.trades.push({
+      t: trade.t,
+      price: trade.price,
+      size: trade.size,
+      notional: trade.price * trade.size,
+    })
+    if (stats.trades.length > 20) stats.trades.shift()
   }
 
   return { buy, sell }
