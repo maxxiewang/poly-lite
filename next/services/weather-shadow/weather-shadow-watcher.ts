@@ -291,10 +291,8 @@ function maxSince(state: AssetState | undefined, msAgo: number) {
   return prices.length ? Math.max(...prices) : null
 }
 
-function inTradingWindow(date = new Date()) {
-  const minute = date.getMinutes()
-  const second = date.getSeconds()
-  return minute >= 50 || minute <= 4 || (minute >= 25 && (minute < 34 || (minute === 34 && second <= 49)))
+function inTradingWindow() {
+  return true
 }
 
 function isOpenMarket(market: GammaMarket) {
