@@ -157,29 +157,6 @@ type MarketSnapshotLine = {
   isFocus: boolean
 }
 
-type TradeSideStats = {
-  count: number
-  shares: number
-  notional: number
-  minPrice: number | null
-  maxPrice: number | null
-  lastPrice: number | null
-  trades: TradeDetail[]
-}
-
-type TradeDetail = {
-  t: number
-  price: number
-  size: number
-  notional: number
-}
-
-type FlashTradeWindowStats = {
-  seconds: number
-  yes: { buy: TradeSideStats; sell: TradeSideStats }
-  no: { buy: TradeSideStats; sell: TradeSideStats }
-}
-
 function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSnapshot') {
   const marketSnapshot = snapshot[key]
   if (!marketSnapshot || typeof marketSnapshot !== 'object') return []
@@ -215,72 +192,9 @@ function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSna
     })
 }
 
-function parseTradeSideStats(value: unknown): TradeSideStats {
-  const item = value && typeof value === 'object' ? value as Record<string, unknown> : {}
-  const trades = Array.isArray(item.trades)
-    ? item.trades
-        .map((trade) => {
-          if (!trade || typeof trade !== 'object') return null
-          const row = trade as Record<string, unknown>
-          const t = typeof row.t === 'number' ? row.t : null
-          const price = typeof row.price === 'number' ? row.price : null
-          const size = typeof row.size === 'number' ? row.size : null
-          if (t == null || price == null || size == null) return null
-          return {
-            t,
-            price,
-            size,
-            notional: typeof row.notional === 'number' ? row.notional : price * size,
-          }
-        })
-        .filter((trade): trade is TradeDetail => Boolean(trade))
-    : []
-  return {
-    count: typeof item.count === 'number' ? item.count : 0,
-    shares: typeof item.shares === 'number' ? item.shares : 0,
-    notional: typeof item.notional === 'number' ? item.notional : 0,
-    minPrice: typeof item.minPrice === 'number' ? item.minPrice : null,
-    maxPrice: typeof item.maxPrice === 'number' ? item.maxPrice : null,
-    lastPrice: typeof item.lastPrice === 'number' ? item.lastPrice : null,
-    trades,
-  }
-}
-
-function flashTradeWindows(snapshot: Record<string, unknown>): FlashTradeWindowStats[] {
-  const stats = snapshot.flashTradeStats
-  if (!stats || typeof stats !== 'object') return []
-  const windows = (stats as { windows?: unknown }).windows
-  if (!Array.isArray(windows)) return []
-  return windows
-    .map((window) => {
-      if (!window || typeof window !== 'object') return null
-      const item = window as Record<string, unknown>
-      const yes = item.yes && typeof item.yes === 'object' ? item.yes as Record<string, unknown> : {}
-      const no = item.no && typeof item.no === 'object' ? item.no as Record<string, unknown> : {}
-      const seconds = typeof item.seconds === 'number' ? item.seconds : null
-      if (!seconds) return null
-      return {
-        seconds,
-        yes: {
-          buy: parseTradeSideStats(yes.buy),
-          sell: parseTradeSideStats(yes.sell),
-        },
-        no: {
-          buy: parseTradeSideStats(no.buy),
-          sell: parseTradeSideStats(no.sell),
-        },
-      }
-    })
-    .filter((window): window is FlashTradeWindowStats => Boolean(window))
-}
-
 function formatShares(value: number) {
   if (!Number.isFinite(value) || value <= 0) return '0'
   return value >= 100 ? value.toFixed(0) : value.toFixed(2)
-}
-
-function formatTradeStat(stats: TradeSideStats) {
-  return `${formatUsd(stats.notional)} / ${formatShares(stats.shares)}sh / ${stats.count}笔`
 }
 
 function MarketSnapshotTable({
@@ -350,121 +264,6 @@ function MarketSnapshotTable({
           ))}
         </tbody>
       </table>
-    </div>
-  )
-}
-
-function TradeStatsTable({ windows }: { windows: FlashTradeWindowStats[] }) {
-  if (!windows.length) return null
-  return (
-    <div className="mt-5 rounded-lg border border-gray-200 p-4">
-      <div className="text-sm font-semibold text-gray-900">窗口成交统计</div>
-      <div className="mt-1 text-xs text-gray-500">只记录 Polymarket WS 推送的 trade event，不参与当前下单规则。</div>
-      <div className="mt-3 overflow-auto rounded-lg border border-gray-100">
-        <table className="w-full min-w-[760px] text-left text-xs">
-          <thead className="bg-gray-50 text-gray-500">
-            <tr>
-              <th className="px-3 py-2 font-medium">窗口</th>
-              <th className="px-3 py-2 font-medium">YES BUY</th>
-              <th className="px-3 py-2 font-medium">YES SELL</th>
-              <th className="px-3 py-2 font-medium">NO BUY</th>
-              <th className="px-3 py-2 font-medium">NO SELL</th>
-            </tr>
-          </thead>
-          <tbody>
-            {windows.map((window) => (
-              <tr key={window.seconds} className="odd:bg-white even:bg-gray-50/40">
-                <td className="px-3 py-2 font-semibold text-gray-900">{window.seconds}s</td>
-                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.yes.buy)}</td>
-                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.yes.sell)}</td>
-                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.no.buy)}</td>
-                <td className="px-3 py-2 text-gray-700">{formatTradeStat(window.no.sell)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
-
-function TradeSideDetails({ title, trades }: { title: string; trades: TradeDetail[] }) {
-  return (
-    <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-3">
-      <div className="text-xs font-semibold text-gray-800">{title}</div>
-      {trades.length ? (
-        <div className="mt-2 overflow-auto">
-          <table className="w-full min-w-[280px] text-left text-[11px]">
-            <thead className="text-gray-400">
-              <tr>
-                <th className="py-1 pr-2 font-medium">时间</th>
-                <th className="py-1 pr-2 font-medium">价格</th>
-                <th className="py-1 pr-2 font-medium">shares</th>
-                <th className="py-1 font-medium">金额</th>
-              </tr>
-            </thead>
-            <tbody>
-              {trades.map((trade, index) => (
-                <tr key={`${trade.t}-${index}`} className="border-t border-gray-100 text-gray-700">
-                  <td className="py-1 pr-2">{formatClockMs(new Date(trade.t).toISOString())}</td>
-                  <td className="py-1 pr-2 font-semibold">{formatPrice(trade.price)}</td>
-                  <td className="py-1 pr-2">{formatShares(trade.size)}</td>
-                  <td className="py-1">{formatUsd(trade.notional)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="mt-2 text-xs text-gray-400">无成交</div>
-      )}
-    </div>
-  )
-}
-
-function hasTradeDetails(window: FlashTradeWindowStats) {
-  return Boolean(
-    window.yes.buy.trades.length ||
-      window.yes.sell.trades.length ||
-      window.no.buy.trades.length ||
-      window.no.sell.trades.length,
-  )
-}
-
-function TradeDetailsPanel({ windows, focusSeconds }: { windows: FlashTradeWindowStats[]; focusSeconds?: number | null }) {
-  if (!windows.length) return null
-  const visibleWindows = windows.filter(hasTradeDetails)
-  const displayWindows = visibleWindows.length ? visibleWindows : windows
-  return (
-    <div className="mt-3 rounded-lg border border-gray-200 p-4">
-      <div className="text-sm font-semibold text-gray-900">窗口成交明细</div>
-      <div className="mt-1 text-xs text-gray-500">按 5s / 10s / 20s 展开；每个方向最多展示最近 20 条 trade event。</div>
-      <div className="mt-3 space-y-4">
-        {displayWindows.map((window) => (
-          <div key={window.seconds} className="rounded-lg border border-gray-100 p-3">
-            <div className="mb-3 flex items-center gap-2">
-              <div className="text-xs font-semibold text-gray-900">{window.seconds}s 明细</div>
-              {window.seconds === focusSeconds ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">命中窗口</span> : null}
-            </div>
-            <div className="grid gap-3 lg:grid-cols-2">
-              <div>
-                <div className="mb-2 text-xs font-semibold text-emerald-700">YES 区</div>
-                <div className="grid gap-2">
-                  <TradeSideDetails title="YES BUY 明细" trades={window.yes.buy.trades} />
-                  <TradeSideDetails title="YES SELL 明细" trades={window.yes.sell.trades} />
-                </div>
-              </div>
-              <div>
-                <div className="mb-2 text-xs font-semibold text-rose-700">NO 区</div>
-                <div className="grid gap-2">
-                  <TradeSideDetails title="NO BUY 明细" trades={window.no.buy.trades} />
-                  <TradeSideDetails title="NO SELL 明细" trades={window.no.sell.trades} />
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   )
 }
@@ -785,7 +584,6 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
-  const selectedTradeWindows = useMemo(() => flashTradeWindows(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
   const selectedCaptures = detail?.tradeCaptures ?? []
   const selectedRunningCapture = selectedCaptures.find((item) => item.session.status === 'running')?.session ?? null
@@ -1051,8 +849,6 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                 ) : null}
 
-                <TradeStatsTable windows={selectedTradeWindows} />
-                <TradeDetailsPanel windows={selectedTradeWindows} focusSeconds={flash?.windowSeconds} />
                 <FlashTradeCapturePanel captures={selectedCaptures} />
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">

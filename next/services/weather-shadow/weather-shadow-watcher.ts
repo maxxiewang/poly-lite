@@ -324,45 +324,6 @@ function maxSince(state: AssetState | undefined, msAgo: number) {
   return prices.length ? Math.max(...prices) : null
 }
 
-function emptyTradeSideStats() {
-  return {
-    count: 0,
-    shares: 0,
-    notional: 0,
-    minPrice: null as number | null,
-    maxPrice: null as number | null,
-    lastPrice: null as number | null,
-    trades: [] as Array<{ t: number; price: number; size: number; notional: number }>,
-  }
-}
-
-function tradeStats(state: AssetState | undefined, windowMs: number) {
-  const buy = emptyTradeSideStats()
-  const sell = emptyTradeSideStats()
-  if (!state) return { buy, sell }
-
-  const cutoff = Date.now() - windowMs
-  for (const trade of state.trades) {
-    if (trade.t < cutoff) continue
-    const stats = trade.side === 'BUY' ? buy : sell
-    stats.count += 1
-    stats.shares += trade.size
-    stats.notional += trade.price * trade.size
-    stats.minPrice = stats.minPrice == null ? trade.price : Math.min(stats.minPrice, trade.price)
-    stats.maxPrice = stats.maxPrice == null ? trade.price : Math.max(stats.maxPrice, trade.price)
-    stats.lastPrice = trade.price
-    stats.trades.push({
-      t: trade.t,
-      price: trade.price,
-      size: trade.size,
-      notional: trade.price * trade.size,
-    })
-    if (stats.trades.length > 20) stats.trades.shift()
-  }
-
-  return { buy, sell }
-}
-
 function inTradingWindow() {
   return true
 }
@@ -1100,19 +1061,6 @@ export class WeatherShadowWatcher {
     }
   }
 
-  private flashTradeStats(yesState: AssetState | undefined, noState: AssetState | undefined, focusWindowSeconds: 5 | 10 | 20) {
-    const windows = [5, 10, 20] as const
-    return {
-      sampledAt: new Date().toISOString(),
-      focusWindowSeconds,
-      windows: windows.map((seconds) => ({
-        seconds,
-        yes: tradeStats(yesState, seconds * 1000),
-        no: tradeStats(noState, seconds * 1000),
-      })),
-    }
-  }
-
   private evaluateSignalsThrottled() {
     const now = Date.now()
     const elapsed = now - this.lastEvaluateAt
@@ -1212,7 +1160,6 @@ export class WeatherShadowWatcher {
                 line,
                 lookbackMarketSnapshot: this.marketSnapshotAt(group, line.marketId, window.lookbackMs),
                 marketSnapshot: this.marketSnapshot(group, line.marketId),
-                flashTradeStats: this.flashTradeStats(yesState, noState, window.seconds),
                 flashCrashCorrection: {
                   lineIndex,
                   lineCount: group.lines.length,

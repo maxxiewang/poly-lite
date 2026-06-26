@@ -199,7 +199,14 @@ export default function FlashTradeCapturesPage() {
   }, [loadCaptures])
 
   const selected = captures.find((capture) => capture.session.id === selectedId) ?? captures[0] ?? null
-  const selectedEvents = useMemo(() => selected?.events ?? [], [selected])
+  const selectedEvents = useMemo(
+    () =>
+      [...(selected?.events ?? [])].sort((a, b) => {
+        const timeDiff = new Date(a.trade_timestamp).getTime() - new Date(b.trade_timestamp).getTime()
+        return timeDiff || a.id - b.id
+      }),
+    [selected],
+  )
 
   async function stopCapture(sessionId: number) {
     setStoppingId(sessionId)
@@ -247,88 +254,110 @@ export default function FlashTradeCapturesPage() {
 
         {error ? <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
 
-        <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-          <section className="rounded-lg border border-gray-200 bg-white">
-            <div className="border-b border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-900">录制列表</div>
-            <div className="max-h-[760px] overflow-auto">
-              {captures.length ? captures.map((capture) => {
-                const session = capture.session
-                const lastEvent = capture.events[0]
-                return (
-                  <button
-                    key={session.id}
-                    onClick={() => setSelectedId(session.id)}
-                    className={`block w-full border-b border-gray-100 px-3 py-3 text-left hover:bg-gray-50 ${selected?.session.id === session.id ? 'bg-rose-50' : 'bg-white'}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-gray-950">{session.city_name}</div>
-                        <div className="mt-0.5 text-xs text-gray-500">{session.line_label}</div>
+        <section className="rounded-lg border border-gray-200 bg-white">
+          <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2.5">
+            <div className="text-sm font-semibold text-gray-900">录制档位</div>
+            <div className="text-xs text-gray-500">点击档位查看下方 event；录制中可停止</div>
+          </div>
+          <div className="max-h-72 overflow-auto p-3">
+            {captures.length ? (
+              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                {captures.map((capture) => {
+                  const session = capture.session
+                  const lastEvent = capture.events[0]
+                  const isSelected = selected?.session.id === session.id
+                  return (
+                    <div
+                      key={session.id}
+                      className={`rounded-lg border p-3 transition ${
+                        isSelected ? 'border-rose-300 bg-rose-50' : 'border-gray-100 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <button type="button" onClick={() => setSelectedId(session.id)} className="min-w-0 flex-1 text-left">
+                          <div className="truncate text-sm font-semibold text-gray-950">{session.city_name}</div>
+                          <div className="mt-0.5 text-xs font-medium text-gray-600">{session.line_label}</div>
+                        </button>
+                        <button type="button" onClick={() => setSelectedId(session.id)}>
+                          <StatusBadge status={session.status} />
+                        </button>
                       </div>
-                      <StatusBadge status={session.status} />
-                    </div>
-                    <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-xs text-gray-500">
-                      <span>{capture.events.length} 笔</span>
-                      <span>开始 {formatTime(session.started_at)}</span>
-                      <span>最近 {ageLabel(lastEvent?.trade_timestamp)}</span>
-                    </div>
-                  </button>
-                )
-              }) : (
-                <div className="px-4 py-12 text-center text-sm text-gray-500">暂无录制</div>
-              )}
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-gray-200 bg-white">
-            {selected ? (
-              <div className="p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="text-lg font-semibold text-gray-950">{selected.session.city_name}</div>
-                      <StatusBadge status={selected.session.status} />
-                      {polymarketEventHref(selected.session.event_slug) ? (
-                        <a
-                          href={polymarketEventHref(selected.session.event_slug) ?? undefined}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-                          aria-label="打开 Polymarket"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
+                      <button type="button" onClick={() => setSelectedId(session.id)} className="mt-2 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-left text-xs text-gray-500">
+                        <span>{capture.events.length} 笔</span>
+                        <span>最近 {ageLabel(lastEvent?.trade_timestamp)}</span>
+                        <span className="col-span-2 truncate">开始 {formatTime(session.started_at)}</span>
+                      </button>
+                      {session.status === 'running' ? (
+                        <div className="mt-2 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => void stopCapture(session.id)}
+                            disabled={stoppingId === session.id}
+                            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-200 bg-white px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                          >
+                            <Square className="h-3.5 w-3.5" />
+                            停止
+                          </button>
+                        </div>
                       ) : null}
                     </div>
-                    <div className="mt-1 text-sm text-gray-500">{selected.session.event_title || selected.session.event_slug}</div>
-                    <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
-                      <span className="rounded-md bg-gray-100 px-2 py-1">目标桶 {selected.session.line_label}</span>
-                      <span className="rounded-md bg-gray-100 px-2 py-1">YES {selected.session.yes_asset_id.slice(0, 8)}...</span>
-                      <span className="rounded-md bg-gray-100 px-2 py-1">NO {selected.session.no_asset_id.slice(0, 8)}...</span>
-                      <span className="rounded-md bg-gray-100 px-2 py-1">开始 {formatTime(selected.session.started_at)}</span>
-                    </div>
-                  </div>
-                  {selected.session.status === 'running' ? (
-                    <button
-                      onClick={() => void stopCapture(selected.session.id)}
-                      disabled={stoppingId === selected.session.id}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rose-200 bg-white px-3 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
-                    >
-                      <Square className="h-3.5 w-3.5" />
-                      停止录制
-                    </button>
-                  ) : null}
-                </div>
-
-                <div className="mt-4 grid gap-4">
-                  <TradeEventTable events={selectedEvents} />
-                </div>
+                  )
+                })}
               </div>
             ) : (
-              <div className="px-5 py-20 text-center text-sm text-gray-500">选择一个录制 session</div>
+              <div className="px-4 py-12 text-center text-sm text-gray-500">暂无录制</div>
             )}
-          </section>
-        </div>
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-lg border border-gray-200 bg-white">
+          {selected ? (
+            <div className="p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="text-lg font-semibold text-gray-950">{selected.session.city_name}</div>
+                    <StatusBadge status={selected.session.status} />
+                    {polymarketEventHref(selected.session.event_slug) ? (
+                      <a
+                        href={polymarketEventHref(selected.session.event_slug) ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                        aria-label="打开 Polymarket"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    ) : null}
+                  </div>
+                  <div className="mt-1 text-sm text-gray-500">{selected.session.event_title || selected.session.event_slug}</div>
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
+                    <span className="rounded-md bg-gray-100 px-2 py-1">目标桶 {selected.session.line_label}</span>
+                    <span className="rounded-md bg-gray-100 px-2 py-1">YES {selected.session.yes_asset_id.slice(0, 8)}...</span>
+                    <span className="rounded-md bg-gray-100 px-2 py-1">NO {selected.session.no_asset_id.slice(0, 8)}...</span>
+                    <span className="rounded-md bg-gray-100 px-2 py-1">开始 {formatTime(selected.session.started_at)}</span>
+                  </div>
+                </div>
+                {selected.session.status === 'running' ? (
+                  <button
+                    onClick={() => void stopCapture(selected.session.id)}
+                    disabled={stoppingId === selected.session.id}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rose-200 bg-white px-3 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                  >
+                    <Square className="h-3.5 w-3.5" />
+                    停止录制
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="mt-4">
+                <TradeEventTable events={selectedEvents} />
+              </div>
+            </div>
+          ) : (
+            <div className="px-5 py-20 text-center text-sm text-gray-500">选择一个录制档位</div>
+          )}
+        </section>
       </div>
     </PCLayout>
   )
