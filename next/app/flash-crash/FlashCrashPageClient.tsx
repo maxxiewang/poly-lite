@@ -240,7 +240,7 @@ function formatTradeStat(stats: TradeSideStats) {
   return `${formatUsd(stats.notional)} / ${formatShares(stats.shares)}sh / ${stats.count}笔`
 }
 
-function MarketSnapshotTable({ lines }: { lines: MarketSnapshotLine[] }) {
+function MarketSnapshotTable({ lines, focusYesDropLabel }: { lines: MarketSnapshotLine[]; focusYesDropLabel?: string | null }) {
   return (
     <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-100">
       <table className="w-full min-w-[560px] text-left text-xs">
@@ -256,7 +256,10 @@ function MarketSnapshotTable({ lines }: { lines: MarketSnapshotLine[] }) {
           {lines.map((line) => (
             <tr key={line.label} className={line.isFocus ? 'bg-rose-50' : 'odd:bg-white even:bg-gray-50/40'}>
               <td className="px-3 py-2 font-semibold text-gray-900">{line.label}{line.isFocus ? ' *' : ''}</td>
-              <td className="px-3 py-2 text-gray-700">{formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)}</td>
+              <td className="px-3 py-2 text-gray-700">
+                {formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)}
+                {line.isFocus && focusYesDropLabel ? <span className="ml-2 text-rose-600">{focusYesDropLabel}</span> : null}
+              </td>
               <td className="px-3 py-2 text-gray-700">{formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</td>
               <td className="px-3 py-2 text-gray-500">Y {formatPrice(line.yesPrice)} / N {formatPrice(line.noPrice)}</td>
             </tr>
@@ -625,6 +628,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
+  const focusYesDropLabel = `${formatMagnitude(flash?.fall)} / ${formatMagnitude(flashAskDrop?.fall)}`
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -806,7 +810,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
                     <div className="text-sm font-semibold text-gray-900">窗口起点全档位快照（{flash?.windowLabel ?? '--'} 前）</div>
                     <div className="mt-1 text-xs text-gray-500">
-                      用来对比本次 {flash?.windowLabel ?? '--'} 闪崩前，所有温度档位的 bid/ask 状态。
+                      触发时间：{formatTime(selectedSignal.triggered_at)}
                     </div>
                     <MarketSnapshotTable lines={selectedLookbackMarketSnapshotLines} />
                   </div>
@@ -818,7 +822,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
                     <div className="text-sm font-semibold text-gray-900">触发时全档位快照</div>
                     <div className="mt-1 text-xs text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
-                    <MarketSnapshotTable lines={selectedMarketSnapshotLines} />
+                    <MarketSnapshotTable lines={selectedMarketSnapshotLines} focusYesDropLabel={`跌 ${focusYesDropLabel}`} />
                   </div>
                 ) : null}
 
