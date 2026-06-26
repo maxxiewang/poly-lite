@@ -892,7 +892,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'dual_drop'
-                      ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
+                      ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
                       : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
@@ -914,17 +914,15 @@ export default function WeatherShadowFlashCrashPage() {
                         value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,
                         threshold: '要求 <= 90c',
                       },
-                      ...(flashStrategy === 'dual_drop'
-                        ? []
-                        : [{
-                            title: '必须是有效最低档',
-                            value: isLowestLine
-                              ? `当前 ${selectedSignal.old_line_label} 是有效最低档`
-                              : `当前 ${selectedSignal.old_line_label} 不是有效最低档`,
-                            threshold: effectiveLowestLineIndex != null && lineCount != null
-                              ? `有效最低档：${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}；阈值 ${effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'}`
-                              : '要求当前桶等于有效最低档',
-                          }]),
+                      {
+                        title: '必须是有效最低档',
+                        value: isLowestLine
+                          ? `当前 ${selectedSignal.old_line_label} 是有效最低档`
+                          : `当前 ${selectedSignal.old_line_label} 不是有效最低档`,
+                        threshold: effectiveLowestLineIndex != null && lineCount != null
+                          ? `有效最低档：${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}；阈值 ${effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'}`
+                          : '要求当前桶等于有效最低档',
+                      },
                     ].map((rule, index) => (
                       <div key={rule.title} className="rounded-lg border border-gray-100 bg-gray-50 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
