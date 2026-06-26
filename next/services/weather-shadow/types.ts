@@ -115,6 +115,31 @@ export type WeatherShadowOrderInput = {
   attemptedAt?: string
 }
 
+export type FlashTradeCaptureSessionInput = {
+  signalId?: number | null
+  cityName: string
+  eventSlug: string
+  eventTitle: string
+  lineLabel: string
+  tempC?: number | null
+  yesAssetId: string
+  noAssetId: string
+  startedAt?: string
+}
+
+export type FlashTradeCaptureEventInput = {
+  sessionId: number
+  assetId: string
+  tokenSide: 'YES' | 'NO'
+  tradeSide: 'BUY' | 'SELL'
+  price: number
+  size: number
+  notional: number
+  tradeTimestamp: string
+  receivedAt?: string
+  raw: unknown
+}
+
 export type WeatherShadowRuntimeStatus = {
   enabled: boolean
   startedAt: string | null

@@ -22,6 +22,8 @@ const EVALUATE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_EVALUATE_INTERVAL
 const SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_SAMPLE_INTERVAL_MS ?? 1000)
 const PRICE_SNAPSHOT_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_INTERVAL_MS ?? 60_000)
 const PRICE_SNAPSHOT_RETENTION_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_RETENTION_MS ?? 6 * 60 * 60_000)
+const FLASH_TRADE_CAPTURE_SYNC_INTERVAL_MS = Number(process.env.FLASH_TRADE_CAPTURE_SYNC_INTERVAL_MS ?? 2_000)
+const FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS = Number(process.env.FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS ?? 1_000)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.99)
@@ -104,6 +106,25 @@ type ArmedPair = {
   entry: number
   oldYesHistoryMedian30m: number
   oldYesHistorySampleCount30m: number
+}
+
+type FlashTradeCaptureSession = {
+  id: number
+  yesAssetId: string
+  noAssetId: string
+}
+
+type FlashTradeCaptureQueuedEvent = {
+  sessionId: number
+  assetId: string
+  tokenSide: 'YES' | 'NO'
+  tradeSide: 'BUY' | 'SELL'
+  price: number
+  size: number
+  notional: number
+  tradeTimestamp: string
+  receivedAt: string
+  raw: unknown
 }
 
 function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
@@ -398,9 +419,14 @@ export class WeatherShadowWatcher {
   private staleCheckTimer: ReturnType<typeof setInterval> | null = null
   private sampleTimer: ReturnType<typeof setInterval> | null = null
   private snapshotTimer: ReturnType<typeof setInterval> | null = null
+  private captureSyncTimer: ReturnType<typeof setInterval> | null = null
+  private captureFlushTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private trailingEvaluateTimer: ReturnType<typeof setTimeout> | null = null
   private armedPairs = new Map<string, ArmedPair>()
+  private captureSessions = new Map<number, FlashTradeCaptureSession>()
+  private captureByAssetId = new Map<string, Set<number>>()
+  private captureQueue: FlashTradeCaptureQueuedEvent[] = []
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
   private regions = parseRegions()
@@ -446,6 +472,7 @@ export class WeatherShadowWatcher {
     this.scheduleDiscovery()
     this.startStaleCheck()
     this.startSampler()
+    this.startFlashTradeCapture()
     if (SWITCH_ENGINE_ENABLED) this.startPriceSnapshotter()
   }
 
@@ -455,14 +482,19 @@ export class WeatherShadowWatcher {
     if (this.staleCheckTimer) clearInterval(this.staleCheckTimer)
     if (this.sampleTimer) clearInterval(this.sampleTimer)
     if (this.snapshotTimer) clearInterval(this.snapshotTimer)
+    if (this.captureSyncTimer) clearInterval(this.captureSyncTimer)
+    if (this.captureFlushTimer) clearInterval(this.captureFlushTimer)
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     if (this.trailingEvaluateTimer) clearTimeout(this.trailingEvaluateTimer)
     this.discoveryTimer = null
     this.staleCheckTimer = null
     this.sampleTimer = null
     this.snapshotTimer = null
+    this.captureSyncTimer = null
+    this.captureFlushTimer = null
     this.reconnectTimer = null
     this.trailingEvaluateTimer = null
+    this.flushFlashTradeCaptureEvents()
     this.ws?.close()
     this.ws = null
     this.details.wsStatus = 'closed'
@@ -539,6 +571,83 @@ export class WeatherShadowWatcher {
       this.writePriceSnapshots()
     }, PRICE_SNAPSHOT_INTERVAL_MS)
     this.writePriceSnapshots()
+  }
+
+  private startFlashTradeCapture() {
+    if (this.captureSyncTimer) clearInterval(this.captureSyncTimer)
+    if (this.captureFlushTimer) clearInterval(this.captureFlushTimer)
+    this.syncFlashTradeCaptureSessions()
+    this.captureSyncTimer = setInterval(() => {
+      if (this.stopped) return
+      this.syncFlashTradeCaptureSessions()
+    }, FLASH_TRADE_CAPTURE_SYNC_INTERVAL_MS)
+    this.captureFlushTimer = setInterval(() => {
+      if (this.stopped) return
+      this.flushFlashTradeCaptureEvents()
+    }, FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS)
+  }
+
+  private syncFlashTradeCaptureSessions() {
+    try {
+      const sessions = weatherShadowRepository.listRunningFlashTradeCaptureSessions()
+      this.captureSessions.clear()
+      this.captureByAssetId.clear()
+      sessions.forEach((session) => {
+        const item = {
+          id: session.id,
+          yesAssetId: session.yes_asset_id,
+          noAssetId: session.no_asset_id,
+        }
+        this.captureSessions.set(item.id, item)
+        this.addCaptureAssetIndex(item.yesAssetId, item.id)
+        this.addCaptureAssetIndex(item.noAssetId, item.id)
+      })
+    } catch (error) {
+      console.error('[WEATHER-SHADOW] flash trade capture sync failed', error)
+    }
+  }
+
+  private addCaptureAssetIndex(assetId: string, sessionId: number) {
+    let sessions = this.captureByAssetId.get(assetId)
+    if (!sessions) {
+      sessions = new Set()
+      this.captureByAssetId.set(assetId, sessions)
+    }
+    sessions.add(sessionId)
+  }
+
+  private captureTradeEvent(assetId: string, record: Record<string, unknown>, price: number, size: number, side: 'BUY' | 'SELL') {
+    const sessionIds = this.captureByAssetId.get(assetId)
+    if (!sessionIds?.size) return
+    const tradeTimestamp = new Date(toTimestampMs(record.timestamp)).toISOString()
+    const receivedAt = new Date().toISOString()
+    sessionIds.forEach((sessionId) => {
+      const session = this.captureSessions.get(sessionId)
+      if (!session) return
+      this.captureQueue.push({
+        sessionId,
+        assetId,
+        tokenSide: assetId === session.yesAssetId ? 'YES' : 'NO',
+        tradeSide: side,
+        price,
+        size,
+        notional: price * size,
+        tradeTimestamp,
+        receivedAt,
+        raw: record,
+      })
+    })
+  }
+
+  private flushFlashTradeCaptureEvents() {
+    if (!this.captureQueue.length) return
+    const batch = this.captureQueue.splice(0, this.captureQueue.length)
+    try {
+      weatherShadowRepository.createFlashTradeCaptureEvents(batch)
+    } catch (error) {
+      this.captureQueue.unshift(...batch)
+      console.error('[WEATHER-SHADOW] flash trade capture flush failed', error)
+    }
   }
 
   private async discoverAndConnect() {
@@ -896,6 +1005,7 @@ export class WeatherShadowWatcher {
             size,
             side,
           })
+          this.captureTradeEvent(assetId, record, price, size, side)
         }
         this.record(assetId)
       }

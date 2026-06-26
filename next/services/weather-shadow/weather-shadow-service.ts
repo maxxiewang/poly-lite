@@ -83,11 +83,24 @@ class WeatherShadowService {
   getSignalDetail(id: number) {
     const signal = weatherShadowRepository.getSignal(id)
     if (!signal) return null
+    const tradeCaptures = weatherShadowRepository.listFlashTradeCaptureSessions({ signalId: id, limit: 50 })
     return {
       signal,
       followups: weatherShadowRepository.listFollowups(id),
       orders: weatherShadowRepository.listOrders({ signalId: id }),
+      tradeCaptures: tradeCaptures.map((session) => ({
+        session,
+        events: weatherShadowRepository.listFlashTradeCaptureEvents({ sessionId: session.id, limit: 500 }),
+      })),
     }
+  }
+
+  createFlashTradeCaptureSession(input: Parameters<typeof weatherShadowRepository.createFlashTradeCaptureSession>[0]) {
+    return weatherShadowRepository.createFlashTradeCaptureSession(input)
+  }
+
+  stopFlashTradeCaptureSession(id: number) {
+    return weatherShadowRepository.stopFlashTradeCaptureSession(id)
   }
 
   labelSignal(id: number, label: WeatherShadowManualLabel, note?: string | null) {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, Clock, ExternalLink, RefreshCw, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, ExternalLink, Radio, RefreshCw, Square, XCircle } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -85,8 +85,43 @@ type SignalDetailResponse = {
   signal?: ShadowSignal
   followups?: ShadowFollowup[]
   orders?: ShadowOrder[]
+  tradeCaptures?: FlashTradeCaptureDetail[]
   error?: string
   detail?: string
+}
+
+type FlashTradeCaptureSession = {
+  id: number
+  signal_id: number | null
+  city_name: string
+  event_slug: string
+  event_title: string
+  line_label: string
+  temp_c: number | null
+  yes_asset_id: string
+  no_asset_id: string
+  status: 'running' | 'stopped' | 'expired'
+  started_at: string
+  stopped_at: string | null
+}
+
+type FlashTradeCaptureEvent = {
+  id: number
+  session_id: number
+  asset_id: string
+  token_side: 'YES' | 'NO'
+  trade_side: 'BUY' | 'SELL'
+  price: number
+  size: number
+  notional: number
+  trade_timestamp: string
+  received_at: string
+  raw_json: string
+}
+
+type FlashTradeCaptureDetail = {
+  session: FlashTradeCaptureSession
+  events: FlashTradeCaptureEvent[]
 }
 
 function parseReasons(value: string) {
@@ -109,6 +144,9 @@ function parseSnapshot(value: string) {
 
 type MarketSnapshotLine = {
   label: string
+  tempC: number | null
+  yesAssetId: string | null
+  noAssetId: string | null
   yesBid: number | null
   yesAsk: number | null
   yesPrice: number | null
@@ -152,6 +190,9 @@ function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSna
       const item = line as Record<string, unknown>
       return {
         label: String(item.label ?? ''),
+        tempC: typeof item.tempC === 'number' ? item.tempC : null,
+        yesAssetId: typeof item.yesAssetId === 'string' ? item.yesAssetId : null,
+        noAssetId: typeof item.noAssetId === 'string' ? item.noAssetId : null,
         yesBid: typeof item.yesBid === 'number' ? item.yesBid : null,
         yesAsk: typeof item.yesAsk === 'number' ? item.yesAsk : null,
         yesPrice: typeof item.yesPrice === 'number' ? item.yesPrice : null,
@@ -241,7 +282,21 @@ function formatTradeStat(stats: TradeSideStats) {
   return `${formatUsd(stats.notional)} / ${formatShares(stats.shares)}sh / ${stats.count}笔`
 }
 
-function MarketSnapshotTable({ lines, focusYesDropLabel }: { lines: MarketSnapshotLine[]; focusYesDropLabel?: string | null }) {
+function MarketSnapshotTable({
+  lines,
+  focusYesDropLabel,
+  captureSession,
+  captureBusy,
+  onStartCapture,
+  onStopCapture,
+}: {
+  lines: MarketSnapshotLine[]
+  focusYesDropLabel?: string | null
+  captureSession?: FlashTradeCaptureSession | null
+  captureBusy?: boolean
+  onStartCapture?: (line: MarketSnapshotLine) => void
+  onStopCapture?: (sessionId: number) => void
+}) {
   return (
     <div className="mt-2 max-h-72 overflow-auto rounded-lg border border-gray-100">
       <table className="w-full min-w-[560px] text-left text-xs">
@@ -256,7 +311,34 @@ function MarketSnapshotTable({ lines, focusYesDropLabel }: { lines: MarketSnapsh
         <tbody>
           {lines.map((line) => (
             <tr key={line.label} className={line.isFocus ? 'bg-rose-50' : 'odd:bg-white even:bg-gray-50/40'}>
-              <td className="px-3 py-2 font-semibold text-gray-900">{line.label}{line.isFocus ? ' *' : ''}</td>
+              <td className="px-3 py-2 font-semibold text-gray-900">
+                <div className="flex items-center gap-2">
+                  <span>{line.label}{line.isFocus ? ' *' : ''}</span>
+                  {line.isFocus && onStartCapture ? (
+                    captureSession?.status === 'running' ? (
+                      <button
+                        type="button"
+                        onClick={() => onStopCapture?.(captureSession.id)}
+                        disabled={captureBusy}
+                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                      >
+                        <Square className="h-3 w-3" />
+                        停止
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onStartCapture(line)}
+                        disabled={captureBusy || !line.yesAssetId || !line.noAssetId}
+                        className="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                      >
+                        <Radio className="h-3 w-3" />
+                        录制
+                      </button>
+                    )
+                  ) : null}
+                </div>
+              </td>
               <td className="px-3 py-2 text-gray-700">
                 {formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)}
                 {line.isFocus && focusYesDropLabel ? <span className="ml-2 text-rose-600">{focusYesDropLabel}</span> : null}
@@ -381,6 +463,89 @@ function TradeDetailsPanel({ windows, focusSeconds }: { windows: FlashTradeWindo
             </div>
           </div>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function captureEventGroups(events: FlashTradeCaptureEvent[]) {
+  return {
+    yesBuy: events.filter((event) => event.token_side === 'YES' && event.trade_side === 'BUY'),
+    yesSell: events.filter((event) => event.token_side === 'YES' && event.trade_side === 'SELL'),
+    noBuy: events.filter((event) => event.token_side === 'NO' && event.trade_side === 'BUY'),
+    noSell: events.filter((event) => event.token_side === 'NO' && event.trade_side === 'SELL'),
+  }
+}
+
+function CaptureEventList({ title, events }: { title: string; events: FlashTradeCaptureEvent[] }) {
+  return (
+    <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-3">
+      <div className="text-xs font-semibold text-gray-900">{title}</div>
+      {events.length ? (
+        <div className="mt-2 max-h-52 overflow-auto">
+          <table className="w-full text-left text-[11px]">
+            <thead className="text-gray-400">
+              <tr>
+                <th className="py-1 pr-2 font-medium">时间</th>
+                <th className="py-1 pr-2 font-medium">价格</th>
+                <th className="py-1 pr-2 font-medium">份额</th>
+                <th className="py-1 pr-2 font-medium">金额</th>
+                <th className="py-1 font-medium">raw</th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.slice(0, 50).map((event) => (
+                <tr key={event.id} className="border-t border-gray-100 text-gray-700">
+                  <td className="py-1 pr-2">{formatClockMs(event.trade_timestamp)}</td>
+                  <td className="py-1 pr-2 font-semibold">{formatPrice(event.price)}</td>
+                  <td className="py-1 pr-2">{formatShares(event.size)}</td>
+                  <td className="py-1 pr-2">{formatUsd(event.notional)}</td>
+                  <td className="py-1">
+                    <details>
+                      <summary className="cursor-pointer text-gray-400">查看</summary>
+                      <pre className="mt-1 max-w-[360px] whitespace-pre-wrap break-all rounded bg-white p-2 text-[10px] text-gray-500">{event.raw_json}</pre>
+                    </details>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="mt-2 text-xs text-gray-400">暂无成交</div>
+      )}
+    </div>
+  )
+}
+
+function FlashTradeCapturePanel({ captures }: { captures: FlashTradeCaptureDetail[] }) {
+  if (!captures.length) return null
+  return (
+    <div className="mt-5 rounded-lg border border-gray-200 p-4">
+      <div className="text-sm font-semibold text-gray-900">手动录制 trade event</div>
+      <div className="mt-1 text-xs text-gray-500">只保存已开启录制桶位的 Polymarket WS trade 原始数据，不参与信号和下单。</div>
+      <div className="mt-3 space-y-3">
+        {captures.map(({ session, events }) => {
+          const groups = captureEventGroups(events)
+          return (
+            <div key={session.id} className="rounded-lg border border-gray-100 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-gray-900">
+                  {session.line_label} · {session.status === 'running' ? '录制中' : '已停止'} · {events.length} 笔
+                </div>
+                <div className="text-[11px] text-gray-400">
+                  {formatClockMs(session.started_at)}{session.stopped_at ? ` - ${formatClockMs(session.stopped_at)}` : ''}
+                </div>
+              </div>
+              <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                <CaptureEventList title="YES BUY" events={groups.yesBuy} />
+                <CaptureEventList title="YES SELL" events={groups.yesSell} />
+                <CaptureEventList title="NO BUY" events={groups.noBuy} />
+                <CaptureEventList title="NO SELL" events={groups.noSell} />
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
@@ -608,6 +773,7 @@ export default function WeatherShadowFlashCrashPage() {
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
   const [listOrders, setListOrders] = useState<Record<number, ShadowOrder>>({})
   const [loading, setLoading] = useState(false)
+  const [captureBusy, setCaptureBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
@@ -627,6 +793,8 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedTradeWindows = useMemo(() => flashTradeWindows(selectedSnapshot), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
+  const selectedCaptures = detail?.tradeCaptures ?? []
+  const selectedRunningCapture = selectedCaptures.find((item) => item.session.status === 'running')?.session ?? null
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
@@ -672,6 +840,48 @@ export default function WeatherShadowFlashCrashPage() {
   useEffect(() => {
     if (selectedId) loadDetail(selectedId)
   }, [loadDetail, selectedId])
+
+  const startCapture = useCallback(async (line: MarketSnapshotLine) => {
+    if (!selectedSignal || !line.yesAssetId || !line.noAssetId) return
+    setCaptureBusy(true)
+    setError(null)
+    try {
+      const response = await fetch('/api/flash-crash/captures', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          signalId: selectedSignal.id,
+          lineLabel: line.label,
+          tempC: line.tempC,
+          yesAssetId: line.yesAssetId,
+          noAssetId: line.noAssetId,
+        }),
+      })
+      const json = (await response.json()) as { success: boolean; error?: string; detail?: string }
+      if (!json.success) throw new Error(json.detail || json.error || '创建录制失败')
+      await loadDetail(selectedSignal.id)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '创建录制失败')
+    } finally {
+      setCaptureBusy(false)
+    }
+  }, [loadDetail, selectedSignal])
+
+  const stopCapture = useCallback(async (sessionId: number) => {
+    if (!selectedSignal) return
+    setCaptureBusy(true)
+    setError(null)
+    try {
+      const response = await fetch(`/api/flash-crash/captures/${sessionId}`, { method: 'POST' })
+      const json = (await response.json()) as { success: boolean; error?: string; detail?: string }
+      if (!json.success) throw new Error(json.detail || json.error || '停止录制失败')
+      await loadDetail(selectedSignal.id)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '停止录制失败')
+    } finally {
+      setCaptureBusy(false)
+    }
+  }, [loadDetail, selectedSignal])
 
   useEffect(() => {
     let cancelled = false
@@ -728,7 +938,10 @@ export default function WeatherShadowFlashCrashPage() {
             </div>
           </div>
           <button
-            onClick={loadOverview}
+            onClick={() => {
+              void loadOverview()
+              if (selectedId) void loadDetail(selectedId)
+            }}
             disabled={loading}
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"
           >
@@ -814,7 +1027,13 @@ export default function WeatherShadowFlashCrashPage() {
                     <div className="mt-1 text-xs text-gray-500">
                       触发时间：{formatTime(selectedSignal.triggered_at)}
                     </div>
-                    <MarketSnapshotTable lines={selectedLookbackMarketSnapshotLines} />
+                    <MarketSnapshotTable
+                      lines={selectedLookbackMarketSnapshotLines}
+                      captureSession={selectedRunningCapture}
+                      captureBusy={captureBusy}
+                      onStartCapture={startCapture}
+                      onStopCapture={stopCapture}
+                    />
                   </div>
                 ) : (
                   <SnapshotMissingNotice flash={flash} />
@@ -824,12 +1043,20 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
                     <div className="text-sm font-semibold text-gray-900">触发时全档位快照</div>
                     <div className="mt-1 text-xs text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
-                    <MarketSnapshotTable lines={selectedMarketSnapshotLines} focusYesDropLabel={focusYesDropLabel} />
+                    <MarketSnapshotTable
+                      lines={selectedMarketSnapshotLines}
+                      focusYesDropLabel={focusYesDropLabel}
+                      captureSession={selectedRunningCapture}
+                      captureBusy={captureBusy}
+                      onStartCapture={startCapture}
+                      onStopCapture={stopCapture}
+                    />
                   </div>
                 ) : null}
 
                 <TradeStatsTable windows={selectedTradeWindows} />
                 <TradeDetailsPanel windows={selectedTradeWindows} focusSeconds={flash?.windowSeconds} />
+                <FlashTradeCapturePanel captures={selectedCaptures} />
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">

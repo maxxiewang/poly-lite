@@ -1,6 +1,8 @@
 import getDatabase, { checkpoint } from '../db'
 import type {
   WeatherShadowFollowupInput,
+  FlashTradeCaptureEventInput,
+  FlashTradeCaptureSessionInput,
   WeatherShadowManualLabel,
   WeatherShadowOrderInput,
   WeatherShadowOrderStatus,
@@ -124,6 +126,38 @@ export type WeatherShadowPriceSnapshotInput = {
   ask: number | null
   price: number
   sampledAt?: string
+}
+
+export type FlashTradeCaptureSessionRow = {
+  id: number
+  signal_id: number | null
+  city_name: string
+  event_slug: string
+  event_title: string
+  line_label: string
+  temp_c: number | null
+  yes_asset_id: string
+  no_asset_id: string
+  status: 'running' | 'stopped' | 'expired'
+  started_at: string
+  stopped_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type FlashTradeCaptureEventRow = {
+  id: number
+  session_id: number
+  asset_id: string
+  token_side: 'YES' | 'NO'
+  trade_side: 'BUY' | 'SELL'
+  price: number
+  size: number
+  notional: number
+  trade_timestamp: string
+  received_at: string
+  raw_json: string
+  created_at: string
 }
 
 export type WeatherShadowHistoryStats = {
@@ -304,6 +338,55 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_weather_shadow_price_snapshots_time
         ON weather_shadow_price_snapshots(sampled_at DESC);
+
+      CREATE TABLE IF NOT EXISTS flash_trade_capture_sessions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER,
+        city_name TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        event_title TEXT NOT NULL,
+        line_label TEXT NOT NULL,
+        temp_c REAL,
+        yes_asset_id TEXT NOT NULL,
+        no_asset_id TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'running',
+        started_at TEXT NOT NULL,
+        stopped_at TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (signal_id) REFERENCES weather_shadow_signals(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_flash_trade_capture_sessions_status
+        ON flash_trade_capture_sessions(status, started_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_flash_trade_capture_sessions_signal
+        ON flash_trade_capture_sessions(signal_id, started_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_flash_trade_capture_sessions_assets
+        ON flash_trade_capture_sessions(yes_asset_id, no_asset_id, status);
+
+      CREATE TABLE IF NOT EXISTS flash_trade_capture_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL,
+        asset_id TEXT NOT NULL,
+        token_side TEXT NOT NULL,
+        trade_side TEXT NOT NULL,
+        price REAL NOT NULL,
+        size REAL NOT NULL,
+        notional REAL NOT NULL,
+        trade_timestamp TEXT NOT NULL,
+        received_at TEXT NOT NULL,
+        raw_json TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (session_id) REFERENCES flash_trade_capture_sessions(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_flash_trade_capture_events_session_time
+        ON flash_trade_capture_events(session_id, trade_timestamp DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_flash_trade_capture_events_asset_time
+        ON flash_trade_capture_events(asset_id, trade_timestamp DESC);
     `)
 
     const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>
@@ -541,6 +624,116 @@ export class WeatherShadowRepository {
     const middle = Math.floor(prices.length / 2)
     const median = prices.length % 2 ? prices[middle] : (prices[middle - 1] + prices[middle]) / 2
     return { sampleCount: prices.length, median }
+  }
+
+  createFlashTradeCaptureSession(input: FlashTradeCaptureSessionInput) {
+    this.ensureTables()
+    const now = input.startedAt ?? new Date().toISOString()
+    const result = getDatabase()
+      .prepare(
+        `INSERT INTO flash_trade_capture_sessions (
+          signal_id, city_name, event_slug, event_title, line_label, temp_c,
+          yes_asset_id, no_asset_id, status, started_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'running', ?, datetime('now'))`,
+      )
+      .run(
+        input.signalId ?? null,
+        input.cityName,
+        input.eventSlug,
+        input.eventTitle,
+        input.lineLabel,
+        input.tempC ?? null,
+        input.yesAssetId,
+        input.noAssetId,
+        now,
+      )
+    checkpoint()
+    return Number(result.lastInsertRowid)
+  }
+
+  stopFlashTradeCaptureSession(id: number) {
+    this.ensureTables()
+    const stoppedAt = new Date().toISOString()
+    const result = getDatabase()
+      .prepare(
+        `UPDATE flash_trade_capture_sessions
+         SET status = 'stopped', stopped_at = ?, updated_at = datetime('now')
+         WHERE id = ? AND status = 'running'`,
+      )
+      .run(stoppedAt, id)
+    checkpoint()
+    return result.changes > 0
+  }
+
+  listFlashTradeCaptureSessions(options: { signalId?: number; status?: 'running' | 'stopped' | 'expired'; limit?: number } = {}) {
+    this.ensureTables()
+    const limit = Math.max(1, Math.min(options.limit ?? 200, 1000))
+    const filters: string[] = []
+    const params: unknown[] = []
+    if (options.signalId != null) {
+      filters.push('signal_id = ?')
+      params.push(options.signalId)
+    }
+    if (options.status) {
+      filters.push('status = ?')
+      params.push(options.status)
+    }
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : ''
+    return getDatabase()
+      .prepare(`SELECT * FROM flash_trade_capture_sessions ${where} ORDER BY started_at DESC LIMIT ?`)
+      .all(...params, limit) as FlashTradeCaptureSessionRow[]
+  }
+
+  listRunningFlashTradeCaptureSessions() {
+    return this.listFlashTradeCaptureSessions({ status: 'running', limit: 5000 })
+  }
+
+  createFlashTradeCaptureEvents(inputs: FlashTradeCaptureEventInput[]) {
+    this.ensureTables()
+    if (!inputs.length) return 0
+    const db = getDatabase()
+    const insert = db.prepare(`
+      INSERT INTO flash_trade_capture_events (
+        session_id, asset_id, token_side, trade_side, price, size, notional,
+        trade_timestamp, received_at, raw_json
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+    const receivedAt = new Date().toISOString()
+    const run = db.transaction((rows: FlashTradeCaptureEventInput[]) => {
+      rows.forEach((input) => {
+        insert.run(
+          input.sessionId,
+          input.assetId,
+          input.tokenSide,
+          input.tradeSide,
+          input.price,
+          input.size,
+          input.notional,
+          input.tradeTimestamp,
+          input.receivedAt ?? receivedAt,
+          jsonStringify(input.raw),
+        )
+      })
+    })
+    run(inputs)
+    checkpoint()
+    return inputs.length
+  }
+
+  listFlashTradeCaptureEvents(options: { sessionId: number; limit?: number }) {
+    this.ensureTables()
+    const limit = Math.max(1, Math.min(options.limit ?? 500, 2000))
+    return getDatabase()
+      .prepare(
+        `SELECT *
+         FROM flash_trade_capture_events
+         WHERE session_id = ?
+         ORDER BY trade_timestamp DESC, id DESC
+         LIMIT ?`,
+      )
+      .all(options.sessionId, limit) as FlashTradeCaptureEventRow[]
   }
 
   addFollowup(input: WeatherShadowFollowupInput) {
