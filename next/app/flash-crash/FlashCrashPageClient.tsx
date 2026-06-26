@@ -628,7 +628,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
-  const focusYesDropLabel = `${formatMagnitude(flash?.fall)} / ${formatMagnitude(flashAskDrop?.fall)}`
+  const focusYesDropLabel = `${formatMagnitude(flash?.fall)} ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}｜${formatMagnitude(flashAskDrop?.fall)} ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -822,7 +822,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
                     <div className="text-sm font-semibold text-gray-900">触发时全档位快照</div>
                     <div className="mt-1 text-xs text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
-                    <MarketSnapshotTable lines={selectedMarketSnapshotLines} focusYesDropLabel={`跌 ${focusYesDropLabel}`} />
+                    <MarketSnapshotTable lines={selectedMarketSnapshotLines} focusYesDropLabel={focusYesDropLabel} />
                   </div>
                 ) : null}
 
