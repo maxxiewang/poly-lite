@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink, PauseCircle, PlayCircle, RefreshCw, Square } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, ExternalLink, PauseCircle, PlayCircle, RefreshCw, Square } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -116,6 +116,17 @@ function StatusBadge({ status }: { status: CaptureSession['status'] }) {
   return <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600"><Square className="h-3 w-3" />已停止</span>
 }
 
+function TradeDirection({ event }: { event: CaptureEvent }) {
+  const isUp = (event.trade_side === 'BUY' && event.token_side === 'NO') || (event.trade_side === 'SELL' && event.token_side === 'YES')
+  const Icon = isUp ? ArrowUpRight : ArrowDownRight
+  return (
+    <span className={`inline-flex items-center gap-1 font-semibold ${isUp ? 'text-emerald-700' : 'text-rose-700'}`}>
+      <Icon className="h-3.5 w-3.5" />
+      {event.trade_side} {event.token_side}
+    </span>
+  )
+}
+
 function TradeEventTable({ events }: { events: CaptureEvent[] }) {
   const summary = groupSummary(events)
   return (
@@ -141,10 +152,10 @@ function TradeEventTable({ events }: { events: CaptureEvent[] }) {
           <tbody>
             {events.length ? events.map((event) => (
               <tr key={event.id} className="border-t border-gray-100 odd:bg-white even:bg-gray-50/40">
-                <td className="px-3 py-2 font-medium text-gray-900">{formatClockMs(event.trade_timestamp)}</td>
+                <td className="px-3 py-2 text-gray-700">{formatClockMs(event.trade_timestamp)}</td>
                 <td className="px-3 py-2 text-gray-500">{formatClockMs(event.received_at)}</td>
                 <td className="px-3 py-2 font-semibold text-gray-900">{event.token_side}</td>
-                <td className="px-3 py-2 text-gray-700">{event.trade_side}</td>
+                <td className="px-3 py-2"><TradeDirection event={event} /></td>
                 <td className="px-3 py-2 font-semibold text-gray-900">{formatPrice(event.price)}</td>
                 <td className="px-3 py-2 text-gray-700">{formatShares(event.size)}</td>
                 <td className="px-3 py-2 text-gray-700">{formatUsd(event.notional)}</td>
@@ -202,8 +213,8 @@ export default function FlashTradeCapturesPage() {
   const selectedEvents = useMemo(
     () =>
       [...(selected?.events ?? [])].sort((a, b) => {
-        const timeDiff = new Date(a.trade_timestamp).getTime() - new Date(b.trade_timestamp).getTime()
-        return timeDiff || a.id - b.id
+        const timeDiff = new Date(b.trade_timestamp).getTime() - new Date(a.trade_timestamp).getTime()
+        return timeDiff || b.id - a.id
       }),
     [selected],
   )
