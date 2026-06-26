@@ -57,6 +57,14 @@ function formatUsd(value: number | null | undefined) {
   return `$${value.toFixed(value >= 10 ? 0 : 2)}`
 }
 
+function notionalClass(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'text-gray-700'
+  if (value >= 100) return 'font-bold text-rose-700'
+  if (value >= 50) return 'font-semibold text-orange-700'
+  if (value >= 10) return 'font-medium text-amber-700'
+  return 'text-gray-700'
+}
+
 function formatShares(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return '0'
   return value >= 100 ? value.toFixed(0) : value.toFixed(2)
@@ -170,7 +178,7 @@ function TradeEventTable({ events }: { events: CaptureEvent[] }) {
                 <td className="px-3 py-2"><TradeDirection event={event} /></td>
                 <td className="px-3 py-2 font-semibold text-gray-900">{formatPrice(event.price)}</td>
                 <td className="px-3 py-2 text-gray-700">{formatShares(event.size)}</td>
-                <td className="px-3 py-2 text-gray-700">{formatUsd(event.notional)}</td>
+                <td className={`px-3 py-2 ${notionalClass(event.notional)}`}>{formatUsd(event.notional)}</td>
                 <td className="px-3 py-2">
                   <details>
                     <summary className="cursor-pointer text-gray-400 hover:text-gray-700">查看</summary>
