@@ -12,6 +12,7 @@ export function Navigation() {
     { href: '/weather-analysis', label: '气象分析' },
     { href: '/weather-shadow', label: '影子信号' },
     { href: '/flash-crash', label: '闪崩信号' },
+    { href: '/flash-crash/captures', label: '录制明细' },
     { href: '/sql', label: 'SQL' },
     { href: '/logs', label: '日志' },
   ]
@@ -36,7 +37,7 @@ export function Navigation() {
           <div className="flex-1 flex items-center justify-start pl-[30px]">
             <div className="flex items-center gap-6">
               {links.map((link) => {
-                const isActive = pathname === link.href || (pathname === '/' && link.href === '/focus-weather')
+                const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`) || (pathname === '/' && link.href === '/focus-weather')
 
                 return (
                   <Link
