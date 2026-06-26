@@ -723,7 +723,7 @@ export default function WeatherShadowFlashCrashPage() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold text-gray-950">Flash Crash</h1>
-            <Link href="/flash-crash/captures" className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+            <Link href="/captures" className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
               录制明细
             </Link>
             <div className="flex flex-wrap items-center gap-2 text-xs">

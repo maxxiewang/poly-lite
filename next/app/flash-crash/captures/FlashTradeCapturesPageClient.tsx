@@ -266,13 +266,13 @@ export default function FlashTradeCapturesPage() {
         {error ? <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
 
         <section className="rounded-lg border border-gray-200 bg-white">
-          <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2.5">
+          <div className="flex items-center justify-between border-b border-gray-200 px-3 py-2">
             <div className="text-sm font-semibold text-gray-900">录制档位</div>
             <div className="text-xs text-gray-500">点击档位查看下方 event；录制中可停止</div>
           </div>
-          <div className="max-h-72 overflow-auto p-3">
+          <div className="max-h-56 overflow-auto p-2">
             {captures.length ? (
-              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-1.5 md:grid-cols-3 xl:grid-cols-4">
                 {captures.map((capture) => {
                   const session = capture.session
                   const lastEvent = capture.events[0]
@@ -280,33 +280,33 @@ export default function FlashTradeCapturesPage() {
                   return (
                     <div
                       key={session.id}
-                      className={`rounded-lg border p-3 transition ${
+                      className={`rounded-md border px-2.5 py-2 transition ${
                         isSelected ? 'border-rose-300 bg-rose-50' : 'border-gray-100 bg-white'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2">
                         <button type="button" onClick={() => setSelectedId(session.id)} className="min-w-0 flex-1 text-left">
-                          <div className="truncate text-sm font-semibold text-gray-950">{session.city_name}</div>
-                          <div className="mt-0.5 text-xs font-medium text-gray-600">{session.line_label}</div>
+                          <div className="truncate text-[13px] font-semibold text-gray-950">{session.city_name}</div>
                         </button>
                         <button type="button" onClick={() => setSelectedId(session.id)}>
                           <StatusBadge status={session.status} />
                         </button>
                       </div>
-                      <button type="button" onClick={() => setSelectedId(session.id)} className="mt-2 grid w-full grid-cols-2 gap-x-3 gap-y-1 text-left text-xs text-gray-500">
+                      <button type="button" onClick={() => setSelectedId(session.id)} className="mt-1 grid w-full grid-cols-2 gap-x-2 gap-y-0.5 text-left text-[11px] text-gray-500">
+                        <span className="font-medium text-gray-700">{session.line_label}</span>
                         <span>{capture.events.length} 笔</span>
                         <span>最近 {ageLabel(lastEvent?.trade_timestamp)}</span>
-                        <span className="col-span-2 truncate">开始 {formatTime(session.started_at)}</span>
+                        <span className="truncate">{formatTime(session.started_at)}</span>
                       </button>
                       {session.status === 'running' ? (
-                        <div className="mt-2 flex justify-end">
+                        <div className="mt-1.5 flex justify-end">
                           <button
                             type="button"
                             onClick={() => void stopCapture(session.id)}
                             disabled={stoppingId === session.id}
-                            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-rose-200 bg-white px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                            className="inline-flex h-6 items-center gap-1 rounded-md border border-rose-200 bg-white px-2 text-[11px] font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
                           >
-                            <Square className="h-3.5 w-3.5" />
+                            <Square className="h-3 w-3" />
                             停止
                           </button>
                         </div>
