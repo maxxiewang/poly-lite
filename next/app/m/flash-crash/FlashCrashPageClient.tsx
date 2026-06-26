@@ -729,9 +729,6 @@ export default function MobileWeatherShadowFlashCrashPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <div className="truncate text-base font-semibold text-slate-950">{selectedSignal.city_name}</div>
-                  <span className="shrink-0 rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
-                    闪崩信号
-                  </span>
                   <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
                     {flashStrategyLabel(selectedFlashStrategy)}
                   </span>

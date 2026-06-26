@@ -777,14 +777,12 @@ export default function WeatherShadowFlashCrashPage() {
           </section>
 
           <section className="rounded-lg border border-gray-200 bg-white">
-            <div className="border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-900">闪崩详情</div>
             {selectedSignal ? (
               <div className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="text-lg font-semibold text-gray-950">{selectedSignal.city_name}</div>
-                      <span className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">闪崩信号</span>
                       <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{flashStrategyLabel(flashStrategy)}</span>
                       {selectedCorrectionBadge ? (
                         <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedCorrectionBadge.className}`}>{selectedCorrectionBadge.label}</span>
@@ -794,10 +792,10 @@ export default function WeatherShadowFlashCrashPage() {
                           href={polymarketEventHref(selectedSignal.event_slug) ?? undefined}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                          aria-label={`打开 ${selectedSignal.city_name} Polymarket`}
                         >
-                          打开 Polymarket
-                          <ExternalLink className="h-3 w-3" />
+                          <ExternalLink className="h-3.5 w-3.5" />
                         </a>
                       ) : null}
                     </div>
