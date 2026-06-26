@@ -15,6 +15,43 @@ function isFlashCrashSignal(signal: { reasons_json?: string | null } | undefined
   }
 }
 
+function normalizeStatus(value: string | null): 'running' | 'stopped' | 'expired' | undefined {
+  if (value === 'running' || value === 'stopped' || value === 'expired') return value
+  return undefined
+}
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url)
+    const limit = Number(searchParams.get('limit') ?? 100)
+    const signalIdRaw = searchParams.get('signalId')
+    const signalId = signalIdRaw ? Number(signalIdRaw) : undefined
+
+    if (signalIdRaw && !Number.isInteger(signalId)) {
+      return NextResponse.json({ success: false, error: 'Invalid signal id' }, { status: 400 })
+    }
+
+    return NextResponse.json({
+      success: true,
+      captures: weatherShadowService.listFlashTradeCaptureSessions({
+        limit: Number.isFinite(limit) ? limit : 100,
+        status: normalizeStatus(searchParams.get('status')),
+        signalId,
+      }),
+    })
+  } catch (error) {
+    console.error('[flash-crash][captures] list failed', error)
+    return NextResponse.json(
+      {
+        success: false,
+        error: 'Unable to list flash trade captures',
+        detail: error instanceof Error ? error.message : 'Unknown error',
+      },
+      { status: 500 },
+    )
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Record<string, unknown>

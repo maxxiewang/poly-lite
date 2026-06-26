@@ -93,6 +93,7 @@ export type WeatherShadowFlashCrashEvaluationInput = {
   yesLookback: number | null
   yesAskLookback: number | null
   noBidLookback: number | null
+  nextNoAsk: number | null
   isEffectiveLowestLine: boolean
   windowSeconds: 5 | 10 | 20
   snapshot: unknown
@@ -273,6 +274,10 @@ export function evaluateWeatherShadowFlashCrashLine(
           {
             ok: yesAskDropRatio != null && yesAskDropRatio >= config.flashCrashDualDropMinYesAskDropRatio,
             reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
+          },
+          {
+            ok: input.nextNoAsk != null && entry > input.nextNoAsk,
+            reason: `flash_next_no_ask_lower current=${entry.toFixed(2)} next=${input.nextNoAsk?.toFixed(2) ?? 'na'}`,
           },
         ]
       : [

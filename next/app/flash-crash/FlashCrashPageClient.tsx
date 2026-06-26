@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock, ExternalLink, Radio, RefreshCw, Square, XCircle } from 'lucide-react'
 
@@ -788,6 +789,8 @@ export default function WeatherShadowFlashCrashPage() {
   const effectiveLowestLineIndex = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_line_index'), [reasons])
   const effectiveLowestLineLabel = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_line_label'), [reasons])
   const effectiveLowestMaxNoAsk = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_max_no_ask'), [reasons])
+  const nextLineLabel = useMemo(() => reasonValue(reasons, 'flash_next_line_label'), [reasons])
+  const nextNoAsk = useMemo(() => reasonValue(reasons, 'flash_next_no_ask'), [reasons])
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
@@ -931,6 +934,9 @@ export default function WeatherShadowFlashCrashPage() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold text-gray-950">Flash Crash</h1>
+            <Link href="/flash-crash/captures" className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+              录制明细
+            </Link>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">Worker <strong className="ml-1 text-gray-900">{workerHealthy ? '运行中' : status?.enabled ? 'WS 延迟' : '未运行'}</strong></span>
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">WS <strong className="ml-1 text-gray-900">{wsStale ? 'stale' : runtime?.wsStatus ?? '--'} / {formatAge(runtime?.lastWsMessageAt)}</strong></span>
@@ -1123,7 +1129,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'dual_drop'
-                      ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
+                      ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO ask 必须高于下一桶 NO ask；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
                       : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
@@ -1138,6 +1144,10 @@ export default function WeatherShadowFlashCrashPage() {
                             title: `YES ask ${flash?.windowLabel ?? '--'} 内同步下跌`,
                             value: `YES ask ${formatPrice(flashAskDrop?.from)} -> ${formatPrice(flashAskDrop?.now)}，下跌 ${formatMagnitude(flashAskDrop?.fall)} / ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`,
                             threshold: `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%`,
+                          }, {
+                            title: '当前 NO ask 高于下一桶',
+                            value: `当前 ${formatPrice(selectedSignal.simulated_entry_price)}；下一桶 ${nextLineLabel && nextLineLabel !== 'na' ? `${nextLineLabel} ` : ''}${nextNoAsk && nextNoAsk !== 'na' ? formatPrice(Number(nextNoAsk)) : '--'}`,
+                            threshold: '要求 当前桶 NO ask > 下一桶 NO ask',
                           }]
                         : []),
                       {

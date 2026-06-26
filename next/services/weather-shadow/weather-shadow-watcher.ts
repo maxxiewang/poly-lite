@@ -1176,6 +1176,7 @@ export class WeatherShadowWatcher {
       const nextHigherLine = lineIndex >= 0 ? group.lines[lineIndex + 1] : undefined
       const nextHigherLineState = nextHigherLine ? this.lineState(nextHigherLine) : null
       const nextHigherYesBid = nextHigherLineState?.yesBid ?? null
+      const nextHigherNoAsk = nextHigherLineState?.noAsk ?? null
       const nextHigherYesLead = nextHigherYesBid != null && lineState.yesBid != null ? nextHigherYesBid - lineState.yesBid : null
 
       const flashWindows = [
@@ -1204,6 +1205,7 @@ export class WeatherShadowWatcher {
               yesLookback,
               yesAskLookback: yesLookbackSample?.ask ?? null,
               noBidLookback: noLookbackSample?.bid ?? null,
+              nextNoAsk: nextHigherNoAsk,
               isEffectiveLowestLine,
               windowSeconds: window.seconds,
               snapshot: {
@@ -1220,6 +1222,7 @@ export class WeatherShadowWatcher {
                   isLowestLine: isEffectiveLowestLine,
                   nextHigherLineLabel: nextHigherLine?.label ?? null,
                   nextHigherYesBid,
+                  nextHigherNoAsk,
                   nextHigherYesLead,
                 },
                 flashCrashLookbackMs: window.lookbackMs,
@@ -1249,6 +1252,7 @@ export class WeatherShadowWatcher {
           signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
           signal.reasons.push(`flash_next_line_label=${nextHigherLine?.label ?? 'na'}`)
           signal.reasons.push(`flash_next_yes_bid=${nextHigherYesBid == null ? 'na' : nextHigherYesBid.toFixed(2)}`)
+          signal.reasons.push(`flash_next_no_ask=${nextHigherNoAsk == null ? 'na' : nextHigherNoAsk.toFixed(2)}`)
           signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
           this.seenSignals.add(signal.signalKey)
           executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {

@@ -99,6 +99,14 @@ class WeatherShadowService {
     return weatherShadowRepository.createFlashTradeCaptureSession(input)
   }
 
+  listFlashTradeCaptureSessions(options: Parameters<typeof weatherShadowRepository.listFlashTradeCaptureSessions>[0] = {}) {
+    const sessions = weatherShadowRepository.listFlashTradeCaptureSessions(options)
+    return sessions.map((session) => ({
+      session,
+      events: weatherShadowRepository.listFlashTradeCaptureEvents({ sessionId: session.id, limit: 500 }),
+    }))
+  }
+
   stopFlashTradeCaptureSession(id: number) {
     return weatherShadowRepository.stopFlashTradeCaptureSession(id)
   }
