@@ -106,6 +106,18 @@ function groupSummary(events: CaptureEvent[]) {
   )
 }
 
+function captureKey(capture: CaptureDetail) {
+  const session = capture.session
+  return `${session.event_slug}:${session.yes_asset_id}:${session.no_asset_id}`
+}
+
+function preferCapture(current: CaptureDetail | undefined, next: CaptureDetail) {
+  if (!current) return next
+  if (current.session.status !== 'running' && next.session.status === 'running') return next
+  if (current.session.status === 'running' && next.session.status !== 'running') return current
+  return new Date(next.session.started_at).getTime() > new Date(current.session.started_at).getTime() ? next : current
+}
+
 function StatusBadge({ status }: { status: CaptureSession['status'] }) {
   if (status === 'running') {
     return <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-700"><PlayCircle className="h-3 w-3" />录制中</span>
@@ -210,13 +222,22 @@ export default function FlashTradeCapturesPage() {
   }, [loadCaptures])
 
   const selected = captures.find((capture) => capture.session.id === selectedId) ?? captures[0] ?? null
+  const visibleCaptures = useMemo(() => {
+    const byKey = new Map<string, CaptureDetail>()
+    captures.forEach((capture) => {
+      const key = captureKey(capture)
+      byKey.set(key, preferCapture(byKey.get(key), capture))
+    })
+    return Array.from(byKey.values()).sort((left, right) => new Date(right.session.started_at).getTime() - new Date(left.session.started_at).getTime())
+  }, [captures])
+  const visibleSelected = visibleCaptures.find((capture) => capture.session.id === selectedId) ?? visibleCaptures[0] ?? selected
   const selectedEvents = useMemo(
     () =>
-      [...(selected?.events ?? [])].sort((a, b) => {
+      [...(visibleSelected?.events ?? [])].sort((a, b) => {
         const timeDiff = new Date(b.trade_timestamp).getTime() - new Date(a.trade_timestamp).getTime()
         return timeDiff || b.id - a.id
       }),
-    [selected],
+    [visibleSelected],
   )
 
   async function stopCapture(sessionId: number) {
@@ -244,7 +265,7 @@ export default function FlashTradeCapturesPage() {
               返回闪崩
             </Link>
             <span className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-500">
-              sessions <strong className="ml-1 text-gray-900">{captures.length}</strong>
+              sessions <strong className="ml-1 text-gray-900">{visibleCaptures.length}</strong>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -271,12 +292,12 @@ export default function FlashTradeCapturesPage() {
             <div className="text-xs text-gray-500">点击档位查看下方 event；录制中可停止</div>
           </div>
           <div className="max-h-56 overflow-auto p-2">
-            {captures.length ? (
+            {visibleCaptures.length ? (
               <div className="grid gap-1.5 md:grid-cols-3 xl:grid-cols-4">
-                {captures.map((capture) => {
+                {visibleCaptures.map((capture) => {
                   const session = capture.session
                   const lastEvent = capture.events[0]
-                  const isSelected = selected?.session.id === session.id
+                  const isSelected = visibleSelected?.session.id === session.id
                   return (
                     <div
                       key={session.id}
@@ -322,16 +343,16 @@ export default function FlashTradeCapturesPage() {
         </section>
 
         <section className="mt-4 rounded-lg border border-gray-200 bg-white">
-          {selected ? (
+          {visibleSelected ? (
             <div className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="text-lg font-semibold text-gray-950">{selected.session.city_name}</div>
-                    <StatusBadge status={selected.session.status} />
-                    {polymarketEventHref(selected.session.event_slug) ? (
+                    <div className="text-lg font-semibold text-gray-950">{visibleSelected.session.city_name}</div>
+                    <StatusBadge status={visibleSelected.session.status} />
+                    {polymarketEventHref(visibleSelected.session.event_slug) ? (
                       <a
-                        href={polymarketEventHref(selected.session.event_slug) ?? undefined}
+                        href={polymarketEventHref(visibleSelected.session.event_slug) ?? undefined}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-gray-200 text-gray-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
@@ -341,18 +362,18 @@ export default function FlashTradeCapturesPage() {
                       </a>
                     ) : null}
                   </div>
-                  <div className="mt-1 text-sm text-gray-500">{selected.session.event_title || selected.session.event_slug}</div>
+                  <div className="mt-1 text-sm text-gray-500">{visibleSelected.session.event_title || visibleSelected.session.event_slug}</div>
                   <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
-                    <span className="rounded-md bg-gray-100 px-2 py-1">目标桶 {selected.session.line_label}</span>
-                    <span className="rounded-md bg-gray-100 px-2 py-1">YES {selected.session.yes_asset_id.slice(0, 8)}...</span>
-                    <span className="rounded-md bg-gray-100 px-2 py-1">NO {selected.session.no_asset_id.slice(0, 8)}...</span>
-                    <span className="rounded-md bg-gray-100 px-2 py-1">开始 {formatTime(selected.session.started_at)}</span>
+                    <span className="rounded-md bg-gray-100 px-2 py-1">目标桶 {visibleSelected.session.line_label}</span>
+                    <span className="rounded-md bg-gray-100 px-2 py-1">YES {visibleSelected.session.yes_asset_id.slice(0, 8)}...</span>
+                    <span className="rounded-md bg-gray-100 px-2 py-1">NO {visibleSelected.session.no_asset_id.slice(0, 8)}...</span>
+                    <span className="rounded-md bg-gray-100 px-2 py-1">开始 {formatTime(visibleSelected.session.started_at)}</span>
                   </div>
                 </div>
-                {selected.session.status === 'running' ? (
+                {visibleSelected.session.status === 'running' ? (
                   <button
-                    onClick={() => void stopCapture(selected.session.id)}
-                    disabled={stoppingId === selected.session.id}
+                    onClick={() => void stopCapture(visibleSelected.session.id)}
+                    disabled={stoppingId === visibleSelected.session.id}
                     className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rose-200 bg-white px-3 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-60"
                   >
                     <Square className="h-3.5 w-3.5" />

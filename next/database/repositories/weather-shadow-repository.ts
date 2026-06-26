@@ -628,6 +628,20 @@ export class WeatherShadowRepository {
 
   createFlashTradeCaptureSession(input: FlashTradeCaptureSessionInput) {
     this.ensureTables()
+    const existing = getDatabase()
+      .prepare(
+        `SELECT id
+         FROM flash_trade_capture_sessions
+         WHERE event_slug = ?
+           AND yes_asset_id = ?
+           AND no_asset_id = ?
+           AND status = 'running'
+         ORDER BY started_at DESC
+         LIMIT 1`,
+      )
+      .get(input.eventSlug, input.yesAssetId, input.noAssetId) as { id: number } | undefined
+    if (existing?.id) return Number(existing.id)
+
     const now = input.startedAt ?? new Date().toISOString()
     const result = getDatabase()
       .prepare(
