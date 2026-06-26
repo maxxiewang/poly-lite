@@ -469,25 +469,18 @@ function TradeDetailsPanel({ windows, focusSeconds }: { windows: FlashTradeWindo
   )
 }
 
-function captureEventGroups(events: FlashTradeCaptureEvent[]) {
-  return {
-    yesBuy: events.filter((event) => event.token_side === 'YES' && event.trade_side === 'BUY'),
-    yesSell: events.filter((event) => event.token_side === 'YES' && event.trade_side === 'SELL'),
-    noBuy: events.filter((event) => event.token_side === 'NO' && event.trade_side === 'BUY'),
-    noSell: events.filter((event) => event.token_side === 'NO' && event.trade_side === 'SELL'),
-  }
-}
-
-function CaptureEventList({ title, events }: { title: string; events: FlashTradeCaptureEvent[] }) {
+function CaptureEventList({ events }: { events: FlashTradeCaptureEvent[] }) {
   return (
     <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-3">
-      <div className="text-xs font-semibold text-gray-900">{title}</div>
+      <div className="text-xs font-semibold text-gray-900">成交明细</div>
       {events.length ? (
-        <div className="mt-2 max-h-52 overflow-auto">
-          <table className="w-full text-left text-[11px]">
+        <div className="mt-2 max-h-80 overflow-auto">
+          <table className="w-full min-w-[680px] text-left text-[11px]">
             <thead className="text-gray-400">
               <tr>
                 <th className="py-1 pr-2 font-medium">时间</th>
+                <th className="py-1 pr-2 font-medium">token</th>
+                <th className="py-1 pr-2 font-medium">方向</th>
                 <th className="py-1 pr-2 font-medium">价格</th>
                 <th className="py-1 pr-2 font-medium">份额</th>
                 <th className="py-1 pr-2 font-medium">金额</th>
@@ -498,6 +491,8 @@ function CaptureEventList({ title, events }: { title: string; events: FlashTrade
               {events.slice(0, 50).map((event) => (
                 <tr key={event.id} className="border-t border-gray-100 text-gray-700">
                   <td className="py-1 pr-2">{formatClockMs(event.trade_timestamp)}</td>
+                  <td className="py-1 pr-2 font-semibold">{event.token_side}</td>
+                  <td className="py-1 pr-2">{event.trade_side}</td>
                   <td className="py-1 pr-2 font-semibold">{formatPrice(event.price)}</td>
                   <td className="py-1 pr-2">{formatShares(event.size)}</td>
                   <td className="py-1 pr-2">{formatUsd(event.notional)}</td>
@@ -527,7 +522,6 @@ function FlashTradeCapturePanel({ captures }: { captures: FlashTradeCaptureDetai
       <div className="mt-1 text-xs text-gray-500">只保存已开启录制桶位的 Polymarket WS trade 原始数据，不参与信号和下单。</div>
       <div className="mt-3 space-y-3">
         {captures.map(({ session, events }) => {
-          const groups = captureEventGroups(events)
           return (
             <div key={session.id} className="rounded-lg border border-gray-100 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -538,11 +532,8 @@ function FlashTradeCapturePanel({ captures }: { captures: FlashTradeCaptureDetai
                   {formatClockMs(session.started_at)}{session.stopped_at ? ` - ${formatClockMs(session.stopped_at)}` : ''}
                 </div>
               </div>
-              <div className="mt-3 grid gap-3 lg:grid-cols-2">
-                <CaptureEventList title="YES BUY" events={groups.yesBuy} />
-                <CaptureEventList title="YES SELL" events={groups.yesSell} />
-                <CaptureEventList title="NO BUY" events={groups.noBuy} />
-                <CaptureEventList title="NO SELL" events={groups.noSell} />
+              <div className="mt-3">
+                <CaptureEventList events={events} />
               </div>
             </div>
           )

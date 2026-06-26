@@ -94,15 +94,6 @@ function polymarketEventHref(eventSlug: string | null | undefined) {
   return `https://polymarket.com/event/${eventSlug}`
 }
 
-function eventGroups(events: CaptureEvent[]) {
-  return {
-    yesBuy: events.filter((event) => event.token_side === 'YES' && event.trade_side === 'BUY'),
-    yesSell: events.filter((event) => event.token_side === 'YES' && event.trade_side === 'SELL'),
-    noBuy: events.filter((event) => event.token_side === 'NO' && event.trade_side === 'BUY'),
-    noSell: events.filter((event) => event.token_side === 'NO' && event.trade_side === 'SELL'),
-  }
-}
-
 function groupSummary(events: CaptureEvent[]) {
   return events.reduce(
     (acc, event) => {
@@ -125,20 +116,22 @@ function StatusBadge({ status }: { status: CaptureSession['status'] }) {
   return <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600"><Square className="h-3 w-3" />已停止</span>
 }
 
-function TradeGroupTable({ title, events }: { title: string; events: CaptureEvent[] }) {
+function TradeEventTable({ events }: { events: CaptureEvent[] }) {
   const summary = groupSummary(events)
   return (
     <div className="rounded-lg border border-gray-100 bg-white">
       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
-        <div className="text-sm font-semibold text-gray-900">{title}</div>
+        <div className="text-sm font-semibold text-gray-900">成交明细</div>
         <div className="text-xs text-gray-500">{summary.count} 笔 · {formatUsd(summary.notional)} · {formatShares(summary.shares)}sh</div>
       </div>
-      <div className="max-h-72 overflow-auto">
-        <table className="w-full min-w-[560px] text-left text-xs">
+      <div className="max-h-[680px] overflow-auto">
+        <table className="w-full min-w-[760px] text-left text-xs">
           <thead className="sticky top-0 bg-gray-50 text-gray-500">
             <tr>
               <th className="px-3 py-2 font-medium">trade 时间</th>
               <th className="px-3 py-2 font-medium">收到</th>
+              <th className="px-3 py-2 font-medium">token</th>
+              <th className="px-3 py-2 font-medium">方向</th>
               <th className="px-3 py-2 font-medium">价格</th>
               <th className="px-3 py-2 font-medium">份额</th>
               <th className="px-3 py-2 font-medium">金额</th>
@@ -150,6 +143,8 @@ function TradeGroupTable({ title, events }: { title: string; events: CaptureEven
               <tr key={event.id} className="border-t border-gray-100 odd:bg-white even:bg-gray-50/40">
                 <td className="px-3 py-2 font-medium text-gray-900">{formatClockMs(event.trade_timestamp)}</td>
                 <td className="px-3 py-2 text-gray-500">{formatClockMs(event.received_at)}</td>
+                <td className="px-3 py-2 font-semibold text-gray-900">{event.token_side}</td>
+                <td className="px-3 py-2 text-gray-700">{event.trade_side}</td>
                 <td className="px-3 py-2 font-semibold text-gray-900">{formatPrice(event.price)}</td>
                 <td className="px-3 py-2 text-gray-700">{formatShares(event.size)}</td>
                 <td className="px-3 py-2 text-gray-700">{formatUsd(event.notional)}</td>
@@ -162,7 +157,7 @@ function TradeGroupTable({ title, events }: { title: string; events: CaptureEven
               </tr>
             )) : (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-gray-400">暂无成交</td>
+                <td colSpan={8} className="px-3 py-8 text-center text-gray-400">暂无成交</td>
               </tr>
             )}
           </tbody>
@@ -176,7 +171,6 @@ export default function FlashTradeCapturesPage() {
   const [captures, setCaptures] = useState<CaptureDetail[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [runningOnly, setRunningOnly] = useState(false)
-  const [autoRefresh, setAutoRefresh] = useState(true)
   const [loading, setLoading] = useState(false)
   const [stoppingId, setStoppingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -204,17 +198,8 @@ export default function FlashTradeCapturesPage() {
     void loadCaptures()
   }, [loadCaptures])
 
-  useEffect(() => {
-    if (!autoRefresh) return undefined
-    const timer = setInterval(() => {
-      void loadCaptures()
-    }, 2000)
-    return () => clearInterval(timer)
-  }, [autoRefresh, loadCaptures])
-
   const selected = captures.find((capture) => capture.session.id === selectedId) ?? captures[0] ?? null
   const selectedEvents = useMemo(() => selected?.events ?? [], [selected])
-  const groups = useMemo(() => eventGroups(selectedEvents), [selectedEvents])
 
   async function stopCapture(sessionId: number) {
     setStoppingId(sessionId)
@@ -248,10 +233,6 @@ export default function FlashTradeCapturesPage() {
             <label className="inline-flex items-center gap-1.5 text-xs text-gray-600">
               <input type="checkbox" checked={runningOnly} onChange={(event) => setRunningOnly(event.target.checked)} />
               只看录制中
-            </label>
-            <label className="inline-flex items-center gap-1.5 text-xs text-gray-600">
-              <input type="checkbox" checked={autoRefresh} onChange={(event) => setAutoRefresh(event.target.checked)} />
-              自动刷新
             </label>
             <button
               onClick={() => void loadCaptures()}
@@ -339,29 +320,8 @@ export default function FlashTradeCapturesPage() {
                   ) : null}
                 </div>
 
-                <div className="mt-4 grid gap-3 md:grid-cols-4">
-                  {[
-                    ['YES BUY', groups.yesBuy],
-                    ['YES SELL', groups.yesSell],
-                    ['NO BUY', groups.noBuy],
-                    ['NO SELL', groups.noSell],
-                  ].map(([label, events]) => {
-                    const summary = groupSummary(events as CaptureEvent[])
-                    return (
-                      <div key={label as string} className="rounded-lg bg-gray-50 p-3">
-                        <div className="text-xs text-gray-500">{label as string}</div>
-                        <div className="mt-1 text-lg font-semibold text-gray-950">{summary.count}</div>
-                        <div className="text-xs text-gray-500">{formatUsd(summary.notional)} / {formatShares(summary.shares)}sh</div>
-                      </div>
-                    )
-                  })}
-                </div>
-
                 <div className="mt-4 grid gap-4">
-                  <TradeGroupTable title="YES BUY 明细" events={groups.yesBuy} />
-                  <TradeGroupTable title="YES SELL 明细" events={groups.yesSell} />
-                  <TradeGroupTable title="NO BUY 明细" events={groups.noBuy} />
-                  <TradeGroupTable title="NO SELL 明细" events={groups.noSell} />
+                  <TradeEventTable events={selectedEvents} />
                 </div>
               </div>
             ) : (
