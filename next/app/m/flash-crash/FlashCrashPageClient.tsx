@@ -471,6 +471,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_window_simulation_only: '44-45 仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足',
+    flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去',
     flash_crash_not_lowest_line: '非最低档',
     flash_crash_city_disabled: '城市禁用',
     invalid_notional: '金额无效',

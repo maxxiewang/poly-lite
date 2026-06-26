@@ -781,9 +781,9 @@ export class WeatherShadowWatcher {
     state.lastRecordedAsk = state.bestAsk
     state.lastRecordedTradePrice = state.lastTradePrice
     const cutoff = now - HISTORY_MS
-    state.samples = state.samples.filter((sample) => sample.t >= cutoff)
+    while (state.samples.length && state.samples[0]?.t < cutoff) state.samples.shift()
     const tradeCutoff = now - TRADE_HISTORY_MS
-    state.trades = state.trades.filter((trade) => trade.t >= tradeCutoff)
+    while (state.trades.length && state.trades[0]?.t < tradeCutoff) state.trades.shift()
   }
 
   private writePriceSnapshots() {

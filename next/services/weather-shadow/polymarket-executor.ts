@@ -93,8 +93,67 @@ function reasonPartNumber(reason: string | undefined, key: string) {
   return Number.isFinite(value) ? value : null
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
   return reasonPartNumber(reasonWithPrefix(signal, 'flash_no_bid_rise_'), 'rise')
+}
+
+function flashCrashAskDropReason(signal: WeatherShadowSignalInput) {
+  return reasonWithPrefix(signal, 'flash_yes_ask_drop_')
+}
+
+function snapshotObject(signal: WeatherShadowSignalInput) {
+  return signal.snapshot && typeof signal.snapshot === 'object' ? signal.snapshot as Record<string, unknown> : {}
+}
+
+function snapshotYesAskSamples(signal: WeatherShadowSignalInput) {
+  const samples = snapshotObject(signal).yesSamples
+  if (!Array.isArray(samples)) return []
+  return samples
+    .map((sample) => {
+      if (!sample || typeof sample !== 'object') return null
+      const row = sample as Record<string, unknown>
+      const t = typeof row.t === 'number' ? row.t : null
+      const ask = typeof row.ask === 'number' ? row.ask : null
+      if (t == null || ask == null) return null
+      return { t, ask }
+    })
+    .filter((sample): sample is { t: number; ask: number } => Boolean(sample))
+}
+
+async function confirmFlashCrashDualDropAskStability(signal: WeatherShadowSignalInput) {
+  if (reasonValue(signal, 'flash_strategy') !== 'dual_drop') return true
+
+  await sleep(500)
+
+  const askReason = flashCrashAskDropReason(signal)
+  const from = reasonPartNumber(askReason, 'from')
+  const fall = reasonPartNumber(askReason, 'fall')
+  if (from == null || fall == null || fall <= 0) {
+    signal.reasons.push('flash_ask_stability missing=true')
+    return false
+  }
+
+  const now = Date.now()
+  const samples = snapshotYesAskSamples(signal).filter((sample) => sample.t >= now - 1500)
+  if (samples.length < 2) {
+    signal.reasons.push(`flash_ask_stability samples=${samples.length}`)
+    return false
+  }
+
+  const lowLine = from - fall * 0.7
+  const reboundCap = from - fall * 0.4
+  const lowCount = samples.filter((sample) => sample.ask <= lowLine).length
+  const lowRatio = lowCount / samples.length
+  const maxAsk = Math.max(...samples.map((sample) => sample.ask))
+  const ok = lowRatio >= 0.6 && maxAsk <= reboundCap
+  signal.reasons.push(
+    `flash_ask_stability low_ratio=${lowRatio.toFixed(2)} max=${maxAsk.toFixed(2)} low_line=${lowLine.toFixed(2)} rebound_cap=${reboundCap.toFixed(2)} samples=${samples.length}`,
+  )
+  return ok
 }
 
 function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
@@ -364,6 +423,10 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       return
     }
   }
+  if (record.signalType === 'flash_crash' && !(await confirmFlashCrashDualDropAskStability(signal))) {
+    skip('flash_crash_ask_rebound_too_fast')
+    return
+  }
   if (record.signalType === 'flash_crash' && config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {
     skip('flash_crash_city_disabled')
     return
@@ -507,6 +570,10 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   const noBidRise = flashCrashNoBidRise(signal)
   if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
     skip('flash_crash_no_bid_rise_too_low')
+    return
+  }
+  if (!(await confirmFlashCrashDualDropAskStability(signal))) {
+    skip('flash_crash_ask_rebound_too_fast')
     return
   }
   if (config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {

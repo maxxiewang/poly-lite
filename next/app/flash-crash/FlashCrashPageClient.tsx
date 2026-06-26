@@ -554,6 +554,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_window_simulation_only: '44-45 时间段仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
+    flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
     flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
     invalid_notional: '下单金额无效',
