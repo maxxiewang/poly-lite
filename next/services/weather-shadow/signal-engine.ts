@@ -93,7 +93,7 @@ export type WeatherShadowFlashCrashEvaluationInput = {
   yesLookback: number | null
   yesAskLookback: number | null
   noBidLookback: number | null
-  nextNoAsk: number | null
+  nextNoBid: number | null
   isEffectiveLowestLine: boolean
   windowSeconds: 5 | 10 | 20
   snapshot: unknown
@@ -289,8 +289,8 @@ export function evaluateWeatherShadowFlashCrashLine(
       reason: `flash_entry=${entry.toFixed(2)}`,
     },
     {
-      ok: input.nextNoAsk != null && entry > input.nextNoAsk,
-      reason: `flash_next_no_ask_lower current=${entry.toFixed(2)} next=${input.nextNoAsk?.toFixed(2) ?? 'na'}`,
+      ok: input.nextNoBid != null && noNow > input.nextNoBid,
+      reason: `flash_next_no_bid_higher current=${noNow.toFixed(2)} next=${input.nextNoBid?.toFixed(2) ?? 'na'}`,
     },
     {
       ok: input.isEffectiveLowestLine,

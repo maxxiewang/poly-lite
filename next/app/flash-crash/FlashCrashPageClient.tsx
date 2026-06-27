@@ -580,7 +580,7 @@ export default function WeatherShadowFlashCrashPage() {
   const effectiveLowestLineLabel = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_line_label'), [reasons])
   const effectiveLowestMaxNoAsk = useMemo(() => reasonValue(reasons, 'flash_effective_lowest_max_no_ask'), [reasons])
   const nextLineLabel = useMemo(() => reasonValue(reasons, 'flash_next_line_label'), [reasons])
-  const nextNoAsk = useMemo(() => reasonValue(reasons, 'flash_next_no_ask'), [reasons])
+  const nextNoBid = useMemo(() => reasonValue(reasons, 'flash_next_no_bid'), [reasons])
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
@@ -916,8 +916,8 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'dual_drop'
-                      ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO ask 必须高于下一桶 NO ask；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
-                      : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO ask 必须高于下一桶 NO ask；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
+                      ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
+                      : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
@@ -934,9 +934,9 @@ export default function WeatherShadowFlashCrashPage() {
                           }]
                         : []),
                       {
-                        title: '当前 NO ask 高于下一桶',
-                        value: `当前 ${formatPrice(selectedSignal.simulated_entry_price)}；下一桶 ${nextLineLabel && nextLineLabel !== 'na' ? `${nextLineLabel} ` : ''}${nextNoAsk && nextNoAsk !== 'na' ? formatPrice(Number(nextNoAsk)) : '--'}`,
-                        threshold: '要求 当前桶 NO ask > 下一桶 NO ask',
+                        title: '当前 NO bid 高于下一桶',
+                        value: `当前 ${formatPrice(selectedSignal.old_no_now)}；下一桶 ${nextLineLabel && nextLineLabel !== 'na' ? `${nextLineLabel} ` : ''}${nextNoBid && nextNoBid !== 'na' ? formatPrice(Number(nextNoBid)) : '--'}`,
+                        threshold: '要求 当前桶 NO bid > 下一桶 NO bid',
                       },
                       {
                         title: '买当前 NO 不太贵',
