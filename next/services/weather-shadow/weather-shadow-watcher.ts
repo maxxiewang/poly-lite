@@ -325,7 +325,13 @@ function maxSince(state: AssetState | undefined, msAgo: number) {
 }
 
 function inTradingWindow() {
-  return true
+  const now = new Date()
+  const secondOfHour = now.getMinutes() * 60 + now.getSeconds()
+  return (
+    (secondOfHour >= 0 && secondOfHour <= 10 * 60) ||
+    (secondOfHour >= 20 * 60 && secondOfHour <= 40 * 60) ||
+    (secondOfHour >= 50 * 60 && secondOfHour < 60 * 60)
+  )
 }
 
 function isOpenMarket(market: GammaMarket) {
@@ -491,6 +497,15 @@ export class WeatherShadowWatcher {
 
   private hasPendingEvaluations() {
     return this.dirtyLineKeys.size > 0 || (SWITCH_ENGINE_ENABLED && (this.dirtyPairKeys.size > 0 || this.armedPairs.size > 0))
+  }
+
+  private clearPendingWindowEvaluations() {
+    this.dirtyLineKeys.clear()
+    this.dirtyPairKeys.clear()
+    if (this.trailingEvaluateTimer) {
+      clearTimeout(this.trailingEvaluateTimer)
+      this.trailingEvaluateTimer = null
+    }
   }
 
   private scheduleDiscovery() {
@@ -1062,6 +1077,10 @@ export class WeatherShadowWatcher {
   }
 
   private evaluateSignalsThrottled() {
+    if (!inTradingWindow()) {
+      this.clearPendingWindowEvaluations()
+      return
+    }
     const now = Date.now()
     const elapsed = now - this.lastEvaluateAt
     if (elapsed < EVALUATE_INTERVAL_MS) {
@@ -1088,6 +1107,7 @@ export class WeatherShadowWatcher {
   private evaluateSignals() {
     const minuteKey = new Date().toISOString().slice(0, 16)
     if (!inTradingWindow()) {
+      this.clearPendingWindowEvaluations()
       this.maybeLogEvalSummary(minuteKey)
       return
     }
