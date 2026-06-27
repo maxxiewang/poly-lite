@@ -630,7 +630,7 @@ export class WeatherShadowRepository {
     this.ensureTables()
     const existing = getDatabase()
       .prepare(
-        `SELECT id
+        `SELECT id, signal_id
          FROM flash_trade_capture_sessions
          WHERE event_slug = ?
            AND yes_asset_id = ?
@@ -639,8 +639,20 @@ export class WeatherShadowRepository {
          ORDER BY started_at DESC
          LIMIT 1`,
       )
-      .get(input.eventSlug, input.yesAssetId, input.noAssetId) as { id: number } | undefined
-    if (existing?.id) return Number(existing.id)
+      .get(input.eventSlug, input.yesAssetId, input.noAssetId) as { id: number; signal_id: number | null } | undefined
+    if (existing?.id) {
+      if (input.signalId != null && existing.signal_id == null) {
+        getDatabase()
+          .prepare(
+            `UPDATE flash_trade_capture_sessions
+             SET signal_id = ?, updated_at = datetime('now')
+             WHERE id = ?`,
+          )
+          .run(input.signalId, existing.id)
+        checkpoint()
+      }
+      return Number(existing.id)
+    }
 
     const now = input.startedAt ?? new Date().toISOString()
     const result = getDatabase()

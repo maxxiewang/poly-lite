@@ -163,6 +163,35 @@ function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
   return minute >= 44 && minute <= 45
 }
 
+function startFlashTradeCaptureForSubmittedOrder(signalId: number, signal: WeatherShadowSignalInput, startedAt: string) {
+  try {
+    const sessionId = weatherShadowRepository.createFlashTradeCaptureSession({
+      signalId,
+      cityName: signal.cityName,
+      eventSlug: signal.eventSlug,
+      eventTitle: signal.eventTitle,
+      lineLabel: signal.oldLineLabel,
+      tempC: signal.oldTempC,
+      yesAssetId: signal.oldYesAssetId,
+      noAssetId: signal.oldNoAssetId,
+      startedAt,
+    })
+    console.log('[WEATHER-SHADOW] flash trade capture auto-started', {
+      signalId,
+      sessionId,
+      city: signal.cityName,
+      line: signal.oldLineLabel,
+    })
+  } catch (error) {
+    console.error('[WEATHER-SHADOW] flash trade capture auto-start failed', {
+      signalId,
+      city: signal.cityName,
+      line: signal.oldLineLabel,
+      error,
+    })
+  }
+}
+
 type PendingOrder = {
   id: number
   input: OrderRequest
@@ -656,6 +685,7 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
       error: null,
       attemptedAt,
     })
+    startFlashTradeCaptureForSubmittedOrder(signalId, signal, new Date().toISOString())
     console.log('[WEATHER-SHADOW] flash crash execution submitted', {
       signalId,
       city: signal.cityName,
