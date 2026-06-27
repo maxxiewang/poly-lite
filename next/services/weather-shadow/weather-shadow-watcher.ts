@@ -4,7 +4,7 @@ import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
 import { evaluateWeatherShadowFlashCrashLine, evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
 import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
-import type { WeatherShadowLineState, WeatherShadowRuntimeDetails } from './types'
+import type { WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
@@ -24,6 +24,10 @@ const PRICE_SNAPSHOT_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPS
 const PRICE_SNAPSHOT_RETENTION_MS = Number(process.env.WEATHER_SHADOW_PRICE_SNAPSHOT_RETENTION_MS ?? 6 * 60 * 60_000)
 const FLASH_TRADE_CAPTURE_SYNC_INTERVAL_MS = Number(process.env.FLASH_TRADE_CAPTURE_SYNC_INTERVAL_MS ?? 500)
 const FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS = Number(process.env.FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS ?? 1_000)
+const FLASH_TRADE_CONFIRM_PRE_MS = Number(process.env.FLASH_TRADE_CONFIRM_PRE_MS ?? 20_000)
+const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_MS ?? 20_000)
+const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.08)
+const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_MIN_NOTIONAL ?? 1)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.99)
@@ -125,6 +129,16 @@ type FlashTradeCaptureQueuedEvent = {
   tradeTimestamp: string
   receivedAt: string
   raw: unknown
+}
+
+type FlashConfirmationTrade = {
+  assetId: string
+  tokenSide: 'YES' | 'NO'
+  tradeSide: 'BUY' | 'SELL'
+  price: number
+  size: number
+  notional: number
+  tradeTimestamp: string
 }
 
 function mapWeatherCity(row: WeatherCityWithTradingLogs): City {
@@ -1239,6 +1253,7 @@ export class WeatherShadowWatcher {
               yesLookback,
               entry: signal.simulatedEntryPrice,
             })
+            this.scheduleFlashTradeConfirmation(signalId, signal)
             this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
           })
           break
@@ -1433,6 +1448,90 @@ export class WeatherShadowWatcher {
         return right.score - left.score
       })
       .slice(0, 5)
+  }
+
+  private flashTradeConfirmationTrades(assetId: string, tokenSide: 'YES' | 'NO', fromMs: number, toMs: number): FlashConfirmationTrade[] {
+    const state = this.states.get(assetId)
+    if (!state) return []
+    return state.trades
+      .filter((trade) => trade.t >= fromMs && trade.t <= toMs)
+      .map((trade) => ({
+        assetId,
+        tokenSide,
+        tradeSide: trade.side,
+        price: trade.price,
+        size: trade.size,
+        notional: trade.price * trade.size,
+        tradeTimestamp: new Date(trade.t).toISOString(),
+      }))
+      .sort((left, right) => new Date(left.tradeTimestamp).getTime() - new Date(right.tradeTimestamp).getTime())
+  }
+
+  private flashTradeConfirmationWindow(signal: WeatherShadowSignalInput, fromMs: number, toMs: number) {
+    const trades = [
+      ...this.flashTradeConfirmationTrades(signal.oldYesAssetId, 'YES', fromMs, toMs),
+      ...this.flashTradeConfirmationTrades(signal.oldNoAssetId, 'NO', fromMs, toMs),
+    ].sort((left, right) => new Date(left.tradeTimestamp).getTime() - new Date(right.tradeTimestamp).getTime())
+    return {
+      from: new Date(fromMs).toISOString(),
+      to: new Date(toMs).toISOString(),
+      tradeCount: trades.length,
+      notional: trades.reduce((sum, trade) => sum + trade.notional, 0),
+      trades,
+    }
+  }
+
+  private flashTradeConfirmationMatches(trades: FlashConfirmationTrade[], targetNoPrice: number | null, targetYesPrice: number | null) {
+    return trades.filter((trade) => {
+      if (trade.notional < FLASH_TRADE_CONFIRM_MIN_NOTIONAL) return false
+      if (trade.tokenSide === 'NO') {
+        return trade.tradeSide === 'BUY' && targetNoPrice != null && Math.abs(trade.price - targetNoPrice) <= FLASH_TRADE_CONFIRM_PRICE_BAND
+      }
+      return trade.tradeSide === 'SELL' && targetYesPrice != null && Math.abs(trade.price - targetYesPrice) <= FLASH_TRADE_CONFIRM_PRICE_BAND
+    })
+  }
+
+  private scheduleFlashTradeConfirmation(signalId: number, signal: WeatherShadowSignalInput) {
+    const triggeredAtMs = signal.triggeredAt ? new Date(signal.triggeredAt).getTime() : Date.now()
+    const signalAt = Number.isFinite(triggeredAtMs) ? triggeredAtMs : Date.now()
+    const targetNoPrice = signal.simulatedEntryPrice
+    const targetYesPrice = targetNoPrice == null ? null : Math.max(0, Math.min(1, 1 - targetNoPrice))
+    const preWindow = this.flashTradeConfirmationWindow(signal, signalAt - FLASH_TRADE_CONFIRM_PRE_MS, signalAt)
+    const preMatches = this.flashTradeConfirmationMatches(preWindow.trades, targetNoPrice, targetYesPrice)
+
+    weatherShadowRepository.upsertFlashTradeConfirmation({
+      signalId,
+      status: preMatches.length ? 'confirmed' : 'pending',
+      targetNoPrice,
+      targetYesPrice,
+      priceBand: FLASH_TRADE_CONFIRM_PRICE_BAND,
+      minNotional: FLASH_TRADE_CONFIRM_MIN_NOTIONAL,
+      preWindowJson: preWindow,
+      postWindowJson: null,
+      matchedTradesJson: preMatches,
+      checkedAt: preMatches.length ? new Date().toISOString() : null,
+    })
+
+    const delayMs = Math.max(0, signalAt + FLASH_TRADE_CONFIRM_POST_MS - Date.now())
+    setTimeout(() => {
+      const postWindow = this.flashTradeConfirmationWindow(signal, signalAt, signalAt + FLASH_TRADE_CONFIRM_POST_MS)
+      const allMatches = [
+        ...preMatches,
+        ...this.flashTradeConfirmationMatches(postWindow.trades, targetNoPrice, targetYesPrice),
+      ]
+      weatherShadowRepository.upsertFlashTradeConfirmation({
+        signalId,
+        status: allMatches.length ? 'confirmed' : 'unconfirmed',
+        targetNoPrice,
+        targetYesPrice,
+        priceBand: FLASH_TRADE_CONFIRM_PRICE_BAND,
+        minNotional: FLASH_TRADE_CONFIRM_MIN_NOTIONAL,
+        preWindowJson: preWindow,
+        postWindowJson: postWindow,
+        matchedTradesJson: allMatches,
+        checkedAt: new Date().toISOString(),
+      })
+    }, delayMs)
   }
 
   private pruneArmedPairs() {

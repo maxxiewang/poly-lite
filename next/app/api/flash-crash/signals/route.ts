@@ -27,7 +27,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
-      signals: weatherShadowService.listSignals({
+      signals: weatherShadowService.listSignalsWithFlashTradeConfirmations({
         limit: Number.isFinite(limit) ? limit : 100,
         label: normalizedLabel,
         cityName,

@@ -44,6 +44,7 @@ type ShadowSignal = {
   snapshot_json: string
   manual_label: string | null
   triggered_at: string
+  flash_trade_confirmation?: FlashTradeConfirmation | null
 }
 
 type ShadowFollowup = {
@@ -86,9 +87,26 @@ type SignalDetailResponse = {
   signal?: ShadowSignal
   followups?: ShadowFollowup[]
   orders?: ShadowOrder[]
+  tradeConfirmation?: FlashTradeConfirmation | null
   tradeCaptures?: FlashTradeCaptureDetail[]
   error?: string
   detail?: string
+}
+
+type FlashTradeConfirmationStatus = 'pending' | 'confirmed' | 'unconfirmed'
+
+type FlashTradeConfirmation = {
+  id: number
+  signal_id: number
+  status: FlashTradeConfirmationStatus
+  target_no_price: number | null
+  target_yes_price: number | null
+  price_band: number
+  min_notional: number
+  pre_window_json: string
+  post_window_json: string
+  matched_trades_json: string
+  checked_at: string | null
 }
 
 type FlashTradeCaptureSession = {
@@ -140,6 +158,90 @@ function parseSnapshot(value: string) {
     return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {}
   } catch {
     return {}
+  }
+}
+
+type FlashTradeConfirmationTrade = {
+  assetId: string
+  tokenSide: 'YES' | 'NO'
+  tradeSide: 'BUY' | 'SELL'
+  price: number
+  size: number
+  notional: number
+  tradeTimestamp: string
+}
+
+type FlashTradeConfirmationWindow = {
+  from: string
+  to: string
+  tradeCount: number
+  notional: number
+  trades: FlashTradeConfirmationTrade[]
+}
+
+function parseConfirmationWindow(value: string | null | undefined): FlashTradeConfirmationWindow | null {
+  if (!value) return null
+  try {
+    const parsed = JSON.parse(value)
+    if (!parsed || typeof parsed !== 'object') return null
+    const item = parsed as Record<string, unknown>
+    const trades = Array.isArray(item.trades)
+      ? item.trades
+          .map((trade) => {
+            if (!trade || typeof trade !== 'object') return null
+            const row = trade as Record<string, unknown>
+            const tokenSide = row.tokenSide === 'YES' || row.tokenSide === 'NO' ? row.tokenSide : null
+            const tradeSide = row.tradeSide === 'BUY' || row.tradeSide === 'SELL' ? row.tradeSide : null
+            if (!tokenSide || !tradeSide) return null
+            return {
+              assetId: typeof row.assetId === 'string' ? row.assetId : '',
+              tokenSide,
+              tradeSide,
+              price: typeof row.price === 'number' ? row.price : 0,
+              size: typeof row.size === 'number' ? row.size : 0,
+              notional: typeof row.notional === 'number' ? row.notional : 0,
+              tradeTimestamp: typeof row.tradeTimestamp === 'string' ? row.tradeTimestamp : '',
+            } satisfies FlashTradeConfirmationTrade
+          })
+          .filter((trade): trade is FlashTradeConfirmationTrade => Boolean(trade))
+      : []
+    return {
+      from: typeof item.from === 'string' ? item.from : '',
+      to: typeof item.to === 'string' ? item.to : '',
+      tradeCount: typeof item.tradeCount === 'number' ? item.tradeCount : trades.length,
+      notional: typeof item.notional === 'number' ? item.notional : trades.reduce((sum, trade) => sum + trade.notional, 0),
+      trades,
+    }
+  } catch {
+    return null
+  }
+}
+
+function parseConfirmationMatches(value: string | null | undefined) {
+  if (!value) return [] as FlashTradeConfirmationTrade[]
+  try {
+    const parsed = JSON.parse(value)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map((trade) => {
+        if (!trade || typeof trade !== 'object') return null
+        const row = trade as Record<string, unknown>
+        const tokenSide = row.tokenSide === 'YES' || row.tokenSide === 'NO' ? row.tokenSide : null
+        const tradeSide = row.tradeSide === 'BUY' || row.tradeSide === 'SELL' ? row.tradeSide : null
+        if (!tokenSide || !tradeSide) return null
+        return {
+          assetId: typeof row.assetId === 'string' ? row.assetId : '',
+          tokenSide,
+          tradeSide,
+          price: typeof row.price === 'number' ? row.price : 0,
+          size: typeof row.size === 'number' ? row.size : 0,
+          notional: typeof row.notional === 'number' ? row.notional : 0,
+          tradeTimestamp: typeof row.tradeTimestamp === 'string' ? row.tradeTimestamp : '',
+        } satisfies FlashTradeConfirmationTrade
+      })
+      .filter((trade): trade is FlashTradeConfirmationTrade => Boolean(trade))
+  } catch {
+    return []
   }
 }
 
@@ -548,11 +650,129 @@ function orderRecordBadge(order?: ShadowOrder | null) {
   return { label: 'Skipped', detail: orderReasonText(order.reason), className: 'bg-amber-100 text-amber-700' }
 }
 
+function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null) {
+  if (!confirmation) {
+    return { label: '成交未记录', detail: '旧信号或确认尚未创建', className: 'bg-gray-100 text-gray-500' }
+  }
+  if (confirmation.status === 'confirmed') {
+    return { label: '有效成交确认', detail: '前后 20s 内有目标价附近成交', className: 'bg-emerald-100 text-emerald-700' }
+  }
+  if (confirmation.status === 'pending') {
+    return { label: '确认待完成', detail: '后 20s 窗口尚未写完', className: 'bg-gray-100 text-gray-500' }
+  }
+  return { label: '有效成交未确认', detail: '前后 20s 内未找到目标价附近成交', className: 'bg-amber-100 text-amber-700' }
+}
+
 function SummaryCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-gray-50 px-3 py-2">
       <div className="text-xs text-gray-500">{label}</div>
       <div className="mt-1 text-sm font-semibold text-gray-900">{value}</div>
+    </div>
+  )
+}
+
+function ConfirmationTradeTable({
+  trades,
+  emptyText = '无成交',
+}: {
+  trades: FlashTradeConfirmationTrade[]
+  emptyText?: string
+}) {
+  if (!trades.length) {
+    return <div className="rounded-lg bg-gray-50 px-3 py-4 text-center text-xs text-gray-400">{emptyText}</div>
+  }
+  return (
+    <div className="max-h-56 overflow-auto rounded-lg border border-gray-100">
+      <table className="w-full min-w-[560px] text-left text-xs">
+        <thead className="sticky top-0 bg-gray-50 text-gray-500">
+          <tr>
+            <th className="px-3 py-2 font-medium">时间</th>
+            <th className="px-3 py-2 font-medium">token</th>
+            <th className="px-3 py-2 font-medium">方向</th>
+            <th className="px-3 py-2 font-medium">价格</th>
+            <th className="px-3 py-2 font-medium">份额</th>
+            <th className="px-3 py-2 font-medium">金额</th>
+          </tr>
+        </thead>
+        <tbody>
+          {trades.map((trade, index) => (
+            <tr key={`${trade.assetId}:${trade.tradeTimestamp}:${index}`} className="border-t border-gray-100 text-gray-700">
+              <td className="px-3 py-2">{formatClockMs(trade.tradeTimestamp)}</td>
+              <td className="px-3 py-2 font-semibold">{trade.tokenSide}</td>
+              <td className="px-3 py-2">{trade.tradeSide} {trade.tokenSide}</td>
+              <td className="px-3 py-2 font-semibold">{formatPrice(trade.price)}</td>
+              <td className="px-3 py-2">{formatShares(trade.size)}</td>
+              <td className="px-3 py-2">{formatUsd(trade.notional)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTradeConfirmation | null }) {
+  const badge = tradeConfirmationBadge(confirmation)
+  const preWindow = parseConfirmationWindow(confirmation?.pre_window_json)
+  const postWindow = parseConfirmationWindow(confirmation?.post_window_json)
+  const matchedTrades = parseConfirmationMatches(confirmation?.matched_trades_json)
+
+  return (
+    <div className="mt-5 rounded-lg border border-gray-200 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-sm font-semibold text-gray-900">成交确认观察</div>
+          <div className="mt-1 text-xs text-gray-500">保存信号前 20s 和后 20s 的全量 trade event，只用于复盘，不参与当前下单规则。</div>
+        </div>
+        <span className={`rounded-md px-2 py-1 text-xs font-semibold ${badge.className}`}>{badge.label}</span>
+      </div>
+      {confirmation ? (
+        <>
+          <div className="mt-3 grid gap-2 md:grid-cols-4">
+            <SummaryCell label="目标 NO" value={formatPrice(confirmation.target_no_price)} />
+            <SummaryCell label="等价 YES" value={formatPrice(confirmation.target_yes_price)} />
+            <SummaryCell label="价格带" value={`±${formatMagnitude(confirmation.price_band)}`} />
+            <SummaryCell label="单笔金额" value={`>= ${formatUsd(confirmation.min_notional)}`} />
+          </div>
+          <div className="mt-3 grid gap-2 md:grid-cols-2">
+            <SummaryCell
+              label="前 20s"
+              value={`${preWindow?.tradeCount ?? 0} 笔 / ${formatUsd(preWindow?.notional ?? 0)}`}
+            />
+            <SummaryCell
+              label="后 20s"
+              value={postWindow ? `${postWindow.tradeCount} 笔 / ${formatUsd(postWindow.notional)}` : '等待记录'}
+            />
+          </div>
+          <div className="mt-3">
+            <div className="mb-2 text-xs font-semibold text-gray-700">命中成交：NO BUY 接近目标 NO，或 YES SELL 接近等价 YES</div>
+            <ConfirmationTradeTable trades={matchedTrades} emptyText="无命中成交" />
+          </div>
+          <div className="mt-4 grid gap-3 xl:grid-cols-2">
+            <div>
+              <div className="mb-2 text-xs font-semibold text-gray-700">
+                前 20s 全量成交
+                <span className="ml-2 font-normal text-gray-400">
+                  {preWindow ? `${formatClockMs(preWindow.from)} - ${formatClockMs(preWindow.to)}` : '--'}
+                </span>
+              </div>
+              <ConfirmationTradeTable trades={preWindow?.trades ?? []} />
+            </div>
+            <div>
+              <div className="mb-2 text-xs font-semibold text-gray-700">
+                后 20s 全量成交
+                <span className="ml-2 font-normal text-gray-400">
+                  {postWindow ? `${formatClockMs(postWindow.from)} - ${formatClockMs(postWindow.to)}` : '等待写入'}
+                </span>
+              </div>
+              <ConfirmationTradeTable trades={postWindow?.trades ?? []} emptyText={postWindow ? '无成交' : '等待后 20s 写入'} />
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="mt-3 rounded-lg bg-gray-50 px-3 py-4 text-center text-xs text-gray-500">新产生的闪崩信号会在这里显示前后 20s 成交确认。</div>
+      )}
     </div>
   )
 }
@@ -586,8 +806,10 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
   const selectedCaptures = detail?.tradeCaptures ?? []
+  const selectedTradeConfirmation = detail?.tradeConfirmation ?? selectedSignal?.flash_trade_confirmation ?? null
   const selectedRunningCapture = selectedCaptures.find((item) => item.session.status === 'running')?.session ?? null
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
+  const selectedTradeConfirmationBadge = tradeConfirmationBadge(selectedTradeConfirmation)
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
   const focusYesDropLabel = `${formatMagnitude(flash?.fall)} ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}｜${formatMagnitude(flashAskDrop?.fall)} ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`
@@ -760,6 +982,7 @@ export default function WeatherShadowFlashCrashPage() {
                   const itemStrategy = reasonValue(itemReasons, 'flash_strategy')
                   const itemOrder = listOrders[signal.id] ?? (signal.id === selectedId ? selectedOrder : null)
                   const itemCorrectionBadge = orderRecordBadge(itemOrder)
+                  const itemTradeConfirmationBadge = tradeConfirmationBadge(signal.flash_trade_confirmation)
                   return (
                     <button
                       key={signal.id}
@@ -772,6 +995,7 @@ export default function WeatherShadowFlashCrashPage() {
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
                           <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">{flashStrategyLabel(itemStrategy)}</span>
+                          <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemTradeConfirmationBadge.className}`}>{itemTradeConfirmationBadge.label}</span>
                           <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
                         </div>
                       </div>
@@ -801,6 +1025,7 @@ export default function WeatherShadowFlashCrashPage() {
                       {selectedCorrectionBadge ? (
                         <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedCorrectionBadge.className}`}>{selectedCorrectionBadge.label}</span>
                       ) : null}
+                      <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedTradeConfirmationBadge.className}`}>{selectedTradeConfirmationBadge.label}</span>
                       {polymarketEventHref(selectedSignal.event_slug) ? (
                         <a
                           href={polymarketEventHref(selectedSignal.event_slug) ?? undefined}
@@ -850,6 +1075,8 @@ export default function WeatherShadowFlashCrashPage() {
                 ) : null}
 
                 <FlashTradeCapturePanel captures={selectedCaptures} />
+
+                <FlashTradeConfirmationPanel confirmation={selectedTradeConfirmation} />
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">

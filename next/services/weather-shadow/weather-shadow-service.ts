@@ -76,6 +76,16 @@ class WeatherShadowService {
     return weatherShadowRepository.listSignals(options)
   }
 
+  listSignalsWithFlashTradeConfirmations(options: Parameters<typeof weatherShadowRepository.listSignals>[0] = {}) {
+    const signals = weatherShadowRepository.listSignals(options)
+    const confirmations = weatherShadowRepository.listFlashTradeConfirmations(signals.map((signal) => signal.id))
+    const confirmationBySignalId = new Map(confirmations.map((confirmation) => [confirmation.signal_id, confirmation]))
+    return signals.map((signal) => ({
+      ...signal,
+      flash_trade_confirmation: confirmationBySignalId.get(signal.id) ?? null,
+    }))
+  }
+
   listRejected(options: Parameters<typeof weatherShadowRepository.listRejected>[0] = {}) {
     return weatherShadowRepository.listRejected(options)
   }
@@ -88,6 +98,7 @@ class WeatherShadowService {
       signal,
       followups: weatherShadowRepository.listFollowups(id),
       orders: weatherShadowRepository.listOrders({ signalId: id }),
+      tradeConfirmation: weatherShadowRepository.getFlashTradeConfirmation(id) ?? null,
       tradeCaptures: tradeCaptures.map((session) => ({
         session,
         events: weatherShadowRepository.listFlashTradeCaptureEvents({ sessionId: session.id, limit: 500 }),

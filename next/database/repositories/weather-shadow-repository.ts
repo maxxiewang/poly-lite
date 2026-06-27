@@ -1,6 +1,8 @@
 import getDatabase, { checkpoint } from '../db'
 import type {
   WeatherShadowFollowupInput,
+  FlashTradeConfirmationInput,
+  FlashTradeConfirmationStatus,
   FlashTradeCaptureEventInput,
   FlashTradeCaptureSessionInput,
   WeatherShadowManualLabel,
@@ -158,6 +160,22 @@ export type FlashTradeCaptureEventRow = {
   received_at: string
   raw_json: string
   created_at: string
+}
+
+export type FlashTradeConfirmationRow = {
+  id: number
+  signal_id: number
+  status: FlashTradeConfirmationStatus
+  target_no_price: number | null
+  target_yes_price: number | null
+  price_band: number
+  min_notional: number
+  pre_window_json: string
+  post_window_json: string
+  matched_trades_json: string
+  checked_at: string | null
+  created_at: string
+  updated_at: string
 }
 
 export type WeatherShadowHistoryStats = {
@@ -387,6 +405,26 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_flash_trade_capture_events_asset_time
         ON flash_trade_capture_events(asset_id, trade_timestamp DESC);
+
+      CREATE TABLE IF NOT EXISTS flash_trade_confirmations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL UNIQUE,
+        status TEXT NOT NULL,
+        target_no_price REAL,
+        target_yes_price REAL,
+        price_band REAL NOT NULL,
+        min_notional REAL NOT NULL,
+        pre_window_json TEXT NOT NULL,
+        post_window_json TEXT NOT NULL,
+        matched_trades_json TEXT NOT NULL,
+        checked_at TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (signal_id) REFERENCES weather_shadow_signals(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_flash_trade_confirmations_status
+        ON flash_trade_confirmations(status, updated_at DESC);
     `)
 
     const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>
@@ -760,6 +798,61 @@ export class WeatherShadowRepository {
          LIMIT ?`,
       )
       .all(options.sessionId, limit) as FlashTradeCaptureEventRow[]
+  }
+
+  upsertFlashTradeConfirmation(input: FlashTradeConfirmationInput) {
+    this.ensureTables()
+    const result = getDatabase()
+      .prepare(
+        `INSERT INTO flash_trade_confirmations (
+          signal_id, status, target_no_price, target_yes_price, price_band, min_notional,
+          pre_window_json, post_window_json, matched_trades_json, checked_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(signal_id) DO UPDATE SET
+          status = excluded.status,
+          target_no_price = excluded.target_no_price,
+          target_yes_price = excluded.target_yes_price,
+          price_band = excluded.price_band,
+          min_notional = excluded.min_notional,
+          pre_window_json = excluded.pre_window_json,
+          post_window_json = excluded.post_window_json,
+          matched_trades_json = excluded.matched_trades_json,
+          checked_at = excluded.checked_at,
+          updated_at = excluded.updated_at`,
+      )
+      .run(
+        input.signalId,
+        input.status,
+        input.targetNoPrice,
+        input.targetYesPrice,
+        input.priceBand,
+        input.minNotional,
+        jsonStringify(input.preWindowJson),
+        jsonStringify(input.postWindowJson ?? null),
+        jsonStringify(input.matchedTradesJson),
+        input.checkedAt ?? null,
+      )
+    checkpoint()
+    return result.changes > 0
+  }
+
+  getFlashTradeConfirmation(signalId: number) {
+    this.ensureTables()
+    return getDatabase()
+      .prepare(`SELECT * FROM flash_trade_confirmations WHERE signal_id = ?`)
+      .get(signalId) as FlashTradeConfirmationRow | undefined
+  }
+
+  listFlashTradeConfirmations(signalIds: number[]) {
+    this.ensureTables()
+    if (!signalIds.length) return [] as FlashTradeConfirmationRow[]
+    const uniqueIds = Array.from(new Set(signalIds.filter((id) => Number.isInteger(id))))
+    if (!uniqueIds.length) return [] as FlashTradeConfirmationRow[]
+    const placeholders = uniqueIds.map(() => '?').join(', ')
+    return getDatabase()
+      .prepare(`SELECT * FROM flash_trade_confirmations WHERE signal_id IN (${placeholders})`)
+      .all(...uniqueIds) as FlashTradeConfirmationRow[]
   }
 
   addFollowup(input: WeatherShadowFollowupInput) {

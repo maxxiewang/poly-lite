@@ -140,6 +140,21 @@ export type FlashTradeCaptureEventInput = {
   raw: unknown
 }
 
+export type FlashTradeConfirmationStatus = 'pending' | 'confirmed' | 'unconfirmed'
+
+export type FlashTradeConfirmationInput = {
+  signalId: number
+  status: FlashTradeConfirmationStatus
+  targetNoPrice: number | null
+  targetYesPrice: number | null
+  priceBand: number
+  minNotional: number
+  preWindowJson: unknown
+  postWindowJson?: unknown
+  matchedTradesJson: unknown
+  checkedAt?: string | null
+}
+
 export type WeatherShadowRuntimeStatus = {
   enabled: boolean
   startedAt: string | null
