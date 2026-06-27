@@ -917,7 +917,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'dual_drop'
                       ? '闪崩共振标准：YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO ask 必须高于下一桶 NO ask；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
-                      : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
+                      : '闪崩标准：YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO ask 必须高于下一桶 NO ask；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
@@ -931,12 +931,13 @@ export default function WeatherShadowFlashCrashPage() {
                             title: `YES ask ${flash?.windowLabel ?? '--'} 内同步下跌`,
                             value: `YES ask ${formatPrice(flashAskDrop?.from)} -> ${formatPrice(flashAskDrop?.now)}，下跌 ${formatMagnitude(flashAskDrop?.fall)} / ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`,
                             threshold: `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%`,
-                          }, {
-                            title: '当前 NO ask 高于下一桶',
-                            value: `当前 ${formatPrice(selectedSignal.simulated_entry_price)}；下一桶 ${nextLineLabel && nextLineLabel !== 'na' ? `${nextLineLabel} ` : ''}${nextNoAsk && nextNoAsk !== 'na' ? formatPrice(Number(nextNoAsk)) : '--'}`,
-                            threshold: '要求 当前桶 NO ask > 下一桶 NO ask',
                           }]
                         : []),
+                      {
+                        title: '当前 NO ask 高于下一桶',
+                        value: `当前 ${formatPrice(selectedSignal.simulated_entry_price)}；下一桶 ${nextLineLabel && nextLineLabel !== 'na' ? `${nextLineLabel} ` : ''}${nextNoAsk && nextNoAsk !== 'na' ? formatPrice(Number(nextNoAsk)) : '--'}`,
+                        threshold: '要求 当前桶 NO ask > 下一桶 NO ask',
+                      },
                       {
                         title: '买当前 NO 不太贵',
                         value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,

@@ -206,18 +206,19 @@ export default function FlashTradeCapturesPage() {
   const [stoppingId, setStoppingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const loadCaptures = useCallback(async () => {
+  const loadCaptures = useCallback(async (options: { runningOnlyOverride?: boolean; selectId?: number } = {}) => {
     setLoading(true)
     setError(null)
     try {
       const params = new URLSearchParams({ limit: '100' })
-      if (runningOnly) params.set('status', 'running')
+      const shouldFilterRunning = options.runningOnlyOverride ?? runningOnly
+      if (shouldFilterRunning) params.set('status', 'running')
       const response = await fetch(`/api/flash-crash/captures?${params.toString()}`, { cache: 'no-store' })
       const json = (await response.json()) as CapturesResponse
       if (!json.success) throw new Error(json.detail || json.error || '加载录制失败')
       const nextCaptures = json.captures ?? []
       setCaptures(nextCaptures)
-      setSelectedId((current) => current ?? nextCaptures[0]?.session.id ?? null)
+      setSelectedId((current) => options.selectId ?? current ?? nextCaptures[0]?.session.id ?? null)
     } catch (err) {
       setError(err instanceof Error ? err.message : '加载录制失败')
     } finally {
@@ -236,8 +237,15 @@ export default function FlashTradeCapturesPage() {
       const key = captureKey(capture)
       byKey.set(key, preferCapture(byKey.get(key), capture))
     })
-    return Array.from(byKey.values()).sort((left, right) => new Date(right.session.started_at).getTime() - new Date(left.session.started_at).getTime())
-  }, [captures])
+    if (selected && !byKey.has(captureKey(selected))) {
+      byKey.set(captureKey(selected), selected)
+    }
+    const values = Array.from(byKey.values())
+    if (selected && !values.some((capture) => capture.session.id === selected.session.id)) {
+      values.unshift(selected)
+    }
+    return values.sort((left, right) => new Date(right.session.started_at).getTime() - new Date(left.session.started_at).getTime())
+  }, [captures, selected])
   const visibleSelected = visibleCaptures.find((capture) => capture.session.id === selectedId) ?? visibleCaptures[0] ?? selected
   const selectedEvents = useMemo(
     () =>
@@ -255,7 +263,8 @@ export default function FlashTradeCapturesPage() {
       const response = await fetch(`/api/flash-crash/captures/${sessionId}`, { method: 'POST' })
       const json = (await response.json()) as { success: boolean; error?: string; detail?: string }
       if (!json.success) throw new Error(json.detail || json.error || '停止失败')
-      await loadCaptures()
+      setRunningOnly(false)
+      await loadCaptures({ runningOnlyOverride: false, selectId: sessionId })
     } catch (err) {
       setError(err instanceof Error ? err.message : '停止失败')
     } finally {
