@@ -1137,7 +1137,10 @@ export default function WeatherShadowFlashCrashPage() {
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">下单前纠正</div>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
-                    <SummaryCell label="NO bid 实盘门槛" value={(selectedSignal.old_no_now ?? 0) >= 0.5 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`} />
+                    <SummaryCell
+                      label="NO bid 实盘门槛"
+                      value={flashStrategy === 'bid_ask_amount_drop' ? `已放开，当前 ${formatPrice(selectedSignal.old_no_now)}` : (selectedSignal.old_no_now ?? 0) >= 0.5 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`}
+                    />
                     <SummaryCell
                       label="NO bid 上涨确认"
                       value={`${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，涨 ${formatSigned(flashNoBidRise?.rise)}，${typeof flashNoBidRise?.rise === 'number' && flashNoBidRise.rise > 0.05 ? '通过' : '仅模拟'}`}

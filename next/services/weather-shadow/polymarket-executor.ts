@@ -79,6 +79,10 @@ function reasonValue(signal: WeatherShadowSignalInput, key: string) {
   return signal.reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1]
 }
 
+function isBidAskAmountDropSignal(signal: WeatherShadowSignalInput) {
+  return reasonValue(signal, 'flash_strategy') === 'bid_ask_amount_drop'
+}
+
 function reasonWithPrefix(signal: WeatherShadowSignalInput, prefix: string) {
   return signal.reasons.find((reason) => reason.startsWith(prefix))
 }
@@ -435,6 +439,7 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
   }
   if (
     record.signalType === 'flash_crash' &&
+    !isBidAskAmountDropSignal(signal) &&
     (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)
   ) {
     skip('flash_crash_no_bid_too_low')
@@ -587,7 +592,7 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_window_simulation_only')
     return
   }
-  if (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal) {
+  if (!isBidAskAmountDropSignal(signal) && (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)) {
     skip('flash_crash_no_bid_too_low')
     return
   }
