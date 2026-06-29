@@ -14,6 +14,7 @@ const FAST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FAST_LOOKBACK_MS ?? 1
 const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ?? 5_000)
 const FLASH_CRASH_BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_BURST_LOOKBACK_MS ?? 5_000)
 const FLASH_CRASH_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LOOKBACK_MS ?? 10_000)
+const FLASH_CRASH_MID_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_MID_LOOKBACK_MS ?? 15_000)
 const FLASH_CRASH_LONG_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LONG_LOOKBACK_MS ?? 20_000)
 const TRADE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_TRADE_HISTORY_MS ?? 60_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
@@ -1166,14 +1167,17 @@ export class WeatherShadowWatcher {
       const flashWindows = [
         { seconds: 5 as const, lookbackMs: FLASH_CRASH_BURST_LOOKBACK_MS },
         { seconds: 10 as const, lookbackMs: FLASH_CRASH_LOOKBACK_MS },
+        { seconds: 15 as const, lookbackMs: FLASH_CRASH_MID_LOOKBACK_MS },
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
-      const flashStrategies = ['bid_halving', 'dual_drop'] as const
+      const flashStrategies = ['bid_halving', 'dual_drop', 'bid_ask_amount_drop'] as const
       for (const window of flashWindows) {
         const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
         const yesLookbackSample = sampleAtOrBefore(yesState, window.lookbackMs)
         const noLookbackSample = sampleAtOrBefore(noState, window.lookbackMs)
         for (const strategy of flashStrategies) {
+          if (strategy === 'bid_ask_amount_drop' && window.seconds === 20) continue
+          if (strategy !== 'bid_ask_amount_drop' && window.seconds === 15) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
 
