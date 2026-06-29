@@ -21,7 +21,6 @@ type ExecutionConfig = {
   formalMaxPrice: number
   flashCrashMaxPrice: number
   flashCrashMinNoBidForReal: number
-  flashCrashMinNoBidRiseForReal: number
   flashCrashSkipRealCities: string[]
 }
 
@@ -59,7 +58,6 @@ function executionConfig(): ExecutionConfig {
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
-    flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
     flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
   }
 }
@@ -79,81 +77,8 @@ function reasonValue(signal: WeatherShadowSignalInput, key: string) {
   return signal.reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1]
 }
 
-function numberReasonValue(signal: WeatherShadowSignalInput, key: string) {
-  const value = Number(reasonValue(signal, key))
-  return Number.isFinite(value) ? value : null
-}
-
-function reasonWithPrefix(signal: WeatherShadowSignalInput, prefix: string) {
-  return signal.reasons.find((reason) => reason.startsWith(prefix))
-}
-
-function reasonPartNumber(reason: string | undefined, key: string) {
-  const value = Number(reason?.split(/\s+/).find((part) => part.startsWith(`${key}=`))?.split('=')[1])
-  return Number.isFinite(value) ? value : null
-}
-
-function sleep(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
-  return reasonPartNumber(reasonWithPrefix(signal, 'flash_no_bid_rise_'), 'rise')
-}
-
-function flashCrashAskDropReason(signal: WeatherShadowSignalInput) {
-  return reasonWithPrefix(signal, 'flash_yes_ask_drop_')
-}
-
-function snapshotObject(signal: WeatherShadowSignalInput) {
-  return signal.snapshot && typeof signal.snapshot === 'object' ? signal.snapshot as Record<string, unknown> : {}
-}
-
-function snapshotYesAskSamples(signal: WeatherShadowSignalInput) {
-  const samples = snapshotObject(signal).yesSamples
-  if (!Array.isArray(samples)) return []
-  return samples
-    .map((sample) => {
-      if (!sample || typeof sample !== 'object') return null
-      const row = sample as Record<string, unknown>
-      const t = typeof row.t === 'number' ? row.t : null
-      const ask = typeof row.ask === 'number' ? row.ask : null
-      if (t == null || ask == null) return null
-      return { t, ask }
-    })
-    .filter((sample): sample is { t: number; ask: number } => Boolean(sample))
-}
-
-async function confirmFlashCrashDualDropAskStability(signal: WeatherShadowSignalInput) {
-  if (reasonValue(signal, 'flash_strategy') !== 'dual_drop') return true
-
-  await sleep(500)
-
-  const askReason = flashCrashAskDropReason(signal)
-  const from = reasonPartNumber(askReason, 'from')
-  const fall = reasonPartNumber(askReason, 'fall')
-  if (from == null || fall == null || fall <= 0) {
-    signal.reasons.push('flash_ask_stability missing=true')
-    return false
-  }
-
-  const now = Date.now()
-  const samples = snapshotYesAskSamples(signal).filter((sample) => sample.t >= now - 1500)
-  if (samples.length < 2) {
-    signal.reasons.push(`flash_ask_stability samples=${samples.length}`)
-    return false
-  }
-
-  const lowLine = from - fall * 0.7
-  const reboundCap = from - fall * 0.4
-  const lowCount = samples.filter((sample) => sample.ask <= lowLine).length
-  const lowRatio = lowCount / samples.length
-  const maxAsk = Math.max(...samples.map((sample) => sample.ask))
-  const ok = lowRatio >= 0.6 && maxAsk <= reboundCap
-  signal.reasons.push(
-    `flash_ask_stability low_ratio=${lowRatio.toFixed(2)} max=${maxAsk.toFixed(2)} low_line=${lowLine.toFixed(2)} rebound_cap=${reboundCap.toFixed(2)} samples=${samples.length}`,
-  )
-  return ok
+function isFlashTradeConfirmed(signalId: number) {
+  return weatherShadowRepository.getFlashTradeConfirmation(signalId)?.status === 'confirmed'
 }
 
 function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
@@ -446,15 +371,10 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     return
   }
   if (record.signalType === 'flash_crash') {
-    const noBidRise = flashCrashNoBidRise(signal)
-    if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
-      skip('flash_crash_no_bid_rise_too_low')
+    if (!isFlashTradeConfirmed(signalId)) {
+      skip('flash_crash_trade_confirmation_missing')
       return
     }
-  }
-  if (record.signalType === 'flash_crash' && !(await confirmFlashCrashDualDropAskStability(signal))) {
-    skip('flash_crash_ask_rebound_too_fast')
-    return
   }
   if (record.signalType === 'flash_crash' && config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {
     skip('flash_crash_city_disabled')
@@ -596,13 +516,10 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_no_bid_too_low')
     return
   }
-  const noBidRise = flashCrashNoBidRise(signal)
-  if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
-    skip('flash_crash_no_bid_rise_too_low')
-    return
-  }
-  if (!(await confirmFlashCrashDualDropAskStability(signal))) {
-    skip('flash_crash_ask_rebound_too_fast')
+
+  const signalRecordForConfirmation = ensureSignalRecord()
+  if (!isFlashTradeConfirmed(signalRecordForConfirmation.signalId)) {
+    skip('flash_crash_trade_confirmation_missing')
     return
   }
   if (config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {

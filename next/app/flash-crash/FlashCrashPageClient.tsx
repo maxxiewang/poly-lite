@@ -613,6 +613,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去，仅模拟',
+    flash_crash_trade_confirmation_missing: '缺少有效成交确认，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
     flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
     invalid_notional: '下单金额无效',
@@ -723,7 +724,7 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-sm font-semibold text-gray-900">成交确认观察</div>
-          <div className="mt-1 text-xs text-gray-500">保存信号前 20s 和后 20s 的全量 trade event，只用于复盘，不参与当前下单规则。</div>
+          <div className="mt-1 text-xs text-gray-500">保存信号前 20s 和后 20s 的全量 trade event；实盘下单需要先有有效成交确认。</div>
         </div>
         <span className={`rounded-md px-2 py-1 text-xs font-semibold ${badge.className}`}>{badge.label}</span>
       </div>
@@ -1101,8 +1102,8 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
                     <SummaryCell label="NO bid 实盘门槛" value={(selectedSignal.old_no_now ?? 0) >= 0.5 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`} />
                     <SummaryCell
-                      label="NO bid 上涨确认"
-                      value={`${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，涨 ${formatSigned(flashNoBidRise?.rise)}，${typeof flashNoBidRise?.rise === 'number' && flashNoBidRise.rise > 0.05 ? '通过' : '仅模拟'}`}
+                      label="有效成交确认"
+                      value={selectedTradeConfirmation?.status === 'confirmed' ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation).label}，仅模拟` : '未记录，仅模拟'}
                     />
                     <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '44-45 仅模拟' : `${flash?.windowLabel ?? '5s/10s'} 可实盘`} />
                     <SummaryCell label="城市实盘限制" value={flashCrashRealDisabledCities.has(selectedSignal.city_name) ? `${selectedSignal.city_name} 仅模拟` : '未命中城市禁用'} />
@@ -1143,8 +1144,8 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'dual_drop'
-                      ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
-                      : '闪崩标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
+                      ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单必须有有效成交确认；20s、44-45 时间段仅模拟。'
+                      : '闪崩标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单必须有有效成交确认；20s、44-45 时间段仅模拟。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[

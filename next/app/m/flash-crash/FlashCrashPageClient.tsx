@@ -295,6 +295,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_no_bid_too_low: 'NO bid 低于 50c',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去',
+    flash_crash_trade_confirmation_missing: '缺少有效成交确认',
     flash_crash_not_lowest_line: '非最低档',
     flash_crash_city_disabled: '城市禁用',
     invalid_notional: '金额无效',
@@ -590,8 +591,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
 
             <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
               {selectedFlashStrategy === 'dual_drop'
-                ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'
-                : '闪崩标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO bid 上涨 > 5c 作为下单前纠正。20s、44-45 时间段仅模拟。'}
+                ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单必须有有效成交确认；20s、44-45 时间段仅模拟。'
+                : '闪崩标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单必须有有效成交确认；20s、44-45 时间段仅模拟。'}
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (
