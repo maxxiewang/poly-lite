@@ -77,8 +77,58 @@ function reasonValue(signal: WeatherShadowSignalInput, key: string) {
   return signal.reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1]
 }
 
+function parseJsonObject(value: string | null | undefined) {
+  if (!value) return null
+  try {
+    const parsed = JSON.parse(value)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null
+  } catch {
+    return null
+  }
+}
+
+function parseJsonArray(value: string | null | undefined) {
+  if (!value) return [] as unknown[]
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function tradeTimestampMs(trade: unknown) {
+  if (!trade || typeof trade !== 'object') return null
+  const value = (trade as Record<string, unknown>).tradeTimestamp
+  if (typeof value !== 'string') return null
+  const ms = new Date(value).getTime()
+  return Number.isFinite(ms) ? ms : null
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 function isFlashTradeConfirmed(signalId: number) {
-  return weatherShadowRepository.getFlashTradeConfirmation(signalId)?.status === 'confirmed'
+  const confirmation = weatherShadowRepository.getFlashTradeConfirmation(signalId)
+  const preWindow = parseJsonObject(confirmation?.pre_window_json)
+  const fromMs = typeof preWindow?.from === 'string' ? new Date(preWindow.from).getTime() : NaN
+  const toMs = typeof preWindow?.to === 'string' ? new Date(preWindow.to).getTime() : NaN
+  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) return false
+  const confirmationDeadlineMs = toMs + 10_000
+  return parseJsonArray(confirmation?.matched_trades_json).some((trade) => {
+    const ms = tradeTimestampMs(trade)
+    return ms != null && ms >= fromMs && ms <= confirmationDeadlineMs
+  })
+}
+
+async function waitForFlashTradeConfirmed(signalId: number, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() <= deadline) {
+    if (isFlashTradeConfirmed(signalId)) return true
+    await sleep(250)
+  }
+  return isFlashTradeConfirmed(signalId)
 }
 
 function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
@@ -371,7 +421,7 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     return
   }
   if (record.signalType === 'flash_crash') {
-    if (!isFlashTradeConfirmed(signalId)) {
+    if (!(await waitForFlashTradeConfirmed(signalId))) {
       skip('flash_crash_trade_confirmation_missing')
       return
     }
@@ -518,7 +568,7 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   }
 
   const signalRecordForConfirmation = ensureSignalRecord()
-  if (!isFlashTradeConfirmed(signalRecordForConfirmation.signalId)) {
+  if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
     skip('flash_crash_trade_confirmation_missing')
     return
   }
