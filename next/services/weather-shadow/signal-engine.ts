@@ -24,7 +24,6 @@ export type WeatherShadowSignalConfig = {
   minScoreToLog: number
   flashCrashMaxChasePrice: number
   flashCrashMinYesLookback: number
-  flashCrashMinYesDropRatio: number
   flashCrashDualDropMinYesBidDropRatio: number
   flashCrashDualDropMinYesAskDropRatio: number
   flashCrashBidAskAmountMinDrop: number
@@ -54,7 +53,6 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   minScoreToLog: 70,
   flashCrashMaxChasePrice: 0.9,
   flashCrashMinYesLookback: 0.1,
-  flashCrashMinYesDropRatio: 0.5,
   flashCrashDualDropMinYesBidDropRatio: 0.25,
   flashCrashDualDropMinYesAskDropRatio: 0.15,
   flashCrashBidAskAmountMinDrop: 0.15,
@@ -252,7 +250,7 @@ export function evaluateWeatherShadowLinePair(
 export function evaluateWeatherShadowFlashCrashLine(
   input: WeatherShadowFlashCrashEvaluationInput,
   config: WeatherShadowSignalConfig = defaultWeatherShadowSignalConfig,
-  strategy: 'bid_halving' | 'dual_drop' | 'bid_ask_amount_drop' = 'bid_halving',
+  strategy: 'dual_drop' | 'bid_ask_amount_drop' = 'dual_drop',
 ): WeatherShadowSignalInput | null {
   const yesNow = input.line.yesBid
   const yesAskNow = input.line.yesAsk
@@ -267,8 +265,18 @@ export function evaluateWeatherShadowFlashCrashLine(
   const yesAskDropRatio = yesAskFall == null || input.yesAskLookback == null || input.yesAskLookback <= 0 ? null : yesAskFall / input.yesAskLookback
   const noBidRise = input.noBidLookback == null ? null : noNow - input.noBidLookback
   const strategyConditions =
-    strategy === 'dual_drop'
+    strategy === 'bid_ask_amount_drop'
       ? [
+          {
+            ok: yesFall >= config.flashCrashBidAskAmountMinDrop,
+            reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
+          },
+          {
+            ok: yesAskFall != null && yesAskFall >= config.flashCrashBidAskAmountMinDrop,
+            reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
+          },
+        ]
+      : [
           {
             ok: yesDropRatio >= config.flashCrashDualDropMinYesBidDropRatio,
             reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
@@ -276,23 +284,6 @@ export function evaluateWeatherShadowFlashCrashLine(
           {
             ok: yesAskDropRatio != null && yesAskDropRatio >= config.flashCrashDualDropMinYesAskDropRatio,
             reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
-          },
-        ]
-      : strategy === 'bid_ask_amount_drop'
-        ? [
-            {
-              ok: yesFall >= config.flashCrashBidAskAmountMinDrop,
-              reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
-            },
-            {
-              ok: yesAskFall != null && yesAskFall >= config.flashCrashBidAskAmountMinDrop,
-              reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
-            },
-          ]
-      : [
-          {
-            ok: yesDropRatio >= config.flashCrashMinYesDropRatio,
-            reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
           },
         ]
   const conditions = [

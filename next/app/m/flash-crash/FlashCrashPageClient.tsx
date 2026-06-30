@@ -269,7 +269,8 @@ function reasonValue(reasons: string[], key: string) {
 function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'dual_drop') return 'Bid/Ask共振'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
-  return 'Bid砸穿'
+  if (strategy === 'bid_halving') return '已停用策略'
+  return '未知策略'
 }
 
 function orderStatusClass(status: ShadowOrder['status']) {
@@ -595,7 +596,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
                 ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认。'
                 : selectedFlashStrategy === 'dual_drop'
                   ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认；20s、44-45 时间段仅模拟。'
-                  : '闪崩标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认；20s、44-45 时间段仅模拟。'}
+                  : '该策略已停用，不再产生新信号。'}
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (

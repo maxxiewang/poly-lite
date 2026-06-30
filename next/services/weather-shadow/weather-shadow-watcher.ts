@@ -1351,7 +1351,7 @@ export class WeatherShadowWatcher {
         { seconds: 15 as const, lookbackMs: FLASH_CRASH_MID_LOOKBACK_MS },
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
-      const flashStrategies = ['bid_halving', 'dual_drop', 'bid_ask_amount_drop'] as const
+      const flashStrategies = ['dual_drop', 'bid_ask_amount_drop'] as const
       for (const window of flashWindows) {
         const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
         const yesLookbackSample = sampleAtOrBefore(yesState, window.lookbackMs)

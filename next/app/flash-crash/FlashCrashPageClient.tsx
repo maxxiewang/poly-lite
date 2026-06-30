@@ -629,7 +629,8 @@ function reasonValue(reasons: string[], key: string) {
 function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'dual_drop') return 'Bid/Ask共振'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
-  return 'Bid砸穿'
+  if (strategy === 'bid_halving') return '已停用策略'
+  return '未知策略'
 }
 
 function orderStatusClass(status: ShadowOrder['status']) {
@@ -1212,20 +1213,20 @@ export default function WeatherShadowFlashCrashPage() {
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">规则判定</div>
-                  <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：YES 在短窗口内被砸穿，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
+                  <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：保留 Bid/Ask共振 与 Bid/Ask同跌 两套策略，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'bid_ask_amount_drop'
                       ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认。'
                       : flashStrategy === 'dual_drop'
                         ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25%；YES ask 跌幅 >= 15%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认；20s、44-45 时间段仅模拟。'
-                        : '闪崩标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 50%；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认；20s、44-45 时间段仅模拟。'}
+                        : '该策略已停用，不再产生新信号。'}
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
                       {
-                        title: flashStrategy === 'bid_ask_amount_drop' ? `YES bid ${flash?.windowLabel ?? '--'} 内下跌 >= 15c` : flashStrategy === 'dual_drop' ? `YES bid ${flash?.windowLabel ?? '--'} 内明显下跌` : `YES bid ${flash?.windowLabel ?? '--'} 内跌幅过半`,
+                        title: flashStrategy === 'bid_ask_amount_drop' ? `YES bid ${flash?.windowLabel ?? '--'} 内下跌 >= 15c` : flashStrategy === 'dual_drop' ? `YES bid ${flash?.windowLabel ?? '--'} 内明显下跌` : `已停用策略`,
                         value: `YES bid ${formatPrice(flash?.from)} -> ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
-                        threshold: flashStrategy === 'bid_ask_amount_drop' ? `${flash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c` : flashStrategy === 'dual_drop' ? `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%` : `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 50%`,
+                        threshold: flashStrategy === 'bid_ask_amount_drop' ? `${flash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c` : flashStrategy === 'dual_drop' ? `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%` : '不再启用',
                       },
                       ...(flashStrategy === 'dual_drop' || flashStrategy === 'bid_ask_amount_drop'
                         ? [{
