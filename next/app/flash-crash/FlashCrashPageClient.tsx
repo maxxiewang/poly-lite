@@ -988,6 +988,9 @@ export default function WeatherShadowFlashCrashPage() {
   const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
   const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
   const workerHealthy = Boolean(status?.enabled && !wsStale)
+  const [volatileDialogOpen, setVolatileDialogOpen] = useState(false)
+  const volatileBlocked = runtime?.flashCrashVolatileBlocked ?? []
+  const volatileBlockedCount = runtime?.flashCrashVolatileBlockedCount ?? volatileBlocked.length
 
   return (
     <PCLayout>
@@ -1002,7 +1005,13 @@ export default function WeatherShadowFlashCrashPage() {
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">Worker <strong className="ml-1 text-gray-900">{workerHealthy ? '运行中' : status?.enabled ? 'WS 延迟' : '未运行'}</strong></span>
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">WS <strong className="ml-1 text-gray-900">{wsStale ? 'stale' : runtime?.wsStatus ?? '--'} / {formatAge(runtime?.lastWsMessageAt)}</strong></span>
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">市场 <strong className="ml-1 text-gray-900">{runtime?.discoveredGroupCount ?? 0}/{runtime?.discoveredCityCount ?? 0}，assets {runtime?.subscribedAssetCount ?? 0}</strong></span>
-              <span className="rounded-md bg-amber-100 px-2 py-1 text-amber-700">盘口异动 <strong className="ml-1 text-amber-900">{runtime?.flashCrashVolatileBlockedCount ?? 0}</strong></span>
+              <button
+                type="button"
+                onClick={() => setVolatileDialogOpen(true)}
+                className="rounded-md bg-amber-100 px-2 py-1 text-amber-700 hover:bg-amber-200"
+              >
+                盘口异动 <strong className="ml-1 text-amber-900">{volatileBlockedCount}</strong>
+              </button>
             </div>
           </div>
           <button
@@ -1021,19 +1030,6 @@ export default function WeatherShadowFlashCrashPage() {
         {error ? <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
 
         {status?.lastError ? <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
-
-        {runtime?.flashCrashVolatileBlocked?.length ? (
-          <div className="mb-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            <div className="font-semibold">盘口异动已过滤</div>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {runtime.flashCrashVolatileBlocked.slice(0, 6).map((item) => (
-                <span key={`${item.eventSlug}:${item.line}`} className="rounded-md bg-white/70 px-2 py-1">
-                  {item.city} {item.line} · 10m {formatMagnitude(item.range)} · {formatPrice(item.lowBid)}-{formatPrice(item.highBid)} · {formatClockMs(item.detectedAt)}
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : null}
 
         <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
           <section className="rounded-lg border border-gray-200 bg-white">
@@ -1276,6 +1272,50 @@ export default function WeatherShadowFlashCrashPage() {
           </section>
         </div>
       </div>
+      {volatileDialogOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 py-6" onClick={() => setVolatileDialogOpen(false)}>
+          <div
+            className="max-h-[80vh] w-full max-w-3xl overflow-hidden rounded-lg border border-amber-100 bg-white shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+              <div>
+                <div className="text-sm font-semibold text-gray-950">盘口异动已过滤</div>
+                <div className="mt-0.5 text-xs text-gray-500">被判定为盘口异动的目标桶，不参与闪崩信号。</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVolatileDialogOpen(false)}
+                className="rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+              >
+                关闭
+              </button>
+            </div>
+            <div className="max-h-[64vh] overflow-auto p-3">
+              {volatileBlocked.length ? (
+                <div className="space-y-2">
+                  {volatileBlocked.map((item) => (
+                    <div key={`${item.eventSlug}:${item.line}`} className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-semibold text-gray-950">{item.city} · {item.line}</div>
+                        <div className="text-amber-800">检测 {formatClockMs(item.detectedAt)}</div>
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-amber-900">
+                        <span>10m 振幅 {formatMagnitude(item.range)}</span>
+                        <span>YES bid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
+                        <span>窗口 {formatClockMs(item.windowStartAt)} - {formatClockMs(item.windowEndAt)}</span>
+                        <span>过期 {formatClockMs(item.expiresAt)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-gray-200 px-4 py-10 text-center text-sm text-gray-500">暂无盘口异动过滤记录</div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </PCLayout>
   )
 }
