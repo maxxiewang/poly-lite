@@ -22,7 +22,6 @@ type ExecutionConfig = {
   flashCrashMaxPrice: number
   flashCrashMinNoBidForReal: number
   flashCrashMinNoBidRiseForReal: number
-  flashCrashSkipRealCities: string[]
 }
 
 function boolEnv(name: string, fallback: boolean) {
@@ -34,13 +33,6 @@ function boolEnv(name: string, fallback: boolean) {
 function numberEnv(name: string, fallback: number) {
   const value = Number(process.env[name])
   return Number.isFinite(value) ? value : fallback
-}
-
-function listEnv(name: string) {
-  return (process.env[name] ?? '')
-    .split(',')
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean)
 }
 
 function orderTypeEnv() {
@@ -60,7 +52,6 @@ function executionConfig(): ExecutionConfig {
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
-    flashCrashSkipRealCities: listEnv('WEATHER_SHADOW_FLASH_CRASH_SKIP_REAL_CITIES'),
   }
 }
 
@@ -445,7 +436,7 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_no_bid_too_low')
     return
   }
-  if (record.signalType === 'flash_crash') {
+  if (record.signalType === 'flash_crash' && !isBidAskAmountDropSignal(signal)) {
     const noBidRise = flashCrashNoBidRise(signal)
     if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
       skip('flash_crash_no_bid_rise_too_low')
@@ -455,10 +446,6 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       skip('flash_crash_trade_confirmation_missing')
       return
     }
-  }
-  if (record.signalType === 'flash_crash' && config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {
-    skip('flash_crash_city_disabled')
-    return
   }
   if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {
     skip('invalid_notional')
@@ -596,19 +583,17 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_no_bid_too_low')
     return
   }
-  const noBidRise = flashCrashNoBidRise(signal)
-  if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
-    skip('flash_crash_no_bid_rise_too_low')
-    return
+  if (!isBidAskAmountDropSignal(signal)) {
+    const noBidRise = flashCrashNoBidRise(signal)
+    if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
+      skip('flash_crash_no_bid_rise_too_low')
+      return
+    }
   }
 
   const signalRecordForConfirmation = ensureSignalRecord()
   if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
     skip('flash_crash_trade_confirmation_missing')
-    return
-  }
-  if (config.flashCrashSkipRealCities.includes(signal.cityName.toLowerCase())) {
-    skip('flash_crash_city_disabled')
     return
   }
   if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {

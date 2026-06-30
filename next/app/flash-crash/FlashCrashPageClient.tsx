@@ -678,8 +678,6 @@ function isSimulationMinuteSignal(value: string | null | undefined) {
   return minute >= 44 && minute <= 45
 }
 
-const flashCrashRealDisabledCities = new Set(['Chongqing', 'Qingdao'])
-
 function orderRecordBadge(order?: ShadowOrder | null) {
   if (!order) return { label: '待记录', detail: '订单状态未加载', className: 'bg-gray-100 text-gray-500' }
   if (order.status === 'submitted') {
@@ -1171,14 +1169,17 @@ export default function WeatherShadowFlashCrashPage() {
                     />
                     <SummaryCell
                       label="NO bid 上涨确认"
-                      value={`${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，涨 ${formatSigned(flashNoBidRise?.rise)}，${typeof flashNoBidRise?.rise === 'number' && flashNoBidRise.rise > 0.05 ? '通过' : '仅模拟'}`}
+                      value={
+                        flashStrategy === 'bid_ask_amount_drop'
+                          ? `已放开，${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，${formatSigned(flashNoBidRise?.rise)}`
+                          : `${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，涨 ${formatSigned(flashNoBidRise?.rise)}，${typeof flashNoBidRise?.rise === 'number' && flashNoBidRise.rise > 0.05 ? '通过' : '仅模拟'}`
+                      }
                     />
                     <SummaryCell
                       label="10s内有效确认"
                       value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation).label}，仅模拟` : '未记录，仅模拟'}
                     />
                     <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '44-45 仅模拟' : `${flash?.windowLabel ?? '5s/10s'} 可实盘`} />
-                    <SummaryCell label="城市实盘限制" value={flashCrashRealDisabledCities.has(selectedSignal.city_name) ? `${selectedSignal.city_name} 仅模拟` : '未命中城市禁用'} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
                 </div>
@@ -1216,7 +1217,7 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：保留 Bid/Ask共振 与 Bid/Ask同跌 两套策略，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'bid_ask_amount_drop'
-                        ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认。'
+                        ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单不再要求 NO bid 在命中窗口内上涨，仍等待最多 10s 的有效成交确认。'
                       : flashStrategy === 'dual_drop'
                         ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25% 且下跌 > 10c；YES ask 跌幅 >= 15% 且下跌 > 10c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认；20s、44-45 时间段仅模拟。'
                         : '该策略已停用，不再产生新信号。'}
