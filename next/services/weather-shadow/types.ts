@@ -199,4 +199,17 @@ export type WeatherShadowRuntimeDetails = {
     missing: string[]
   }>
   flashCrashLineCount?: number
+  flashCrashVolatileBlockedCount?: number
+  flashCrashVolatileBlocked?: Array<{
+    city: string
+    eventSlug: string
+    line: string
+    range: number
+    lowBid: number
+    highBid: number
+    windowStartAt: string
+    windowEndAt: string
+    detectedAt: string
+    expiresAt: string
+  }>
 }

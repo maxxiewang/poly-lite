@@ -130,6 +130,47 @@ export type WeatherShadowPriceSnapshotInput = {
   sampledAt?: string
 }
 
+export type FlashCrashVolatileMarketInput = {
+  assetId: string
+  cityName: string
+  eventSlug: string
+  eventTitle: string
+  lineLabel: string
+  tempC: number | null
+  yesAssetId: string
+  noAssetId: string
+  windowStartAt: string
+  windowEndAt: string
+  lowBid: number
+  highBid: number
+  range: number
+  detectedAt?: string
+  expiresAt: string
+  reason: string
+}
+
+export type FlashCrashVolatileMarketRow = {
+  id: number
+  asset_id: string
+  city_name: string
+  event_slug: string
+  event_title: string
+  line_label: string
+  temp_c: number | null
+  yes_asset_id: string
+  no_asset_id: string
+  window_start_at: string
+  window_end_at: string
+  low_bid: number
+  high_bid: number
+  range: number
+  detected_at: string
+  expires_at: string
+  reason: string
+  created_at: string
+  updated_at: string
+}
+
 export type FlashTradeCaptureSessionRow = {
   id: number
   signal_id: number | null
@@ -425,6 +466,34 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_flash_trade_confirmations_status
         ON flash_trade_confirmations(status, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS flash_crash_volatile_markets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        asset_id TEXT NOT NULL UNIQUE,
+        city_name TEXT NOT NULL,
+        event_slug TEXT NOT NULL,
+        event_title TEXT NOT NULL,
+        line_label TEXT NOT NULL,
+        temp_c REAL,
+        yes_asset_id TEXT NOT NULL,
+        no_asset_id TEXT NOT NULL,
+        window_start_at TEXT NOT NULL,
+        window_end_at TEXT NOT NULL,
+        low_bid REAL NOT NULL,
+        high_bid REAL NOT NULL,
+        range REAL NOT NULL,
+        detected_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_expires
+        ON flash_crash_volatile_markets(expires_at DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_event
+        ON flash_crash_volatile_markets(event_slug, line_label);
     `)
 
     const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>
@@ -662,6 +731,77 @@ export class WeatherShadowRepository {
     const middle = Math.floor(prices.length / 2)
     const median = prices.length % 2 ? prices[middle] : (prices[middle - 1] + prices[middle]) / 2
     return { sampleCount: prices.length, median }
+  }
+
+  upsertFlashCrashVolatileMarket(input: FlashCrashVolatileMarketInput) {
+    this.ensureTables()
+    const detectedAt = input.detectedAt ?? new Date().toISOString()
+    getDatabase()
+      .prepare(
+        `INSERT INTO flash_crash_volatile_markets (
+          asset_id, city_name, event_slug, event_title, line_label, temp_c,
+          yes_asset_id, no_asset_id, window_start_at, window_end_at,
+          low_bid, high_bid, range, detected_at, expires_at, reason, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(asset_id) DO UPDATE SET
+          city_name = excluded.city_name,
+          event_slug = excluded.event_slug,
+          event_title = excluded.event_title,
+          line_label = excluded.line_label,
+          temp_c = excluded.temp_c,
+          yes_asset_id = excluded.yes_asset_id,
+          no_asset_id = excluded.no_asset_id,
+          window_start_at = excluded.window_start_at,
+          window_end_at = excluded.window_end_at,
+          low_bid = excluded.low_bid,
+          high_bid = excluded.high_bid,
+          range = excluded.range,
+          detected_at = excluded.detected_at,
+          expires_at = excluded.expires_at,
+          reason = excluded.reason,
+          updated_at = excluded.updated_at`,
+      )
+      .run(
+        input.assetId,
+        input.cityName,
+        input.eventSlug,
+        input.eventTitle,
+        input.lineLabel,
+        input.tempC,
+        input.yesAssetId,
+        input.noAssetId,
+        input.windowStartAt,
+        input.windowEndAt,
+        input.lowBid,
+        input.highBid,
+        input.range,
+        detectedAt,
+        input.expiresAt,
+        input.reason,
+      )
+    checkpoint()
+  }
+
+  listActiveFlashCrashVolatileMarkets(nowIso = new Date().toISOString()) {
+    this.ensureTables()
+    return getDatabase()
+      .prepare(
+        `SELECT *
+         FROM flash_crash_volatile_markets
+         WHERE expires_at > ?
+         ORDER BY detected_at DESC`,
+      )
+      .all(nowIso) as FlashCrashVolatileMarketRow[]
+  }
+
+  pruneExpiredFlashCrashVolatileMarkets(nowIso = new Date().toISOString()) {
+    this.ensureTables()
+    const result = getDatabase()
+      .prepare(`DELETE FROM flash_crash_volatile_markets WHERE expires_at <= ?`)
+      .run(nowIso)
+    if (result.changes) checkpoint()
+    return result.changes
   }
 
   createFlashTradeCaptureSession(input: FlashTradeCaptureSessionInput) {

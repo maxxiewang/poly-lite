@@ -19,6 +19,19 @@ type ShadowStatusResponse = {
       discoveredCityCount: number
       subscribedAssetCount: number
       flashCrashLineCount?: number
+      flashCrashVolatileBlockedCount?: number
+      flashCrashVolatileBlocked?: Array<{
+        city: string
+        eventSlug: string
+        line: string
+        range: number
+        lowBid: number
+        highBid: number
+        windowStartAt: string
+        windowEndAt: string
+        detectedAt: string
+        expiresAt: string
+      }>
       signalCount: number
       regions: string[]
     }
@@ -990,6 +1003,7 @@ export default function WeatherShadowFlashCrashPage() {
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">Worker <strong className="ml-1 text-gray-900">{workerHealthy ? '运行中' : status?.enabled ? 'WS 延迟' : '未运行'}</strong></span>
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">WS <strong className="ml-1 text-gray-900">{wsStale ? 'stale' : runtime?.wsStatus ?? '--'} / {formatAge(runtime?.lastWsMessageAt)}</strong></span>
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">市场 <strong className="ml-1 text-gray-900">{runtime?.discoveredGroupCount ?? 0}/{runtime?.discoveredCityCount ?? 0}，assets {runtime?.subscribedAssetCount ?? 0}</strong></span>
+              <span className="rounded-md bg-amber-100 px-2 py-1 text-amber-700">盘口异动 <strong className="ml-1 text-amber-900">{runtime?.flashCrashVolatileBlockedCount ?? 0}</strong></span>
             </div>
           </div>
           <button
@@ -1008,6 +1022,19 @@ export default function WeatherShadowFlashCrashPage() {
         {error ? <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
 
         {status?.lastError ? <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
+
+        {runtime?.flashCrashVolatileBlocked?.length ? (
+          <div className="mb-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+            <div className="font-semibold">盘口异动已过滤</div>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {runtime.flashCrashVolatileBlocked.slice(0, 6).map((item) => (
+                <span key={`${item.eventSlug}:${item.line}`} className="rounded-md bg-white/70 px-2 py-1">
+                  {item.city} {item.line} · 10m {formatMagnitude(item.range)} · {formatPrice(item.lowBid)}-{formatPrice(item.highBid)} · {formatClockMs(item.detectedAt)}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
           <section className="rounded-lg border border-gray-200 bg-white">

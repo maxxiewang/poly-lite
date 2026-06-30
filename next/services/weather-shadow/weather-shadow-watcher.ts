@@ -30,6 +30,11 @@ const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_
 const FLASH_TRADE_CONFIRM_ORDER_DELAY_MS = Number(process.env.FLASH_TRADE_CONFIRM_ORDER_DELAY_MS ?? 10_000)
 const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.08)
 const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_MIN_NOTIONAL ?? 1)
+const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_HISTORY_MS ?? 6 * 60 * 60_000)
+const FLASH_CRASH_VOLATILE_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_WINDOW_MS ?? 10 * 60_000)
+const FLASH_CRASH_VOLATILE_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_RANGE ?? 0.5)
+const FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS ?? 10_000)
+const FLASH_CRASH_VOLATILE_MIN_BID_STEP = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_BID_STEP ?? 0.01)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.99)
@@ -98,6 +103,9 @@ type AssetState = {
   lastRecordedAsk: number | null
   lastRecordedTradePrice: number | null
   samples: Array<{ t: number; p: number; bid: number | null; ask: number | null; trade: number | null }>
+  longBidSamples: Array<{ t: number; bid: number }>
+  lastLongBidSampleAt: number | null
+  lastLongBidSampleBid: number | null
   trades: Array<{ t: number; price: number; size: number; side: 'BUY' | 'SELL' }>
 }
 
@@ -131,6 +139,24 @@ type FlashTradeCaptureQueuedEvent = {
   tradeTimestamp: string
   receivedAt: string
   raw: unknown
+}
+
+type FlashCrashVolatileBlocked = {
+  assetId: string
+  city: string
+  eventSlug: string
+  eventTitle: string
+  line: string
+  tempC: number | null
+  yesAssetId: string
+  noAssetId: string
+  windowStartAt: string
+  windowEndAt: string
+  lowBid: number
+  highBid: number
+  range: number
+  detectedAt: string
+  expiresAt: string
 }
 
 type FlashConfirmationTrade = {
@@ -391,6 +417,9 @@ export class WeatherShadowWatcher {
   private pairs: ShadowPair[] = []
   private pairByKey = new Map<string, ShadowPair>()
   private lineByKey = new Map<string, { group: ShadowGroup; line: ShadowLine }>()
+  private lineByYesAssetId = new Map<string, { group: ShadowGroup; line: ShadowLine }>()
+  private yesAssetIds = new Set<string>()
+  private volatileBlocked = new Map<string, FlashCrashVolatileBlocked>()
   private assetToPairKeys = new Map<string, Set<string>>()
   private assetToLineKeys = new Map<string, Set<string>>()
   private dirtyPairKeys = new Set<string>()
@@ -439,6 +468,8 @@ export class WeatherShadowWatcher {
     snapshotAssetCount: 0,
     topRejected: [],
     flashCrashLineCount: 0,
+    flashCrashVolatileBlockedCount: 0,
+    flashCrashVolatileBlocked: [],
   }
   private evalWindow = this.createEvalWindow()
   private lastSummaryMinuteKey = ''
@@ -451,6 +482,7 @@ export class WeatherShadowWatcher {
 
   async start() {
     this.stopped = false
+    this.loadVolatileBlockedMarkets()
     await this.discoverAndConnect()
     this.scheduleDiscovery()
     this.startStaleCheck()
@@ -497,9 +529,38 @@ export class WeatherShadowWatcher {
     }
   }
 
+  private loadVolatileBlockedMarkets() {
+    try {
+      weatherShadowRepository.pruneExpiredFlashCrashVolatileMarkets()
+      this.volatileBlocked.clear()
+      for (const row of weatherShadowRepository.listActiveFlashCrashVolatileMarkets()) {
+        this.volatileBlocked.set(row.asset_id, {
+          assetId: row.asset_id,
+          city: row.city_name,
+          eventSlug: row.event_slug,
+          eventTitle: row.event_title,
+          line: row.line_label,
+          tempC: row.temp_c,
+          yesAssetId: row.yes_asset_id,
+          noAssetId: row.no_asset_id,
+          windowStartAt: row.window_start_at,
+          windowEndAt: row.window_end_at,
+          lowBid: row.low_bid,
+          highBid: row.high_bid,
+          range: row.range,
+          detectedAt: row.detected_at,
+          expiresAt: row.expires_at,
+        })
+      }
+    } catch (error) {
+      console.error('[WEATHER-SHADOW] flash volatile restore failed', error)
+    }
+  }
+
   private publishDetails() {
     this.details.switchEngineEnabled = SWITCH_ENGINE_ENABLED
     this.details.armedPairCount = SWITCH_ENGINE_ENABLED ? this.armedPairs.size : 0
+    this.refreshVolatileDetails()
     if (!SWITCH_ENGINE_ENABLED) {
       this.details.evaluatedPairCount = 0
       this.details.trailingEvaluateCount = 0
@@ -509,6 +570,29 @@ export class WeatherShadowWatcher {
       this.details.topRejected = []
     }
     this.onDetails({ ...this.details, topRejected: [...this.details.topRejected] })
+  }
+
+  private refreshVolatileDetails() {
+    const now = Date.now()
+    for (const [assetId, item] of Array.from(this.volatileBlocked.entries())) {
+      if (new Date(item.expiresAt).getTime() <= now) this.volatileBlocked.delete(assetId)
+    }
+    const blocked = Array.from(this.volatileBlocked.values()).sort(
+      (left, right) => new Date(right.detectedAt).getTime() - new Date(left.detectedAt).getTime(),
+    )
+    this.details.flashCrashVolatileBlockedCount = blocked.length
+    this.details.flashCrashVolatileBlocked = blocked.slice(0, 8).map((item) => ({
+      city: item.city,
+      eventSlug: item.eventSlug,
+      line: item.line,
+      range: item.range,
+      lowBid: item.lowBid,
+      highBid: item.highBid,
+      windowStartAt: item.windowStartAt,
+      windowEndAt: item.windowEndAt,
+      detectedAt: item.detectedAt,
+      expiresAt: item.expiresAt,
+    }))
   }
 
   private hasPendingEvaluations() {
@@ -762,12 +846,16 @@ export class WeatherShadowWatcher {
   private rebuildPairIndexes() {
     this.pairByKey = new Map(this.pairs.map((pair) => [pair.key, pair]))
     this.lineByKey = new Map()
+    this.lineByYesAssetId = new Map()
+    this.yesAssetIds = new Set()
     this.assetToPairKeys = new Map()
     this.assetToLineKeys = new Map()
     this.groups.forEach((group) => {
       group.lines.forEach((line) => {
         const lineKey = `${group.eventId}:${line.marketId}`
         this.lineByKey.set(lineKey, { group, line })
+        this.lineByYesAssetId.set(line.yesAssetId, { group, line })
+        this.yesAssetIds.add(line.yesAssetId)
         ;[line.yesAssetId, line.noAssetId].forEach((assetId) => {
           const current = this.assetToLineKeys.get(assetId) ?? new Set<string>()
           current.add(lineKey)
@@ -849,6 +937,9 @@ export class WeatherShadowWatcher {
         lastRecordedAsk: null,
         lastRecordedTradePrice: null,
         samples: [],
+        longBidSamples: [],
+        lastLongBidSampleAt: null,
+        lastLongBidSampleBid: null,
         trades: [],
       }
       this.states.set(assetId, state)
@@ -868,6 +959,7 @@ export class WeatherShadowWatcher {
       state.bestBid !== state.lastRecordedBid ||
       state.bestAsk !== state.lastRecordedAsk ||
       state.lastTradePrice !== state.lastRecordedTradePrice
+    this.recordLongBidSample(assetId, state, now)
     if (options.force || priceChanged) {
       state.samples.push({
         t: now,
@@ -885,6 +977,94 @@ export class WeatherShadowWatcher {
     while (state.samples.length && state.samples[0]?.t < cutoff) state.samples.shift()
     const tradeCutoff = now - TRADE_HISTORY_MS
     while (state.trades.length && state.trades[0]?.t < tradeCutoff) state.trades.shift()
+  }
+
+  private recordLongBidSample(assetId: string, state: AssetState, now: number) {
+    if (!this.yesAssetIds.has(assetId) || state.bestBid == null) return
+    const bid = state.bestBid
+    const shouldSample =
+      state.lastLongBidSampleAt == null ||
+      now - state.lastLongBidSampleAt >= FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS ||
+      state.lastLongBidSampleBid == null ||
+      Math.abs(bid - state.lastLongBidSampleBid) >= FLASH_CRASH_VOLATILE_MIN_BID_STEP
+    if (!shouldSample) return
+
+    state.longBidSamples.push({ t: now, bid })
+    state.lastLongBidSampleAt = now
+    state.lastLongBidSampleBid = bid
+
+    const historyCutoff = now - FLASH_CRASH_VOLATILE_HISTORY_MS
+    while (state.longBidSamples.length && state.longBidSamples[0]?.t < historyCutoff) state.longBidSamples.shift()
+    this.maybeBlockVolatileMarket(assetId, state, now)
+  }
+
+  private maybeBlockVolatileMarket(assetId: string, state: AssetState, now: number) {
+    if (this.volatileBlocked.has(assetId)) return
+    const meta = this.lineByYesAssetId.get(assetId)
+    if (!meta) return
+    const cutoff = now - FLASH_CRASH_VOLATILE_WINDOW_MS
+    let low: { t: number; bid: number } | null = null
+    let high: { t: number; bid: number } | null = null
+    let sampleCount = 0
+    for (let index = state.longBidSamples.length - 1; index >= 0; index -= 1) {
+      const sample = state.longBidSamples[index]
+      if (!sample || sample.t < cutoff) break
+      sampleCount += 1
+      if (!low || sample.bid < low.bid) low = sample
+      if (!high || sample.bid > high.bid) high = sample
+    }
+    if (sampleCount < 2 || !low || !high) return
+    const range = high.bid - low.bid
+    if (range < FLASH_CRASH_VOLATILE_MIN_RANGE) return
+
+    const detectedAt = new Date(now).toISOString()
+    const expiresAt = new Date(now + FLASH_CRASH_VOLATILE_HISTORY_MS).toISOString()
+    const blocked: FlashCrashVolatileBlocked = {
+      assetId,
+      city: meta.group.city.nameEn,
+      eventSlug: meta.group.eventSlug,
+      eventTitle: meta.group.eventTitle,
+      line: meta.line.label,
+      tempC: meta.line.tempC,
+      yesAssetId: meta.line.yesAssetId,
+      noAssetId: meta.line.noAssetId,
+      windowStartAt: new Date(Math.min(low.t, high.t)).toISOString(),
+      windowEndAt: new Date(Math.max(low.t, high.t)).toISOString(),
+      lowBid: low.bid,
+      highBid: high.bid,
+      range,
+      detectedAt,
+      expiresAt,
+    }
+    this.volatileBlocked.set(assetId, blocked)
+    weatherShadowRepository.upsertFlashCrashVolatileMarket({
+      assetId,
+      cityName: blocked.city,
+      eventSlug: blocked.eventSlug,
+      eventTitle: blocked.eventTitle,
+      lineLabel: blocked.line,
+      tempC: blocked.tempC,
+      yesAssetId: blocked.yesAssetId,
+      noAssetId: blocked.noAssetId,
+      windowStartAt: blocked.windowStartAt,
+      windowEndAt: blocked.windowEndAt,
+      lowBid: blocked.lowBid,
+      highBid: blocked.highBid,
+      range: blocked.range,
+      detectedAt,
+      expiresAt,
+      reason: `10m_yes_bid_range=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)}`,
+    })
+    console.log('[WEATHER-SHADOW] flash volatile market blocked', {
+      city: blocked.city,
+      line: blocked.line,
+      range,
+      low: low.bid,
+      high: high.bid,
+      detectedAt,
+      expiresAt,
+    })
+    this.publishDetails()
   }
 
   private writePriceSnapshots() {
@@ -1144,6 +1324,7 @@ export class WeatherShadowWatcher {
     }
 
     for (const { group, line } of dirtyLines) {
+      if (this.volatileBlocked.has(line.yesAssetId)) continue
       this.details.flashCrashLineCount = (this.details.flashCrashLineCount ?? 0) + 1
       this.evalWindow.flashCrashLineCount += 1
       const lineKey = `${group.eventId}:${line.marketId}`
