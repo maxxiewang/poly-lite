@@ -1275,7 +1275,7 @@ export default function WeatherShadowFlashCrashPage() {
       {volatileDialogOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 py-6" onClick={() => setVolatileDialogOpen(false)}>
           <div
-            className="max-h-[80vh] w-full max-w-3xl overflow-hidden rounded-lg border border-amber-100 bg-white shadow-xl"
+            className="max-h-[80vh] w-full max-w-3xl overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
@@ -1295,12 +1295,25 @@ export default function WeatherShadowFlashCrashPage() {
               {volatileBlocked.length ? (
                 <div className="space-y-2">
                   {volatileBlocked.map((item) => (
-                    <div key={`${item.eventSlug}:${item.line}`} className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                    <div key={`${item.eventSlug}:${item.line}`} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-semibold text-gray-950">{item.city} · {item.line}</div>
-                        <div className="text-amber-800">检测 {formatClockMs(item.detectedAt)}</div>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <div className="truncate font-semibold text-gray-950">{item.city} · {item.line}</div>
+                          {polymarketEventHref(item.eventSlug) ? (
+                            <a
+                              href={polymarketEventHref(item.eventSlug) ?? undefined}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-gray-200 text-gray-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                              aria-label={`打开 ${item.city} Polymarket`}
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ) : null}
+                        </div>
+                        <div className="text-gray-500">检测 {formatClockMs(item.detectedAt)}</div>
                       </div>
-                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-amber-900">
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-600">
                         <span>10m 振幅 {formatMagnitude(item.range)}</span>
                         <span>YES bid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
                         <span>窗口 {formatClockMs(item.windowStartAt)} - {formatClockMs(item.windowEndAt)}</span>
