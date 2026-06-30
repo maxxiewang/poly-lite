@@ -1003,18 +1003,31 @@ export class WeatherShadowWatcher {
     const meta = this.lineByYesAssetId.get(assetId)
     if (!meta) return
     const cutoff = now - FLASH_CRASH_VOLATILE_WINDOW_MS
-    let low: { t: number; bid: number } | null = null
-    let high: { t: number; bid: number } | null = null
-    let sampleCount = 0
+    const windowSamples: Array<{ t: number; bid: number }> = []
     for (let index = state.longBidSamples.length - 1; index >= 0; index -= 1) {
       const sample = state.longBidSamples[index]
       if (!sample || sample.t < cutoff) break
-      sampleCount += 1
-      if (!low || sample.bid < low.bid) low = sample
-      if (!high || sample.bid > high.bid) high = sample
+      windowSamples.push(sample)
     }
-    if (sampleCount < 2 || !low || !high) return
-    const range = high.bid - low.bid
+    if (windowSamples.length < 2) return
+
+    windowSamples.reverse()
+    let priorLow = windowSamples[0] ?? null
+    let bestRise: { low: { t: number; bid: number }; high: { t: number; bid: number }; range: number } | null = null
+    for (const sample of windowSamples.slice(1)) {
+      if (!priorLow) {
+        priorLow = sample
+        continue
+      }
+      const range = sample.bid - priorLow.bid
+      if (range > 0 && (!bestRise || range > bestRise.range)) {
+        bestRise = { low: priorLow, high: sample, range }
+      }
+      if (sample.bid < priorLow.bid) priorLow = sample
+    }
+    if (!bestRise) return
+
+    const { low, high, range } = bestRise
     if (range < FLASH_CRASH_VOLATILE_MIN_RANGE) return
 
     const detectedAt = new Date(now).toISOString()
@@ -1053,7 +1066,7 @@ export class WeatherShadowWatcher {
       range: blocked.range,
       detectedAt,
       expiresAt,
-      reason: `10m_yes_bid_range=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)}`,
+      reason: `10m_yes_bid_rise=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)}`,
     })
     console.log('[WEATHER-SHADOW] flash volatile market blocked', {
       city: blocked.city,
