@@ -26,6 +26,8 @@ export type WeatherShadowSignalConfig = {
   flashCrashMinYesLookback: number
   flashCrashDualDropMinYesBidDropRatio: number
   flashCrashDualDropMinYesAskDropRatio: number
+  flashCrashDualDropMinYesBidFall: number
+  flashCrashDualDropMinYesAskFall: number
   flashCrashBidAskAmountMinDrop: number
 }
 
@@ -55,6 +57,8 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   flashCrashMinYesLookback: 0.1,
   flashCrashDualDropMinYesBidDropRatio: 0.25,
   flashCrashDualDropMinYesAskDropRatio: 0.15,
+  flashCrashDualDropMinYesBidFall: 0.1,
+  flashCrashDualDropMinYesAskFall: 0.1,
   flashCrashBidAskAmountMinDrop: 0.15,
 }
 
@@ -278,11 +282,11 @@ export function evaluateWeatherShadowFlashCrashLine(
         ]
       : [
           {
-            ok: yesDropRatio >= config.flashCrashDualDropMinYesBidDropRatio,
+            ok: yesDropRatio >= config.flashCrashDualDropMinYesBidDropRatio && yesFall > config.flashCrashDualDropMinYesBidFall,
             reason: `flash_yes_drop_${input.windowSeconds}s from=${input.yesLookback.toFixed(2)} now=${yesNow.toFixed(2)} fall=${yesFall.toFixed(2)} ratio=${yesDropRatio.toFixed(2)}`,
           },
           {
-            ok: yesAskDropRatio != null && yesAskDropRatio >= config.flashCrashDualDropMinYesAskDropRatio,
+            ok: yesAskFall != null && yesAskDropRatio != null && yesAskDropRatio >= config.flashCrashDualDropMinYesAskDropRatio && yesAskFall > config.flashCrashDualDropMinYesAskFall,
             reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.yesAskLookback?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
           },
         ]
