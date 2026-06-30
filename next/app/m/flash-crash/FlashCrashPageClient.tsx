@@ -327,6 +327,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const [status, setStatus] = useState<ShadowStatusResponse['status'] | null>(null)
   const [signals, setSignals] = useState<ShadowSignal[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [detailDialogOpen, setDetailDialogOpen] = useState(false)
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
   const [listOrders, setListOrders] = useState<Record<number, ShadowOrder>>({})
   const [loading, setLoading] = useState(false)
@@ -487,6 +488,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
               signals.map((signal) => {
                 const itemReasons = parseReasons(signal.reasons_json)
                 const flash = parseFlashCrashReason(itemReasons)
+                const flashAskDrop = parseFlashCrashAskDropReason(itemReasons)
+                const flashNoBidRise = parseFlashCrashNoBidRiseReason(itemReasons)
                 const itemStrategy = reasonValue(itemReasons, 'flash_strategy')
                 const listOrder = listOrders[signal.id]
                 const href = polymarketEventHref(signal.event_slug)
@@ -494,7 +497,10 @@ export default function MobileWeatherShadowFlashCrashPage() {
                 return (
                   <div
                     key={signal.id}
-                    onClick={() => setSelectedId(signal.id)}
+                    onClick={() => {
+                      setSelectedId(signal.id)
+                      setDetailDialogOpen(true)
+                    }}
                     className={`w-full rounded-lg border px-3 py-2.5 text-left active:border-rose-300 ${
                       selectedId === signal.id ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white'
                     }`}
@@ -534,6 +540,11 @@ export default function MobileWeatherShadowFlashCrashPage() {
                       <span>目标桶 <strong className="font-semibold text-slate-950">{signal.old_line_label}</strong></span>
                       <span>NO档位 <strong className="font-semibold text-slate-950">{formatPrice(signal.simulated_entry_price)}</strong></span>
                     </div>
+                    <div className="mt-1.5 grid grid-cols-3 gap-1.5 text-[11px] text-slate-500">
+                      <span className="rounded bg-slate-50 px-1.5 py-1">bid {formatMagnitude(flash?.fall)} / {typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}</span>
+                      <span className="rounded bg-slate-50 px-1.5 py-1">ask {formatMagnitude(flashAskDrop?.fall)} / {typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}</span>
+                      <span className="rounded bg-slate-50 px-1.5 py-1">NO {formatSigned(flashNoBidRise?.rise)}</span>
+                    </div>
                     <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-rose-700">{formatTime(signal.triggered_at)}</span>
                       <span className="min-w-0 truncate text-right text-slate-400">
@@ -550,24 +561,39 @@ export default function MobileWeatherShadowFlashCrashPage() {
           </div>
         </section>
 
-        {selectedSignal ? (
-          <section className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <div className="truncate text-base font-semibold text-slate-950">{selectedSignal.city_name}</div>
-                  <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                    {flashStrategyLabel(selectedFlashStrategy)}
-                  </span>
+        {selectedSignal && detailDialogOpen ? (
+          <div className="fixed inset-0 z-50 bg-slate-950/45 p-3" onClick={() => setDetailDialogOpen(false)}>
+            <section
+              className="mx-auto flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <div className="truncate text-base font-semibold text-slate-950">{selectedSignal.city_name}</div>
+                    <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                      {flashStrategyLabel(selectedFlashStrategy)}
+                    </span>
+                  </div>
+                  <div className="mt-1 line-clamp-2 text-xs text-slate-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
                 </div>
-                <div className="mt-1 line-clamp-2 text-xs text-slate-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {eventHref ? (
+                    <a href={eventHref} target="_blank" rel="noreferrer" className="rounded-md border border-slate-200 p-2 text-slate-600 active:border-rose-200 active:text-rose-700">
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setDetailDialogOpen(false)}
+                    className="rounded-md border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 active:border-rose-200 active:text-rose-700"
+                  >
+                    关闭
+                  </button>
+                </div>
               </div>
-              {eventHref ? (
-                <a href={eventHref} target="_blank" rel="noreferrer" className="shrink-0 rounded-md border border-slate-200 p-2 text-slate-600 active:border-rose-200 active:text-rose-700">
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              ) : null}
-            </div>
+
+              <div className="min-h-0 flex-1 overflow-auto p-3">
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               <DetailCell label="当前温度桶" value={selectedSignal.old_line_label} />
@@ -625,7 +651,9 @@ export default function MobileWeatherShadowFlashCrashPage() {
               <DetailCell label="规则：有效最低档" value={reasonValue(selectedReasons, 'flash_is_lowest_line') === 'true' ? '通过' : '未通过'} />
               <DetailCell label="有效最低档" value={reasonValue(selectedReasons, 'flash_effective_lowest_line_label') ?? '--'} />
             </div>
+              </div>
           </section>
+          </div>
         ) : null}
       </div>
     </div>

@@ -581,7 +581,7 @@ export class WeatherShadowWatcher {
       (left, right) => new Date(right.detectedAt).getTime() - new Date(left.detectedAt).getTime(),
     )
     this.details.flashCrashVolatileBlockedCount = blocked.length
-    this.details.flashCrashVolatileBlocked = blocked.slice(0, 8).map((item) => ({
+    this.details.flashCrashVolatileBlocked = blocked.map((item) => ({
       city: item.city,
       eventSlug: item.eventSlug,
       line: item.line,
