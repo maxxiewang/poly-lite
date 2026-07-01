@@ -698,18 +698,18 @@ function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null) {
   }
   const timing = confirmationTiming(confirmation)
   if (timing.orderConfirmed) {
-    return { label: '10s内成交确认', detail: '信号前 20s 至信号后 10s 内有目标价附近成交', className: 'bg-emerald-100 text-emerald-700' }
+    return { label: '10s内成交确认', detail: '信号前 20s 至信号后 10s 内有 NO BUY 确认', className: 'bg-emerald-100 text-emerald-700' }
   }
   if (timing.postConfirmed && !timing.preConfirmed) {
     return { label: '后续成交确认', detail: '信号后 10s 之后才确认，不能作为当时实盘依据', className: 'bg-blue-100 text-blue-700' }
   }
   if (confirmation.status === 'confirmed') {
-    return { label: '有效成交确认', detail: '前后 20s 内有目标价附近成交', className: 'bg-emerald-100 text-emerald-700' }
+    return { label: '有效成交确认', detail: '前后 20s 内有 NO BUY 确认', className: 'bg-emerald-100 text-emerald-700' }
   }
   if (confirmation.status === 'pending') {
     return { label: '确认待完成', detail: '后 20s 窗口尚未写完', className: 'bg-gray-100 text-gray-500' }
   }
-  return { label: '有效成交未确认', detail: '前后 20s 内未找到目标价附近成交', className: 'bg-amber-100 text-amber-700' }
+  return { label: '有效成交未确认', detail: '前后 20s 内未找到 NO BUY 确认', className: 'bg-amber-100 text-amber-700' }
 }
 
 function SummaryCell({ label, value }: { label: string; value: string }) {
@@ -781,8 +781,8 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
         <>
           <div className="mt-3 grid gap-2 md:grid-cols-4">
             <SummaryCell label="目标 NO" value={formatPrice(confirmation.target_no_price)} />
-            <SummaryCell label="等价 YES" value={formatPrice(confirmation.target_yes_price)} />
-            <SummaryCell label="价格带" value={`±${formatMagnitude(confirmation.price_band)}`} />
+            <SummaryCell label="NO BUY 下限" value={`>= ${formatPrice((confirmation.target_no_price ?? 0) - confirmation.price_band)}`} />
+            <SummaryCell label="容忍" value={formatMagnitude(confirmation.price_band)} />
             <SummaryCell label="10s内确认" value={timing.orderConfirmed ? '通过' : '未确认'} />
           </div>
           <div className="mt-3 grid gap-2 md:grid-cols-2">
@@ -796,7 +796,7 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
             />
           </div>
           <div className="mt-3">
-            <div className="mb-2 text-xs font-semibold text-gray-700">命中成交：NO BUY 接近目标 NO，或 YES SELL 接近等价 YES</div>
+            <div className="mb-2 text-xs font-semibold text-gray-700">命中成交：只统计 NO BUY，价格不低于目标 NO 下方容忍值</div>
             <ConfirmationTradeTable trades={matchedTrades} emptyText="无命中成交" />
           </div>
           <div className="mt-4 grid gap-3 xl:grid-cols-2">

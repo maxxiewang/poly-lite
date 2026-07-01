@@ -28,7 +28,7 @@ const FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS = Number(process.env.FLASH_TRADE_CAP
 const FLASH_TRADE_CONFIRM_PRE_MS = Number(process.env.FLASH_TRADE_CONFIRM_PRE_MS ?? 20_000)
 const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_MS ?? 20_000)
 const FLASH_TRADE_CONFIRM_ORDER_DELAY_MS = Number(process.env.FLASH_TRADE_CONFIRM_ORDER_DELAY_MS ?? 10_000)
-const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.08)
+const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.1)
 const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_MIN_NOTIONAL ?? 1)
 const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_HISTORY_MS ?? 6 * 60 * 60_000)
 const FLASH_CRASH_VOLATILE_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_WINDOW_MS ?? 10 * 60_000)
@@ -1680,13 +1680,11 @@ export class WeatherShadowWatcher {
     }
   }
 
-  private flashTradeConfirmationMatches(trades: FlashConfirmationTrade[], targetNoPrice: number | null, targetYesPrice: number | null) {
+  private flashTradeConfirmationMatches(trades: FlashConfirmationTrade[], targetNoPrice: number | null) {
     return trades.filter((trade) => {
       if (trade.notional < FLASH_TRADE_CONFIRM_MIN_NOTIONAL) return false
-      if (trade.tokenSide === 'NO') {
-        return trade.tradeSide === 'BUY' && targetNoPrice != null && Math.abs(trade.price - targetNoPrice) <= FLASH_TRADE_CONFIRM_PRICE_BAND
-      }
-      return trade.tradeSide === 'SELL' && targetYesPrice != null && Math.abs(trade.price - targetYesPrice) <= FLASH_TRADE_CONFIRM_PRICE_BAND
+      if (trade.tokenSide !== 'NO' || trade.tradeSide !== 'BUY' || targetNoPrice == null) return false
+      return trade.price >= Math.max(0, targetNoPrice - FLASH_TRADE_CONFIRM_PRICE_BAND)
     })
   }
 
@@ -1696,7 +1694,7 @@ export class WeatherShadowWatcher {
     const targetNoPrice = signal.simulatedEntryPrice
     const targetYesPrice = targetNoPrice == null ? null : Math.max(0, Math.min(1, 1 - targetNoPrice))
     const preWindow = this.flashTradeConfirmationWindow(signal, signalAt - FLASH_TRADE_CONFIRM_PRE_MS, signalAt)
-    const preMatches = this.flashTradeConfirmationMatches(preWindow.trades, targetNoPrice, targetYesPrice)
+    const preMatches = this.flashTradeConfirmationMatches(preWindow.trades, targetNoPrice)
 
     weatherShadowRepository.upsertFlashTradeConfirmation({
       signalId,
@@ -1715,7 +1713,7 @@ export class WeatherShadowWatcher {
       const orderDelayMs = Math.max(0, signalAt + FLASH_TRADE_CONFIRM_ORDER_DELAY_MS - Date.now())
       setTimeout(() => {
         const postWindow = this.flashTradeConfirmationWindow(signal, signalAt, signalAt + FLASH_TRADE_CONFIRM_ORDER_DELAY_MS)
-        const orderMatches = this.flashTradeConfirmationMatches(postWindow.trades, targetNoPrice, targetYesPrice)
+        const orderMatches = this.flashTradeConfirmationMatches(postWindow.trades, targetNoPrice)
         weatherShadowRepository.upsertFlashTradeConfirmation({
           signalId,
           status: orderMatches.length ? 'confirmed' : 'pending',
@@ -1736,7 +1734,7 @@ export class WeatherShadowWatcher {
       const postWindow = this.flashTradeConfirmationWindow(signal, signalAt, signalAt + FLASH_TRADE_CONFIRM_POST_MS)
       const allMatches = [
         ...preMatches,
-        ...this.flashTradeConfirmationMatches(postWindow.trades, targetNoPrice, targetYesPrice),
+        ...this.flashTradeConfirmationMatches(postWindow.trades, targetNoPrice),
       ]
       weatherShadowRepository.upsertFlashTradeConfirmation({
         signalId,
