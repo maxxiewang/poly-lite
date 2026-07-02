@@ -1691,7 +1691,7 @@ export class WeatherShadowWatcher {
   private scheduleFlashTradeConfirmation(signalId: number, signal: WeatherShadowSignalInput) {
     const triggeredAtMs = signal.triggeredAt ? new Date(signal.triggeredAt).getTime() : Date.now()
     const signalAt = Number.isFinite(triggeredAtMs) ? triggeredAtMs : Date.now()
-    const targetNoPrice = signal.simulatedEntryPrice
+    const targetNoPrice = signal.oldNoNow
     const targetYesPrice = targetNoPrice == null ? null : Math.max(0, Math.min(1, 1 - targetNoPrice))
     const preWindow = this.flashTradeConfirmationWindow(signal, signalAt - FLASH_TRADE_CONFIRM_PRE_MS, signalAt)
     const preMatches = this.flashTradeConfirmationMatches(preWindow.trades, targetNoPrice)

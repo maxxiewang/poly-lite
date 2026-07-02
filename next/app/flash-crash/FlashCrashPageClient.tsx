@@ -534,6 +534,16 @@ function formatClockMs(value: string | null | undefined) {
   return `${hh}:${mm}:${ss}.${ms}`
 }
 
+function formatClockSeconds(value: string | null | undefined) {
+  if (!value) return '--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  const ss = String(date.getSeconds()).padStart(2, '0')
+  return `${hh}:${mm}:${ss}`
+}
+
 function formatLatencyMs(from: string | null | undefined, to: string | null | undefined) {
   if (!from || !to) return '--'
   const fromMs = new Date(from).getTime()
@@ -780,7 +790,7 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
       {confirmation ? (
         <>
           <div className="mt-3 grid gap-2 md:grid-cols-4">
-            <SummaryCell label="目标 NO" value={formatPrice(confirmation.target_no_price)} />
+            <SummaryCell label="确认基准 NO bid" value={formatPrice(confirmation.target_no_price)} />
             <SummaryCell label="NO BUY 下限" value={`>= ${formatPrice((confirmation.target_no_price ?? 0) - confirmation.price_band)}`} />
             <SummaryCell label="容忍" value={formatMagnitude(confirmation.price_band)} />
             <SummaryCell label="10s内确认" value={timing.orderConfirmed ? '通过' : '未确认'} />
@@ -796,7 +806,7 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
             />
           </div>
           <div className="mt-3">
-            <div className="mb-2 text-xs font-semibold text-gray-700">命中成交：只统计 NO BUY，价格不低于目标 NO 下方容忍值</div>
+            <div className="mb-2 text-xs font-semibold text-gray-700">命中成交：只统计 NO BUY，价格不低于触发 NO bid 下方容忍值</div>
             <ConfirmationTradeTable trades={matchedTrades} emptyText="无命中成交" />
           </div>
           <div className="mt-4 grid gap-3 xl:grid-cols-2">
@@ -1311,13 +1321,13 @@ export default function WeatherShadowFlashCrashPage() {
                             </a>
                           ) : null}
                         </div>
-                        <div className="text-gray-500">检测 {formatClockMs(item.detectedAt)}</div>
+                        <div className="text-gray-500">检测 {formatClockSeconds(item.detectedAt)}</div>
                       </div>
                       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-600">
                         <span>10m 振幅 {formatMagnitude(item.range)}</span>
                         <span>YES bid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
-                        <span>窗口 {formatClockMs(item.windowStartAt)} - {formatClockMs(item.windowEndAt)}</span>
-                        <span>过期 {formatClockMs(item.expiresAt)}</span>
+                        <span>窗口 {formatClockSeconds(item.windowStartAt)} - {formatClockSeconds(item.windowEndAt)}</span>
+                        <span>过期 {formatClockSeconds(item.expiresAt)}</span>
                       </div>
                     </div>
                   ))}
