@@ -263,27 +263,23 @@ function tradeTimeMs(value: string) {
   return Number.isFinite(ms) ? ms : null
 }
 
+const TRADE_CONFIRM_POST_MS = 20_000
+
 function confirmationTiming(confirmation?: FlashTradeConfirmation | null) {
   const preWindow = parseConfirmationWindow(confirmation?.pre_window_json)
   const postWindow = parseConfirmationWindow(confirmation?.post_window_json)
   const matches = parseConfirmationMatches(confirmation?.matched_trades_json)
   const preFrom = preWindow ? tradeTimeMs(preWindow.from) : null
   const preTo = preWindow ? tradeTimeMs(preWindow.to) : null
-  const postFrom = postWindow ? tradeTimeMs(postWindow.from) : null
-  const postTo = postWindow ? tradeTimeMs(postWindow.to) : null
   const preConfirmed = preFrom != null && preTo != null && matches.some((trade) => {
     const ms = tradeTimeMs(trade.tradeTimestamp)
     return ms != null && ms >= preFrom && ms <= preTo
   })
   const orderConfirmed = preFrom != null && preTo != null && matches.some((trade) => {
     const ms = tradeTimeMs(trade.tradeTimestamp)
-    return ms != null && ms >= preFrom && ms <= preTo + 10_000
+    return ms != null && ms >= preFrom && ms <= preTo + TRADE_CONFIRM_POST_MS
   })
-  const postConfirmed = postFrom != null && postTo != null && matches.some((trade) => {
-    const ms = tradeTimeMs(trade.tradeTimestamp)
-    return ms != null && ms >= postFrom && ms <= postTo
-  })
-  return { preConfirmed, orderConfirmed, postConfirmed }
+  return { preConfirmed, orderConfirmed }
 }
 
 type MarketSnapshotLine = {
@@ -666,7 +662,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去，仅模拟',
-    flash_crash_trade_confirmation_missing: '10s 内缺少有效成交确认，仅模拟',
+    flash_crash_trade_confirmation_missing: '20s 内缺少有效成交确认，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',
     flash_crash_city_disabled: '城市已禁用实盘，仅模拟',
     invalid_notional: '下单金额无效',
@@ -708,10 +704,7 @@ function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null) {
   }
   const timing = confirmationTiming(confirmation)
   if (timing.orderConfirmed) {
-    return { label: '10s内成交确认', detail: '信号前 20s 至信号后 10s 内有 NO BUY 确认', className: 'bg-emerald-100 text-emerald-700' }
-  }
-  if (timing.postConfirmed && !timing.preConfirmed) {
-    return { label: '后续成交确认', detail: '信号后 10s 之后才确认，不能作为当时实盘依据', className: 'bg-blue-100 text-blue-700' }
+    return { label: '20s内成交确认', detail: '信号前 20s 至信号后 20s 内有 NO BUY 确认', className: 'bg-emerald-100 text-emerald-700' }
   }
   if (confirmation.status === 'confirmed') {
     return { label: '有效成交确认', detail: '前后 20s 内有 NO BUY 确认', className: 'bg-emerald-100 text-emerald-700' }
@@ -793,7 +786,7 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
             <SummaryCell label="确认基准 NO bid" value={formatPrice(confirmation.target_no_price)} />
             <SummaryCell label="NO BUY 下限" value={`>= ${formatPrice((confirmation.target_no_price ?? 0) - confirmation.price_band)}`} />
             <SummaryCell label="容忍" value={formatMagnitude(confirmation.price_band)} />
-            <SummaryCell label="10s内确认" value={timing.orderConfirmed ? '通过' : '未确认'} />
+            <SummaryCell label="20s内确认" value={timing.orderConfirmed ? '通过' : '未确认'} />
           </div>
           <div className="mt-3 grid gap-2 md:grid-cols-2">
             <SummaryCell
@@ -1182,7 +1175,7 @@ export default function WeatherShadowFlashCrashPage() {
                       }
                     />
                     <SummaryCell
-                      label="10s内有效确认"
+                      label="20s内有效确认"
                       value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation).label}，仅模拟` : '未记录，仅模拟'}
                     />
                     <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '44-45 仅模拟' : `${flash?.windowLabel ?? '5s/10s'} 可实盘`} />
@@ -1223,9 +1216,9 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：保留 Bid/Ask共振 与 Bid/Ask同跌 两套策略，5s / 10s 信号可实盘，20s 信号只做模拟记录。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'bid_ask_amount_drop'
-                        ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单不再要求 NO bid 在命中窗口内上涨，仍等待最多 10s 的有效成交确认。'
+                        ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。'
                       : flashStrategy === 'dual_drop'
-                        ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25% 且下跌 > 10c；YES ask 跌幅 >= 15% 且下跌 > 10c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 10s 的有效成交确认；20s、44-45 时间段仅模拟。'
+                        ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25% 且下跌 > 10c；YES ask 跌幅 >= 15% 且下跌 > 10c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 20s 的有效成交确认；20s、44-45 时间段仅模拟。'
                         : '该策略已停用，不再产生新信号。'}
                   </div>
                   <div className="mt-3 grid gap-2">

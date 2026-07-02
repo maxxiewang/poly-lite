@@ -3,6 +3,8 @@ import path from 'node:path'
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
 import type { WeatherShadowSignalInput } from './types'
 
+const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_MS ?? 20_000)
+
 type OrderRequest = {
   tokenId: string
   amount: number
@@ -130,14 +132,14 @@ function isFlashTradeConfirmed(signalId: number) {
   const fromMs = typeof preWindow?.from === 'string' ? new Date(preWindow.from).getTime() : NaN
   const toMs = typeof preWindow?.to === 'string' ? new Date(preWindow.to).getTime() : NaN
   if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) return false
-  const confirmationDeadlineMs = toMs + 10_000
+  const confirmationDeadlineMs = toMs + FLASH_TRADE_CONFIRM_POST_MS
   return parseJsonArray(confirmation?.matched_trades_json).some((trade) => {
     const ms = tradeTimestampMs(trade)
     return ms != null && ms >= fromMs && ms <= confirmationDeadlineMs
   })
 }
 
-async function waitForFlashTradeConfirmed(signalId: number, timeoutMs = 10_000) {
+async function waitForFlashTradeConfirmed(signalId: number, timeoutMs = FLASH_TRADE_CONFIRM_POST_MS) {
   const deadline = Date.now() + timeoutMs
   while (Date.now() <= deadline) {
     if (isFlashTradeConfirmed(signalId)) return true

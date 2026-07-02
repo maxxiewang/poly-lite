@@ -27,7 +27,6 @@ const FLASH_TRADE_CAPTURE_SYNC_INTERVAL_MS = Number(process.env.FLASH_TRADE_CAPT
 const FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS = Number(process.env.FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS ?? 1_000)
 const FLASH_TRADE_CONFIRM_PRE_MS = Number(process.env.FLASH_TRADE_CONFIRM_PRE_MS ?? 20_000)
 const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_MS ?? 20_000)
-const FLASH_TRADE_CONFIRM_ORDER_DELAY_MS = Number(process.env.FLASH_TRADE_CONFIRM_ORDER_DELAY_MS ?? 10_000)
 const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.1)
 const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_MIN_NOTIONAL ?? 1)
 const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_HISTORY_MS ?? 6 * 60 * 60_000)
@@ -1708,26 +1707,6 @@ export class WeatherShadowWatcher {
       matchedTradesJson: preMatches,
       checkedAt: preMatches.length ? new Date().toISOString() : null,
     })
-
-    if (!preMatches.length) {
-      const orderDelayMs = Math.max(0, signalAt + FLASH_TRADE_CONFIRM_ORDER_DELAY_MS - Date.now())
-      setTimeout(() => {
-        const postWindow = this.flashTradeConfirmationWindow(signal, signalAt, signalAt + FLASH_TRADE_CONFIRM_ORDER_DELAY_MS)
-        const orderMatches = this.flashTradeConfirmationMatches(postWindow.trades, targetNoPrice)
-        weatherShadowRepository.upsertFlashTradeConfirmation({
-          signalId,
-          status: orderMatches.length ? 'confirmed' : 'pending',
-          targetNoPrice,
-          targetYesPrice,
-          priceBand: FLASH_TRADE_CONFIRM_PRICE_BAND,
-          minNotional: FLASH_TRADE_CONFIRM_MIN_NOTIONAL,
-          preWindowJson: preWindow,
-          postWindowJson: postWindow,
-          matchedTradesJson: orderMatches,
-          checkedAt: orderMatches.length ? new Date().toISOString() : null,
-        })
-      }, orderDelayMs)
-    }
 
     const delayMs = Math.max(0, signalAt + FLASH_TRADE_CONFIRM_POST_MS - Date.now())
     setTimeout(() => {
