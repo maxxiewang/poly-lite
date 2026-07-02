@@ -698,13 +698,14 @@ function orderRecordBadge(order?: ShadowOrder | null) {
   return { label: 'Skipped', detail: orderReasonText(order.reason), className: 'bg-amber-100 text-amber-700' }
 }
 
-function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null) {
+function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null, signalWindowLabel?: string | null) {
   if (!confirmation) {
     return { label: '成交未记录', detail: '旧信号或确认尚未创建', className: 'bg-gray-100 text-gray-500' }
   }
   const timing = confirmationTiming(confirmation)
   if (timing.orderConfirmed) {
-    return { label: '20s内成交确认', detail: '信号前 20s 至信号后 20s 内有 NO BUY 确认', className: 'bg-emerald-100 text-emerald-700' }
+    const labelPrefix = signalWindowLabel ?? '20s'
+    return { label: labelPrefix, detail: `命中窗口 ${labelPrefix}；信号前 20s 至信号后 20s 内有 NO BUY 确认`, className: 'bg-emerald-100 text-emerald-700' }
   }
   if (confirmation.status === 'confirmed') {
     return { label: '有效成交确认', detail: '前后 20s 内有 NO BUY 确认', className: 'bg-emerald-100 text-emerald-700' }
@@ -862,7 +863,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedTradeConfirmation = detail?.tradeConfirmation ?? selectedSignal?.flash_trade_confirmation ?? null
   const selectedRunningCapture = selectedCaptures.find((item) => item.session.status === 'running')?.session ?? null
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
-  const selectedTradeConfirmationBadge = tradeConfirmationBadge(selectedTradeConfirmation)
+  const selectedTradeConfirmationBadge = tradeConfirmationBadge(selectedTradeConfirmation, flash?.windowLabel)
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
   const focusYesDropLabel = `${formatMagnitude(flash?.fall)} ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}｜${formatMagnitude(flashAskDrop?.fall)} ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`
@@ -1045,7 +1046,7 @@ export default function WeatherShadowFlashCrashPage() {
                   const itemStrategy = reasonValue(itemReasons, 'flash_strategy')
                   const itemOrder = listOrders[signal.id] ?? (signal.id === selectedId ? selectedOrder : null)
                   const itemCorrectionBadge = orderRecordBadge(itemOrder)
-                  const itemTradeConfirmationBadge = tradeConfirmationBadge(signal.flash_trade_confirmation)
+                  const itemTradeConfirmationBadge = tradeConfirmationBadge(signal.flash_trade_confirmation, itemFlash?.windowLabel)
                   return (
                     <button
                       key={signal.id}
@@ -1176,7 +1177,7 @@ export default function WeatherShadowFlashCrashPage() {
                     />
                     <SummaryCell
                       label="20s内有效确认"
-                      value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation).label}，仅模拟` : '未记录，仅模拟'}
+                      value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, flash?.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
                     />
                     <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '44-45 仅模拟' : `${flash?.windowLabel ?? '5s/10s'} 可实盘`} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
