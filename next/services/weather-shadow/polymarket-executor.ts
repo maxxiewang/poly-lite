@@ -152,7 +152,7 @@ function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
   const date = signal.triggeredAt ? new Date(signal.triggeredAt) : new Date()
   if (Number.isNaN(date.getTime())) return false
   const minute = date.getMinutes()
-  return minute >= 44 && minute <= 45
+  return (minute >= 3 && minute <= 10) || (minute >= 33 && minute <= 40)
 }
 
 function startFlashTradeCaptureForSubmittedOrder(signalId: number, signal: WeatherShadowSignalInput, startedAt: string) {

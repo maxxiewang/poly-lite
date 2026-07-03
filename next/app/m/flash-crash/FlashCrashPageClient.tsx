@@ -292,8 +292,8 @@ function orderReasonText(reason: string | null | undefined) {
     execution_disabled: '实盘开关关闭',
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 仅模拟',
-    flash_crash_late_minute_simulation_only: '44-45 仅模拟',
-    flash_crash_window_simulation_only: '44-45 仅模拟',
+    flash_crash_late_minute_simulation_only: '03-10 / 33-40 仅模拟',
+    flash_crash_window_simulation_only: '03-10 / 33-40 仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去',
@@ -621,7 +621,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
               {selectedFlashStrategy === 'bid_ask_amount_drop'
                 ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。'
                 : selectedFlashStrategy === 'dual_drop'
-                  ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25% 且下跌 > 10c；YES ask 跌幅 >= 15% 且下跌 > 10c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 20s 的有效成交确认；20s、44-45 时间段仅模拟。'
+                  ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25% 且下跌 > 10c；YES ask 跌幅 >= 15% 且下跌 > 10c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 20s 的有效成交确认；20s、03-10 / 33-40 时间段仅模拟。'
                   : '该策略已停用，不再产生新信号。'}
             </div>
 
