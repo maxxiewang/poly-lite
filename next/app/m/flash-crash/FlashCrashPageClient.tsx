@@ -16,6 +16,19 @@ type ShadowStatusResponse = {
       discoveredCityCount: number
       subscribedAssetCount: number
       flashCrashLineCount?: number
+      flashCrashVolatileBlockedCount?: number
+      flashCrashVolatileBlocked?: Array<{
+        city: string
+        eventSlug: string
+        line: string
+        range: number
+        lowBid: number
+        highBid: number
+        windowStartAt: string
+        windowEndAt: string
+        detectedAt: string
+        expiresAt: string
+      }>
     }
   }
   error?: string
@@ -97,11 +110,23 @@ function formatSigned(value: number | null | undefined) {
   return `${sign}${Math.round(value * 100)}c`
 }
 
+function formatPercent(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  return `${Math.round(value * 100)}%`
+}
+
 function formatTime(value: string | null | undefined) {
   if (!value) return '--'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   return date.toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+function formatClockSeconds(value: string | null | undefined) {
+  if (!value) return '--'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function secondsSince(value: string | null | undefined) {
@@ -323,11 +348,27 @@ function DetailCell({ label, value }: { label: string; value: string }) {
   )
 }
 
+function RuleCheckCard({ index, title, value, threshold }: { index: number; title: string; value: string; threshold: string }) {
+  return (
+    <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-xs font-semibold text-slate-950">{index}. {title}</div>
+        <span className="shrink-0 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">通过</span>
+      </div>
+      <div className="mt-1.5 space-y-1 text-[11px] text-slate-600">
+        <div>当前：{value}</div>
+        <div>阈值：{threshold}</div>
+      </div>
+    </div>
+  )
+}
+
 export default function MobileWeatherShadowFlashCrashPage() {
   const [status, setStatus] = useState<ShadowStatusResponse['status'] | null>(null)
   const [signals, setSignals] = useState<ShadowSignal[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
+  const [volatileDialogOpen, setVolatileDialogOpen] = useState(false)
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
   const [listOrders, setListOrders] = useState<Record<number, ShadowOrder>>({})
   const [loading, setLoading] = useState(false)
@@ -345,6 +386,62 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedSnapshot = parseSnapshot(selectedSignal?.snapshot_json)
   const selectedLookbackMarketSnapshotLines = marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot')
   const selectedMarketSnapshotLines = marketSnapshotLines(selectedSnapshot)
+  const selectedNextLineLabel = reasonValue(selectedReasons, 'flash_next_line_label')
+  const selectedNextNoBid = reasonValue(selectedReasons, 'flash_next_no_bid')
+  const selectedIsLowestLine = reasonValue(selectedReasons, 'flash_is_lowest_line') === 'true'
+  const selectedLineCount = reasonValue(selectedReasons, 'flash_line_count')
+  const selectedEffectiveLowestLineIndex = reasonValue(selectedReasons, 'flash_effective_lowest_line_index')
+  const selectedEffectiveLowestLineLabel = reasonValue(selectedReasons, 'flash_effective_lowest_line_label')
+  const selectedEffectiveLowestMaxNoAsk = reasonValue(selectedReasons, 'flash_effective_lowest_max_no_ask')
+  const selectedRuleChecks = selectedSignal
+    ? [
+        {
+          title:
+            selectedFlashStrategy === 'bid_ask_amount_drop'
+              ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内下跌 >= 15c`
+              : selectedFlashStrategy === 'dual_drop'
+                ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内明显下跌`
+                : '已停用策略',
+          value: `YES bid ${formatPrice(selectedFlash?.from)} -> ${formatPrice(selectedFlash?.now)}，下跌 ${formatMagnitude(selectedFlash?.fall)} / ${formatPercent(selectedFlash?.ratio)}`,
+          threshold:
+            selectedFlashStrategy === 'bid_ask_amount_drop'
+              ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
+              : selectedFlashStrategy === 'dual_drop'
+                ? `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%，且 > 10c`
+                : '不再启用',
+        },
+        ...(selectedFlashStrategy === 'dual_drop' || selectedFlashStrategy === 'bid_ask_amount_drop'
+          ? [{
+              title: `YES ask ${selectedFlash?.windowLabel ?? '--'} 内同步下跌`,
+              value: `YES ask ${formatPrice(selectedFlashAskDrop?.from)} -> ${formatPrice(selectedFlashAskDrop?.now)}，下跌 ${formatMagnitude(selectedFlashAskDrop?.fall)} / ${formatPercent(selectedFlashAskDrop?.ratio)}`,
+              threshold:
+                selectedFlashStrategy === 'bid_ask_amount_drop'
+                  ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
+                  : `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%，且 > 10c`,
+            }]
+          : []),
+        {
+          title: '当前 NO bid 高于下一桶',
+          value: `当前 ${formatPrice(selectedSignal.old_no_now)}；下一桶 ${selectedNextLineLabel && selectedNextLineLabel !== 'na' ? `${selectedNextLineLabel} ` : ''}${selectedNextNoBid && selectedNextNoBid !== 'na' ? formatPrice(Number(selectedNextNoBid)) : '--'}`,
+          threshold: '要求 当前桶 NO bid > 下一桶 NO bid',
+        },
+        {
+          title: '买当前 NO 不太贵',
+          value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,
+          threshold: '要求 <= 90c',
+        },
+        {
+          title: '必须是有效最低档',
+          value: selectedIsLowestLine ? `当前 ${selectedSignal.old_line_label} 是有效最低档` : `当前 ${selectedSignal.old_line_label} 不是有效最低档`,
+          threshold:
+            selectedEffectiveLowestLineIndex != null && selectedLineCount != null
+              ? `有效最低档：${Number(selectedEffectiveLowestLineIndex) + 1} / ${selectedLineCount}，${selectedEffectiveLowestLineLabel ?? '--'}；阈值 ${
+                  selectedEffectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(selectedEffectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'
+                }`
+              : '要求当前桶等于有效最低档',
+        },
+      ]
+    : []
 
   const loadOverview = useCallback(async () => {
     setLoading(true)
@@ -428,6 +525,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
   const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
   const workerHealthy = Boolean(status?.enabled && !wsStale)
+  const volatileBlocked = runtime?.flashCrashVolatileBlocked ?? []
+  const volatileBlockedCount = runtime?.flashCrashVolatileBlockedCount ?? volatileBlocked.length
 
   return (
     <div className="flex min-h-full w-full min-w-0 flex-col overflow-x-hidden bg-slate-50">
@@ -480,6 +579,15 @@ export default function MobileWeatherShadowFlashCrashPage() {
             <div className="mt-0.5 text-lg font-semibold text-slate-950">{runtime?.discoveredGroupCount ?? 0}</div>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setVolatileDialogOpen(true)}
+          className="mt-2 flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left active:border-amber-300 active:bg-amber-50"
+        >
+          <span className="text-xs font-semibold text-slate-700">盘口异动已过滤</span>
+          <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{volatileBlockedCount}</span>
+        </button>
 
         <section className="mt-3">
           <div className="mb-2 px-1 text-sm font-semibold text-slate-950">闪崩列表</div>
@@ -617,14 +725,6 @@ export default function MobileWeatherShadowFlashCrashPage() {
               <DetailCell label="触发时间" value={formatTime(selectedSignal.triggered_at)} />
             </div>
 
-            <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
-              {selectedFlashStrategy === 'bid_ask_amount_drop'
-                ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。'
-                : selectedFlashStrategy === 'dual_drop'
-                  ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25% 且下跌 > 10c；YES ask 跌幅 >= 15% 且下跌 > 10c；买当前 NO ask <= 90c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 20s 的有效成交确认；20s、03-10 / 33-40 时间段仅模拟。'
-                  : '该策略已停用，不再产生新信号。'}
-            </div>
-
             {selectedLookbackMarketSnapshotLines.length ? (
               <SnapshotLines title={`窗口起点快照（${selectedFlash?.windowLabel ?? '--'} 前）`} lines={selectedLookbackMarketSnapshotLines} />
             ) : (
@@ -634,25 +734,80 @@ export default function MobileWeatherShadowFlashCrashPage() {
 
             <div className="mt-3">
               <div className="mb-2 text-xs font-semibold text-slate-700">触发条件</div>
-              <div className="flex flex-wrap gap-1.5">
-                {selectedReasons.length ? (
-                  selectedReasons.map((reason) => (
-                    <span key={reason} className="rounded-md bg-slate-50 px-2 py-1 text-[11px] text-slate-600 ring-1 ring-slate-100">
-                      {reason}
-                    </span>
+              <div className="grid gap-2">
+                {selectedRuleChecks.length ? (
+                  selectedRuleChecks.map((rule, index) => (
+                    <RuleCheckCard key={rule.title} index={index + 1} title={rule.title} value={rule.value} threshold={rule.threshold} />
                   ))
                 ) : (
                   <span className="text-xs text-slate-500">暂无</span>
                 )}
               </div>
             </div>
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <DetailCell label="规则：有效最低档" value={reasonValue(selectedReasons, 'flash_is_lowest_line') === 'true' ? '通过' : '未通过'} />
-              <DetailCell label="有效最低档" value={reasonValue(selectedReasons, 'flash_effective_lowest_line_label') ?? '--'} />
-            </div>
               </div>
           </section>
+          </div>
+        ) : null}
+
+        {volatileDialogOpen ? (
+          <div className="fixed inset-0 z-50 bg-slate-950/45 p-3" onClick={() => setVolatileDialogOpen(false)}>
+            <section
+              className="mx-auto flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-3">
+                <div className="min-w-0">
+                  <div className="text-base font-semibold text-slate-950">盘口异动已过滤</div>
+                  <div className="mt-0.5 text-xs text-slate-500">被判定为盘口异动的目标桶，不参与闪崩信号。</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVolatileDialogOpen(false)}
+                  className="shrink-0 rounded-md border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 active:border-amber-200 active:text-amber-700"
+                >
+                  关闭
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-auto p-3">
+                {volatileBlocked.length ? (
+                  <div className="grid gap-2">
+                    {volatileBlocked.map((item) => {
+                      const href = polymarketEventHref(item.eventSlug)
+                      return (
+                        <div key={`${item.eventSlug}:${item.line}:${item.detectedAt}`} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-semibold text-slate-950">{item.city} · {item.line}</div>
+                              <div className="mt-1 text-xs text-slate-500">检测 {formatClockSeconds(item.detectedAt)}</div>
+                            </div>
+                            {href ? (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-500 active:border-amber-200 active:text-amber-700"
+                                aria-label={`打开 ${item.city} Polymarket`}
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : null}
+                          </div>
+                          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
+                            <span className="rounded bg-slate-50 px-2 py-1">10m 振幅 {formatMagnitude(item.range)}</span>
+                            <span className="rounded bg-slate-50 px-2 py-1">YES {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
+                            <span className="rounded bg-slate-50 px-2 py-1">起 {formatClockSeconds(item.windowStartAt)}</span>
+                            <span className="rounded bg-slate-50 px-2 py-1">止 {formatClockSeconds(item.windowEndAt)}</span>
+                            <span className="col-span-2 rounded bg-slate-50 px-2 py-1">过期 {formatClockSeconds(item.expiresAt)}</span>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed border-slate-200 px-3 py-10 text-center text-sm text-slate-500">暂无盘口异动过滤记录</div>
+                )}
+              </div>
+            </section>
           </div>
         ) : null}
       </div>
