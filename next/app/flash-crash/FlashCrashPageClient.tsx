@@ -4,6 +4,10 @@ import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock, ExternalLink, Radio, RefreshCw, Square, XCircle } from 'lucide-react'
 
+import { useWeatherCities } from '@/app/weather-analysis/useWeatherCities'
+import { CityTimeListCard } from '@/app/weatherlist/components/CityTimeListCard'
+import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
+import type { City } from '@/app/weatherlist/types'
 import { PCLayout } from '@/components/layout/PCLayout'
 
 type ShadowStatusResponse = {
@@ -716,6 +720,35 @@ function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null, si
   return { label: '有效成交未确认', detail: '前后 20s 内未找到 NO BUY 确认', className: 'bg-amber-100 text-amber-700' }
 }
 
+function useCityTimeClocks(cityList: City[]) {
+  const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
+  const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
+  const [todayUrlDate, setTodayUrlDate] = useState<string>('')
+
+  useEffect(() => {
+    setTodayUrlDate(getFormattedDateForUrl())
+
+    const updateTimes = () => {
+      const times: Record<number, string> = {}
+      const dates: Record<number, string> = {}
+
+      cityList.forEach((city) => {
+        times[city.id] = formatLocalTime(city.timezone)
+        dates[city.id] = formatLocalDate(city.timezone)
+      })
+
+      setCurrentTimes(times)
+      setCurrentDates(dates)
+    }
+
+    updateTimes()
+    const interval = setInterval(updateTimes, 1000)
+    return () => clearInterval(interval)
+  }, [cityList])
+
+  return { currentDates, currentTimes, todayUrlDate }
+}
+
 function SummaryCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-gray-50 px-3 py-2">
@@ -840,6 +873,8 @@ export default function WeatherShadowFlashCrashPage() {
   const [loading, setLoading] = useState(false)
   const [captureBusy, setCaptureBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { cities: cityTimeList } = useWeatherCities()
+  const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks(cityTimeList)
 
   const selectedSignal = detail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
   const reasons = useMemo(() => (selectedSignal ? parseReasons(selectedSignal.reasons_json) : []), [selectedSignal])
@@ -993,6 +1028,7 @@ export default function WeatherShadowFlashCrashPage() {
   const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
   const workerHealthy = Boolean(status?.enabled && !wsStale)
   const [volatileDialogOpen, setVolatileDialogOpen] = useState(false)
+  const [cityTimeDialogOpen, setCityTimeDialogOpen] = useState(false)
   const volatileBlocked = runtime?.flashCrashVolatileBlocked ?? []
   const volatileBlockedCount = runtime?.flashCrashVolatileBlockedCount ?? volatileBlocked.length
 
@@ -1005,6 +1041,13 @@ export default function WeatherShadowFlashCrashPage() {
             <Link href="/captures" className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
               录制明细
             </Link>
+            <button
+              type="button"
+              onClick={() => setCityTimeDialogOpen(true)}
+              className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+            >
+              城市时间
+            </button>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">Worker <strong className="ml-1 text-gray-900">{workerHealthy ? '运行中' : status?.enabled ? 'WS 延迟' : '未运行'}</strong></span>
               <span className="rounded-md bg-gray-100 px-2 py-1 text-gray-500">WS <strong className="ml-1 text-gray-900">{wsStale ? 'stale' : runtime?.wsStatus ?? '--'} / {formatAge(runtime?.lastWsMessageAt)}</strong></span>
@@ -1276,6 +1319,38 @@ export default function WeatherShadowFlashCrashPage() {
           </section>
         </div>
       </div>
+      {cityTimeDialogOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 py-6" onClick={() => setCityTimeDialogOpen(false)}>
+          <div
+            className="max-h-[86vh] w-full max-w-6xl overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+              <div>
+                <div className="text-sm font-semibold text-gray-950">全球城市时间列表</div>
+                <div className="mt-0.5 text-xs text-gray-500">实时显示各城市当地时间，按 UTC+12 到 UTC-8 排列。</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCityTimeDialogOpen(false)}
+                className="rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+              >
+                关闭
+              </button>
+            </div>
+            <div className="max-h-[74vh] overflow-auto p-3">
+              <CityTimeListCard
+                expanded
+                onToggle={() => undefined}
+                cities={cityTimeList}
+                currentDates={currentDates}
+                currentTimes={currentTimes}
+                todayUrlDate={todayUrlDate}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
       {volatileDialogOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 py-6" onClick={() => setVolatileDialogOpen(false)}>
           <div
