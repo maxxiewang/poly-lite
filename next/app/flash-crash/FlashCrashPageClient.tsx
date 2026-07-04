@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock, ExternalLink, Radio, RefreshCw, Square, XCircle } from 'lucide-react'
 
 import { useWeatherCities } from '@/app/weather-analysis/useWeatherCities'
-import { CityTimeListCard } from '@/app/weatherlist/components/CityTimeListCard'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 import type { City } from '@/app/weatherlist/types'
 import { PCLayout } from '@/components/layout/PCLayout'
@@ -1031,6 +1030,7 @@ export default function WeatherShadowFlashCrashPage() {
   const [cityTimeDialogOpen, setCityTimeDialogOpen] = useState(false)
   const volatileBlocked = runtime?.flashCrashVolatileBlocked ?? []
   const volatileBlockedCount = runtime?.flashCrashVolatileBlockedCount ?? volatileBlocked.length
+  const cityTimeUrlDate = todayUrlDate || getFormattedDateForUrl()
 
   return (
     <PCLayout>
@@ -1322,13 +1322,13 @@ export default function WeatherShadowFlashCrashPage() {
       {cityTimeDialogOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 py-6" onClick={() => setCityTimeDialogOpen(false)}>
           <div
-            className="max-h-[86vh] w-full max-w-6xl overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
+            className="max-h-[82vh] w-full max-w-4xl overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-              <div>
-                <div className="text-sm font-semibold text-gray-950">全球城市时间列表</div>
-                <div className="mt-0.5 text-xs text-gray-500">实时显示各城市当地时间，按 UTC+12 到 UTC-8 排列。</div>
+            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-gray-950">城市时间</div>
+                <div className="mt-0.5 text-xs text-gray-500">按时区排序，点击城市打开 Polymarket。</div>
               </div>
               <button
                 type="button"
@@ -1338,15 +1338,46 @@ export default function WeatherShadowFlashCrashPage() {
                 关闭
               </button>
             </div>
-            <div className="max-h-[74vh] overflow-auto p-3">
-              <CityTimeListCard
-                expanded
-                onToggle={() => undefined}
-                cities={cityTimeList}
-                currentDates={currentDates}
-                currentTimes={currentTimes}
-                todayUrlDate={todayUrlDate}
-              />
+            <div className="max-h-[72vh] overflow-auto">
+              <table className="w-full min-w-[720px] text-left text-xs">
+                <thead className="sticky top-0 bg-gray-50 text-gray-500">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">城市</th>
+                    <th className="w-24 px-3 py-2 font-medium">时区</th>
+                    <th className="w-28 px-3 py-2 font-medium">日期</th>
+                    <th className="w-32 px-3 py-2 text-right font-medium">时间</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {cityTimeList.map((city) => {
+                    const eventHref = `https://polymarket.com/event/highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${cityTimeUrlDate}`
+                    return (
+                      <tr key={city.id} className="hover:bg-gray-50">
+                        <td className="px-3 py-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="shrink-0 text-gray-500">{city.country}</span>
+                            <a
+                              href={eventHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="font-semibold text-gray-950 hover:text-teal-700 hover:underline"
+                            >
+                              {city.nameEn}
+                            </a>
+                            <span className="text-gray-400">{city.nameCn}</span>
+                            {city.airportCode ? (
+                              <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] text-teal-700">{city.airportCode}</span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 font-mono text-gray-500">{city.utcOffset}</td>
+                        <td className="px-3 py-2 text-gray-500">{currentDates[city.id] || '--'}</td>
+                        <td className="px-3 py-2 text-right font-mono text-base font-semibold text-teal-700">{currentTimes[city.id] || '--:--:--'}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
