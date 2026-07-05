@@ -281,6 +281,9 @@ export default function FlashTradeCapturesPage() {
             <Link href="/flash-crash" className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
               返回闪崩
             </Link>
+            <Link href="/captures/replay" className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+              时光回溯
+            </Link>
             <span className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-500">
               sessions <strong className="ml-1 text-gray-900">{visibleCaptures.length}</strong>
             </span>
