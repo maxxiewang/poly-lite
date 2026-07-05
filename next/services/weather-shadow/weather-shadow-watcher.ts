@@ -30,6 +30,7 @@ const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_
 const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.1)
 const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_MIN_NOTIONAL ?? 1)
 const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_HISTORY_MS ?? 6 * 60 * 60_000)
+const FLASH_CRASH_VOLATILE_BLOCK_TTL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_BLOCK_TTL_MS ?? 30 * 60_000)
 const FLASH_CRASH_VOLATILE_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_WINDOW_MS ?? 10 * 60_000)
 const FLASH_CRASH_VOLATILE_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_RANGE ?? 0.4)
 const FLASH_CRASH_VOLATILE_FAST_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_FAST_WINDOW_MS ?? 3 * 60_000)
@@ -216,6 +217,10 @@ function cityRegion(city: City): ShadowRegion {
 
 function cityMatchesRegions(city: City, regions: ShadowRegion[]) {
   return regions.includes('all') || regions.includes(cityRegion(city))
+}
+
+function volatileExpiresAt(detectedAtMs: number) {
+  return new Date(detectedAtMs + FLASH_CRASH_VOLATILE_BLOCK_TTL_MS).toISOString()
 }
 
 function cityLocalHour(city: City, date = new Date()) {
@@ -539,7 +544,12 @@ export class WeatherShadowWatcher {
     try {
       weatherShadowRepository.pruneExpiredFlashCrashVolatileMarkets()
       this.volatileBlocked.clear()
+      const now = Date.now()
       for (const row of weatherShadowRepository.listActiveFlashCrashVolatileMarkets()) {
+        const detectedAtMs = new Date(row.detected_at).getTime()
+        if (!Number.isFinite(detectedAtMs)) continue
+        const expiresAt = volatileExpiresAt(detectedAtMs)
+        if (new Date(expiresAt).getTime() <= now) continue
         this.volatileBlocked.set(row.asset_id, {
           assetId: row.asset_id,
           city: row.city_name,
@@ -556,7 +566,7 @@ export class WeatherShadowWatcher {
           range: row.range,
           windowLabel: row.reason.startsWith('3m_') ? '3m' : '10m',
           detectedAt: row.detected_at,
-          expiresAt: row.expires_at,
+          expiresAt,
         })
       }
     } catch (error) {
@@ -582,7 +592,13 @@ export class WeatherShadowWatcher {
   private refreshVolatileDetails() {
     const now = Date.now()
     for (const [assetId, item] of Array.from(this.volatileBlocked.entries())) {
-      if (new Date(item.expiresAt).getTime() <= now) this.volatileBlocked.delete(assetId)
+      const detectedAtMs = new Date(item.detectedAt).getTime()
+      const expiresAt = Number.isFinite(detectedAtMs) ? volatileExpiresAt(detectedAtMs) : item.expiresAt
+      if (new Date(expiresAt).getTime() <= now) {
+        this.volatileBlocked.delete(assetId)
+        continue
+      }
+      item.expiresAt = expiresAt
     }
     const blocked = Array.from(this.volatileBlocked.values()).sort(
       (left, right) => new Date(right.detectedAt).getTime() - new Date(left.detectedAt).getTime(),
@@ -1055,7 +1071,7 @@ export class WeatherShadowWatcher {
     const { low, high, range } = matchedRule
 
     const detectedAt = new Date(now).toISOString()
-    const expiresAt = new Date(now + FLASH_CRASH_VOLATILE_HISTORY_MS).toISOString()
+    const expiresAt = volatileExpiresAt(now)
     const blocked: FlashCrashVolatileBlocked = {
       assetId,
       city: meta.group.city.nameEn,
