@@ -592,7 +592,14 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
       return
     }
   }
-
+  if (observedAsk == null) {
+    skip('missing_old_no_ask')
+    return
+  }
+  if (observedAsk > priceCap) {
+    skip('price_above_cap')
+    return
+  }
   const signalRecordForConfirmation = ensureSignalRecord()
   if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
     skip('flash_crash_trade_confirmation_missing')
@@ -604,14 +611,6 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   }
   if (!Number.isFinite(config.maxSpendUsd) || config.maxSpendUsd < config.notionalUsd) {
     skip('invalid_max_spend')
-    return
-  }
-  if (observedAsk == null) {
-    skip('missing_old_no_ask')
-    return
-  }
-  if (observedAsk > priceCap) {
-    skip('price_above_cap')
     return
   }
 

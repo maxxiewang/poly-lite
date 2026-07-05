@@ -427,11 +427,6 @@ export default function MobileWeatherShadowFlashCrashPage() {
           threshold: '要求 当前桶 NO bid > 下一桶 NO bid',
         },
         {
-          title: '买当前 NO 不太贵',
-          value: `买 NO ask ${formatPrice(selectedSignal.simulated_entry_price)}`,
-          threshold: '要求 <= 90c',
-        },
-        {
           title: '必须是有效最低档',
           value: selectedIsLowestLine ? `当前 ${selectedSignal.old_line_label} 是有效最低档` : `当前 ${selectedSignal.old_line_label} 不是有效最低档`,
           threshold:
@@ -719,6 +714,10 @@ export default function MobileWeatherShadowFlashCrashPage() {
               <DetailCell
                 label="NO bid 上涨"
                 value={`${formatPrice(selectedFlashNoBidRise?.from)} -> ${formatPrice(selectedFlashNoBidRise?.now)}，${formatSigned(selectedFlashNoBidRise?.rise)}`}
+              />
+              <DetailCell
+                label="NO ask 上限"
+                value={`${formatPrice(selectedSignal.simulated_entry_price)} / 90c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.9 ? '通过' : '仅模拟'}`}
               />
               <DetailCell label={`${selectedFlash?.windowLabel ?? '--'} 前 YES`} value={formatPrice(selectedFlash?.from)} />
               <DetailCell label="当前 YES" value={formatPrice(selectedFlash?.now ?? selectedSignal.old_yes_now)} />

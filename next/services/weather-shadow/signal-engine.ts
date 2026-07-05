@@ -260,7 +260,7 @@ export function evaluateWeatherShadowFlashCrashLine(
   const yesAskNow = input.line.yesAsk
   const noNow = input.line.noBid
   const entry = input.line.noAsk
-  if (yesNow == null || noNow == null || input.yesLookback == null || entry == null) return null
+  if (yesNow == null || noNow == null || input.yesLookback == null) return null
   if (input.yesLookback <= 0) return null
 
   const yesFall = input.yesLookback - yesNow
@@ -293,10 +293,6 @@ export function evaluateWeatherShadowFlashCrashLine(
   const conditions = [
     ...strategyConditions,
     {
-      ok: entry <= config.flashCrashMaxChasePrice,
-      reason: `flash_entry=${entry.toFixed(2)}`,
-    },
-    {
       ok: input.nextNoBid != null && noNow > input.nextNoBid,
       reason: `flash_next_no_bid_higher current=${noNow.toFixed(2)} next=${input.nextNoBid?.toFixed(2) ?? 'na'}`,
     },
@@ -311,6 +307,7 @@ export function evaluateWeatherShadowFlashCrashLine(
   reasons.unshift('signal_type=flash_crash')
   reasons.push(`flash_strategy=${strategy}`)
   reasons.push(`flash_window=${input.windowSeconds}s`)
+  reasons.push(`flash_entry=${entry == null ? 'na' : entry.toFixed(2)}`)
   if (strategy === 'bid_ask_amount_drop') {
     const amountTier = yesAskFall == null ? null : Math.min(yesFall, yesAskFall)
     reasons.push(`flash_bid_ask_amount_drop_min=${amountTier == null ? 'na' : amountTier.toFixed(2)}`)
