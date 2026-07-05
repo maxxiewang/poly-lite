@@ -24,6 +24,7 @@ type ShadowStatusResponse = {
         range: number
         lowBid: number
         highBid: number
+        windowLabel?: string
         windowStartAt: string
         windowEndAt: string
         detectedAt: string
@@ -793,7 +794,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
                             ) : null}
                           </div>
                           <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
-                            <span className="rounded bg-slate-50 px-2 py-1">10m 振幅 {formatMagnitude(item.range)}</span>
+                            <span className="rounded bg-slate-50 px-2 py-1">{item.windowLabel ?? '10m'} 振幅 {formatMagnitude(item.range)}</span>
                             <span className="rounded bg-slate-50 px-2 py-1">YES {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
                             <span className="rounded bg-slate-50 px-2 py-1">起 {formatClockSeconds(item.windowStartAt)}</span>
                             <span className="rounded bg-slate-50 px-2 py-1">止 {formatClockSeconds(item.windowEndAt)}</span>

@@ -207,6 +207,7 @@ export type WeatherShadowRuntimeDetails = {
     range: number
     lowBid: number
     highBid: number
+    windowLabel?: string
     windowStartAt: string
     windowEndAt: string
     detectedAt: string

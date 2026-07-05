@@ -30,6 +30,7 @@ type ShadowStatusResponse = {
         range: number
         lowBid: number
         highBid: number
+        windowLabel?: string
         windowStartAt: string
         windowEndAt: string
         detectedAt: string
@@ -1424,7 +1425,7 @@ export default function WeatherShadowFlashCrashPage() {
                         <div className="text-gray-500">检测 {formatClockSeconds(item.detectedAt)}</div>
                       </div>
                       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-600">
-                        <span>10m 振幅 {formatMagnitude(item.range)}</span>
+                        <span>{item.windowLabel ?? '10m'} 振幅 {formatMagnitude(item.range)}</span>
                         <span>YES bid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
                         <span>窗口 {formatClockSeconds(item.windowStartAt)} - {formatClockSeconds(item.windowEndAt)}</span>
                         <span>过期 {formatClockSeconds(item.expiresAt)}</span>

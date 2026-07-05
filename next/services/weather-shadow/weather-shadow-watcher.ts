@@ -32,6 +32,8 @@ const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_
 const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_HISTORY_MS ?? 6 * 60 * 60_000)
 const FLASH_CRASH_VOLATILE_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_WINDOW_MS ?? 10 * 60_000)
 const FLASH_CRASH_VOLATILE_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_RANGE ?? 0.4)
+const FLASH_CRASH_VOLATILE_FAST_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_FAST_WINDOW_MS ?? 3 * 60_000)
+const FLASH_CRASH_VOLATILE_FAST_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_FAST_MIN_RANGE ?? 0.3)
 const FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS ?? 10_000)
 const FLASH_CRASH_VOLATILE_MIN_BID_STEP = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_BID_STEP ?? 0.01)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
@@ -154,6 +156,7 @@ type FlashCrashVolatileBlocked = {
   lowBid: number
   highBid: number
   range: number
+  windowLabel: string
   detectedAt: string
   expiresAt: string
 }
@@ -547,6 +550,7 @@ export class WeatherShadowWatcher {
           lowBid: row.low_bid,
           highBid: row.high_bid,
           range: row.range,
+          windowLabel: row.reason.startsWith('3m_') ? '3m' : '10m',
           detectedAt: row.detected_at,
           expiresAt: row.expires_at,
         })
@@ -589,6 +593,7 @@ export class WeatherShadowWatcher {
       highBid: item.highBid,
       windowStartAt: item.windowStartAt,
       windowEndAt: item.windowEndAt,
+      windowLabel: item.windowLabel,
       detectedAt: item.detectedAt,
       expiresAt: item.expiresAt,
     }))
@@ -1001,33 +1006,18 @@ export class WeatherShadowWatcher {
     if (this.volatileBlocked.has(assetId)) return
     const meta = this.lineByYesAssetId.get(assetId)
     if (!meta) return
-    const cutoff = now - FLASH_CRASH_VOLATILE_WINDOW_MS
-    const windowSamples: Array<{ t: number; bid: number }> = []
-    for (let index = state.longBidSamples.length - 1; index >= 0; index -= 1) {
-      const sample = state.longBidSamples[index]
-      if (!sample || sample.t < cutoff) break
-      windowSamples.push(sample)
-    }
-    if (windowSamples.length < 2) return
+    const matchedRule = [
+      { label: '3m', windowMs: FLASH_CRASH_VOLATILE_FAST_WINDOW_MS, minRange: FLASH_CRASH_VOLATILE_FAST_MIN_RANGE },
+      { label: '10m', windowMs: FLASH_CRASH_VOLATILE_WINDOW_MS, minRange: FLASH_CRASH_VOLATILE_MIN_RANGE },
+    ]
+      .map((rule) => {
+        const bestRise = this.findBestVolatileRise(state.longBidSamples, now - rule.windowMs)
+        return bestRise && bestRise.range >= rule.minRange ? { ...rule, ...bestRise } : null
+      })
+      .find((item): item is { label: string; windowMs: number; minRange: number; low: { t: number; bid: number }; high: { t: number; bid: number }; range: number } => Boolean(item))
+    if (!matchedRule) return
 
-    windowSamples.reverse()
-    let priorLow = windowSamples[0] ?? null
-    let bestRise: { low: { t: number; bid: number }; high: { t: number; bid: number }; range: number } | null = null
-    for (const sample of windowSamples.slice(1)) {
-      if (!priorLow) {
-        priorLow = sample
-        continue
-      }
-      const range = sample.bid - priorLow.bid
-      if (range > 0 && (!bestRise || range > bestRise.range)) {
-        bestRise = { low: priorLow, high: sample, range }
-      }
-      if (sample.bid < priorLow.bid) priorLow = sample
-    }
-    if (!bestRise) return
-
-    const { low, high, range } = bestRise
-    if (range < FLASH_CRASH_VOLATILE_MIN_RANGE) return
+    const { low, high, range } = matchedRule
 
     const detectedAt = new Date(now).toISOString()
     const expiresAt = new Date(now + FLASH_CRASH_VOLATILE_HISTORY_MS).toISOString()
@@ -1045,6 +1035,7 @@ export class WeatherShadowWatcher {
       lowBid: low.bid,
       highBid: high.bid,
       range,
+      windowLabel: matchedRule.label,
       detectedAt,
       expiresAt,
     }
@@ -1065,11 +1056,12 @@ export class WeatherShadowWatcher {
       range: blocked.range,
       detectedAt,
       expiresAt,
-      reason: `10m_yes_bid_rise=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)}`,
+      reason: `${matchedRule.label}_yes_bid_rise=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)} threshold=${matchedRule.minRange.toFixed(2)}`,
     })
     console.log('[WEATHER-SHADOW] flash volatile market blocked', {
       city: blocked.city,
       line: blocked.line,
+      window: matchedRule.label,
       range,
       low: low.bid,
       high: high.bid,
@@ -1194,6 +1186,32 @@ export class WeatherShadowWatcher {
         this.record(assetId)
       }
     })
+  }
+
+  private findBestVolatileRise(samples: Array<{ t: number; bid: number }>, cutoff: number) {
+    const windowSamples: Array<{ t: number; bid: number }> = []
+    for (let index = samples.length - 1; index >= 0; index -= 1) {
+      const sample = samples[index]
+      if (!sample || sample.t < cutoff) break
+      windowSamples.push(sample)
+    }
+    if (windowSamples.length < 2) return null
+
+    windowSamples.reverse()
+    let priorLow = windowSamples[0] ?? null
+    let bestRise: { low: { t: number; bid: number }; high: { t: number; bid: number }; range: number } | null = null
+    for (const sample of windowSamples.slice(1)) {
+      if (!priorLow) {
+        priorLow = sample
+        continue
+      }
+      const range = sample.bid - priorLow.bid
+      if (range > 0 && (!bestRise || range > bestRise.range)) {
+        bestRise = { low: priorLow, high: sample, range }
+      }
+      if (sample.bid < priorLow.bid) priorLow = sample
+    }
+    return bestRise
   }
 
   private extractBestPrice(levels: unknown[], side: 'bid' | 'ask') {
