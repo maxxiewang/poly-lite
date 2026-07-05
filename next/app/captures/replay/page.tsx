@@ -46,6 +46,11 @@ type EventsResponse = {
   detail?: string
 }
 
+type OrderBookLevel = {
+  price: number
+  size: number | null
+}
+
 type TokenState = {
   bestBid: number | null
   bestAsk: number | null
@@ -54,6 +59,9 @@ type TokenState = {
   lastTradeSide: string | null
   bookBidLevels: number
   bookAskLevels: number
+  bids: OrderBookLevel[]
+  asks: OrderBookLevel[]
+  bookUpdatedAt: string | null
   updatedAt: string | null
 }
 
@@ -70,6 +78,9 @@ const emptyTokenState: TokenState = {
   lastTradeSide: null,
   bookBidLevels: 0,
   bookAskLevels: 0,
+  bids: [],
+  asks: [],
+  bookUpdatedAt: null,
   updatedAt: null,
 }
 
@@ -119,14 +130,21 @@ function levelPrice(level: unknown) {
   return toNumber(item.price)
 }
 
-function bestBidFromLevels(levels: unknown[]) {
-  const prices = levels.map(levelPrice).filter((value): value is number => value != null)
-  return prices.length ? Math.max(...prices) : null
+function levelSize(level: unknown) {
+  if (!level || typeof level !== 'object') return null
+  const item = level as Record<string, unknown>
+  return toNumber(item.size ?? item.amount ?? item.quantity ?? item.shares)
 }
 
-function bestAskFromLevels(levels: unknown[]) {
-  const prices = levels.map(levelPrice).filter((value): value is number => value != null)
-  return prices.length ? Math.min(...prices) : null
+function parseBookLevels(levels: unknown[], side: 'bid' | 'ask') {
+  return levels
+    .map((level) => {
+      const price = levelPrice(level)
+      if (price == null) return null
+      return { price, size: levelSize(level) }
+    })
+    .filter((level): level is OrderBookLevel => level != null)
+    .sort((left, right) => (side === 'bid' ? right.price - left.price : left.price - right.price))
 }
 
 function extractMatchingPriceChange(raw: Record<string, unknown>, assetId: string) {
@@ -142,8 +160,8 @@ function extractMatchingPriceChange(raw: Record<string, unknown>, assetId: strin
 
 function cloneState(state: ReplayState): ReplayState {
   return {
-    YES: { ...state.YES },
-    NO: { ...state.NO },
+    YES: { ...state.YES, bids: [...state.YES.bids], asks: [...state.YES.asks] },
+    NO: { ...state.NO, bids: [...state.NO.bids], asks: [...state.NO.asks] },
   }
 }
 
@@ -156,10 +174,13 @@ function applyRawEvent(state: ReplayState, event: RawCaptureEvent) {
   if (eventType === 'book' || Array.isArray(raw.bids) || Array.isArray(raw.asks)) {
     const bids = Array.isArray(raw.bids) ? raw.bids : []
     const asks = Array.isArray(raw.asks) ? raw.asks : []
-    token.bestBid = bestBidFromLevels(bids)
-    token.bestAsk = bestAskFromLevels(asks)
-    token.bookBidLevels = bids.length
-    token.bookAskLevels = asks.length
+    token.bids = parseBookLevels(bids, 'bid')
+    token.asks = parseBookLevels(asks, 'ask')
+    token.bestBid = token.bids[0]?.price ?? null
+    token.bestAsk = token.asks[0]?.price ?? null
+    token.bookBidLevels = token.bids.length
+    token.bookAskLevels = token.asks.length
+    token.bookUpdatedAt = event.received_at
     token.updatedAt = event.received_at
     return next
   }
@@ -252,6 +273,49 @@ function TokenStatePanel({ side, state }: { side: 'YES' | 'NO'; state: TokenStat
   )
 }
 
+function formatSize(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  if (value >= 1000) return value.toLocaleString('en-US', { maximumFractionDigits: 0 })
+  return value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+}
+
+function OrderBookPanel({ side, state }: { side: 'YES' | 'NO'; state: TokenState }) {
+  const rows = Array.from({ length: Math.max(state.bids.length, state.asks.length, 8) }).slice(0, 10)
+
+  return (
+    <div className="rounded-lg border border-gray-100 bg-white">
+      <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
+        <div className="text-sm font-semibold text-gray-900">{side} 订单簿</div>
+        <div className="text-[11px] text-gray-500">{state.bookUpdatedAt ? `book ${formatClockMs(state.bookUpdatedAt)}` : '暂无 book 快照'}</div>
+      </div>
+      <table className="w-full text-left text-xs">
+        <thead className="bg-gray-50 text-gray-500">
+          <tr>
+            <th className="px-3 py-2 font-medium">bid</th>
+            <th className="px-3 py-2 text-right font-medium">size</th>
+            <th className="px-3 py-2 font-medium">ask</th>
+            <th className="px-3 py-2 text-right font-medium">size</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((_, index) => {
+            const bid = state.bids[index]
+            const ask = state.asks[index]
+            return (
+              <tr key={index} className="border-t border-gray-100">
+                <td className="px-3 py-1.5 font-mono font-semibold text-emerald-700">{bid ? formatPrice(bid.price) : '--'}</td>
+                <td className="px-3 py-1.5 text-right font-mono text-gray-600">{formatSize(bid?.size)}</td>
+                <td className="px-3 py-1.5 font-mono font-semibold text-rose-700">{ask ? formatPrice(ask.price) : '--'}</td>
+                <td className="px-3 py-1.5 text-right font-mono text-gray-600">{formatSize(ask?.size)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export default function ClobCaptureReplayPage() {
   const [sessions, setSessions] = useState<CaptureSession[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -260,6 +324,7 @@ export default function ClobCaptureReplayPage() {
   const [playing, setPlaying] = useState(false)
   const [loadingSessions, setLoadingSessions] = useState(false)
   const [loadingEvents, setLoadingEvents] = useState(false)
+  const [eventTypeFilter, setEventTypeFilter] = useState<string>('all')
   const [error, setError] = useState<string | null>(null)
 
   const selectedSession = sessions.find((session) => session.id === selectedId) ?? sessions[0] ?? null
@@ -272,6 +337,10 @@ export default function ClobCaptureReplayPage() {
       return acc
     }, {})
   }, [events])
+  const tableEvents = useMemo(() => {
+    if (eventTypeFilter === 'all') return events
+    return events.filter((event) => event.event_type === eventTypeFilter)
+  }, [eventTypeFilter, events])
 
   const loadSessions = useCallback(async () => {
     setLoadingSessions(true)
@@ -304,6 +373,7 @@ export default function ClobCaptureReplayPage() {
       })
       setEvents(sorted)
       setCursor(0)
+      setEventTypeFilter('all')
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : '加载事件失败')
       setEvents([])
@@ -474,10 +544,22 @@ export default function ClobCaptureReplayPage() {
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-gray-500">
+                      <button
+                        type="button"
+                        onClick={() => setEventTypeFilter('all')}
+                        className={`rounded-md px-2 py-1 ${eventTypeFilter === 'all' ? 'bg-teal-100 font-semibold text-teal-800' : 'bg-white hover:bg-gray-50'}`}
+                      >
+                        全部 {events.length}
+                      </button>
                       {Object.entries(eventCounts).map(([type, count]) => (
-                        <span key={type} className="rounded-md bg-white px-2 py-1">
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => setEventTypeFilter(type)}
+                          className={`rounded-md px-2 py-1 ${eventTypeFilter === type ? 'bg-teal-100 font-semibold text-teal-800' : 'bg-white hover:bg-gray-50'}`}
+                        >
                           {type} {count}
-                        </span>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -485,6 +567,11 @@ export default function ClobCaptureReplayPage() {
                   <div className="grid gap-3 md:grid-cols-2">
                     <TokenStatePanel side="YES" state={replayState.YES} />
                     <TokenStatePanel side="NO" state={replayState.NO} />
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <OrderBookPanel side="YES" state={replayState.YES} />
+                    <OrderBookPanel side="NO" state={replayState.NO} />
                   </div>
 
                   <div className="rounded-lg border border-gray-100 bg-white">
@@ -506,8 +593,10 @@ export default function ClobCaptureReplayPage() {
                           </tr>
                         </thead>
                         <tbody>
-                          {events.length ? (
-                            events.map((event, index) => (
+                          {tableEvents.length ? (
+                            tableEvents.map((event) => {
+                              const index = events.findIndex((item) => item.id === event.id)
+                              return (
                               <tr
                                 key={event.id}
                                 className={`border-t border-gray-100 ${index === cursor ? 'bg-teal-50' : index < cursor ? 'bg-gray-50/60' : 'bg-white'}`}
@@ -523,11 +612,11 @@ export default function ClobCaptureReplayPage() {
                                   </details>
                                 </td>
                               </tr>
-                            ))
+                            )})
                           ) : (
                             <tr>
                               <td colSpan={5} className="px-3 py-10 text-center text-gray-400">
-                                {loadingEvents ? '正在加载事件...' : '暂无事件'}
+                                {loadingEvents ? '正在加载事件...' : eventTypeFilter === 'all' ? '暂无事件' : '当前类型暂无事件'}
                               </td>
                             </tr>
                           )}
