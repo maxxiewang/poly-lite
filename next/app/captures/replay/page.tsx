@@ -61,6 +61,7 @@ type TokenState = {
   bookAskLevels: number
   bids: OrderBookLevel[]
   asks: OrderBookLevel[]
+  bookRawJson: string | null
   bookUpdatedAt: string | null
   updatedAt: string | null
 }
@@ -80,6 +81,7 @@ const emptyTokenState: TokenState = {
   bookAskLevels: 0,
   bids: [],
   asks: [],
+  bookRawJson: null,
   bookUpdatedAt: null,
   updatedAt: null,
 }
@@ -121,6 +123,14 @@ function parseRawJson(value: string) {
     return JSON.parse(value) as Record<string, unknown>
   } catch {
     return {}
+  }
+}
+
+function formatRawJson(value: string) {
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2)
+  } catch {
+    return value
   }
 }
 
@@ -180,6 +190,7 @@ function applyRawEvent(state: ReplayState, event: RawCaptureEvent) {
     token.bestAsk = token.asks[0]?.price ?? null
     token.bookBidLevels = token.bids.length
     token.bookAskLevels = token.asks.length
+    token.bookRawJson = formatRawJson(event.raw_json)
     token.bookUpdatedAt = event.received_at
     token.updatedAt = event.received_at
     return next
@@ -288,30 +299,36 @@ function OrderBookPanel({ side, state }: { side: 'YES' | 'NO'; state: TokenState
         <div className="text-sm font-semibold text-gray-900">{side} 订单簿</div>
         <div className="text-[11px] text-gray-500">{state.bookUpdatedAt ? `book ${formatClockMs(state.bookUpdatedAt)}` : '暂无 book 快照'}</div>
       </div>
-      <table className="w-full text-left text-xs">
-        <thead className="bg-gray-50 text-gray-500">
-          <tr>
-            <th className="px-3 py-2 font-medium">bid</th>
-            <th className="px-3 py-2 text-right font-medium">size</th>
-            <th className="px-3 py-2 font-medium">ask</th>
-            <th className="px-3 py-2 text-right font-medium">size</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((_, index) => {
-            const bid = state.bids[index]
-            const ask = state.asks[index]
-            return (
-              <tr key={index} className="border-t border-gray-100">
-                <td className="px-3 py-1.5 font-mono font-semibold text-emerald-700">{bid ? formatPrice(bid.price) : '--'}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-gray-600">{formatSize(bid?.size)}</td>
-                <td className="px-3 py-1.5 font-mono font-semibold text-rose-700">{ask ? formatPrice(ask.price) : '--'}</td>
-                <td className="px-3 py-1.5 text-right font-mono text-gray-600">{formatSize(ask?.size)}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      {state.bookRawJson ? (
+        <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all bg-gray-50 px-3 py-2 font-mono text-[11px] leading-5 text-gray-700">
+          {state.bookRawJson}
+        </pre>
+      ) : (
+        <table className="w-full text-left text-xs">
+          <thead className="bg-gray-50 text-gray-500">
+            <tr>
+              <th className="px-3 py-2 font-medium">bid</th>
+              <th className="px-3 py-2 text-right font-medium">size</th>
+              <th className="px-3 py-2 font-medium">ask</th>
+              <th className="px-3 py-2 text-right font-medium">size</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((_, index) => {
+              const bid = state.bids[index]
+              const ask = state.asks[index]
+              return (
+                <tr key={index} className="border-t border-gray-100">
+                  <td className="px-3 py-1.5 font-mono font-semibold text-emerald-700">{bid ? formatPrice(bid.price) : '--'}</td>
+                  <td className="px-3 py-1.5 text-right font-mono text-gray-600">{formatSize(bid?.size)}</td>
+                  <td className="px-3 py-1.5 font-mono font-semibold text-rose-700">{ask ? formatPrice(ask.price) : '--'}</td>
+                  <td className="px-3 py-1.5 text-right font-mono text-gray-600">{formatSize(ask?.size)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }
