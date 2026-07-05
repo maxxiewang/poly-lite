@@ -122,6 +122,10 @@ class WeatherShadowService {
     return weatherShadowRepository.stopFlashTradeCaptureSession(id)
   }
 
+  listClobCaptureRawEvents(options: Parameters<typeof weatherShadowRepository.listClobCaptureRawEvents>[0]) {
+    return weatherShadowRepository.listClobCaptureRawEvents(options)
+  }
+
   labelSignal(id: number, label: WeatherShadowManualLabel, note?: string | null) {
     return weatherShadowRepository.labelSignal(id, label, note)
   }

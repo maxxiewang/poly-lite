@@ -140,6 +140,16 @@ export type FlashTradeCaptureEventInput = {
   raw: unknown
 }
 
+export type ClobCaptureRawEventInput = {
+  sessionId: number
+  eventType: string
+  assetId: string
+  tokenSide: 'YES' | 'NO'
+  eventTimestamp?: string | null
+  receivedAt?: string
+  raw: unknown
+}
+
 export type FlashTradeConfirmationStatus = 'pending' | 'confirmed' | 'unconfirmed'
 
 export type FlashTradeConfirmationInput = {

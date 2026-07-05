@@ -4,7 +4,7 @@ import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
 import { evaluateWeatherShadowFlashCrashLine, evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
 import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
-import type { WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
+import type { ClobCaptureRawEventInput, WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
 const CLOB_MARKET_WS = 'wss://ws-subscriptions-clob.polymarket.com/ws/market'
@@ -141,6 +141,8 @@ type FlashTradeCaptureQueuedEvent = {
   receivedAt: string
   raw: unknown
 }
+
+type ClobCaptureQueuedEvent = ClobCaptureRawEventInput
 
 type FlashCrashVolatileBlocked = {
   assetId: string
@@ -441,6 +443,7 @@ export class WeatherShadowWatcher {
   private captureSessions = new Map<number, FlashTradeCaptureSession>()
   private captureByAssetId = new Map<string, Set<number>>()
   private captureQueue: FlashTradeCaptureQueuedEvent[] = []
+  private clobCaptureQueue: ClobCaptureQueuedEvent[] = []
   private seenSignals = new Set<string>()
   private lastAssetKey = ''
   private regions = parseRegions()
@@ -512,6 +515,7 @@ export class WeatherShadowWatcher {
     this.reconnectTimer = null
     this.trailingEvaluateTimer = null
     this.flushFlashTradeCaptureEvents()
+    this.flushClobCaptureRawEvents()
     this.ws?.close()
     this.ws = null
     this.details.wsStatus = 'closed'
@@ -664,6 +668,7 @@ export class WeatherShadowWatcher {
     this.captureFlushTimer = setInterval(() => {
       if (this.stopped) return
       this.flushFlashTradeCaptureEvents()
+      this.flushClobCaptureRawEvents()
     }, FLASH_TRADE_CAPTURE_FLUSH_INTERVAL_MS)
   }
 
@@ -719,6 +724,25 @@ export class WeatherShadowWatcher {
     })
   }
 
+  private captureClobRawEvent(assetId: string, eventType: string, record: Record<string, unknown>, receivedAt = new Date().toISOString()) {
+    const sessionIds = this.captureByAssetId.get(assetId)
+    if (!sessionIds?.size) return
+    const eventTimestamp = record.timestamp == null ? null : new Date(toTimestampMs(record.timestamp)).toISOString()
+    sessionIds.forEach((sessionId) => {
+      const session = this.captureSessions.get(sessionId)
+      if (!session) return
+      this.clobCaptureQueue.push({
+        sessionId,
+        eventType,
+        assetId,
+        tokenSide: assetId === session.yesAssetId ? 'YES' : 'NO',
+        eventTimestamp,
+        receivedAt,
+        raw: record,
+      })
+    })
+  }
+
   private flushFlashTradeCaptureEvents() {
     if (!this.captureQueue.length) return
     const batch = this.captureQueue.splice(0, this.captureQueue.length)
@@ -727,6 +751,17 @@ export class WeatherShadowWatcher {
     } catch (error) {
       this.captureQueue.unshift(...batch)
       console.error('[WEATHER-SHADOW] flash trade capture flush failed', error)
+    }
+  }
+
+  private flushClobCaptureRawEvents() {
+    if (!this.clobCaptureQueue.length) return
+    const batch = this.clobCaptureQueue.splice(0, this.clobCaptureQueue.length)
+    try {
+      weatherShadowRepository.createClobCaptureRawEvents(batch)
+    } catch (error) {
+      this.clobCaptureQueue.unshift(...batch)
+      console.error('[WEATHER-SHADOW] CLOB capture raw event flush failed', error)
     }
   }
 
@@ -1130,6 +1165,7 @@ export class WeatherShadowWatcher {
       if (eventType === 'book' || Array.isArray(record.bids) || Array.isArray(record.asks)) {
         const assetId = String(record.asset_id || record.assetId || '')
         if (!assetId) return
+        this.captureClobRawEvent(assetId, eventType || 'book', record)
         const state = this.state(assetId)
         const bids = Array.isArray(record.bids) ? record.bids : []
         const asks = Array.isArray(record.asks) ? record.asks : []
@@ -1146,6 +1182,7 @@ export class WeatherShadowWatcher {
           const next = change as Record<string, unknown>
           const assetId = String(next.asset_id || next.assetId || '')
           if (!assetId) return
+          this.captureClobRawEvent(assetId, 'price_change', record)
           const state = this.state(assetId)
           const bestBid = toNumber(next.best_bid)
           const bestAsk = toNumber(next.best_ask)
@@ -1159,6 +1196,7 @@ export class WeatherShadowWatcher {
       if (eventType === 'best_bid_ask') {
         const assetId = String(record.asset_id || record.assetId || '')
         if (!assetId) return
+        this.captureClobRawEvent(assetId, 'best_bid_ask', record)
         const state = this.state(assetId)
         state.bestBid = toNumber(record.best_bid)
         state.bestAsk = toNumber(record.best_ask)
@@ -1169,6 +1207,7 @@ export class WeatherShadowWatcher {
       if (eventType === 'last_trade_price' || eventType === 'trade') {
         const assetId = String(record.asset_id || record.assetId || '')
         if (!assetId) return
+        this.captureClobRawEvent(assetId, eventType || 'last_trade_price', record)
         const state = this.state(assetId)
         const price = toNumber(record.price)
         const size = toNumber(record.size)

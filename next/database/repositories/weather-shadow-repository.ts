@@ -1,5 +1,6 @@
 import getDatabase, { checkpoint } from '../db'
 import type {
+  ClobCaptureRawEventInput,
   WeatherShadowFollowupInput,
   FlashTradeConfirmationInput,
   FlashTradeConfirmationStatus,
@@ -198,6 +199,18 @@ export type FlashTradeCaptureEventRow = {
   size: number
   notional: number
   trade_timestamp: string
+  received_at: string
+  raw_json: string
+  created_at: string
+}
+
+export type ClobCaptureRawEventRow = {
+  id: number
+  session_id: number
+  event_type: string
+  asset_id: string
+  token_side: 'YES' | 'NO'
+  event_timestamp: string | null
   received_at: string
   raw_json: string
   created_at: string
@@ -446,6 +459,28 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_flash_trade_capture_events_asset_time
         ON flash_trade_capture_events(asset_id, trade_timestamp DESC);
+
+      CREATE TABLE IF NOT EXISTS clob_capture_raw_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id INTEGER NOT NULL,
+        event_type TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        token_side TEXT NOT NULL,
+        event_timestamp TEXT,
+        received_at TEXT NOT NULL,
+        raw_json TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (session_id) REFERENCES flash_trade_capture_sessions(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_clob_capture_raw_events_session_time
+        ON clob_capture_raw_events(session_id, received_at DESC, id DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_clob_capture_raw_events_asset_time
+        ON clob_capture_raw_events(asset_id, received_at DESC, id DESC);
+
+      CREATE INDEX IF NOT EXISTS idx_clob_capture_raw_events_type_time
+        ON clob_capture_raw_events(event_type, received_at DESC);
 
       CREATE TABLE IF NOT EXISTS flash_trade_confirmations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -938,6 +973,56 @@ export class WeatherShadowRepository {
          LIMIT ?`,
       )
       .all(options.sessionId, limit) as FlashTradeCaptureEventRow[]
+  }
+
+  createClobCaptureRawEvents(inputs: ClobCaptureRawEventInput[]) {
+    this.ensureTables()
+    if (!inputs.length) return 0
+    const db = getDatabase()
+    const insert = db.prepare(`
+      INSERT INTO clob_capture_raw_events (
+        session_id, event_type, asset_id, token_side, event_timestamp,
+        received_at, raw_json
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `)
+    const receivedAt = new Date().toISOString()
+    const run = db.transaction((rows: ClobCaptureRawEventInput[]) => {
+      rows.forEach((input) => {
+        insert.run(
+          input.sessionId,
+          input.eventType,
+          input.assetId,
+          input.tokenSide,
+          input.eventTimestamp ?? null,
+          input.receivedAt ?? receivedAt,
+          jsonStringify(input.raw),
+        )
+      })
+    })
+    run(inputs)
+    checkpoint()
+    return inputs.length
+  }
+
+  listClobCaptureRawEvents(options: { sessionId: number; eventType?: string; limit?: number }) {
+    this.ensureTables()
+    const limit = Math.max(1, Math.min(options.limit ?? 1000, 10000))
+    const filters = ['session_id = ?']
+    const params: unknown[] = [options.sessionId]
+    if (options.eventType) {
+      filters.push('event_type = ?')
+      params.push(options.eventType)
+    }
+    return getDatabase()
+      .prepare(
+        `SELECT *
+         FROM clob_capture_raw_events
+         WHERE ${filters.join(' AND ')}
+         ORDER BY received_at DESC, id DESC
+         LIMIT ?`,
+      )
+      .all(...params, limit) as ClobCaptureRawEventRow[]
   }
 
   upsertFlashTradeConfirmation(input: FlashTradeConfirmationInput) {

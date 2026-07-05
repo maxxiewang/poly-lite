@@ -12,6 +12,8 @@ type GammaMarket = {
   slug?: string
   groupItemTitle?: string
   outcomePrices?: string
+  outcomes?: string | unknown[]
+  clobTokenIds?: string | unknown[]
   lastTradePrice?: number | string
   bestAsk?: number | string
   volume?: number | string
@@ -85,6 +87,28 @@ function parseOutcomePrices(value: string | undefined) {
   }
 }
 
+function parseJsonArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function parseClobTokenIds(market: GammaMarket) {
+  const outcomes = parseJsonArray(market.outcomes).map((item) => String(item).toLowerCase())
+  const tokenIds = parseJsonArray(market.clobTokenIds).map(String)
+  const yesIndex = outcomes.findIndex((outcome) => outcome === 'yes')
+  const noIndex = outcomes.findIndex((outcome) => outcome === 'no')
+  return {
+    yesAssetId: yesIndex >= 0 ? tokenIds[yesIndex] || null : null,
+    noAssetId: noIndex >= 0 ? tokenIds[noIndex] || null : null,
+  }
+}
+
 async function fetchEventBySlug(slug: string): Promise<GammaEvent | null> {
   const response = await fetch(`${GAMMA_EVENTS_API}?slug=${encodeURIComponent(slug)}`, {
     cache: 'no-store',
@@ -128,11 +152,14 @@ export async function GET(request: Request) {
             .filter((market) => market.active && !market.archived && !market.closed)
             .map((market) => {
               const { yesPrice, noPrice } = parseOutcomePrices(market.outcomePrices)
+              const { yesAssetId, noAssetId } = parseClobTokenIds(market)
               return {
                 id: market.id,
                 label: market.groupItemTitle || market.question || 'Unknown market',
                 question: market.question || '',
                 slug: market.slug || '',
+                yesAssetId,
+                noAssetId,
                 yesPrice,
                 noPrice,
                 lastTradePrice: toNumber(market.lastTradePrice),
