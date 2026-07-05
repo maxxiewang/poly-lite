@@ -15,12 +15,16 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const limit = Number(searchParams.get('limit') ?? 100)
 
-    return NextResponse.json({
-      success: true,
-      captures: weatherShadowService.listFlashTradeCaptureSessions({
+    const captureDetails = weatherShadowService.listFlashTradeCaptureSessions({
         limit: Number.isFinite(limit) ? limit : 100,
         status: normalizeStatus(searchParams.get('status')),
-      }),
+      })
+
+    return NextResponse.json({
+      success: true,
+      captures: captureDetails
+        .map((capture) => capture.session)
+        .filter((session) => session.signal_id == null),
     })
   } catch (error) {
     console.error('[clob-captures] list failed', error)
