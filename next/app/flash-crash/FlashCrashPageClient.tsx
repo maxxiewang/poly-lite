@@ -639,6 +639,7 @@ function reasonValue(reasons: string[], key: string) {
 function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'dual_drop') return 'Bid/Ask共振'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
+  if (strategy === 'no_bid_ask_rise') return 'NO Bid/Ask共涨'
   if (strategy === 'bid_halving') return '已停用策略'
   return '未知策略'
 }
@@ -665,6 +666,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_window_simulation_only: '03-10 / 33-40 时间段仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
+    flash_crash_no_spread_too_wide: 'NO spread 过宽，仅模拟',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去，仅模拟',
     flash_crash_trade_confirmation_missing: '20s 内缺少有效成交确认，仅模拟',
     flash_crash_not_lowest_line: '非最低档位，仅模拟',

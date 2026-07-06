@@ -2,7 +2,7 @@ import { weatherCityRepository, type WeatherCityWithTradingLogs } from '@/databa
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
 import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
-import { evaluateWeatherShadowFlashCrashLine, evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig } from './signal-engine'
+import { evaluateWeatherShadowFlashCrashLine, evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig, type WeatherShadowFlashCrashStrategy } from './signal-engine'
 import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
 import type { ClobCaptureRawEventInput, WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
 
@@ -1436,13 +1436,14 @@ export class WeatherShadowWatcher {
         { seconds: 15 as const, lookbackMs: FLASH_CRASH_MID_LOOKBACK_MS },
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
-      const flashStrategies = ['dual_drop', 'bid_ask_amount_drop'] as const
+      const flashStrategies = ['dual_drop', 'bid_ask_amount_drop', 'no_bid_ask_rise'] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
       for (const window of flashWindows) {
         const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
         const yesLookbackSample = sampleAtOrBefore(yesState, window.lookbackMs)
         const noLookbackSample = sampleAtOrBefore(noState, window.lookbackMs)
         for (const strategy of flashStrategies) {
           if (strategy === 'bid_ask_amount_drop' && window.seconds === 20) continue
+          if (strategy === 'no_bid_ask_rise' && window.seconds !== 5 && window.seconds !== 10) continue
           if (strategy !== 'bid_ask_amount_drop' && window.seconds === 15) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
@@ -1459,6 +1460,7 @@ export class WeatherShadowWatcher {
               yesLookback,
               yesAskLookback: yesLookbackSample?.ask ?? null,
               noBidLookback: noLookbackSample?.bid ?? null,
+              noAskLookback: noLookbackSample?.ask ?? null,
               nextNoBid: nextHigherNoBid,
               isEffectiveLowestLine,
               windowSeconds: window.seconds,
@@ -1484,6 +1486,7 @@ export class WeatherShadowWatcher {
                 yesLookback,
                 yesAskLookback: yesLookbackSample?.ask ?? null,
                 noBidLookback: noLookbackSample?.bid ?? null,
+                noAskLookback: noLookbackSample?.ask ?? null,
                 yesLookback5s: window.seconds === 5 ? yesLookback : null,
                 yesLookback10s: window.seconds === 10 ? yesLookback : null,
                 yesLookback20s: window.seconds === 20 ? yesLookback : null,

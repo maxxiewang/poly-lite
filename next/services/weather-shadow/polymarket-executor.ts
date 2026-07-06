@@ -24,6 +24,7 @@ type ExecutionConfig = {
   flashCrashMaxPrice: number
   flashCrashMinNoBidForReal: number
   flashCrashMinNoBidRiseForReal: number
+  flashCrashNoBidAskRiseMaxNoSpread: number
 }
 
 function boolEnv(name: string, fallback: boolean) {
@@ -54,6 +55,7 @@ function executionConfig(): ExecutionConfig {
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
+    flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
   }
 }
 
@@ -74,6 +76,17 @@ function reasonValue(signal: WeatherShadowSignalInput, key: string) {
 
 function isBidAskAmountDropSignal(signal: WeatherShadowSignalInput) {
   return reasonValue(signal, 'flash_strategy') === 'bid_ask_amount_drop'
+}
+
+function isNoBidAskRiseSignal(signal: WeatherShadowSignalInput) {
+  return reasonValue(signal, 'flash_strategy') === 'no_bid_ask_rise'
+}
+
+function flashCrashNoSpread(signal: WeatherShadowSignalInput) {
+  const fromReason = reasonPartNumber(reasonWithPrefix(signal, 'flash_no_spread='), 'flash_no_spread')
+  if (fromReason != null) return fromReason
+  if (signal.oldNoNow == null || signal.simulatedEntryPrice == null) return null
+  return signal.simulatedEntryPrice - signal.oldNoNow
 }
 
 function reasonWithPrefix(signal: WeatherShadowSignalInput, prefix: string) {
@@ -449,6 +462,13 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       return
     }
   }
+  if (record.signalType === 'flash_crash' && isNoBidAskRiseSignal(signal)) {
+    const noSpread = flashCrashNoSpread(signal)
+    if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
+      skip('flash_crash_no_spread_too_wide')
+      return
+    }
+  }
   if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {
     skip('invalid_notional')
     return
@@ -589,6 +609,13 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     const noBidRise = flashCrashNoBidRise(signal)
     if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
       skip('flash_crash_no_bid_rise_too_low')
+      return
+    }
+  }
+  if (isNoBidAskRiseSignal(signal)) {
+    const noSpread = flashCrashNoSpread(signal)
+    if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
+      skip('flash_crash_no_spread_too_wide')
       return
     }
   }
