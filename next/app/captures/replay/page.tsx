@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink, Pause, Play, RefreshCw, SkipBack, SkipForward } from 'lucide-react'
+import { ExternalLink, Loader2, Pause, Play, RefreshCw, SkipBack, SkipForward, Square } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -42,6 +42,13 @@ type SessionsResponse = {
 type EventsResponse = {
   success: boolean
   events?: RawCaptureEvent[]
+  error?: string
+  detail?: string
+}
+
+type StopCaptureResponse = {
+  success: boolean
+  stopped?: boolean
   error?: string
   detail?: string
 }
@@ -341,6 +348,7 @@ export default function ClobCaptureReplayPage() {
   const [playing, setPlaying] = useState(false)
   const [loadingSessions, setLoadingSessions] = useState(false)
   const [loadingEvents, setLoadingEvents] = useState(false)
+  const [stoppingIds, setStoppingIds] = useState<Set<number>>(() => new Set())
   const [eventTypeFilter, setEventTypeFilter] = useState<string>('all')
   const [error, setError] = useState<string | null>(null)
 
@@ -427,6 +435,37 @@ export default function ClobCaptureReplayPage() {
     setPlaying(false)
   }
 
+  async function stopCaptureSession(id: number) {
+    if (stoppingIds.has(id)) return
+    setStoppingIds((current) => new Set(current).add(id))
+    setError(null)
+    try {
+      const response = await fetch(`/api/clob-captures/${id}`, { method: 'POST' })
+      const payload = (await response.json()) as StopCaptureResponse
+      if (!response.ok || !payload.success) throw new Error(payload.detail || payload.error || '停止录制失败')
+      setSessions((current) =>
+        current.map((session) =>
+          session.id === id
+            ? {
+                ...session,
+                status: 'stopped',
+                stopped_at: new Date().toISOString(),
+              }
+            : session,
+        ),
+      )
+      if (selectedSession?.id === id) void loadEvents(id)
+    } catch (stopError) {
+      setError(stopError instanceof Error ? stopError.message : '停止录制失败')
+    } finally {
+      setStoppingIds((current) => {
+        const next = new Set(current)
+        next.delete(id)
+        return next
+      })
+    }
+  }
+
   return (
     <PCLayout>
       <div className="mx-auto max-w-7xl px-5 py-4">
@@ -463,22 +502,39 @@ export default function ClobCaptureReplayPage() {
                 <div className="grid gap-1.5">
                   {sessions.map((session) => {
                     const selected = selectedSession?.id === session.id
+                    const stopping = stoppingIds.has(session.id)
                     return (
-                      <button
+                      <div
                         key={session.id}
-                        type="button"
                         onClick={() => selectSession(session.id)}
-                        className={`rounded-md border px-3 py-2 text-left transition ${
+                        className={`cursor-pointer rounded-md border px-3 py-2 text-left transition ${
                           selected ? 'border-teal-300 bg-teal-50' : 'border-gray-100 bg-white hover:border-gray-200 hover:bg-gray-50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="truncate text-sm font-semibold text-gray-950">{session.city_name}</div>
-                          <StatusBadge status={session.status} />
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <StatusBadge status={session.status} />
+                            {session.status === 'running' ? (
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.stopPropagation()
+                                  void stopCaptureSession(session.id)
+                                }}
+                                disabled={stopping}
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-gray-200 bg-white px-2 text-xs font-medium text-gray-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60"
+                                title="停止录制"
+                              >
+                                {stopping ? <Loader2 className="h-3 w-3 animate-spin" /> : <Square className="h-3 w-3" />}
+                                停止
+                              </button>
+                            ) : null}
+                          </div>
                         </div>
                         <div className="mt-1 text-xs text-gray-600">{session.line_label}</div>
                         <div className="mt-1 text-[11px] text-gray-400">{formatTime(session.started_at)}</div>
-                      </button>
+                      </div>
                     )
                   })}
                 </div>
