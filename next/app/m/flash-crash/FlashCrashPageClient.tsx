@@ -796,7 +796,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
                           </div>
                           <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
                             <span className="rounded bg-slate-50 px-2 py-1">{item.windowLabel ?? '10m'} 振幅 {formatMagnitude(item.range)}</span>
-                            <span className="rounded bg-slate-50 px-2 py-1">YES {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
+                            <span className="rounded bg-slate-50 px-2 py-1">YES mid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
                             <span className="rounded bg-slate-50 px-2 py-1">起 {formatClockSeconds(item.windowStartAt)}</span>
                             <span className="rounded bg-slate-50 px-2 py-1">止 {formatClockSeconds(item.windowEndAt)}</span>
                             <span className="col-span-2 rounded bg-slate-50 px-2 py-1">过期 {formatClockSeconds(item.expiresAt)}</span>

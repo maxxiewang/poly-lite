@@ -1427,7 +1427,7 @@ export default function WeatherShadowFlashCrashPage() {
                       </div>
                       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-gray-600">
                         <span>{item.windowLabel ?? '10m'} 振幅 {formatMagnitude(item.range)}</span>
-                        <span>YES bid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
+                        <span>YES mid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
                         <span>窗口 {formatClockSeconds(item.windowStartAt)} - {formatClockSeconds(item.windowEndAt)}</span>
                         <span>过期 {formatClockSeconds(item.expiresAt)}</span>
                       </div>

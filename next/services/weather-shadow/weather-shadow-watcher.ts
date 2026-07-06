@@ -30,7 +30,7 @@ const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_
 const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.1)
 const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_MIN_NOTIONAL ?? 1)
 const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_HISTORY_MS ?? 6 * 60 * 60_000)
-const FLASH_CRASH_VOLATILE_BLOCK_TTL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_BLOCK_TTL_MS ?? 30 * 60_000)
+const FLASH_CRASH_VOLATILE_BLOCK_TTL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_BLOCK_TTL_MS ?? 70 * 60_000)
 const FLASH_CRASH_VOLATILE_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_WINDOW_MS ?? 10 * 60_000)
 const FLASH_CRASH_VOLATILE_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_RANGE ?? 0.4)
 const FLASH_CRASH_VOLATILE_FAST_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_FAST_WINDOW_MS ?? 3 * 60_000)
@@ -1014,7 +1014,7 @@ export class WeatherShadowWatcher {
       state.bestBid !== state.lastRecordedBid ||
       state.bestAsk !== state.lastRecordedAsk ||
       state.lastTradePrice !== state.lastRecordedTradePrice
-    this.recordLongBidSample(assetId, state, now)
+    this.recordVolatileMidSample(assetId, state, now)
     if (options.force || priceChanged) {
       state.samples.push({
         t: now,
@@ -1034,19 +1034,19 @@ export class WeatherShadowWatcher {
     while (state.trades.length && state.trades[0]?.t < tradeCutoff) state.trades.shift()
   }
 
-  private recordLongBidSample(assetId: string, state: AssetState, now: number) {
-    if (!this.yesAssetIds.has(assetId) || state.bestBid == null) return
-    const bid = state.bestBid
+  private recordVolatileMidSample(assetId: string, state: AssetState, now: number) {
+    if (!this.yesAssetIds.has(assetId) || state.bestBid == null || state.bestAsk == null) return
+    const mid = (state.bestBid + state.bestAsk) / 2
     const shouldSample =
       state.lastLongBidSampleAt == null ||
       now - state.lastLongBidSampleAt >= FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS ||
       state.lastLongBidSampleBid == null ||
-      Math.abs(bid - state.lastLongBidSampleBid) >= FLASH_CRASH_VOLATILE_MIN_BID_STEP
+      Math.abs(mid - state.lastLongBidSampleBid) >= FLASH_CRASH_VOLATILE_MIN_BID_STEP
     if (!shouldSample) return
 
-    state.longBidSamples.push({ t: now, bid })
+    state.longBidSamples.push({ t: now, bid: mid })
     state.lastLongBidSampleAt = now
-    state.lastLongBidSampleBid = bid
+    state.lastLongBidSampleBid = mid
 
     const historyCutoff = now - FLASH_CRASH_VOLATILE_HISTORY_MS
     while (state.longBidSamples.length && state.longBidSamples[0]?.t < historyCutoff) state.longBidSamples.shift()
@@ -1107,7 +1107,7 @@ export class WeatherShadowWatcher {
       range: blocked.range,
       detectedAt,
       expiresAt,
-      reason: `${matchedRule.label}_yes_bid_rise=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)} threshold=${matchedRule.minRange.toFixed(2)}`,
+      reason: `${matchedRule.label}_yes_mid_rise=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)} threshold=${matchedRule.minRange.toFixed(2)}`,
     })
     console.log('[WEATHER-SHADOW] flash volatile market blocked', {
       city: blocked.city,
