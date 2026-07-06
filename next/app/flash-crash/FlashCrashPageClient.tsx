@@ -1331,7 +1331,7 @@ export default function WeatherShadowFlashCrashPage() {
                     {flashStrategy === 'bid_ask_amount_drop'
                         ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO ask 上限，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。'
                       : flashStrategy === 'no_bid_ask_rise'
-                        ? 'NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 >= 8c，NO ask 上涨 >= 8c，NO mid 上涨 >= 10c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。'
+                        ? 'NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > 10c，NO ask 上涨 > 10c，NO mid 上涨 >= 12c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。'
                       : flashStrategy === 'dual_drop'
                         ? '闪崩共振标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 跌幅 >= 25% 且下跌 > 10c；YES ask 跌幅 >= 15% 且下跌 > 10c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO ask 上限，要求 NO bid 在命中窗口内上涨 > 5c，并等待最多 20s 的有效成交确认；20s、03-10 / 33-40 时间段仅模拟。'
                         : '该策略已停用，不再产生新信号。'}
@@ -1343,17 +1343,17 @@ export default function WeatherShadowFlashCrashPage() {
                             {
                               title: `NO bid ${flashNoBidRise?.windowLabel ?? '--'} 内上涨`,
                               value: `NO bid ${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，上涨 ${formatSigned(flashNoBidRise?.rise)}`,
-                              threshold: `${flashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 8c`,
+                              threshold: `${flashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
                             },
                             {
                               title: `NO ask ${flashNoAskRise?.windowLabel ?? '--'} 内上涨`,
                               value: `NO ask ${formatPrice(flashNoAskRise?.from)} -> ${formatPrice(flashNoAskRise?.now)}，上涨 ${formatSigned(flashNoAskRise?.rise)}`,
-                              threshold: `${flashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 >= 8c`,
+                              threshold: `${flashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
                             },
                             {
                               title: `NO mid ${flashNoMidRise?.windowLabel ?? '--'} 内上涨`,
                               value: `NO mid ${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，上涨 ${formatSigned(flashNoMidRise?.rise)}`,
-                              threshold: `${flashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 10c`,
+                              threshold: `${flashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 12c`,
                             },
                           ]
                         : [

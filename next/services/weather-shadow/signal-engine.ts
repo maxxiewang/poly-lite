@@ -63,9 +63,9 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   flashCrashDualDropMinYesBidFall: 0.1,
   flashCrashDualDropMinYesAskFall: 0.1,
   flashCrashBidAskAmountMinDrop: 0.15,
-  flashCrashNoBidAskRiseMinBidRise: 0.08,
-  flashCrashNoBidAskRiseMinAskRise: 0.08,
-  flashCrashNoBidAskRiseMinMidRise: 0.1,
+  flashCrashNoBidAskRiseMinBidRise: 0.1,
+  flashCrashNoBidAskRiseMinAskRise: 0.1,
+  flashCrashNoBidAskRiseMinMidRise: 0.12,
 }
 
 export type WeatherShadowFlashCrashStrategy = 'dual_drop' | 'bid_ask_amount_drop' | 'no_bid_ask_rise'
@@ -296,11 +296,11 @@ export function evaluateWeatherShadowFlashCrashLine(
       : strategy === 'no_bid_ask_rise'
         ? [
             {
-              ok: noBidRise != null && noBidRise >= config.flashCrashNoBidAskRiseMinBidRise,
+              ok: noBidRise != null && noBidRise > config.flashCrashNoBidAskRiseMinBidRise,
               reason: `flash_no_bid_rise_${input.windowSeconds}s from=${input.noBidLookback?.toFixed(2) ?? 'na'} now=${noNow.toFixed(2)} rise=${noBidRise?.toFixed(2) ?? 'na'}`,
             },
             {
-              ok: noAskRise != null && noAskRise >= config.flashCrashNoBidAskRiseMinAskRise,
+              ok: noAskRise != null && noAskRise > config.flashCrashNoBidAskRiseMinAskRise,
               reason: `flash_no_ask_rise_${input.windowSeconds}s from=${input.noAskLookback?.toFixed(2) ?? 'na'} now=${noAskNow?.toFixed(2) ?? 'na'} rise=${noAskRise?.toFixed(2) ?? 'na'}`,
             },
             {
