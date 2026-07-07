@@ -331,9 +331,16 @@ function orderReasonText(reason: string | null | undefined) {
     invalid_notional: '金额无效',
     missing_old_no_ask: '缺 NO ask',
     price_above_cap: '超过上限',
+    resting_limit_price_invalid: '挂单价格无效',
+    resting_limit_size_invalid: '挂单数量无效',
     daily_max_notional_reached: '达到日上限',
     place_market_order_ok: 'Polymarket 已接受',
     place_market_order_failed: 'Polymarket 失败',
+    placing_limit_order: '提交挂单中',
+    place_limit_order_ok: 'GTD 挂单已接受',
+    place_limit_order_failed: 'GTD 挂单失败',
+    limit_order_cancel_requested: '已请求撤单',
+    limit_order_cancel_failed: '撤单失败',
   }
   return reason ? map[reason] ?? reason : '--'
 }

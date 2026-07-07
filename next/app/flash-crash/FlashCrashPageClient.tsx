@@ -727,9 +727,16 @@ function orderReasonText(reason: string | null | undefined) {
     invalid_max_spend: '总支出上限小于买入金额',
     missing_old_no_ask: '缺少 NO ask，无法 taker 买入',
     price_above_cap: '买 NO ask 超过价格上限',
+    resting_limit_price_invalid: '挂单 mid 价格无效',
+    resting_limit_size_invalid: '挂单 shares 无效',
     placing_market_order: '正在提交 Polymarket market order',
     place_market_order_ok: 'Polymarket 已接受下单请求',
     place_market_order_failed: 'Polymarket 下单失败',
+    placing_limit_order: '正在提交 Polymarket GTD 挂单',
+    place_limit_order_ok: 'Polymarket 已接受 GTD 挂单',
+    place_limit_order_failed: 'Polymarket GTD 挂单失败',
+    limit_order_cancel_requested: '60s 后已请求撤销挂单',
+    limit_order_cancel_failed: '60s 后撤销挂单失败',
   }
   return reason ? map[reason] ?? reason : '--'
 }

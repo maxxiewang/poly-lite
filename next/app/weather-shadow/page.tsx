@@ -289,6 +289,11 @@ function describeOrderReason(reason: string | null | undefined) {
     placing_market_order: '正在提交 Polymarket market order',
     place_market_order_ok: 'Polymarket 已接受下单请求',
     place_market_order_failed: 'Polymarket 下单失败',
+    placing_limit_order: '正在提交 Polymarket GTD 挂单',
+    place_limit_order_ok: 'Polymarket 已接受 GTD 挂单',
+    place_limit_order_failed: 'Polymarket GTD 挂单失败',
+    limit_order_cancel_requested: '60s 后已请求撤销挂单',
+    limit_order_cancel_failed: '60s 后撤销挂单失败',
   }
   return map[reason] ?? reason
 }

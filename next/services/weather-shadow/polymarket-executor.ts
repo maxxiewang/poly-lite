@@ -6,10 +6,24 @@ import type { WeatherShadowSignalInput } from './types'
 const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_MS ?? 20_000)
 
 type OrderRequest = {
+  mode?: 'market'
   tokenId: string
   amount: number
   maxSpend: number
   orderType: 'FAK' | 'FOK'
+}
+
+type LimitOrderRequest = {
+  mode: 'limit'
+  tokenId: string
+  price: number
+  size: number
+  expiration: number
+}
+
+type CancelOrderRequest = {
+  action: 'cancel'
+  orderId: string
 }
 
 type ExecutionConfig = {
@@ -25,6 +39,9 @@ type ExecutionConfig = {
   flashCrashMinNoBidForReal: number
   flashCrashMinNoBidRiseForReal: number
   flashCrashNoBidAskRiseMaxNoSpread: number
+  flashCrashRestingMinShares: number
+  flashCrashRestingCancelAfterMs: number
+  flashCrashRestingExpirationBufferMs: number
 }
 
 function boolEnv(name: string, fallback: boolean) {
@@ -56,6 +73,9 @@ function executionConfig(): ExecutionConfig {
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
+    flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
+    flashCrashRestingCancelAfterMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_CANCEL_AFTER_MS', 60_000),
+    flashCrashRestingExpirationBufferMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_EXPIRATION_BUFFER_MS', 75_000),
   }
 }
 
@@ -82,6 +102,10 @@ function isNoBidAskRiseSignal(signal: WeatherShadowSignalInput) {
   return reasonValue(signal, 'flash_strategy') === 'no_bid_ask_rise'
 }
 
+function isNoBidAskRise5sSignal(signal: WeatherShadowSignalInput) {
+  return isNoBidAskRiseSignal(signal) && reasonValue(signal, 'flash_window') === '5s'
+}
+
 function flashCrashNoSpread(signal: WeatherShadowSignalInput) {
   const fromReason = reasonPartNumber(reasonWithPrefix(signal, 'flash_no_spread='), 'flash_no_spread')
   if (fromReason != null) return fromReason
@@ -102,9 +126,33 @@ function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
   return reasonPartNumber(
     reasonWithPrefix(signal, 'flash_no_bid_rise_5s ') ??
       reasonWithPrefix(signal, 'flash_no_bid_rise_10s ') ??
+      reasonWithPrefix(signal, 'flash_no_bid_rise_15s ') ??
       reasonWithPrefix(signal, 'flash_no_bid_rise_20s '),
     'rise',
   )
+}
+
+function centsPrice(value: number) {
+  return Math.max(0.01, Math.min(0.99, Math.round(value * 100) / 100))
+}
+
+function flashCrashNoMid(signal: WeatherShadowSignalInput) {
+  if (signal.oldNoNow == null || signal.simulatedEntryPrice == null) return null
+  return centsPrice((signal.oldNoNow + signal.simulatedEntryPrice) / 2)
+}
+
+function extractOrderId(response: unknown): string | null {
+  if (!response || typeof response !== 'object') return null
+  const record = response as Record<string, unknown>
+  const direct = record.orderId ?? record.orderID ?? record.order_id ?? record.id
+  if (typeof direct === 'string' && direct) return direct
+  const nested = record.order
+  if (nested && typeof nested === 'object') {
+    const nestedRecord = nested as Record<string, unknown>
+    const nestedId = nestedRecord.orderId ?? nestedRecord.orderID ?? nestedRecord.order_id ?? nestedRecord.id
+    if (typeof nestedId === 'string' && nestedId) return nestedId
+  }
+  return null
 }
 
 function parseJsonObject(value: string | null | undefined) {
@@ -199,7 +247,7 @@ function startFlashTradeCaptureForSubmittedOrder(signalId: number, signal: Weath
 
 type PendingOrder = {
   id: number
-  input: OrderRequest
+  input: OrderRequest | LimitOrderRequest | CancelOrderRequest
   resolve: (value: unknown) => void
   reject: (error: Error) => void
 }
@@ -212,7 +260,7 @@ class PolymarketOrderDaemon {
   private queue: PendingOrder[] = []
   private lastStderr = ''
 
-  placeOrder(input: OrderRequest) {
+  placeOrder(input: OrderRequest | LimitOrderRequest | CancelOrderRequest) {
     return new Promise<unknown>((resolve, reject) => {
       this.queue.push({ id: this.nextId++, input, resolve, reject })
       this.processQueue()
@@ -314,6 +362,14 @@ function placePolymarketOrder(input: OrderRequest) {
   return polymarketOrderDaemon.placeOrder(input)
 }
 
+function placePolymarketLimitOrder(input: LimitOrderRequest) {
+  return polymarketOrderDaemon.placeOrder(input)
+}
+
+function cancelPolymarketOrder(input: CancelOrderRequest) {
+  return polymarketOrderDaemon.placeOrder(input)
+}
+
 type ExecutionTask = {
   signalId: number
   signal: WeatherShadowSignalInput
@@ -392,12 +448,63 @@ function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, con
     tokenId: signal.oldNoAssetId,
     side: 'BUY' as const,
     outcome: 'NO' as const,
-    orderType: config.orderType,
+    orderType: config.orderType as string,
     notionalUsd: config.notionalUsd,
     maxSpendUsd: config.maxSpendUsd,
     priceCap,
     observedAsk: signal.simulatedEntryPrice,
   }
+}
+
+function scheduleRestingOrderCancel(
+  orderId: string | null,
+  record: ReturnType<typeof baseOrderRecord>,
+  submittedResponse: unknown,
+  config: ExecutionConfig,
+) {
+  if (!orderId) return
+  setTimeout(() => {
+    cancelPolymarketOrder({ action: 'cancel', orderId })
+      .then((cancelResponse) => {
+        weatherShadowRepository.upsertOrder({
+          ...record,
+          status: 'submitted',
+          reason: 'limit_order_cancel_requested',
+          response: {
+            orderId,
+            submitted: submittedResponse,
+            cancel: cancelResponse,
+          },
+          error: null,
+          attemptedAt: new Date().toISOString(),
+        })
+        console.log('[WEATHER-SHADOW] resting limit order cancel requested', {
+          signalId: record.signalId,
+          city: record.cityName,
+          orderId,
+          cancelResponse,
+        })
+      })
+      .catch((error) => {
+        weatherShadowRepository.upsertOrder({
+          ...record,
+          status: 'submitted',
+          reason: 'limit_order_cancel_failed',
+          response: {
+            orderId,
+            submitted: submittedResponse,
+          },
+          error: errorMessage(error),
+          attemptedAt: new Date().toISOString(),
+        })
+        console.error('[WEATHER-SHADOW] resting limit order cancel failed', {
+          signalId: record.signalId,
+          city: record.cityName,
+          orderId,
+          error,
+        })
+      })
+  }, Math.max(1_000, config.flashCrashRestingCancelAfterMs))
 }
 
 export function executeWeatherShadowSignal(signalId: number, signal: WeatherShadowSignalInput) {
@@ -632,6 +739,130 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_trade_confirmation_missing')
     return
   }
+
+  if (isNoBidAskRise5sSignal(signal)) {
+    const limitPrice = flashCrashNoMid(signal)
+    if (limitPrice == null || limitPrice > priceCap) {
+      skip('resting_limit_price_invalid')
+      return
+    }
+    if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) {
+      skip('resting_limit_size_invalid')
+      return
+    }
+
+    let signalId: number
+    let record: ReturnType<typeof baseOrderRecord>
+    try {
+      const signalRecord = ensureSignalRecord()
+      signalId = signalRecord.signalId
+      if (!signalRecord.created && weatherShadowRepository.listOrders({ signalId, limit: 1 }).length) {
+        console.warn('[WEATHER-SHADOW] flash crash duplicate ignored because order already exists', {
+          signalId,
+          city: signal.cityName,
+          signalKey: signal.signalKey,
+        })
+        return
+      }
+      record = {
+        ...baseOrderRecord(signalId, signal, config),
+        orderType: 'GTD',
+        notionalUsd: config.flashCrashRestingMinShares * limitPrice,
+        maxSpendUsd: config.flashCrashRestingMinShares * limitPrice,
+        observedAsk: limitPrice,
+      }
+    } catch (error) {
+      console.error('[WEATHER-SHADOW] flash crash signal write failed before resting order dispatch', {
+        city: signal.cityName,
+        signalKey: signal.signalKey,
+        error,
+      })
+      return
+    }
+
+    const attemptedAt = new Date().toISOString()
+    const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 65_000)) / 1000)
+    const orderPromise = placePolymarketLimitOrder({
+      mode: 'limit',
+      tokenId: signal.oldNoAssetId,
+      price: limitPrice,
+      size: config.flashCrashRestingMinShares,
+      expiration,
+    })
+
+    try {
+      weatherShadowRepository.upsertOrder({
+        ...record,
+        status: 'pending',
+        reason: 'placing_limit_order',
+        response: {
+          price: limitPrice,
+          size: config.flashCrashRestingMinShares,
+          expiration,
+          cancelAfterMs: config.flashCrashRestingCancelAfterMs,
+        },
+        error: null,
+        attemptedAt,
+      })
+    } catch (error) {
+      console.error('[WEATHER-SHADOW] flash crash pending resting order write failed after order dispatch', {
+        signalId,
+        city: signal.cityName,
+        error,
+      })
+    }
+
+    try {
+      const response = await orderPromise
+      const orderId = extractOrderId(response)
+      weatherShadowRepository.upsertOrder({
+        ...record,
+        status: 'submitted',
+        reason: 'place_limit_order_ok',
+        response: {
+          orderId,
+          price: limitPrice,
+          size: config.flashCrashRestingMinShares,
+          expiration,
+          cancelAfterMs: config.flashCrashRestingCancelAfterMs,
+          submitted: response,
+        },
+        error: null,
+        attemptedAt,
+      })
+      scheduleRestingOrderCancel(orderId, record, response, config)
+      startFlashTradeCaptureForSubmittedOrder(signalId, signal, new Date().toISOString())
+      console.log('[WEATHER-SHADOW] flash crash resting limit order submitted', {
+        signalId,
+        city: signal.cityName,
+        tokenId: signal.oldNoAssetId,
+        orderId,
+        price: limitPrice,
+        size: config.flashCrashRestingMinShares,
+        expiration,
+        response,
+      })
+    } catch (error) {
+      weatherShadowRepository.upsertOrder({
+        ...record,
+        status: 'failed',
+        reason: 'place_limit_order_failed',
+        response: null,
+        error: errorMessage(error),
+        attemptedAt,
+      })
+      console.error('[WEATHER-SHADOW] flash crash resting limit order failed', {
+        signalId,
+        city: signal.cityName,
+        tokenId: signal.oldNoAssetId,
+        price: limitPrice,
+        size: config.flashCrashRestingMinShares,
+        error,
+      })
+    }
+    return
+  }
+
   if (!Number.isFinite(config.notionalUsd) || config.notionalUsd <= 0) {
     skip('invalid_notional')
     return
