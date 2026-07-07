@@ -2,7 +2,13 @@ import { weatherCityRepository, type WeatherCityWithTradingLogs } from '@/databa
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
 import type { City } from '@/app/weatherlist/types'
 import WebSocket from 'ws'
-import { evaluateWeatherShadowFlashCrashLine, evaluateWeatherShadowLinePair, defaultWeatherShadowSignalConfig, type WeatherShadowFlashCrashStrategy } from './signal-engine'
+import {
+  evaluateWeatherShadowFlashCrashLine,
+  evaluateWeatherShadowLinePair,
+  defaultWeatherShadowSignalConfig,
+  type FlashWindowFrame,
+  type WeatherShadowFlashCrashStrategy,
+} from './signal-engine'
 import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
 import type { ClobCaptureRawEventInput, WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
 
@@ -112,6 +118,11 @@ type AssetState = {
 }
 
 type RejectedCandidate = WeatherShadowRuntimeDetails['topRejected'][number]
+
+const FLASH_STRATEGY_WINDOWS: Record<WeatherShadowFlashCrashStrategy, ReadonlyArray<5 | 10 | 15 | 20>> = {
+  bid_ask_amount_drop: [5, 10, 15],
+  no_bid_ask_rise: [5, 10],
+}
 
 type ArmedPair = {
   pairKey: string
@@ -1015,7 +1026,7 @@ export class WeatherShadowWatcher {
       state.bestAsk !== state.lastRecordedAsk ||
       state.lastTradePrice !== state.lastRecordedTradePrice
     this.recordVolatileMidSample(assetId, state, now)
-    if (options.force || priceChanged) {
+    if (options.force || priceChanged || quoteChanged) {
       state.samples.push({
         t: now,
         p: price,
@@ -1357,6 +1368,31 @@ export class WeatherShadowWatcher {
     }
   }
 
+  private flashWindowFrame(
+    windowSeconds: 5 | 10 | 15 | 20,
+    line: ShadowLine,
+    lookbackMs: number,
+  ): FlashWindowFrame {
+    const currentLine = this.lineState(line)
+    const yesLookback = sampleAtOrBefore(this.states.get(line.yesAssetId), lookbackMs)
+    const noLookback = sampleAtOrBefore(this.states.get(line.noAssetId), lookbackMs)
+    return {
+      windowSeconds,
+      current: {
+        yesBid: currentLine.yesBid,
+        yesAsk: currentLine.yesAsk,
+        noBid: currentLine.noBid,
+        noAsk: currentLine.noAsk,
+      },
+      lookback: {
+        yesBid: yesLookback?.bid ?? null,
+        yesAsk: yesLookback?.ask ?? null,
+        noBid: noLookback?.bid ?? null,
+        noAsk: noLookback?.ask ?? null,
+      },
+    }
+  }
+
   private evaluateSignalsThrottled() {
     if (!inTradingWindow()) {
       this.clearPendingWindowEvaluations()
@@ -1438,13 +1474,9 @@ export class WeatherShadowWatcher {
       ]
       const flashStrategies = ['bid_ask_amount_drop', 'no_bid_ask_rise'] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
       for (const window of flashWindows) {
-        const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
-        const yesLookbackSample = sampleAtOrBefore(yesState, window.lookbackMs)
-        const noLookbackSample = sampleAtOrBefore(noState, window.lookbackMs)
+        const frame = this.flashWindowFrame(window.seconds, line, window.lookbackMs)
         for (const strategy of flashStrategies) {
-          if (strategy === 'bid_ask_amount_drop' && window.seconds === 20) continue
-          if (strategy === 'no_bid_ask_rise' && window.seconds !== 5 && window.seconds !== 10) continue
-          if (strategy === 'no_bid_ask_rise' && window.seconds === 15) continue
+          if (!FLASH_STRATEGY_WINDOWS[strategy].includes(window.seconds)) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
 
@@ -1457,41 +1489,14 @@ export class WeatherShadowWatcher {
               eventSlug: group.eventSlug,
               eventTitle: group.eventTitle,
               line: lineState,
-              yesLookback,
-              yesAskLookback: yesLookbackSample?.ask ?? null,
-              noBidLookback: noLookbackSample?.bid ?? null,
-              noAskLookback: noLookbackSample?.ask ?? null,
+              frame,
               nextNoBid: nextHigherNoBid,
               isEffectiveLowestLine,
               windowSeconds: window.seconds,
               snapshot: {
-                line,
-                lookbackMarketSnapshot: this.marketSnapshotAt(group, line.marketId, window.lookbackMs),
-                marketSnapshot: this.marketSnapshot(group, line.marketId),
-                flashCrashCorrection: {
-                  lineIndex,
-                  lineCount: group.lines.length,
-                  effectiveLowestLineIndex,
-                  effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
-                  maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
-                  isLowestLine: isEffectiveLowestLine,
-                  nextHigherLineLabel: nextHigherLine?.label ?? null,
-                  nextHigherYesBid,
-                  nextHigherNoBid,
-                  nextHigherNoAsk,
-                  nextHigherYesLead,
-                },
                 flashCrashLookbackMs: window.lookbackMs,
                 flashCrashWindowSeconds: window.seconds,
-                yesLookback,
-                yesAskLookback: yesLookbackSample?.ask ?? null,
-                noBidLookback: noLookbackSample?.bid ?? null,
-                noAskLookback: noLookbackSample?.ask ?? null,
-                yesLookback5s: window.seconds === 5 ? yesLookback : null,
-                yesLookback10s: window.seconds === 10 ? yesLookback : null,
-                yesLookback20s: window.seconds === 20 ? yesLookback : null,
-                yesSamples: yesState?.samples ?? [],
-                noSamples: noState?.samples ?? [],
+                frame,
               },
             },
             defaultWeatherShadowSignalConfig,
@@ -1500,6 +1505,69 @@ export class WeatherShadowWatcher {
           if (!signal || this.seenSignals.has(signal.signalKey)) continue
 
           const triggeredAt = new Date().toISOString()
+          const currentMarketSnapshot = this.marketSnapshot(group, line.marketId)
+          const lookbackMarketSnapshot = this.marketSnapshotAt(group, line.marketId, window.lookbackMs)
+          const alignedCurrentMarketSnapshot = {
+            ...currentMarketSnapshot,
+            lines: currentMarketSnapshot.lines.map((item) =>
+              item.marketId === line.marketId
+                ? {
+                    ...item,
+                    yesBid: frame.current.yesBid,
+                    yesAsk: frame.current.yesAsk,
+                    yesPrice: frame.current.yesBid,
+                    noBid: frame.current.noBid,
+                    noAsk: frame.current.noAsk,
+                    noPrice: frame.current.noBid,
+                  }
+                : item,
+            ),
+          }
+          const alignedLookbackMarketSnapshot = {
+            ...lookbackMarketSnapshot,
+            lines: lookbackMarketSnapshot.lines.map((item) =>
+              item.marketId === line.marketId
+                ? {
+                    ...item,
+                    yesBid: frame.lookback.yesBid,
+                    yesAsk: frame.lookback.yesAsk,
+                    yesPrice: frame.lookback.yesBid,
+                    noBid: frame.lookback.noBid,
+                    noAsk: frame.lookback.noAsk,
+                    noPrice: frame.lookback.noBid,
+                  }
+                : item,
+            ),
+          }
+          signal.snapshot = {
+            line,
+            lookbackMarketSnapshot: alignedLookbackMarketSnapshot,
+            marketSnapshot: alignedCurrentMarketSnapshot,
+            flashCrashCorrection: {
+              lineIndex,
+              lineCount: group.lines.length,
+              effectiveLowestLineIndex,
+              effectiveLowestLineLabel: effectiveLowestLine?.label ?? null,
+              maxEffectiveNoAsk: FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK,
+              isLowestLine: isEffectiveLowestLine,
+              nextHigherLineLabel: nextHigherLine?.label ?? null,
+              nextHigherYesBid,
+              nextHigherNoBid,
+              nextHigherNoAsk,
+              nextHigherYesLead,
+            },
+            flashCrashLookbackMs: window.lookbackMs,
+            flashCrashWindowSeconds: window.seconds,
+            yesLookback: frame.lookback.yesBid,
+            yesAskLookback: frame.lookback.yesAsk,
+            noBidLookback: frame.lookback.noBid,
+            noAskLookback: frame.lookback.noAsk,
+            yesLookback5s: window.seconds === 5 ? frame.lookback.yesBid : null,
+            yesLookback10s: window.seconds === 10 ? frame.lookback.yesBid : null,
+            yesLookback20s: window.seconds === 20 ? frame.lookback.yesBid : null,
+            yesSamples: yesState?.samples ?? [],
+            noSamples: noState?.samples ?? [],
+          }
           signal.triggeredAt = triggeredAt
           signal.reasons.push(`flash_line_index=${lineIndex}`)
           signal.reasons.push(`flash_line_count=${group.lines.length}`)
@@ -1524,13 +1592,12 @@ export class WeatherShadowWatcher {
               window: `${window.seconds}s`,
               strategy,
               yes: signal.oldYesNow,
-              yesLookback,
+              yesLookback: frame.lookback.yesBid,
               entry: signal.simulatedEntryPrice,
             })
             this.scheduleFlashTradeConfirmation(signalId, signal)
             this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
           })
-          break
         }
       }
     }

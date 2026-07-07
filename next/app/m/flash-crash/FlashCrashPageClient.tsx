@@ -288,6 +288,40 @@ function parseFlashCrashNoBidRiseReason(reasons: string[]) {
   }
 }
 
+function parseFlashCrashNoAskRiseReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_no_ask_rise_5s ') || item.startsWith('flash_no_ask_rise_10s '))
+  if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_no_ask_rise_10s ') ? 10 : 5
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const rise = parts.find((part) => part.startsWith('rise='))?.split('=')[1]
+  return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    rise: rise == null ? null : Number(rise),
+  }
+}
+
+function parseFlashCrashNoMidRiseReason(reasons: string[]) {
+  const reason = reasons.find((item) => item.startsWith('flash_no_mid_rise_5s ') || item.startsWith('flash_no_mid_rise_10s '))
+  if (!reason) return null
+  const windowSeconds = reason.startsWith('flash_no_mid_rise_10s ') ? 10 : 5
+  const parts = reason.split(/\s+/)
+  const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
+  const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
+  const rise = parts.find((part) => part.startsWith('rise='))?.split('=')[1]
+  return {
+    windowSeconds,
+    windowLabel: `${windowSeconds}s`,
+    from: from == null ? null : Number(from),
+    now: now == null ? null : Number(now),
+    rise: rise == null ? null : Number(rise),
+  }
+}
+
 function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
@@ -390,6 +424,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedFlashStrategy = reasonValue(selectedReasons, 'flash_strategy')
   const selectedFlashAskDrop = parseFlashCrashAskDropReason(selectedReasons)
   const selectedFlashNoBidRise = parseFlashCrashNoBidRiseReason(selectedReasons)
+  const selectedFlashNoAskRise = parseFlashCrashNoAskRiseReason(selectedReasons)
+  const selectedFlashNoMidRise = parseFlashCrashNoMidRiseReason(selectedReasons)
   const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = selectedDetail?.followups?.find((item) => item.seconds_after === 120)
   const eventHref = polymarketEventHref(selectedSignal?.event_slug)
@@ -405,31 +441,51 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedEffectiveLowestMaxNoAsk = reasonValue(selectedReasons, 'flash_effective_lowest_max_no_ask')
   const selectedRuleChecks = selectedSignal
     ? [
-        {
-          title:
-            selectedFlashStrategy === 'bid_ask_amount_drop'
-              ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内下跌 >= 15c`
-              : selectedFlashStrategy === 'dual_drop'
-                ? `已停用策略：YES bid ${selectedFlash?.windowLabel ?? '--'} 内明显下跌`
-                : '已停用策略',
-          value: `YES bid ${formatPrice(selectedFlash?.from)} -> ${formatPrice(selectedFlash?.now)}，下跌 ${formatMagnitude(selectedFlash?.fall)} / ${formatPercent(selectedFlash?.ratio)}`,
-          threshold:
-            selectedFlashStrategy === 'bid_ask_amount_drop'
-              ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
-              : selectedFlashStrategy === 'dual_drop'
-                ? `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%，且 > 10c`
-                : '不再启用',
-        },
-        ...(selectedFlashStrategy === 'dual_drop' || selectedFlashStrategy === 'bid_ask_amount_drop'
-          ? [{
-              title: `YES ask ${selectedFlash?.windowLabel ?? '--'} 内同步下跌`,
-              value: `YES ask ${formatPrice(selectedFlashAskDrop?.from)} -> ${formatPrice(selectedFlashAskDrop?.now)}，下跌 ${formatMagnitude(selectedFlashAskDrop?.fall)} / ${formatPercent(selectedFlashAskDrop?.ratio)}`,
-              threshold:
-                selectedFlashStrategy === 'bid_ask_amount_drop'
-                  ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
-                  : `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%，且 > 10c`,
-            }]
-          : []),
+        ...(selectedFlashStrategy === 'no_bid_ask_rise'
+          ? [
+              {
+                title: `NO bid ${selectedFlashNoBidRise?.windowLabel ?? '--'} 内上涨`,
+                value: `NO bid ${formatPrice(selectedFlashNoBidRise?.from)} -> ${formatPrice(selectedFlashNoBidRise?.now)}，上涨 ${formatSigned(selectedFlashNoBidRise?.rise)}`,
+                threshold: `${selectedFlashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
+              },
+              {
+                title: `NO ask ${selectedFlashNoAskRise?.windowLabel ?? '--'} 内上涨`,
+                value: `NO ask ${formatPrice(selectedFlashNoAskRise?.from)} -> ${formatPrice(selectedFlashNoAskRise?.now)}，上涨 ${formatSigned(selectedFlashNoAskRise?.rise)}`,
+                threshold: `${selectedFlashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
+              },
+              {
+                title: `NO mid ${selectedFlashNoMidRise?.windowLabel ?? '--'} 内上涨`,
+                value: `NO mid ${formatPrice(selectedFlashNoMidRise?.from)} -> ${formatPrice(selectedFlashNoMidRise?.now)}，上涨 ${formatSigned(selectedFlashNoMidRise?.rise)}`,
+                threshold: `${selectedFlashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 12c`,
+              },
+            ]
+          : [
+              {
+                title:
+                  selectedFlashStrategy === 'bid_ask_amount_drop'
+                    ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内下跌 >= 15c`
+                    : selectedFlashStrategy === 'dual_drop'
+                      ? `已停用策略：YES bid ${selectedFlash?.windowLabel ?? '--'} 内明显下跌`
+                      : '已停用策略',
+                value: `YES bid ${formatPrice(selectedFlash?.from)} -> ${formatPrice(selectedFlash?.now)}，下跌 ${formatMagnitude(selectedFlash?.fall)} / ${formatPercent(selectedFlash?.ratio)}`,
+                threshold:
+                  selectedFlashStrategy === 'bid_ask_amount_drop'
+                    ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
+                    : selectedFlashStrategy === 'dual_drop'
+                      ? `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%，且 > 10c`
+                      : '不再启用',
+              },
+              ...(selectedFlashStrategy === 'dual_drop' || selectedFlashStrategy === 'bid_ask_amount_drop'
+                ? [{
+                    title: `YES ask ${selectedFlash?.windowLabel ?? '--'} 内同步下跌`,
+                    value: `YES ask ${formatPrice(selectedFlashAskDrop?.from)} -> ${formatPrice(selectedFlashAskDrop?.now)}，下跌 ${formatMagnitude(selectedFlashAskDrop?.fall)} / ${formatPercent(selectedFlashAskDrop?.ratio)}`,
+                    threshold:
+                      selectedFlashStrategy === 'bid_ask_amount_drop'
+                        ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
+                        : `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%，且 > 10c`,
+                  }]
+                : []),
+            ]),
         {
           title: '当前 NO bid 高于下一桶',
           value: `当前 ${formatPrice(selectedSignal.old_no_now)}；下一桶 ${selectedNextLineLabel && selectedNextLineLabel !== 'na' ? `${selectedNextLineLabel} ` : ''}${selectedNextNoBid && selectedNextNoBid !== 'na' ? formatPrice(Number(selectedNextNoBid)) : '--'}`,
