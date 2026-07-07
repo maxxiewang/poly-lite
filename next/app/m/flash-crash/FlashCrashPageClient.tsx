@@ -293,7 +293,7 @@ function reasonValue(reasons: string[], key: string) {
 }
 
 function flashStrategyLabel(strategy: string | null | undefined) {
-  if (strategy === 'dual_drop') return 'Bid/Ask共振'
+  if (strategy === 'dual_drop') return 'Bid/Ask共振（已停用）'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
   if (strategy === 'no_bid_ask_rise') return 'NO Bid/Ask共涨'
   if (strategy === 'bid_halving') return '已停用策略'
@@ -403,7 +403,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
             selectedFlashStrategy === 'bid_ask_amount_drop'
               ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内下跌 >= 15c`
               : selectedFlashStrategy === 'dual_drop'
-                ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内明显下跌`
+                ? `已停用策略：YES bid ${selectedFlash?.windowLabel ?? '--'} 内明显下跌`
                 : '已停用策略',
           value: `YES bid ${formatPrice(selectedFlash?.from)} -> ${formatPrice(selectedFlash?.now)}，下跌 ${formatMagnitude(selectedFlash?.fall)} / ${formatPercent(selectedFlash?.ratio)}`,
           threshold:

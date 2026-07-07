@@ -1436,7 +1436,7 @@ export class WeatherShadowWatcher {
         { seconds: 15 as const, lookbackMs: FLASH_CRASH_MID_LOOKBACK_MS },
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
-      const flashStrategies = ['dual_drop', 'bid_ask_amount_drop', 'no_bid_ask_rise'] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
+      const flashStrategies = ['bid_ask_amount_drop', 'no_bid_ask_rise'] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
       for (const window of flashWindows) {
         const yesLookback = priceAtOrBefore(yesState, window.lookbackMs)
         const yesLookbackSample = sampleAtOrBefore(yesState, window.lookbackMs)
@@ -1444,7 +1444,7 @@ export class WeatherShadowWatcher {
         for (const strategy of flashStrategies) {
           if (strategy === 'bid_ask_amount_drop' && window.seconds === 20) continue
           if (strategy === 'no_bid_ask_rise' && window.seconds !== 5 && window.seconds !== 10) continue
-          if (strategy !== 'bid_ask_amount_drop' && window.seconds === 15) continue
+          if (strategy === 'no_bid_ask_rise' && window.seconds === 15) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
 

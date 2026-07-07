@@ -68,7 +68,7 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   flashCrashNoBidAskRiseMinMidRise: 0.12,
 }
 
-export type WeatherShadowFlashCrashStrategy = 'dual_drop' | 'bid_ask_amount_drop' | 'no_bid_ask_rise'
+export type WeatherShadowFlashCrashStrategy = 'bid_ask_amount_drop' | 'no_bid_ask_rise'
 
 export type WeatherShadowLinePairEvaluationInput = {
   signalKey: string
@@ -263,7 +263,7 @@ export function evaluateWeatherShadowLinePair(
 export function evaluateWeatherShadowFlashCrashLine(
   input: WeatherShadowFlashCrashEvaluationInput,
   config: WeatherShadowSignalConfig = defaultWeatherShadowSignalConfig,
-  strategy: WeatherShadowFlashCrashStrategy = 'dual_drop',
+  strategy: WeatherShadowFlashCrashStrategy = 'bid_ask_amount_drop',
 ): WeatherShadowSignalInput | null {
   const yesNow = input.line.yesBid
   const yesAskNow = input.line.yesAsk
