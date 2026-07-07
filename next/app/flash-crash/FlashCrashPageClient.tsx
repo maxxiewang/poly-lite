@@ -485,12 +485,13 @@ function FlashTradeCapturePanel({ captures }: { captures: FlashTradeCaptureDetai
   )
 }
 
-function SnapshotMissingNotice({ flash }: { flash: ReturnType<typeof parseFlashCrashReason> }) {
+function SnapshotMissingNotice({ flash, windowLabel }: { flash: ReturnType<typeof parseFlashCrashReason>; windowLabel?: string | null }) {
+  const label = windowLabel ?? flash?.windowLabel ?? '--'
   return (
     <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
       <div className="text-sm font-semibold text-amber-900">窗口起点全档位快照缺失</div>
       <div className="mt-1 text-xs text-amber-800">
-        这条信号没有保存 {flash?.windowLabel ?? '--'} 前的全档位 bid/ask 快照。规则判定仍来自窗口价格样本：
+        这条信号没有保存 {label} 前的全档位 bid/ask 快照。规则判定仍来自窗口价格样本：
         {flash ? ` ${flash.windowLabel} 前 YES ${formatPrice(flash.from)}，当前 YES ${formatPrice(flash.now)}，下跌 ${formatMagnitude(flash.fall)} / ${Math.round((flash.ratio ?? 0) * 100)}%。` : ' --'}
       </div>
       <div className="mt-1 text-xs text-amber-700">
@@ -670,6 +671,23 @@ function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
 
+function parseFlashSignalWindow(reasons: string[], strategy: string | null | undefined) {
+  const explicit = reasonValue(reasons, 'flash_window')
+  const explicitMatch = explicit?.match(/^(\d+)s$/)
+  if (explicitMatch) {
+    const windowSeconds = Number(explicitMatch[1])
+    return { windowSeconds, windowLabel: `${windowSeconds}s` }
+  }
+
+  if (strategy === 'no_bid_ask_rise') {
+    const noWindow = parseFlashCrashNoMidRiseReason(reasons) ?? parseFlashCrashNoBidRiseReason(reasons) ?? parseFlashCrashNoAskRiseReason(reasons)
+    if (noWindow) return { windowSeconds: noWindow.windowSeconds, windowLabel: noWindow.windowLabel }
+  }
+
+  const yesWindow = parseFlashCrashReason(reasons)
+  return { windowSeconds: yesWindow?.windowSeconds ?? null, windowLabel: yesWindow?.windowLabel ?? null }
+}
+
 function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'dual_drop') return 'Bid/Ask共振（已停用）'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
@@ -744,7 +762,7 @@ function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null, si
   }
   const timing = confirmationTiming(confirmation)
   if (timing.orderConfirmed) {
-    const labelPrefix = signalWindowLabel ?? '20s'
+    const labelPrefix = signalWindowLabel ?? '有效成交确认'
     return { label: labelPrefix, detail: `命中窗口 ${labelPrefix}；信号前 20s 至信号后 20s 内有 NO BUY 确认`, className: 'bg-emerald-100 text-emerald-700' }
   }
   if (confirmation.status === 'confirmed') {
@@ -927,6 +945,7 @@ export default function WeatherShadowFlashCrashPage() {
     return Number.isFinite(parsed) ? parsed : null
   }, [reasons])
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
+  const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
   const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
   const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
@@ -943,7 +962,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedTradeConfirmation = detail?.tradeConfirmation ?? selectedSignal?.flash_trade_confirmation ?? null
   const selectedRunningCapture = selectedCaptures.find((item) => item.session.status === 'running')?.session ?? null
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
-  const selectedTradeConfirmationBadge = tradeConfirmationBadge(selectedTradeConfirmation, flash?.windowLabel)
+  const selectedTradeConfirmationBadge = tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel)
   const followup30 = detail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = detail?.followups?.find((item) => item.seconds_after === 120)
   const focusYesDropLabel = `${formatMagnitude(flash?.fall)} ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}｜${formatMagnitude(flashAskDrop?.fall)} ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`
@@ -1133,9 +1152,10 @@ export default function WeatherShadowFlashCrashPage() {
                   const itemReasons = parseReasons(signal.reasons_json)
                   const itemFlash = parseFlashCrashReason(itemReasons)
                   const itemStrategy = reasonValue(itemReasons, 'flash_strategy')
+                  const itemWindow = parseFlashSignalWindow(itemReasons, itemStrategy)
                   const itemOrder = listOrders[signal.id] ?? (signal.id === selectedId ? selectedOrder : null)
                   const itemCorrectionBadge = orderRecordBadge(itemOrder)
-                  const itemTradeConfirmationBadge = tradeConfirmationBadge(signal.flash_trade_confirmation, itemFlash?.windowLabel)
+                  const itemTradeConfirmationBadge = tradeConfirmationBadge(signal.flash_trade_confirmation, itemWindow.windowLabel)
                   return (
                     <button
                       key={signal.id}
@@ -1155,7 +1175,7 @@ export default function WeatherShadowFlashCrashPage() {
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
                         <span>{formatTime(signal.triggered_at)}</span>
                         <span>当前桶 {signal.old_line_label}</span>
-                        <span>窗口 {itemFlash?.windowLabel ?? '--'}</span>
+                        <span>窗口 {itemWindow.windowLabel ?? itemFlash?.windowLabel ?? '--'}</span>
                       </div>
                       <div className="mt-1 truncate text-xs text-gray-400">{itemCorrectionBadge.detail}</div>
                     </button>
@@ -1196,7 +1216,7 @@ export default function WeatherShadowFlashCrashPage() {
 
                 {selectedLookbackMarketSnapshotLines.length ? (
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
-                    <div className="text-sm font-semibold text-gray-900">窗口起点全档位快照（{flash?.windowLabel ?? '--'} 前）</div>
+                    <div className="text-sm font-semibold text-gray-900">窗口起点全档位快照（{selectedWindow.windowLabel ?? '--'} 前）</div>
                     <div className="mt-1 text-xs text-gray-500">
                       触发时间：{formatTime(selectedSignal.triggered_at)}
                     </div>
@@ -1209,7 +1229,7 @@ export default function WeatherShadowFlashCrashPage() {
                     />
                   </div>
                 ) : (
-                  <SnapshotMissingNotice flash={flash} />
+                  <SnapshotMissingNotice flash={flash} windowLabel={selectedWindow.windowLabel} />
                 )}
 
                 {selectedMarketSnapshotLines.length ? (
@@ -1234,7 +1254,7 @@ export default function WeatherShadowFlashCrashPage() {
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-gray-900">触发摘要</div>
-                    <div className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">命中窗口 {flash?.windowLabel ?? '--'}</div>
+                    <div className="rounded-md bg-rose-100 px-2 py-1 text-xs font-semibold text-rose-700">命中窗口 {selectedWindow.windowLabel ?? '--'}</div>
                   </div>
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
                     <SummaryCell label="触发时间" value={formatTime(selectedSignal.triggered_at)} />
@@ -1289,9 +1309,9 @@ export default function WeatherShadowFlashCrashPage() {
                     />
                     <SummaryCell
                       label="20s内有效确认"
-                      value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, flash?.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
+                      value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
                     />
-                    <SummaryCell label="窗口实盘限制" value={flash?.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '03-10 / 33-40 仅模拟' : `${flash?.windowLabel ?? '5s/10s'} 可实盘`} />
+                    <SummaryCell label="窗口实盘限制" value={selectedWindow.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '03-10 / 33-40 仅模拟' : `${selectedWindow.windowLabel ?? '5s/10s'} 可实盘`} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
                 </div>
