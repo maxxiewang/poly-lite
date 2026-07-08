@@ -1500,7 +1500,7 @@ export class WeatherShadowWatcher {
       if (!cityWindow.active) {
         continue
       }
-      if (this.volatileBlocked.has(line.yesAssetId)) continue
+      const isVolatileBlocked = this.volatileBlocked.has(line.yesAssetId)
       this.details.flashCrashLineCount = (this.details.flashCrashLineCount ?? 0) + 1
       this.evalWindow.flashCrashLineCount += 1
       const yesState = this.states.get(line.yesAssetId)
@@ -1535,6 +1535,7 @@ export class WeatherShadowWatcher {
       for (const window of flashWindows) {
         const frame = this.flashWindowFrame(window.seconds, line, window.lookbackMs)
         for (const strategy of activeFlashStrategies) {
+          if (isVolatileBlocked && strategy !== 'no_mid_fast_rise') continue
           if (!FLASH_STRATEGY_WINDOWS[strategy].includes(window.seconds)) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
