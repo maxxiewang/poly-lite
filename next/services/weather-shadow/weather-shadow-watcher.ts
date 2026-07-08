@@ -10,6 +10,7 @@ import {
   type WeatherShadowFlashCrashStrategy,
 } from './signal-engine'
 import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
+import { citySignalWindowState, isCitySignalWindow } from './report-window-config'
 import type { ClobCaptureRawEventInput, WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
@@ -405,16 +406,6 @@ function maxSince(state: AssetState | undefined, msAgo: number) {
   return prices.length ? Math.max(...prices) : null
 }
 
-function inTradingWindow() {
-  const now = new Date()
-  const secondOfHour = now.getMinutes() * 60 + now.getSeconds()
-  return (
-    (secondOfHour >= 0 && secondOfHour <= 10 * 60) ||
-    (secondOfHour >= 20 * 60 && secondOfHour <= 40 * 60) ||
-    (secondOfHour >= 50 * 60 && secondOfHour < 60 * 60)
-  )
-}
-
 function isOpenMarket(market: GammaMarket) {
   return Boolean(market.id && market.active && !market.archived && !market.closed && market.acceptingOrders !== false)
 }
@@ -690,7 +681,7 @@ export class WeatherShadowWatcher {
         this.record(assetId, { force: true, markDirty: false })
       }
       if (SWITCH_ENGINE_ENABLED) this.pruneArmedPairs()
-      if (inTradingWindow() && this.hasPendingEvaluations()) this.evaluateSignalsThrottled()
+      if (this.hasAnyCitySignalWindow() && this.hasPendingEvaluations()) this.evaluateSignalsThrottled()
     }, SAMPLE_INTERVAL_MS)
   }
 
@@ -1447,8 +1438,12 @@ export class WeatherShadowWatcher {
     }
   }
 
+  private hasAnyCitySignalWindow(now = new Date()) {
+    return this.groups.some((group) => isCitySignalWindow(group.city, now))
+  }
+
   private evaluateSignalsThrottled() {
-    if (!inTradingWindow()) {
+    if (!this.hasAnyCitySignalWindow()) {
       this.clearPendingWindowEvaluations()
       return
     }
@@ -1477,7 +1472,8 @@ export class WeatherShadowWatcher {
 
   private evaluateSignals() {
     const minuteKey = new Date().toISOString().slice(0, 16)
-    if (!inTradingWindow()) {
+    const now = new Date()
+    if (!this.hasAnyCitySignalWindow(now)) {
       this.clearPendingWindowEvaluations()
       this.maybeLogEvalSummary(minuteKey)
       return
@@ -1499,10 +1495,14 @@ export class WeatherShadowWatcher {
     }
 
     for (const { group, line } of dirtyLines) {
+      const lineKey = `${group.eventId}:${line.marketId}`
+      const cityWindow = citySignalWindowState(group.city, now)
+      if (!cityWindow.active) {
+        continue
+      }
       if (this.volatileBlocked.has(line.yesAssetId)) continue
       this.details.flashCrashLineCount = (this.details.flashCrashLineCount ?? 0) + 1
       this.evalWindow.flashCrashLineCount += 1
-      const lineKey = `${group.eventId}:${line.marketId}`
       const yesState = this.states.get(line.yesAssetId)
       const noState = this.states.get(line.noAssetId)
       const lineState = this.lineState(line)
@@ -1628,6 +1628,11 @@ export class WeatherShadowWatcher {
             noSamples: noState?.samples ?? [],
           }
           signal.triggeredAt = triggeredAt
+          signal.reasons.push(`city_signal_window=live`)
+          signal.reasons.push(`city_signal_window_template=${cityWindow.template}`)
+          signal.reasons.push(`city_signal_window_label=${cityWindow.windowLabel}`)
+          signal.reasons.push(`city_signal_report_minutes=${cityWindow.reportMinutes.join(',')}`)
+          signal.reasons.push(`city_signal_active_report_minute=${cityWindow.activeReportMinute ?? 'na'}`)
           signal.reasons.push(`flash_line_index=${lineIndex}`)
           signal.reasons.push(`flash_line_count=${group.lines.length}`)
           signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
@@ -1667,9 +1672,13 @@ export class WeatherShadowWatcher {
     }
 
     for (const pair of dirtyPairs) {
+        const { group, oldLine, newLine } = pair
+        const cityWindow = citySignalWindowState(group.city, now)
+        if (!cityWindow.active) {
+          continue
+        }
         this.details.evaluatedPairCount += 1
         this.evalWindow.evaluatedPairCount += 1
-        const { group, oldLine, newLine } = pair
         const signalKey = pair.key
         if (this.seenSignals.has(`${signalKey}:formal`)) continue
 
@@ -1786,6 +1795,11 @@ export class WeatherShadowWatcher {
           continue
         }
         if (this.seenSignals.has(signal.signalKey)) continue
+        signal.reasons.push(`city_signal_window=live`)
+        signal.reasons.push(`city_signal_window_template=${cityWindow.template}`)
+        signal.reasons.push(`city_signal_window_label=${cityWindow.windowLabel}`)
+        signal.reasons.push(`city_signal_report_minutes=${cityWindow.reportMinutes.join(',')}`)
+        signal.reasons.push(`city_signal_active_report_minute=${cityWindow.activeReportMinute ?? 'na'}`)
         const signalId = weatherShadowRepository.createSignal(signal)
         this.seenSignals.add(signalKey)
         this.seenSignals.add(signal.signalKey)

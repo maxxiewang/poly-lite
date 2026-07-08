@@ -726,8 +726,8 @@ function orderReasonText(reason: string | null | undefined) {
     real_order_disabled: '真实下单总开关关闭，仅记录信号',
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
-    flash_crash_late_minute_simulation_only: '03-10 / 33-40 时间段仅模拟',
-    flash_crash_window_simulation_only: '03-10 / 33-40 时间段仅模拟',
+    flash_crash_late_minute_simulation_only: '旧版统一时间段仅模拟',
+    flash_crash_window_simulation_only: '城市报时窗口外，仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
     flash_crash_no_spread_too_wide: 'NO spread 过宽，仅模拟',
@@ -975,6 +975,8 @@ export default function WeatherShadowFlashCrashPage() {
   const fastNoMidRiseThresholdText = formatMagnitude(fastNoMidRiseThreshold)
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
   const isFastNoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise'
+  const citySignalWindowMode = reasonValue(reasons, 'city_signal_window')
+  const citySignalWindowLabel = reasonValue(reasons, 'city_signal_window_label')
   const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
   const isRestingLimitWindow =
     (flashStrategy === 'no_mid_fast_rise' && selectedWindow.windowSeconds === 3) ||
@@ -1349,7 +1351,20 @@ export default function WeatherShadowFlashCrashPage() {
                       value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
                     />
                     <SummaryCell label="下单方式" value={isRestingLimitWindow ? 'GTD 挂单：5 shares / mid / 60s 撤单' : 'FAK/FOK 扫单'} />
-                    <SummaryCell label="窗口实盘限制" value={isFastNoMidRiseStrategy ? '3s 极速可实盘' : selectedWindow.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '03-10 / 33-40 仅模拟' : `${selectedWindow.windowLabel ?? '5s/10s'} 可实盘`} />
+                    <SummaryCell
+                      label="窗口实盘限制"
+                      value={
+                        citySignalWindowMode === 'live'
+                          ? `城市报时窗口内：${citySignalWindowLabel ?? '--'}`
+                          : isFastNoMidRiseStrategy
+                            ? '3s 极速可实盘'
+                            : selectedWindow.windowSeconds === 20
+                              ? '20s 仅模拟'
+                              : isSimulationMinuteSignal(selectedSignal.triggered_at)
+                                ? '旧版统一时间段仅模拟'
+                                : `${selectedWindow.windowLabel ?? '5s/10s'} 可实盘`
+                      }
+                    />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
                 </div>

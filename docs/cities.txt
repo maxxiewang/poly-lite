@@ -1,51 +1,53 @@
-惠灵顿 - NZWN
-首尔 - RKSI
-东京 - RJTT
-釜山 - RKPK
-北京 - ZBAA
-成都 - ZUUU
-重庆 - ZUCK
-上海 - ZSPD
-深圳 - ZGSZ
-台北 - RCSS
-武汉 - ZHHH
-香港 - VHHH
-新加坡 - WSSS
-吉隆坡 - WMKK
-雅加达 - WIHH
-勒克瑙 - VILK
-莫斯科 - UUWW
-安卡拉 - LTAC
-伊斯坦布尔 - LTFM
-吉达 - OEJN
-特拉维夫 - LLBG
-赫尔辛基 - EFHK
-开普敦 - FACT
-华沙 - EPWA
-巴黎 - LFPG
-米兰 - LIMC
-慕尼黑 - EDDM
-马德里 - LEMD
-阿姆斯特丹 - EHAM
-拉各斯 - DNMM
-伦敦 - EGLC
-布宜诺斯艾利斯 - SAEZ
-圣保罗 - SBGR
-多伦多 - CYYZ
-纽约 - KLGA
-迈阿密 - KMIA
-巴拿马城 - MPMG
-亚特兰大 - KATL
-芝加哥 - KORD
-奥斯汀 - KAUS
-达拉斯 - KDAL
-休斯顿 - KHOU
-墨西哥城 - MMMX
-丹佛 - KBKF
-洛杉矶 - KLAX
-旧金山 - KSFO
-西雅图 - KSEA
-广州 - ZGGG
-青岛 - ZSQD
-马尼拉 - RPLL
-卡拉奇 - OPKC
+| 城市 | ICAO | 常规 METAR 报告时间（UTC） |
+| --- | --- | --- |
+| 惠灵顿 | NZWN | HH:00 / HH:30 |
+| 首尔 | RKSI | HH:00 / HH:30 |
+| 东京 | RJTT | HH:00 / HH:30 |
+| 釜山 | RKPK | HH:00 |
+| 北京 | ZBAA | HH:00 / HH:30 |
+| 成都 | ZUUU | HH:00 |
+| 重庆 | ZUCK | HH:00 |
+| 上海 | ZSPD | HH:00 / HH:30 |
+| 深圳 | ZGSZ | HH:00 |
+| 台北 | RCSS | HH:00 / HH:30 |
+| 武汉 | ZHHH | HH:00 |
+| 香港 | VHHH | HH:00 / HH:30 |
+| 新加坡 | WSSS | HH:00 / HH:30 |
+| 吉隆坡 | WMKK | HH:00 / HH:30 |
+| 雅加达 | WIHH | HH:00 / HH:30 |
+| 勒克瑙 | VILK | HH:00 / HH:30 |
+| 莫斯科 | UUWW | HH:00 / HH:30 |
+| 安卡拉 | LTAC | HH:20 / HH:50 |
+| 伊斯坦布尔 | LTFM | HH:20 / HH:50 |
+| 吉达 | OEJN | HH:00 |
+| 特拉维夫 | LLBG | HH:20 / HH:50 |
+| 赫尔辛基 | EFHK | HH:20 / HH:50 |
+| 开普敦 | FACT | HH:00 |
+| 华沙 | EPWA | HH:00 / HH:30 |
+| 巴黎 | LFPG | HH:00 / HH:30 |
+| 米兰 | LIMC | HH:20 / HH:50 |
+| 慕尼黑 | EDDM | HH:20 / HH:50 |
+| 马德里 | LEMD | HH:00 / HH:30 |
+| 阿姆斯特丹 | EHAM | HH:25 / HH:55 |
+| 拉各斯 | DNMM | HH:00 |
+| 伦敦 | EGLC | HH:20 / HH:50 |
+| 布宜诺斯艾利斯 | SAEZ | HH:00 |
+| 圣保罗 | SBGR | HH:00 |
+| 多伦多 | CYYZ | HH:00 |
+| 纽约 | KLGA | HH:51 |
+| 迈阿密 | KMIA | HH:53 |
+| 巴拿马城 | MPMG | HH:00 |
+| 亚特兰大 | KATL | HH:52 |
+| 芝加哥 | KORD | HH:51 |
+| 奥斯汀 | KAUS | HH:53 |
+| 达拉斯 | KDAL | HH:53 |
+| 休斯顿 | KHOU | HH:53 |
+| 墨西哥城 | MMMX | HH:40-55左右 |
+| 丹佛 | KBKF | HH:58左右 |
+| 洛杉矶 | KLAX | HH:53 |
+| 旧金山 | KSFO | HH:56 |
+| 西雅图 | KSEA | HH:53 |
+| 广州 | ZGGG | HH:00 / HH:30 |
+| 青岛 | ZSQD | HH:00 |
+| 马尼拉 | RPLL | HH:00 |
+| 卡拉奇 | OPKC | HH:00 / HH:30 |

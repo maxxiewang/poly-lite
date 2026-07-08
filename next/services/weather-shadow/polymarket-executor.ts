@@ -220,6 +220,9 @@ async function waitForFlashTradeConfirmed(signalId: number, timeoutMs = FLASH_TR
 }
 
 function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
+  const cityWindow = reasonValue(signal, 'city_signal_window')
+  if (cityWindow === 'live') return false
+  if (cityWindow === 'simulate' || cityWindow === 'off') return true
   const date = signal.triggeredAt ? new Date(signal.triggeredAt) : new Date()
   if (Number.isNaN(date.getTime())) return false
   const minute = date.getMinutes()
