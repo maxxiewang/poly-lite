@@ -329,6 +329,11 @@ function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
 
+function reasonNumber(reasons: string[], key: string, fallback: number) {
+  const value = Number(reasonValue(reasons, key))
+  return Number.isFinite(value) ? value : fallback
+}
+
 function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'dual_drop') return 'Bid/Ask共振（已停用）'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
@@ -432,6 +437,14 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedFlashNoMidRise = parseFlashCrashNoMidRiseReason(selectedReasons)
   const selectedFlashNoSpreadValue = reasonValue(selectedReasons, 'flash_no_spread')
   const selectedFlashNoSpread = selectedFlashNoSpreadValue == null || selectedFlashNoSpreadValue === 'na' ? null : Number(selectedFlashNoSpreadValue)
+  const selectedBidAskDropThreshold = reasonNumber(selectedReasons, 'flash_bid_ask_amount_min_drop_threshold', 0.15)
+  const selectedNoBidRiseThreshold = reasonNumber(selectedReasons, 'flash_no_bid_rise_threshold', 0.1)
+  const selectedNoAskRiseThreshold = reasonNumber(selectedReasons, 'flash_no_ask_rise_threshold', 0.1)
+  const selectedNoMidRiseThreshold = reasonNumber(selectedReasons, 'flash_no_mid_rise_threshold', 0.15)
+  const selectedBidAskDropThresholdText = formatMagnitude(selectedBidAskDropThreshold)
+  const selectedNoBidRiseThresholdText = formatMagnitude(selectedNoBidRiseThreshold)
+  const selectedNoAskRiseThresholdText = formatMagnitude(selectedNoAskRiseThreshold)
+  const selectedNoMidRiseThresholdText = formatMagnitude(selectedNoMidRiseThreshold)
   const selectedFocusNoRiseLabel = `${formatMagnitude(selectedFlashNoBidRise?.rise)} | ${formatMagnitude(selectedFlashNoAskRise?.rise)} | ${formatMagnitude(selectedFlashNoMidRise?.rise)}`
   const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = selectedDetail?.followups?.find((item) => item.seconds_after === 120)
@@ -453,31 +466,31 @@ export default function MobileWeatherShadowFlashCrashPage() {
               {
                 title: `NO bid ${selectedFlashNoBidRise?.windowLabel ?? '--'} 内上涨`,
                 value: `NO bid ${formatPrice(selectedFlashNoBidRise?.from)} -> ${formatPrice(selectedFlashNoBidRise?.now)}，上涨 ${formatSigned(selectedFlashNoBidRise?.rise)}`,
-                threshold: `${selectedFlashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
+                threshold: `${selectedFlashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 > ${selectedNoBidRiseThresholdText}`,
               },
               {
                 title: `NO ask ${selectedFlashNoAskRise?.windowLabel ?? '--'} 内上涨`,
                 value: `NO ask ${formatPrice(selectedFlashNoAskRise?.from)} -> ${formatPrice(selectedFlashNoAskRise?.now)}，上涨 ${formatSigned(selectedFlashNoAskRise?.rise)}`,
-                threshold: `${selectedFlashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
+                threshold: `${selectedFlashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 > ${selectedNoAskRiseThresholdText}`,
               },
               {
                 title: `NO mid ${selectedFlashNoMidRise?.windowLabel ?? '--'} 内上涨`,
                 value: `NO mid ${formatPrice(selectedFlashNoMidRise?.from)} -> ${formatPrice(selectedFlashNoMidRise?.now)}，上涨 ${formatSigned(selectedFlashNoMidRise?.rise)}`,
-                threshold: `${selectedFlashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 15c`,
+                threshold: `${selectedFlashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= ${selectedNoMidRiseThresholdText}`,
               },
             ]
           : [
               {
                 title:
                   selectedFlashStrategy === 'bid_ask_amount_drop'
-                    ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内下跌 >= 15c`
+                    ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内下跌 >= ${selectedBidAskDropThresholdText}`
                     : selectedFlashStrategy === 'dual_drop'
                       ? `已停用策略：YES bid ${selectedFlash?.windowLabel ?? '--'} 内明显下跌`
                       : '已停用策略',
                 value: `YES bid ${formatPrice(selectedFlash?.from)} -> ${formatPrice(selectedFlash?.now)}，下跌 ${formatMagnitude(selectedFlash?.fall)} / ${formatPercent(selectedFlash?.ratio)}`,
                 threshold:
                   selectedFlashStrategy === 'bid_ask_amount_drop'
-                    ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
+                    ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= ${selectedBidAskDropThresholdText}`
                     : selectedFlashStrategy === 'dual_drop'
                       ? `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%，且 > 10c`
                       : '不再启用',
@@ -488,7 +501,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
                     value: `YES ask ${formatPrice(selectedFlashAskDrop?.from)} -> ${formatPrice(selectedFlashAskDrop?.now)}，下跌 ${formatMagnitude(selectedFlashAskDrop?.fall)} / ${formatPercent(selectedFlashAskDrop?.ratio)}`,
                     threshold:
                       selectedFlashStrategy === 'bid_ask_amount_drop'
-                        ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c`
+                        ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= ${selectedBidAskDropThresholdText}`
                         : `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%，且 > 10c`,
                   }]
                 : []),

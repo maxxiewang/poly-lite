@@ -55,6 +55,19 @@ const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .map((value) => Number(value.trim()))
   .filter((value) => Number.isInteger(value) && value > 0)
 
+function numberEnv(name: string, fallback: number) {
+  const value = Number(process.env[name])
+  return Number.isFinite(value) ? value : fallback
+}
+
+const FLASH_CRASH_SIGNAL_CONFIG = {
+  ...defaultWeatherShadowSignalConfig,
+  flashCrashBidAskAmountMinDrop: numberEnv('WEATHER_SHADOW_FLASH_CRASH_BID_ASK_AMOUNT_MIN_DROP', defaultWeatherShadowSignalConfig.flashCrashBidAskAmountMinDrop),
+  flashCrashNoBidAskRiseMinBidRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinBidRise),
+  flashCrashNoBidAskRiseMinAskRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_ASK_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinAskRise),
+  flashCrashNoBidAskRiseMinMidRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_MID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinMidRise),
+}
+
 type GammaMarket = {
   id?: string
   question?: string
@@ -1499,7 +1512,7 @@ export class WeatherShadowWatcher {
                 frame,
               },
             },
-            defaultWeatherShadowSignalConfig,
+            FLASH_CRASH_SIGNAL_CONFIG,
             strategy,
           )
           if (!signal || this.seenSignals.has(signal.signalKey)) continue
@@ -1580,6 +1593,10 @@ export class WeatherShadowWatcher {
           signal.reasons.push(`flash_next_no_bid=${nextHigherNoBid == null ? 'na' : nextHigherNoBid.toFixed(2)}`)
           signal.reasons.push(`flash_next_no_ask=${nextHigherNoAsk == null ? 'na' : nextHigherNoAsk.toFixed(2)}`)
           signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
+          signal.reasons.push(`flash_bid_ask_amount_min_drop_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashBidAskAmountMinDrop.toFixed(2)}`)
+          signal.reasons.push(`flash_no_bid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinBidRise.toFixed(2)}`)
+          signal.reasons.push(`flash_no_ask_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinAskRise.toFixed(2)}`)
+          signal.reasons.push(`flash_no_mid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinMidRise.toFixed(2)}`)
           this.seenSignals.add(signal.signalKey)
           executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {
             this.details.signalCount += 1

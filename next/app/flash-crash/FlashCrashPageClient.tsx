@@ -676,6 +676,11 @@ function reasonValue(reasons: string[], key: string) {
   return reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1] ?? null
 }
 
+function reasonNumber(reasons: string[], key: string, fallback: number) {
+  const value = Number(reasonValue(reasons, key))
+  return Number.isFinite(value) ? value : fallback
+}
+
 function parseFlashSignalWindow(reasons: string[], strategy: string | null | undefined) {
   const explicit = reasonValue(reasons, 'flash_window')
   const explicitMatch = explicit?.match(/^(\d+)s$/)
@@ -957,6 +962,14 @@ export default function WeatherShadowFlashCrashPage() {
     const parsed = Number(value)
     return Number.isFinite(parsed) ? parsed : null
   }, [reasons])
+  const bidAskDropThreshold = reasonNumber(reasons, 'flash_bid_ask_amount_min_drop_threshold', 0.15)
+  const noBidRiseThreshold = reasonNumber(reasons, 'flash_no_bid_rise_threshold', 0.1)
+  const noAskRiseThreshold = reasonNumber(reasons, 'flash_no_ask_rise_threshold', 0.1)
+  const noMidRiseThreshold = reasonNumber(reasons, 'flash_no_mid_rise_threshold', 0.15)
+  const bidAskDropThresholdText = formatMagnitude(bidAskDropThreshold)
+  const noBidRiseThresholdText = formatMagnitude(noBidRiseThreshold)
+  const noAskRiseThresholdText = formatMagnitude(noAskRiseThreshold)
+  const noMidRiseThresholdText = formatMagnitude(noMidRiseThreshold)
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
   const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
   const isRestingLimitWindow =
@@ -1365,9 +1378,9 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：不同策略使用不同盘口前置规则，命中后再进入下单前纠正。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'bid_ask_amount_drop'
-                        ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO spread <= 18c 与 NO ask <= 96c，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。'
+                        ? `Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= ${bidAskDropThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO spread <= 18c 与 NO ask <= 96c，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。`
                       : flashStrategy === 'no_bid_ask_rise'
-                        ? 'NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > 10c，NO ask 上涨 > 10c，NO mid 上涨 >= 15c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。'
+                        ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。`
                       : flashStrategy === 'dual_drop'
                         ? 'Bid/Ask共振为旧策略，已停用，不再产生新信号。该详情仅用于查看历史记录。'
                         : '该策略已停用，不再产生新信号。'}
@@ -1379,30 +1392,30 @@ export default function WeatherShadowFlashCrashPage() {
                             {
                               title: `NO bid ${flashNoBidRise?.windowLabel ?? '--'} 内上涨`,
                               value: `NO bid ${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，上涨 ${formatSigned(flashNoBidRise?.rise)}`,
-                              threshold: `${flashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
+                              threshold: `${flashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 > ${noBidRiseThresholdText}`,
                             },
                             {
                               title: `NO ask ${flashNoAskRise?.windowLabel ?? '--'} 内上涨`,
                               value: `NO ask ${formatPrice(flashNoAskRise?.from)} -> ${formatPrice(flashNoAskRise?.now)}，上涨 ${formatSigned(flashNoAskRise?.rise)}`,
-                              threshold: `${flashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 > 10c`,
+                              threshold: `${flashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 > ${noAskRiseThresholdText}`,
                             },
                             {
                               title: `NO mid ${flashNoMidRise?.windowLabel ?? '--'} 内上涨`,
                               value: `NO mid ${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，上涨 ${formatSigned(flashNoMidRise?.rise)}`,
-                              threshold: `${flashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 15c`,
+                              threshold: `${flashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= ${noMidRiseThresholdText}`,
                             },
                           ]
                         : [
                             {
-                              title: flashStrategy === 'bid_ask_amount_drop' ? `YES bid ${flash?.windowLabel ?? '--'} 内下跌 >= 15c` : flashStrategy === 'dual_drop' ? `已停用策略：YES bid ${flash?.windowLabel ?? '--'} 内明显下跌` : `已停用策略`,
+                              title: flashStrategy === 'bid_ask_amount_drop' ? `YES bid ${flash?.windowLabel ?? '--'} 内下跌 >= ${bidAskDropThresholdText}` : flashStrategy === 'dual_drop' ? `已停用策略：YES bid ${flash?.windowLabel ?? '--'} 内明显下跌` : `已停用策略`,
                               value: `YES bid ${formatPrice(flash?.from)} -> ${formatPrice(flash?.now)}，下跌 ${formatMagnitude(flash?.fall)} / ${typeof flash?.ratio === 'number' ? `${Math.round(flash.ratio * 100)}%` : '--'}`,
-                              threshold: flashStrategy === 'bid_ask_amount_drop' ? `${flash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c` : flashStrategy === 'dual_drop' ? `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%，且 > 10c` : '不再启用',
+                              threshold: flashStrategy === 'bid_ask_amount_drop' ? `${flash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= ${bidAskDropThresholdText}` : flashStrategy === 'dual_drop' ? `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%，且 > 10c` : '不再启用',
                             },
                             ...(flashStrategy === 'dual_drop' || flashStrategy === 'bid_ask_amount_drop'
                               ? [{
                                   title: `YES ask ${flash?.windowLabel ?? '--'} 内同步下跌`,
                                   value: `YES ask ${formatPrice(flashAskDrop?.from)} -> ${formatPrice(flashAskDrop?.now)}，下跌 ${formatMagnitude(flashAskDrop?.fall)} / ${typeof flashAskDrop?.ratio === 'number' ? `${Math.round(flashAskDrop.ratio * 100)}%` : '--'}`,
-                                  threshold: flashStrategy === 'bid_ask_amount_drop' ? `${flash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= 15c` : `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%，且 > 10c`,
+                                  threshold: flashStrategy === 'bid_ask_amount_drop' ? `${flash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= ${bidAskDropThresholdText}` : `${flash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%，且 > 10c`,
                                 }]
                               : []),
                           ]),
