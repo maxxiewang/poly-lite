@@ -111,6 +111,13 @@ function formatSigned(value: number | null | undefined) {
   return `${sign}${Math.round(value * 100)}c`
 }
 
+function noQuoteMetricsLabel(noBid: number | null | undefined, noAsk: number | null | undefined) {
+  if (typeof noBid !== 'number' || !Number.isFinite(noBid) || typeof noAsk !== 'number' || !Number.isFinite(noAsk)) return null
+  const spread = noAsk - noBid
+  const mid = (noBid + noAsk) / 2
+  return `差 ${formatPrice(spread)} · mid ${formatPrice(mid)}`
+}
+
 function formatPercent(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${Math.round(value * 100)}%`
@@ -202,7 +209,7 @@ function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSna
     })
 }
 
-function SnapshotLines({ title, lines }: { title: string; lines: MarketSnapshotLine[] }) {
+function SnapshotLines({ title, lines, showNoQuoteMetrics }: { title: string; lines: MarketSnapshotLine[]; showNoQuoteMetrics?: boolean }) {
   if (!lines.length) return null
   return (
     <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
@@ -212,6 +219,9 @@ function SnapshotLines({ title, lines }: { title: string; lines: MarketSnapshotL
           <div key={line.label} className={`rounded-md px-2 py-1.5 text-[11px] ${line.isFocus ? 'bg-rose-50 text-rose-900' : 'bg-slate-50 text-slate-600'}`}>
             <div className="font-semibold">{line.label}{line.isFocus ? ' *' : ''}</div>
             <div className="mt-0.5">YES {formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)} · NO {formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</div>
+            {showNoQuoteMetrics ? (
+              <div className="mt-0.5 font-medium text-teal-700">{noQuoteMetricsLabel(line.noBid, line.noAsk) ?? '--'}</div>
+            ) : null}
           </div>
         ))}
       </div>
@@ -791,11 +801,15 @@ export default function MobileWeatherShadowFlashCrashPage() {
             </div>
 
             {selectedLookbackMarketSnapshotLines.length ? (
-              <SnapshotLines title={`窗口起点快照（${selectedFlash?.windowLabel ?? '--'} 前）`} lines={selectedLookbackMarketSnapshotLines} />
+              <SnapshotLines
+                title={`窗口起点快照（${selectedFlash?.windowLabel ?? '--'} 前）`}
+                lines={selectedLookbackMarketSnapshotLines}
+                showNoQuoteMetrics={selectedFlashStrategy === 'no_bid_ask_rise'}
+              />
             ) : (
               <SnapshotMissingNotice flash={selectedFlash} />
             )}
-            <SnapshotLines title="触发时快照" lines={selectedMarketSnapshotLines} />
+            <SnapshotLines title="触发时快照" lines={selectedMarketSnapshotLines} showNoQuoteMetrics={selectedFlashStrategy === 'no_bid_ask_rise'} />
 
             <div className="mt-3">
               <div className="mb-2 text-xs font-semibold text-slate-700">触发条件</div>

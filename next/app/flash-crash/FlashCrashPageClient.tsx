@@ -343,6 +343,7 @@ function formatShares(value: number) {
 function MarketSnapshotTable({
   lines,
   focusYesDropLabel,
+  showNoQuoteMetrics,
   captureSession,
   captureBusy,
   onStartCapture,
@@ -350,6 +351,7 @@ function MarketSnapshotTable({
 }: {
   lines: MarketSnapshotLine[]
   focusYesDropLabel?: string | null
+  showNoQuoteMetrics?: boolean
   captureSession?: FlashTradeCaptureSession | null
   captureBusy?: boolean
   onStartCapture?: (line: MarketSnapshotLine) => void
@@ -401,7 +403,12 @@ function MarketSnapshotTable({
                 {formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)}
                 {line.isFocus && focusYesDropLabel ? <span className="ml-2 text-rose-600">{focusYesDropLabel}</span> : null}
               </td>
-              <td className="px-3 py-2 text-gray-700">{formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</td>
+              <td className="px-3 py-2 text-gray-700">
+                <div>{formatPrice(line.noBid)} / {formatPrice(line.noAsk)}</div>
+                {showNoQuoteMetrics ? (
+                  <div className="mt-0.5 text-[11px] font-medium text-teal-700">{noQuoteMetricsLabel(line.noBid, line.noAsk) ?? '--'}</div>
+                ) : null}
+              </td>
               <td className="px-3 py-2 text-gray-500">Y {formatPrice(line.yesPrice)} / N {formatPrice(line.noPrice)}</td>
             </tr>
           ))}
@@ -515,6 +522,13 @@ function formatSigned(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   const sign = value > 0 ? '+' : ''
   return `${sign}${Math.round(value * 100)}c`
+}
+
+function noQuoteMetricsLabel(noBid: number | null | undefined, noAsk: number | null | undefined) {
+  if (typeof noBid !== 'number' || !Number.isFinite(noBid) || typeof noAsk !== 'number' || !Number.isFinite(noAsk)) return null
+  const spread = noAsk - noBid
+  const mid = (noBid + noAsk) / 2
+  return `差 ${formatPrice(spread)} · mid ${formatPrice(mid)}`
 }
 
 function formatTime(value: string | null | undefined) {
@@ -1229,6 +1243,7 @@ export default function WeatherShadowFlashCrashPage() {
                     </div>
                     <MarketSnapshotTable
                       lines={selectedLookbackMarketSnapshotLines}
+                      showNoQuoteMetrics={isNoBidAskRiseStrategy}
                       captureSession={selectedRunningCapture}
                       captureBusy={captureBusy}
                       onStartCapture={startCapture}
@@ -1246,6 +1261,7 @@ export default function WeatherShadowFlashCrashPage() {
                     <MarketSnapshotTable
                       lines={selectedMarketSnapshotLines}
                       focusYesDropLabel={focusYesDropLabel}
+                      showNoQuoteMetrics={isNoBidAskRiseStrategy}
                       captureSession={selectedRunningCapture}
                       captureBusy={captureBusy}
                       onStartCapture={startCapture}
