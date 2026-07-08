@@ -1629,8 +1629,10 @@ export class WeatherShadowWatcher {
           }
           signal.triggeredAt = triggeredAt
           signal.reasons.push(`city_signal_window=live`)
+          signal.reasons.push(`city_signal_airport_code=${cityWindow.airportCode ?? 'na'}`)
           signal.reasons.push(`city_signal_window_template=${cityWindow.template}`)
           signal.reasons.push(`city_signal_window_label=${cityWindow.windowLabel}`)
+          signal.reasons.push(`city_signal_window_ranges=${cityWindow.windowRangesLabel}`)
           signal.reasons.push(`city_signal_report_minutes=${cityWindow.reportMinutes.join(',')}`)
           signal.reasons.push(`city_signal_active_report_minute=${cityWindow.activeReportMinute ?? 'na'}`)
           signal.reasons.push(`flash_line_index=${lineIndex}`)
@@ -1796,8 +1798,10 @@ export class WeatherShadowWatcher {
         }
         if (this.seenSignals.has(signal.signalKey)) continue
         signal.reasons.push(`city_signal_window=live`)
+        signal.reasons.push(`city_signal_airport_code=${cityWindow.airportCode ?? 'na'}`)
         signal.reasons.push(`city_signal_window_template=${cityWindow.template}`)
         signal.reasons.push(`city_signal_window_label=${cityWindow.windowLabel}`)
+        signal.reasons.push(`city_signal_window_ranges=${cityWindow.windowRangesLabel}`)
         signal.reasons.push(`city_signal_report_minutes=${cityWindow.reportMinutes.join(',')}`)
         signal.reasons.push(`city_signal_active_report_minute=${cityWindow.activeReportMinute ?? 'na'}`)
         const signalId = weatherShadowRepository.createSignal(signal)

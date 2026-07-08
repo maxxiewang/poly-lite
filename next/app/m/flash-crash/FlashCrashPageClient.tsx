@@ -334,6 +334,16 @@ function reasonNumber(reasons: string[], key: string, fallback: number) {
   return Number.isFinite(value) && value > 0 ? value : fallback
 }
 
+function reportMinutesText(value: string | null | undefined) {
+  if (!value || value === 'na') return null
+  const minutes = value
+    .split(',')
+    .map((item) => Number(item.trim()))
+    .filter((item) => Number.isInteger(item) && item >= 0 && item < 60)
+  if (!minutes.length) return null
+  return minutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
+}
+
 function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'dual_drop') return 'Bid/Ask共振（已停用）'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
@@ -397,7 +407,7 @@ function DetailCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-slate-50 px-3 py-2">
       <div className="text-[11px] text-slate-500">{label}</div>
-      <div className="mt-0.5 text-sm font-semibold text-slate-950">{value}</div>
+      <div className="mt-0.5 break-words text-sm font-semibold text-slate-950">{value}</div>
     </div>
   )
 }
@@ -449,6 +459,21 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedNoMidRiseThresholdText = formatMagnitude(selectedNoMidRiseThreshold)
   const selectedFastNoMidRiseThresholdText = formatMagnitude(selectedFastNoMidRiseThreshold)
   const selectedFocusNoRiseLabel = `${formatMagnitude(selectedFlashNoBidRise?.rise)} | ${formatMagnitude(selectedFlashNoAskRise?.rise)} | ${formatMagnitude(selectedFlashNoMidRise?.rise)}`
+  const selectedCitySignalWindowMode = reasonValue(selectedReasons, 'city_signal_window')
+  const selectedCitySignalAirportCode = reasonValue(selectedReasons, 'city_signal_airport_code')
+  const selectedCitySignalWindowTemplate = reasonValue(selectedReasons, 'city_signal_window_template')
+  const selectedCitySignalWindowLabel = reasonValue(selectedReasons, 'city_signal_window_label')
+  const selectedCitySignalReportMinutes = reportMinutesText(reasonValue(selectedReasons, 'city_signal_report_minutes'))
+  const selectedCitySignalWindowText =
+    selectedCitySignalWindowMode === 'live'
+      ? [
+          selectedCitySignalAirportCode && selectedCitySignalAirportCode !== 'na' ? selectedCitySignalAirportCode : null,
+          selectedCitySignalReportMinutes ? `UTC ${selectedCitySignalReportMinutes}` : selectedCitySignalWindowLabel,
+          selectedCitySignalWindowTemplate,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null
   const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = selectedDetail?.followups?.find((item) => item.seconds_after === 120)
   const eventHref = polymarketEventHref(selectedSignal?.event_slug)
@@ -799,6 +824,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
               <DetailCell label="当前温度桶" value={selectedSignal.old_line_label} />
               <DetailCell label="买入目标" value={`当前 NO ${formatPrice(selectedSignal.simulated_entry_price)}`} />
               <DetailCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
+              <DetailCell label="城市报时窗口" value={selectedCitySignalWindowText ?? '旧信号未记录'} />
               <DetailCell
                 label={`YES bid ${selectedFlash?.windowLabel ?? '--'} 跌幅`}
                 value={`${formatMagnitude(selectedFlash?.fall ?? selectedSignal.old_yes_fall)} / ${typeof selectedFlash?.ratio === 'number' ? `${Math.round(selectedFlash.ratio * 100)}%` : '--'}`}

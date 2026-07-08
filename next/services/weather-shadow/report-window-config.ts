@@ -9,12 +9,14 @@ export type CitySignalWindowRule = {
 
 export type CitySignalWindowState = {
   active: boolean
+  airportCode: string | null
   template: string
   reportMinutes: number[]
   activeReportMinute: number | null
   signalStartBeforeReportMinutes: number
   signalEndAfterReportMinutes: number
   windowLabel: string
+  windowRangesLabel: string
 }
 
 export const REPORT_WINDOW_RULES = {
@@ -85,8 +87,26 @@ function formatReportMinute(minute: number) {
   return `HH:${String(minute).padStart(2, '0')}`
 }
 
+function formatWindowMinute(minute: number, wrapsNextHour: boolean) {
+  return `${wrapsNextHour ? '次' : ''}HH:${String(minute).padStart(2, '0')}`
+}
+
 function reportWindowLabel(rule: CitySignalWindowRule) {
   return `${rule.reportMinutes.map(formatReportMinute).join('/')} 前${rule.signalStartBeforeReportMinutes}后${rule.signalEndAfterReportMinutes}`
+}
+
+export function reportWindowRangesLabel(rule: CitySignalWindowRule) {
+  return rule.reportMinutes
+    .map((reportMinute) => {
+      const rawStart = reportMinute - rule.signalStartBeforeReportMinutes
+      const rawEnd = reportMinute + rule.signalEndAfterReportMinutes
+      const start = (rawStart + 60) % 60
+      const end = rawEnd % 60
+      const startWrapsPreviousHour = rawStart < 0
+      const endWrapsNextHour = rawEnd >= 60
+      return `${formatWindowMinute(start, false)}-${formatWindowMinute(end, endWrapsNextHour || startWrapsPreviousHour)}`
+    })
+    .join(' / ')
 }
 
 function minuteInReportWindow(minuteOfHour: number, reportMinute: number, startBefore: number, endAfter: number) {
@@ -103,12 +123,14 @@ export function citySignalWindowState(city: City, date = new Date()): CitySignal
   if (!rule) {
     return {
       active: false,
+      airportCode: airportCode ?? null,
       template: 'UNMAPPED',
       reportMinutes: [],
       activeReportMinute: null,
       signalStartBeforeReportMinutes: 0,
       signalEndAfterReportMinutes: 0,
       windowLabel: '未配置',
+      windowRangesLabel: '未配置',
     }
   }
   const minuteOfHour = date.getUTCMinutes() + date.getUTCSeconds() / 60
@@ -118,12 +140,14 @@ export function citySignalWindowState(city: City, date = new Date()): CitySignal
     ) ?? null
   return {
     active: activeReportMinute != null,
+    airportCode: airportCode ?? null,
     template: rule.template,
     reportMinutes: rule.reportMinutes,
     activeReportMinute,
     signalStartBeforeReportMinutes: rule.signalStartBeforeReportMinutes,
     signalEndAfterReportMinutes: rule.signalEndAfterReportMinutes,
     windowLabel: reportWindowLabel(rule),
+    windowRangesLabel: reportWindowRangesLabel(rule),
   }
 }
 

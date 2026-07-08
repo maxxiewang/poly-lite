@@ -681,6 +681,16 @@ function reasonNumber(reasons: string[], key: string, fallback: number) {
   return Number.isFinite(value) && value > 0 ? value : fallback
 }
 
+function reportMinutesText(value: string | null | undefined) {
+  if (!value || value === 'na') return null
+  const minutes = value
+    .split(',')
+    .map((item) => Number(item.trim()))
+    .filter((item) => Number.isInteger(item) && item >= 0 && item < 60)
+  if (!minutes.length) return null
+  return minutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
+}
+
 function parseFlashSignalWindow(reasons: string[], strategy: string | null | undefined) {
   const explicit = reasonValue(reasons, 'flash_window')
   const explicitMatch = explicit?.match(/^(\d+)s$/)
@@ -826,7 +836,7 @@ function SummaryCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-gray-50 px-3 py-2">
       <div className="text-xs text-gray-500">{label}</div>
-      <div className="mt-1 text-sm font-semibold text-gray-900">{value}</div>
+      <div className="mt-1 break-words text-sm font-semibold text-gray-900">{value}</div>
     </div>
   )
 }
@@ -976,7 +986,20 @@ export default function WeatherShadowFlashCrashPage() {
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
   const isFastNoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise'
   const citySignalWindowMode = reasonValue(reasons, 'city_signal_window')
+  const citySignalAirportCode = reasonValue(reasons, 'city_signal_airport_code')
+  const citySignalWindowTemplate = reasonValue(reasons, 'city_signal_window_template')
   const citySignalWindowLabel = reasonValue(reasons, 'city_signal_window_label')
+  const citySignalReportMinutes = reportMinutesText(reasonValue(reasons, 'city_signal_report_minutes'))
+  const citySignalWindowText =
+    citySignalWindowMode === 'live'
+      ? [
+          citySignalAirportCode && citySignalAirportCode !== 'na' ? citySignalAirportCode : null,
+          citySignalReportMinutes ? `UTC ${citySignalReportMinutes}` : citySignalWindowLabel,
+          citySignalWindowTemplate,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null
   const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
   const isRestingLimitWindow =
     (flashStrategy === 'no_mid_fast_rise' && selectedWindow.windowSeconds === 3) ||
@@ -1299,6 +1322,7 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="当前温度桶" value={selectedSignal.old_line_label} />
                     <SummaryCell label="买入目标" value={`当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
                     <SummaryCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
+                    <SummaryCell label="城市报时窗口" value={citySignalWindowText ?? '旧信号未记录'} />
                     {isFastNoMidRiseStrategy ? (
                       <SummaryCell label="NO mid 3s 极速上涨" value={`${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，${formatSigned(flashNoMidRise?.rise)}`} />
                     ) : isNoBidAskRiseStrategy ? (
@@ -1355,7 +1379,7 @@ export default function WeatherShadowFlashCrashPage() {
                       label="窗口实盘限制"
                       value={
                         citySignalWindowMode === 'live'
-                          ? `城市报时窗口内：${citySignalWindowLabel ?? '--'}`
+                          ? `城市报时窗口内：${citySignalWindowText ?? citySignalWindowLabel ?? '--'}`
                           : isFastNoMidRiseStrategy
                             ? '3s 极速可实盘'
                             : selectedWindow.windowSeconds === 20
