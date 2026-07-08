@@ -69,7 +69,7 @@ function executionConfig(): ExecutionConfig {
     orderType: orderTypeEnv(),
     earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
-    flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.9),
+    flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.96),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
@@ -569,7 +569,7 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       return
     }
   }
-  if (record.signalType === 'flash_crash' && isNoBidAskRiseSignal(signal)) {
+  if (record.signalType === 'flash_crash' && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
     const noSpread = flashCrashNoSpread(signal)
     if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
       skip('flash_crash_no_spread_too_wide')
@@ -719,7 +719,7 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
       return
     }
   }
-  if (isNoBidAskRiseSignal(signal)) {
+  if (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal)) {
     const noSpread = flashCrashNoSpread(signal)
     if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
       skip('flash_crash_no_spread_too_wide')

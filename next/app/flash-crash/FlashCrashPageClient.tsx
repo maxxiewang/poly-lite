@@ -1280,7 +1280,6 @@ export default function WeatherShadowFlashCrashPage() {
                         <SummaryCell label={`NO bid ${flashNoBidRise?.windowLabel ?? '--'} 共涨`} value={`${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，${formatSigned(flashNoBidRise?.rise)}`} />
                         <SummaryCell label={`NO ask ${flashNoAskRise?.windowLabel ?? '--'} 共涨`} value={`${formatPrice(flashNoAskRise?.from)} -> ${formatPrice(flashNoAskRise?.now)}，${formatSigned(flashNoAskRise?.rise)}`} />
                         <SummaryCell label="NO mid 上涨" value={`${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，${formatSigned(flashNoMidRise?.rise)}`} />
-                        <SummaryCell label="NO spread" value={`${formatPrice(flashNoSpread)} / 18c`} />
                       </>
                     ) : (
                       <>
@@ -1311,15 +1310,13 @@ export default function WeatherShadowFlashCrashPage() {
                           : `${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，涨 ${formatSigned(flashNoBidRise?.rise)}，${typeof flashNoBidRise?.rise === 'number' && flashNoBidRise.rise > 0.05 ? '通过' : '仅模拟'}`
                       }
                     />
-                    {isNoBidAskRiseStrategy ? (
-                      <SummaryCell
-                        label="NO spread 实盘上限"
-                        value={`${formatPrice(flashNoSpread)} / 18c，${flashNoSpread != null && flashNoSpread <= 0.18 ? '通过' : '仅模拟'}`}
-                      />
-                    ) : null}
+                    <SummaryCell
+                      label="NO spread 实盘上限"
+                      value={`${formatPrice(flashNoSpread)} / 18c，${flashNoSpread != null && flashNoSpread <= 0.18 ? '通过' : '仅模拟'}`}
+                    />
                     <SummaryCell
                       label="NO ask 实盘上限"
-                      value={`${formatPrice(selectedSignal.simulated_entry_price)} / 90c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.9 ? '通过' : '仅模拟'}`}
+                      value={`${formatPrice(selectedSignal.simulated_entry_price)} / 96c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.96 ? '通过' : '仅模拟'}`}
                     />
                     <SummaryCell
                       label="20s内有效确认"
@@ -1363,9 +1360,9 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：不同策略使用不同盘口前置规则，命中后再进入下单前纠正。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'bid_ask_amount_drop'
-                        ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO ask 上限，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。'
+                        ? 'Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= 15c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO spread <= 18c 与 NO ask <= 96c，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。'
                       : flashStrategy === 'no_bid_ask_rise'
-                        ? 'NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > 10c，NO ask 上涨 > 10c，NO mid 上涨 >= 12c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。'
+                        ? 'NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > 10c，NO ask 上涨 > 10c，NO mid 上涨 >= 15c；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。'
                       : flashStrategy === 'dual_drop'
                         ? 'Bid/Ask共振为旧策略，已停用，不再产生新信号。该详情仅用于查看历史记录。'
                         : '该策略已停用，不再产生新信号。'}
@@ -1387,7 +1384,7 @@ export default function WeatherShadowFlashCrashPage() {
                             {
                               title: `NO mid ${flashNoMidRise?.windowLabel ?? '--'} 内上涨`,
                               value: `NO mid ${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，上涨 ${formatSigned(flashNoMidRise?.rise)}`,
-                              threshold: `${flashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 12c`,
+                              threshold: `${flashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 15c`,
                             },
                           ]
                         : [

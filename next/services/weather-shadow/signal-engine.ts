@@ -65,7 +65,7 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   flashCrashBidAskAmountMinDrop: 0.15,
   flashCrashNoBidAskRiseMinBidRise: 0.1,
   flashCrashNoBidAskRiseMinAskRise: 0.1,
-  flashCrashNoBidAskRiseMinMidRise: 0.12,
+  flashCrashNoBidAskRiseMinMidRise: 0.15,
 }
 
 export type WeatherShadowFlashCrashStrategy = 'bid_ask_amount_drop' | 'no_bid_ask_rise'
@@ -354,12 +354,12 @@ export function evaluateWeatherShadowFlashCrashLine(
     reasons.push(`flash_bid_ask_amount_drop_min=${amountTier == null ? 'na' : amountTier.toFixed(2)}`)
     reasons.push(`flash_bid_ask_amount_drop_tier=${amountTier == null ? 'na' : amountTier >= 0.3 ? '30c' : amountTier >= 0.2 ? '20c' : '15c'}`)
   }
+  const noSpread = noAskNow == null ? null : noAskNow - noNow
   if (strategy === 'no_bid_ask_rise') {
-    const noSpread = noAskNow == null ? null : noAskNow - noNow
     reasons.push(`flash_no_bid_ask_rise_min=${Math.min(noBidRise ?? 0, noAskRise ?? 0).toFixed(2)}`)
     reasons.push(`flash_no_mid_rise=${noMidRise?.toFixed(2) ?? 'na'}`)
-    reasons.push(`flash_no_spread=${noSpread?.toFixed(2) ?? 'na'}`)
   }
+  reasons.push(`flash_no_spread=${noSpread?.toFixed(2) ?? 'na'}`)
   if (!reasons.some((reason) => reason.startsWith(`flash_yes_ask_drop_${input.windowSeconds}s `))) {
     reasons.push(
       `flash_yes_ask_drop_${input.windowSeconds}s from=${input.frame.lookback.yesAsk?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,

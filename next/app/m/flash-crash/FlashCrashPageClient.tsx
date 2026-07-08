@@ -429,6 +429,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedFlashNoBidRise = parseFlashCrashNoBidRiseReason(selectedReasons)
   const selectedFlashNoAskRise = parseFlashCrashNoAskRiseReason(selectedReasons)
   const selectedFlashNoMidRise = parseFlashCrashNoMidRiseReason(selectedReasons)
+  const selectedFlashNoSpreadValue = reasonValue(selectedReasons, 'flash_no_spread')
+  const selectedFlashNoSpread = selectedFlashNoSpreadValue == null || selectedFlashNoSpreadValue === 'na' ? null : Number(selectedFlashNoSpreadValue)
   const selectedFocusNoRiseLabel = `${formatMagnitude(selectedFlashNoBidRise?.rise)} | ${formatMagnitude(selectedFlashNoAskRise?.rise)} | ${formatMagnitude(selectedFlashNoMidRise?.rise)}`
   const followup30 = selectedDetail?.followups?.find((item) => item.seconds_after === 30)
   const followup120 = selectedDetail?.followups?.find((item) => item.seconds_after === 120)
@@ -460,7 +462,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
               {
                 title: `NO mid ${selectedFlashNoMidRise?.windowLabel ?? '--'} 内上涨`,
                 value: `NO mid ${formatPrice(selectedFlashNoMidRise?.from)} -> ${formatPrice(selectedFlashNoMidRise?.now)}，上涨 ${formatSigned(selectedFlashNoMidRise?.rise)}`,
-                threshold: `${selectedFlashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 12c`,
+                threshold: `${selectedFlashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= 15c`,
               },
             ]
           : [
@@ -786,7 +788,11 @@ export default function MobileWeatherShadowFlashCrashPage() {
               />
               <DetailCell
                 label="NO ask 上限"
-                value={`${formatPrice(selectedSignal.simulated_entry_price)} / 90c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.9 ? '通过' : '仅模拟'}`}
+                value={`${formatPrice(selectedSignal.simulated_entry_price)} / 96c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.96 ? '通过' : '仅模拟'}`}
+              />
+              <DetailCell
+                label="NO spread 上限"
+                value={`${formatPrice(Number.isFinite(selectedFlashNoSpread) ? selectedFlashNoSpread : null)} / 18c，${selectedFlashNoSpread != null && Number.isFinite(selectedFlashNoSpread) && selectedFlashNoSpread <= 0.18 ? '通过' : '仅模拟'}`}
               />
               <DetailCell label={`${selectedFlash?.windowLabel ?? '--'} 前 YES`} value={formatPrice(selectedFlash?.from)} />
               <DetailCell label="当前 YES" value={formatPrice(selectedFlash?.now ?? selectedSignal.old_yes_now)} />
