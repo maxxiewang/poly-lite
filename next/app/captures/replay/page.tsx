@@ -353,6 +353,7 @@ export default function ClobCaptureReplayPage() {
   const [error, setError] = useState<string | null>(null)
 
   const selectedSession = sessions.find((session) => session.id === selectedId) ?? sessions[0] ?? null
+  const selectedSessionId = selectedSession?.id ?? null
   const currentEvent = events[cursor] ?? null
 
   const replayState = useMemo(() => buildReplayState(events, cursor), [events, cursor])
@@ -413,8 +414,8 @@ export default function ClobCaptureReplayPage() {
   }, [loadSessions])
 
   useEffect(() => {
-    if (selectedSession) void loadEvents(selectedSession.id)
-  }, [loadEvents, selectedSession?.id])
+    if (selectedSessionId != null) void loadEvents(selectedSessionId)
+  }, [loadEvents, selectedSessionId])
 
   useEffect(() => {
     if (!playing || events.length <= 1) return
