@@ -461,6 +461,25 @@ function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, con
   }
 }
 
+function flashCrashRestingLimitOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  const limitPrice = flashCrashNoMid(signal)
+  const notionalUsd = limitPrice == null ? 0 : config.flashCrashRestingMinShares * limitPrice
+  return {
+    ...baseOrderRecord(signalId, signal, config),
+    orderType: 'GTD',
+    notionalUsd,
+    maxSpendUsd: notionalUsd,
+    observedAsk: limitPrice ?? signal.simulatedEntryPrice,
+  }
+}
+
+function orderRecordForSignal(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  if (signalType(signal) === 'flash_crash' && isFlashCrashRestingLimitSignal(signal)) {
+    return flashCrashRestingLimitOrderRecord(signalId, signal, config)
+  }
+  return baseOrderRecord(signalId, signal, config)
+}
+
 function scheduleRestingOrderCancel(
   orderId: string | null,
   record: ReturnType<typeof baseOrderRecord>,
@@ -517,13 +536,7 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
   if (limitPrice == null || limitPrice > config.flashCrashMaxPrice) return 'resting_limit_price_invalid'
   if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) return 'resting_limit_size_invalid'
 
-  const record = {
-    ...baseOrderRecord(signalId, signal, config),
-    orderType: 'GTD',
-    notionalUsd: config.flashCrashRestingMinShares * limitPrice,
-    maxSpendUsd: config.flashCrashRestingMinShares * limitPrice,
-    observedAsk: limitPrice,
-  }
+  const record = flashCrashRestingLimitOrderRecord(signalId, signal, config)
   const attemptedAt = new Date().toISOString()
   const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 65_000)) / 1000)
   const orderPromise = placePolymarketLimitOrder({
@@ -617,7 +630,7 @@ export function executeWeatherShadowFlashCrashSignalFast(signal: WeatherShadowSi
 
 async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherShadowSignalInput) {
   const config = executionConfig()
-  const record = baseOrderRecord(signalId, signal, config)
+  const record = orderRecordForSignal(signalId, signal, config)
 
   const skip = (reason: string) => {
     weatherShadowRepository.upsertOrder({
@@ -796,7 +809,7 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
       })
       return
     }
-    const record = baseOrderRecord(signalId, signal, config)
+    const record = orderRecordForSignal(signalId, signal, config)
     weatherShadowRepository.upsertOrder({
       ...record,
       status: 'skipped',

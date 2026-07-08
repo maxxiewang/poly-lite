@@ -678,7 +678,7 @@ function reasonValue(reasons: string[], key: string) {
 
 function reasonNumber(reasons: string[], key: string, fallback: number) {
   const value = Number(reasonValue(reasons, key))
-  return Number.isFinite(value) ? value : fallback
+  return Number.isFinite(value) && value > 0 ? value : fallback
 }
 
 function parseFlashSignalWindow(reasons: string[], strategy: string | null | undefined) {

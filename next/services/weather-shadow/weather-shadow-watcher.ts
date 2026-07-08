@@ -56,8 +56,10 @@ const FOLLOWUP_SECONDS = (process.env.WEATHER_SHADOW_FOLLOWUPS ?? '30,120')
   .filter((value) => Number.isInteger(value) && value > 0)
 
 function numberEnv(name: string, fallback: number) {
-  const value = Number(process.env[name])
-  return Number.isFinite(value) ? value : fallback
+  const raw = process.env[name]?.trim()
+  if (!raw) return fallback
+  const value = Number(raw)
+  return Number.isFinite(value) && value > 0 ? value : fallback
 }
 
 const FLASH_CRASH_SIGNAL_CONFIG = {
