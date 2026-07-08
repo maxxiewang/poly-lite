@@ -36,7 +36,7 @@ const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_
 const FLASH_TRADE_CONFIRM_PRICE_BAND = Number(process.env.FLASH_TRADE_CONFIRM_PRICE_BAND ?? 0.1)
 const FLASH_TRADE_CONFIRM_MIN_NOTIONAL = Number(process.env.FLASH_TRADE_CONFIRM_MIN_NOTIONAL ?? 1)
 const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_HISTORY_MS ?? 6 * 60 * 60_000)
-const FLASH_CRASH_VOLATILE_BLOCK_TTL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_BLOCK_TTL_MS ?? 70 * 60_000)
+const FLASH_CRASH_VOLATILE_BLOCK_TTL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_BLOCK_TTL_MS ?? 45 * 60_000)
 const FLASH_CRASH_VOLATILE_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_WINDOW_MS ?? 10 * 60_000)
 const FLASH_CRASH_VOLATILE_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_RANGE ?? 0.4)
 const FLASH_CRASH_VOLATILE_FAST_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_FAST_WINDOW_MS ?? 3 * 60_000)
@@ -1080,7 +1080,7 @@ export class WeatherShadowWatcher {
   }
 
   private maybeBlockVolatileMarket(assetId: string, state: AssetState, now: number) {
-    if (this.volatileBlocked.has(assetId)) return
+    const existingBlocked = this.volatileBlocked.get(assetId)
     const meta = this.lineByYesAssetId.get(assetId)
     if (!meta) return
     const matchedRule = [
@@ -1095,6 +1095,10 @@ export class WeatherShadowWatcher {
     if (!matchedRule) return
 
     const { low, high, range } = matchedRule
+    const windowStartMs = Math.min(low.t, high.t)
+    const windowEndMs = Math.max(low.t, high.t)
+    const existingWindowEndMs = existingBlocked ? Date.parse(existingBlocked.windowEndAt) : NaN
+    if (existingBlocked && Number.isFinite(existingWindowEndMs) && windowEndMs <= existingWindowEndMs) return
 
     const detectedAt = new Date(now).toISOString()
     const expiresAt = volatileExpiresAt(now)
@@ -1107,8 +1111,8 @@ export class WeatherShadowWatcher {
       tempC: meta.line.tempC,
       yesAssetId: meta.line.yesAssetId,
       noAssetId: meta.line.noAssetId,
-      windowStartAt: new Date(Math.min(low.t, high.t)).toISOString(),
-      windowEndAt: new Date(Math.max(low.t, high.t)).toISOString(),
+      windowStartAt: new Date(windowStartMs).toISOString(),
+      windowEndAt: new Date(windowEndMs).toISOString(),
       lowBid: low.bid,
       highBid: high.bid,
       range,
