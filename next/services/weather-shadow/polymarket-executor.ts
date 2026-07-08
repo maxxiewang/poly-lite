@@ -27,6 +27,7 @@ type CancelOrderRequest = {
 }
 
 type ExecutionConfig = {
+  realOrderEnabled: boolean
   executeEarly: boolean
   executeFormal: boolean
   executeFlashCrash: boolean
@@ -61,6 +62,7 @@ function orderTypeEnv() {
 
 function executionConfig(): ExecutionConfig {
   return {
+    realOrderEnabled: boolEnv('WEATHER_SHADOW_REAL_ORDER_ENABLED', true),
     executeEarly: boolEnv('WEATHER_SHADOW_EXECUTE_EARLY', true),
     executeFormal: boolEnv('WEATHER_SHADOW_EXECUTE_FORMAL', true),
     executeFlashCrash: boolEnv('WEATHER_SHADOW_EXECUTE_FLASH_CRASH', true),
@@ -692,6 +694,10 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('price_above_cap')
     return
   }
+  if (!config.realOrderEnabled) {
+    skip('real_order_disabled')
+    return
+  }
   if (record.signalType === 'flash_crash' && isFlashCrashRestingLimitSignal(signal)) {
     const skipReason = await submitFlashCrashRestingLimitOrder(signalId, signal, config)
     if (skipReason) skip(skipReason)
@@ -842,6 +848,10 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   const signalRecordForConfirmation = ensureSignalRecord()
   if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
     skip('flash_crash_trade_confirmation_missing')
+    return
+  }
+  if (!config.realOrderEnabled) {
+    skip('real_order_disabled')
     return
   }
 

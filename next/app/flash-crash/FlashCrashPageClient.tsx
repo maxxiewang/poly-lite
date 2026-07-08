@@ -717,6 +717,7 @@ function orderStatusText(status: ShadowOrder['status']) {
 
 function orderReasonText(reason: string | null | undefined) {
   const map: Record<string, string> = {
+    real_order_disabled: '真实下单总开关关闭，仅记录信号',
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
     flash_crash_late_minute_simulation_only: '03-10 / 33-40 时间段仅模拟',
