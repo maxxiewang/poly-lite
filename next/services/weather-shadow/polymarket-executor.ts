@@ -102,8 +102,11 @@ function isNoBidAskRiseSignal(signal: WeatherShadowSignalInput) {
   return reasonValue(signal, 'flash_strategy') === 'no_bid_ask_rise'
 }
 
-function isNoBidAskRise5sSignal(signal: WeatherShadowSignalInput) {
-  return isNoBidAskRiseSignal(signal) && reasonValue(signal, 'flash_window') === '5s'
+function isFlashCrashRestingLimitSignal(signal: WeatherShadowSignalInput) {
+  const window = reasonValue(signal, 'flash_window')
+  if (isNoBidAskRiseSignal(signal)) return window === '5s'
+  if (isBidAskAmountDropSignal(signal)) return window === '5s' || window === '15s'
+  return false
 }
 
 function flashCrashNoSpread(signal: WeatherShadowSignalInput) {
@@ -507,6 +510,101 @@ function scheduleRestingOrderCancel(
   }, Math.max(1_000, config.flashCrashRestingCancelAfterMs))
 }
 
+async function submitFlashCrashRestingLimitOrder(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  const limitPrice = flashCrashNoMid(signal)
+  if (limitPrice == null || limitPrice > config.flashCrashMaxPrice) return 'resting_limit_price_invalid'
+  if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) return 'resting_limit_size_invalid'
+
+  const record = {
+    ...baseOrderRecord(signalId, signal, config),
+    orderType: 'GTD',
+    notionalUsd: config.flashCrashRestingMinShares * limitPrice,
+    maxSpendUsd: config.flashCrashRestingMinShares * limitPrice,
+    observedAsk: limitPrice,
+  }
+  const attemptedAt = new Date().toISOString()
+  const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 65_000)) / 1000)
+  const orderPromise = placePolymarketLimitOrder({
+    mode: 'limit',
+    tokenId: signal.oldNoAssetId,
+    price: limitPrice,
+    size: config.flashCrashRestingMinShares,
+    expiration,
+  })
+
+  try {
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'pending',
+      reason: 'placing_limit_order',
+      response: {
+        price: limitPrice,
+        size: config.flashCrashRestingMinShares,
+        expiration,
+        cancelAfterMs: config.flashCrashRestingCancelAfterMs,
+      },
+      error: null,
+      attemptedAt,
+    })
+  } catch (error) {
+    console.error('[WEATHER-SHADOW] flash crash pending resting order write failed after order dispatch', {
+      signalId,
+      city: signal.cityName,
+      error,
+    })
+  }
+
+  try {
+    const response = await orderPromise
+    const orderId = extractOrderId(response)
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'submitted',
+      reason: 'place_limit_order_ok',
+      response: {
+        orderId,
+        price: limitPrice,
+        size: config.flashCrashRestingMinShares,
+        expiration,
+        cancelAfterMs: config.flashCrashRestingCancelAfterMs,
+        submitted: response,
+      },
+      error: null,
+      attemptedAt,
+    })
+    scheduleRestingOrderCancel(orderId, record, response, config)
+    startFlashTradeCaptureForSubmittedOrder(signalId, signal, new Date().toISOString())
+    console.log('[WEATHER-SHADOW] flash crash resting limit order submitted', {
+      signalId,
+      city: signal.cityName,
+      tokenId: signal.oldNoAssetId,
+      orderId,
+      price: limitPrice,
+      size: config.flashCrashRestingMinShares,
+      expiration,
+      response,
+    })
+  } catch (error) {
+    weatherShadowRepository.upsertOrder({
+      ...record,
+      status: 'failed',
+      reason: 'place_limit_order_failed',
+      response: null,
+      error: errorMessage(error),
+      attemptedAt,
+    })
+    console.error('[WEATHER-SHADOW] flash crash resting limit order failed', {
+      signalId,
+      city: signal.cityName,
+      tokenId: signal.oldNoAssetId,
+      price: limitPrice,
+      size: config.flashCrashRestingMinShares,
+      error,
+    })
+  }
+  return null
+}
+
 export function executeWeatherShadowSignal(signalId: number, signal: WeatherShadowSignalInput) {
   executionQueue.enqueue(signalId, signal)
 }
@@ -564,6 +662,8 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       skip('flash_crash_no_bid_rise_too_low')
       return
     }
+  }
+  if (record.signalType === 'flash_crash' && (!isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))) {
     if (!(await waitForFlashTradeConfirmed(signalId))) {
       skip('flash_crash_trade_confirmation_missing')
       return
@@ -590,6 +690,11 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
   }
   if (record.observedAsk > (record.priceCap ?? 0)) {
     skip('price_above_cap')
+    return
+  }
+  if (record.signalType === 'flash_crash' && isFlashCrashRestingLimitSignal(signal)) {
+    const skipReason = await submitFlashCrashRestingLimitOrder(signalId, signal, config)
+    if (skipReason) skip(skipReason)
     return
   }
 
@@ -740,19 +845,8 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     return
   }
 
-  if (isNoBidAskRise5sSignal(signal)) {
-    const limitPrice = flashCrashNoMid(signal)
-    if (limitPrice == null || limitPrice > priceCap) {
-      skip('resting_limit_price_invalid')
-      return
-    }
-    if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) {
-      skip('resting_limit_size_invalid')
-      return
-    }
-
+  if (isFlashCrashRestingLimitSignal(signal)) {
     let signalId: number
-    let record: ReturnType<typeof baseOrderRecord>
     try {
       const signalRecord = ensureSignalRecord()
       signalId = signalRecord.signalId
@@ -764,13 +858,6 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
         })
         return
       }
-      record = {
-        ...baseOrderRecord(signalId, signal, config),
-        orderType: 'GTD',
-        notionalUsd: config.flashCrashRestingMinShares * limitPrice,
-        maxSpendUsd: config.flashCrashRestingMinShares * limitPrice,
-        observedAsk: limitPrice,
-      }
     } catch (error) {
       console.error('[WEATHER-SHADOW] flash crash signal write failed before resting order dispatch', {
         city: signal.cityName,
@@ -780,86 +867,8 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
       return
     }
 
-    const attemptedAt = new Date().toISOString()
-    const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 65_000)) / 1000)
-    const orderPromise = placePolymarketLimitOrder({
-      mode: 'limit',
-      tokenId: signal.oldNoAssetId,
-      price: limitPrice,
-      size: config.flashCrashRestingMinShares,
-      expiration,
-    })
-
-    try {
-      weatherShadowRepository.upsertOrder({
-        ...record,
-        status: 'pending',
-        reason: 'placing_limit_order',
-        response: {
-          price: limitPrice,
-          size: config.flashCrashRestingMinShares,
-          expiration,
-          cancelAfterMs: config.flashCrashRestingCancelAfterMs,
-        },
-        error: null,
-        attemptedAt,
-      })
-    } catch (error) {
-      console.error('[WEATHER-SHADOW] flash crash pending resting order write failed after order dispatch', {
-        signalId,
-        city: signal.cityName,
-        error,
-      })
-    }
-
-    try {
-      const response = await orderPromise
-      const orderId = extractOrderId(response)
-      weatherShadowRepository.upsertOrder({
-        ...record,
-        status: 'submitted',
-        reason: 'place_limit_order_ok',
-        response: {
-          orderId,
-          price: limitPrice,
-          size: config.flashCrashRestingMinShares,
-          expiration,
-          cancelAfterMs: config.flashCrashRestingCancelAfterMs,
-          submitted: response,
-        },
-        error: null,
-        attemptedAt,
-      })
-      scheduleRestingOrderCancel(orderId, record, response, config)
-      startFlashTradeCaptureForSubmittedOrder(signalId, signal, new Date().toISOString())
-      console.log('[WEATHER-SHADOW] flash crash resting limit order submitted', {
-        signalId,
-        city: signal.cityName,
-        tokenId: signal.oldNoAssetId,
-        orderId,
-        price: limitPrice,
-        size: config.flashCrashRestingMinShares,
-        expiration,
-        response,
-      })
-    } catch (error) {
-      weatherShadowRepository.upsertOrder({
-        ...record,
-        status: 'failed',
-        reason: 'place_limit_order_failed',
-        response: null,
-        error: errorMessage(error),
-        attemptedAt,
-      })
-      console.error('[WEATHER-SHADOW] flash crash resting limit order failed', {
-        signalId,
-        city: signal.cityName,
-        tokenId: signal.oldNoAssetId,
-        price: limitPrice,
-        size: config.flashCrashRestingMinShares,
-        error,
-      })
-    }
+    const skipReason = await submitFlashCrashRestingLimitOrder(signalId, signal, config)
+    if (skipReason) skip(skipReason)
     return
   }
 

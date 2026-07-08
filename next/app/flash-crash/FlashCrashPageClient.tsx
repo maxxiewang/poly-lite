@@ -958,6 +958,9 @@ export default function WeatherShadowFlashCrashPage() {
   }, [reasons])
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
   const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
+  const isRestingLimitWindow =
+    (flashStrategy === 'no_bid_ask_rise' && selectedWindow.windowSeconds === 5) ||
+    (flashStrategy === 'bid_ask_amount_drop' && (selectedWindow.windowSeconds === 5 || selectedWindow.windowSeconds === 15))
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
   const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
   const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
@@ -1322,6 +1325,7 @@ export default function WeatherShadowFlashCrashPage() {
                       label="20s内有效确认"
                       value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
                     />
+                    <SummaryCell label="下单方式" value={isRestingLimitWindow ? 'GTD 挂单：5 shares / mid / 60s 撤单' : 'FAK/FOK 扫单'} />
                     <SummaryCell label="窗口实盘限制" value={selectedWindow.windowSeconds === 20 ? '20s 仅模拟' : isSimulationMinuteSignal(selectedSignal.triggered_at) ? '03-10 / 33-40 仅模拟' : `${selectedWindow.windowLabel ?? '5s/10s'} 可实盘`} />
                     <SummaryCell label="最终实盘状态" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
                   </div>
