@@ -104,8 +104,13 @@ function isNoBidAskRiseSignal(signal: WeatherShadowSignalInput) {
   return reasonValue(signal, 'flash_strategy') === 'no_bid_ask_rise'
 }
 
+function isFastNoMidRiseSignal(signal: WeatherShadowSignalInput) {
+  return reasonValue(signal, 'flash_strategy') === 'no_mid_fast_rise'
+}
+
 function isFlashCrashRestingLimitSignal(signal: WeatherShadowSignalInput) {
   const window = reasonValue(signal, 'flash_window')
+  if (isFastNoMidRiseSignal(signal)) return window === '3s'
   if (isNoBidAskRiseSignal(signal)) return window === '5s'
   if (isBidAskAmountDropSignal(signal)) return window === '5s' || window === '15s'
   return false
@@ -533,7 +538,7 @@ function scheduleRestingOrderCancel(
 
 async function submitFlashCrashRestingLimitOrder(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
   const limitPrice = flashCrashNoMid(signal)
-  if (limitPrice == null || limitPrice > config.flashCrashMaxPrice) return 'resting_limit_price_invalid'
+  if (limitPrice == null || (!isFastNoMidRiseSignal(signal) && limitPrice > config.flashCrashMaxPrice)) return 'resting_limit_price_invalid'
   if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) return 'resting_limit_size_invalid'
 
   const record = flashCrashRestingLimitOrderRecord(signalId, signal, config)
@@ -655,36 +660,37 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_execution_disabled')
     return
   }
-  if (record.signalType === 'flash_crash' && reasonValue(signal, 'flash_window') === '20s') {
+  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && reasonValue(signal, 'flash_window') === '20s') {
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (record.signalType === 'flash_crash' && isFlashCrashSimulationMinute(signal)) {
+  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && isFlashCrashSimulationMinute(signal)) {
     skip('flash_crash_window_simulation_only')
     return
   }
   if (
     record.signalType === 'flash_crash' &&
+    !isFastNoMidRiseSignal(signal) &&
     !isBidAskAmountDropSignal(signal) &&
     (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)
   ) {
     skip('flash_crash_no_bid_too_low')
     return
   }
-  if (record.signalType === 'flash_crash' && !isBidAskAmountDropSignal(signal)) {
+  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && !isBidAskAmountDropSignal(signal)) {
     const noBidRise = flashCrashNoBidRise(signal)
     if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
       skip('flash_crash_no_bid_rise_too_low')
       return
     }
   }
-  if (record.signalType === 'flash_crash' && (!isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))) {
+  if (record.signalType === 'flash_crash' && (isFastNoMidRiseSignal(signal) || !isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))) {
     if (!(await waitForFlashTradeConfirmed(signalId))) {
       skip('flash_crash_trade_confirmation_missing')
       return
     }
   }
-  if (record.signalType === 'flash_crash' && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
+  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
     const noSpread = flashCrashNoSpread(signal)
     if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
       skip('flash_crash_no_spread_too_wide')
@@ -699,13 +705,15 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('invalid_max_spend')
     return
   }
-  if (record.observedAsk == null) {
-    skip('missing_old_no_ask')
-    return
-  }
-  if (record.observedAsk > (record.priceCap ?? 0)) {
-    skip('price_above_cap')
-    return
+  if (!isFastNoMidRiseSignal(signal)) {
+    if (record.observedAsk == null) {
+      skip('missing_old_no_ask')
+      return
+    }
+    if (record.observedAsk > (record.priceCap ?? 0)) {
+      skip('price_above_cap')
+      return
+    }
   }
   if (!config.realOrderEnabled) {
     skip('real_order_disabled')
@@ -824,39 +832,41 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_execution_disabled')
     return
   }
-  if (reasonValue(signal, 'flash_window') === '20s') {
+  if (!isFastNoMidRiseSignal(signal) && reasonValue(signal, 'flash_window') === '20s') {
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (isFlashCrashSimulationMinute(signal)) {
+  if (!isFastNoMidRiseSignal(signal) && isFlashCrashSimulationMinute(signal)) {
     skip('flash_crash_window_simulation_only')
     return
   }
-  if (!isBidAskAmountDropSignal(signal) && (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)) {
+  if (!isFastNoMidRiseSignal(signal) && !isBidAskAmountDropSignal(signal) && (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)) {
     skip('flash_crash_no_bid_too_low')
     return
   }
-  if (!isBidAskAmountDropSignal(signal)) {
+  if (!isFastNoMidRiseSignal(signal) && !isBidAskAmountDropSignal(signal)) {
     const noBidRise = flashCrashNoBidRise(signal)
     if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
       skip('flash_crash_no_bid_rise_too_low')
       return
     }
   }
-  if (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal)) {
+  if (!isFastNoMidRiseSignal(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
     const noSpread = flashCrashNoSpread(signal)
     if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
       skip('flash_crash_no_spread_too_wide')
       return
     }
   }
-  if (observedAsk == null) {
-    skip('missing_old_no_ask')
-    return
-  }
-  if (observedAsk > priceCap) {
-    skip('price_above_cap')
-    return
+  if (!isFastNoMidRiseSignal(signal)) {
+    if (observedAsk == null) {
+      skip('missing_old_no_ask')
+      return
+    }
+    if (observedAsk > priceCap) {
+      skip('price_above_cap')
+      return
+    }
   }
   const signalRecordForConfirmation = ensureSignalRecord()
   if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
