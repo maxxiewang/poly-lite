@@ -800,7 +800,12 @@ export default function MobileWeatherShadowFlashCrashPage() {
                       {flashStrategyLabel(selectedFlashStrategy)}
                     </span>
                   </div>
-                  <div className="mt-1 line-clamp-2 text-xs text-slate-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {selectedCitySignalWindowText ? (
+                      <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-semibold text-sky-700">{selectedCitySignalWindowText}</span>
+                    ) : null}
+                    <span className="line-clamp-1 min-w-0 text-xs text-slate-500">{selectedSignal.event_title || selectedSignal.event_slug}</span>
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {eventHref ? (
@@ -824,7 +829,6 @@ export default function MobileWeatherShadowFlashCrashPage() {
               <DetailCell label="当前温度桶" value={selectedSignal.old_line_label} />
               <DetailCell label="买入目标" value={`当前 NO ${formatPrice(selectedSignal.simulated_entry_price)}`} />
               <DetailCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
-              <DetailCell label="城市报时窗口" value={selectedCitySignalWindowText ?? '旧信号未记录'} />
               <DetailCell
                 label={`YES bid ${selectedFlash?.windowLabel ?? '--'} 跌幅`}
                 value={`${formatMagnitude(selectedFlash?.fall ?? selectedSignal.old_yes_fall)} / ${typeof selectedFlash?.ratio === 'number' ? `${Math.round(selectedFlash.ratio * 100)}%` : '--'}`}

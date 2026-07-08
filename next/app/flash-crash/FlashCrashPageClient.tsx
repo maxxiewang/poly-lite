@@ -8,6 +8,7 @@ import { useWeatherCities } from '@/app/weather-analysis/useWeatherCities'
 import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 import type { City } from '@/app/weatherlist/types'
 import { PCLayout } from '@/components/layout/PCLayout'
+import { REPORT_WINDOW_BY_ICAO } from '@/services/weather-shadow/report-window-config'
 
 type ShadowStatusResponse = {
   success: boolean
@@ -691,6 +692,13 @@ function reportMinutesText(value: string | null | undefined) {
   return minutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
 }
 
+function cityReportWindowText(city: City) {
+  const airportCode = city.airportCode?.toUpperCase()
+  const rule = airportCode ? REPORT_WINDOW_BY_ICAO[airportCode] : undefined
+  if (!airportCode || !rule) return '--'
+  return `${airportCode} · UTC ${rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')}`
+}
+
 function parseFlashSignalWindow(reasons: string[], strategy: string | null | undefined) {
   const explicit = reasonValue(reasons, 'flash_window')
   const explicitMatch = explicit?.match(/^(\d+)s$/)
@@ -1255,6 +1263,9 @@ export default function WeatherShadowFlashCrashPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="text-lg font-semibold text-gray-950">{selectedSignal.city_name}</div>
                       <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{flashStrategyLabel(flashStrategy)}</span>
+                      {citySignalWindowText ? (
+                        <span className="rounded-md bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700">{citySignalWindowText}</span>
+                      ) : null}
                       {selectedCorrectionBadge ? (
                         <span className={`rounded-md px-2 py-1 text-xs font-semibold ${selectedCorrectionBadge.className}`}>{selectedCorrectionBadge.label}</span>
                       ) : null}
@@ -1322,7 +1333,6 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="当前温度桶" value={selectedSignal.old_line_label} />
                     <SummaryCell label="买入目标" value={`当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
                     <SummaryCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
-                    <SummaryCell label="城市报时窗口" value={citySignalWindowText ?? '旧信号未记录'} />
                     {isFastNoMidRiseStrategy ? (
                       <SummaryCell label="NO mid 3s 极速上涨" value={`${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，${formatSigned(flashNoMidRise?.rise)}`} />
                     ) : isNoBidAskRiseStrategy ? (
@@ -1532,10 +1542,11 @@ export default function WeatherShadowFlashCrashPage() {
               </button>
             </div>
             <div className="max-h-[72vh] overflow-auto">
-              <table className="w-full min-w-[720px] text-left text-xs">
+              <table className="w-full min-w-[860px] text-left text-xs">
                 <thead className="sticky top-0 bg-gray-50 text-gray-500">
                   <tr>
                     <th className="px-3 py-2 font-medium">城市</th>
+                    <th className="w-52 px-3 py-2 font-medium">报时窗口</th>
                     <th className="w-24 px-3 py-2 font-medium">时区</th>
                     <th className="w-28 px-3 py-2 font-medium">日期</th>
                     <th className="w-32 px-3 py-2 text-right font-medium">时间</th>
@@ -1558,10 +1569,12 @@ export default function WeatherShadowFlashCrashPage() {
                               {city.nameEn}
                             </a>
                             <span className="text-gray-400">{city.nameCn}</span>
-                            {city.airportCode ? (
-                              <span className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] text-teal-700">{city.airportCode}</span>
-                            ) : null}
                           </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="inline-flex rounded-md bg-sky-50 px-2 py-1 font-mono text-[11px] font-semibold text-sky-700">
+                            {cityReportWindowText(city)}
+                          </span>
                         </td>
                         <td className="px-3 py-2 font-mono text-gray-500">{city.utcOffset}</td>
                         <td className="px-3 py-2 text-gray-500">{currentDates[city.id] || '--'}</td>
