@@ -405,7 +405,7 @@ function MarketSnapshotTable({
               </td>
               <td className="px-3 py-2 text-gray-700">
                 {formatPrice(line.noBid)} / {formatPrice(line.noAsk)}
-                {line.isFocus && focusNoRiseLabel ? <span className="ml-2 text-teal-700">{focusNoRiseLabel}</span> : null}
+                {line.isFocus && focusNoRiseLabel ? <span className="ml-2 text-rose-600">{focusNoRiseLabel}</span> : null}
               </td>
               <td className="px-3 py-2 text-gray-500">Y {formatPrice(line.yesPrice)} / N {formatPrice(line.noPrice)}</td>
             </tr>

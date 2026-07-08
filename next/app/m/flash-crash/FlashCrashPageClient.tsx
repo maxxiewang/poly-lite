@@ -213,7 +213,7 @@ function SnapshotLines({ title, lines, focusNoRiseLabel }: { title: string; line
             <div className="font-semibold">{line.label}{line.isFocus ? ' *' : ''}</div>
             <div className="mt-0.5">
               YES {formatPrice(line.yesBid)} / {formatPrice(line.yesAsk)} · NO {formatPrice(line.noBid)} / {formatPrice(line.noAsk)}
-              {line.isFocus && focusNoRiseLabel ? <span className="ml-1 font-medium text-teal-700">{focusNoRiseLabel}</span> : null}
+              {line.isFocus && focusNoRiseLabel ? <span className="ml-1 font-medium text-rose-600">{focusNoRiseLabel}</span> : null}
             </div>
           </div>
         ))}
