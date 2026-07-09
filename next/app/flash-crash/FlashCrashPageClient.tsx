@@ -612,6 +612,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_strategy_execution_disabled: '该策略真实下单关闭',
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
+    flash_crash_window_real_order_disabled: '该策略窗口仅模拟，不真实下单',
     flash_crash_window_simulation_only: '城市报时窗口外，仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
@@ -872,10 +873,13 @@ export default function WeatherShadowFlashCrashPage() {
           .join(' · ')
       : null
   const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
+  const isRealOrderDisabledWindow =
+    (flashStrategy === 'no_bid_ask_rise' && selectedWindow.windowSeconds === 10) ||
+    (flashStrategy === 'bid_ask_amount_drop' && (selectedWindow.windowSeconds === 10 || selectedWindow.windowSeconds === 15))
   const isRestingLimitWindow =
     (flashStrategy === 'no_mid_fast_rise' && selectedWindow.windowSeconds === 3) ||
     (flashStrategy === 'no_bid_ask_rise' && selectedWindow.windowSeconds === 5) ||
-    (flashStrategy === 'bid_ask_amount_drop' && (selectedWindow.windowSeconds === 5 || selectedWindow.windowSeconds === 15))
+    (flashStrategy === 'bid_ask_amount_drop' && selectedWindow.windowSeconds === 5)
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
   const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
   const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
@@ -1190,11 +1194,13 @@ export default function WeatherShadowFlashCrashPage() {
                       label="20s内有效确认"
                       value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
                     />
-                    <SummaryCell label="下单方式" value={isRestingLimitWindow ? 'GTD 挂单：5 shares / mid / 60s 撤单' : 'FAK/FOK 扫单'} />
+                    <SummaryCell label="下单方式" value={isRealOrderDisabledWindow ? '仅模拟，不下单' : isRestingLimitWindow ? 'GTD 挂单：5 shares / mid / 60s 撤单' : 'FAK/FOK 扫单'} />
                     <SummaryCell
                       label="窗口实盘限制"
                       value={
-                        citySignalWindowMode === 'live'
+                        isRealOrderDisabledWindow
+                          ? `${selectedWindow.windowLabel ?? '--'} 仅模拟`
+                          : citySignalWindowMode === 'live'
                           ? `城市报时窗口内：${citySignalWindowText ?? citySignalWindowLabel ?? '--'}`
                           : isFastNoMidRiseStrategy
                             ? '3s 极速可实盘'

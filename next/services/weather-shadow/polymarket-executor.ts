@@ -147,6 +147,13 @@ function isFlashCrashRestingLimitSignal(signal: WeatherShadowSignalInput) {
   return false
 }
 
+function isFlashCrashSimulationOnlyWindow(signal: WeatherShadowSignalInput) {
+  const window = reasonValue(signal, 'flash_window')
+  if (isNoBidAskRiseSignal(signal)) return window === '10s'
+  if (isBidAskAmountDropSignal(signal)) return window === '10s' || window === '15s'
+  return false
+}
+
 function flashCrashNoSpread(signal: WeatherShadowSignalInput) {
   const fromReason = reasonPartNumber(reasonWithPrefix(signal, 'flash_no_spread='), 'flash_no_spread')
   if (fromReason != null) return fromReason
@@ -728,6 +735,10 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_fast30_real_disabled')
     return
   }
+  if (record.signalType === 'flash_crash' && isFlashCrashSimulationOnlyWindow(signal)) {
+    skip('flash_crash_window_real_order_disabled')
+    return
+  }
   if (!isFastNoMidRiseSignal(signal)) {
     if (record.observedAsk == null) {
       skip('missing_old_no_ask')
@@ -909,6 +920,10 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   }
   if (isFast30NoMidRiseSignal(signal) && !config.flashCrashFast30RealEnabled) {
     skip('flash_crash_fast30_real_disabled')
+    return
+  }
+  if (isFlashCrashSimulationOnlyWindow(signal)) {
+    skip('flash_crash_window_real_order_disabled')
     return
   }
   if (!config.realOrderEnabled) {
