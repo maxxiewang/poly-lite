@@ -242,14 +242,9 @@ async function waitForFlashTradeConfirmed(signalId: number, timeoutMs = FLASH_TR
   return isFlashTradeConfirmed(signalId)
 }
 
-function isFlashCrashSimulationMinute(signal: WeatherShadowSignalInput) {
+function isFlashCrashCityWindowBlocked(signal: WeatherShadowSignalInput) {
   const cityWindow = reasonValue(signal, 'city_signal_window')
-  if (cityWindow === 'live') return false
-  if (cityWindow === 'simulate' || cityWindow === 'off') return true
-  const date = signal.triggeredAt ? new Date(signal.triggeredAt) : new Date()
-  if (Number.isNaN(date.getTime())) return false
-  const minute = date.getMinutes()
-  return (minute >= 3 && minute <= 10) || (minute >= 33 && minute <= 40)
+  return cityWindow === 'simulate' || cityWindow === 'off'
 }
 
 type PendingOrder = {
@@ -664,7 +659,7 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && isFlashCrashSimulationMinute(signal)) {
+  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && isFlashCrashCityWindowBlocked(signal)) {
     skip('flash_crash_window_simulation_only')
     return
   }
@@ -847,7 +842,7 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (!isFastNoMidRiseSignal(signal) && isFlashCrashSimulationMinute(signal)) {
+  if (!isFastNoMidRiseSignal(signal) && isFlashCrashCityWindowBlocked(signal)) {
     skip('flash_crash_window_simulation_only')
     return
   }

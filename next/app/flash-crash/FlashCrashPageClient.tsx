@@ -605,7 +605,6 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_strategy_execution_disabled: '该策略真实下单关闭',
     flash_crash_20s_simulation_only: '20s 闪崩仅模拟',
-    flash_crash_late_minute_simulation_only: '旧版统一时间段仅模拟',
     flash_crash_window_simulation_only: '城市报时窗口外，仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
@@ -631,14 +630,6 @@ function orderReasonText(reason: string | null | undefined) {
     limit_order_cancel_failed: '60s 后撤销挂单失败',
   }
   return reason ? map[reason] ?? reason : '--'
-}
-
-function isSimulationMinuteSignal(value: string | null | undefined) {
-  if (!value) return false
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return false
-  const minute = date.getMinutes()
-  return (minute >= 3 && minute <= 10) || (minute >= 33 && minute <= 40)
 }
 
 function orderRecordBadge(order?: ShadowOrder | null) {
@@ -1198,8 +1189,8 @@ export default function WeatherShadowFlashCrashPage() {
                             ? '3s 极速可实盘'
                             : selectedWindow.windowSeconds === 20
                               ? '20s 仅模拟'
-                              : isSimulationMinuteSignal(selectedSignal.triggered_at)
-                                ? '旧版统一时间段仅模拟'
+                              : citySignalWindowMode === 'simulate' || citySignalWindowMode === 'off'
+                                ? '城市报时窗口外，仅模拟'
                                 : `${selectedWindow.windowLabel ?? '5s/10s'} 可实盘`
                       }
                     />
