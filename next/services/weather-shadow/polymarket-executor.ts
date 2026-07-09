@@ -31,6 +31,7 @@ type ExecutionConfig = {
   executeEarly: boolean
   executeFormal: boolean
   executeFlashCrash: boolean
+  flashCrashExecuteStrategies: Set<string> | null
   notionalUsd: number
   maxSpendUsd: number
   orderType: 'FAK' | 'FOK'
@@ -60,12 +61,23 @@ function orderTypeEnv() {
   return process.env.WEATHER_SHADOW_ORDER_TYPE?.trim().toUpperCase() === 'FOK' ? 'FOK' : 'FAK'
 }
 
+function strategySetEnv(name: string) {
+  const raw = process.env[name]?.trim()
+  if (!raw) return null
+  const values = raw
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+  return values.length ? new Set(values) : null
+}
+
 function executionConfig(): ExecutionConfig {
   return {
     realOrderEnabled: boolEnv('WEATHER_SHADOW_REAL_ORDER_ENABLED', true),
     executeEarly: boolEnv('WEATHER_SHADOW_EXECUTE_EARLY', true),
     executeFormal: boolEnv('WEATHER_SHADOW_EXECUTE_FORMAL', true),
     executeFlashCrash: boolEnv('WEATHER_SHADOW_EXECUTE_FLASH_CRASH', true),
+    flashCrashExecuteStrategies: strategySetEnv('WEATHER_SHADOW_FLASH_CRASH_EXECUTE_STRATEGIES'),
     notionalUsd: numberEnv('WEATHER_SHADOW_ORDER_USD', 1),
     maxSpendUsd: numberEnv('WEATHER_SHADOW_MAX_SPEND_USD', 1.05),
     orderType: orderTypeEnv(),
@@ -106,6 +118,14 @@ function isNoBidAskRiseSignal(signal: WeatherShadowSignalInput) {
 
 function isFastNoMidRiseSignal(signal: WeatherShadowSignalInput) {
   return reasonValue(signal, 'flash_strategy') === 'no_mid_fast_rise'
+}
+
+function flashCrashStrategy(signal: WeatherShadowSignalInput) {
+  return reasonValue(signal, 'flash_strategy') ?? 'unknown'
+}
+
+function isFlashCrashStrategyExecutionAllowed(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  return !config.flashCrashExecuteStrategies || config.flashCrashExecuteStrategies.has(flashCrashStrategy(signal))
 }
 
 function isFlashCrashRestingLimitSignal(signal: WeatherShadowSignalInput) {
@@ -663,6 +683,10 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_execution_disabled')
     return
   }
+  if (record.signalType === 'flash_crash' && !isFlashCrashStrategyExecutionAllowed(signal, config)) {
+    skip('flash_crash_strategy_execution_disabled')
+    return
+  }
   if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && reasonValue(signal, 'flash_window') === '20s') {
     skip('flash_crash_20s_simulation_only')
     return
@@ -833,6 +857,10 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
 
   if (!config.executeFlashCrash) {
     skip('flash_crash_execution_disabled')
+    return
+  }
+  if (!isFlashCrashStrategyExecutionAllowed(signal, config)) {
+    skip('flash_crash_strategy_execution_disabled')
     return
   }
   if (!isFastNoMidRiseSignal(signal) && reasonValue(signal, 'flash_window') === '20s') {
