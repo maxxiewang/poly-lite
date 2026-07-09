@@ -77,7 +77,7 @@ function executionConfig(): ExecutionConfig {
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
     flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
     flashCrashRestingCancelAfterMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_CANCEL_AFTER_MS', 60_000),
-    flashCrashRestingExpirationBufferMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_EXPIRATION_BUFFER_MS', 75_000),
+    flashCrashRestingExpirationBufferMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_EXPIRATION_BUFFER_MS', 300_000),
   }
 }
 
