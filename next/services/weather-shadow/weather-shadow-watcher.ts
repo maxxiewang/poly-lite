@@ -46,7 +46,8 @@ const FLASH_CRASH_VOLATILE_MIN_BID_STEP = Number(process.env.WEATHER_SHADOW_FLAS
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_FAST_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
-const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.99)
+const FLASH_CRASH_FAST30_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST30_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
+const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.995)
 const LOCAL_ACTIVE_START_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_START_HOUR ?? 8)
 const LOCAL_ACTIVE_END_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_END_HOUR ?? 19)
 const LOCAL_ACTIVE_HOURS_ENABLED = (process.env.WEATHER_SHADOW_LOCAL_ACTIVE_HOURS_ENABLED ?? 'true').toLowerCase() !== 'false'
@@ -70,6 +71,7 @@ const FLASH_CRASH_SIGNAL_CONFIG = {
   flashCrashNoBidAskRiseMinAskRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_ASK_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinAskRise),
   flashCrashNoBidAskRiseMinMidRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_MID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinMidRise),
   flashCrashFastNoMidRiseMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_NO_MID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashFastNoMidRiseMin),
+  flashCrashFast30NoMidRiseMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_NO_MID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashFast30NoMidRiseMin),
 }
 
 type GammaMarket = {
@@ -140,6 +142,7 @@ const FLASH_STRATEGY_WINDOWS: Record<WeatherShadowFlashCrashStrategy, ReadonlyAr
   bid_ask_amount_drop: [5, 10, 15],
   no_bid_ask_rise: [5, 10],
   no_mid_fast_rise: [3],
+  no_mid_fast_rise_30: [3],
 }
 
 type ArmedPair = {
@@ -1382,12 +1385,13 @@ export class WeatherShadowWatcher {
         'bid_ask_amount_drop',
         'no_bid_ask_rise',
         ...(FLASH_CRASH_FAST_MID_ENABLED ? ['no_mid_fast_rise' as const] : []),
+        ...(FLASH_CRASH_FAST30_MID_ENABLED ? ['no_mid_fast_rise_30' as const] : []),
       ] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
       for (const window of flashWindows) {
-        if (isVolatileBlocked && !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise.includes(window.seconds)) continue
+        if (isVolatileBlocked && !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise.includes(window.seconds) && !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise_30.includes(window.seconds)) continue
         const frame = this.flashWindowFrame(window.seconds, line, window.lookbackMs)
         for (const strategy of activeFlashStrategies) {
-          if (isVolatileBlocked && strategy !== 'no_mid_fast_rise') continue
+          if (isVolatileBlocked && strategy !== 'no_mid_fast_rise' && strategy !== 'no_mid_fast_rise_30') continue
           if (!FLASH_STRATEGY_WINDOWS[strategy].includes(window.seconds)) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
@@ -1492,7 +1496,7 @@ export class WeatherShadowWatcher {
           signal.reasons.push(`flash_line_count=${group.lines.length}`)
           signal.reasons.push(`flash_effective_lowest_line_index=${effectiveLowestLineIndex}`)
           signal.reasons.push(`flash_effective_lowest_line_label=${effectiveLowestLine?.label ?? 'na'}`)
-          signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(2)}`)
+          signal.reasons.push(`flash_effective_lowest_max_no_ask=${FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK.toFixed(4)}`)
           signal.reasons.push(`flash_is_lowest_line=${isEffectiveLowestLine ? 'true' : 'false'}`)
           signal.reasons.push(`flash_next_line_label=${nextHigherLine?.label ?? 'na'}`)
           signal.reasons.push(`flash_next_yes_bid=${nextHigherYesBid == null ? 'na' : nextHigherYesBid.toFixed(2)}`)
@@ -1503,7 +1507,7 @@ export class WeatherShadowWatcher {
           signal.reasons.push(`flash_no_bid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinBidRise.toFixed(2)}`)
           signal.reasons.push(`flash_no_ask_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinAskRise.toFixed(2)}`)
           signal.reasons.push(`flash_no_mid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinMidRise.toFixed(2)}`)
-          signal.reasons.push(`flash_fast_no_mid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashFastNoMidRiseMin.toFixed(2)}`)
+          signal.reasons.push(`flash_fast_no_mid_rise_threshold=${(strategy === 'no_mid_fast_rise_30' ? FLASH_CRASH_SIGNAL_CONFIG.flashCrashFast30NoMidRiseMin : FLASH_CRASH_SIGNAL_CONFIG.flashCrashFastNoMidRiseMin).toFixed(2)}`)
           this.seenSignals.add(signal.signalKey)
           executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {
             this.details.signalCount += 1

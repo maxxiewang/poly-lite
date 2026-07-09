@@ -41,6 +41,8 @@ type ExecutionConfig = {
   flashCrashMinNoBidForReal: number
   flashCrashMinNoBidRiseForReal: number
   flashCrashFastNoBidRiseForReal: number
+  flashCrashFast30NoBidRiseForReal: number
+  flashCrashFast30RealEnabled: boolean
   flashCrashNoBidAskRiseMaxNoSpread: number
   flashCrashRestingMinShares: number
   flashCrashRestingCancelAfterMs: number
@@ -88,6 +90,8 @@ function executionConfig(): ExecutionConfig {
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
     flashCrashFastNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_NO_BID_RISE_FOR_REAL', 0.2),
+    flashCrashFast30NoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_NO_BID_RISE_FOR_REAL', 0.1),
+    flashCrashFast30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_REAL_ENABLED', false),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
     flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
     flashCrashRestingCancelAfterMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_CANCEL_AFTER_MS', 60_000),
@@ -119,7 +123,12 @@ function isNoBidAskRiseSignal(signal: WeatherShadowSignalInput) {
 }
 
 function isFastNoMidRiseSignal(signal: WeatherShadowSignalInput) {
-  return reasonValue(signal, 'flash_strategy') === 'no_mid_fast_rise'
+  const strategy = reasonValue(signal, 'flash_strategy')
+  return strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30'
+}
+
+function isFast30NoMidRiseSignal(signal: WeatherShadowSignalInput) {
+  return reasonValue(signal, 'flash_strategy') === 'no_mid_fast_rise_30'
 }
 
 function flashCrashStrategy(signal: WeatherShadowSignalInput) {
@@ -163,6 +172,14 @@ function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
       reasonWithPrefix(signal, 'flash_no_bid_rise_20s '),
     'rise',
   )
+}
+
+function flashCrashFastNoBidRiseThreshold(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  return isFast30NoMidRiseSignal(signal) ? config.flashCrashFast30NoBidRiseForReal : config.flashCrashFastNoBidRiseForReal
+}
+
+function flashCrashFastNoBidRiseSkipReason(signal: WeatherShadowSignalInput) {
+  return isFast30NoMidRiseSignal(signal) ? 'flash_crash_fast30_no_bid_rise_too_low' : 'flash_crash_fast_no_bid_rise_too_low'
 }
 
 function centsPrice(value: number) {
@@ -681,8 +698,8 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
   }
   if (record.signalType === 'flash_crash' && isFastNoMidRiseSignal(signal)) {
     const noBidRise = flashCrashNoBidRise(signal)
-    if (noBidRise == null || noBidRise < config.flashCrashFastNoBidRiseForReal) {
-      skip('flash_crash_fast_no_bid_rise_too_low')
+    if (noBidRise == null || noBidRise < flashCrashFastNoBidRiseThreshold(signal, config)) {
+      skip(flashCrashFastNoBidRiseSkipReason(signal))
       return
     }
   }
@@ -705,6 +722,10 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
   }
   if (!Number.isFinite(config.maxSpendUsd) || config.maxSpendUsd < config.notionalUsd) {
     skip('invalid_max_spend')
+    return
+  }
+  if (record.signalType === 'flash_crash' && isFast30NoMidRiseSignal(signal) && !config.flashCrashFast30RealEnabled) {
+    skip('flash_crash_fast30_real_disabled')
     return
   }
   if (!isFastNoMidRiseSignal(signal)) {
@@ -876,14 +897,18 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   }
   if (isFastNoMidRiseSignal(signal)) {
     const noBidRise = flashCrashNoBidRise(signal)
-    if (noBidRise == null || noBidRise < config.flashCrashFastNoBidRiseForReal) {
-      skip('flash_crash_fast_no_bid_rise_too_low')
+    if (noBidRise == null || noBidRise < flashCrashFastNoBidRiseThreshold(signal, config)) {
+      skip(flashCrashFastNoBidRiseSkipReason(signal))
       return
     }
   }
   const signalRecordForConfirmation = ensureSignalRecord()
   if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
     skip('flash_crash_trade_confirmation_missing')
+    return
+  }
+  if (isFast30NoMidRiseSignal(signal) && !config.flashCrashFast30RealEnabled) {
+    skip('flash_crash_fast30_real_disabled')
     return
   }
   if (!config.realOrderEnabled) {

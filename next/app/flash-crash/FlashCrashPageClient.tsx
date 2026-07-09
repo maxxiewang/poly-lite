@@ -372,6 +372,12 @@ function formatPrice(value: number | null | undefined) {
   return `${Math.round(value * 100)}c`
 }
 
+function formatThresholdPrice(value: number | null | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  const cents = value * 100
+  return Number.isInteger(cents) ? `${cents.toFixed(0)}c` : `${cents.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}c`
+}
+
 function formatMagnitude(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${Math.round(Math.abs(value) * 100)}c`
@@ -581,6 +587,7 @@ function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
   if (strategy === 'no_bid_ask_rise') return 'NO Bid/Ask共涨'
   if (strategy === 'no_mid_fast_rise') return 'NO Mid极速'
+  if (strategy === 'no_mid_fast_rise_30') return 'NO Mid极速30'
   if (strategy === 'bid_halving') return '已停用策略'
   return '未知策略'
 }
@@ -609,6 +616,8 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
     flash_crash_fast_no_bid_rise_too_low: 'NO Mid极速：NO bid 涨幅不足 20c，仅模拟',
+    flash_crash_fast30_no_bid_rise_too_low: 'NO Mid极速30：NO bid 涨幅不足 10c，仅模拟',
+    flash_crash_fast30_real_disabled: 'NO Mid极速30 实盘开关关闭，仅记录信号',
     flash_crash_no_spread_too_wide: 'NO spread 过宽，仅模拟',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去，仅模拟',
     flash_crash_trade_confirmation_missing: '20s 内缺少有效成交确认，仅模拟',
@@ -844,7 +853,9 @@ export default function WeatherShadowFlashCrashPage() {
   const noMidRiseThresholdText = formatMagnitude(noMidRiseThreshold)
   const fastNoMidRiseThresholdText = formatMagnitude(fastNoMidRiseThreshold)
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
-  const isFastNoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise'
+  const isFast30NoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise_30'
+  const isFastNoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise' || isFast30NoMidRiseStrategy
+  const fastNoBidRiseCorrectionText = isFast30NoMidRiseStrategy ? '10c' : '20c'
   const citySignalWindowMode = reasonValue(reasons, 'city_signal_window')
   const citySignalAirportCode = reasonValue(reasons, 'city_signal_airport_code')
   const citySignalWindowTemplate = reasonValue(reasons, 'city_signal_window_template')
@@ -1231,11 +1242,11 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：不同策略使用不同盘口前置规则，命中后再进入下单前纠正。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'bid_ask_amount_drop'
-                        ? `Bid/Ask同跌标准：仅在 00-10、20-40、50-60 分钟段发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= ${bidAskDropThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO spread <= 18c 与 NO ask <= 96c，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。`
+                        ? `Bid/Ask同跌标准：仅在城市报时窗口内发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= ${bidAskDropThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO spread <= 18c 与 NO ask <= 96c，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。`
                       : flashStrategy === 'no_bid_ask_rise'
                         ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。`
-                      : flashStrategy === 'no_mid_fast_rise'
-                        ? `NO Mid极速标准：rolling 3s 内任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发条件只要求当前桶是有效最低档。下单前需要 20s 内有效成交确认，且 NO bid 涨幅至少 20c；不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`
+                      : isFastNoMidRiseStrategy
+                        ? `${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速'}标准：rolling 3s 内任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发条件只要求当前桶是有效最低档。下单前需要 20s 内有效成交确认，且 NO bid 涨幅至少 ${fastNoBidRiseCorrectionText}；不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。${isFast30NoMidRiseStrategy ? ' 当前版本默认仅空跑记录，不提交实盘。' : ''}`
                       : flashStrategy === 'dual_drop'
                         ? 'Bid/Ask共振为旧策略，已停用，不再产生新信号。该详情仅用于查看历史记录。'
                         : '该策略已停用，不再产生新信号。'}
@@ -1252,7 +1263,7 @@ export default function WeatherShadowFlashCrashPage() {
                             {
                               title: `NO bid ${flashNoBidRise?.windowLabel ?? '3s'} 内上涨`,
                               value: `NO bid ${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，上涨 ${formatSigned(flashNoBidRise?.rise)}`,
-                              threshold: `${flashNoBidRise?.windowLabel ?? '3s'} 内上涨 >= 20c，作为下单前纠正`,
+                              threshold: `${flashNoBidRise?.windowLabel ?? '3s'} 内上涨 >= ${fastNoBidRiseCorrectionText}，作为下单前纠正`,
                             },
                           ]
                         : isNoBidAskRiseStrategy
@@ -1298,7 +1309,7 @@ export default function WeatherShadowFlashCrashPage() {
                           ? `当前 ${selectedSignal.old_line_label} 是有效最低档`
                           : `当前 ${selectedSignal.old_line_label} 不是有效最低档`,
                         threshold: effectiveLowestLineIndex != null && lineCount != null
-                          ? `有效最低档：${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}；阈值 ${effectiveLowestMaxNoAsk ? `NO ask <= ${formatPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99c'}`
+                          ? `有效最低档：${Number(effectiveLowestLineIndex) + 1} / ${lineCount}，${effectiveLowestLineLabel ?? '--'}；阈值 ${effectiveLowestMaxNoAsk ? `NO ask <= ${formatThresholdPrice(Number(effectiveLowestMaxNoAsk))}` : 'NO ask <= 99.5c'}`
                           : '要求当前桶等于有效最低档',
                       },
                     ].map((rule, index) => (
