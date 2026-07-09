@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Bell, BellOff, CloudSun, ExternalLink, Loader2, MapPin, Radio, RefreshCw, Sparkles, Square } from 'lucide-react'
+import { Bell, BellOff, CloudSun, ExternalLink, Loader2, MapPin, RefreshCw, Sparkles } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
 import type { City } from '@/app/weatherlist/types'
@@ -117,20 +117,6 @@ type WeatherMarketRankingCardProps = {
   onDeleteTradingNote?: (logId: number) => Promise<void> | void
   topMarkets?: RankedMarket[]
   eventSlug?: string
-  eventTitle?: string
-  runningClobCaptureIds?: Record<string, number>
-  clobCaptureBusyMap?: Record<string, boolean>
-  buildClobCaptureKey?: (eventSlug: string, lineLabel: string, yesAssetId: string, noAssetId: string) => string
-  onToggleClobCapture?: (input: {
-    key: string
-    sessionId?: number
-    cityName: string
-    eventSlug: string
-    eventTitle: string
-    lineLabel: string
-    yesAssetId: string
-    noAssetId: string
-  }) => Promise<void> | void
 }
 
 function formatPercent(value: number | null | undefined) {
@@ -836,11 +822,6 @@ export function WeatherMarketRankingCard({
   onDeleteTradingNote,
   topMarkets,
   eventSlug = '',
-  eventTitle,
-  runningClobCaptureIds = {},
-  clobCaptureBusyMap = {},
-  buildClobCaptureKey,
-  onToggleClobCapture,
 }: WeatherMarketRankingCardProps) {
   const visibleMetarRows = (metarRows ?? []).slice(0, 5)
   const metarChartRows = [...(metarRows ?? [])].reverse().map((row) => ({
@@ -973,15 +954,6 @@ export function WeatherMarketRankingCard({
             <div className="grid gap-2.5">
               {(topMarkets ?? []).map((market) => (
                 (() => {
-                  const lineLabel = market.label || buildCompactMarketTitle(market)
-                  const captureKey =
-                    eventSlug && market.yesAssetId && market.noAssetId && buildClobCaptureKey
-                      ? buildClobCaptureKey(eventSlug, lineLabel, market.yesAssetId, market.noAssetId)
-                      : ''
-                  const runningSessionId = captureKey ? runningClobCaptureIds[captureKey] : undefined
-                  const captureBusy = captureKey ? Boolean(clobCaptureBusyMap[captureKey]) : false
-                  const captureReady = Boolean(captureKey && market.yesAssetId && market.noAssetId && onToggleClobCapture)
-
                   return (
                     <div
                       key={market.id}
@@ -1009,39 +981,6 @@ export function WeatherMarketRankingCard({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={!captureReady || captureBusy}
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              if (!captureReady || !market.yesAssetId || !market.noAssetId) return
-                              void onToggleClobCapture?.({
-                                key: captureKey,
-                                sessionId: runningSessionId,
-                                cityName: city.nameEn,
-                                eventSlug,
-                                eventTitle: eventTitle || `Highest temperature in ${city.nameEn}`,
-                                lineLabel,
-                                yesAssetId: market.yesAssetId,
-                                noAssetId: market.noAssetId,
-                              })
-                            }}
-                            className={`rounded-xl border p-1.5 transition-all ${
-                              runningSessionId
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300'
-                                : 'border-slate-200 bg-white/90 text-slate-500 hover:border-teal-200 hover:text-teal-600'
-                            } disabled:cursor-not-allowed disabled:opacity-40`}
-                            aria-label={runningSessionId ? `停止录制 ${lineLabel}` : `录制 ${lineLabel}`}
-                            title={runningSessionId ? '停止录制盘口' : captureReady ? '录制盘口' : '缺少 YES/NO token'}
-                          >
-                            {captureBusy ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : runningSessionId ? (
-                              <Square className="h-4 w-4" />
-                            ) : (
-                              <Radio className="h-4 w-4" />
-                            )}
-                          </button>
                           <a
                             href={market.slug ? `https://polymarket.com/event/${market.slug}` : href}
                             target="_blank"

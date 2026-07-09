@@ -93,37 +93,12 @@ class WeatherShadowService {
   getSignalDetail(id: number) {
     const signal = weatherShadowRepository.getSignal(id)
     if (!signal) return null
-    const tradeCaptures = weatherShadowRepository.listFlashTradeCaptureSessions({ signalId: id, limit: 50 })
     return {
       signal,
       followups: weatherShadowRepository.listFollowups(id),
       orders: weatherShadowRepository.listOrders({ signalId: id }),
       tradeConfirmation: weatherShadowRepository.getFlashTradeConfirmation(id) ?? null,
-      tradeCaptures: tradeCaptures.map((session) => ({
-        session,
-        events: weatherShadowRepository.listFlashTradeCaptureEvents({ sessionId: session.id, limit: 500 }),
-      })),
     }
-  }
-
-  createFlashTradeCaptureSession(input: Parameters<typeof weatherShadowRepository.createFlashTradeCaptureSession>[0]) {
-    return weatherShadowRepository.createFlashTradeCaptureSession(input)
-  }
-
-  listFlashTradeCaptureSessions(options: Parameters<typeof weatherShadowRepository.listFlashTradeCaptureSessions>[0] = {}) {
-    const sessions = weatherShadowRepository.listFlashTradeCaptureSessions(options)
-    return sessions.map((session) => ({
-      session,
-      events: weatherShadowRepository.listFlashTradeCaptureEvents({ sessionId: session.id, limit: 500 }),
-    }))
-  }
-
-  stopFlashTradeCaptureSession(id: number) {
-    return weatherShadowRepository.stopFlashTradeCaptureSession(id)
-  }
-
-  listClobCaptureRawEvents(options: Parameters<typeof weatherShadowRepository.listClobCaptureRawEvents>[0]) {
-    return weatherShadowRepository.listClobCaptureRawEvents(options)
   }
 
   labelSignal(id: number, label: WeatherShadowManualLabel, note?: string | null) {

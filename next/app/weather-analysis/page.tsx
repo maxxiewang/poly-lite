@@ -173,32 +173,6 @@ type WeatherTrendResponse = {
   detail?: string
 }
 
-type ClobCaptureSession = {
-  id: number
-  city_name: string
-  event_slug: string
-  event_title: string
-  line_label: string
-  temp_c: number | null
-  yes_asset_id: string
-  no_asset_id: string
-  status: 'running' | 'stopped' | 'expired'
-}
-
-type ClobCapturesResponse = {
-  success: boolean
-  captures?: ClobCaptureSession[]
-  error?: string
-  detail?: string
-}
-
-type ClobCaptureCreateResponse = {
-  success: boolean
-  sessionId?: number
-  error?: string
-  detail?: string
-}
-
 async function readJsonResponse<T>(response: Response): Promise<T> {
   const text = await response.text()
   try {
@@ -269,8 +243,6 @@ export default function WeatherAnalysisPage() {
   const [trendLoadingMap, setTrendLoadingMap] = useState<Record<number, boolean>>({})
   const [trendErrorMap, setTrendErrorMap] = useState<Record<number, string | null>>({})
   const [trendDataMap, setTrendDataMap] = useState<Record<number, NonNullable<WeatherTrendResponse['data']> | null>>({})
-  const [runningClobCaptureIds, setRunningClobCaptureIds] = useState<Record<string, number>>({})
-  const [clobCaptureBusyMap, setClobCaptureBusyMap] = useState<Record<string, boolean>>({})
   const { appendTradingNote, cities: fallbackCities, deleteTradingNote, updateTradingNote } = useWeatherCities()
   const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks(fallbackCities)
   const visibleCards = fallbackCities.map((city) => city.id)
@@ -283,80 +255,6 @@ export default function WeatherAnalysisPage() {
   function getLoadedCard(cityId: number) {
     return cards.find((card) => card.city.id === cityId)
   }
-
-  function buildCaptureKey(eventSlug: string, lineLabel: string, yesAssetId: string, noAssetId: string) {
-    return [eventSlug, lineLabel, yesAssetId, noAssetId].join('|')
-  }
-
-  const loadRunningClobCaptures = useCallback(async () => {
-    try {
-      const response = await fetch('/api/clob-captures?status=running&limit=500', { cache: 'no-store' })
-      const payload = (await response.json()) as ClobCapturesResponse
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.detail || payload.error || '无法加载录制状态')
-      }
-      const next: Record<string, number> = {}
-      ;(payload.captures ?? []).forEach((session) => {
-        next[buildCaptureKey(session.event_slug, session.line_label, session.yes_asset_id, session.no_asset_id)] = session.id
-      })
-      setRunningClobCaptureIds(next)
-    } catch (captureError) {
-      console.error('[weather-analysis] failed to load CLOB capture sessions', captureError)
-    }
-  }, [])
-
-  const toggleClobCapture = useCallback(
-    async (input: {
-      key: string
-      sessionId?: number
-      cityName: string
-      eventSlug: string
-      eventTitle: string
-      lineLabel: string
-      yesAssetId: string
-      noAssetId: string
-    }) => {
-      setClobCaptureBusyMap((current) => ({ ...current, [input.key]: true }))
-      setError(null)
-      try {
-        if (input.sessionId) {
-          const response = await fetch(`/api/clob-captures/${input.sessionId}`, { method: 'POST' })
-          const payload = (await response.json()) as { success: boolean; error?: string; detail?: string }
-          if (!response.ok || !payload.success) throw new Error(payload.detail || payload.error || '停止录制失败')
-          setRunningClobCaptureIds((current) => {
-            const next = { ...current }
-            delete next[input.key]
-            return next
-          })
-          return
-        }
-
-        const response = await fetch('/api/clob-captures', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            cityName: input.cityName,
-            eventSlug: input.eventSlug,
-            eventTitle: input.eventTitle,
-            lineLabel: input.lineLabel,
-            yesAssetId: input.yesAssetId,
-            noAssetId: input.noAssetId,
-          }),
-        })
-        const payload = (await response.json()) as ClobCaptureCreateResponse
-        if (!response.ok || !payload.success || !payload.sessionId) {
-          throw new Error(payload.detail || payload.error || '创建录制失败')
-        }
-        setRunningClobCaptureIds((current) => ({ ...current, [input.key]: payload.sessionId! }))
-      } catch (captureError) {
-        const message = captureError instanceof Error ? captureError.message : '录制操作失败'
-        setError(message)
-      } finally {
-        setClobCaptureBusyMap((current) => ({ ...current, [input.key]: false }))
-      }
-    },
-    [],
-  )
 
   const fetchCityCard = async (cityId: number) => {
     if (!todayUrlDate) return
@@ -633,10 +531,6 @@ export default function WeatherAnalysisPage() {
     void loadTomorrowTrackedCities()
   }, [loadTomorrowTrackedCities])
 
-  useEffect(() => {
-    void loadRunningClobCaptures()
-  }, [loadRunningClobCaptures])
-
   return (
     <PCLayout>
       <div className="min-h-[calc(100vh-80px)] bg-stone-50">
@@ -739,11 +633,6 @@ export default function WeatherAnalysisPage() {
                 onUpdateTradingNote={(logId, note) => updateTradingNote(cityId, logId, note)}
                 topMarkets={card.data?.topMarkets}
                 eventSlug={card.slug}
-                eventTitle={card.data?.eventTitle ?? `Highest temperature in ${city.nameEn}`}
-                runningClobCaptureIds={runningClobCaptureIds}
-                clobCaptureBusyMap={clobCaptureBusyMap}
-                buildClobCaptureKey={buildCaptureKey}
-                onToggleClobCapture={toggleClobCapture}
               />
               )
             })}
