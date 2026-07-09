@@ -1533,6 +1533,7 @@ export class WeatherShadowWatcher {
         ...(FLASH_CRASH_FAST_MID_ENABLED ? ['no_mid_fast_rise' as const] : []),
       ] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
       for (const window of flashWindows) {
+        if (isVolatileBlocked && !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise.includes(window.seconds)) continue
         const frame = this.flashWindowFrame(window.seconds, line, window.lookbackMs)
         for (const strategy of activeFlashStrategies) {
           if (isVolatileBlocked && strategy !== 'no_mid_fast_rise') continue
