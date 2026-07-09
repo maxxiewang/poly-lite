@@ -40,6 +40,7 @@ type ExecutionConfig = {
   flashCrashMaxPrice: number
   flashCrashMinNoBidForReal: number
   flashCrashMinNoBidRiseForReal: number
+  flashCrashFastNoBidRiseForReal: number
   flashCrashNoBidAskRiseMaxNoSpread: number
   flashCrashRestingMinShares: number
   flashCrashRestingCancelAfterMs: number
@@ -86,6 +87,7 @@ function executionConfig(): ExecutionConfig {
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.96),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
+    flashCrashFastNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_NO_BID_RISE_FOR_REAL', 0.2),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
     flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
     flashCrashRestingCancelAfterMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_CANCEL_AFTER_MS', 60_000),
@@ -154,7 +156,8 @@ function reasonPartNumber(reason: string | undefined, key: string) {
 
 function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
   return reasonPartNumber(
-    reasonWithPrefix(signal, 'flash_no_bid_rise_5s ') ??
+    reasonWithPrefix(signal, 'flash_no_bid_rise_3s ') ??
+      reasonWithPrefix(signal, 'flash_no_bid_rise_5s ') ??
       reasonWithPrefix(signal, 'flash_no_bid_rise_10s ') ??
       reasonWithPrefix(signal, 'flash_no_bid_rise_15s ') ??
       reasonWithPrefix(signal, 'flash_no_bid_rise_20s '),
@@ -681,6 +684,13 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       return
     }
   }
+  if (record.signalType === 'flash_crash' && isFastNoMidRiseSignal(signal)) {
+    const noBidRise = flashCrashNoBidRise(signal)
+    if (noBidRise == null || noBidRise < config.flashCrashFastNoBidRiseForReal) {
+      skip('flash_crash_fast_no_bid_rise_too_low')
+      return
+    }
+  }
   if (record.signalType === 'flash_crash' && (isFastNoMidRiseSignal(signal) || !isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))) {
     if (!(await waitForFlashTradeConfirmed(signalId))) {
       skip('flash_crash_trade_confirmation_missing')
@@ -866,6 +876,13 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     }
     if (observedAsk > priceCap) {
       skip('price_above_cap')
+      return
+    }
+  }
+  if (isFastNoMidRiseSignal(signal)) {
+    const noBidRise = flashCrashNoBidRise(signal)
+    if (noBidRise == null || noBidRise < config.flashCrashFastNoBidRiseForReal) {
+      skip('flash_crash_fast_no_bid_rise_too_low')
       return
     }
   }

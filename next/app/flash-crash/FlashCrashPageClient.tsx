@@ -483,9 +483,9 @@ function parseFlashCrashAskDropReason(reasons: string[]) {
 }
 
 function parseFlashCrashNoBidRiseReason(reasons: string[]) {
-  const reason = reasons.find((item) => item.startsWith('flash_no_bid_rise_5s ') || item.startsWith('flash_no_bid_rise_10s ') || item.startsWith('flash_no_bid_rise_15s ') || item.startsWith('flash_no_bid_rise_20s '))
+  const reason = reasons.find((item) => item.startsWith('flash_no_bid_rise_3s ') || item.startsWith('flash_no_bid_rise_5s ') || item.startsWith('flash_no_bid_rise_10s ') || item.startsWith('flash_no_bid_rise_15s ') || item.startsWith('flash_no_bid_rise_20s '))
   if (!reason) return null
-  const windowSeconds = reason.startsWith('flash_no_bid_rise_20s ') ? 20 : reason.startsWith('flash_no_bid_rise_15s ') ? 15 : reason.startsWith('flash_no_bid_rise_10s ') ? 10 : 5
+  const windowSeconds = reason.startsWith('flash_no_bid_rise_20s ') ? 20 : reason.startsWith('flash_no_bid_rise_15s ') ? 15 : reason.startsWith('flash_no_bid_rise_10s ') ? 10 : reason.startsWith('flash_no_bid_rise_5s ') ? 5 : 3
   const parts = reason.split(/\s+/)
   const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
   const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
@@ -609,6 +609,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_window_simulation_only: '城市报时窗口外，仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
+    flash_crash_fast_no_bid_rise_too_low: 'NO Mid极速：NO bid 涨幅不足 20c，仅模拟',
     flash_crash_no_spread_too_wide: 'NO spread 过宽，仅模拟',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去，仅模拟',
     flash_crash_trade_confirmation_missing: '20s 内缺少有效成交确认，仅模拟',
@@ -1243,7 +1244,7 @@ export default function WeatherShadowFlashCrashPage() {
                       : flashStrategy === 'no_bid_ask_rise'
                         ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。`
                       : flashStrategy === 'no_mid_fast_rise'
-                        ? `NO Mid极速标准：rolling 3s 内任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发条件只要求当前桶是有效最低档。下单前需要 20s 内有效成交确认；不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`
+                        ? `NO Mid极速标准：rolling 3s 内任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发条件只要求当前桶是有效最低档。下单前需要 20s 内有效成交确认，且 NO bid 涨幅至少 20c；不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`
                       : flashStrategy === 'dual_drop'
                         ? 'Bid/Ask共振为旧策略，已停用，不再产生新信号。该详情仅用于查看历史记录。'
                         : '该策略已停用，不再产生新信号。'}
@@ -1256,6 +1257,11 @@ export default function WeatherShadowFlashCrashPage() {
                               title: `NO mid ${flashNoMidRise?.windowLabel ?? '3s'} 极速上涨`,
                               value: `NO mid ${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，上涨 ${formatSigned(flashNoMidRise?.rise)}`,
                               threshold: `${flashNoMidRise?.windowLabel ?? '3s'} 内上涨 >= ${fastNoMidRiseThresholdText}`,
+                            },
+                            {
+                              title: `NO bid ${flashNoBidRise?.windowLabel ?? '3s'} 内上涨`,
+                              value: `NO bid ${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，上涨 ${formatSigned(flashNoBidRise?.rise)}`,
+                              threshold: `${flashNoBidRise?.windowLabel ?? '3s'} 内上涨 >= 20c，作为下单前纠正`,
                             },
                           ]
                         : isNoBidAskRiseStrategy
