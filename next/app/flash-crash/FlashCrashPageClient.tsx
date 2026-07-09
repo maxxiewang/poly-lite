@@ -895,6 +895,7 @@ export default function WeatherShadowFlashCrashPage() {
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
   const isFast30NoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise_30'
   const isFastNoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise' || isFast30NoMidRiseStrategy
+  const fastNoBidRiseCorrection = isFast30NoMidRiseStrategy ? 0.1 : 0.2
   const fastNoBidRiseCorrectionText = isFast30NoMidRiseStrategy ? '10c' : '20c'
   const citySignalWindowMode = reasonValue(reasons, 'city_signal_window')
   const citySignalAirportCode = reasonValue(reasons, 'city_signal_airport_code')
@@ -929,6 +930,9 @@ export default function WeatherShadowFlashCrashPage() {
   const nextNoBid = useMemo(() => reasonValue(reasons, 'flash_next_no_bid'), [reasons])
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const flashFastMidEvidence = useMemo(() => parseFlashFastMidEvidence(selectedSnapshot), [selectedSnapshot])
+  const fastNoBidRiseFrom = flashFastMidEvidence?.fromBid ?? flashNoBidRise?.from
+  const fastNoBidRiseNow = flashFastMidEvidence?.nowBid ?? flashNoBidRise?.now
+  const fastNoBidRise = flashFastMidEvidence?.bidRise ?? flashNoBidRise?.rise
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
@@ -1239,7 +1243,7 @@ export default function WeatherShadowFlashCrashPage() {
                       label={isFastNoMidRiseStrategy ? 'NO mid 极速上涨' : isNoBidAskRiseStrategy ? 'NO bid/ask/mid 共涨' : 'NO bid 上涨确认'}
                       value={
                         isFastNoMidRiseStrategy
-                          ? `${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，${formatSigned(flashNoMidRise?.rise)}`
+                          ? `${formatPrice(flashFastMidEvidence?.from ?? flashNoMidRise?.from)} -> ${formatPrice(flashFastMidEvidence?.now ?? flashNoMidRise?.now)}，${formatSigned(flashFastMidEvidence?.rise ?? flashNoMidRise?.rise)}`
                           : isNoBidAskRiseStrategy
                           ? `bid ${formatSigned(flashNoBidRise?.rise)} / ask ${formatSigned(flashNoAskRise?.rise)} / mid ${formatSigned(flashNoMidRise?.rise)}`
                           : flashStrategy === 'bid_ask_amount_drop'
@@ -1251,6 +1255,12 @@ export default function WeatherShadowFlashCrashPage() {
                       label="NO spread 实盘上限"
                       value={isFastNoMidRiseStrategy ? '极速策略不检查' : `${formatPrice(flashNoSpread)} / 18c，${flashNoSpread != null && flashNoSpread <= 0.18 ? '通过' : '仅模拟'}`}
                     />
+                    {isFastNoMidRiseStrategy ? (
+                      <SummaryCell
+                        label="NO bid 下单前纠正"
+                        value={`${formatPrice(fastNoBidRiseFrom)} -> ${formatPrice(fastNoBidRiseNow)}，涨 ${formatSigned(fastNoBidRise)} / ${fastNoBidRiseCorrectionText}，${typeof fastNoBidRise === 'number' && fastNoBidRise >= fastNoBidRiseCorrection ? '通过' : '仅模拟'}`}
+                      />
+                    ) : null}
                     <SummaryCell
                       label="NO ask 实盘上限"
                       value={isFastNoMidRiseStrategy ? '极速策略不检查' : `${formatPrice(selectedSignal.simulated_entry_price)} / 96c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.96 ? '通过' : '仅模拟'}`}
@@ -1328,13 +1338,8 @@ export default function WeatherShadowFlashCrashPage() {
                         ? [
                             {
                               title: `NO mid ${flashNoMidRise?.windowLabel ?? '3s'} 极速上涨`,
-                              value: `NO mid ${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，上涨 ${formatSigned(flashNoMidRise?.rise)}`,
+                              value: `NO mid ${formatPrice(flashFastMidEvidence?.from ?? flashNoMidRise?.from)} -> ${formatPrice(flashFastMidEvidence?.now ?? flashNoMidRise?.now)}，上涨 ${formatSigned(flashFastMidEvidence?.rise ?? flashNoMidRise?.rise)}`,
                               threshold: `${flashNoMidRise?.windowLabel ?? '3s'} 内上涨 >= ${fastNoMidRiseThresholdText}`,
-                            },
-                            {
-                              title: `NO bid ${flashNoBidRise?.windowLabel ?? '3s'} 内上涨`,
-                              value: `NO bid ${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，上涨 ${formatSigned(flashNoBidRise?.rise)}`,
-                              threshold: `${flashNoBidRise?.windowLabel ?? '3s'} 内上涨 >= ${fastNoBidRiseCorrectionText}，作为下单前纠正`,
                             },
                           ]
                         : isNoBidAskRiseStrategy
@@ -1490,6 +1495,16 @@ export default function WeatherShadowFlashCrashPage() {
               </button>
             </div>
             <div className="max-h-[64vh] overflow-auto p-3">
+              <div className="mb-3 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <div className="font-semibold">异动规则</div>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  <span>对象：当前桶 YES bid/ask 中值</span>
+                  <span>3m 振幅 &gt;= 30c</span>
+                  <span>10m 振幅 &gt;= 40c</span>
+                  <span>采样：10s 或中值变化 &gt;= 1c</span>
+                  <span>过滤：45m；若期间出现更新的异动窗口，则从新检测时间重新计算过期</span>
+                </div>
+              </div>
               {volatileBlocked.length ? (
                 <div className="space-y-2">
                   {volatileBlocked.map((item) => (

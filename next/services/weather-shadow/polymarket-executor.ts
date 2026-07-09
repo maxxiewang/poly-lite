@@ -181,6 +181,18 @@ function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
   )
 }
 
+function flashCrashFastEvidenceNoBidRise(signal: WeatherShadowSignalInput) {
+  if (!signal.snapshot || typeof signal.snapshot !== 'object') return null
+  const evidence = (signal.snapshot as { flashFastMidEvidence?: unknown }).flashFastMidEvidence
+  if (!evidence || typeof evidence !== 'object') return null
+  const bidRise = (evidence as { bidRise?: unknown }).bidRise
+  return typeof bidRise === 'number' && Number.isFinite(bidRise) ? bidRise : null
+}
+
+function flashCrashFastNoBidRise(signal: WeatherShadowSignalInput) {
+  return flashCrashFastEvidenceNoBidRise(signal) ?? flashCrashNoBidRise(signal)
+}
+
 function flashCrashFastNoBidRiseThreshold(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
   return isFast30NoMidRiseSignal(signal) ? config.flashCrashFast30NoBidRiseForReal : config.flashCrashFastNoBidRiseForReal
 }
@@ -704,7 +716,7 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     }
   }
   if (record.signalType === 'flash_crash' && isFastNoMidRiseSignal(signal)) {
-    const noBidRise = flashCrashNoBidRise(signal)
+    const noBidRise = flashCrashFastNoBidRise(signal)
     if (noBidRise == null || noBidRise < flashCrashFastNoBidRiseThreshold(signal, config)) {
       skip(flashCrashFastNoBidRiseSkipReason(signal))
       return
@@ -907,7 +919,7 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     }
   }
   if (isFastNoMidRiseSignal(signal)) {
-    const noBidRise = flashCrashNoBidRise(signal)
+    const noBidRise = flashCrashFastNoBidRise(signal)
     if (noBidRise == null || noBidRise < flashCrashFastNoBidRiseThreshold(signal, config)) {
       skip(flashCrashFastNoBidRiseSkipReason(signal))
       return
