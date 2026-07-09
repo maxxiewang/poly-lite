@@ -266,6 +266,45 @@ type MarketSnapshotLine = {
   isFocus: boolean
 }
 
+type FlashFastMidEvidence = {
+  from: number | null
+  now: number | null
+  rise: number | null
+  fromAt: string | null
+  nowAt: string | null
+  fromBid: number | null
+  fromAsk: number | null
+  nowBid: number | null
+  nowAsk: number | null
+  bidRise: number | null
+  askRise: number | null
+  elapsedMs: number | null
+}
+
+function numberField(item: Record<string, unknown>, key: string) {
+  return typeof item[key] === 'number' && Number.isFinite(item[key]) ? item[key] as number : null
+}
+
+function parseFlashFastMidEvidence(snapshot: Record<string, unknown>): FlashFastMidEvidence | null {
+  const raw = snapshot.flashFastMidEvidence
+  if (!raw || typeof raw !== 'object') return null
+  const item = raw as Record<string, unknown>
+  return {
+    from: numberField(item, 'from'),
+    now: numberField(item, 'now'),
+    rise: numberField(item, 'rise'),
+    fromAt: typeof item.fromAt === 'string' ? item.fromAt : null,
+    nowAt: typeof item.nowAt === 'string' ? item.nowAt : null,
+    fromBid: numberField(item, 'fromBid'),
+    fromAsk: numberField(item, 'fromAsk'),
+    nowBid: numberField(item, 'nowBid'),
+    nowAsk: numberField(item, 'nowAsk'),
+    bidRise: numberField(item, 'bidRise'),
+    askRise: numberField(item, 'askRise'),
+    elapsedMs: numberField(item, 'elapsedMs'),
+  }
+}
+
 function marketSnapshotLines(snapshot: Record<string, unknown>, key = 'marketSnapshot') {
   const marketSnapshot = snapshot[key]
   if (!marketSnapshot || typeof marketSnapshot !== 'object') return []
@@ -586,7 +625,7 @@ function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'dual_drop') return 'Bid/Ask共振（已停用）'
   if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
   if (strategy === 'no_bid_ask_rise') return 'NO Bid/Ask共涨'
-  if (strategy === 'no_mid_fast_rise') return 'NO Mid极速'
+  if (strategy === 'no_mid_fast_rise') return 'NO Mid极速40'
   if (strategy === 'no_mid_fast_rise_30') return 'NO Mid极速30'
   if (strategy === 'bid_halving') return '已停用策略'
   return '未知策略'
@@ -616,7 +655,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_window_simulation_only: '城市报时窗口外，仅模拟',
     flash_crash_no_bid_too_low: 'NO bid 低于 50c，仅模拟',
     flash_crash_no_bid_rise_too_low: 'NO bid 上涨不足，仅模拟',
-    flash_crash_fast_no_bid_rise_too_low: 'NO Mid极速：NO bid 涨幅不足 20c，仅模拟',
+    flash_crash_fast_no_bid_rise_too_low: 'NO Mid极速40：NO bid 涨幅不足 20c，仅模拟',
     flash_crash_fast30_no_bid_rise_too_low: 'NO Mid极速30：NO bid 涨幅不足 10c，仅模拟',
     flash_crash_fast30_real_disabled: 'NO Mid极速30 实盘开关关闭，仅记录信号',
     flash_crash_no_spread_too_wide: 'NO spread 过宽，仅模拟',
@@ -889,6 +928,7 @@ export default function WeatherShadowFlashCrashPage() {
   const nextLineLabel = useMemo(() => reasonValue(reasons, 'flash_next_line_label'), [reasons])
   const nextNoBid = useMemo(() => reasonValue(reasons, 'flash_next_no_bid'), [reasons])
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
+  const flashFastMidEvidence = useMemo(() => parseFlashFastMidEvidence(selectedSnapshot), [selectedSnapshot])
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
@@ -1133,6 +1173,31 @@ export default function WeatherShadowFlashCrashPage() {
 
                 <FlashTradeConfirmationPanel confirmation={selectedTradeConfirmation} />
 
+                {isFastNoMidRiseStrategy && flashFastMidEvidence ? (
+                  <div className="mt-5 rounded-lg border border-gray-200 p-4">
+                    <div className="text-sm font-semibold text-gray-900">极速证据</div>
+                    <div className="mt-1 text-xs text-gray-500">以下 low/high 是本次信号判定直接使用的 rolling 3s 采样点，不是端点快照。</div>
+                    <div className="mt-3 grid gap-2 md:grid-cols-2">
+                      <SummaryCell
+                        label="low 采样点"
+                        value={`${formatTime(flashFastMidEvidence.fromAt)} · NO ${formatPrice(flashFastMidEvidence.fromBid)} / ${formatPrice(flashFastMidEvidence.fromAsk)} · mid ${formatPrice(flashFastMidEvidence.from)}`}
+                      />
+                      <SummaryCell
+                        label="high 采样点"
+                        value={`${formatTime(flashFastMidEvidence.nowAt)} · NO ${formatPrice(flashFastMidEvidence.nowBid)} / ${formatPrice(flashFastMidEvidence.nowAsk)} · mid ${formatPrice(flashFastMidEvidence.now)}`}
+                      />
+                      <SummaryCell
+                        label="mid 涨幅"
+                        value={`${formatPrice(flashFastMidEvidence.from)} -> ${formatPrice(flashFastMidEvidence.now)}，${formatSigned(flashFastMidEvidence.rise)}`}
+                      />
+                      <SummaryCell
+                        label="盘口分解"
+                        value={`bid ${formatSigned(flashFastMidEvidence.bidRise)} / ask ${formatSigned(flashFastMidEvidence.askRise)} / 用时 ${flashFastMidEvidence.elapsedMs == null ? '--' : `${Math.max(0, Math.round(flashFastMidEvidence.elapsedMs))}ms`}`}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-sm font-semibold text-gray-900">触发摘要</div>
@@ -1144,7 +1209,7 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="买入目标" value={`当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
                     <SummaryCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
                     {isFastNoMidRiseStrategy ? (
-                      <SummaryCell label="NO mid 3s 极速上涨" value={`${formatPrice(flashNoMidRise?.from)} -> ${formatPrice(flashNoMidRise?.now)}，${formatSigned(flashNoMidRise?.rise)}`} />
+                      <SummaryCell label="NO mid 3s 极速上涨" value={`${formatPrice(flashFastMidEvidence?.from ?? flashNoMidRise?.from)} -> ${formatPrice(flashFastMidEvidence?.now ?? flashNoMidRise?.now)}，${formatSigned(flashFastMidEvidence?.rise ?? flashNoMidRise?.rise)}`} />
                     ) : isNoBidAskRiseStrategy ? (
                       <>
                         <SummaryCell label={`NO bid ${flashNoBidRise?.windowLabel ?? '--'} 共涨`} value={`${formatPrice(flashNoBidRise?.from)} -> ${formatPrice(flashNoBidRise?.now)}，${formatSigned(flashNoBidRise?.rise)}`} />
@@ -1252,7 +1317,7 @@ export default function WeatherShadowFlashCrashPage() {
                       : flashStrategy === 'no_bid_ask_rise'
                         ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。`
                       : isFastNoMidRiseStrategy
-                        ? `${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速'}标准：rolling 3s 内任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发条件只要求当前桶是有效最低档。下单前需要 20s 内有效成交确认，且 NO bid 涨幅至少 ${fastNoBidRiseCorrectionText}；不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。${isFast30NoMidRiseStrategy ? ' 当前版本默认仅空跑记录，不提交实盘。' : ''}`
+                        ? `${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速40'}标准：rolling 3s 内任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发条件只要求当前桶是有效最低档。下单前需要 20s 内有效成交确认，且 NO bid 涨幅至少 ${fastNoBidRiseCorrectionText}；不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`
                       : flashStrategy === 'dual_drop'
                         ? 'Bid/Ask共振为旧策略，已停用，不再产生新信号。该详情仅用于查看历史记录。'
                         : '该策略已停用，不再产生新信号。'}

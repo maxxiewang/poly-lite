@@ -94,6 +94,13 @@ export type FlashWindowFrame = {
     rise: number
     fromAt: string
     nowAt: string
+    fromBid: number
+    fromAsk: number
+    nowBid: number
+    nowAsk: number
+    bidRise: number
+    askRise: number
+    elapsedMs: number
   } | null
 }
 

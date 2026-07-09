@@ -1266,13 +1266,13 @@ export class WeatherShadowWatcher {
     const state = this.states.get(assetId)
     if (!state) return null
     const cutoff = Date.now() - lookbackMs
-    let priorLow: { t: number; mid: number } | null = null
-    let bestRise: { low: { t: number; mid: number }; high: { t: number; mid: number }; rise: number } | null = null
+    let priorLow: { t: number; bid: number; ask: number; mid: number } | null = null
+    let bestRise: { low: { t: number; bid: number; ask: number; mid: number }; high: { t: number; bid: number; ask: number; mid: number }; rise: number } | null = null
     for (const sample of state.samples) {
       if (sample.t < cutoff) continue
       if (sample.bid == null || sample.ask == null) continue
       const mid = (sample.bid + sample.ask) / 2
-      const point = { t: sample.t, mid }
+      const point = { t: sample.t, bid: sample.bid, ask: sample.ask, mid }
       if (!priorLow || mid < priorLow.mid) {
         priorLow = point
         continue
@@ -1289,6 +1289,13 @@ export class WeatherShadowWatcher {
       rise: bestRise.rise,
       fromAt: new Date(bestRise.low.t).toISOString(),
       nowAt: new Date(bestRise.high.t).toISOString(),
+      fromBid: bestRise.low.bid,
+      fromAsk: bestRise.low.ask,
+      nowBid: bestRise.high.bid,
+      nowAsk: bestRise.high.ask,
+      bidRise: bestRise.high.bid - bestRise.low.bid,
+      askRise: bestRise.high.ask - bestRise.low.ask,
+      elapsedMs: bestRise.high.t - bestRise.low.t,
     }
   }
 
@@ -1474,6 +1481,7 @@ export class WeatherShadowWatcher {
             },
             flashCrashLookbackMs: window.lookbackMs,
             flashCrashWindowSeconds: window.seconds,
+            flashFastMidEvidence: frame.rollingNoMidRise,
             yesLookback: frame.lookback.yesBid,
             yesAskLookback: frame.lookback.yesAsk,
             noBidLookback: frame.lookback.noBid,
