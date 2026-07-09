@@ -632,10 +632,7 @@ function flashStrategyLabel(strategy: string | null | undefined) {
 }
 
 function flashStrategyBadgeClass(strategy: string | null | undefined) {
-  if (strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30') return 'bg-rose-100 text-rose-700'
-  if (strategy === 'no_bid_ask_rise') return 'bg-teal-100 text-teal-700'
-  if (strategy === 'bid_ask_amount_drop') return 'bg-slate-100 text-slate-700'
-  return 'bg-gray-100 text-gray-700'
+  return 'bg-slate-100 text-slate-700'
 }
 
 function orderStatusClass(status: ShadowOrder['status']) {
@@ -717,7 +714,7 @@ function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null, si
   if (confirmation.status === 'pending') {
     return { label: '确认待完成', detail: '后 20s 窗口尚未写完', className: 'bg-gray-100 text-gray-500' }
   }
-  return { label: '有效成交未确认', detail: '前后 20s 内未找到 NO BUY 确认', className: 'bg-amber-100 text-amber-700' }
+  return { label: '未确认', detail: '前后 20s 内未找到 NO BUY 确认', className: 'bg-amber-100 text-amber-700' }
 }
 
 function useCityTimeClocks(cityList: City[]) {
@@ -1095,15 +1092,37 @@ export default function WeatherShadowFlashCrashPage() {
                   const itemOrder = listOrders[signal.id] ?? (signal.id === selectedId ? selectedOrder : null)
                   const itemCorrectionBadge = orderRecordBadge(itemOrder)
                   const itemTradeConfirmationBadge = tradeConfirmationBadge(signal.flash_trade_confirmation, itemWindow.windowLabel)
+                  const itemPolymarketHref = polymarketEventHref(signal.event_slug)
                   return (
-                    <button
+                    <div
                       key={signal.id}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setSelectedId(signal.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          setSelectedId(signal.id)
+                        }
+                      }}
                       className={`block w-full border-b border-gray-100 px-3 py-2.5 text-left hover:bg-gray-50 ${selectedId === signal.id ? 'bg-rose-50' : 'bg-white'}`}
                     >
                       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                         <div className="flex min-w-0 items-center justify-between gap-2 sm:block">
-                          <span className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</span>
+                          {itemPolymarketHref ? (
+                            <a
+                              href={itemPolymarketHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={(event) => event.stopPropagation()}
+                              className="inline-flex max-w-full items-center gap-1 truncate text-sm font-semibold text-gray-900 hover:text-rose-700"
+                            >
+                              <span className="truncate">{signal.city_name}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0 text-gray-400" />
+                            </a>
+                          ) : (
+                            <span className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</span>
+                          )}
                           <span className="shrink-0 text-xs text-gray-400 sm:hidden">{formatTime(signal.triggered_at)}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:justify-end">
@@ -1118,7 +1137,7 @@ export default function WeatherShadowFlashCrashPage() {
                         <span>窗口 {itemWindow.windowLabel ?? itemFlash?.windowLabel ?? '--'}</span>
                       </div>
                       <div className="mt-1 truncate text-xs text-gray-400">{itemCorrectionBadge.detail}</div>
-                    </button>
+                    </div>
                   )
                 })
               ) : (
@@ -1164,7 +1183,10 @@ export default function WeatherShadowFlashCrashPage() {
                         <div className="text-sm font-semibold text-gray-900">极速证据</div>
                         <div className="mt-1 text-xs text-gray-500">rolling 3s 真实采样点，用于信号判定与 NO bid 下单前纠正。</div>
                       </div>
-                      <span className="rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">rolling 3s</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-white px-2 py-1 text-xs font-semibold text-gray-700 ring-1 ring-gray-200">目标桶 {selectedSignal.old_line_label}</span>
+                        <span className="rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">rolling 3s</span>
+                      </div>
                     </div>
 
                     <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
