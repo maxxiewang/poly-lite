@@ -631,6 +631,13 @@ function flashStrategyLabel(strategy: string | null | undefined) {
   return '未知策略'
 }
 
+function flashStrategyBadgeClass(strategy: string | null | undefined) {
+  if (strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30') return 'bg-rose-100 text-rose-700'
+  if (strategy === 'no_bid_ask_rise') return 'bg-teal-100 text-teal-700'
+  if (strategy === 'bid_ask_amount_drop') return 'bg-slate-100 text-slate-700'
+  return 'bg-gray-100 text-gray-700'
+}
+
 function orderStatusClass(status: ShadowOrder['status']) {
   if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
   if (status === 'pending') return 'bg-blue-100 text-blue-700'
@@ -1076,9 +1083,9 @@ export default function WeatherShadowFlashCrashPage() {
         {status?.lastError ? <div className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{status.lastError}</div> : null}
 
         <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
-          <section className="rounded-lg border border-gray-200 bg-white">
+          <section className="order-2 rounded-lg border border-gray-200 bg-white lg:order-1">
             <div className="border-b border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-900">闪崩列表</div>
-            <div className="max-h-[720px] overflow-auto">
+            <div className="max-h-[420px] overflow-auto lg:max-h-[720px]">
               {signals.length ? (
                 signals.map((signal) => {
                   const itemReasons = parseReasons(signal.reasons_json)
@@ -1094,18 +1101,19 @@ export default function WeatherShadowFlashCrashPage() {
                       onClick={() => setSelectedId(signal.id)}
                       className={`block w-full border-b border-gray-100 px-3 py-2.5 text-left hover:bg-gray-50 ${selectedId === signal.id ? 'bg-rose-50' : 'bg-white'}`}
                     >
-                      <div className="flex min-w-0 items-start justify-between gap-3">
-                        <div className="min-w-0">
+                      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                        <div className="flex min-w-0 items-center justify-between gap-2 sm:block">
                           <span className="truncate text-sm font-semibold text-gray-900">{signal.city_name}</span>
+                          <span className="shrink-0 text-xs text-gray-400 sm:hidden">{formatTime(signal.triggered_at)}</span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">{flashStrategyLabel(itemStrategy)}</span>
+                        <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:justify-end">
+                          <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${flashStrategyBadgeClass(itemStrategy)}`}>{flashStrategyLabel(itemStrategy)}</span>
                           <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemTradeConfirmationBadge.className}`}>{itemTradeConfirmationBadge.label}</span>
                           <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
                         </div>
                       </div>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
-                        <span>{formatTime(signal.triggered_at)}</span>
+                        <span className="hidden sm:inline">{formatTime(signal.triggered_at)}</span>
                         <span>当前桶 {signal.old_line_label}</span>
                         <span>窗口 {itemWindow.windowLabel ?? itemFlash?.windowLabel ?? '--'}</span>
                       </div>
@@ -1119,14 +1127,14 @@ export default function WeatherShadowFlashCrashPage() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-gray-200 bg-white">
+          <section className="order-1 rounded-lg border border-gray-200 bg-white lg:order-2">
             {selectedSignal ? (
-              <div className="p-4">
+              <div className="p-3 sm:p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="text-lg font-semibold text-gray-950">{selectedSignal.city_name}</div>
-                      <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{flashStrategyLabel(flashStrategy)}</span>
+                      <span className={`rounded-md px-2 py-1 text-xs font-semibold ${flashStrategyBadgeClass(flashStrategy)}`}>{flashStrategyLabel(flashStrategy)}</span>
                       {citySignalWindowText ? (
                         <span className="rounded-md bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700">{citySignalWindowText}</span>
                       ) : null}
@@ -1148,6 +1156,93 @@ export default function WeatherShadowFlashCrashPage() {
                     </div>
                   </div>
                 </div>
+
+                {isFastNoMidRiseStrategy && flashFastMidEvidence ? (
+                  <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/40 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-gray-900">极速证据</div>
+                        <div className="mt-1 text-xs text-gray-500">rolling 3s 真实采样点，用于信号判定与 NO bid 下单前纠正。</div>
+                      </div>
+                      <span className="rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">rolling 3s</span>
+                    </div>
+
+                    <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
+                      <div className="grid gap-2 md:hidden">
+                        <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="text-xs font-semibold uppercase text-gray-500">low</div>
+                            <div className="text-xs text-gray-500">{formatTime(flashFastMidEvidence.fromAt)}</div>
+                          </div>
+                          <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                              <div className="text-xs text-gray-500">NO bid/ask</div>
+                              <div className="mt-0.5 font-semibold text-gray-900">{formatPrice(flashFastMidEvidence.fromBid)} / {formatPrice(flashFastMidEvidence.fromAsk)}</div>
+                            </div>
+                            <div>
+                              <div className="text-xs text-gray-500">NO mid</div>
+                              <div className="mt-0.5 font-semibold text-gray-900">{formatPrice(flashFastMidEvidence.from)}</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-rose-100 bg-white px-3 py-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="text-xs font-semibold uppercase text-rose-600">high</div>
+                            <div className="text-xs text-gray-500">{formatTime(flashFastMidEvidence.nowAt)}</div>
+                          </div>
+                          <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                              <div className="text-xs text-gray-500">NO bid/ask</div>
+                              <div className="mt-0.5 font-semibold text-gray-900">{formatPrice(flashFastMidEvidence.nowBid)} / {formatPrice(flashFastMidEvidence.nowAsk)}</div>
+                            </div>
+                            <div>
+                              <div className="text-xs text-gray-500">NO mid</div>
+                              <div className="mt-0.5 font-semibold text-rose-700">{formatPrice(flashFastMidEvidence.now)}</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="hidden overflow-x-auto rounded-lg border border-gray-200 bg-white md:block">
+                        <div className="min-w-[620px]">
+                          <div className="grid grid-cols-[92px_1fr_1fr_1fr] border-b border-gray-100 bg-gray-50 px-3 py-2 text-xs font-medium text-gray-500">
+                            <div>样本</div>
+                            <div>时间</div>
+                            <div>NO bid/ask</div>
+                            <div>NO mid</div>
+                          </div>
+                          <div className="grid grid-cols-[92px_1fr_1fr_1fr] items-center px-3 py-3 text-sm">
+                            <div className="font-semibold text-gray-700">low</div>
+                            <div className="text-gray-900">{formatTime(flashFastMidEvidence.fromAt)}</div>
+                            <div className="font-semibold text-gray-900">{formatPrice(flashFastMidEvidence.fromBid)} / {formatPrice(flashFastMidEvidence.fromAsk)}</div>
+                            <div className="font-semibold text-gray-900">{formatPrice(flashFastMidEvidence.from)}</div>
+                          </div>
+                          <div className="grid grid-cols-[92px_1fr_1fr_1fr] items-center border-t border-gray-100 px-3 py-3 text-sm">
+                            <div className="font-semibold text-rose-700">high</div>
+                            <div className="text-gray-900">{formatTime(flashFastMidEvidence.nowAt)}</div>
+                            <div className="font-semibold text-gray-900">{formatPrice(flashFastMidEvidence.nowBid)} / {formatPrice(flashFastMidEvidence.nowAsk)}</div>
+                            <div className="font-semibold text-rose-700">{formatPrice(flashFastMidEvidence.now)}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+                        <div className="rounded-lg border border-rose-100 bg-white px-3 py-2">
+                          <div className="text-xs text-gray-500">mid 涨幅</div>
+                          <div className="mt-1 text-base font-semibold text-rose-700">{formatPrice(flashFastMidEvidence.from)} {'->'} {formatPrice(flashFastMidEvidence.now)}，{formatSigned(flashFastMidEvidence.rise)}</div>
+                        </div>
+                        <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                          <div className="text-xs text-gray-500">盘口分解</div>
+                          <div className="mt-1 text-sm font-semibold text-gray-900">bid {formatSigned(flashFastMidEvidence.bidRise)} / ask {formatSigned(flashFastMidEvidence.askRise)}</div>
+                        </div>
+                        <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+                          <div className="text-xs text-gray-500">采样间隔</div>
+                          <div className="mt-1 text-sm font-semibold text-gray-900">{flashFastMidEvidence.elapsedMs == null ? '--' : `${Math.max(0, Math.round(flashFastMidEvidence.elapsedMs))}ms`}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
 
                 {selectedLookbackMarketSnapshotLines.length ? (
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
@@ -1176,31 +1271,6 @@ export default function WeatherShadowFlashCrashPage() {
                 ) : null}
 
                 <FlashTradeConfirmationPanel confirmation={selectedTradeConfirmation} />
-
-                {isFastNoMidRiseStrategy && flashFastMidEvidence ? (
-                  <div className="mt-5 rounded-lg border border-gray-200 p-4">
-                    <div className="text-sm font-semibold text-gray-900">极速证据</div>
-                    <div className="mt-1 text-xs text-gray-500">以下 low/high 是本次信号判定直接使用的 rolling 3s 采样点，不是端点快照。</div>
-                    <div className="mt-3 grid gap-2 md:grid-cols-2">
-                      <SummaryCell
-                        label="low 采样点"
-                        value={`${formatTime(flashFastMidEvidence.fromAt)} · NO ${formatPrice(flashFastMidEvidence.fromBid)} / ${formatPrice(flashFastMidEvidence.fromAsk)} · mid ${formatPrice(flashFastMidEvidence.from)}`}
-                      />
-                      <SummaryCell
-                        label="high 采样点"
-                        value={`${formatTime(flashFastMidEvidence.nowAt)} · NO ${formatPrice(flashFastMidEvidence.nowBid)} / ${formatPrice(flashFastMidEvidence.nowAsk)} · mid ${formatPrice(flashFastMidEvidence.now)}`}
-                      />
-                      <SummaryCell
-                        label="mid 涨幅"
-                        value={`${formatPrice(flashFastMidEvidence.from)} -> ${formatPrice(flashFastMidEvidence.now)}，${formatSigned(flashFastMidEvidence.rise)}`}
-                      />
-                      <SummaryCell
-                        label="盘口分解"
-                        value={`bid ${formatSigned(flashFastMidEvidence.bidRise)} / ask ${formatSigned(flashFastMidEvidence.askRise)} / 用时 ${flashFastMidEvidence.elapsedMs == null ? '--' : `${Math.max(0, Math.round(flashFastMidEvidence.elapsedMs))}ms`}`}
-                      />
-                    </div>
-                  </div>
-                ) : null}
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
