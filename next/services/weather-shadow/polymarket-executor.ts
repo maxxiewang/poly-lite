@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
+import { flashCrashNoMid } from './flash-crash-order-helpers'
 import type { WeatherShadowSignalInput } from './types'
 
 const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_MS ?? 20_000)
@@ -199,15 +200,6 @@ function flashCrashFastNoBidRiseThreshold(signal: WeatherShadowSignalInput, conf
 
 function flashCrashFastNoBidRiseSkipReason(signal: WeatherShadowSignalInput) {
   return isFast30NoMidRiseSignal(signal) ? 'flash_crash_fast30_no_bid_rise_too_low' : 'flash_crash_fast_no_bid_rise_too_low'
-}
-
-function centsPrice(value: number) {
-  return Math.max(0.01, Math.min(0.99, Math.round(value * 100) / 100))
-}
-
-function flashCrashNoMid(signal: WeatherShadowSignalInput) {
-  if (signal.oldNoNow == null || signal.simulatedEntryPrice == null) return null
-  return centsPrice((signal.oldNoNow + signal.simulatedEntryPrice) / 2)
 }
 
 function extractOrderId(response: unknown): string | null {

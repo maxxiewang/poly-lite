@@ -800,7 +800,13 @@ function ConfirmationTradeTable({
   )
 }
 
-function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTradeConfirmation | null }) {
+function FlashTradeConfirmationPanel({
+  confirmation,
+  confirmationTargetLabel = 'NO bid',
+}: {
+  confirmation?: FlashTradeConfirmation | null
+  confirmationTargetLabel?: 'NO bid' | 'NO mid'
+}) {
   const badge = tradeConfirmationBadge(confirmation)
   const timing = confirmationTiming(confirmation)
   const preWindow = parseConfirmationWindow(confirmation?.pre_window_json)
@@ -819,9 +825,9 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
       {confirmation ? (
         <>
           <div className="mt-3 grid gap-2 md:grid-cols-4">
-            <SummaryCell label="确认基准 NO bid" value={formatPrice(confirmation.target_no_price)} />
+            <SummaryCell label={`确认基准 ${confirmationTargetLabel}`} value={formatPrice(confirmation.target_no_price)} />
             <SummaryCell label="NO BUY 下限" value={`>= ${formatPrice((confirmation.target_no_price ?? 0) - confirmation.price_band)}`} />
-            <SummaryCell label="容忍" value={formatMagnitude(confirmation.price_band)} />
+            <SummaryCell label="单笔金额 / 容忍" value={`${formatUsd(confirmation.min_notional)} / ${formatMagnitude(confirmation.price_band)}`} />
             <SummaryCell label="20s内确认" value={timing.orderConfirmed ? '通过' : '未确认'} />
           </div>
           <div className="mt-3 grid gap-2 md:grid-cols-2">
@@ -835,7 +841,7 @@ function FlashTradeConfirmationPanel({ confirmation }: { confirmation?: FlashTra
             />
           </div>
           <div className="mt-3">
-            <div className="mb-2 text-xs font-semibold text-gray-700">命中成交：只统计 NO BUY，价格不低于触发 NO bid 下方容忍值</div>
+            <div className="mb-2 text-xs font-semibold text-gray-700">命中成交：只统计目标 NO 的 BUY，单笔不少于 {formatUsd(confirmation.min_notional)}，价格不低于触发 {confirmationTargetLabel} 下方容忍值</div>
             <ConfirmationTradeTable trades={matchedTrades} emptyText="无命中成交" />
           </div>
           <div className="mt-4 grid gap-3 xl:grid-cols-2">
@@ -1185,13 +1191,21 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/40 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <div className="text-sm font-semibold text-gray-900">极速证据</div>
-                        <div className="mt-1 text-xs text-gray-500">rolling 3s 真实采样点，用于信号判定与 NO bid 下单前纠正。</div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="text-sm font-semibold text-gray-900">极速证据</div>
+                          <span className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs font-semibold text-gray-600">rolling 3s</span>
+                        </div>
+                        <div className="mt-1 text-xs text-gray-500">真实采样点，用于信号判定与 NO bid 下单前纠正。</div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-white px-2 py-1 text-xs font-semibold text-gray-700 ring-1 ring-gray-200">目标桶 {selectedSignal.old_line_label}</span>
-                        <span className="rounded-md bg-slate-900 px-2 py-1 text-xs font-semibold text-white">rolling 3s</span>
+                      <div className="flex items-baseline gap-2 pt-0.5 text-right">
+                        <span className="text-xs font-medium text-gray-500">目标桶</span>
+                        <span className="text-2xl font-semibold tabular-nums tracking-normal text-slate-800">{selectedSignal.old_line_label}</span>
                       </div>
+                    </div>
+
+                    <div className="mt-3 rounded-md border border-rose-100 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800">
+                      <span className="font-semibold">策略标准：</span>
+                      {`${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速40'} 在 rolling 3s 内从任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发仅要求当前桶为有效最低档。下单前需在信号前后各 20s 内，确认目标 NO 有单笔至少 $2 的 BUY，且成交价 >= 触发时 GTD mid 挂单价 - 10c；同时 NO bid 涨幅至少 ${fastNoBidRiseCorrectionText}。不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`}
                     </div>
 
                     <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
@@ -1297,7 +1311,10 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                 ) : null}
 
-                <FlashTradeConfirmationPanel confirmation={selectedTradeConfirmation} />
+                <FlashTradeConfirmationPanel
+                  confirmation={selectedTradeConfirmation}
+                  confirmationTargetLabel={isFastNoMidRiseStrategy ? 'NO mid' : 'NO bid'}
+                />
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1424,7 +1441,7 @@ export default function WeatherShadowFlashCrashPage() {
                       : flashStrategy === 'no_bid_ask_rise'
                         ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。`
                       : isFastNoMidRiseStrategy
-                        ? `${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速40'}标准：rolling 3s 内任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发条件只要求当前桶是有效最低档。下单前需要 20s 内有效成交确认，且 NO bid 涨幅至少 ${fastNoBidRiseCorrectionText}；不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`
+                        ? '极速策略的完整标准和 rolling 3s 采样依据已在上方“极速证据”展示；下方仅展示本次规则判定与下单前纠正结果。'
                       : flashStrategy === 'dual_drop'
                         ? 'Bid/Ask共振为旧策略，已停用，不再产生新信号。该详情仅用于查看历史记录。'
                         : '该策略已停用，不再产生新信号。'}
