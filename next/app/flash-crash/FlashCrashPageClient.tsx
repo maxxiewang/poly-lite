@@ -635,6 +635,11 @@ function flashStrategyBadgeClass(strategy: string | null | undefined) {
   return 'bg-slate-100 text-slate-700'
 }
 
+function flashListStrategyBadgeClass(strategy: string | null | undefined) {
+  if (strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30') return 'bg-rose-100 text-rose-700'
+  return flashStrategyBadgeClass(strategy)
+}
+
 function orderStatusClass(status: ShadowOrder['status']) {
   if (status === 'submitted') return 'bg-emerald-100 text-emerald-700'
   if (status === 'pending') return 'bg-blue-100 text-blue-700'
@@ -1126,7 +1131,7 @@ export default function WeatherShadowFlashCrashPage() {
                           <span className="shrink-0 text-xs text-gray-400 sm:hidden">{formatTime(signal.triggered_at)}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:justify-end">
-                          <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${flashStrategyBadgeClass(itemStrategy)}`}>{flashStrategyLabel(itemStrategy)}</span>
+                          <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${flashListStrategyBadgeClass(itemStrategy)}`}>{flashStrategyLabel(itemStrategy)}</span>
                           <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemTradeConfirmationBadge.className}`}>{itemTradeConfirmationBadge.label}</span>
                           <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${itemCorrectionBadge.className}`}>{itemCorrectionBadge.label}</span>
                         </div>
