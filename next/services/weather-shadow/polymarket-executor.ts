@@ -139,16 +139,11 @@ function isFlashCrashStrategyExecutionAllowed(signal: WeatherShadowSignalInput, 
 function isFlashCrashRestingLimitSignal(signal: WeatherShadowSignalInput) {
   const window = reasonValue(signal, 'flash_window')
   if (isFastNoMidRiseSignal(signal)) return window === '3s'
-  if (isNoBidAskRiseSignal(signal)) return window === '5s'
-  if (isBidAskAmountDropSignal(signal)) return window === '5s' || window === '15s'
   return false
 }
 
 function isFlashCrashSimulationOnlyWindow(signal: WeatherShadowSignalInput) {
-  const window = reasonValue(signal, 'flash_window')
-  if (isNoBidAskRiseSignal(signal)) return window === '10s'
-  if (isBidAskAmountDropSignal(signal)) return window === '10s' || window === '15s'
-  return false
+  return isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal)
 }
 
 function flashCrashNoSpread(signal: WeatherShadowSignalInput) {

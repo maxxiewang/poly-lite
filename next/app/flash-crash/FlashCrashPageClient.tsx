@@ -926,13 +926,9 @@ export default function WeatherShadowFlashCrashPage() {
           .join(' · ')
       : null
   const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
-  const isRealOrderDisabledWindow =
-    (flashStrategy === 'no_bid_ask_rise' && selectedWindow.windowSeconds === 10) ||
-    (flashStrategy === 'bid_ask_amount_drop' && (selectedWindow.windowSeconds === 10 || selectedWindow.windowSeconds === 15))
+  const isRealOrderDisabledWindow = flashStrategy === 'no_bid_ask_rise' || flashStrategy === 'bid_ask_amount_drop'
   const isRestingLimitWindow =
-    (flashStrategy === 'no_mid_fast_rise' && selectedWindow.windowSeconds === 3) ||
-    (flashStrategy === 'no_bid_ask_rise' && selectedWindow.windowSeconds === 5) ||
-    (flashStrategy === 'bid_ask_amount_drop' && selectedWindow.windowSeconds === 5)
+    isFastNoMidRiseStrategy && selectedWindow.windowSeconds === 3
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
   const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
   const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
@@ -1426,9 +1422,9 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-1 text-xs text-gray-500">闪崩信号只看当前桶：不同策略使用不同盘口前置规则，命中后再进入下单前纠正。</div>
                   <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
                     {flashStrategy === 'bid_ask_amount_drop'
-                        ? `Bid/Ask同跌标准：仅在城市报时窗口内发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= ${bidAskDropThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。实盘下单前再检查 NO spread <= 18c 与 NO ask <= 96c，且不再要求 NO bid 在命中窗口内上涨，仍等待最多 20s 的有效成交确认。`
+                        ? `Bid/Ask同跌标准：仅在城市报时窗口内发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= ${bidAskDropThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。所有窗口均仅模拟，继续完成规则判定与成交确认，但不向 Polymarket 提交订单。`
                       : flashStrategy === 'no_bid_ask_rise'
-                        ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。NO spread <= 18c 不作为触发条件，而是在下单前纠正中单独检查。`
+                        ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。所有窗口均仅模拟，继续完成规则判定与成交确认，但不向 Polymarket 提交订单。`
                       : isFastNoMidRiseStrategy
                         ? '极速策略的完整标准和 rolling 3s 采样依据已在上方“极速证据”展示；下方仅展示本次规则判定与下单前纠正结果。'
                       : flashStrategy === 'dual_drop'
