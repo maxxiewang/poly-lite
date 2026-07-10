@@ -41,8 +41,6 @@ type ExecutionConfig = {
   flashCrashMaxPrice: number
   flashCrashMinNoBidForReal: number
   flashCrashMinNoBidRiseForReal: number
-  flashCrashFastNoBidRiseForReal: number
-  flashCrashFast30NoBidRiseForReal: number
   flashCrashFast30RealEnabled: boolean
   flashCrashNoBidAskRiseMaxNoSpread: number
   flashCrashRestingMinShares: number
@@ -90,8 +88,6 @@ function executionConfig(): ExecutionConfig {
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.96),
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
-    flashCrashFastNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_NO_BID_RISE_FOR_REAL', 0.2),
-    flashCrashFast30NoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_NO_BID_RISE_FOR_REAL', 0.1),
     flashCrashFast30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_REAL_ENABLED', false),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
     flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
@@ -180,26 +176,6 @@ function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
       reasonWithPrefix(signal, 'flash_no_bid_rise_20s '),
     'rise',
   )
-}
-
-function flashCrashFastEvidenceNoBidRise(signal: WeatherShadowSignalInput) {
-  if (!signal.snapshot || typeof signal.snapshot !== 'object') return null
-  const evidence = (signal.snapshot as { flashFastMidEvidence?: unknown }).flashFastMidEvidence
-  if (!evidence || typeof evidence !== 'object') return null
-  const bidRise = (evidence as { bidRise?: unknown }).bidRise
-  return typeof bidRise === 'number' && Number.isFinite(bidRise) ? bidRise : null
-}
-
-function flashCrashFastNoBidRise(signal: WeatherShadowSignalInput) {
-  return flashCrashFastEvidenceNoBidRise(signal) ?? flashCrashNoBidRise(signal)
-}
-
-function flashCrashFastNoBidRiseThreshold(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
-  return isFast30NoMidRiseSignal(signal) ? config.flashCrashFast30NoBidRiseForReal : config.flashCrashFastNoBidRiseForReal
-}
-
-function flashCrashFastNoBidRiseSkipReason(signal: WeatherShadowSignalInput) {
-  return isFast30NoMidRiseSignal(signal) ? 'flash_crash_fast30_no_bid_rise_too_low' : 'flash_crash_fast_no_bid_rise_too_low'
 }
 
 function extractOrderId(response: unknown): string | null {
@@ -707,13 +683,6 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
       return
     }
   }
-  if (record.signalType === 'flash_crash' && isFastNoMidRiseSignal(signal)) {
-    const noBidRise = flashCrashFastNoBidRise(signal)
-    if (noBidRise == null || noBidRise < flashCrashFastNoBidRiseThreshold(signal, config)) {
-      skip(flashCrashFastNoBidRiseSkipReason(signal))
-      return
-    }
-  }
   if (record.signalType === 'flash_crash' && (isFastNoMidRiseSignal(signal) || !isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))) {
     if (!(await waitForFlashTradeConfirmed(signalId))) {
       skip('flash_crash_trade_confirmation_missing')
@@ -907,13 +876,6 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     }
     if (observedAsk > priceCap) {
       skip('price_above_cap')
-      return
-    }
-  }
-  if (isFastNoMidRiseSignal(signal)) {
-    const noBidRise = flashCrashFastNoBidRise(signal)
-    if (noBidRise == null || noBidRise < flashCrashFastNoBidRiseThreshold(signal, config)) {
-      skip(flashCrashFastNoBidRiseSkipReason(signal))
       return
     }
   }

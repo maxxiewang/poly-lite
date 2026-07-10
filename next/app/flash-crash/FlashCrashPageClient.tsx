@@ -910,8 +910,6 @@ export default function WeatherShadowFlashCrashPage() {
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
   const isFast30NoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise_30'
   const isFastNoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise' || isFast30NoMidRiseStrategy
-  const fastNoBidRiseCorrection = isFast30NoMidRiseStrategy ? 0.1 : 0.2
-  const fastNoBidRiseCorrectionText = isFast30NoMidRiseStrategy ? '10c' : '20c'
   const citySignalWindowMode = reasonValue(reasons, 'city_signal_window')
   const citySignalAirportCode = reasonValue(reasons, 'city_signal_airport_code')
   const citySignalWindowTemplate = reasonValue(reasons, 'city_signal_window_template')
@@ -945,9 +943,6 @@ export default function WeatherShadowFlashCrashPage() {
   const nextNoBid = useMemo(() => reasonValue(reasons, 'flash_next_no_bid'), [reasons])
   const selectedSnapshot = useMemo(() => (selectedSignal ? parseSnapshot(selectedSignal.snapshot_json) : {}), [selectedSignal])
   const flashFastMidEvidence = useMemo(() => parseFlashFastMidEvidence(selectedSnapshot), [selectedSnapshot])
-  const fastNoBidRiseFrom = flashFastMidEvidence?.fromBid ?? flashNoBidRise?.from
-  const fastNoBidRiseNow = flashFastMidEvidence?.nowBid ?? flashNoBidRise?.now
-  const fastNoBidRise = flashFastMidEvidence?.bidRise ?? flashNoBidRise?.rise
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
@@ -1205,7 +1200,7 @@ export default function WeatherShadowFlashCrashPage() {
 
                     <div className="mt-3 rounded-md border border-rose-100 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800">
                       <span className="font-semibold">策略标准：</span>
-                      {`${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速40'} 在 rolling 3s 内从任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发仅要求当前桶为有效最低档。下单前需在信号前后各 20s 内，确认目标 NO 有单笔至少 $2 的 BUY，且成交价 >= 触发时 GTD mid 挂单价 - 10c；同时 NO bid 涨幅至少 ${fastNoBidRiseCorrectionText}。不检查 NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`}
+                      {`${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速40'} 在 rolling 3s 内从任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发仅要求当前桶为有效最低档。下单前需在信号前后各 20s 内，确认目标 NO 有单笔至少 $2 的 BUY，且成交价 >= 触发时 GTD mid 挂单价 - 10c。不检查 NO bid 涨幅、NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`}
                     </div>
 
                     <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
@@ -1369,12 +1364,6 @@ export default function WeatherShadowFlashCrashPage() {
                       label="NO spread 实盘上限"
                       value={isFastNoMidRiseStrategy ? '极速策略不检查' : `${formatPrice(flashNoSpread)} / 18c，${flashNoSpread != null && flashNoSpread <= 0.18 ? '通过' : '仅模拟'}`}
                     />
-                    {isFastNoMidRiseStrategy ? (
-                      <SummaryCell
-                        label="NO bid 下单前纠正"
-                        value={`${formatPrice(fastNoBidRiseFrom)} -> ${formatPrice(fastNoBidRiseNow)}，涨 ${formatSigned(fastNoBidRise)} / ${fastNoBidRiseCorrectionText}，${typeof fastNoBidRise === 'number' && fastNoBidRise >= fastNoBidRiseCorrection ? '通过' : '仅模拟'}`}
-                      />
-                    ) : null}
                     <SummaryCell
                       label="NO ask 实盘上限"
                       value={isFastNoMidRiseStrategy ? '极速策略不检查' : `${formatPrice(selectedSignal.simulated_entry_price)} / 96c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.96 ? '通过' : '仅模拟'}`}
