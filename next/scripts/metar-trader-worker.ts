@@ -3,11 +3,18 @@ import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { MetarPollingWorker } from '@/services/metar-trader/metar-polling-worker'
 import { metarTraderService } from '@/services/metar-trader/metar-trader-service'
 import { metarTraderRepository } from '@/database/repositories/metar-trader-repository'
+import { SkyviewerFastMetarSource, isSkyviewerChinaIcao } from '@/services/metar-trader/skyviewer-fast-metar-source'
 
 const enabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_SHADOW_METAR_POLL_ENABLED?.trim().toLowerCase() ?? '')
 const feed = new MetarMarketFeed((error) => metarTraderService.setError(error))
-const worker = new MetarPollingWorker({
+let skyviewer: SkyviewerFastMetarSource | null = null
+let worker!: MetarPollingWorker
+function skyviewerIcaos() {
+  return feed.getSnapshots().map((snapshot) => snapshot.city.airportCode ?? '').filter(isSkyviewerChinaIcao)
+}
+worker = new MetarPollingWorker({
   getMarketSnapshots: () => feed.getSnapshots(),
+  shouldPollStation: (city) => !isSkyviewerChinaIcao(city.airportCode) || !skyviewer?.connected || !worker.hasDailyBaseline(city),
   isReportWindowCompleted: (input) => metarTraderRepository.isReportWindowCompleted(input.stationIcao, input.localDate, input.reportMinute),
   onReportWindowCompleted: (input) => metarTraderRepository.completeReportWindow(input),
   onError: (error) => metarTraderService.setError(error.message),
@@ -18,15 +25,24 @@ const worker = new MetarPollingWorker({
     }
   },
 })
+skyviewer = new SkyviewerFastMetarSource({
+  apiKey: process.env.SKYVIEWER_API_KEY,
+  appName: process.env.SKYVIEWER_APP_NAME,
+  onObservations: (rows) => worker.ingestRealtimeObservations(rows),
+  onStatus: (status) => metarTraderService.updateDetails({ skyviewer: status }),
+})
 
 async function start() {
   metarTraderService.start()
   if (!enabled) { metarTraderService.updateDetails({ pollingDisabledByConfig: true }); return }
   await feed.start()
   worker.start()
+  const icaos = skyviewerIcaos()
+  try { await worker.primeStations(icaos) } catch (error) { metarTraderService.setError(`Skyviewer 基线初始化失败：${error instanceof Error ? error.message : String(error)}`) }
+  await skyviewer!.start(icaos)
 }
 
-function shutdown() { worker.stop(); feed.stop(); metarTraderService.stop(); process.exit(0) }
+function shutdown() { worker.stop(); skyviewer?.stop(); feed.stop(); metarTraderService.stop(); process.exit(0) }
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
 void start().catch((error) => { metarTraderService.setError(error instanceof Error ? error.stack || error.message : String(error)); process.exitCode = 1 })

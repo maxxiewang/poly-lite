@@ -1,7 +1,7 @@
 import type { City } from '@/app/weatherlist/types'
 import { fetchAviationMetarHistory, type ParsedMetarObservation } from './aviation-metar-client'
 import { evaluateMetarMarketCandidates, type MetarMarketLine, type MetarNoOrderCandidate } from './metar-market-candidates'
-import { eligibleMetarPollingStations, type MetarPollingOptions } from './metar-polling-schedule'
+import { eligibleMetarPollingStations, metarStationPollingState, type MetarPollingOptions } from './metar-polling-schedule'
 import { MetarDailyHighTracker, metarCityLocalDate } from './metar-temperature-state'
 
 type MetarMarketSnapshot = {
@@ -19,6 +19,7 @@ export type MetarPollingWorkerOptions = {
   pollIntervalMs?: number
   noAskCap?: number
   getMarketSnapshots: () => ReadonlyArray<MetarMarketSnapshot>
+  shouldPollStation?: (city: City) => boolean
   isReportWindowCompleted?: (input: { stationIcao: string; localDate: string; reportMinute: number }) => boolean
   onReportWindowCompleted?: (input: { stationIcao: string; localDate: string; reportMinute: number; dedupeKey: string }) => void
   onError?: (error: Error) => void
@@ -93,6 +94,50 @@ export class MetarPollingWorker {
     this.timer = null
   }
 
+  hasDailyBaseline(city: City, date = new Date()) {
+    return this.seededCityDates.has(`${city.id}:${metarCityLocalDate(city, date)}`)
+  }
+
+  async primeStations(icaos: ReadonlyArray<string>) {
+    const allowed = new Set(icaos.map((icao) => icao.trim().toUpperCase()))
+    const snapshots = this.options.getMarketSnapshots().filter((snapshot) => {
+      const icao = snapshot.city.airportCode?.trim().toUpperCase()
+      return Boolean(icao && allowed.has(icao) && !this.hasDailyBaseline(snapshot.city))
+    })
+    if (!snapshots.length) return
+    const rowsByIcao = latestRowsByIcao(await fetchAviationMetarHistory(snapshots.map((snapshot) => snapshot.city.airportCode!), { hours: HISTORY_HOURS }))
+    for (const snapshot of snapshots) {
+      const rows = rowsByIcao.get(snapshot.city.airportCode!.trim().toUpperCase()) ?? []
+      if (!rows.length) continue
+      this.tracker.seed(snapshot.city, rows)
+      this.seededCityDates.add(`${snapshot.city.id}:${metarCityLocalDate(snapshot.city, new Date())}`)
+    }
+  }
+
+  async ingestRealtimeObservations(rows: ReadonlyArray<ParsedMetarObservation>) {
+    const snapshots = new Map(this.options.getMarketSnapshots().map((snapshot) => [snapshot.city.airportCode?.trim().toUpperCase(), snapshot]))
+    const candidates: MetarPollingCandidate[] = []
+    for (const observation of rows) {
+      const snapshot = snapshots.get(observation.icao)
+      if (!snapshot || !this.hasDailyBaseline(snapshot.city, new Date(observation.observedAt))) continue
+      const polling = metarStationPollingState(snapshot.city, new Date(), this.options.polling)
+      if (!polling.eligible || !polling.icao || polling.activeReportMinute == null) continue
+      if (this.options.isReportWindowCompleted?.({ stationIcao: polling.icao, localDate: metarCityLocalDate(snapshot.city, new Date(observation.observedAt)), reportMinute: polling.activeReportMinute })) continue
+      const result = evaluateMetarMarketCandidates(this.tracker, snapshot.city, observation, snapshot.lines, { maxNoAsk: this.options.noAskCap })
+      candidates.push(...result.decisions.map((candidate) => ({ city: snapshot.city, candidate })))
+      if (!result.highUpdate.duplicate && !result.highUpdate.stale) {
+        this.options.onReportWindowCompleted?.({ stationIcao: polling.icao, localDate: result.highUpdate.localDate, reportMinute: polling.activeReportMinute, dedupeKey: observation.dedupeKey })
+      }
+    }
+    if (candidates.length) await this.options.onCandidates?.(candidates)
+    if (rows.length) {
+      this.status.lastSuccessAt = new Date().toISOString()
+      this.status.lastCandidateCount = candidates.length
+      if (candidates.length) this.status.lastCandidateAt = new Date().toISOString()
+      this.publishStatus()
+    }
+  }
+
   private async tick() {
     if (!this.running || this.tickInFlight) return
     const rateLimitedUntil = this.status.rateLimitedUntil ? Date.parse(this.status.rateLimitedUntil) : NaN
@@ -115,6 +160,7 @@ export class MetarPollingWorker {
       const activeSnapshots = eligible
         .map(({ city, polling }) => ({ city, polling, snapshot: polling.icao ? snapshotByIcao.get(polling.icao) : undefined }))
         .filter((item): item is { city: City; polling: NonNullable<typeof eligible[number]>['polling']; snapshot: MetarMarketSnapshot } => item.snapshot != null)
+        .filter(({ city }) => this.options.shouldPollStation?.(city) ?? true)
         .filter(({ city, polling }) => !this.options.isReportWindowCompleted?.({
           stationIcao: polling.icao!, localDate: metarCityLocalDate(city, now), reportMinute: polling.activeReportMinute!,
         }))

@@ -1,0 +1,327 @@
+专线接口致力于打造高时效、低延迟的气象数据查询通道，与标准接口有以下区别：
+
+仅支持最新数据，不支持历史数据查询
+支持 WebSocket 推送模式，适合实时监控场景
+高可用性保障，专线独立资源池，不受标准接口负载影响
+配额限制
+项目	限制
+QPS（每个应用）	2
+WebSocket 同时连接数	3
+试用规则
+
+每个用户默认获得一次专线试用资格，无需任何门槛即可直接开通一个为期 3 天 的试用专线接口应用，到期后自动失效。用户可在试用应用上续费，转为正式订阅。
+
+Made with Material for MkDocs
+
+快速METAR
+快速METAR 为专线接口产品，提供中国境内 225+ 机场 METAR/SPECI 报文的低延迟快速查询与 WebSocket 推送服务。
+
+与标准接口的区别
+标准接口 METAR	快速METAR
+时效性	支持历史回溯，约 5 分钟延迟	仅最新一批数据，约 1 分钟延迟
+数据范围	支持历史数据查询	不支持历史数据，仅可获取当前最新报文
+协议	仅 HTTP REST	HTTP REST + WebSocket 推送
+SLA	无	99.9% 可用性保障
+计费	按次扣资源点	按时长订阅
+Base URL
+
+https://special.data-api.skyviewor.host/fast-metar
+鉴权
+快速METAR 沿用开发者 API 通用鉴权方式，支持 API Key 直接鉴权和 Token 鉴权两种模式，两种模式最终效果相同，调用同一个数据接口。
+
+API Key 直接鉴权
+与标准接口一致，在 Authorization Header 中携带 Bearer <API Key> 即可直接调用数据接口：
+
+
+Authorization: Bearer sk-d5d0542bef7e42e2b8909cb7f42af5fb
+Token 鉴权
+Token 鉴权通过"先换取临时令牌再调用"的方式，进一步降低 API Key 在网络传输中的泄露风险。流程如下：
+
+用 API Key 换取临时数据令牌（有效期 5 分钟）
+用令牌调用数据接口或建立 WebSocket 连接
+WebSocket 场景建议使用 Token 鉴权（浏览器端 WebSocket API 不支持自定义 Header）。
+
+获取令牌：
+
+
+curl
+Python
+JavaScript
+TypeScript
+Go
+Java
+C#
+PHP
+
+# 更换为您的以 sk- 开头的 API Key 字符串
+curl -s \
+  -H "Authorization: Bearer sk-d5d0542bef7e42e2b8909cb7f42af5fb" \
+  -X POST "https://special.data-api.skyviewor.host/fast-metar/auth/token"
+
+令牌返回格式：
+
+
+{
+  "token": "ft-a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4",
+  "expires_at": "2026-06-22T03:05:00+00:00"
+}
+RESTful 接口
+原始 METAR 查询
+查询指定机场的最新 METAR/SPECI 原始报文。
+
+项目	内容
+方法	GET
+路径	https://special.data-api.skyviewor.host/fast-metar/rest/raw
+请求参数
+
+参数	类型	必填	说明
+icaos	string	是	ICAO 机场代码，逗号分隔，如 ZBAA,ZSPD
+响应示例
+
+
+{
+  "data": [
+    {
+      "icao": "ZBAA",
+      "raw_metar": "METAR ZBAA 220230Z VRB02MPS CAVOK 27/17 Q1007 NOSIG=",
+      "obs_time": "2026-06-22T10:30:00+08:00",
+      "report_type": "METAR",
+      "arrived_at": "2026-06-22T02:30:58+00:00"
+    }
+  ]
+}
+代码示例
+
+
+curl
+Python
+JavaScript
+TypeScript
+Go
+Java
+C#
+PHP
+
+# 更换为您的以 sk- 开头的 API Key 字符串
+
+# 方式一：API Key 直接鉴权
+curl -s \
+  -H "Authorization: Bearer sk-d5d0542bef7e42e2b8909cb7f42af5fb" \
+  "https://special.data-api.skyviewor.host/fast-metar/rest/raw?icaos=ZBAA,ZSPD,ZGGG"
+
+# 方式二：Token 鉴权
+# 步骤1：获取数据令牌（返回 JSON，其中 "token" 字段即为令牌值）
+curl -s -X POST \
+  -H "Authorization: Bearer sk-d5d0542bef7e42e2b8909cb7f42af5fb" \
+  "https://special.data-api.skyviewor.host/fast-metar/auth/token"
+
+# 步骤2：用令牌调用数据接口（将 <TOKEN> 替换为上一步返回的 token 值）
+curl -s "https://special.data-api.skyviewor.host/fast-metar/rest/raw?icaos=ZBAA,ZSPD,ZGGG&token=<TOKEN>"
+
+结构化 METAR 查询
+查询指定机场的最新 METAR/SPECI 结构化数据。
+
+项目	内容
+方法	GET
+路径	https://special.data-api.skyviewor.host/fast-metar/rest/parsed
+请求参数
+
+参数	类型	必填	说明
+icaos	string	是	ICAO 机场代码，逗号分隔
+响应示例
+
+
+{
+  "data": [
+    {
+      "icao": "ZBAA",
+      "raw_metar": "METAR ZBAA 220230Z VRB02MPS CAVOK 27/17 Q1007 NOSIG=",
+      "obs_time": "2026-06-22T10:30:00+08:00",
+      "report_type": "METAR",
+      "arrived_at": "2026-06-22T02:30:58+00:00",
+      "parsed": {
+        "kind": "METAR",
+        "icao": "ZBAA",
+        "datetime": "2026-06-22T02:30:00+00:00",
+        "temperature": 27,
+        "dew_temperature": 17,
+        "temperature_units": "degree C",
+        "wind_speed": 2,
+        "wind_speed_units": "m/s",
+        "qnh": 1007,
+        "qnh_units": "hPa",
+        "cavok": true
+      }
+    }
+  ]
+}
+代码示例
+
+
+curl
+Python
+JavaScript
+TypeScript
+Go
+Java
+C#
+PHP
+
+# 更换为您的以 sk- 开头的 API Key 字符串
+
+# 方式一：API Key 直接鉴权
+curl -s \
+  -H "Authorization: Bearer sk-d5d0542bef7e42e2b8909cb7f42af5fb" \
+  "https://special.data-api.skyviewor.host/fast-metar/rest/parsed?icaos=ZBAA,ZSPD,ZGGG"
+
+# 方式二：Token 鉴权
+# 步骤1：获取数据令牌（返回 JSON，其中 "token" 字段即为令牌值）
+curl -s -X POST \
+  -H "Authorization: Bearer sk-d5d0542bef7e42e2b8909cb7f42af5fb" \
+  "https://special.data-api.skyviewor.host/fast-metar/auth/token"
+
+# 步骤2：用令牌调用数据接口（将 <TOKEN> 替换为上一步返回的 token 值）
+curl -s "https://special.data-api.skyviewor.host/fast-metar/rest/parsed?icaos=ZBAA,ZSPD,ZGGG&token=<TOKEN>"
+
+全量机场查询
+在以上路径后追加 /all 即可查询全部机场（如 https://special.data-api.skyviewor.host/fast-metar/rest/raw/all），无需 icaos 参数。
+
+传输延时统计
+查询指定机场从观测时间到服务端接收时间的平均延时。
+
+项目	内容
+方法	GET
+路径	https://special.data-api.skyviewor.host/fast-metar/rest/latency
+鉴权	无需鉴权（IP 限流 QPS=2）
+请求参数
+
+参数	类型	必填	说明
+icaos	string	是	ICAO 机场代码，逗号分隔，如 ZBAA,ZSPD
+也可使用 https://special.data-api.skyviewor.host/fast-metar/rest/latency/all 查询全部机场。
+
+响应示例
+
+
+{
+  "data": [
+    {"icao": "ZBAA", "avg_latency_seconds": 62.5, "sample_count": 45}
+  ]
+}
+代码示例
+
+
+curl
+Python
+JavaScript
+TypeScript
+Go
+Java
+C#
+PHP
+
+curl -s "https://special.data-api.skyviewor.host/fast-metar/rest/latency?icaos=ZBAA,ZSPD,ZGGG"
+
+WebSocket 推送
+快速METAR 支持实时推送，连接建立后无需轮询，新报文到达时自动下发。
+
+鉴权方式
+端点	说明	Token 鉴权	API Key 直传
+wss://special.data-api.skyviewor.host/fast-metar/ws/raw	推送原始 METAR 报文	先换取 Token（见鉴权章节），再通过 URL Query ?token=ft-xxx 传入	WS 握手 Header Authorization: Bearer sk-xxx
+wss://special.data-api.skyviewor.host/fast-metar/ws/parsed	推送结构化 METAR	同上	同上
+浏览器 WebSocket API 不支持自定义 Header，仅可用 Token 鉴权。
+
+订阅与取消
+客户端发送 JSON 消息控制订阅范围：
+
+
+// 订阅指定机场
+{"action": "subscribe", "icaos": ["ZBAA", "ZGGG"]}
+
+// 订阅全部机场
+{"action": "subscribe", "icaos": ["*"]}
+
+// 取消订阅
+{"action": "unsubscribe", "icaos": ["ZBAA"]}
+推送消息格式
+
+{
+  "type": "new_metar_arrived",
+  "data": [
+    {
+      "icao": "ZBAA",
+      "raw_metar": "METAR ZBAA 220230Z VRB02MPS CAVOK 27/17 Q1007 NOSIG=",
+      "obs_time": "2026-06-22T10:30:00+08:00",
+      "report_type": "METAR",
+      "arrived_at": "2026-06-22T02:30:58+00:00"
+    }
+  ]
+}
+心跳与连接管理
+
+// 心跳（每 5 分钟）
+{"type": "ping"}
+
+// 连接即将到期（24 小时到期前 5 分钟通知）
+{"type": "server_notice", "message": "连接将在 300 秒后关闭", "remaining_seconds": 300}
+客户端收到 ping 后可回复 {"action": "pong"} 维持连接。
+
+代码示例
+
+Python
+JavaScript
+TypeScript
+Go
+Java
+C#
+PHP
+
+// 浏览器端 WebSocket API 不支持自定义 Header，请使用 Token 鉴权。
+// Node.js 服务端可用 ws 库实现 API Key 直传（见下方注释）。
+
+const API_KEY: string = "sk-d5d0542bef7e42e2b8909cb7f42af5fb"; // 更换为您的以 sk- 开头的 API Key 字符串
+
+// 方式一：Token 鉴权（推荐，兼容浏览器与服务端）
+const tokenResp = await fetch("https://special.data-api.skyviewor.host/fast-metar/auth/token", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${API_KEY}` },
+});
+const { token }: { token: string } = await tokenResp.json();
+
+const ws = new WebSocket(`wss://special.data-api.skyviewor.host/fast-metar/ws/parsed?token=${token}`);
+
+ws.onopen = () => {
+  ws.send(JSON.stringify({ action: "subscribe", icaos: ["ZBAA", "ZGGG"] }));
+};
+
+ws.onmessage = (event: MessageEvent) => {
+  const msg = JSON.parse(event.data);
+  if (msg.type === "new_metar_arrived") {
+    for (const item of msg.data) {
+      const t: number | null = item.parsed?.temperature;
+      console.log(`${item.icao}: ${t}°C`);
+    }
+  } else if (msg.type === "ping") {
+    ws.send(JSON.stringify({ action: "pong" }));
+  }
+};
+
+// 方式二：API Key 直传（仅 Node.js，通过 ws 库的 headers 选项）
+// import WebSocket from "ws";
+// const ws2 = new WebSocket("wss://special.data-api.skyviewor.host/fast-metar/ws/parsed", {
+//   headers: { Authorization: `Bearer ${API_KEY}` },
+// });
+
+连接限制
+项目	限制
+单连接最长时长	24 小时
+每个应用同时连接数	3
+连接数超限关闭码	4009
+认证失败关闭码	4001
+当连接数已满时，尝试建立新连接会被服务端立即关闭，关闭码为 4009。客户端应根据此关闭码判断是否需要等待已有连接释放后重试。
+
+配额与限流
+项目	限制
+HTTP QPS（每个应用）	2
+WebSocket 同时连接数（每个应用）	3
+数据令牌有效期	5 分钟
+延时接口 IP 限流	QPS=2
