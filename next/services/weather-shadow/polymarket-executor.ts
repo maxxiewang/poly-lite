@@ -363,6 +363,10 @@ function placePolymarketOrder(input: OrderRequest) {
   return polymarketOrderDaemon.placeOrder(input)
 }
 
+export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number }) {
+  return placePolymarketOrder({ ...input, orderType: 'FAK' })
+}
+
 function placePolymarketLimitOrder(input: LimitOrderRequest) {
   return polymarketOrderDaemon.placeOrder(input)
 }

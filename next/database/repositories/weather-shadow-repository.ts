@@ -482,6 +482,7 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_event
         ON flash_crash_volatile_markets(event_slug, line_label);
+
     `)
 
     const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>

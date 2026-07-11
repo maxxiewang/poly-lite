@@ -4,7 +4,7 @@ import {
   marketTemperatureUnit,
   metarPollingRegion,
   metarStationPollingState,
-} from '../services/weather-shadow/metar-polling-schedule'
+} from '../services/metar-trader/metar-polling-schedule'
 import type { City } from '../app/weatherlist/types'
 
 function city(airportCode: string, timezone: string): City {

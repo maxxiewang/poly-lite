@@ -1,0 +1,95 @@
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import path from 'node:path'
+
+type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
+type PendingOrder = { id: number; input: FakOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
+
+/** Shared transport only. Strategy-specific risk checks stay outside this client. */
+class PolymarketFakOrderClient {
+  private child: ChildProcessWithoutNullStreams | null = null
+  private buffer = ''
+  private stderr = ''
+  private nextId = 1
+  private inFlight: PendingOrder | null = null
+  private queue: PendingOrder[] = []
+
+  place(input: Omit<FakOrderRequest, 'orderType'>) {
+    return new Promise<unknown>((resolve, reject) => {
+      this.queue.push({ id: this.nextId++, input: { ...input, orderType: 'FAK' }, resolve, reject })
+      this.process()
+    })
+  }
+
+  private ensureChild() {
+    if (this.child && !this.child.killed) return this.child
+    this.buffer = ''
+    this.stderr = ''
+    const child = spawn(process.execPath, [path.join(process.cwd(), 'scripts/polymarket-order-daemon.mjs')], {
+      cwd: process.cwd(), env: process.env, stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    this.child = child
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => this.consumeStdout(chunk))
+    child.stderr.on('data', (chunk) => { this.stderr = `${this.stderr}${chunk}`.slice(-4_000) })
+    child.on('error', (error) => this.failChild(error))
+    child.on('close', (code) => this.failChild(new Error(this.stderr.trim() || `polymarket-order-daemon exited with code ${code}`)))
+    return child
+  }
+
+  private consumeStdout(chunk: string) {
+    this.buffer += chunk
+    let index = this.buffer.indexOf('\n')
+    while (index >= 0) {
+      const line = this.buffer.slice(0, index).trim()
+      this.buffer = this.buffer.slice(index + 1)
+      if (line) this.handleMessage(line)
+      index = this.buffer.indexOf('\n')
+    }
+  }
+
+  private handleMessage(line: string) {
+    const pending = this.inFlight
+    if (!pending) return
+    try {
+      const message = JSON.parse(line) as { id?: number; ok?: boolean; response?: unknown; error?: { message?: string; stack?: string | null } }
+      if (message.id !== pending.id) return
+      this.inFlight = null
+      if (message.ok) pending.resolve(message.response ?? null)
+      else pending.reject(new Error(message.error?.stack || message.error?.message || 'polymarket-order-daemon failed'))
+    } catch (error) {
+      this.inFlight = null
+      pending.reject(error instanceof Error ? error : new Error(String(error)))
+    }
+    this.process()
+  }
+
+  private failChild(error: Error) {
+    this.child = null
+    this.buffer = ''
+    const pending = this.inFlight
+    this.inFlight = null
+    if (pending) pending.reject(error)
+    if (this.queue.length) queueMicrotask(() => this.process())
+  }
+
+  private process() {
+    if (this.inFlight || !this.queue.length) return
+    const pending = this.queue.shift()
+    if (!pending) return
+    const child = this.ensureChild()
+    this.inFlight = pending
+    child.stdin.write(`${JSON.stringify({ id: pending.id, input: pending.input })}\n`, (error) => {
+      if (!error) return
+      if (this.inFlight?.id === pending.id) this.inFlight = null
+      pending.reject(error)
+      this.process()
+    })
+  }
+}
+
+const fakOrderClient = new PolymarketFakOrderClient()
+
+export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number }) {
+  return fakOrderClient.place(input)
+}

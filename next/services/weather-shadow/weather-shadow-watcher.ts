@@ -11,8 +11,7 @@ import {
 } from './signal-engine'
 import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
 import { flashCrashNoMid } from './flash-crash-order-helpers'
-import { citySignalWindowState, isCitySignalWindow } from './report-window-config'
-import type { MetarMarketLine } from './metar-market-candidates'
+import { citySignalWindowState, isCitySignalWindow } from '../market-data/report-window-config'
 import type { WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
@@ -51,6 +50,8 @@ const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_00
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_FAST_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST30_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST30_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
+// Flash Crash is opt-in. METAR trading runs in its own worker and is unaffected.
+const FLASH_CRASH_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.995)
 const LOCAL_ACTIVE_START_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_START_HOUR ?? 8)
 const LOCAL_ACTIVE_END_HOUR = Number(process.env.WEATHER_SHADOW_LOCAL_ACTIVE_END_HOUR ?? 19)
@@ -629,18 +630,6 @@ export class WeatherShadowWatcher {
       clearTimeout(this.trailingEvaluateTimer)
       this.trailingEvaluateTimer = null
     }
-  }
-
-  getMetarMarketSnapshots(): Array<{ city: City; lines: MetarMarketLine[] }> {
-    return this.groups.map((group) => ({
-      city: { ...group.city },
-      lines: group.lines.map((line) => ({
-        label: line.label,
-        marketId: line.marketId,
-        noAssetId: line.noAssetId,
-        noBestAsk: this.states.get(line.noAssetId)?.bestAsk ?? null,
-      })),
-    }))
   }
 
   private scheduleDiscovery() {
@@ -1378,7 +1367,7 @@ export class WeatherShadowWatcher {
       return
     }
 
-    for (const { group, line } of dirtyLines) {
+    for (const { group, line } of FLASH_CRASH_ENABLED ? dirtyLines : []) {
       const lineKey = `${group.eventId}:${line.marketId}`
       const cityWindow = citySignalWindowState(group.city, now)
       if (!cityWindow.active) {

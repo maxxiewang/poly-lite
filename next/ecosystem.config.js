@@ -46,5 +46,20 @@ module.exports = {
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
       },
     },
+    {
+      name: 'metar-trader',
+      script: 'npm',
+      args: 'run metar-trader',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/metar-trader.log',
+      error_file: '/var/log/poly-lite/metar-trader-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+      },
+    },
   ],
 }

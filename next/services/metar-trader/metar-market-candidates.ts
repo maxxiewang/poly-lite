@@ -11,6 +11,8 @@ import {
 export type MetarMarketLine = {
   label: string
   marketId: string
+  eventSlug: string
+  eventTitle: string
   noAssetId: string
   noBestAsk: number | null
 }

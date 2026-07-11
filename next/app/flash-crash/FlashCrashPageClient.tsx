@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock, ExternalLink, RefreshCw, XCircle } from 'lucide-react'
 
 import { useWeatherCities } from '@/app/weather-analysis/useWeatherCities'
-import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
+import { formatLocalDate, formatLocalTime, formatTimeOnly, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
 import type { City } from '@/app/weatherlist/types'
 import { PCLayout } from '@/components/layout/PCLayout'
-import { REPORT_WINDOW_BY_ICAO } from '@/services/weather-shadow/report-window-config'
+import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type ShadowStatusResponse = {
   success: boolean

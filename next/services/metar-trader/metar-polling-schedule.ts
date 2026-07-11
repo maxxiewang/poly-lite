@@ -1,5 +1,5 @@
 import type { City } from '@/app/weatherlist/types'
-import { REPORT_WINDOW_BY_ICAO, type CitySignalWindowRule } from './report-window-config'
+import { REPORT_WINDOW_BY_ICAO, type CitySignalWindowRule } from '../market-data/report-window-config'
 
 export type MetarPollingRegion = 'asia' | 'europe' | 'americas' | 'other'
 export type MarketTemperatureUnit = 'C' | 'F'

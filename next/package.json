@@ -10,6 +10,7 @@
     "lint": "next lint",
     "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
     "weather-shadow": "tsx --env-file=.env.production scripts/weather-shadow-worker.ts",
+    "metar-trader": "tsx --env-file=.env.production scripts/metar-trader-worker.ts",
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",
     "polymarket:setup": "node --env-file=.env.production scripts/polymarket-check.mjs --setup-approvals",
     "tomorrow-tracker": "tsx --env-file=.env.production scripts/tomorrow-tracker.ts",
