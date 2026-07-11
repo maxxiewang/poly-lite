@@ -29,10 +29,12 @@ skyviewer = new SkyviewerFastMetarSource({
   apiKey: process.env.SKYVIEWER_API_KEY,
   appName: process.env.SKYVIEWER_APP_NAME,
   onObservations: async (rows) => {
+    const freshRows: typeof rows[number][] = []
     for (const row of rows) {
-      metarTraderRepository.recordSourceEvent({ source: 'skyviewer', icao: row.icao, observedAt: row.observedAt, arrivedAt: row.receivedAt, rawMetar: row.raw, dedupeKey: row.dedupeKey })
+      const recorded = metarTraderRepository.recordSourceEvent({ source: 'skyviewer', icao: row.icao, observedAt: row.observedAt, arrivedAt: row.receivedAt, rawMetar: row.raw, dedupeKey: row.dedupeKey })
+      if (recorded) freshRows.push(row)
     }
-    const result = await worker.ingestRealtimeObservations(rows)
+    const result = await worker.ingestRealtimeObservations(freshRows)
     const detail = `received=${result.received}; evaluated=${result.evaluated}; candidates=${result.candidates}; missing_market=${result.ignored.missingMarket}; missing_baseline=${result.ignored.missingBaseline}; outside_window=${result.ignored.outsideWindow}; completed_window=${result.ignored.completedWindow}`
     for (const outcome of result.outcomes) metarTraderRepository.updateSourceEventConsumption(outcome.dedupeKey, outcome.status, `${outcome.detail}; ${detail}`)
     metarTraderService.updateDetails({ skyviewerConsumption: { lastConsumedAt: new Date().toISOString(), ...result } })

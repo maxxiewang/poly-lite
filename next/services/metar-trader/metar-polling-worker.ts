@@ -132,16 +132,12 @@ export class MetarPollingWorker {
       const snapshot = snapshots.get(observation.icao)
       if (!snapshot) { ignored.missingMarket += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'missing_market' }); continue }
       if (!this.hasDailyBaseline(snapshot.city, new Date(observation.observedAt))) { ignored.missingBaseline += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'missing_daily_baseline' }); continue }
-      const polling = metarStationPollingState(snapshot.city, new Date(), this.options.polling)
+      const polling = metarStationPollingState(snapshot.city, new Date(observation.observedAt), this.options.polling)
       if (!polling.eligible || !polling.icao || polling.activeReportMinute == null) { ignored.outsideWindow += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'outside_report_window' }); continue }
-      if (this.options.isReportWindowCompleted?.({ stationIcao: polling.icao, localDate: metarCityLocalDate(snapshot.city, new Date(observation.observedAt)), reportMinute: polling.activeReportMinute })) { ignored.completedWindow += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'report_window_already_completed' }); continue }
       const result = evaluateMetarMarketCandidates(this.tracker, snapshot.city, observation, snapshot.lines, { maxNoAsk: this.options.noAskCap })
       evaluated += 1
       outcomes.push({ dedupeKey: observation.dedupeKey, status: 'evaluated', detail: 'signal_rules_evaluated' })
       candidates.push(...result.decisions.map((candidate) => ({ city: snapshot.city, candidate })))
-      if (!result.highUpdate.duplicate && !result.highUpdate.stale) {
-        this.options.onReportWindowCompleted?.({ stationIcao: polling.icao, localDate: result.highUpdate.localDate, reportMinute: polling.activeReportMinute, dedupeKey: observation.dedupeKey })
-      }
     }
     if (candidates.length) await this.options.onCandidates?.(candidates)
     if (rows.length) {
