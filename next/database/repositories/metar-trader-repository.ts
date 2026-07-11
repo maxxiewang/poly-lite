@@ -16,6 +16,11 @@ export type MetarTraderExecutionRow = {
   order_type: string; status: string; reason: string | null; error: string | null; attempted_at: string; updated_at: string
 }
 
+export type MetarTraderSourceEventRow = {
+  id: number; source: string; icao: string; observed_at: string; arrived_at: string | null; raw_metar: string
+  dedupe_key: string; received_at: string; consumption_status: string | null; consumption_detail: string | null
+}
+
 let initialized = false
 const json = (value: unknown) => JSON.stringify(value ?? null)
 
@@ -38,6 +43,12 @@ class MetarTraderRepository {
         error TEXT, attempted_at TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
       CREATE INDEX IF NOT EXISTS idx_metar_trader_executions_status ON metar_trader_executions(status, attempted_at DESC);
+      CREATE TABLE IF NOT EXISTS metar_trader_source_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT NOT NULL, icao TEXT NOT NULL, observed_at TEXT NOT NULL,
+        arrived_at TEXT, raw_metar TEXT NOT NULL, dedupe_key TEXT NOT NULL UNIQUE, received_at TEXT NOT NULL,
+        consumption_status TEXT, consumption_detail TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_metar_trader_source_events_received ON metar_trader_source_events(received_at DESC);
       CREATE TABLE IF NOT EXISTS metar_trader_report_windows (
         station_icao TEXT NOT NULL, local_date TEXT NOT NULL, report_minute INTEGER NOT NULL,
         first_seen_dedupe_key TEXT, completed_at TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -83,6 +94,30 @@ class MetarTraderRepository {
     this.ensureTables()
     const safeLimit = Math.max(1, Math.min(500, Math.floor(limit)))
     return getDatabase().prepare(`SELECT id, city_name, event_slug, bucket_label, token_id, metar_observed_at, observed_ask, no_ask_cap, notional_usd, max_spend_usd, order_type, status, reason, error, attempted_at, updated_at FROM metar_trader_executions ORDER BY attempted_at DESC LIMIT ?`).all(safeLimit) as MetarTraderExecutionRow[]
+  }
+
+  recordSourceEvent(input: { source: string; icao: string; observedAt: string; arrivedAt: string | null; rawMetar: string; dedupeKey: string }) {
+    this.ensureTables()
+    const result = getDatabase().prepare(`INSERT OR IGNORE INTO metar_trader_source_events (source, icao, observed_at, arrived_at, raw_metar, dedupe_key, received_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(input.source, input.icao, input.observedAt, input.arrivedAt, input.rawMetar, input.dedupeKey, new Date().toISOString())
+    if (result.changes) {
+      // A bounded audit trail confirms delivery without recreating the old raw-event table bloat.
+      getDatabase().prepare(`DELETE FROM metar_trader_source_events WHERE id NOT IN (SELECT id FROM metar_trader_source_events ORDER BY id DESC LIMIT 500)`).run()
+      checkpoint()
+    }
+    return result.changes > 0
+  }
+
+  updateSourceEventConsumption(dedupeKey: string, status: string, detail: string) {
+    this.ensureTables()
+    getDatabase().prepare(`UPDATE metar_trader_source_events SET consumption_status=?, consumption_detail=?, updated_at=datetime('now') WHERE dedupe_key=?`).run(status, detail, dedupeKey)
+    checkpoint()
+  }
+
+  listSourceEvents(limit = 40): MetarTraderSourceEventRow[] {
+    this.ensureTables()
+    const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)))
+    return getDatabase().prepare(`SELECT id, source, icao, observed_at, arrived_at, raw_metar, dedupe_key, received_at, consumption_status, consumption_detail FROM metar_trader_source_events ORDER BY id DESC LIMIT ?`).all(safeLimit) as MetarTraderSourceEventRow[]
   }
 
   isReportWindowCompleted(stationIcao: string, localDate: string, reportMinute: number) {

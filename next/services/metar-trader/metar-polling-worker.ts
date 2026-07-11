@@ -14,6 +14,14 @@ export type MetarPollingCandidate = {
   candidate: MetarNoOrderCandidate
 }
 
+export type MetarRealtimeIngestResult = {
+  received: number
+  evaluated: number
+  candidates: number
+  ignored: { missingMarket: number; missingBaseline: number; outsideWindow: number; completedWindow: number }
+  outcomes: Array<{ dedupeKey: string; status: 'evaluated' | 'ignored'; detail: string }>
+}
+
 export type MetarPollingWorkerOptions = {
   polling?: MetarPollingOptions
   pollIntervalMs?: number
@@ -114,16 +122,22 @@ export class MetarPollingWorker {
     }
   }
 
-  async ingestRealtimeObservations(rows: ReadonlyArray<ParsedMetarObservation>) {
+  async ingestRealtimeObservations(rows: ReadonlyArray<ParsedMetarObservation>): Promise<MetarRealtimeIngestResult> {
     const snapshots = new Map(this.options.getMarketSnapshots().map((snapshot) => [snapshot.city.airportCode?.trim().toUpperCase(), snapshot]))
     const candidates: MetarPollingCandidate[] = []
+    const ignored = { missingMarket: 0, missingBaseline: 0, outsideWindow: 0, completedWindow: 0 }
+    const outcomes: MetarRealtimeIngestResult['outcomes'] = []
+    let evaluated = 0
     for (const observation of rows) {
       const snapshot = snapshots.get(observation.icao)
-      if (!snapshot || !this.hasDailyBaseline(snapshot.city, new Date(observation.observedAt))) continue
+      if (!snapshot) { ignored.missingMarket += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'missing_market' }); continue }
+      if (!this.hasDailyBaseline(snapshot.city, new Date(observation.observedAt))) { ignored.missingBaseline += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'missing_daily_baseline' }); continue }
       const polling = metarStationPollingState(snapshot.city, new Date(), this.options.polling)
-      if (!polling.eligible || !polling.icao || polling.activeReportMinute == null) continue
-      if (this.options.isReportWindowCompleted?.({ stationIcao: polling.icao, localDate: metarCityLocalDate(snapshot.city, new Date(observation.observedAt)), reportMinute: polling.activeReportMinute })) continue
+      if (!polling.eligible || !polling.icao || polling.activeReportMinute == null) { ignored.outsideWindow += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'outside_report_window' }); continue }
+      if (this.options.isReportWindowCompleted?.({ stationIcao: polling.icao, localDate: metarCityLocalDate(snapshot.city, new Date(observation.observedAt)), reportMinute: polling.activeReportMinute })) { ignored.completedWindow += 1; outcomes.push({ dedupeKey: observation.dedupeKey, status: 'ignored', detail: 'report_window_already_completed' }); continue }
       const result = evaluateMetarMarketCandidates(this.tracker, snapshot.city, observation, snapshot.lines, { maxNoAsk: this.options.noAskCap })
+      evaluated += 1
+      outcomes.push({ dedupeKey: observation.dedupeKey, status: 'evaluated', detail: 'signal_rules_evaluated' })
       candidates.push(...result.decisions.map((candidate) => ({ city: snapshot.city, candidate })))
       if (!result.highUpdate.duplicate && !result.highUpdate.stale) {
         this.options.onReportWindowCompleted?.({ stationIcao: polling.icao, localDate: result.highUpdate.localDate, reportMinute: polling.activeReportMinute, dedupeKey: observation.dedupeKey })
@@ -136,6 +150,7 @@ export class MetarPollingWorker {
       if (candidates.length) this.status.lastCandidateAt = new Date().toISOString()
       this.publishStatus()
     }
+    return { received: rows.length, evaluated, candidates: candidates.length, ignored, outcomes }
   }
 
   private async tick() {

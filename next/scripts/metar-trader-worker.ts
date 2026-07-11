@@ -28,7 +28,15 @@ worker = new MetarPollingWorker({
 skyviewer = new SkyviewerFastMetarSource({
   apiKey: process.env.SKYVIEWER_API_KEY,
   appName: process.env.SKYVIEWER_APP_NAME,
-  onObservations: (rows) => worker.ingestRealtimeObservations(rows),
+  onObservations: async (rows) => {
+    for (const row of rows) {
+      metarTraderRepository.recordSourceEvent({ source: 'skyviewer', icao: row.icao, observedAt: row.observedAt, arrivedAt: row.receivedAt, rawMetar: row.raw, dedupeKey: row.dedupeKey })
+    }
+    const result = await worker.ingestRealtimeObservations(rows)
+    const detail = `received=${result.received}; evaluated=${result.evaluated}; candidates=${result.candidates}; missing_market=${result.ignored.missingMarket}; missing_baseline=${result.ignored.missingBaseline}; outside_window=${result.ignored.outsideWindow}; completed_window=${result.ignored.completedWindow}`
+    for (const outcome of result.outcomes) metarTraderRepository.updateSourceEventConsumption(outcome.dedupeKey, outcome.status, `${outcome.detail}; ${detail}`)
+    metarTraderService.updateDetails({ skyviewerConsumption: { lastConsumedAt: new Date().toISOString(), ...result } })
+  },
   onStatus: (status) => metarTraderService.updateDetails({ skyviewer: status }),
 })
 
