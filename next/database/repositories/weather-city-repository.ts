@@ -174,6 +174,17 @@ export class WeatherCityRepository {
       CREATE INDEX IF NOT EXISTS idx_weather_city_daily_remarks_date
         ON weather_city_daily_remarks(target_local_date, city_key);
     `)
+
+    db.prepare(`
+      UPDATE weather_cities
+      SET airport_name = ?,
+          airport_code = ?,
+          latitude = ?,
+          longitude = ?,
+          updated_at = datetime('now')
+      WHERE name_en = 'Paris'
+        AND airport_code = 'LFPG'
+    `).run('Paris-Le Bourget Airport', 'LFPB', 48.9694, 2.4414)
   }
 
   private findActiveCityByLegacyId(legacyId: number) {

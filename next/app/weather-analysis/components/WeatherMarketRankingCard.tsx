@@ -550,7 +550,7 @@ const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
   EFHK: 'A',
   FACT: 'B',
   EPWA: 'A',
-  LFPG: 'A',
+  LFPB: 'A',
   LIMC: 'A',
   EDDM: 'A',
   LEMD: 'A',

@@ -24,7 +24,7 @@
 | 赫尔辛基 | EFHK | HH:20 / HH:50 |
 | 开普敦 | FACT | HH:00 |
 | 华沙 | EPWA | HH:00 / HH:30 |
-| 巴黎 | LFPG | HH:00 / HH:30 |
+| 巴黎 | LFPB | HH:00 / HH:30 |
 | 米兰 | LIMC | HH:20 / HH:50 |
 | 慕尼黑 | EDDM | HH:20 / HH:50 |
 | 马德里 | LEMD | HH:00 / HH:30 |
