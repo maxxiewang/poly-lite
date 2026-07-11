@@ -12,6 +12,7 @@ import {
 import { executeWeatherShadowFlashCrashSignalFast, executeWeatherShadowSignal } from './polymarket-executor'
 import { flashCrashNoMid } from './flash-crash-order-helpers'
 import { citySignalWindowState, isCitySignalWindow } from './report-window-config'
+import type { MetarMarketLine } from './metar-market-candidates'
 import type { WeatherShadowLineState, WeatherShadowRuntimeDetails, WeatherShadowSignalInput } from './types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
@@ -628,6 +629,18 @@ export class WeatherShadowWatcher {
       clearTimeout(this.trailingEvaluateTimer)
       this.trailingEvaluateTimer = null
     }
+  }
+
+  getMetarMarketSnapshots(): Array<{ city: City; lines: MetarMarketLine[] }> {
+    return this.groups.map((group) => ({
+      city: { ...group.city },
+      lines: group.lines.map((line) => ({
+        label: line.label,
+        marketId: line.marketId,
+        noAssetId: line.noAssetId,
+        noBestAsk: this.states.get(line.noAssetId)?.bestAsk ?? null,
+      })),
+    }))
   }
 
   private scheduleDiscovery() {

@@ -4,18 +4,7 @@ const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const DEFAULT_TIMEOUT_MS = 8_000
 const DEFAULT_USER_AGENT = 'Polylite-METAR/1.0'
 
-type AviationMetarJson = {
-  icaoId?: unknown
-  receiptTime?: unknown
-  obsTime?: unknown
-  reportTime?: unknown
-  temp?: unknown
-  dewp?: unknown
-  metarType?: unknown
-  rawOb?: unknown
-}
-
-export type ParsedMetarTemperatureSource = 'precision_group' | 'json' | 'main_group'
+export type ParsedMetarTemperatureSource = 'precision_group' | 'main_group'
 
 export type ParsedMetarObservation = {
   icao: string
@@ -36,11 +25,7 @@ export type FetchAviationMetarOptions = {
   userAgent?: string
   signal?: AbortSignal
   fetchImpl?: typeof fetch
-}
-
-function finiteNumber(value: unknown) {
-  const parsed = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(parsed) ? parsed : null
+  hours?: number
 }
 
 function normalizedIcao(value: unknown) {
@@ -73,51 +58,55 @@ export function celsiusToFahrenheit(temperatureC: number) {
   return (temperatureC * 9) / 5 + 32
 }
 
-function isoTimestamp(value: unknown) {
-  if (typeof value === 'string') {
-    const timestamp = Date.parse(value)
-    return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null
-  }
-  const seconds = finiteNumber(value)
-  if (seconds == null) return null
-  const timestamp = seconds * 1000
-  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : null
+function metarObservationTime(day: string, hour: string, minute: string, referenceAt: Date) {
+  const candidates = [-1, 0, 1].map((monthOffset) =>
+    new Date(
+      Date.UTC(
+        referenceAt.getUTCFullYear(),
+        referenceAt.getUTCMonth() + monthOffset,
+        Number(day),
+        Number(hour),
+        Number(minute),
+      ),
+    ),
+  )
+  const referenceMs = referenceAt.getTime()
+  return candidates.reduce((closest, candidate) =>
+    Math.abs(candidate.getTime() - referenceMs) < Math.abs(closest.getTime() - referenceMs) ? candidate : closest,
+  )
 }
 
-function metarType(value: unknown): ParsedMetarObservation['metarType'] {
-  if (value === 'METAR' || value === 'SPECI') return value
-  return 'UNKNOWN'
-}
+export function parseAviationRawMetarObservation(rawText: string, receivedAt = new Date()): ParsedMetarObservation | null {
+  const raw = rawText.trim()
+  const header = raw.match(/^(METAR|SPECI)\s+([A-Z0-9]{4})\s+(\d{2})(\d{2})(\d{2})Z\b/)
+  if (!header) return null
 
-export function parseAviationMetarObservation(input: AviationMetarJson): ParsedMetarObservation | null {
-  const icao = normalizedIcao(input.icaoId)
-  const raw = typeof input.rawOb === 'string' ? input.rawOb.trim() : ''
-  const observedAt = isoTimestamp(input.obsTime)
-  if (!icao || !raw || !observedAt) return null
-
+  const [, rawMetarType, rawIcao, day, hour, minute] = header
+  const metarType: ParsedMetarObservation['metarType'] = rawMetarType === 'SPECI' ? 'SPECI' : 'METAR'
+  const icao = normalizedIcao(rawIcao)
+  if (!icao) return null
+  const observedAt = metarObservationTime(day, hour, minute, receivedAt).toISOString()
   const precisionTemperature = parseMetarPrecisionTemperature(raw)
-  const jsonTemperature = finiteNumber(input.temp)
   const mainTemperature = parseMetarMainTemperature(raw)
-  const temperatureC = precisionTemperature ?? jsonTemperature ?? mainTemperature
+  const temperatureC = precisionTemperature ?? mainTemperature
   if (temperatureC == null) return null
 
-  const temperatureSource: ParsedMetarTemperatureSource =
-    precisionTemperature != null ? 'precision_group' : jsonTemperature != null ? 'json' : 'main_group'
+  const temperatureSource: ParsedMetarTemperatureSource = precisionTemperature != null ? 'precision_group' : 'main_group'
   const temperatureF = celsiusToFahrenheit(temperatureC)
   const unit = marketTemperatureUnit(icao)
 
   return {
     icao,
-    metarType: metarType(input.metarType),
+    metarType,
     observedAt,
-    receivedAt: isoTimestamp(input.receiptTime),
+    receivedAt: receivedAt.toISOString(),
     raw,
     temperatureC,
     temperatureF,
     marketTemperatureUnit: unit,
     marketTemperature: unit === 'F' ? temperatureF : temperatureC,
     temperatureSource,
-    dedupeKey: `${icao}:${observedAt}:${metarType(input.metarType)}`,
+    dedupeKey: `${icao}:${observedAt}:${metarType}`,
   }
 }
 
@@ -134,7 +123,7 @@ function latestByIcao(rows: ParsedMetarObservation[]) {
   return Array.from(latest.values())
 }
 
-export async function fetchLatestAviationMetars(
+export async function fetchAviationMetarHistory(
   icaos: ReadonlyArray<string>,
   options: FetchAviationMetarOptions = {},
 ): Promise<ParsedMetarObservation[]> {
@@ -150,11 +139,14 @@ export async function fetchLatestAviationMetars(
   try {
     const url = new URL(AVIATION_METAR_URL)
     url.searchParams.set('ids', ids.join(','))
-    url.searchParams.set('format', 'json')
+    url.searchParams.set('format', 'raw')
+    if (Number.isFinite(options.hours) && options.hours != null && options.hours > 0) {
+      url.searchParams.set('hours', String(Math.min(Math.floor(options.hours), 24)))
+    }
     const fetchImpl = options.fetchImpl ?? fetch
     const response = await fetchImpl(url, {
       headers: {
-        Accept: 'application/json',
+        Accept: 'text/plain',
         'User-Agent': options.userAgent?.trim() || DEFAULT_USER_AGENT,
       },
       cache: 'no-store',
@@ -164,15 +156,23 @@ export async function fetchLatestAviationMetars(
     if (response.status === 204) return []
     if (!response.ok) throw new Error(`AviationWeather METAR request failed: HTTP ${response.status}`)
 
-    const payload: unknown = await response.json()
-    if (!Array.isArray(payload)) throw new Error('AviationWeather METAR response is not an array')
-    return latestByIcao(
-      payload
-        .map((item) => parseAviationMetarObservation(item as AviationMetarJson))
-        .filter((item): item is ParsedMetarObservation => item != null),
-    )
+    const receivedAt = new Date()
+    const payload = await response.text()
+    return payload
+      .split(/\r?\n/)
+      .map((line) => parseAviationRawMetarObservation(line, receivedAt))
+      .filter((item): item is ParsedMetarObservation => item != null)
+      .sort((left, right) => Date.parse(left.observedAt) - Date.parse(right.observedAt))
   } finally {
     clearTimeout(timeout)
     options.signal?.removeEventListener('abort', abortFromCaller)
   }
+}
+
+export async function fetchLatestAviationMetars(
+  icaos: ReadonlyArray<string>,
+  options: FetchAviationMetarOptions = {},
+): Promise<ParsedMetarObservation[]> {
+  const rows = await fetchAviationMetarHistory(icaos, options)
+  return latestByIcao(rows)
 }
