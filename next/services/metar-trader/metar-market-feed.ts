@@ -22,6 +22,15 @@ type GammaMarket = {
 type GammaEvent = { id?: string; slug?: string; title?: string; markets?: GammaMarket[] }
 type MarketGroup = { city: City; eventSlug: string; eventTitle: string; lines: Array<Omit<MetarMarketLine, 'noBestAsk'>> }
 type Quote = { bestBid: number | null; bestAsk: number | null }
+export type MetarMarketFeedStatus = {
+  connected: boolean
+  subscribedAssetCount: number
+  lastOpenAt: string | null
+  lastMessageAt: string | null
+  lastCloseAt: string | null
+  lastError: string | null
+  reconnectCount: number
+}
 
 function mapCity(row: WeatherCityWithTradingLogs): City {
   return {
@@ -105,8 +114,20 @@ export class MetarMarketFeed {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private stopped = true
   private lastAssetKey = ''
+  private status: MetarMarketFeedStatus = {
+    connected: false,
+    subscribedAssetCount: 0,
+    lastOpenAt: null,
+    lastMessageAt: null,
+    lastCloseAt: null,
+    lastError: null,
+    reconnectCount: 0,
+  }
 
-  constructor(private readonly onError: (error: string | null) => void) {}
+  constructor(
+    private readonly onError: (error: string | null) => void,
+    private readonly onStatus?: (status: MetarMarketFeedStatus) => void,
+  ) {}
 
   async start() {
     this.stopped = false
@@ -122,6 +143,8 @@ export class MetarMarketFeed {
     this.reconnectTimer = null
     this.ws?.close()
     this.ws = null
+    this.status.connected = false
+    this.publishStatus()
   }
 
   getSnapshots() {
@@ -166,18 +189,49 @@ export class MetarMarketFeed {
       this.lastAssetKey = key
       this.connect(ids)
     }
-    this.onError(null)
+    this.publishStatus()
   }
 
   private connect(ids: string[]) {
     this.ws?.close()
     const socket = new WebSocket(CLOB_MARKET_WS)
     this.ws = socket
-    socket.on('open', () => socket.send(JSON.stringify({ assets_ids: ids, type: 'market', custom_feature_enabled: true })))
-    socket.on('message', (data) => this.handleMessage(data.toString()))
-    socket.on('error', () => this.onError('METAR Polymarket market WebSocket error'))
-    socket.on('close', () => {
-      if (this.stopped) return
+    this.status.connected = false
+    this.status.subscribedAssetCount = ids.length
+    this.publishStatus()
+    socket.on('open', () => {
+      if (this.ws !== socket || this.stopped) return
+      this.status.connected = true
+      this.status.lastOpenAt = new Date().toISOString()
+      this.status.lastError = null
+      this.status.subscribedAssetCount = ids.length
+      this.publishStatus()
+      this.onError(null)
+      socket.send(JSON.stringify({ assets_ids: ids, type: 'market', custom_feature_enabled: true }))
+    })
+    socket.on('message', (data) => {
+      if (this.ws !== socket || this.stopped) return
+      this.status.lastMessageAt = new Date().toISOString()
+      this.publishStatus()
+      this.handleMessage(data.toString())
+    })
+    socket.on('error', (error) => {
+      if (this.ws !== socket || this.stopped) return
+      const message = `METAR Polymarket market WebSocket error: ${error.message}`
+      this.status.lastError = message
+      this.publishStatus()
+      this.onError(message)
+    })
+    socket.on('close', (code, reason) => {
+      if (this.ws !== socket || this.stopped) return
+      const reasonText = reason.toString()
+      const message = reasonText || `METAR Polymarket market WebSocket closed (${code})`
+      this.status.connected = false
+      this.status.lastCloseAt = new Date().toISOString()
+      this.status.lastError = code === 1000 ? null : message
+      this.status.reconnectCount += 1
+      this.publishStatus()
+      if (code !== 1000) this.onError(message)
       this.reconnectTimer = setTimeout(() => this.connect(assetIds(this.groups)), 5_000)
     })
   }
@@ -226,5 +280,9 @@ export class MetarMarketFeed {
         if (bid != null) quote.bestBid = bid
       }
     }
+  }
+
+  private publishStatus() {
+    this.onStatus?.({ ...this.status })
   }
 }

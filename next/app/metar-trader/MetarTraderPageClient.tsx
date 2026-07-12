@@ -10,7 +10,8 @@ type PollingStatus = {
 }
 type SkyviewerStatus = { enabled: boolean; connected: boolean; subscribedIcaos: string[]; lastMessageAt: string | null; lastError: string | null; reconnectCount: number }
 type SkyviewerConsumption = { lastConsumedAt: string | null; received: number; evaluated: number; candidates: number; ignored: { missingMarket: number; missingBaseline: number; outsideWindow: number; completedWindow: number } }
-type RuntimeStatus = { enabled: boolean; startedAt: string | null; lastHeartbeatAt: string | null; lastError: string | null; details?: { polling?: PollingStatus; pollingDisabledByConfig?: boolean; marketFeed?: { snapshotCount?: number }; skyviewer?: SkyviewerStatus; skyviewerConsumption?: SkyviewerConsumption } }
+type MarketFeedStatus = { connected?: boolean; subscribedAssetCount?: number; lastOpenAt?: string | null; lastMessageAt?: string | null; lastCloseAt?: string | null; lastError?: string | null; reconnectCount?: number; snapshotCount?: number }
+type RuntimeStatus = { enabled: boolean; startedAt: string | null; lastHeartbeatAt: string | null; lastError: string | null; details?: { polling?: PollingStatus; pollingDisabledByConfig?: boolean; marketFeed?: MarketFeedStatus; skyviewer?: SkyviewerStatus; skyviewerConsumption?: SkyviewerConsumption } }
 type Execution = { id: number; city_name: string; event_slug: string; bucket_label: string; metar_observed_at: string; observed_ask: number | null; no_ask_cap: number; notional_usd: number; max_spend_usd: number; order_type: string; status: string; reason: string | null; error: string | null; attempted_at: string }
 type SourceEvent = { id: number; source: string; icao: string; observed_at: string; arrived_at: string | null; raw_metar: string; received_at: string; consumption_status: string | null; consumption_detail: string | null }
 
@@ -45,8 +46,9 @@ export function MetarTraderPageClient() {
   useEffect(() => { void load() }, [load])
   const polling = status?.details?.polling
   const skyviewer = status?.details?.skyviewer
+  const marketFeed = status?.details?.marketFeed
   const consumption = status?.details?.skyviewerConsumption
-  const unhealthy = Boolean(status?.lastError || polling?.lastError || (status?.enabled && status.lastHeartbeatAt && Date.now() - new Date(status.lastHeartbeatAt).getTime() > 30_000))
+  const unhealthy = Boolean(status?.lastError || polling?.lastError || marketFeed?.lastError || (status?.enabled && status.lastHeartbeatAt && Date.now() - new Date(status.lastHeartbeatAt).getTime() > 30_000))
   const submitted = useMemo(() => executions.filter((item) => item.status === 'submitted').length, [executions])
 
   return <PCLayout><div className="mx-auto max-w-7xl px-5 py-4">
@@ -55,12 +57,12 @@ export function MetarTraderPageClient() {
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新</button>
     </div>
     {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
-    {status?.lastError || polling?.lastError ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{status?.lastError || polling?.lastError}</div> : null}
+    {status?.lastError || polling?.lastError || marketFeed?.lastError ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{status?.lastError || polling?.lastError || marketFeed?.lastError}</div> : null}
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
       <Stat label="Worker" value={!status?.enabled ? '未运行' : unhealthy ? '异常' : '运行中'} hint={`心跳 ${age(status?.lastHeartbeatAt)}`} tone={unhealthy ? 'red' : status?.enabled ? 'green' : 'gray'} />
       <Stat label="Skyviewer" value={!skyviewer?.enabled ? '未配置' : skyviewer.connected ? '已连接' : '未连接'} hint={skyviewer?.lastError || `报文 ${age(skyviewer?.lastMessageAt)}`} tone={skyviewer?.connected ? 'green' : skyviewer?.lastError ? 'red' : 'gray'} />
       <Stat label="轮询站点" value={`${polling?.activeStationCount ?? 0}`} hint={polling?.rateLimitedUntil ? `429 冷却至 ${time(polling.rateLimitedUntil)}` : `最近成功 ${age(polling?.lastSuccessAt)}`} />
-      <Stat label="行情桶" value={`${status?.details?.marketFeed?.snapshotCount ?? 0}`} hint={`最近候选 ${polling?.lastCandidateCount ?? 0} 个`} />
+      <Stat label="行情 WS" value={marketFeed?.connected ? '已连接' : '未连接'} hint={`桶 ${marketFeed?.snapshotCount ?? 0}，资产 ${marketFeed?.subscribedAssetCount ?? 0}，消息 ${age(marketFeed?.lastMessageAt)}`} tone={marketFeed?.connected ? 'green' : marketFeed?.lastError ? 'red' : 'gray'} />
       <Stat label="已提交" value={`${submitted}`} hint={`最近记录 ${executions.length} 条`} tone="green" />
     </section>
     <section className="mt-4 rounded-lg border border-gray-200 bg-white">

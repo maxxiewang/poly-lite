@@ -6,7 +6,10 @@ import { metarTraderRepository } from '@/database/repositories/metar-trader-repo
 import { SkyviewerFastMetarSource, isSkyviewerChinaIcao } from '@/services/metar-trader/skyviewer-fast-metar-source'
 
 const enabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_SHADOW_METAR_POLL_ENABLED?.trim().toLowerCase() ?? '')
-const feed = new MetarMarketFeed((error) => metarTraderService.setError(error))
+const feed = new MetarMarketFeed(
+  (error) => metarTraderService.setError(error),
+  (marketFeed) => metarTraderService.updateDetails({ marketFeed: { ...marketFeed, snapshotCount: feed.getSnapshots().length } }),
+)
 let skyviewer: SkyviewerFastMetarSource | null = null
 let worker!: MetarPollingWorker
 function skyviewerIcaos() {
@@ -18,7 +21,7 @@ worker = new MetarPollingWorker({
   isReportWindowCompleted: (input) => metarTraderRepository.isReportWindowCompleted(input.stationIcao, input.localDate, input.reportMinute),
   onReportWindowCompleted: (input) => metarTraderRepository.completeReportWindow(input),
   onError: (error) => metarTraderService.setError(error.message),
-  onStatus: (status) => metarTraderService.updateDetails({ polling: status, marketFeed: { snapshotCount: feed.getSnapshots().length } }),
+  onStatus: (status) => metarTraderService.updateDetails({ polling: status }),
   onCandidates: async (candidates) => {
     for (const { city, candidate } of candidates) {
       await executeMetarFakCandidate({ cityId: city.dbId ?? city.id, cityName: city.nameEn, candidate, getCurrentNoAsk: (assetId) => feed.getNoBestAsk(assetId) })
