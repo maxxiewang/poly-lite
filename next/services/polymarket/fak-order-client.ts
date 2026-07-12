@@ -2,7 +2,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
-type PendingOrder = { id: number; input: FakOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
+type GtdOrderRequest = { mode: 'limit'; tokenId: string; price: number; size: number; expiration: number }
+type CancelOrderRequest = { action: 'cancel'; orderId: string }
+type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest
+type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
 class PolymarketFakOrderClient {
@@ -16,6 +19,21 @@ class PolymarketFakOrderClient {
   place(input: Omit<FakOrderRequest, 'orderType'>) {
     return new Promise<unknown>((resolve, reject) => {
       this.queue.push({ id: this.nextId++, input: { ...input, orderType: 'FAK' }, resolve, reject })
+      this.process()
+    })
+  }
+
+  placeGtd(input: GtdOrderRequest) {
+    return this.enqueue(input)
+  }
+
+  cancel(input: CancelOrderRequest) {
+    return this.enqueue(input)
+  }
+
+  private enqueue(input: DaemonOrderRequest) {
+    return new Promise<unknown>((resolve, reject) => {
+      this.queue.push({ id: this.nextId++, input, resolve, reject })
       this.process()
     })
   }
@@ -92,4 +110,12 @@ const fakOrderClient = new PolymarketFakOrderClient()
 
 export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number }) {
   return fakOrderClient.place(input)
+}
+
+export function placePolymarketGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number }) {
+  return fakOrderClient.placeGtd({ mode: 'limit', ...input })
+}
+
+export function cancelPolymarketOrder(input: { orderId: string }) {
+  return fakOrderClient.cancel({ action: 'cancel', ...input })
 }

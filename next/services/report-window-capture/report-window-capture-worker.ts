@@ -496,8 +496,10 @@ export class ReportWindowCaptureWorker {
     if (!window) return
     const effectiveLowestLine = this.effectiveLowestLine(line)
     if (!effectiveLowestLine || effectiveLowestLine.noAssetId !== line.noAssetId) return
-    const observedNoAsk = this.quotes.get(line.noAssetId)?.bestAsk ?? null
-    if (!isReportWindowTradeFollowCandidate({ tradePrice: price, tradeSize: size, observedNoAsk })) return
+    const quote = this.quotes.get(line.noAssetId)
+    const observedNoBid = quote?.bestBid ?? null
+    const observedNoAsk = quote?.bestAsk ?? null
+    if (!isReportWindowTradeFollowCandidate({ tradePrice: price, tradeSize: size })) return
 
     // FAK execution is intentionally detached from the CLOB callback. The candidate is
     // synchronously deduplicated in SQLite before the network order request is sent.
@@ -511,6 +513,7 @@ export class ReportWindowCaptureWorker {
       windowKey: window.key,
       tradePrice: price,
       tradeSize: size,
+      observedNoBid,
       observedNoAsk,
       attemptedAt: now.toISOString(),
     }).catch((error) => {

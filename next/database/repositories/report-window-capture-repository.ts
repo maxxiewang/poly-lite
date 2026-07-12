@@ -65,6 +65,15 @@ export type ReportWindowTradeFollowOrderRow = {
   no_ask_cap: number
   notional_usd: number
   max_spend_usd: number
+  order_type: 'FAK' | 'GTD'
+  limit_price: number | null
+  share_size: number | null
+  expiration: number | null
+  cancel_after_ms: number | null
+  order_id: string | null
+  cancel_status: 'pending' | 'requested' | 'failed' | null
+  cancel_error: string | null
+  cancelled_at: string | null
   status: 'pending' | 'skipped' | 'submitted' | 'failed'
   reason: string | null
   error: string | null
@@ -161,6 +170,15 @@ class ReportWindowCaptureRepository {
         no_ask_cap REAL NOT NULL,
         notional_usd REAL NOT NULL,
         max_spend_usd REAL NOT NULL,
+        order_type TEXT NOT NULL DEFAULT 'FAK',
+        limit_price REAL,
+        share_size REAL,
+        expiration INTEGER,
+        cancel_after_ms INTEGER,
+        order_id TEXT,
+        cancel_status TEXT,
+        cancel_error TEXT,
+        cancelled_at TEXT,
         status TEXT NOT NULL DEFAULT 'pending',
         reason TEXT,
         error TEXT,
@@ -180,6 +198,20 @@ class ReportWindowCaptureRepository {
     if (!eventColumns.some((column) => column.name === 'token_side')) {
       db.exec(`ALTER TABLE report_window_capture_events ADD COLUMN token_side TEXT NOT NULL DEFAULT 'NO';`)
     }
+
+    const tradeFollowColumns = db.prepare(`PRAGMA table_info(report_window_trade_follow_orders)`).all() as Array<{ name: string }>
+    const addTradeFollowColumn = (name: string, definition: string) => {
+      if (!tradeFollowColumns.some((column) => column.name === name)) db.exec(`ALTER TABLE report_window_trade_follow_orders ADD COLUMN ${name} ${definition};`)
+    }
+    addTradeFollowColumn('order_type', `TEXT NOT NULL DEFAULT 'FAK'`)
+    addTradeFollowColumn('limit_price', 'REAL')
+    addTradeFollowColumn('share_size', 'REAL')
+    addTradeFollowColumn('expiration', 'INTEGER')
+    addTradeFollowColumn('cancel_after_ms', 'INTEGER')
+    addTradeFollowColumn('order_id', 'TEXT')
+    addTradeFollowColumn('cancel_status', 'TEXT')
+    addTradeFollowColumn('cancel_error', 'TEXT')
+    addTradeFollowColumn('cancelled_at', 'TEXT')
   }
 
   updateRuntimeStatus(status: ReportWindowCaptureRuntimeStatus) {
@@ -293,18 +325,18 @@ class ReportWindowCaptureRepository {
     `).all(sessionId, safeLimit) as ReportWindowCaptureEventRow[]
   }
 
-  claimTradeFollowOrder(input: Omit<ReportWindowTradeFollowOrderRow, 'id' | 'status' | 'reason' | 'error' | 'response_json' | 'completed_at'>) {
+  claimTradeFollowOrder(input: Omit<ReportWindowTradeFollowOrderRow, 'id' | 'status' | 'reason' | 'error' | 'response_json' | 'completed_at' | 'cancel_status' | 'cancel_error' | 'cancelled_at'>) {
     this.ensureTables()
     return getDatabase().prepare(`
       INSERT OR IGNORE INTO report_window_trade_follow_orders (
         execution_key, city_id, city_name, airport_code, event_slug, bucket_label, no_asset_id, window_key,
         trigger_trade_price, trigger_trade_size, trigger_trade_notional, observed_no_ask, no_ask_cap,
-        notional_usd, max_spend_usd, attempted_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        notional_usd, max_spend_usd, order_type, limit_price, share_size, expiration, cancel_after_ms, order_id, attempted_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       input.execution_key, input.city_id, input.city_name, input.airport_code, input.event_slug, input.bucket_label, input.no_asset_id, input.window_key,
       input.trigger_trade_price, input.trigger_trade_size, input.trigger_trade_notional, input.observed_no_ask, input.no_ask_cap,
-      input.notional_usd, input.max_spend_usd, input.attempted_at,
+      input.notional_usd, input.max_spend_usd, input.order_type, input.limit_price, input.share_size, input.expiration, input.cancel_after_ms, input.order_id, input.attempted_at,
     ).changes > 0
   }
 
@@ -315,6 +347,15 @@ class ReportWindowCaptureRepository {
       SET status=?, reason=?, error=?, response_json=?, observed_no_ask=?, completed_at=datetime('now'), updated_at=datetime('now')
       WHERE execution_key=?
     `).run(input.status, input.reason ?? null, input.error ?? null, input.response_json ?? null, input.observed_no_ask ?? null, executionKey)
+  }
+
+  updateTradeFollowCancel(executionKey: string, input: Pick<ReportWindowTradeFollowOrderRow, 'cancel_status'> & Pick<ReportWindowTradeFollowOrderRow, 'reason'> & Partial<Pick<ReportWindowTradeFollowOrderRow, 'cancel_error' | 'response_json'>>) {
+    this.ensureTables()
+    getDatabase().prepare(`
+      UPDATE report_window_trade_follow_orders
+      SET reason=?, cancel_status=?, cancel_error=?, response_json=?, cancelled_at=datetime('now'), updated_at=datetime('now')
+      WHERE execution_key=?
+    `).run(input.reason, input.cancel_status, input.cancel_error ?? null, input.response_json ?? null, executionKey)
   }
 
   listTradeFollowOrders(limit = 100): ReportWindowTradeFollowOrderRow[] {
