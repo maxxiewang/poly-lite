@@ -74,7 +74,7 @@ export function ReportWindowCapturePageClient() {
 
   return <PCLayout><div className="mx-auto max-w-7xl px-5 py-4">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-xl font-semibold text-gray-950">盘口录制</h1><p className="mt-1 text-sm text-gray-500">仅在城市报时前后 5 分钟内，NO bid 与 ask 均处于 80c-98c 的桶位开始录制真实成交；启动后持续至窗口结束。</p></div>
+      <div><h1 className="text-xl font-semibold text-gray-950">盘口录制</h1><p className="mt-1 text-sm text-gray-500">仅在城市报时前后 5 分钟内，按闪崩同口径选出的有效最低档满足 NO bid/ask 80c-98c 时开始录制全部真实成交；启动后持续至窗口结束。</p></div>
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新</button>
     </div>
     {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}

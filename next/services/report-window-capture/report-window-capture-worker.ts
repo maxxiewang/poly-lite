@@ -16,6 +16,10 @@ const MAX_EVENTS_PER_SESSION = Number(process.env.REPORT_WINDOW_CAPTURE_MAX_EVEN
 const RETENTION_DAYS = Number(process.env.REPORT_WINDOW_CAPTURE_RETENTION_DAYS ?? 30)
 const MIN_NO_PRICE = Number(process.env.REPORT_WINDOW_CAPTURE_MIN_NO_PRICE ?? 0.8)
 const MAX_NO_PRICE = Number(process.env.REPORT_WINDOW_CAPTURE_MAX_NO_PRICE ?? 0.98)
+// Keep the recorder's definition of the actionable floor aligned with Flash Crash.
+// The first temperature-ordered bucket whose NO ask is at or below this value is
+// the only bucket allowed to start a capture session.
+const EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.REPORT_WINDOW_CAPTURE_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.995)
 const CAPTURE_BEFORE_REPORT_MS = 5 * 60_000
 const CAPTURE_AFTER_REPORT_MS = 5 * 60_000
 
@@ -37,7 +41,9 @@ type CaptureLine = {
   cityId: number
   eventSlug: string
   eventTitle: string
+  marketId: string
   bucketLabel: string
+  bucketOrder: number
   yesAssetId: string
   noAssetId: string
 }
@@ -107,7 +113,12 @@ function bucketLabel(market: GammaMarket) {
     .replace(/\s+on\s+[A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?$/i, '')
 }
 
-function lineForMarket(market: GammaMarket, input: Omit<CaptureLine, 'bucketLabel' | 'yesAssetId' | 'noAssetId'>): CaptureLine | null {
+function bucketOrder(label: string) {
+  const match = label.match(/-?\d+(?:\.\d+)?/)
+  return match ? Number(match[0]) : null
+}
+
+function lineForMarket(market: GammaMarket, input: Omit<CaptureLine, 'marketId' | 'bucketLabel' | 'bucketOrder' | 'yesAssetId' | 'noAssetId'>): CaptureLine | null {
   if (!market.id || !market.active || market.closed || market.archived || market.acceptingOrders === false) return null
   const outcomes = parseArray(market.outcomes).map((value) => String(value).toLowerCase())
   const tokens = parseArray(market.clobTokenIds).map(String)
@@ -116,8 +127,9 @@ function lineForMarket(market: GammaMarket, input: Omit<CaptureLine, 'bucketLabe
   const yesAssetId = tokens[yesIndex]
   const noAssetId = tokens[noIndex]
   const label = bucketLabel(market)
-  if (noIndex < 0 || yesIndex < 0 || !yesAssetId || !noAssetId || !label) return null
-  return { ...input, bucketLabel: label, yesAssetId, noAssetId }
+  const order = bucketOrder(label)
+  if (noIndex < 0 || yesIndex < 0 || !yesAssetId || !noAssetId || !label || order == null) return null
+  return { ...input, marketId: market.id, bucketLabel: label, bucketOrder: order, yesAssetId, noAssetId }
 }
 
 function bestPrice(levels: unknown, side: 'bid' | 'ask') {
@@ -169,6 +181,7 @@ function delay(ms: number) {
 
 export class ReportWindowCaptureWorker {
   private linesByAsset = new Map<string, CaptureLine>()
+  private linesByMarket = new Map<string, CaptureLine[]>()
   private quotes = new Map<string, Quote>()
   private sessions = new Map<string, ReportWindowCaptureSessionRow>()
   private finishedSessionKeys = new Set<string>()
@@ -270,6 +283,14 @@ export class ReportWindowCaptureWorker {
       lines.push(...rows.flat())
     }
     this.linesByAsset = new Map(lines.flatMap((line) => [[line.yesAssetId, line], [line.noAssetId, line]] as const))
+    this.linesByMarket = new Map()
+    for (const line of lines) {
+      const marketKey = `${line.cityId}:${line.eventSlug}`
+      const marketLines = this.linesByMarket.get(marketKey) ?? []
+      marketLines.push(line)
+      this.linesByMarket.set(marketKey, marketLines)
+    }
+    for (const marketLines of Array.from(this.linesByMarket.values())) marketLines.sort((left, right) => left.bucketOrder - right.bucketOrder)
     const assetIds = Array.from(this.linesByAsset.keys()).sort()
     const nextKey = assetIds.join(',')
     this.status.trackedBucketCount = lines.length
@@ -386,6 +407,8 @@ export class ReportWindowCaptureWorker {
     const key = `${line.noAssetId}:${window.key}`
     const runningSession = this.sessions.get(key)
     if (runningSession) return
+    const effectiveLowestLine = this.effectiveLowestLine(line)
+    if (!effectiveLowestLine || effectiveLowestLine.noAssetId !== line.noAssetId) return
     if (!isQualifiedQuote(quote) || this.finishedSessionKeys.has(key)) return
     if (this.sessions.has(key)) return
     try {
@@ -414,6 +437,14 @@ export class ReportWindowCaptureWorker {
     } catch (error) {
       this.onError(`盘口录制创建 Session 失败: ${error instanceof Error ? error.message : String(error)}`)
     }
+  }
+
+  private effectiveLowestLine(line: CaptureLine) {
+    const marketLines = this.linesByMarket.get(`${line.cityId}:${line.eventSlug}`) ?? []
+    return marketLines.find((candidate) => {
+      const noAsk = this.quotes.get(candidate.noAssetId)?.bestAsk
+      return noAsk != null && noAsk <= EFFECTIVE_LOWEST_MAX_NO_ASK
+    }) ?? null
   }
 
   private recordTrade(record: Record<string, unknown>, raw: string) {
