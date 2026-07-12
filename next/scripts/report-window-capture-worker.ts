@@ -13,17 +13,22 @@ async function start() {
     reportWindowCaptureService.updateDetails({ disabledByConfig: true })
     return
   }
-  await worker.start()
+  try {
+    await worker.start()
+  } catch (error) {
+    reportWindowCaptureService.setError(`盘口录制启动失败，将重试: ${error instanceof Error ? error.message : String(error)}`)
+    setTimeout(() => { void start() }, 5_000)
+  }
 }
 
-function shutdown() {
-  worker.stop()
+async function shutdown() {
+  await worker.stop()
   reportWindowCaptureService.stop()
   process.exit(0)
 }
 
-process.on('SIGINT', shutdown)
-process.on('SIGTERM', shutdown)
+process.on('SIGINT', () => { void shutdown() })
+process.on('SIGTERM', () => { void shutdown() })
 void start().catch((error) => {
   reportWindowCaptureService.setError(error instanceof Error ? error.stack || error.message : String(error))
   process.exitCode = 1

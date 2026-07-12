@@ -15,7 +15,7 @@ const FLUSH_INTERVAL_MS = Number(process.env.REPORT_WINDOW_CAPTURE_FLUSH_INTERVA
 const MAX_EVENTS_PER_SESSION = Number(process.env.REPORT_WINDOW_CAPTURE_MAX_EVENTS_PER_SESSION ?? 5_000)
 const RETENTION_DAYS = Number(process.env.REPORT_WINDOW_CAPTURE_RETENTION_DAYS ?? 30)
 const MIN_NO_PRICE = Number(process.env.REPORT_WINDOW_CAPTURE_MIN_NO_PRICE ?? 0.8)
-const MAX_NO_PRICE = Number(process.env.REPORT_WINDOW_CAPTURE_MAX_NO_PRICE ?? 0.9995)
+const MAX_NO_PRICE = Number(process.env.REPORT_WINDOW_CAPTURE_MAX_NO_PRICE ?? 0.98)
 const CAPTURE_BEFORE_REPORT_MS = 5 * 60_000
 const CAPTURE_AFTER_REPORT_MS = 5 * 60_000
 
@@ -38,6 +38,7 @@ type CaptureLine = {
   eventSlug: string
   eventTitle: string
   bucketLabel: string
+  yesAssetId: string
   noAssetId: string
 }
 type Quote = { bestBid: number | null; bestAsk: number | null }
@@ -106,15 +107,17 @@ function bucketLabel(market: GammaMarket) {
     .replace(/\s+on\s+[A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?$/i, '')
 }
 
-function lineForMarket(market: GammaMarket, input: Omit<CaptureLine, 'bucketLabel' | 'noAssetId'>): CaptureLine | null {
+function lineForMarket(market: GammaMarket, input: Omit<CaptureLine, 'bucketLabel' | 'yesAssetId' | 'noAssetId'>): CaptureLine | null {
   if (!market.id || !market.active || market.closed || market.archived || market.acceptingOrders === false) return null
   const outcomes = parseArray(market.outcomes).map((value) => String(value).toLowerCase())
   const tokens = parseArray(market.clobTokenIds).map(String)
   const noIndex = outcomes.findIndex((outcome) => outcome === 'no')
+  const yesIndex = outcomes.findIndex((outcome) => outcome === 'yes')
+  const yesAssetId = tokens[yesIndex]
   const noAssetId = tokens[noIndex]
   const label = bucketLabel(market)
-  if (noIndex < 0 || !noAssetId || !label) return null
-  return { ...input, bucketLabel: label, noAssetId }
+  if (noIndex < 0 || yesIndex < 0 || !yesAssetId || !noAssetId || !label) return null
+  return { ...input, bucketLabel: label, yesAssetId, noAssetId }
 }
 
 function bestPrice(levels: unknown, side: 'bid' | 'ask') {
@@ -156,10 +159,19 @@ function isQualifiedQuote(quote: Quote) {
   return quote.bestBid != null && quote.bestAsk != null && quote.bestBid > MIN_NO_PRICE && quote.bestBid < MAX_NO_PRICE && quote.bestAsk > MIN_NO_PRICE && quote.bestAsk < MAX_NO_PRICE
 }
 
+function isLockedDatabaseError(error: unknown) {
+  return error instanceof Error && /database is locked|SQLITE_BUSY/i.test(error.message)
+}
+
+function delay(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms))
+}
+
 export class ReportWindowCaptureWorker {
   private linesByAsset = new Map<string, CaptureLine>()
   private quotes = new Map<string, Quote>()
   private sessions = new Map<string, ReportWindowCaptureSessionRow>()
+  private finishedSessionKeys = new Set<string>()
   private pendingEvents: PendingReportWindowCaptureEvent[] = []
   private ws: WebSocket | null = null
   private stopped = true
@@ -168,6 +180,9 @@ export class ReportWindowCaptureWorker {
   private sweepTimer: ReturnType<typeof setInterval> | null = null
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
+  private writeRetryTimer: ReturnType<typeof setTimeout> | null = null
+  private writeRetryDelayMs = 1_000
+  private writeWasBlocked = false
   private assetKey = ''
   private lastPruneDate = ''
   private status: ReportWindowCaptureFeedStatus = {
@@ -198,22 +213,28 @@ export class ReportWindowCaptureWorker {
     this.prune()
   }
 
-  stop() {
+  async stop() {
     this.stopped = true
     if (this.discoveryTimer) clearTimeout(this.discoveryTimer)
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
     if (this.flushTimer) clearInterval(this.flushTimer)
     if (this.sweepTimer) clearInterval(this.sweepTimer)
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
+    if (this.writeRetryTimer) clearTimeout(this.writeRetryTimer)
     this.discoveryTimer = null
     this.reconnectTimer = null
     this.flushTimer = null
     this.sweepTimer = null
     this.heartbeatTimer = null
+    this.writeRetryTimer = null
     this.ws?.close()
     this.ws = null
-    this.flush()
-    reportWindowCaptureRepository.closeExpiredSessions(new Date().toISOString())
+    await this.flushBeforeShutdown()
+    try {
+      reportWindowCaptureRepository.closeExpiredSessions(new Date().toISOString())
+    } catch (error) {
+      this.onError(`盘口录制关闭 Session 失败: ${error instanceof Error ? error.message : String(error)}`)
+    }
     this.sessions.clear()
     this.status.connected = false
     this.status.liveSessionCount = 0
@@ -248,7 +269,7 @@ export class ReportWindowCaptureWorker {
       }))
       lines.push(...rows.flat())
     }
-    this.linesByAsset = new Map(lines.map((line) => [line.noAssetId, line]))
+    this.linesByAsset = new Map(lines.flatMap((line) => [[line.yesAssetId, line], [line.noAssetId, line]] as const))
     const assetIds = Array.from(this.linesByAsset.keys()).sort()
     const nextKey = assetIds.join(',')
     this.status.trackedBucketCount = lines.length
@@ -321,7 +342,7 @@ export class ReportWindowCaptureWorker {
         const ask = bestPrice(record.asks, 'ask')
         if (bid != null) quote.bestBid = bid
         if (ask != null) quote.bestAsk = ask
-        this.openSessionIfQualified(assetId)
+        this.refreshSessionForNoAsset(assetId)
       } else if (type === 'price_change') {
         for (const value of Array.isArray(record.price_changes) ? record.price_changes : []) {
           if (!value || typeof value !== 'object') continue
@@ -332,7 +353,7 @@ export class ReportWindowCaptureWorker {
           const ask = parseNumber(change.best_ask)
           if (bid != null) quote.bestBid = bid
           if (ask != null) quote.bestAsk = ask
-          this.openSessionIfQualified(assetId)
+          this.refreshSessionForNoAsset(assetId)
         }
       } else if (type === 'best_bid_ask') {
         const assetId = String(record.asset_id || '')
@@ -341,7 +362,7 @@ export class ReportWindowCaptureWorker {
         const ask = parseNumber(record.best_ask)
         if (bid != null) quote.bestBid = bid
         if (ask != null) quote.bestAsk = ask
-        this.openSessionIfQualified(assetId)
+        this.refreshSessionForNoAsset(assetId)
       } else if (type === 'last_trade_price') {
         this.recordTrade(record, JSON.stringify(record))
       }
@@ -354,33 +375,45 @@ export class ReportWindowCaptureWorker {
     return quote
   }
 
-  private openSessionIfQualified(assetId: string) {
+  private refreshSessionForNoAsset(assetId: string) {
     const line = this.linesByAsset.get(assetId)
+    if (line?.noAssetId !== assetId) return
     if (!line) return
     const now = new Date()
     const window = captureWindow(line.city, now)
-    const quote = this.quotes.get(assetId)
-    if (!window || !quote || !isQualifiedQuote(quote)) return
-    const key = `${assetId}:${window.key}`
+    const quote = this.quotes.get(line.noAssetId)
+    if (!window || !quote) return
+    const key = `${line.noAssetId}:${window.key}`
+    const runningSession = this.sessions.get(key)
+    if (runningSession) return
+    if (!isQualifiedQuote(quote) || this.finishedSessionKeys.has(key)) return
     if (this.sessions.has(key)) return
-    const session = reportWindowCaptureRepository.openSession({
-      city_id: line.cityId,
-      city_name: line.city.nameEn,
-      airport_code: line.city.airportCode?.toUpperCase() ?? null,
-      event_slug: line.eventSlug,
-      event_title: line.eventTitle,
-      bucket_label: line.bucketLabel,
-      no_asset_id: line.noAssetId,
-      window_key: window.key,
-      window_starts_at: window.startsAt.toISOString(),
-      window_ends_at: window.endsAt.toISOString(),
-      trigger_bid: quote.bestBid!,
-      trigger_ask: quote.bestAsk!,
-      trigger_at: now.toISOString(),
-      started_at: now.toISOString(),
-    })
-    this.sessions.set(key, session)
-    this.status.liveSessionCount = this.sessions.size
+    try {
+      const session = reportWindowCaptureRepository.openSession({
+        city_id: line.cityId,
+        city_name: line.city.nameEn,
+        airport_code: line.city.airportCode?.toUpperCase() ?? null,
+        event_slug: line.eventSlug,
+        event_title: line.eventTitle,
+        bucket_label: line.bucketLabel,
+        no_asset_id: line.noAssetId,
+        window_key: window.key,
+        window_starts_at: window.startsAt.toISOString(),
+        window_ends_at: window.endsAt.toISOString(),
+        trigger_bid: quote.bestBid!,
+        trigger_ask: quote.bestAsk!,
+        trigger_at: now.toISOString(),
+        started_at: now.toISOString(),
+      })
+      if (session.status !== 'running') {
+        this.finishedSessionKeys.add(key)
+        return
+      }
+      this.sessions.set(key, session)
+      this.status.liveSessionCount = this.sessions.size
+    } catch (error) {
+      this.onError(`盘口录制创建 Session 失败: ${error instanceof Error ? error.message : String(error)}`)
+    }
   }
 
   private recordTrade(record: Record<string, unknown>, raw: string) {
@@ -389,15 +422,16 @@ export class ReportWindowCaptureWorker {
     if (!line) return
     const window = captureWindow(line.city, new Date())
     if (!window) return
-    const session = this.sessions.get(`${assetId}:${window.key}`)
+    const session = this.sessions.get(`${line.noAssetId}:${window.key}`)
     const price = parseNumber(record.price)
     const size = parseNumber(record.size)
     if (!session || price == null || size == null || size <= 0) return
-    const quote = this.quotes.get(assetId)
+    const quote = this.quotes.get(line.noAssetId)
     this.pendingEvents.push({
       session_id: session.id,
       event_type: 'last_trade_price',
       asset_id: assetId,
+      token_side: assetId === line.yesAssetId ? 'YES' : 'NO',
       trade_side: typeof record.side === 'string' ? record.side : null,
       price,
       size,
@@ -419,18 +453,59 @@ export class ReportWindowCaptureWorker {
       const result = reportWindowCaptureRepository.insertEvents(batch, MAX_EVENTS_PER_SESSION)
       this.status.recordedEventCount += result.inserted
       this.status.droppedEventCount += result.dropped
+      this.writeRetryDelayMs = 1_000
+      if (this.writeWasBlocked) {
+        this.writeWasBlocked = false
+        this.onError(null)
+      }
     } catch (error) {
+      // Never drop a captured trade because another PM2 worker temporarily owns SQLite's write lock.
+      this.pendingEvents.unshift(...batch)
+      this.status.pendingEventCount = this.pendingEvents.length
+      this.writeWasBlocked = true
       this.onError(`盘口录制写库失败: ${error instanceof Error ? error.message : String(error)}`)
+      if (!this.stopped) this.scheduleWriteRetry()
     }
     this.publishStatus()
   }
 
+  private scheduleWriteRetry() {
+    if (this.writeRetryTimer) return
+    const retryAfter = this.writeRetryDelayMs
+    this.writeRetryDelayMs = Math.min(this.writeRetryDelayMs * 2, 8_000)
+    this.writeRetryTimer = setTimeout(() => {
+      this.writeRetryTimer = null
+      this.flush()
+    }, retryAfter)
+  }
+
+  private async flushBeforeShutdown() {
+    const deadline = Date.now() + 5_000
+    while (this.pendingEvents.length && Date.now() < deadline) {
+      this.flush()
+      if (this.pendingEvents.length) await delay(Math.min(this.writeRetryDelayMs, 1_000))
+    }
+    if (this.pendingEvents.length) {
+      this.onError(`盘口录制关闭时仍有 ${this.pendingEvents.length} 笔待写成交，SQLite 持续被锁定`)
+    }
+  }
+
   private sweep() {
     const now = new Date()
-    reportWindowCaptureRepository.closeExpiredSessions(now.toISOString())
-    for (const [key, session] of Array.from(this.sessions.entries())) {
-      if (new Date(session.window_ends_at).getTime() <= now.getTime()) this.sessions.delete(key)
+    try {
+      reportWindowCaptureRepository.closeExpiredSessions(now.toISOString())
+    } catch (error) {
+      this.onError(`盘口录制关闭过期 Session 失败: ${error instanceof Error ? error.message : String(error)}`)
     }
+    for (const [key, session] of Array.from(this.sessions.entries())) {
+      if (new Date(session.window_ends_at).getTime() <= now.getTime()) {
+        this.sessions.delete(key)
+        this.finishedSessionKeys.add(key)
+      }
+    }
+    // A previous Session insert can have lost a short SQLite lock race. Retry only from
+    // already-received quotes, so no additional network work is introduced.
+    for (const assetId of Array.from(this.quotes.keys())) this.refreshSessionForNoAsset(assetId)
     this.status.liveSessionCount = this.sessions.size
     this.prune()
     this.publishStatus()
@@ -441,7 +516,12 @@ export class ReportWindowCaptureWorker {
     if (dateKey === this.lastPruneDate) return
     this.lastPruneDate = dateKey
     const cutoff = new Date(Date.now() - Math.max(1, RETENTION_DAYS) * 24 * 60 * 60_000).toISOString()
-    reportWindowCaptureRepository.pruneOlderThan(cutoff)
+    try {
+      reportWindowCaptureRepository.pruneOlderThan(cutoff)
+    } catch (error) {
+      this.lastPruneDate = ''
+      if (!isLockedDatabaseError(error)) this.onError(`盘口录制清理过期数据失败: ${error instanceof Error ? error.message : String(error)}`)
+    }
   }
 
   private publishStatus() { this.onStatus({ ...this.status }) }

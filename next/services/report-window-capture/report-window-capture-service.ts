@@ -44,7 +44,14 @@ class ReportWindowCaptureService {
 
   getStatus() { return reportWindowCaptureRepository.getRuntimeStatus() }
 
-  private persist() { reportWindowCaptureRepository.updateRuntimeStatus(this.status) }
+  private persist() {
+    try {
+      reportWindowCaptureRepository.updateRuntimeStatus(this.status)
+    } catch (error) {
+      // Status is diagnostic only. A transient SQLite writer lock must not stop market capture.
+      console.error('[report-window-capture] failed to persist runtime status', error)
+    }
+  }
 }
 
 export const reportWindowCaptureService = new ReportWindowCaptureService()

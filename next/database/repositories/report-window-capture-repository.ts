@@ -35,6 +35,7 @@ export type ReportWindowCaptureEventRow = {
   session_id: number
   event_type: 'last_trade_price'
   asset_id: string
+  token_side: 'YES' | 'NO'
   trade_side: string | null
   price: number
   size: number
@@ -101,6 +102,7 @@ class ReportWindowCaptureRepository {
         session_id INTEGER NOT NULL,
         event_type TEXT NOT NULL,
         asset_id TEXT NOT NULL,
+        token_side TEXT NOT NULL DEFAULT 'NO',
         trade_side TEXT,
         price REAL NOT NULL,
         size REAL NOT NULL,
@@ -117,6 +119,11 @@ class ReportWindowCaptureRepository {
       CREATE INDEX IF NOT EXISTS idx_report_window_capture_events_asset_time
         ON report_window_capture_events(asset_id, received_at DESC);
     `)
+
+    const eventColumns = db.prepare(`PRAGMA table_info(report_window_capture_events)`).all() as Array<{ name: string }>
+    if (!eventColumns.some((column) => column.name === 'token_side')) {
+      db.exec(`ALTER TABLE report_window_capture_events ADD COLUMN token_side TEXT NOT NULL DEFAULT 'NO';`)
+    }
   }
 
   updateRuntimeStatus(status: ReportWindowCaptureRuntimeStatus) {
@@ -181,9 +188,9 @@ class ReportWindowCaptureRepository {
     const count = db.prepare(`SELECT event_count FROM report_window_capture_sessions WHERE id=?`)
     const insert = db.prepare(`
       INSERT INTO report_window_capture_events (
-        session_id, event_type, asset_id, trade_side, price, size, no_best_bid, no_best_ask,
+        session_id, event_type, asset_id, token_side, trade_side, price, size, no_best_bid, no_best_ask,
         event_timestamp, received_at, raw_json
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `)
     const increment = db.prepare(`UPDATE report_window_capture_sessions SET event_count=event_count+1, updated_at=datetime('now') WHERE id=?`)
     const dropped = db.prepare(`UPDATE report_window_capture_sessions SET dropped_event_count=dropped_event_count+1, updated_at=datetime('now') WHERE id=?`)
@@ -198,7 +205,7 @@ class ReportWindowCaptureRepository {
           skipped += 1
           continue
         }
-        insert.run(event.session_id, event.event_type, event.asset_id, event.trade_side, event.price, event.size, event.no_best_bid, event.no_best_ask, event.event_timestamp, event.received_at, event.raw_json)
+        insert.run(event.session_id, event.event_type, event.asset_id, event.token_side, event.trade_side, event.price, event.size, event.no_best_bid, event.no_best_ask, event.event_timestamp, event.received_at, event.raw_json)
         increment.run(event.session_id)
         counts.set(event.session_id, current + 1)
         inserted += 1
