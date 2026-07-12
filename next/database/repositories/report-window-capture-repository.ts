@@ -48,6 +48,31 @@ export type ReportWindowCaptureEventRow = {
 
 export type PendingReportWindowCaptureEvent = Omit<ReportWindowCaptureEventRow, 'id'>
 
+export type ReportWindowTradeFollowOrderRow = {
+  id: number
+  execution_key: string
+  city_id: number
+  city_name: string
+  airport_code: string | null
+  event_slug: string
+  bucket_label: string
+  no_asset_id: string
+  window_key: string
+  trigger_trade_price: number
+  trigger_trade_size: number
+  trigger_trade_notional: number
+  observed_no_ask: number | null
+  no_ask_cap: number
+  notional_usd: number
+  max_spend_usd: number
+  status: 'pending' | 'skipped' | 'submitted' | 'failed'
+  reason: string | null
+  error: string | null
+  response_json: string | null
+  attempted_at: string
+  completed_at: string | null
+}
+
 let initialized = false
 
 class ReportWindowCaptureRepository {
@@ -118,6 +143,37 @@ class ReportWindowCaptureRepository {
         ON report_window_capture_events(session_id, received_at ASC, id ASC);
       CREATE INDEX IF NOT EXISTS idx_report_window_capture_events_asset_time
         ON report_window_capture_events(asset_id, received_at DESC);
+
+      CREATE TABLE IF NOT EXISTS report_window_trade_follow_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        execution_key TEXT NOT NULL UNIQUE,
+        city_id INTEGER NOT NULL,
+        city_name TEXT NOT NULL,
+        airport_code TEXT,
+        event_slug TEXT NOT NULL,
+        bucket_label TEXT NOT NULL,
+        no_asset_id TEXT NOT NULL,
+        window_key TEXT NOT NULL,
+        trigger_trade_price REAL NOT NULL,
+        trigger_trade_size REAL NOT NULL,
+        trigger_trade_notional REAL NOT NULL,
+        observed_no_ask REAL,
+        no_ask_cap REAL NOT NULL,
+        notional_usd REAL NOT NULL,
+        max_spend_usd REAL NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        reason TEXT,
+        error TEXT,
+        response_json TEXT,
+        attempted_at TEXT NOT NULL,
+        completed_at TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_report_window_trade_follow_orders_attempted
+        ON report_window_trade_follow_orders(attempted_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_report_window_trade_follow_orders_city_window
+        ON report_window_trade_follow_orders(city_id, window_key DESC);
     `)
 
     const eventColumns = db.prepare(`PRAGMA table_info(report_window_capture_events)`).all() as Array<{ name: string }>
@@ -237,6 +293,36 @@ class ReportWindowCaptureRepository {
     `).all(sessionId, safeLimit) as ReportWindowCaptureEventRow[]
   }
 
+  claimTradeFollowOrder(input: Omit<ReportWindowTradeFollowOrderRow, 'id' | 'status' | 'reason' | 'error' | 'response_json' | 'completed_at'>) {
+    this.ensureTables()
+    return getDatabase().prepare(`
+      INSERT OR IGNORE INTO report_window_trade_follow_orders (
+        execution_key, city_id, city_name, airport_code, event_slug, bucket_label, no_asset_id, window_key,
+        trigger_trade_price, trigger_trade_size, trigger_trade_notional, observed_no_ask, no_ask_cap,
+        notional_usd, max_spend_usd, attempted_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      input.execution_key, input.city_id, input.city_name, input.airport_code, input.event_slug, input.bucket_label, input.no_asset_id, input.window_key,
+      input.trigger_trade_price, input.trigger_trade_size, input.trigger_trade_notional, input.observed_no_ask, input.no_ask_cap,
+      input.notional_usd, input.max_spend_usd, input.attempted_at,
+    ).changes > 0
+  }
+
+  updateTradeFollowOrder(executionKey: string, input: Pick<ReportWindowTradeFollowOrderRow, 'status'> & Partial<Pick<ReportWindowTradeFollowOrderRow, 'reason' | 'error' | 'response_json' | 'observed_no_ask'>>) {
+    this.ensureTables()
+    getDatabase().prepare(`
+      UPDATE report_window_trade_follow_orders
+      SET status=?, reason=?, error=?, response_json=?, observed_no_ask=?, completed_at=datetime('now'), updated_at=datetime('now')
+      WHERE execution_key=?
+    `).run(input.status, input.reason ?? null, input.error ?? null, input.response_json ?? null, input.observed_no_ask ?? null, executionKey)
+  }
+
+  listTradeFollowOrders(limit = 100): ReportWindowTradeFollowOrderRow[] {
+    this.ensureTables()
+    const safeLimit = Math.max(1, Math.min(500, Math.floor(limit)))
+    return getDatabase().prepare(`SELECT * FROM report_window_trade_follow_orders ORDER BY attempted_at DESC, id DESC LIMIT ?`).all(safeLimit) as ReportWindowTradeFollowOrderRow[]
+  }
+
   pruneOlderThan(cutoffIso: string) {
     this.ensureTables()
     const db = getDatabase()
@@ -244,7 +330,8 @@ class ReportWindowCaptureRepository {
       const events = db.prepare(`DELETE FROM report_window_capture_events WHERE session_id IN (SELECT id FROM report_window_capture_sessions WHERE started_at < ?)`)
         .run(cutoffIso).changes
       const sessions = db.prepare(`DELETE FROM report_window_capture_sessions WHERE started_at < ?`).run(cutoffIso).changes
-      return { sessions, events }
+      const orders = db.prepare(`DELETE FROM report_window_trade_follow_orders WHERE attempted_at < ?`).run(cutoffIso).changes
+      return { sessions, events, orders }
     })
     return remove()
   }

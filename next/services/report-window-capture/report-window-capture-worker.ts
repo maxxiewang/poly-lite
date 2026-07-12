@@ -6,6 +6,10 @@ import {
   type PendingReportWindowCaptureEvent,
   type ReportWindowCaptureSessionRow,
 } from '@/database/repositories/report-window-capture-repository'
+import {
+  executeReportWindowTradeFollow,
+  isReportWindowTradeFollowCandidate,
+} from '@/services/report-window-capture/report-window-trade-follow-executor'
 import type { City } from '@/app/weatherlist/types'
 
 const GAMMA_EVENTS_API = 'https://gamma-api.polymarket.com/events'
@@ -165,6 +169,13 @@ function captureWindow(city: City, date: Date): CaptureWindow | null {
     }
   }
   return null
+}
+
+function postReportWindow(city: City, date: Date) {
+  const window = captureWindow(city, date)
+  if (!window) return null
+  const reportAtMs = window.startsAt.getTime() + CAPTURE_BEFORE_REPORT_MS
+  return date.getTime() >= reportAtMs ? window : null
 }
 
 function isQualifiedQuote(quote: Quote) {
@@ -451,12 +462,15 @@ export class ReportWindowCaptureWorker {
     const assetId = String(record.asset_id || '')
     const line = this.linesByAsset.get(assetId)
     if (!line) return
-    const window = captureWindow(line.city, new Date())
-    if (!window) return
-    const session = this.sessions.get(`${line.noAssetId}:${window.key}`)
     const price = parseNumber(record.price)
     const size = parseNumber(record.size)
-    if (!session || price == null || size == null || size <= 0) return
+    if (price == null || size == null || size <= 0) return
+    const now = new Date()
+    this.maybeExecuteTradeFollow(line, assetId, record, price, size, now)
+    const window = captureWindow(line.city, now)
+    if (!window) return
+    const session = this.sessions.get(`${line.noAssetId}:${window.key}`)
+    if (!session) return
     const quote = this.quotes.get(line.noAssetId)
     this.pendingEvents.push({
       session_id: session.id,
@@ -474,6 +488,34 @@ export class ReportWindowCaptureWorker {
     })
     this.status.pendingEventCount = this.pendingEvents.length
     if (this.pendingEvents.length >= 100) this.flush()
+  }
+
+  private maybeExecuteTradeFollow(line: CaptureLine, assetId: string, record: Record<string, unknown>, price: number, size: number, now: Date) {
+    if (assetId !== line.noAssetId || String(record.side ?? '').toUpperCase() !== 'BUY') return
+    const window = postReportWindow(line.city, now)
+    if (!window) return
+    const effectiveLowestLine = this.effectiveLowestLine(line)
+    if (!effectiveLowestLine || effectiveLowestLine.noAssetId !== line.noAssetId) return
+    const observedNoAsk = this.quotes.get(line.noAssetId)?.bestAsk ?? null
+    if (!isReportWindowTradeFollowCandidate({ tradePrice: price, tradeSize: size, observedNoAsk })) return
+
+    // FAK execution is intentionally detached from the CLOB callback. The candidate is
+    // synchronously deduplicated in SQLite before the network order request is sent.
+    void executeReportWindowTradeFollow({
+      cityId: line.cityId,
+      cityName: line.city.nameEn,
+      airportCode: line.city.airportCode?.toUpperCase() ?? null,
+      eventSlug: line.eventSlug,
+      bucketLabel: line.bucketLabel,
+      noAssetId: line.noAssetId,
+      windowKey: window.key,
+      tradePrice: price,
+      tradeSize: size,
+      observedNoAsk,
+      attemptedAt: now.toISOString(),
+    }).catch((error) => {
+      this.onError(`报时成交跟随执行失败: ${error instanceof Error ? error.message : String(error)}`)
+    })
   }
 
   private flush() {
