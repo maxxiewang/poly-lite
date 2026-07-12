@@ -9,6 +9,7 @@ export type ReportWindowTradeFollowCandidate = {
   bucketLabel: string
   noAssetId: string
   windowKey: string
+  reportAt: string
   tradePrice: number
   tradeSize: number
   observedNoBid: number | null
@@ -27,6 +28,7 @@ type TradeFollowConfig = {
   restingShares: number
   restingCancelAfterMs: number
   restingExpirationBufferMs: number
+  realOrderMaxAfterReportMs: number
 }
 
 function boolEnv(name: string, fallback = false) {
@@ -52,6 +54,7 @@ function config(): TradeFollowConfig {
     restingShares: numberEnv('REPORT_WINDOW_TRADE_FOLLOW_RESTING_SHARES', 5),
     restingCancelAfterMs: numberEnv('REPORT_WINDOW_TRADE_FOLLOW_RESTING_CANCEL_AFTER_MS', 60_000),
     restingExpirationBufferMs: numberEnv('REPORT_WINDOW_TRADE_FOLLOW_RESTING_EXPIRATION_BUFFER_MS', 300_000),
+    realOrderMaxAfterReportMs: numberEnv('REPORT_WINDOW_TRADE_FOLLOW_REAL_ORDER_MAX_AFTER_REPORT_MS', 120_000),
   }
 }
 
@@ -138,6 +141,14 @@ export async function executeReportWindowTradeFollow(candidate: ReportWindowTrad
     attempted_at: candidate.attemptedAt,
   })
   if (!claimed) return { status: 'duplicate' as const, executionKey }
+
+  const reportAtMs = new Date(candidate.reportAt).getTime()
+  if (!Number.isFinite(reportAtMs) || new Date(candidate.attemptedAt).getTime() > reportAtMs + settings.realOrderMaxAfterReportMs) {
+    reportWindowCaptureRepository.updateTradeFollowOrder(executionKey, {
+      status: 'skipped', reason: 'trade_follow_after_real_order_window', observed_no_ask: candidate.observedNoAsk,
+    })
+    return { status: 'skipped' as const, executionKey, reason: 'trade_follow_after_real_order_window' }
+  }
 
   if (!hasQuote) {
     reportWindowCaptureRepository.updateTradeFollowOrder(executionKey, { status: 'skipped', reason: 'current_no_bid_or_ask_missing', observed_no_ask: candidate.observedNoAsk })

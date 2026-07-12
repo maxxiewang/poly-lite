@@ -511,6 +511,7 @@ export class ReportWindowCaptureWorker {
       bucketLabel: line.bucketLabel,
       noAssetId: line.noAssetId,
       windowKey: window.key,
+      reportAt: new Date(window.startsAt.getTime() + CAPTURE_BEFORE_REPORT_MS).toISOString(),
       tradePrice: price,
       tradeSize: size,
       observedNoBid,
