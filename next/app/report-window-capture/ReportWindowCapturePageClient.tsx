@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ExternalLink, RefreshCw } from 'lucide-react'
+import { useWeatherCities } from '@/app/weather-analysis/useWeatherCities'
+import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/weatherlist/helpers'
+import type { City } from '@/app/weatherlist/types'
 import { PCLayout } from '@/components/layout/PCLayout'
+import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type FeedStatus = {
   connected?: boolean; subscribedAssetCount?: number; trackedBucketCount?: number; liveSessionCount?: number
@@ -25,6 +29,38 @@ function age(value: string | null | undefined) {
 }
 function cents(value: number | null | undefined) { return value == null || !Number.isFinite(value) ? '--' : `${Math.round(value * 1000) / 10}c` }
 
+function cityReportWindowText(city: City) {
+  const airportCode = city.airportCode?.toUpperCase()
+  const rule = airportCode ? REPORT_WINDOW_BY_ICAO[airportCode] : undefined
+  if (!airportCode || !rule) return '--'
+  return `${airportCode} · UTC ${rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')}`
+}
+
+function useCityTimeClocks(cities: City[]) {
+  const [currentTimes, setCurrentTimes] = useState<Record<number, string>>({})
+  const [currentDates, setCurrentDates] = useState<Record<number, string>>({})
+  const [todayUrlDate, setTodayUrlDate] = useState('')
+
+  useEffect(() => {
+    const update = () => {
+      const times: Record<number, string> = {}
+      const dates: Record<number, string> = {}
+      cities.forEach((city) => {
+        times[city.id] = formatLocalTime(city.timezone)
+        dates[city.id] = formatLocalDate(city.timezone)
+      })
+      setCurrentTimes(times)
+      setCurrentDates(dates)
+      setTodayUrlDate(getFormattedDateForUrl())
+    }
+    update()
+    const interval = setInterval(update, 1_000)
+    return () => clearInterval(interval)
+  }, [cities])
+
+  return { currentTimes, currentDates, todayUrlDate }
+}
+
 export function ReportWindowCapturePageClient() {
   const [status, setStatus] = useState<RuntimeStatus | null>(null)
   const [sessions, setSessions] = useState<Session[]>([])
@@ -33,6 +69,9 @@ export function ReportWindowCapturePageClient() {
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [cityFilter, setCityFilter] = useState('')
+  const [cityTimeDialogOpen, setCityTimeDialogOpen] = useState(false)
+  const { cities: cityTimeList } = useWeatherCities()
+  const { currentDates, currentTimes, todayUrlDate } = useCityTimeClocks(cityTimeList)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -72,12 +111,14 @@ export function ReportWindowCapturePageClient() {
   const feed = status?.details?.feed
   const unhealthy = Boolean(status?.lastError || feed?.lastError || (status?.enabled && status.lastHeartbeatAt && Date.now() - new Date(status.lastHeartbeatAt).getTime() > 30_000))
   const selectedNotional = useMemo(() => selected?.events.reduce((sum, item) => sum + item.price * item.size, 0) ?? 0, [selected])
-  const cities = useMemo(() => Array.from(new Set(sessions.map((session) => session.city_name))).sort((left, right) => left.localeCompare(right)), [sessions])
-  const filteredSessions = useMemo(() => cityFilter ? sessions.filter((session) => session.city_name === cityFilter) : sessions, [cityFilter, sessions])
+  // Completed empty windows are useful for storage diagnostics, but add no value to the trading-record view.
+  const visibleSessions = useMemo(() => sessions.filter((session) => session.status === 'running' || session.event_count > 0), [sessions])
+  const cities = useMemo(() => Array.from(new Set(visibleSessions.map((session) => session.city_name))).sort((left, right) => left.localeCompare(right)), [visibleSessions])
+  const filteredSessions = useMemo(() => cityFilter ? visibleSessions.filter((session) => session.city_name === cityFilter) : visibleSessions, [cityFilter, visibleSessions])
 
   return <PCLayout><div className="mx-auto max-w-7xl px-5 py-4">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-xl font-semibold text-gray-950">盘口录制</h1><p className="mt-1 text-sm text-gray-500">仅在城市报时前后 5 分钟内，按闪崩同口径选出的有效最低档满足 NO bid/ask 80c-98c 时开始录制全部真实成交；启动后持续至窗口结束。</p></div>
+      <div><div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-semibold text-gray-950">盘口录制</h1><button type="button" onClick={() => setCityTimeDialogOpen(true)} className="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">城市时间</button></div><p className="mt-1 text-sm text-gray-500">仅在城市报时前后 5 分钟内，按闪崩同口径选出的有效最低档满足 NO bid/ask 80c-98c 时开始录制全部真实成交；启动后持续至窗口结束。</p></div>
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新</button>
     </div>
     {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
@@ -90,10 +131,11 @@ export function ReportWindowCapturePageClient() {
       <Stat label="本次写入成交" value={`${feed?.recordedEventCount ?? 0}`} hint={`丢弃上限 ${feed?.droppedEventCount ?? 0}`} />
     </section>
     <section className="mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3"><div><h2 className="text-sm font-semibold text-gray-900">录制 Session</h2><p className="mt-1 text-xs text-gray-500">触发价只用于说明录制为什么开始；录制内容为之后收到的 YES 与 NO `last_trade_price` 成交。</p></div><div className="flex items-center gap-3"><label className="flex items-center gap-2 text-xs text-gray-600">城市<select value={cityFilter} onChange={(event) => setCityFilter(event.target.value)} className="h-8 min-w-32 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-800 outline-none focus:border-teal-500"><option value="">全部城市</option>{cities.map((city) => <option key={city} value={city}>{city}</option>)}</select></label><span className="text-xs text-gray-500">{filteredSessions.length}/{sessions.length} 条 · 保留 30 天</span></div></div>
-      <div className="overflow-x-auto"><table className="min-w-[1040px] w-full text-left text-xs"><thead className="bg-gray-50 text-gray-500"><tr><th className="px-4 py-3 font-medium">开始</th><th className="px-4 py-3 font-medium">城市 / 桶位</th><th className="px-4 py-3 font-medium">报时窗口</th><th className="px-4 py-3 font-medium">触发 NO bid / ask</th><th className="px-4 py-3 font-medium">成交</th><th className="px-4 py-3 font-medium">状态</th><th className="px-4 py-3 font-medium"></th></tr></thead><tbody className="divide-y divide-gray-100">{filteredSessions.map((session) => <tr key={session.id} className={`text-gray-700 ${selected?.session.id === session.id ? 'bg-teal-50/70' : ''}`}><td className="whitespace-nowrap px-4 py-3">{time(session.started_at)}</td><td className="px-4 py-3"><a href={`https://polymarket.com/event/${session.event_slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-gray-900 hover:text-teal-700">{session.city_name} · {session.bucket_label}<ExternalLink className="h-3 w-3" /></a><div className="mt-1 text-gray-500">{session.airport_code || '--'}</div></td><td className="whitespace-nowrap px-4 py-3">{time(session.window_starts_at)} - {time(session.window_ends_at)}</td><td className="whitespace-nowrap px-4 py-3">{cents(session.trigger_bid)} / {cents(session.trigger_ask)}</td><td className="whitespace-nowrap px-4 py-3">{session.event_count}{session.dropped_event_count ? <span className="ml-1 text-amber-700">(+{session.dropped_event_count} 未存)</span> : null}</td><td className="px-4 py-3"><span className={`rounded px-2 py-1 font-medium ${session.status === 'running' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}`}>{session.status === 'running' ? '录制中' : '已结束'}</span></td><td className="px-4 py-3"><button type="button" onClick={() => void select(session)} disabled={detailLoading} className="rounded border border-gray-200 bg-white px-2 py-1 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">查看</button></td></tr>)}{!filteredSessions.length ? <tr><td colSpan={7} className="px-4 py-12 text-center text-gray-400">{sessions.length ? '该城市暂无录制 Session' : '尚未有符合门槛的桶位进入录制'}</td></tr> : null}</tbody></table></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3"><div><h2 className="text-sm font-semibold text-gray-900">录制 Session</h2><p className="mt-1 text-xs text-gray-500">触发价只用于说明录制为什么开始；录制内容为之后收到的 YES 与 NO `last_trade_price` 成交。</p></div><div className="flex items-center gap-3"><label className="flex items-center gap-2 text-xs text-gray-600">城市<select value={cityFilter} onChange={(event) => setCityFilter(event.target.value)} className="h-8 min-w-32 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-800 outline-none focus:border-teal-500"><option value="">全部城市</option>{cities.map((city) => <option key={city} value={city}>{city}</option>)}</select></label><span className="text-xs text-gray-500">{filteredSessions.length}/{visibleSessions.length} 条 · 保留 30 天</span></div></div>
+      <div className="overflow-x-auto"><table className="min-w-[1040px] w-full text-left text-xs"><thead className="bg-gray-50 text-gray-500"><tr><th className="px-4 py-3 font-medium">开始</th><th className="px-4 py-3 font-medium">城市 / 桶位</th><th className="px-4 py-3 font-medium">报时窗口</th><th className="px-4 py-3 font-medium">触发 NO bid / ask</th><th className="px-4 py-3 font-medium">成交</th><th className="px-4 py-3 font-medium">状态</th><th className="px-4 py-3 font-medium"></th></tr></thead><tbody className="divide-y divide-gray-100">{filteredSessions.map((session) => <tr key={session.id} className={`text-gray-700 ${selected?.session.id === session.id ? 'bg-teal-50/70' : ''}`}><td className="whitespace-nowrap px-4 py-3">{time(session.started_at)}</td><td className="px-4 py-3"><a href={`https://polymarket.com/event/${session.event_slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-gray-900 hover:text-teal-700">{session.city_name} · {session.bucket_label}<ExternalLink className="h-3 w-3" /></a><div className="mt-1 text-gray-500">{session.airport_code || '--'}</div></td><td className="whitespace-nowrap px-4 py-3">{time(session.window_starts_at)} - {time(session.window_ends_at)}</td><td className="whitespace-nowrap px-4 py-3">{cents(session.trigger_bid)} / {cents(session.trigger_ask)}</td><td className="whitespace-nowrap px-4 py-3">{session.event_count}{session.dropped_event_count ? <span className="ml-1 text-amber-700">(+{session.dropped_event_count} 未存)</span> : null}</td><td className="px-4 py-3"><span className={`rounded px-2 py-1 font-medium ${session.status === 'running' ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}`}>{session.status === 'running' ? '录制中' : '已结束'}</span></td><td className="px-4 py-3"><button type="button" onClick={() => void select(session)} disabled={detailLoading} className="rounded border border-gray-200 bg-white px-2 py-1 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">查看</button></td></tr>)}{!filteredSessions.length ? <tr><td colSpan={7} className="px-4 py-12 text-center text-gray-400">{visibleSessions.length ? '该城市暂无录制 Session' : '尚无含真实成交或进行中的录制 Session'}</td></tr> : null}</tbody></table></div>
     </section>
     {selected ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-label="成交明细" onClick={() => setSelected(null)}><section className="flex max-h-[calc(100vh-2rem)] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl" onClick={(event) => event.stopPropagation()}><div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-5 py-4"><div><h2 className="text-base font-semibold text-gray-900">成交明细 · {selected.session.city_name} / {selected.session.bucket_label}</h2><p className="mt-1 text-xs text-gray-500">{selected.events.length} 笔成交，合计名义额约 ${selectedNotional.toFixed(2)}。盘口 bid/ask 为收到该成交事件时的本地缓存顶层价。</p></div><button type="button" onClick={() => setSelected(null)} className="rounded border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50">关闭</button></div><div className="min-h-0 overflow-auto"><table className="min-w-[1040px] w-full text-left text-xs"><thead className="sticky top-0 z-10 bg-gray-50 text-gray-500"><tr><th className="px-4 py-3 font-medium">收到</th><th className="px-4 py-3 font-medium">成交时间</th><th className="px-4 py-3 font-medium">token</th><th className="px-4 py-3 font-medium">方向</th><th className="px-4 py-3 font-medium">成交价</th><th className="px-4 py-3 font-medium">份额</th><th className="px-4 py-3 font-medium">金额</th><th className="px-4 py-3 font-medium">当时 NO bid / ask</th><th className="px-4 py-3 font-medium">raw</th></tr></thead><tbody className="divide-y divide-gray-100">{selected.events.map((event) => <tr key={event.id} className="text-gray-700"><td className="whitespace-nowrap px-4 py-2.5">{time(event.received_at)}</td><td className="whitespace-nowrap px-4 py-2.5">{time(event.event_timestamp)}</td><td className={`px-4 py-2.5 font-semibold ${event.token_side === 'YES' ? 'text-emerald-700' : 'text-rose-700'}`}>{event.token_side}</td><td className="px-4 py-2.5">{event.trade_side || '--'}</td><td className="px-4 py-2.5 font-medium text-gray-900">{cents(event.price)}</td><td className="px-4 py-2.5">{event.size.toFixed(2)}</td><td className="px-4 py-2.5">${(event.price * event.size).toFixed(2)}</td><td className="px-4 py-2.5">{cents(event.no_best_bid)} / {cents(event.no_best_ask)}</td><td className="px-4 py-2.5"><details><summary className="cursor-pointer text-gray-500 hover:text-gray-900">查看</summary><pre className="mt-2 max-w-[360px] overflow-x-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-[10px] text-gray-600">{event.raw_json}</pre></details></td></tr>)}{!selected.events.length ? <tr><td colSpan={9} className="px-4 py-10 text-center text-gray-400">本窗口内没有该桶位的真实成交</td></tr> : null}</tbody></table></div></section></div> : null}
+    {cityTimeDialogOpen ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 py-6" role="dialog" aria-modal="true" aria-label="城市时间" onClick={() => setCityTimeDialogOpen(false)}><section className="max-h-[82vh] w-full max-w-4xl overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl" onClick={(event) => event.stopPropagation()}><div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5"><div><div className="text-sm font-semibold text-gray-950">城市时间</div><div className="mt-0.5 text-xs text-gray-500">按时区排序，点击城市打开 Polymarket。</div></div><button type="button" onClick={() => setCityTimeDialogOpen(false)} className="rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50">关闭</button></div><div className="max-h-[72vh] overflow-auto"><table className="w-full min-w-[860px] text-left text-xs"><thead className="sticky top-0 bg-gray-50 text-gray-500"><tr><th className="px-3 py-2 font-medium">城市</th><th className="w-52 px-3 py-2 font-medium">报时窗口</th><th className="w-24 px-3 py-2 font-medium">时区</th><th className="w-28 px-3 py-2 font-medium">日期</th><th className="w-32 px-3 py-2 text-right font-medium">时间</th></tr></thead><tbody className="divide-y divide-gray-100">{cityTimeList.map((city) => <tr key={city.id} className="hover:bg-gray-50"><td className="px-3 py-2"><div className="flex min-w-0 items-center gap-2"><span className="shrink-0 text-gray-500">{city.country}</span><a href={`https://polymarket.com/event/highest-temperature-in-${city.nameEn.toLowerCase().replace(/\s+/g, '-')}-on-${todayUrlDate || getFormattedDateForUrl()}`} target="_blank" rel="noreferrer" className="font-semibold text-gray-950 hover:text-teal-700 hover:underline">{city.nameEn}</a><span className="text-gray-400">{city.nameCn}</span></div></td><td className="px-3 py-2"><span className="inline-flex rounded-md bg-sky-50 px-2 py-1 font-mono text-[11px] font-semibold text-sky-700">{cityReportWindowText(city)}</span></td><td className="px-3 py-2 font-mono text-gray-500">{city.utcOffset}</td><td className="px-3 py-2 text-gray-500">{currentDates[city.id] || '--'}</td><td className="px-3 py-2 text-right font-mono text-base font-semibold text-teal-700">{currentTimes[city.id] || '--:--:--'}</td></tr>)}</tbody></table></div></section></div> : null}
   </div></PCLayout>
 }
 
