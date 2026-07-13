@@ -627,6 +627,8 @@ function flashStrategyLabel(strategy: string | null | undefined) {
   if (strategy === 'no_bid_ask_rise') return 'NO Bid/Ask共涨'
   if (strategy === 'no_mid_fast_rise') return 'NO Mid极速40'
   if (strategy === 'no_mid_fast_rise_30') return 'NO Mid极速30'
+  if (strategy === 'no_mid_fast_reverse_yes_40') return 'NO Mid反向YES40'
+  if (strategy === 'no_mid_fast_reverse_yes_30') return 'NO Mid反向YES30'
   if (strategy === 'bid_halving') return '已停用策略'
   return '未知策略'
 }
@@ -637,6 +639,7 @@ function flashStrategyBadgeClass(strategy: string | null | undefined) {
 
 function flashListStrategyBadgeClass(strategy: string | null | undefined) {
   if (strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30') return 'bg-rose-100 text-rose-700'
+  if (strategy === 'no_mid_fast_reverse_yes_40' || strategy === 'no_mid_fast_reverse_yes_30') return 'bg-violet-100 text-violet-700'
   return flashStrategyBadgeClass(strategy)
 }
 
@@ -667,6 +670,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_fast_no_bid_rise_too_low: 'NO Mid极速40：NO bid 涨幅不足 20c，仅模拟',
     flash_crash_fast30_no_bid_rise_too_low: 'NO Mid极速30：NO bid 涨幅不足 10c，仅模拟',
     flash_crash_fast30_real_disabled: 'NO Mid极速30 实盘开关关闭，仅记录信号',
+    flash_crash_reverse_yes_real_disabled: 'NO Mid反向YES 实盘开关关闭，仅记录信号',
     flash_crash_no_spread_too_wide: 'NO spread 过宽，仅模拟',
     flash_crash_ask_rebound_too_fast: 'YES ask 急拉回去，仅模拟',
     flash_crash_trade_confirmation_missing: '20s 内缺少有效成交确认，仅模拟',
@@ -677,6 +681,7 @@ function orderReasonText(reason: string | null | undefined) {
     missing_old_no_ask: '缺少 NO ask，无法 taker 买入',
     price_above_cap: '买 NO ask 超过价格上限',
     resting_limit_price_invalid: '挂单 mid 价格无效',
+    reverse_yes_ask_above_cap: 'YES ask 缺失或高于 25c 上限，不下单',
     resting_limit_size_invalid: '挂单 shares 无效',
     placing_market_order: '正在提交 Polymarket market order',
     place_market_order_ok: 'Polymarket 已接受下单请求',
@@ -910,6 +915,9 @@ export default function WeatherShadowFlashCrashPage() {
   const isNoBidAskRiseStrategy = flashStrategy === 'no_bid_ask_rise'
   const isFast30NoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise_30'
   const isFastNoMidRiseStrategy = flashStrategy === 'no_mid_fast_rise' || isFast30NoMidRiseStrategy
+  const isFastReverseYes30Strategy = flashStrategy === 'no_mid_fast_reverse_yes_30'
+  const isFastReverseYesStrategy = flashStrategy === 'no_mid_fast_reverse_yes_40' || isFastReverseYes30Strategy
+  const isFastMidStrategy = isFastNoMidRiseStrategy || isFastReverseYesStrategy
   const citySignalWindowMode = reasonValue(reasons, 'city_signal_window')
   const citySignalAirportCode = reasonValue(reasons, 'city_signal_airport_code')
   const citySignalWindowTemplate = reasonValue(reasons, 'city_signal_window_template')
@@ -928,7 +936,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedWindow = useMemo(() => parseFlashSignalWindow(reasons, flashStrategy), [reasons, flashStrategy])
   const isRealOrderDisabledWindow = flashStrategy === 'no_bid_ask_rise' || flashStrategy === 'bid_ask_amount_drop'
   const isRestingLimitWindow =
-    isFastNoMidRiseStrategy && selectedWindow.windowSeconds === 3
+    isFastMidStrategy && selectedWindow.windowSeconds === 3
   const isLowestLine = useMemo(() => reasonValue(reasons, 'flash_is_lowest_line') === 'true', [reasons])
   const lineIndex = useMemo(() => reasonValue(reasons, 'flash_line_index'), [reasons])
   const lineCount = useMemo(() => reasonValue(reasons, 'flash_line_count'), [reasons])
@@ -1178,7 +1186,7 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                 </div>
 
-                {isFastNoMidRiseStrategy && flashFastMidEvidence ? (
+                {isFastMidStrategy && flashFastMidEvidence ? (
                   <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/40 p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -1186,7 +1194,7 @@ export default function WeatherShadowFlashCrashPage() {
                           <div className="text-sm font-semibold text-gray-900">极速证据</div>
                           <span className="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs font-semibold text-gray-600">rolling 3s</span>
                         </div>
-                        <div className="mt-1 text-xs text-gray-500">真实采样点，用于信号判定与 NO bid 下单前纠正。</div>
+                        <div className="mt-1 text-xs text-gray-500">真实 rolling 采样点，用于极速信号判定与入场价格校验。</div>
                       </div>
                       <div className="flex items-baseline gap-2 pt-0.5 text-right">
                         <span className="text-xs font-medium text-gray-500">目标桶</span>
@@ -1196,7 +1204,9 @@ export default function WeatherShadowFlashCrashPage() {
 
                     <div className="mt-3 rounded-md border border-rose-100 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800">
                       <span className="font-semibold">策略标准：</span>
-                      {`${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速40'} 在 rolling 3s 内从任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发仅要求当前桶为有效最低档。下单前需在信号前后各 20s 内，确认目标 NO 有单笔至少 $2 的 BUY，且成交价 >= 触发时 GTD mid 挂单价 - 10c。不检查 NO bid 涨幅、NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`}
+                      {isFastReverseYesStrategy
+                        ? `${isFastReverseYes30Strategy ? 'NO Mid反向YES30' : 'NO Mid反向YES40'} 在 rolling 3s 内从任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发仅要求当前桶为有效最低档。入场使用 GTD BUY YES，限价为 YES best ask + 5c，最高 25c，固定 5 shares，60s 后撤销未成交部分。`
+                        : `${isFast30NoMidRiseStrategy ? 'NO Mid极速30' : 'NO Mid极速40'} 在 rolling 3s 内从任意低点到后续高点，NO mid 上涨 >= ${fastNoMidRiseThresholdText}；触发仅要求当前桶为有效最低档。下单前需在信号前后各 20s 内，确认目标 NO 有单笔至少 $2 的 BUY，且成交价 >= 触发时 GTD mid 挂单价 - 10c。不检查 NO bid 涨幅、NO spread、NO ask 上限或下一桶 NO bid，确认后使用 GTD mid 挂单。`}
                     </div>
 
                     <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
@@ -1296,16 +1306,18 @@ export default function WeatherShadowFlashCrashPage() {
                     <div className="mt-1 text-xs text-gray-500">{selectedSignal.event_title || selectedSignal.event_slug}</div>
                     <MarketSnapshotTable
                       lines={selectedMarketSnapshotLines}
-                      focusYesDropLabel={isNoBidAskRiseStrategy || isFastNoMidRiseStrategy ? null : focusYesDropLabel}
-                      focusNoRiseLabel={isNoBidAskRiseStrategy || isFastNoMidRiseStrategy ? focusNoRiseLabel : null}
+                      focusYesDropLabel={isNoBidAskRiseStrategy || isFastMidStrategy ? null : focusYesDropLabel}
+                      focusNoRiseLabel={isNoBidAskRiseStrategy || isFastMidStrategy ? focusNoRiseLabel : null}
                     />
                   </div>
                 ) : null}
 
-                <FlashTradeConfirmationPanel
-                  confirmation={selectedTradeConfirmation}
-                  confirmationTargetLabel={isFastNoMidRiseStrategy ? 'NO mid' : 'NO bid'}
-                />
+                {!isFastReverseYesStrategy ? (
+                  <FlashTradeConfirmationPanel
+                    confirmation={selectedTradeConfirmation}
+                    confirmationTargetLabel={isFastNoMidRiseStrategy ? 'NO mid' : 'NO bid'}
+                  />
+                ) : null}
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1315,9 +1327,9 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
                     <SummaryCell label="触发时间" value={formatTime(selectedSignal.triggered_at)} />
                     <SummaryCell label="当前温度桶" value={selectedSignal.old_line_label} />
-                    <SummaryCell label="买入目标" value={`当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
+                    <SummaryCell label="买入目标" value={isFastReverseYesStrategy ? `当前 YES ask ${formatPrice(reasonNumber(reasons, 'flash_yes_ask', 0) || null)}` : `当前 NO @ ${formatPrice(selectedSignal.simulated_entry_price)}`} />
                     <SummaryCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
-                    {isFastNoMidRiseStrategy ? (
+                    {isFastMidStrategy ? (
                       <SummaryCell label="NO mid 3s 极速上涨" value={`${formatPrice(flashFastMidEvidence?.from ?? flashNoMidRise?.from)} -> ${formatPrice(flashFastMidEvidence?.now ?? flashNoMidRise?.now)}，${formatSigned(flashFastMidEvidence?.rise ?? flashNoMidRise?.rise)}`} />
                     ) : isNoBidAskRiseStrategy ? (
                       <>
@@ -1342,12 +1354,20 @@ export default function WeatherShadowFlashCrashPage() {
                   <div className="mt-3 grid gap-2 md:grid-cols-2">
                     <SummaryCell
                       label="NO bid 实盘门槛"
-                      value={isFastNoMidRiseStrategy || flashStrategy === 'bid_ask_amount_drop' ? `已放开，当前 ${formatPrice(selectedSignal.old_no_now)}` : (selectedSignal.old_no_now ?? 0) >= 0.5 ? `${formatPrice(selectedSignal.old_no_now)}，通过` : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`}
+                      value={
+                        isFastReverseYesStrategy
+                          ? '反向 YES 策略不检查'
+                          : isFastMidStrategy || flashStrategy === 'bid_ask_amount_drop'
+                            ? `已放开，当前 ${formatPrice(selectedSignal.old_no_now)}`
+                            : (selectedSignal.old_no_now ?? 0) >= 0.5
+                              ? `${formatPrice(selectedSignal.old_no_now)}，通过`
+                              : `${formatPrice(selectedSignal.old_no_now)}，仅模拟`
+                      }
                     />
                     <SummaryCell
-                      label={isFastNoMidRiseStrategy ? 'NO mid 极速上涨' : isNoBidAskRiseStrategy ? 'NO bid/ask/mid 共涨' : 'NO bid 上涨确认'}
+                      label={isFastReverseYesStrategy ? 'NO mid 反向信号' : isFastMidStrategy ? 'NO mid 极速上涨' : isNoBidAskRiseStrategy ? 'NO bid/ask/mid 共涨' : 'NO bid 上涨确认'}
                       value={
-                        isFastNoMidRiseStrategy
+                        isFastMidStrategy
                           ? `${formatPrice(flashFastMidEvidence?.from ?? flashNoMidRise?.from)} -> ${formatPrice(flashFastMidEvidence?.now ?? flashNoMidRise?.now)}，${formatSigned(flashFastMidEvidence?.rise ?? flashNoMidRise?.rise)}`
                           : isNoBidAskRiseStrategy
                           ? `bid ${formatSigned(flashNoBidRise?.rise)} / ask ${formatSigned(flashNoAskRise?.rise)} / mid ${formatSigned(flashNoMidRise?.rise)}`
@@ -1358,17 +1378,17 @@ export default function WeatherShadowFlashCrashPage() {
                     />
                     <SummaryCell
                       label="NO spread 实盘上限"
-                      value={isFastNoMidRiseStrategy ? '极速策略不检查' : `${formatPrice(flashNoSpread)} / 18c，${flashNoSpread != null && flashNoSpread <= 0.18 ? '通过' : '仅模拟'}`}
+                      value={isFastReverseYesStrategy ? '反向 YES 策略不检查' : isFastMidStrategy ? '极速策略不检查' : `${formatPrice(flashNoSpread)} / 18c，${flashNoSpread != null && flashNoSpread <= 0.18 ? '通过' : '仅模拟'}`}
                     />
                     <SummaryCell
-                      label="NO ask 实盘上限"
-                      value={isFastNoMidRiseStrategy ? '极速策略不检查' : `${formatPrice(selectedSignal.simulated_entry_price)} / 96c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.96 ? '通过' : '仅模拟'}`}
+                      label={isFastReverseYesStrategy ? 'YES 入场限价' : 'NO ask 实盘上限'}
+                      value={isFastReverseYesStrategy ? `YES ask + 5c，最高 25c（当前 ${formatPrice(reasonNumber(reasons, 'flash_yes_ask', 0) || null)}）` : isFastNoMidRiseStrategy ? '极速策略不检查' : `${formatPrice(selectedSignal.simulated_entry_price)} / 96c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.96 ? '通过' : '仅模拟'}`}
                     />
                     <SummaryCell
                       label="20s内有效确认"
-                      value={confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
+                      value={isFastReverseYesStrategy ? '反向 YES 策略不使用该确认' : confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
                     />
-                    <SummaryCell label="下单方式" value={isRealOrderDisabledWindow ? '仅模拟，不下单' : isRestingLimitWindow ? 'GTD 挂单：5 shares / mid / 60s 撤单' : 'FAK/FOK 扫单'} />
+                    <SummaryCell label="下单方式" value={isRealOrderDisabledWindow ? '仅模拟，不下单' : isFastReverseYesStrategy ? 'GTD BUY YES：5 shares / ask + 5c / 25c 上限 / 60s 撤单' : isRestingLimitWindow ? 'GTD 挂单：5 shares / mid / 60s 撤单' : 'FAK/FOK 扫单'} />
                     <SummaryCell
                       label="窗口实盘限制"
                       value={
@@ -1376,7 +1396,7 @@ export default function WeatherShadowFlashCrashPage() {
                           ? `${selectedWindow.windowLabel ?? '--'} 仅模拟`
                           : citySignalWindowMode === 'live'
                           ? `城市报时窗口内：${citySignalWindowText ?? citySignalWindowLabel ?? '--'}`
-                          : isFastNoMidRiseStrategy
+                            : isFastMidStrategy
                             ? '3s 极速可实盘'
                             : selectedWindow.windowSeconds === 20
                               ? '20s 仅模拟'
@@ -1425,7 +1445,7 @@ export default function WeatherShadowFlashCrashPage() {
                         ? `Bid/Ask同跌标准：仅在城市报时窗口内发现信号；YES bid 与 YES ask 在 5s / 10s / 15s 同一窗口内同时下跌 >= ${bidAskDropThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。所有窗口均仅模拟，继续完成规则判定与成交确认，但不向 Polymarket 提交订单。`
                       : flashStrategy === 'no_bid_ask_rise'
                         ? `NO Bid/Ask共涨标准：只跑 5s / 10s 窗口；NO bid 上涨 > ${noBidRiseThresholdText}，NO ask 上涨 > ${noAskRiseThresholdText}，NO mid 上涨 >= ${noMidRiseThresholdText}；当前桶 NO bid 必须高于下一桶 NO bid；必须是有效最低档。所有窗口均仅模拟，继续完成规则判定与成交确认，但不向 Polymarket 提交订单。`
-                      : isFastNoMidRiseStrategy
+                      : isFastMidStrategy
                         ? '极速策略的完整标准和 rolling 3s 采样依据已在上方“极速证据”展示；下方仅展示本次规则判定与下单前纠正结果。'
                       : flashStrategy === 'dual_drop'
                         ? 'Bid/Ask共振为旧策略，已停用，不再产生新信号。该详情仅用于查看历史记录。'
@@ -1433,7 +1453,7 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                   <div className="mt-3 grid gap-2">
                     {[
-                      ...(isFastNoMidRiseStrategy
+                      ...(isFastMidStrategy
                         ? [
                             {
                               title: `NO mid ${flashNoMidRise?.windowLabel ?? '3s'} 极速上涨`,
@@ -1473,7 +1493,7 @@ export default function WeatherShadowFlashCrashPage() {
                                 }]
                               : []),
                           ]),
-                      ...(isFastNoMidRiseStrategy ? [] : [{
+                      ...(isFastMidStrategy ? [] : [{
                         title: '当前 NO bid 高于下一桶',
                         value: `当前 ${formatPrice(selectedSignal.old_no_now)}；下一桶 ${nextLineLabel && nextLineLabel !== 'na' ? `${nextLineLabel} ` : ''}${nextNoBid && nextNoBid !== 'na' ? formatPrice(Number(nextNoBid)) : '--'}`,
                         threshold: '要求 当前桶 NO bid > 下一桶 NO bid',

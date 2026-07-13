@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
-import { flashCrashNoMid } from './flash-crash-order-helpers'
+import { centsPrice, flashCrashNoMid } from './flash-crash-order-helpers'
 import type { WeatherShadowSignalInput } from './types'
 
 const FLASH_TRADE_CONFIRM_POST_MS = Number(process.env.FLASH_TRADE_CONFIRM_POST_MS ?? 20_000)
@@ -42,6 +42,10 @@ type ExecutionConfig = {
   flashCrashMinNoBidForReal: number
   flashCrashMinNoBidRiseForReal: number
   flashCrashFast30RealEnabled: boolean
+  flashCrashFastReverseYes30RealEnabled: boolean
+  flashCrashFastReverseYes40RealEnabled: boolean
+  flashCrashReverseYesPriceBuffer: number
+  flashCrashReverseYesMaxPrice: number
   flashCrashNoBidAskRiseMaxNoSpread: number
   flashCrashRestingMinShares: number
   flashCrashRestingCancelAfterMs: number
@@ -89,6 +93,10 @@ function executionConfig(): ExecutionConfig {
     flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
     flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
     flashCrashFast30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_REAL_ENABLED', false),
+    flashCrashFastReverseYes30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES30_REAL_ENABLED', false),
+    flashCrashFastReverseYes40RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_REAL_ENABLED', false),
+    flashCrashReverseYesPriceBuffer: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_PRICE_BUFFER', 0.05),
+    flashCrashReverseYesMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_MAX_PRICE', 0.25),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
     flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
     flashCrashRestingCancelAfterMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_CANCEL_AFTER_MS', 60_000),
@@ -124,6 +132,36 @@ function isFastNoMidRiseSignal(signal: WeatherShadowSignalInput) {
   return strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30'
 }
 
+function isFastReverseYesSignal(signal: WeatherShadowSignalInput) {
+  const strategy = reasonValue(signal, 'flash_strategy')
+  return strategy === 'no_mid_fast_reverse_yes_40' || strategy === 'no_mid_fast_reverse_yes_30'
+}
+
+function isFastMidStrategy(signal: WeatherShadowSignalInput) {
+  return isFastNoMidRiseSignal(signal) || isFastReverseYesSignal(signal)
+}
+
+function isFastReverseYes30Signal(signal: WeatherShadowSignalInput) {
+  return reasonValue(signal, 'flash_strategy') === 'no_mid_fast_reverse_yes_30'
+}
+
+function isFastReverseYesRealOrderEnabled(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  return isFastReverseYes30Signal(signal) ? config.flashCrashFastReverseYes30RealEnabled : config.flashCrashFastReverseYes40RealEnabled
+}
+
+function reverseYesBestAsk(signal: WeatherShadowSignalInput) {
+  const raw = reasonValue(signal, 'flash_yes_ask')
+  if (raw == null || raw === 'na') return null
+  const price = Number(raw)
+  return Number.isFinite(price) ? price : null
+}
+
+function flashCrashReverseYesLimitPrice(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  const ask = reverseYesBestAsk(signal)
+  if (ask == null || ask > config.flashCrashReverseYesMaxPrice) return null
+  return centsPrice(Math.min(ask + config.flashCrashReverseYesPriceBuffer, config.flashCrashReverseYesMaxPrice))
+}
+
 function isFast30NoMidRiseSignal(signal: WeatherShadowSignalInput) {
   return reasonValue(signal, 'flash_strategy') === 'no_mid_fast_rise_30'
 }
@@ -138,7 +176,7 @@ function isFlashCrashStrategyExecutionAllowed(signal: WeatherShadowSignalInput, 
 
 function isFlashCrashRestingLimitSignal(signal: WeatherShadowSignalInput) {
   const window = reasonValue(signal, 'flash_window')
-  if (isFastNoMidRiseSignal(signal)) return window === '3s'
+  if (isFastMidStrategy(signal)) return window === '3s'
   return false
 }
 
@@ -450,19 +488,19 @@ function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, con
     eventSlug: signal.eventSlug,
     oldLineLabel: signal.oldLineLabel,
     newLineLabel: signal.newLineLabel,
-    tokenId: signal.oldNoAssetId,
+    tokenId: isFastReverseYesSignal(signal) ? signal.oldYesAssetId : signal.oldNoAssetId,
     side: 'BUY' as const,
-    outcome: 'NO' as const,
+    outcome: isFastReverseYesSignal(signal) ? ('YES' as const) : ('NO' as const),
     orderType: config.orderType as string,
     notionalUsd: config.notionalUsd,
     maxSpendUsd: config.maxSpendUsd,
     priceCap,
-    observedAsk: signal.simulatedEntryPrice,
+    observedAsk: isFastReverseYesSignal(signal) ? reverseYesBestAsk(signal) : signal.simulatedEntryPrice,
   }
 }
 
 function flashCrashRestingLimitOrderRecord(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
-  const limitPrice = flashCrashNoMid(signal)
+  const limitPrice = isFastReverseYesSignal(signal) ? flashCrashReverseYesLimitPrice(signal, config) : flashCrashNoMid(signal)
   const notionalUsd = limitPrice == null ? 0 : config.flashCrashRestingMinShares * limitPrice
   return {
     ...baseOrderRecord(signalId, signal, config),
@@ -532,8 +570,10 @@ function scheduleRestingOrderCancel(
 }
 
 async function submitFlashCrashRestingLimitOrder(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
-  const limitPrice = flashCrashNoMid(signal)
-  if (limitPrice == null || (!isFastNoMidRiseSignal(signal) && limitPrice > config.flashCrashMaxPrice)) return 'resting_limit_price_invalid'
+  const limitPrice = isFastReverseYesSignal(signal) ? flashCrashReverseYesLimitPrice(signal, config) : flashCrashNoMid(signal)
+  if (limitPrice == null || (!isFastMidStrategy(signal) && limitPrice > config.flashCrashMaxPrice)) {
+    return isFastReverseYesSignal(signal) ? 'reverse_yes_ask_above_cap' : 'resting_limit_price_invalid'
+  }
   if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) return 'resting_limit_size_invalid'
 
   const record = flashCrashRestingLimitOrderRecord(signalId, signal, config)
@@ -541,7 +581,7 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
   const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 65_000)) / 1000)
   const orderPromise = placePolymarketLimitOrder({
     mode: 'limit',
-    tokenId: signal.oldNoAssetId,
+    tokenId: isFastReverseYesSignal(signal) ? signal.oldYesAssetId : signal.oldNoAssetId,
     price: limitPrice,
     size: config.flashCrashRestingMinShares,
     expiration,
@@ -591,7 +631,7 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
     console.log('[WEATHER-SHADOW] flash crash resting limit order submitted', {
       signalId,
       city: signal.cityName,
-      tokenId: signal.oldNoAssetId,
+      tokenId: isFastReverseYesSignal(signal) ? signal.oldYesAssetId : signal.oldNoAssetId,
       orderId,
       price: limitPrice,
       size: config.flashCrashRestingMinShares,
@@ -610,7 +650,7 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
     console.error('[WEATHER-SHADOW] flash crash resting limit order failed', {
       signalId,
       city: signal.cityName,
-      tokenId: signal.oldNoAssetId,
+      tokenId: isFastReverseYesSignal(signal) ? signal.oldYesAssetId : signal.oldNoAssetId,
       price: limitPrice,
       size: config.flashCrashRestingMinShares,
       error,
@@ -658,37 +698,41 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_strategy_execution_disabled')
     return
   }
-  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && reasonValue(signal, 'flash_window') === '20s') {
+  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && reasonValue(signal, 'flash_window') === '20s') {
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && isFlashCrashCityWindowBlocked(signal)) {
+  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && isFlashCrashCityWindowBlocked(signal)) {
     skip('flash_crash_window_simulation_only')
     return
   }
   if (
     record.signalType === 'flash_crash' &&
-    !isFastNoMidRiseSignal(signal) &&
+    !isFastMidStrategy(signal) &&
     !isBidAskAmountDropSignal(signal) &&
     (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)
   ) {
     skip('flash_crash_no_bid_too_low')
     return
   }
-  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && !isBidAskAmountDropSignal(signal)) {
+  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && !isBidAskAmountDropSignal(signal)) {
     const noBidRise = flashCrashNoBidRise(signal)
     if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
       skip('flash_crash_no_bid_rise_too_low')
       return
     }
   }
-  if (record.signalType === 'flash_crash' && (isFastNoMidRiseSignal(signal) || !isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))) {
+  if (
+    record.signalType === 'flash_crash' &&
+    !isFastReverseYesSignal(signal) &&
+    (isFastNoMidRiseSignal(signal) || !isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))
+  ) {
     if (!(await waitForFlashTradeConfirmed(signalId))) {
       skip('flash_crash_trade_confirmation_missing')
       return
     }
   }
-  if (record.signalType === 'flash_crash' && !isFastNoMidRiseSignal(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
+  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
     const noSpread = flashCrashNoSpread(signal)
     if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
       skip('flash_crash_no_spread_too_wide')
@@ -707,11 +751,15 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_fast30_real_disabled')
     return
   }
+  if (record.signalType === 'flash_crash' && isFastReverseYesSignal(signal) && !isFastReverseYesRealOrderEnabled(signal, config)) {
+    skip('flash_crash_reverse_yes_real_disabled')
+    return
+  }
   if (record.signalType === 'flash_crash' && isFlashCrashSimulationOnlyWindow(signal)) {
     skip('flash_crash_window_real_order_disabled')
     return
   }
-  if (!isFastNoMidRiseSignal(signal)) {
+  if (!isFastMidStrategy(signal)) {
     if (record.observedAsk == null) {
       skip('missing_old_no_ask')
       return
@@ -842,33 +890,33 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_strategy_execution_disabled')
     return
   }
-  if (!isFastNoMidRiseSignal(signal) && reasonValue(signal, 'flash_window') === '20s') {
+  if (!isFastMidStrategy(signal) && reasonValue(signal, 'flash_window') === '20s') {
     skip('flash_crash_20s_simulation_only')
     return
   }
-  if (!isFastNoMidRiseSignal(signal) && isFlashCrashCityWindowBlocked(signal)) {
+  if (!isFastMidStrategy(signal) && isFlashCrashCityWindowBlocked(signal)) {
     skip('flash_crash_window_simulation_only')
     return
   }
-  if (!isFastNoMidRiseSignal(signal) && !isBidAskAmountDropSignal(signal) && (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)) {
+  if (!isFastMidStrategy(signal) && !isBidAskAmountDropSignal(signal) && (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)) {
     skip('flash_crash_no_bid_too_low')
     return
   }
-  if (!isFastNoMidRiseSignal(signal) && !isBidAskAmountDropSignal(signal)) {
+  if (!isFastMidStrategy(signal) && !isBidAskAmountDropSignal(signal)) {
     const noBidRise = flashCrashNoBidRise(signal)
     if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
       skip('flash_crash_no_bid_rise_too_low')
       return
     }
   }
-  if (!isFastNoMidRiseSignal(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
+  if (!isFastMidStrategy(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
     const noSpread = flashCrashNoSpread(signal)
     if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
       skip('flash_crash_no_spread_too_wide')
       return
     }
   }
-  if (!isFastNoMidRiseSignal(signal)) {
+  if (!isFastMidStrategy(signal)) {
     if (observedAsk == null) {
       skip('missing_old_no_ask')
       return
@@ -878,13 +926,19 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
       return
     }
   }
-  const signalRecordForConfirmation = ensureSignalRecord()
-  if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
-    skip('flash_crash_trade_confirmation_missing')
-    return
+  if (!isFastReverseYesSignal(signal)) {
+    const signalRecordForConfirmation = ensureSignalRecord()
+    if (!(await waitForFlashTradeConfirmed(signalRecordForConfirmation.signalId))) {
+      skip('flash_crash_trade_confirmation_missing')
+      return
+    }
   }
   if (isFast30NoMidRiseSignal(signal) && !config.flashCrashFast30RealEnabled) {
     skip('flash_crash_fast30_real_disabled')
+    return
+  }
+  if (isFastReverseYesSignal(signal) && !isFastReverseYesRealOrderEnabled(signal, config)) {
+    skip('flash_crash_reverse_yes_real_disabled')
     return
   }
   if (isFlashCrashSimulationOnlyWindow(signal)) {

@@ -102,7 +102,7 @@ export type WeatherShadowOrderInput = {
   newLineLabel: string
   tokenId: string
   side: 'BUY'
-  outcome: 'NO'
+  outcome: 'YES' | 'NO'
   orderType: string
   status: WeatherShadowOrderStatus
   notionalUsd: number

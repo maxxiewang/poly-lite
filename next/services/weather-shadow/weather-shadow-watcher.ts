@@ -50,6 +50,8 @@ const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_00
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_FAST_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST30_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST30_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
+const FLASH_CRASH_FAST_REVERSE_YES40_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_ENABLED ?? 'true').toLowerCase() !== 'false'
+const FLASH_CRASH_FAST_REVERSE_YES30_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES30_ENABLED ?? 'true').toLowerCase() !== 'false'
 // Flash Crash is opt-in. METAR trading runs in its own worker and is unaffected.
 const FLASH_CRASH_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_ENABLED ?? 'false').toLowerCase() === 'true'
 const FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.995)
@@ -155,6 +157,8 @@ const FLASH_STRATEGY_WINDOWS: Record<WeatherShadowFlashCrashStrategy, ReadonlyAr
   no_bid_ask_rise: [5, 10],
   no_mid_fast_rise: [3],
   no_mid_fast_rise_30: [3],
+  no_mid_fast_reverse_yes_40: [3],
+  no_mid_fast_reverse_yes_30: [3],
 }
 
 type ArmedPair = {
@@ -1405,12 +1409,26 @@ export class WeatherShadowWatcher {
         'no_bid_ask_rise',
         ...(FLASH_CRASH_FAST_MID_ENABLED ? ['no_mid_fast_rise' as const] : []),
         ...(FLASH_CRASH_FAST30_MID_ENABLED ? ['no_mid_fast_rise_30' as const] : []),
+        ...(FLASH_CRASH_FAST_REVERSE_YES40_ENABLED ? ['no_mid_fast_reverse_yes_40' as const] : []),
+        ...(FLASH_CRASH_FAST_REVERSE_YES30_ENABLED ? ['no_mid_fast_reverse_yes_30' as const] : []),
       ] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
       for (const window of flashWindows) {
-        if (isVolatileBlocked && !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise.includes(window.seconds) && !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise_30.includes(window.seconds)) continue
+        if (
+          isVolatileBlocked &&
+          !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise.includes(window.seconds) &&
+          !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise_30.includes(window.seconds) &&
+          !FLASH_STRATEGY_WINDOWS.no_mid_fast_reverse_yes_40.includes(window.seconds) &&
+          !FLASH_STRATEGY_WINDOWS.no_mid_fast_reverse_yes_30.includes(window.seconds)
+        ) continue
         const frame = this.flashWindowFrame(window.seconds, line, window.lookbackMs)
         for (const strategy of activeFlashStrategies) {
-          if (isVolatileBlocked && strategy !== 'no_mid_fast_rise' && strategy !== 'no_mid_fast_rise_30') continue
+          if (
+            isVolatileBlocked &&
+            strategy !== 'no_mid_fast_rise' &&
+            strategy !== 'no_mid_fast_rise_30' &&
+            strategy !== 'no_mid_fast_reverse_yes_40' &&
+            strategy !== 'no_mid_fast_reverse_yes_30'
+          ) continue
           if (!FLASH_STRATEGY_WINDOWS[strategy].includes(window.seconds)) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
@@ -1527,7 +1545,13 @@ export class WeatherShadowWatcher {
           signal.reasons.push(`flash_no_bid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinBidRise.toFixed(2)}`)
           signal.reasons.push(`flash_no_ask_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinAskRise.toFixed(2)}`)
           signal.reasons.push(`flash_no_mid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinMidRise.toFixed(2)}`)
-          signal.reasons.push(`flash_fast_no_mid_rise_threshold=${(strategy === 'no_mid_fast_rise_30' ? FLASH_CRASH_SIGNAL_CONFIG.flashCrashFast30NoMidRiseMin : FLASH_CRASH_SIGNAL_CONFIG.flashCrashFastNoMidRiseMin).toFixed(2)}`)
+          signal.reasons.push(
+            `flash_fast_no_mid_rise_threshold=${(
+              strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_30'
+                ? FLASH_CRASH_SIGNAL_CONFIG.flashCrashFast30NoMidRiseMin
+                : FLASH_CRASH_SIGNAL_CONFIG.flashCrashFastNoMidRiseMin
+            ).toFixed(2)}`,
+          )
           this.seenSignals.add(signal.signalKey)
           executeWeatherShadowFlashCrashSignalFast(signal, (signalId) => {
             this.details.signalCount += 1
@@ -1543,7 +1567,9 @@ export class WeatherShadowWatcher {
               yesLookback: frame.lookback.yesBid,
               entry: signal.simulatedEntryPrice,
             })
-            this.scheduleFlashTradeConfirmation(signalId, signal)
+            if (strategy !== 'no_mid_fast_reverse_yes_40' && strategy !== 'no_mid_fast_reverse_yes_30') {
+              this.scheduleFlashTradeConfirmation(signalId, signal)
+            }
             this.scheduleFollowups(signalId, line, line, signal.simulatedEntryPrice)
           })
         }
