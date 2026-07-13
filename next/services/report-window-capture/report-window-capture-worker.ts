@@ -20,10 +20,6 @@ const MAX_EVENTS_PER_SESSION = Number(process.env.REPORT_WINDOW_CAPTURE_MAX_EVEN
 const RETENTION_DAYS = Number(process.env.REPORT_WINDOW_CAPTURE_RETENTION_DAYS ?? 30)
 const MIN_NO_PRICE = Number(process.env.REPORT_WINDOW_CAPTURE_MIN_NO_PRICE ?? 0.8)
 const MAX_NO_PRICE = Number(process.env.REPORT_WINDOW_CAPTURE_MAX_NO_PRICE ?? 0.98)
-// Keep the recorder's definition of the actionable floor aligned with Flash Crash.
-// The first temperature-ordered bucket whose NO ask is at or below this value is
-// the only bucket allowed to start a capture session.
-const EFFECTIVE_LOWEST_MAX_NO_ASK = Number(process.env.REPORT_WINDOW_CAPTURE_EFFECTIVE_LOWEST_MAX_NO_ASK ?? 0.995)
 const CAPTURE_BEFORE_REPORT_MS = 5 * 60_000
 const CAPTURE_AFTER_REPORT_MS = 5 * 60_000
 
@@ -51,7 +47,13 @@ type CaptureLine = {
   yesAssetId: string
   noAssetId: string
 }
-type Quote = { bestBid: number | null; bestAsk: number | null }
+type Quote = {
+  bestBid: number | null
+  bestAsk: number | null
+  // Only a full `book` snapshot may declare an empty ask side. Incremental
+  // messages can omit or use 1.0 for best_ask without proving the book is empty.
+  noAskState: 'unknown' | 'present' | 'empty'
+}
 type CaptureWindow = { key: string; startsAt: Date; endsAt: Date }
 export type ReportWindowCaptureFeedStatus = {
   connected: boolean
@@ -315,6 +317,8 @@ export class ReportWindowCaptureWorker {
   private connect(assetIds: string[]) {
     this.ws?.close()
     if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
+    // Do not carry a prior socket's full-book conclusion into a new subscription.
+    this.quotes.clear()
     const socket = new WebSocket(CLOB_MARKET_WS)
     this.ws = socket
     this.status.connected = false
@@ -370,10 +374,11 @@ export class ReportWindowCaptureWorker {
       if (type === 'book') {
         const assetId = String(record.asset_id || '')
         const quote = this.quote(assetId)
-        const bid = bestPrice(record.bids, 'bid')
-        const ask = bestPrice(record.asks, 'ask')
-        if (bid != null) quote.bestBid = bid
-        if (ask != null) quote.bestAsk = ask
+        if (Array.isArray(record.bids)) quote.bestBid = bestPrice(record.bids, 'bid')
+        if (Array.isArray(record.asks)) {
+          quote.bestAsk = bestPrice(record.asks, 'ask')
+          quote.noAskState = quote.bestAsk == null ? 'empty' : 'present'
+        }
         this.refreshSessionForNoAsset(assetId)
       } else if (type === 'price_change') {
         for (const value of Array.isArray(record.price_changes) ? record.price_changes : []) {
@@ -384,7 +389,12 @@ export class ReportWindowCaptureWorker {
           const bid = parseNumber(change.best_bid)
           const ask = parseNumber(change.best_ask)
           if (bid != null) quote.bestBid = bid
-          if (ask != null) quote.bestAsk = ask
+          if (ask != null) {
+            quote.bestAsk = ask
+            // A finite sub-$1 ask proves liquidity exists. `1` remains ambiguous
+            // until a full book snapshot confirms whether there are actual asks.
+            if (ask < 1) quote.noAskState = 'present'
+          }
           this.refreshSessionForNoAsset(assetId)
         }
       } else if (type === 'best_bid_ask') {
@@ -393,7 +403,10 @@ export class ReportWindowCaptureWorker {
         const bid = parseNumber(record.best_bid)
         const ask = parseNumber(record.best_ask)
         if (bid != null) quote.bestBid = bid
-        if (ask != null) quote.bestAsk = ask
+        if (ask != null) {
+          quote.bestAsk = ask
+          if (ask < 1) quote.noAskState = 'present'
+        }
         this.refreshSessionForNoAsset(assetId)
       } else if (type === 'last_trade_price') {
         this.recordTrade(record, JSON.stringify(record))
@@ -402,7 +415,7 @@ export class ReportWindowCaptureWorker {
   }
 
   private quote(assetId: string) {
-    const quote = this.quotes.get(assetId) ?? { bestBid: null, bestAsk: null }
+    const quote = this.quotes.get(assetId) ?? { bestBid: null, bestAsk: null, noAskState: 'unknown' as const }
     if (assetId) this.quotes.set(assetId, quote)
     return quote
   }
@@ -452,10 +465,15 @@ export class ReportWindowCaptureWorker {
 
   private effectiveLowestLine(line: CaptureLine) {
     const marketLines = this.linesByMarket.get(`${line.cityId}:${line.eventSlug}`) ?? []
-    return marketLines.find((candidate) => {
-      const noAsk = this.quotes.get(candidate.noAssetId)?.bestAsk
-      return noAsk != null && noAsk <= EFFECTIVE_LOWEST_MAX_NO_ASK
-    }) ?? null
+    for (const candidate of marketLines) {
+      const quote = this.quotes.get(candidate.noAssetId)
+      if (!quote || quote.noAskState === 'unknown') return null
+      // CLOB's explicit full-book `asks: []` means this bucket is no longer
+      // actionable; the next higher temperature bucket becomes the candidate.
+      if (quote.noAskState === 'empty') continue
+      return candidate
+    }
+    return null
   }
 
   private recordTrade(record: Record<string, unknown>, raw: string) {
