@@ -65,7 +65,7 @@ type NwpAnalysisPanelProps = {
   onRefresh?: () => void
 }
 
-const TARGET_MODEL_KEYS = ['ecmwf_ifs', 'dwd_icon'] as const
+const TARGET_MODEL_KEYS = ['ecmwf_ifs', 'dwd_icon', 'gfs_global'] as const
 
 function formatTemp(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
@@ -155,6 +155,16 @@ function getModelAccent(modelKey: string) {
     }
   }
 
+  if (modelKey === 'gfs_global') {
+    return {
+      stroke: '#2563eb',
+      fill: 'rgba(37, 99, 235, 0.16)',
+      dot: '#3b82f6',
+      soft: 'from-blue-50 via-white to-sky-50',
+      border: 'border-blue-200',
+    }
+  }
+
   return {
     stroke: '#1d4ed8',
     fill: 'rgba(59, 130, 246, 0.16)',
@@ -180,9 +190,9 @@ export function NwpAnalysisPanel({
     <div className="mt-4 overflow-hidden rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#ffffff,#f8fbff)] shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
       <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4">
         <div>
-          <div className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">ECMWF + DWD</div>
+          <div className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">ECMWF + DWD + GFS</div>
           <div className="mt-1 text-base font-semibold text-slate-950">
-            {data ? `${data.cityName} ${data.localDate} 机场双模型曲线` : '机场双模型曲线'}
+            {data ? `${data.cityName} ${data.localDate} 机场多模型曲线` : '机场多模型曲线'}
           </div>
         </div>
 
@@ -204,7 +214,7 @@ export function NwpAnalysisPanel({
       {!error && loading ? (
         <div className="px-4 py-4">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
-            正在按机场坐标加载 `ECMWF IFS` 和 `DWD ICON` ...
+            正在按机场坐标加载 `ECMWF IFS`、`DWD ICON` 与 `NOAA GFS` ...
           </div>
         </div>
       ) : null}
@@ -212,7 +222,7 @@ export function NwpAnalysisPanel({
       {!error && !loading && !data ? (
         <div className="px-4 py-4">
           <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
-            这块区域已固定展示，等待机场双模型数据返回。
+            这块区域已固定展示，等待机场模型数据返回。
           </div>
         </div>
       ) : null}
@@ -220,7 +230,7 @@ export function NwpAnalysisPanel({
       {!error && !loading && data && !models.length ? (
         <div className="px-4 py-4">
           <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-500">
-            当前没有可展示的 `ECMWF IFS / DWD ICON` 数据。
+            当前没有可展示的 `ECMWF IFS / DWD ICON / NOAA GFS` 数据。
           </div>
         </div>
       ) : null}

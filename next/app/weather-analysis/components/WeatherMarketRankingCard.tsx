@@ -219,6 +219,7 @@ function buildTemperatureSeries(
   const nwpStyleByKey: Record<string, Pick<TemperatureSeriesInput, 'color' | 'strokeDasharray' | 'strokeWidth'>> = {
     ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.5 },
     dwd_icon: { color: '#7c3aed', strokeWidth: 2.5 },
+    gfs_global: { color: '#2563eb', strokeWidth: 2.5 },
   }
 
   return [
@@ -377,12 +378,14 @@ function formatLocalModelTime(value: string | null | undefined) {
 function getNwpSummaryColor(modelKey: string) {
   if (modelKey === 'ecmwf_ifs') return '#0f766e'
   if (modelKey === 'dwd_icon') return '#7c3aed'
+  if (modelKey === 'gfs_global') return '#2563eb'
   return '#64748b'
 }
 
 function getCompactNwpLabel(modelKey: string, fallback: string) {
   if (modelKey === 'ecmwf_ifs') return 'ECMWF'
   if (modelKey === 'dwd_icon') return 'DWD'
+  if (modelKey === 'gfs_global') return 'GFS'
   return fallback
 }
 
@@ -833,14 +836,14 @@ export function WeatherMarketRankingCard({
     temperature: row.temperature,
   }))
   const nwpChartModels = (nwpData?.models ?? [])
-    .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
+    .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon' || model.modelKey === 'gfs_global')
     .map((model) => ({
       modelKey: model.modelKey,
       modelLabel: model.modelLabel,
       hourly: getNwpDaytimePoints(model.hourly, nwpData?.localDate),
     }))
   const nwpPeakSummaries = (nwpData?.models ?? [])
-    .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
+    .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon' || model.modelKey === 'gfs_global')
     .map((model) => {
       const peak = getNwpDaytimePeak(model.hourly, nwpData?.localDate)
       const currentCurveTemp = getNwpCurrentCurveTemperature(model.hourly, nwpData?.localDate, localTime)

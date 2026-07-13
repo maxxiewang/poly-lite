@@ -228,6 +228,7 @@ function buildSeries(
   const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
     ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.75 },
     dwd_icon: { color: '#7c3aed', strokeWidth: 2.75 },
+    gfs_global: { color: '#2563eb', strokeWidth: 2.75 },
   }
   const localDate = nwpData?.localDate
   return [
@@ -253,12 +254,12 @@ function buildSeries(
         }),
     },
     ...(nwpData?.models ?? [])
-      .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
+      .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon' || model.modelKey === 'gfs_global')
       .map((model) => {
         const style = nwpStyles[model.modelKey] ?? { color: '#64748b', strokeWidth: 2 }
         return {
           key: model.modelKey,
-          label: model.modelKey === 'ecmwf_ifs' ? 'ECMWF' : 'DWD',
+          label: model.modelKey === 'ecmwf_ifs' ? 'ECMWF' : model.modelKey === 'dwd_icon' ? 'DWD' : 'GFS',
           ...style,
           points: getDaytimePoints(model.hourly, localDate).map((point) => {
             const local = normalizeLocalTimeKey(point.time)
@@ -441,14 +442,14 @@ export function WeatherEvidenceDialog({
   const summaries = useMemo(() => {
     if (!nwpData || !city) return []
     return nwpData.models
-      .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
+      .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon' || model.modelKey === 'gfs_global')
       .map((model) => {
         const peak = getPeak(model.hourly, nwpData.localDate)
         const currentTemp = pickCurrentCurveTemp(model.hourly, nwpData.localDate, currentLocalTime)
         return {
           key: model.modelKey,
-          label: model.modelKey === 'ecmwf_ifs' ? 'ECMWF' : 'DWD',
-          color: model.modelKey === 'ecmwf_ifs' ? '#0f766e' : '#7c3aed',
+          label: model.modelKey === 'ecmwf_ifs' ? 'ECMWF' : model.modelKey === 'dwd_icon' ? 'DWD' : 'GFS',
+          color: model.modelKey === 'ecmwf_ifs' ? '#0f766e' : model.modelKey === 'dwd_icon' ? '#7c3aed' : '#2563eb',
           temp: peak.temp,
           time: peak.time,
           delta:

@@ -55,6 +55,13 @@ const MODEL_SPECS = [
     docsUrl: 'https://open-meteo.com/en/docs/dwd-api',
     updateFrequencyHours: 3,
   },
+  {
+    key: 'gfs_global',
+    label: 'NOAA GFS',
+    endpoint: 'https://api.open-meteo.com/v1/gfs',
+    docsUrl: 'https://open-meteo.com/en/docs/gfs-api',
+    updateFrequencyHours: 1,
+  },
 ] as const
 
 function getLocalDateString(date: Date, timeZone: string) {
