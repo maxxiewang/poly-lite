@@ -48,6 +48,8 @@ const FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADO
 const FLASH_CRASH_VOLATILE_MIN_BID_STEP = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_BID_STEP ?? 0.01)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
+const FLASH_CRASH_BID_ASK_AMOUNT_DROP_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_BID_ASK_AMOUNT_DROP_ENABLED ?? 'true').toLowerCase() !== 'false'
+const FLASH_CRASH_NO_BID_ASK_RISE_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST30_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST30_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST_REVERSE_YES40_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_ENABLED ?? 'true').toLowerCase() !== 'false'
@@ -1405,8 +1407,8 @@ export class WeatherShadowWatcher {
         { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
       ]
       const activeFlashStrategies = [
-        'bid_ask_amount_drop',
-        'no_bid_ask_rise',
+        ...(FLASH_CRASH_BID_ASK_AMOUNT_DROP_ENABLED ? ['bid_ask_amount_drop' as const] : []),
+        ...(FLASH_CRASH_NO_BID_ASK_RISE_ENABLED ? ['no_bid_ask_rise' as const] : []),
         ...(FLASH_CRASH_FAST_MID_ENABLED ? ['no_mid_fast_rise' as const] : []),
         ...(FLASH_CRASH_FAST30_MID_ENABLED ? ['no_mid_fast_rise_30' as const] : []),
         ...(FLASH_CRASH_FAST_REVERSE_YES40_ENABLED ? ['no_mid_fast_reverse_yes_40' as const] : []),
