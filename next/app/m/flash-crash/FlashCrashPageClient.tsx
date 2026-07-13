@@ -91,8 +91,24 @@ type SignalDetailResponse = {
   signal?: ShadowSignal
   followups?: ShadowFollowup[]
   orders?: ShadowOrder[]
+  reverseYesOrderLegs?: ReverseYesOrderLeg[]
   error?: string
   detail?: string
+}
+
+type ReverseYesOrderLeg = {
+  id: number
+  parent_order_id: number | null
+  leg: 'entry_buy' | 'exit_sell'
+  exchange_order_id: string | null
+  side: 'BUY' | 'SELL'
+  limit_price: number
+  requested_shares: number
+  filled_shares: number
+  average_fill_price: number | null
+  status: 'pending' | 'live' | 'filled' | 'cancelled' | 'failed'
+  cancel_requested_at: string | null
+  error: string | null
 }
 
 function formatPrice(value: number | null | undefined) {
@@ -463,6 +479,17 @@ function DetailCell({ label, value }: { label: string; value: string }) {
   )
 }
 
+function reverseYesLegStatusText(status: ReverseYesOrderLeg['status']) {
+  const labels: Record<ReverseYesOrderLeg['status'], string> = {
+    pending: '待提交',
+    live: '挂单中',
+    filled: '已成交',
+    cancelled: '已撤单',
+    failed: '失败',
+  }
+  return labels[status]
+}
+
 function RuleCheckCard({ index, title, value, threshold }: { index: number; title: string; value: string; threshold: string }) {
   return (
     <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
@@ -490,6 +517,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const [error, setError] = useState<string | null>(null)
   const selectedDetail = detail?.signal?.id === selectedId ? detail : null
   const selectedSignal = selectedDetail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
+  const reverseYesOrderLegs = selectedDetail?.reverseYesOrderLegs ?? []
   const selectedReasons = selectedSignal ? parseReasons(selectedSignal.reasons_json) : []
   const selectedFlash = parseFlashCrashReason(selectedReasons)
   const selectedFlashStrategy = reasonValue(selectedReasons, 'flash_strategy')
@@ -950,6 +978,34 @@ export default function MobileWeatherShadowFlashCrashPage() {
                     <DetailCell label="下单方式" value="GTD mid / 5 shares / 60s 撤单" />
                   )}
                 </div>
+              </section>
+            ) : null}
+
+            {selectedIsFastReverseYesStrategy ? (
+              <section className="mt-3 rounded-lg border border-violet-100 bg-violet-50/30 p-3">
+                <div className="text-sm font-semibold text-slate-950">反向 YES 订单生命周期</div>
+                <p className="mt-1 text-[11px] leading-4 text-slate-500">买单任意成交后撤余量；按实际成交均价 180%，最高 90c，挂 60s GTD SELL YES。</p>
+                {reverseYesOrderLegs.length ? (
+                  <div className="mt-2 space-y-2">
+                    {reverseYesOrderLegs.map((leg) => (
+                      <div key={leg.id} className="rounded-md border border-violet-100 bg-white px-2.5 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-xs font-semibold text-slate-950">{leg.leg === 'entry_buy' ? 'GTD BUY YES' : 'GTD SELL YES'}</div>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{reverseYesLegStatusText(leg.status)}</span>
+                        </div>
+                        <div className="mt-1 grid grid-cols-3 gap-1.5 text-[11px] text-slate-600">
+                          <span>限价 {formatPrice(leg.limit_price)}</span>
+                          <span>成交 {leg.filled_shares.toFixed(2)} / {leg.requested_shares.toFixed(2)}</span>
+                          <span>均价 {formatPrice(leg.average_fill_price)}</span>
+                        </div>
+                        <div className="mt-1 truncate font-mono text-[10px] text-slate-400">{leg.exchange_order_id ?? '等待交易所返回订单号'}</div>
+                        {leg.error ? <div className="mt-1 line-clamp-2 text-[10px] text-rose-700">错误：{leg.error}</div> : null}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-2 rounded-md border border-dashed border-violet-200 bg-white px-2.5 py-3 text-center text-[11px] text-slate-500">尚未提交反向 YES 买单，或该信号为模拟记录。</div>
+                )}
               </section>
             ) : null}
 

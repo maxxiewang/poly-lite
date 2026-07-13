@@ -101,7 +101,7 @@ export type WeatherShadowOrderInput = {
   oldLineLabel: string
   newLineLabel: string
   tokenId: string
-  side: 'BUY'
+  side: 'BUY' | 'SELL'
   outcome: 'YES' | 'NO'
   orderType: string
   status: WeatherShadowOrderStatus
@@ -113,6 +113,26 @@ export type WeatherShadowOrderInput = {
   response: unknown
   error: string | null
   attemptedAt?: string
+}
+
+export type WeatherShadowReverseYesOrderLeg = 'entry_buy' | 'exit_sell'
+export type WeatherShadowReverseYesOrderStatus = 'pending' | 'live' | 'filled' | 'cancelled' | 'failed'
+
+export type WeatherShadowReverseYesOrderInput = {
+  signalId: number
+  parentOrderId?: number | null
+  leg: WeatherShadowReverseYesOrderLeg
+  exchangeOrderId: string | null
+  tokenId: string
+  side: 'BUY' | 'SELL'
+  limitPrice: number
+  requestedShares: number
+  filledShares?: number
+  averageFillPrice?: number | null
+  status: WeatherShadowReverseYesOrderStatus
+  cancelRequestedAt?: string | null
+  response?: unknown
+  error?: string | null
 }
 
 export type FlashTradeConfirmationStatus = 'pending' | 'confirmed' | 'unconfirmed'

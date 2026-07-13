@@ -62,9 +62,10 @@ async function placeOrder(payload) {
     if (!Number.isInteger(expiration) || expiration <= Math.floor(Date.now() / 1000) + 60) {
       throw new Error('expiration must be at least 60 seconds in the future')
     }
+    const side = payload.side === 'SELL' ? OrderSide.SELL : OrderSide.BUY
     return client.placeLimitOrder({
       tokenId: payload.tokenId,
-      side: OrderSide.BUY,
+      side,
       price: String(price),
       size: String(size),
       expiration,
@@ -83,6 +84,12 @@ async function placeOrder(payload) {
     maxSpend: String(maxSpend),
     orderType,
   })
+}
+
+async function fetchOrder(payload) {
+  if (!payload.orderId || typeof payload.orderId !== 'string') throw new Error('orderId is required')
+  const client = await getClient()
+  return client.fetchOrder({ orderId: payload.orderId })
 }
 
 async function cancelOrder(payload) {
@@ -107,7 +114,11 @@ rl.on('line', async (line) => {
 
   try {
     const input = message.input ?? message
-    const response = input.action === 'cancel' ? await cancelOrder(input) : await placeOrder(input)
+    const response = input.action === 'cancel'
+      ? await cancelOrder(input)
+      : input.action === 'fetch'
+        ? await fetchOrder(input)
+        : await placeOrder(input)
     process.stdout.write(`${JSON.stringify({ id: message.id ?? null, ok: true, response })}\n`)
   } catch (error) {
     process.stdout.write(`${JSON.stringify({ id: message.id ?? null, ok: false, error: errorPayload(error) })}\n`)

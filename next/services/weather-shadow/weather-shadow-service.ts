@@ -97,6 +97,7 @@ class WeatherShadowService {
       signal,
       followups: weatherShadowRepository.listFollowups(id),
       orders: weatherShadowRepository.listOrders({ signalId: id }),
+      reverseYesOrderLegs: weatherShadowRepository.listReverseYesOrderLegs(id),
       tradeConfirmation: weatherShadowRepository.getFlashTradeConfirmation(id) ?? null,
     }
   }

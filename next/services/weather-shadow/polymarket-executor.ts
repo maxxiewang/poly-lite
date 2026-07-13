@@ -17,6 +17,7 @@ type OrderRequest = {
 type LimitOrderRequest = {
   mode: 'limit'
   tokenId: string
+  side: 'BUY' | 'SELL'
   price: number
   size: number
   expiration: number
@@ -24,6 +25,11 @@ type LimitOrderRequest = {
 
 type CancelOrderRequest = {
   action: 'cancel'
+  orderId: string
+}
+
+type FetchOrderRequest = {
+  action: 'fetch'
   orderId: string
 }
 
@@ -46,6 +52,8 @@ type ExecutionConfig = {
   flashCrashFastReverseYes40RealEnabled: boolean
   flashCrashReverseYesPriceBuffer: number
   flashCrashReverseYesMaxPrice: number
+  flashCrashReverseYesExitMultiplier: number
+  flashCrashReverseYesExitMaxPrice: number
   flashCrashNoBidAskRiseMaxNoSpread: number
   flashCrashRestingMinShares: number
   flashCrashRestingCancelAfterMs: number
@@ -97,6 +105,8 @@ function executionConfig(): ExecutionConfig {
     flashCrashFastReverseYes40RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_REAL_ENABLED', false),
     flashCrashReverseYesPriceBuffer: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_PRICE_BUFFER', 0.05),
     flashCrashReverseYesMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_MAX_PRICE', 0.25),
+    flashCrashReverseYesExitMultiplier: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MULTIPLIER', 1.8),
+    flashCrashReverseYesExitMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MAX_PRICE', 0.9),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
     flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
     flashCrashRestingCancelAfterMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_CANCEL_AFTER_MS', 60_000),
@@ -257,6 +267,48 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+type ExchangeOrderState = {
+  status: string | null
+  matchedShares: number | null
+  price: number | null
+}
+
+function exchangeNumber(record: Record<string, unknown>, ...keys: string[]) {
+  for (const key of keys) {
+    const value = Number(record[key])
+    if (Number.isFinite(value)) return value
+  }
+  return null
+}
+
+function parseMatchedShares(value: number | null, requestedShares: number) {
+  if (value == null || value < 0) return null
+  // The client normally returns decimal shares. Some older CLOB responses use 6-decimal fixed units.
+  if (value <= requestedShares + 0.000_001) return value
+  const fixedPoint = value / 1_000_000
+  if (fixedPoint <= requestedShares + 0.000_001) return fixedPoint
+  return null
+}
+
+function parseExchangeOrderState(response: unknown, requestedShares: number): ExchangeOrderState {
+  if (!response || typeof response !== 'object') return { status: null, matchedShares: null, price: null }
+  const record = response as Record<string, unknown>
+  const rawMatched = exchangeNumber(record, 'sizeMatched', 'size_matched')
+  const status = typeof (record.status ?? record.orderStatus) === 'string' ? String(record.status ?? record.orderStatus) : null
+  const matchedShares = parseMatchedShares(rawMatched, requestedShares)
+  return {
+    status,
+    matchedShares: matchedShares ?? (status?.toLowerCase().includes('matched') ? requestedShares : null),
+    price: exchangeNumber(record, 'price'),
+  }
+}
+
+function reverseYesExitPrice(entryAveragePrice: number, config: ExecutionConfig) {
+  if (!Number.isFinite(entryAveragePrice) || entryAveragePrice <= 0) return null
+  const target = Math.min(entryAveragePrice * config.flashCrashReverseYesExitMultiplier, config.flashCrashReverseYesExitMaxPrice)
+  return centsPrice(target)
+}
+
 function isFlashTradeConfirmed(signalId: number) {
   const confirmation = weatherShadowRepository.getFlashTradeConfirmation(signalId)
   const preWindow = parseJsonObject(confirmation?.pre_window_json)
@@ -286,7 +338,7 @@ function isFlashCrashCityWindowBlocked(signal: WeatherShadowSignalInput) {
 
 type PendingOrder = {
   id: number
-  input: OrderRequest | LimitOrderRequest | CancelOrderRequest
+  input: OrderRequest | LimitOrderRequest | CancelOrderRequest | FetchOrderRequest
   resolve: (value: unknown) => void
   reject: (error: Error) => void
 }
@@ -299,7 +351,7 @@ class PolymarketOrderDaemon {
   private queue: PendingOrder[] = []
   private lastStderr = ''
 
-  placeOrder(input: OrderRequest | LimitOrderRequest | CancelOrderRequest) {
+  placeOrder(input: OrderRequest | LimitOrderRequest | CancelOrderRequest | FetchOrderRequest) {
     return new Promise<unknown>((resolve, reject) => {
       this.queue.push({ id: this.nextId++, input, resolve, reject })
       this.processQueue()
@@ -395,7 +447,10 @@ class PolymarketOrderDaemon {
   }
 }
 
+// Status reads use a separate child process so short-interval lifecycle polling
+// cannot sit in front of a new order or cancellation in the execution queue.
 const polymarketOrderDaemon = new PolymarketOrderDaemon()
+const polymarketOrderStatusDaemon = new PolymarketOrderDaemon()
 
 function placePolymarketOrder(input: OrderRequest) {
   return polymarketOrderDaemon.placeOrder(input)
@@ -411,6 +466,10 @@ function placePolymarketLimitOrder(input: LimitOrderRequest) {
 
 function cancelPolymarketOrder(input: CancelOrderRequest) {
   return polymarketOrderDaemon.placeOrder(input)
+}
+
+function fetchPolymarketOrder(input: FetchOrderRequest) {
+  return polymarketOrderStatusDaemon.placeOrder(input)
 }
 
 type ExecutionTask = {
@@ -569,6 +628,216 @@ function scheduleRestingOrderCancel(
   }, Math.max(1_000, config.flashCrashRestingCancelAfterMs))
 }
 
+async function monitorReverseYesExitOrder(input: {
+  legId: number
+  orderId: string
+  requestedShares: number
+  cancelAfterMs: number
+}) {
+  const deadline = Date.now() + Math.max(1_000, input.cancelAfterMs)
+  let highestMatched = 0
+  let lastPersistedMatched = 0
+  let lastPersistedStatus: 'live' | 'filled' = 'live'
+  let lastPersistedAveragePrice: number | null = null
+  const refresh = async () => {
+    try {
+      const response = await fetchPolymarketOrder({ action: 'fetch', orderId: input.orderId })
+      const state = parseExchangeOrderState(response, input.requestedShares)
+      if (state.matchedShares != null) highestMatched = Math.max(highestMatched, state.matchedShares)
+      const status = highestMatched >= input.requestedShares - 0.000_001 ? 'filled' : 'live'
+      const averageFillPrice = highestMatched > 0 ? state.price : null
+      if (
+        highestMatched !== lastPersistedMatched ||
+        status !== lastPersistedStatus ||
+        averageFillPrice !== lastPersistedAveragePrice
+      ) {
+        weatherShadowRepository.updateReverseYesOrderLeg(input.legId, {
+          filledShares: highestMatched,
+          averageFillPrice,
+          status,
+          response,
+          error: null,
+        })
+        lastPersistedMatched = highestMatched
+        lastPersistedStatus = status
+        lastPersistedAveragePrice = averageFillPrice
+      }
+    } catch (error) {
+      console.warn('[WEATHER-SHADOW] reverse YES exit status poll failed', { legId: input.legId, orderId: input.orderId, error: errorMessage(error) })
+    }
+  }
+  while (Date.now() < deadline && highestMatched < input.requestedShares - 0.000_001) {
+    await refresh()
+    if (highestMatched >= input.requestedShares - 0.000_001) return
+    await sleep(500)
+  }
+  if (highestMatched >= input.requestedShares - 0.000_001) return
+  try {
+    const response = await cancelPolymarketOrder({ action: 'cancel', orderId: input.orderId })
+    weatherShadowRepository.updateReverseYesOrderLeg(input.legId, {
+      cancelRequestedAt: new Date().toISOString(),
+      status: 'cancelled',
+      response: { cancel: response },
+      error: null,
+    })
+  } catch (error) {
+    weatherShadowRepository.updateReverseYesOrderLeg(input.legId, { error: errorMessage(error) })
+    console.error('[WEATHER-SHADOW] reverse YES exit cancel failed', { legId: input.legId, orderId: input.orderId, error })
+  }
+}
+
+async function submitReverseYesExitOrder(input: {
+  signalId: number
+  parentLegId: number
+  tokenId: string
+  shares: number
+  entryAveragePrice: number
+  config: ExecutionConfig
+}) {
+  const limitPrice = reverseYesExitPrice(input.entryAveragePrice, input.config)
+  if (limitPrice == null || input.shares <= 0) return
+  const legId = weatherShadowRepository.createReverseYesOrderLeg({
+    signalId: input.signalId,
+    parentOrderId: input.parentLegId,
+    leg: 'exit_sell',
+    exchangeOrderId: null,
+    tokenId: input.tokenId,
+    side: 'SELL',
+    limitPrice,
+    requestedShares: input.shares,
+    status: 'pending',
+    response: { entryAveragePrice: input.entryAveragePrice, exitMultiplier: input.config.flashCrashReverseYesExitMultiplier, exitMaxPrice: input.config.flashCrashReverseYesExitMaxPrice },
+  })
+  const expiration = Math.floor((Date.now() + Math.max(input.config.flashCrashRestingExpirationBufferMs, 65_000)) / 1_000)
+  try {
+    const response = await placePolymarketLimitOrder({
+      mode: 'limit',
+      tokenId: input.tokenId,
+      side: 'SELL',
+      price: limitPrice,
+      size: input.shares,
+      expiration,
+    })
+    const orderId = extractOrderId(response)
+    weatherShadowRepository.updateReverseYesOrderLeg(legId, {
+      exchangeOrderId: orderId,
+      status: 'live',
+      response: { orderId, price: limitPrice, size: input.shares, expiration, cancelAfterMs: input.config.flashCrashRestingCancelAfterMs, submitted: response },
+      error: null,
+    })
+    if (orderId) {
+      void monitorReverseYesExitOrder({
+        legId,
+        orderId,
+        requestedShares: input.shares,
+        cancelAfterMs: input.config.flashCrashRestingCancelAfterMs,
+      })
+    }
+    console.log('[WEATHER-SHADOW] reverse YES exit order submitted', { signalId: input.signalId, legId, orderId, tokenId: input.tokenId, price: limitPrice, shares: input.shares })
+  } catch (error) {
+    weatherShadowRepository.updateReverseYesOrderLeg(legId, { status: 'failed', error: errorMessage(error) })
+    console.error('[WEATHER-SHADOW] reverse YES exit order failed', { signalId: input.signalId, legId, tokenId: input.tokenId, price: limitPrice, shares: input.shares, error })
+  }
+}
+
+async function monitorReverseYesEntryOrder(input: {
+  signalId: number
+  entryLegId: number
+  entryOrderId: string
+  tokenId: string
+  requestedShares: number
+  entryLimitPrice: number
+  initialMatchedShares: number
+  initialFillPrice: number | null
+  config: ExecutionConfig
+}) {
+  const deadline = Date.now() + Math.max(1_000, input.config.flashCrashRestingCancelAfterMs)
+  let highestMatched = input.initialMatchedShares
+  let observedPrice: number | null = input.initialFillPrice
+  let cancelled = false
+  let lastPersistedMatched = input.initialMatchedShares
+  let lastPersistedStatus: 'live' | 'filled' = input.initialMatchedShares >= input.requestedShares - 0.000_001 ? 'filled' : 'live'
+  let lastPersistedAveragePrice = input.initialMatchedShares > 0 ? input.initialFillPrice ?? input.entryLimitPrice : null
+
+  const refresh = async () => {
+    try {
+      const response = await fetchPolymarketOrder({ action: 'fetch', orderId: input.entryOrderId })
+      const state = parseExchangeOrderState(response, input.requestedShares)
+      if (state.matchedShares != null) highestMatched = Math.max(highestMatched, state.matchedShares)
+      if (state.price != null) observedPrice = state.price
+      const status = highestMatched >= input.requestedShares - 0.000_001 ? 'filled' : 'live'
+      const averageFillPrice = highestMatched > 0 ? observedPrice ?? input.entryLimitPrice : null
+      if (
+        highestMatched !== lastPersistedMatched ||
+        status !== lastPersistedStatus ||
+        averageFillPrice !== lastPersistedAveragePrice
+      ) {
+        weatherShadowRepository.updateReverseYesOrderLeg(input.entryLegId, {
+          filledShares: highestMatched,
+          averageFillPrice,
+          status,
+          response,
+          error: null,
+        })
+        lastPersistedMatched = highestMatched
+        lastPersistedStatus = status
+        lastPersistedAveragePrice = averageFillPrice
+      }
+    } catch (error) {
+      console.warn('[WEATHER-SHADOW] reverse YES entry status poll failed', { signalId: input.signalId, orderId: input.entryOrderId, error: errorMessage(error) })
+    }
+  }
+
+  while (Date.now() < deadline && highestMatched <= 0) {
+    await refresh()
+    if (highestMatched > 0) break
+    await sleep(500)
+  }
+
+  try {
+    const cancelResponse = await cancelPolymarketOrder({ action: 'cancel', orderId: input.entryOrderId })
+    cancelled = true
+    weatherShadowRepository.updateReverseYesOrderLeg(input.entryLegId, {
+      cancelRequestedAt: new Date().toISOString(),
+      response: { cancel: cancelResponse },
+      error: null,
+    })
+  } catch (error) {
+    const cancelError = errorMessage(error)
+    weatherShadowRepository.updateReverseYesOrderLeg(input.entryLegId, {
+      status: highestMatched >= input.requestedShares - 0.000_001 ? 'filled' : 'failed',
+      error: cancelError,
+    })
+    console.error('[WEATHER-SHADOW] reverse YES entry cancel failed', { signalId: input.signalId, orderId: input.entryOrderId, error })
+    // A partial entry may continue filling after a failed cancellation. Do not
+    // create an exit order with an undersized quantity in that case.
+    if (highestMatched < input.requestedShares - 0.000_001) return
+  }
+
+  // Give the CLOB a brief chance to settle a match that raced with the cancellation.
+  await sleep(cancelled ? 250 : 500)
+  await refresh()
+  if (highestMatched <= 0) {
+    weatherShadowRepository.updateReverseYesOrderLeg(input.entryLegId, { status: cancelled ? 'cancelled' : 'failed' })
+    return
+  }
+
+  const entryAveragePrice = observedPrice ?? input.entryLimitPrice
+  weatherShadowRepository.updateReverseYesOrderLeg(input.entryLegId, {
+    filledShares: highestMatched,
+    averageFillPrice: entryAveragePrice,
+    status: 'filled',
+  })
+  await submitReverseYesExitOrder({
+    signalId: input.signalId,
+    parentLegId: input.entryLegId,
+    tokenId: input.tokenId,
+    shares: highestMatched,
+    entryAveragePrice,
+    config: input.config,
+  })
+}
+
 async function submitFlashCrashRestingLimitOrder(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
   const limitPrice = isFastReverseYesSignal(signal) ? flashCrashReverseYesLimitPrice(signal, config) : flashCrashNoMid(signal)
   if (limitPrice == null || (!isFastMidStrategy(signal) && limitPrice > config.flashCrashMaxPrice)) {
@@ -579,9 +848,23 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
   const record = flashCrashRestingLimitOrderRecord(signalId, signal, config)
   const attemptedAt = new Date().toISOString()
   const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 65_000)) / 1000)
+  const entryLegId = isFastReverseYesSignal(signal)
+    ? weatherShadowRepository.createReverseYesOrderLeg({
+        signalId,
+        leg: 'entry_buy',
+        exchangeOrderId: null,
+        tokenId: signal.oldYesAssetId,
+        side: 'BUY',
+        limitPrice,
+        requestedShares: config.flashCrashRestingMinShares,
+        status: 'pending',
+        response: { expiration, cancelAfterMs: config.flashCrashRestingCancelAfterMs },
+      })
+    : null
   const orderPromise = placePolymarketLimitOrder({
     mode: 'limit',
     tokenId: isFastReverseYesSignal(signal) ? signal.oldYesAssetId : signal.oldNoAssetId,
+    side: 'BUY',
     price: limitPrice,
     size: config.flashCrashRestingMinShares,
     expiration,
@@ -612,6 +895,7 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
   try {
     const response = await orderPromise
     const orderId = extractOrderId(response)
+    const submittedState = parseExchangeOrderState(response, config.flashCrashRestingMinShares)
     weatherShadowRepository.upsertOrder({
       ...record,
       status: 'submitted',
@@ -627,7 +911,33 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
       error: null,
       attemptedAt,
     })
-    scheduleRestingOrderCancel(orderId, record, response, config)
+    if (entryLegId != null) {
+      weatherShadowRepository.updateReverseYesOrderLeg(entryLegId, {
+        exchangeOrderId: orderId,
+        filledShares: submittedState.matchedShares ?? 0,
+        averageFillPrice: submittedState.matchedShares ? submittedState.price ?? limitPrice : null,
+        status: submittedState.matchedShares && submittedState.matchedShares >= config.flashCrashRestingMinShares - 0.000_001 ? 'filled' : 'live',
+        response: { orderId, price: limitPrice, size: config.flashCrashRestingMinShares, expiration, cancelAfterMs: config.flashCrashRestingCancelAfterMs, submitted: response },
+        error: null,
+      })
+      if (orderId) {
+        void monitorReverseYesEntryOrder({
+          signalId,
+          entryLegId,
+          entryOrderId: orderId,
+          tokenId: signal.oldYesAssetId,
+          requestedShares: config.flashCrashRestingMinShares,
+          entryLimitPrice: limitPrice,
+          initialMatchedShares: submittedState.matchedShares ?? 0,
+          initialFillPrice: submittedState.price,
+          config,
+        })
+      } else {
+        weatherShadowRepository.updateReverseYesOrderLeg(entryLegId, { status: 'failed', error: 'Polymarket response did not include an orderId' })
+      }
+    } else {
+      scheduleRestingOrderCancel(orderId, record, response, config)
+    }
     console.log('[WEATHER-SHADOW] flash crash resting limit order submitted', {
       signalId,
       city: signal.cityName,
@@ -655,6 +965,7 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
       size: config.flashCrashRestingMinShares,
       error,
     })
+    if (entryLegId != null) weatherShadowRepository.updateReverseYesOrderLeg(entryLegId, { status: 'failed', error: errorMessage(error) })
   }
   return null
 }

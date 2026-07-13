@@ -105,9 +105,25 @@ type SignalDetailResponse = {
   signal?: ShadowSignal
   followups?: ShadowFollowup[]
   orders?: ShadowOrder[]
+  reverseYesOrderLegs?: ReverseYesOrderLeg[]
   tradeConfirmation?: FlashTradeConfirmation | null
   error?: string
   detail?: string
+}
+
+type ReverseYesOrderLeg = {
+  id: number
+  parent_order_id: number | null
+  leg: 'entry_buy' | 'exit_sell'
+  exchange_order_id: string | null
+  side: 'BUY' | 'SELL'
+  limit_price: number
+  requested_shares: number
+  filled_shares: number
+  average_fill_price: number | null
+  status: 'pending' | 'live' | 'filled' | 'cancelled' | 'failed'
+  cancel_requested_at: string | null
+  error: string | null
 }
 
 type FlashTradeConfirmationStatus = 'pending' | 'confirmed' | 'unconfirmed'
@@ -950,6 +966,7 @@ export default function WeatherShadowFlashCrashPage() {
   const selectedMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot), [selectedSnapshot])
   const selectedLookbackMarketSnapshotLines = useMemo(() => marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot'), [selectedSnapshot])
   const selectedOrder = detail?.orders?.[0] ?? null
+  const reverseYesOrderLegs = detail?.reverseYesOrderLegs ?? []
   const selectedTradeConfirmation = detail?.tradeConfirmation ?? selectedSignal?.flash_trade_confirmation ?? null
   const selectedCorrectionBadge = selectedSignal ? orderRecordBadge(selectedOrder) : null
   const selectedTradeConfirmationBadge = tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel)
@@ -1348,6 +1365,45 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
                   </div>
                 </div>
+
+                {isFastReverseYesStrategy ? (
+                  <div className="mt-5 rounded-lg border border-violet-100 bg-violet-50/30 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-sm font-semibold text-gray-900">反向 YES 订单生命周期</div>
+                      <div className="text-xs text-gray-500">买单成交后撤余量，再按成交均价的 180%（最高 90c）挂 GTD SELL YES</div>
+                    </div>
+                    {reverseYesOrderLegs.length ? (
+                      <div className="mt-3 overflow-x-auto rounded-lg border border-violet-100 bg-white">
+                        <table className="min-w-[720px] w-full text-left text-xs">
+                          <thead className="bg-violet-50/70 text-gray-500">
+                            <tr>
+                              <th className="px-3 py-2 font-medium">阶段</th>
+                              <th className="px-3 py-2 font-medium">订单</th>
+                              <th className="px-3 py-2 font-medium">限价</th>
+                              <th className="px-3 py-2 font-medium">请求 / 成交</th>
+                              <th className="px-3 py-2 font-medium">成交均价</th>
+                              <th className="px-3 py-2 font-medium">状态</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-gray-100 text-gray-700">
+                            {reverseYesOrderLegs.map((leg) => (
+                              <tr key={leg.id}>
+                                <td className="px-3 py-2 font-semibold text-gray-900">{leg.leg === 'entry_buy' ? 'GTD BUY YES' : 'GTD SELL YES'}</td>
+                                <td className="max-w-[180px] truncate px-3 py-2 font-mono text-[11px] text-gray-500" title={leg.exchange_order_id ?? undefined}>{leg.exchange_order_id ?? '等待交易所返回'}</td>
+                                <td className="px-3 py-2 font-semibold">{formatPrice(leg.limit_price)}</td>
+                                <td className="px-3 py-2">{leg.requested_shares.toFixed(2)} / {leg.filled_shares.toFixed(2)} shares</td>
+                                <td className="px-3 py-2">{formatPrice(leg.average_fill_price)}</td>
+                                <td className="px-3 py-2"><span className="rounded bg-gray-100 px-2 py-1 font-medium text-gray-700">{leg.status}</span>{leg.error ? <div className="mt-1 max-w-[180px] truncate text-rose-700" title={leg.error}>错误：{leg.error}</div> : null}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div className="mt-3 rounded-lg border border-dashed border-violet-200 bg-white px-3 py-4 text-center text-xs text-gray-500">尚未提交反向 YES 买单，或该信号为模拟记录。</div>
+                    )}
+                  </div>
+                ) : null}
 
                 <div className="mt-5 rounded-lg border border-gray-200 p-4">
                   <div className="text-sm font-semibold text-gray-900">下单前纠正</div>

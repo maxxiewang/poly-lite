@@ -6,6 +6,8 @@ import type {
   WeatherShadowManualLabel,
   WeatherShadowOrderInput,
   WeatherShadowOrderStatus,
+  WeatherShadowReverseYesOrderInput,
+  WeatherShadowReverseYesOrderStatus,
   WeatherShadowRejectedInput,
   WeatherShadowRuntimeStatus,
   WeatherShadowSignalInput,
@@ -113,6 +115,26 @@ export type WeatherShadowOrderRow = {
   response_json: string
   error: string | null
   attempted_at: string
+  created_at: string
+  updated_at: string
+}
+
+export type WeatherShadowReverseYesOrderRow = {
+  id: number
+  signal_id: number
+  parent_order_id: number | null
+  leg: 'entry_buy' | 'exit_sell'
+  exchange_order_id: string | null
+  token_id: string
+  side: 'BUY' | 'SELL'
+  limit_price: number
+  requested_shares: number
+  filled_shares: number
+  average_fill_price: number | null
+  status: WeatherShadowReverseYesOrderStatus
+  cancel_requested_at: string | null
+  response_json: string
+  error: string | null
   created_at: string
   updated_at: string
 }
@@ -344,6 +366,34 @@ export class WeatherShadowRepository {
 
       CREATE INDEX IF NOT EXISTS idx_weather_shadow_orders_status
         ON weather_shadow_orders(status, attempted_at DESC);
+
+      CREATE TABLE IF NOT EXISTS weather_shadow_reverse_yes_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL,
+        parent_order_id INTEGER,
+        leg TEXT NOT NULL CHECK (leg IN ('entry_buy', 'exit_sell')),
+        exchange_order_id TEXT UNIQUE,
+        token_id TEXT NOT NULL,
+        side TEXT NOT NULL CHECK (side IN ('BUY', 'SELL')),
+        limit_price REAL NOT NULL,
+        requested_shares REAL NOT NULL,
+        filled_shares REAL NOT NULL DEFAULT 0,
+        average_fill_price REAL,
+        status TEXT NOT NULL CHECK (status IN ('pending', 'live', 'filled', 'cancelled', 'failed')),
+        cancel_requested_at TEXT,
+        response_json TEXT NOT NULL DEFAULT '{}',
+        error TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (signal_id) REFERENCES weather_shadow_signals(id),
+        FOREIGN KEY (parent_order_id) REFERENCES weather_shadow_reverse_yes_orders(id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_reverse_yes_orders_signal
+        ON weather_shadow_reverse_yes_orders(signal_id, id ASC);
+
+      CREATE INDEX IF NOT EXISTS idx_weather_shadow_reverse_yes_orders_status
+        ON weather_shadow_reverse_yes_orders(status, updated_at ASC);
 
       CREATE TABLE IF NOT EXISTS weather_shadow_price_snapshots (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -945,6 +995,84 @@ export class WeatherShadowRepository {
       )
     checkpoint()
     return result.changes > 0
+  }
+
+  createReverseYesOrderLeg(input: WeatherShadowReverseYesOrderInput) {
+    this.ensureTables()
+    const result = getDatabase()
+      .prepare(
+        `INSERT INTO weather_shadow_reverse_yes_orders (
+          signal_id, parent_order_id, leg, exchange_order_id, token_id, side,
+          limit_price, requested_shares, filled_shares, average_fill_price,
+          status, cancel_requested_at, response_json, error, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+      )
+      .run(
+        input.signalId,
+        input.parentOrderId ?? null,
+        input.leg,
+        input.exchangeOrderId,
+        input.tokenId,
+        input.side,
+        input.limitPrice,
+        input.requestedShares,
+        input.filledShares ?? 0,
+        input.averageFillPrice ?? null,
+        input.status,
+        input.cancelRequestedAt ?? null,
+        jsonStringify(input.response ?? {}),
+        input.error ?? null,
+      )
+    checkpoint()
+    return Number(result.lastInsertRowid)
+  }
+
+  updateReverseYesOrderLeg(id: number, input: Partial<Omit<WeatherShadowReverseYesOrderInput, 'signalId' | 'parentOrderId' | 'leg' | 'tokenId' | 'side' | 'limitPrice' | 'requestedShares'>>) {
+    this.ensureTables()
+    const updates: string[] = []
+    const values: unknown[] = []
+    if (input.exchangeOrderId !== undefined) {
+      updates.push('exchange_order_id = ?')
+      values.push(input.exchangeOrderId)
+    }
+    if (input.filledShares !== undefined) {
+      updates.push('filled_shares = ?')
+      values.push(input.filledShares)
+    }
+    if (input.averageFillPrice !== undefined) {
+      updates.push('average_fill_price = ?')
+      values.push(input.averageFillPrice)
+    }
+    if (input.status !== undefined) {
+      updates.push('status = ?')
+      values.push(input.status)
+    }
+    if (input.cancelRequestedAt !== undefined) {
+      updates.push('cancel_requested_at = ?')
+      values.push(input.cancelRequestedAt)
+    }
+    if (input.response !== undefined) {
+      updates.push('response_json = ?')
+      values.push(jsonStringify(input.response))
+    }
+    if (input.error !== undefined) {
+      updates.push('error = ?')
+      values.push(input.error)
+    }
+    if (!updates.length) return false
+    updates.push("updated_at = datetime('now')")
+    const result = getDatabase()
+      .prepare(`UPDATE weather_shadow_reverse_yes_orders SET ${updates.join(', ')} WHERE id = ?`)
+      .run(...values, id)
+    checkpoint()
+    return result.changes > 0
+  }
+
+  listReverseYesOrderLegs(signalId: number) {
+    this.ensureTables()
+    return getDatabase()
+      .prepare('SELECT * FROM weather_shadow_reverse_yes_orders WHERE signal_id = ? ORDER BY id ASC')
+      .all(signalId) as WeatherShadowReverseYesOrderRow[]
   }
 
   getTodayExecutedNotional() {
