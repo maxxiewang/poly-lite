@@ -401,6 +401,7 @@ export function evaluateWeatherShadowFlashCrashLine(
     reasons.push(`flash_no_mid_fast_rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'}`)
   }
   reasons.push(`flash_yes_ask=${yesAskNow == null ? 'na' : yesAskNow.toFixed(2)}`)
+  reasons.push(`flash_yes_bid=${input.frame.current.yesBid == null ? 'na' : input.frame.current.yesBid.toFixed(2)}`)
   reasons.push(`flash_no_spread=${noSpread?.toFixed(2) ?? 'na'}`)
   if (!reasons.some((reason) => reason.startsWith(`flash_yes_ask_drop_${input.windowSeconds}s `))) {
     reasons.push(

@@ -51,6 +51,7 @@ type ExecutionConfig = {
   flashCrashFastReverseYes30RealEnabled: boolean
   flashCrashFastReverseYes40RealEnabled: boolean
   flashCrashReverseYesPriceBuffer: number
+  flashCrashReverseYesMaxBid: number
   flashCrashReverseYesMaxPrice: number
   flashCrashReverseYesExitMultiplier: number
   flashCrashReverseYesExitMaxPrice: number
@@ -104,7 +105,8 @@ function executionConfig(): ExecutionConfig {
     flashCrashFastReverseYes30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES30_REAL_ENABLED', false),
     flashCrashFastReverseYes40RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_REAL_ENABLED', false),
     flashCrashReverseYesPriceBuffer: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_PRICE_BUFFER', 0.05),
-    flashCrashReverseYesMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_MAX_PRICE', 0.25),
+    flashCrashReverseYesMaxBid: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_MAX_BID', 0.25),
+    flashCrashReverseYesMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_MAX_PRICE', 0.3),
     flashCrashReverseYesExitMultiplier: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MULTIPLIER', 1.8),
     flashCrashReverseYesExitMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MAX_PRICE', 0.9),
     flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
@@ -159,17 +161,24 @@ function isFastReverseYesRealOrderEnabled(signal: WeatherShadowSignalInput, conf
   return isFastReverseYes30Signal(signal) ? config.flashCrashFastReverseYes30RealEnabled : config.flashCrashFastReverseYes40RealEnabled
 }
 
-function reverseYesBestAsk(signal: WeatherShadowSignalInput) {
-  const raw = reasonValue(signal, 'flash_yes_ask')
+function reverseYesBestBid(signal: WeatherShadowSignalInput) {
+  const raw = reasonValue(signal, 'flash_yes_bid')
   if (raw == null || raw === 'na') return null
   const price = Number(raw)
   return Number.isFinite(price) ? price : null
 }
 
 function flashCrashReverseYesLimitPrice(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
-  const ask = reverseYesBestAsk(signal)
-  if (ask == null || ask > config.flashCrashReverseYesMaxPrice) return null
-  return centsPrice(Math.min(ask + config.flashCrashReverseYesPriceBuffer, config.flashCrashReverseYesMaxPrice))
+  const bid = reverseYesBestBid(signal)
+  if (bid == null || bid > config.flashCrashReverseYesMaxBid) return null
+  return centsPrice(Math.min(bid + config.flashCrashReverseYesPriceBuffer, config.flashCrashReverseYesMaxPrice))
+}
+
+function reverseYesEntrySkipReason(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  const bid = reverseYesBestBid(signal)
+  if (bid == null) return 'reverse_yes_bid_missing'
+  if (bid > config.flashCrashReverseYesMaxBid) return 'reverse_yes_bid_above_cap'
+  return null
 }
 
 function isFast30NoMidRiseSignal(signal: WeatherShadowSignalInput) {
@@ -554,7 +563,7 @@ function baseOrderRecord(signalId: number, signal: WeatherShadowSignalInput, con
     notionalUsd: config.notionalUsd,
     maxSpendUsd: config.maxSpendUsd,
     priceCap,
-    observedAsk: isFastReverseYesSignal(signal) ? reverseYesBestAsk(signal) : signal.simulatedEntryPrice,
+    observedAsk: isFastReverseYesSignal(signal) ? reverseYesBestBid(signal) : signal.simulatedEntryPrice,
   }
 }
 
@@ -839,9 +848,10 @@ async function monitorReverseYesEntryOrder(input: {
 }
 
 async function submitFlashCrashRestingLimitOrder(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
+  const reverseYesSkipReason = isFastReverseYesSignal(signal) ? reverseYesEntrySkipReason(signal, config) : null
   const limitPrice = isFastReverseYesSignal(signal) ? flashCrashReverseYesLimitPrice(signal, config) : flashCrashNoMid(signal)
   if (limitPrice == null || (!isFastMidStrategy(signal) && limitPrice > config.flashCrashMaxPrice)) {
-    return isFastReverseYesSignal(signal) ? 'reverse_yes_ask_above_cap' : 'resting_limit_price_invalid'
+    return reverseYesSkipReason ?? 'resting_limit_price_invalid'
   }
   if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) return 'resting_limit_size_invalid'
 

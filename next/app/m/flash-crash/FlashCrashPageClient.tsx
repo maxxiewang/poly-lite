@@ -438,7 +438,10 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_strategy_execution_disabled: '该策略真实下单关闭',
     flash_crash_reverse_yes_real_disabled: 'NO Mid反向YES 实盘开关关闭，仅记录信号',
-    reverse_yes_ask_above_cap: 'YES ask 缺失或高于 25c 上限，不下单',
+    reverse_yes_bid_missing: 'YES bid 缺失，未提交买单',
+    reverse_yes_bid_above_cap: 'YES bid 高于 25c 入场门槛，未提交买单',
+    reverse_yes_ask_missing: '历史记录：YES ask 缺失，未提交买单',
+    reverse_yes_ask_above_cap: '历史记录：YES ask 高于旧版 25c 上限，未提交买单',
     flash_crash_20s_simulation_only: '20s 仅模拟',
     flash_crash_late_minute_simulation_only: '旧版统一时间段仅模拟',
     flash_crash_window_simulation_only: '城市报时窗口外，仅模拟',
@@ -517,7 +520,10 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const [error, setError] = useState<string | null>(null)
   const selectedDetail = detail?.signal?.id === selectedId ? detail : null
   const selectedSignal = selectedDetail?.signal ?? signals.find((signal) => signal.id === selectedId) ?? null
+  const selectedOrder = selectedDetail?.orders?.[0] ?? null
   const reverseYesOrderLegs = selectedDetail?.reverseYesOrderLegs ?? []
+  const reverseYesEntryLegs = reverseYesOrderLegs.filter((leg) => leg.leg === 'entry_buy')
+  const reverseYesExitLegs = reverseYesOrderLegs.filter((leg) => leg.leg === 'exit_sell')
   const selectedReasons = selectedSignal ? parseReasons(selectedSignal.reasons_json) : []
   const selectedFlash = parseFlashCrashReason(selectedReasons)
   const selectedFlashStrategy = reasonValue(selectedReasons, 'flash_strategy')
@@ -567,12 +573,13 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const eventHref = polymarketEventHref(selectedSignal?.event_slug)
   const selectedSnapshot = parseSnapshot(selectedSignal?.snapshot_json)
   const selectedFastMidEvidence = parseFlashFastMidEvidence(selectedSnapshot)
-  const selectedFlashYesAskValue = reasonValue(selectedReasons, 'flash_yes_ask')
-  const selectedFlashYesAsk = selectedFlashYesAskValue == null || selectedFlashYesAskValue === 'na'
+  const selectedFlashYesBidValue = reasonValue(selectedReasons, 'flash_yes_bid')
+  const selectedFlashYesBid = selectedFlashYesBidValue == null || selectedFlashYesBidValue === 'na'
     ? null
-    : Number.isFinite(Number(selectedFlashYesAskValue))
-      ? Number(selectedFlashYesAskValue)
+    : Number.isFinite(Number(selectedFlashYesBidValue))
+      ? Number(selectedFlashYesBidValue)
       : null
+  const selectedReverseYesEntryLimit = selectedFlashYesBid != null && selectedFlashYesBid <= 0.25 ? Math.min(selectedFlashYesBid + 0.05, 0.3) : null
   const selectedFastStrategyLabel = selectedIsFastReverseYes30Strategy ? 'NO Mid反向YES30' : 'NO Mid反向YES40'
   const selectedLookbackMarketSnapshotLines = marketSnapshotLines(selectedSnapshot, 'lookbackMarketSnapshot')
   const selectedMarketSnapshotLines = marketSnapshotLines(selectedSnapshot)
@@ -940,7 +947,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
                 <div className="mt-2 rounded-md border border-rose-100 bg-rose-50 px-2.5 py-2 text-[11px] leading-4 text-rose-800">
                   <span className="font-semibold">策略标准：</span>
                   {selectedIsFastReverseYesStrategy
-                    ? `${selectedFastStrategyLabel}：NO mid 在 rolling 3s 内上涨 >= ${selectedFastNoMidRiseThresholdText}；仅要求有效最低档。GTD 买 YES，限价 YES ask + 5c，最高 25c，固定 5 shares，60s 撤单。`
+                    ? `${selectedFastStrategyLabel}：NO mid 在 rolling 3s 内上涨 >= ${selectedFastNoMidRiseThresholdText}；仅要求有效最低档。YES bid 必须 <= 25c；GTD 买 YES，限价 YES bid + 5c，最高 30c，固定 5 shares，60s 撤单。`
                     : `NO mid 在 rolling 3s 内上涨 >= ${selectedFastNoMidRiseThresholdText}；仅要求有效最低档。`}
                 </div>
 
@@ -973,10 +980,24 @@ export default function MobileWeatherShadowFlashCrashPage() {
                   <DetailCell label="盘口分解" value={`bid ${formatSigned(selectedFastMidEvidence.bidRise)} / ask ${formatSigned(selectedFastMidEvidence.askRise)}`} />
                   <DetailCell label="采样间隔" value={selectedFastMidEvidence.elapsedMs == null ? '--' : `${Math.max(0, Math.round(selectedFastMidEvidence.elapsedMs))}ms`} />
                   {selectedIsFastReverseYesStrategy ? (
-                    <DetailCell label="YES 入场限价" value={`${formatPrice(selectedFlashYesAsk)} + 5c / 最高 25c`} />
+                    <DetailCell label="YES 入场限价" value={`${formatPrice(selectedFlashYesBid)} + 5c / 最高 30c`} />
                   ) : (
                     <DetailCell label="下单方式" value="GTD mid / 5 shares / 60s 撤单" />
                   )}
+                </div>
+              </section>
+            ) : null}
+
+            {selectedIsFastReverseYesStrategy ? (
+              <section className="mt-3 rounded-lg border border-violet-100 bg-violet-50/30 p-3">
+                <div className="text-sm font-semibold text-slate-950">反向 YES 执行摘要</div>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <DetailCell label="YES bid（触发时）" value={formatPrice(selectedFlashYesBid)} />
+                  <DetailCell label="入场限价" value={selectedReverseYesEntryLimit != null ? `bid + 5c = ${formatPrice(selectedReverseYesEntryLimit)}` : '高于 25c 门槛，不提交'} />
+                  <DetailCell label="本次执行评估" value={selectedOrder ? '1 次' : '0 次'} />
+                  <DetailCell label="交易所订单" value={`买 ${reverseYesEntryLegs.length} / 卖 ${reverseYesExitLegs.length}`} />
+                  <DetailCell label="本次结果" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
+                  <DetailCell label="退出规则" value="成交后 180%，最高 90c 挂 GTD SELL YES" />
                 </div>
               </section>
             ) : null}
@@ -1004,14 +1025,16 @@ export default function MobileWeatherShadowFlashCrashPage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="mt-2 rounded-md border border-dashed border-violet-200 bg-white px-2.5 py-3 text-center text-[11px] text-slate-500">尚未提交反向 YES 买单，或该信号为模拟记录。</div>
+                  <div className="mt-2 rounded-md border border-dashed border-violet-200 bg-white px-2.5 py-3 text-center text-[11px] text-slate-500">
+                    {selectedOrder ? `本次未提交反向 YES 买单：${orderReasonText(selectedOrder.reason)}` : '尚未生成反向 YES 执行记录。'}
+                  </div>
                 )}
               </section>
             ) : null}
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               <DetailCell label="当前温度桶" value={selectedSignal.old_line_label} />
-              <DetailCell label="买入目标" value={selectedIsFastReverseYesStrategy ? `YES ask ${formatPrice(selectedFlashYesAsk)}` : `当前 NO ${formatPrice(selectedSignal.simulated_entry_price)}`} />
+              <DetailCell label="买入目标" value={selectedIsFastReverseYesStrategy ? `YES bid ${formatPrice(selectedFlashYesBid)}` : `当前 NO ${formatPrice(selectedSignal.simulated_entry_price)}`} />
               <DetailCell label="当前盘口" value={`YES ${formatPrice(selectedSignal.old_yes_now)} / NO ${formatPrice(selectedSignal.old_no_now)}`} />
               <DetailCell
                 label={`YES bid ${selectedFlash?.windowLabel ?? '--'} 跌幅`}
@@ -1027,8 +1050,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
               />
               {selectedIsFastReverseYesStrategy ? (
                 <>
-                  <DetailCell label="YES GTD 限价" value={`ask + 5c，最高 25c`} />
-                  <DetailCell label="NO spread" value="反向 YES 策略不检查" />
+                  <DetailCell label="YES GTD 限价" value={`当前 YES bid ${formatPrice(selectedFlashYesBid)}；${selectedReverseYesEntryLimit != null ? `可挂 ${formatPrice(selectedReverseYesEntryLimit)}` : '高于 25c 门槛，不提交'}`} />
+                  <DetailCell label="额外下单前纠正" value="暂无：不检查成交确认、NO bid、NO spread、下一桶或 NO ask 上限" />
                 </>
               ) : (
                 <>
