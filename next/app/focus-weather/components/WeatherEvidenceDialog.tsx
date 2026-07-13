@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Brain, Database, FileText, RefreshCw, X } from 'lucide-react'
+import { Brain, FileText, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -46,57 +46,6 @@ type MetarSummaryResult = {
 type MetarSummaryResponse = {
   success: boolean
   data?: MetarSummaryResult
-  error?: string
-  detail?: string
-}
-
-type QWeatherHourlyForecastRow = {
-  id: number
-  fxTimeLocal: string
-  fxTimeUtc: string
-  tempC: number | null
-  weatherCode: string | null
-  weatherText: string | null
-}
-
-type HourlyForecastBatch = {
-  requestTimeUtc: string
-  requestTimeMs: number | null
-  updateTimeRaw: string | null
-  updateTimeUtc: string | null
-  payloadHash?: string | null
-  rows: QWeatherHourlyForecastRow[]
-}
-
-type QWeatherObservationRow = {
-  id: number
-  cityKey: string
-  tempC: number | null
-  rhPct: number | null
-  pressureHpa: number | null
-  weatherCode: string | null
-  weatherText: string | null
-  windDesc: string | null
-  windSpeedDesc: string | null
-  observedAtLocal: string | null
-  observedAtUtc: string | null
-  createdAt: string
-}
-
-type QWeatherObservationResponse = {
-  success: boolean
-  data?: QWeatherObservationRow[]
-  hourlyForecast?: {
-    requestTimeUtc: string
-    updateTimeRaw: string | null
-    updateTimeUtc: string | null
-    rows: QWeatherHourlyForecastRow[]
-  } | null
-}
-
-type HourlyForecastResponse = {
-  success: boolean
-  seniverseBatches?: HourlyForecastBatch[]
   error?: string
   detail?: string
 }
@@ -178,113 +127,6 @@ function getDaytimePoints(hourly: Array<{ time: string; temperature_2m: number |
     return isChartHour(hour)
   })
   return daytime
-}
-
-function getQWeatherSameDayForecastPoints(rows: QWeatherHourlyForecastRow[], localDate: string | undefined) {
-  return rows
-    .map((row) => {
-      const local = normalizeLocalTimeKey(row.fxTimeLocal)
-      return {
-        row,
-        local,
-      }
-    })
-    .filter((point): point is { row: QWeatherHourlyForecastRow; local: { key: string; label: string } } => {
-      if (!point.local) return false
-      if (!localDate) return true
-      if (!point.local.key.startsWith(localDate)) return false
-      const hour = Number(point.local.key.slice(11, 13))
-      return isChartHour(hour)
-    })
-}
-
-function getQWeatherSameDayObservationPoints(rows: QWeatherObservationRow[], localDate: string | undefined) {
-  return rows
-    .map((row) => {
-      const local = row.observedAtLocal ? normalizeLocalTimeKey(row.observedAtLocal) : null
-      return {
-        row,
-        local,
-      }
-    })
-    .filter((point): point is { row: QWeatherObservationRow; local: { key: string; label: string } } => {
-      if (!point.local) return false
-      if (!localDate) return true
-      if (!point.local.key.startsWith(localDate)) return false
-      const hour = Number(point.local.key.slice(11, 13))
-      return isChartHour(hour)
-    })
-}
-
-function buildReferenceTimeKeys(series: ChartSeries[]) {
-  return Array.from(new Set(series.flatMap((item) => item.points.map((point) => point.timeKey).filter((timeKey): timeKey is string => Boolean(timeKey))))).sort()
-}
-
-function findNearestReferenceTimeKey(timeKey: string, referenceTimeKeys: string[], maxDiffMs: number) {
-  const timestamp = Date.parse(timeKey)
-  if (!Number.isFinite(timestamp) || !referenceTimeKeys.length) return null
-
-  let bestKey: string | null = null
-  let bestDiff = Number.POSITIVE_INFINITY
-  for (const referenceKey of referenceTimeKeys) {
-    const referenceTimestamp = Date.parse(referenceKey)
-    if (!Number.isFinite(referenceTimestamp)) continue
-    const diff = Math.abs(referenceTimestamp - timestamp)
-    if (diff < bestDiff) {
-      bestDiff = diff
-      bestKey = referenceKey
-    }
-  }
-
-  return bestKey && bestDiff <= maxDiffMs ? bestKey : null
-}
-
-function smoothQWeatherObservationPoints(rows: QWeatherObservationRow[], localDate: string | undefined, referenceTimeKeys: string[]) {
-  const rawPoints = getQWeatherSameDayObservationPoints(rows, localDate)
-    .map(({ row, local }) => ({
-      timeKey: local.key,
-      label: local.label,
-      value: typeof row.tempC === 'number' && Number.isFinite(row.tempC) ? Math.round(row.tempC) : null,
-    }))
-    .filter((point): point is { timeKey: string; label: string; value: number } => typeof point.value === 'number')
-
-  if (!rawPoints.length) return []
-
-  const bucketByTime = new Map<string, number[]>()
-  const referenceSet = new Set(referenceTimeKeys)
-  const maxDiffMs = 30 * 60 * 1000
-
-  for (const point of rawPoints) {
-    const bucketKey = referenceTimeKeys.length
-      ? findNearestReferenceTimeKey(point.timeKey, referenceTimeKeys, maxDiffMs)
-      : point.timeKey
-    if (!bucketKey) continue
-    bucketByTime.set(bucketKey, [...(bucketByTime.get(bucketKey) ?? []), point.value])
-  }
-
-  return Array.from(bucketByTime.entries())
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([timeKey, values]) => {
-      const value = Math.round(values.reduce((sum, item) => sum + item, 0) / values.length)
-      const local = normalizeLocalTimeKey(timeKey)
-      return {
-        timeKey,
-        label: local?.label ?? timeKey.slice(11, 16),
-        value,
-      }
-    })
-    .filter((point) => !referenceTimeKeys.length || referenceSet.has(point.timeKey))
-}
-
-function buildQWeatherObservationPoints(rows: QWeatherObservationRow[], localDate: string | undefined) {
-  return getQWeatherSameDayObservationPoints(rows, localDate)
-    .map(({ row, local }) => ({
-      timeKey: local.key,
-      label: local.label,
-      value: typeof row.tempC === 'number' && Number.isFinite(row.tempC) ? row.tempC : null,
-    }))
-    .filter((point): point is { timeKey: string; label: string; value: number } => typeof point.value === 'number')
-    .sort((left, right) => left.timeKey.localeCompare(right.timeKey))
 }
 
 function getPeak(hourly: Array<{ time: string; temperature_2m: number | null }>, localDate: string | undefined) {
@@ -381,9 +223,6 @@ function pickCurrentCurveTemp(
 function buildSeries(
   metarRows: MetarRow[],
   nwpData: NwpPanelData | null,
-  qweatherHourlyRows: QWeatherHourlyForecastRow[],
-  seniverseHourlyRows: QWeatherHourlyForecastRow[],
-  qweatherObservationRows: QWeatherObservationRow[],
   city: City,
 ): ChartSeries[] {
   const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
@@ -391,7 +230,7 @@ function buildSeries(
     dwd_icon: { color: '#7c3aed', strokeWidth: 2.75 },
   }
   const localDate = nwpData?.localDate
-  const baseSeries: ChartSeries[] = [
+  return [
     {
       key: 'metar',
       label: 'METAR',
@@ -413,34 +252,6 @@ function buildSeries(
           return isChartHour(hour)
         }),
     },
-    {
-      key: 'qweather_24h',
-      label: '和风24H',
-      color: '#e11d48',
-      strokeWidth: 2.75,
-      strokeDasharray: '7 5',
-      points: getQWeatherSameDayForecastPoints(qweatherHourlyRows, localDate).map(({ row, local }) => {
-        return {
-          timeKey: local.key,
-          label: local.label,
-          value: row.tempC,
-        }
-      }),
-    },
-    {
-      key: 'seniverse_24h',
-      label: '心知24H',
-      color: '#0284c7',
-      strokeWidth: 2.5,
-      strokeDasharray: '5 5',
-      points: getQWeatherSameDayForecastPoints(seniverseHourlyRows, localDate).map(({ row, local }) => {
-        return {
-          timeKey: local.key,
-          label: local.label,
-          value: row.tempC,
-        }
-      }),
-    },
     ...(nwpData?.models ?? [])
       .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon')
       .map((model) => {
@@ -459,16 +270,6 @@ function buildSeries(
           }),
         }
       }),
-  ]
-  return [
-    {
-      key: 'qweather_now',
-      label: '和风实况',
-      color: '#0891b2',
-      strokeWidth: 2.75,
-      points: buildQWeatherObservationPoints(qweatherObservationRows, localDate),
-    },
-    ...baseSeries,
   ]
 }
 
@@ -567,12 +368,9 @@ function shouldShowChartValueLabel(
   position: ReturnType<typeof buildChart>['series'][number]['positions'][number],
   index: number,
 ) {
-  const digits = item.key === 'metar' || item.key === 'qweather_now' ? 0 : 1
+  const digits = item.key === 'metar' ? 0 : 1
   const previous = item.positions[index - 1]
   if (previous && previous.value.toFixed(digits) === position.value.toFixed(digits)) return false
-  if (item.key === 'qweather_now') {
-    return position.isPeak || index === 0 || index === item.positions.length - 1
-  }
   return item.key === 'metar' || position.isPeak || index === 0 || index === item.positions.length - 1
 }
 
@@ -585,10 +383,6 @@ export function WeatherEvidenceDialog({
 }) {
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
-  const [qweatherHourlyRows, setQweatherHourlyRows] = useState<QWeatherHourlyForecastRow[]>([])
-  const [seniverseHourlyRows, setSeniverseHourlyRows] = useState<QWeatherHourlyForecastRow[]>([])
-  const [qweatherObservationRows, setQweatherObservationRows] = useState<QWeatherObservationRow[]>([])
-  const [qweatherRowsOpen, setQweatherRowsOpen] = useState(false)
   const [metarRowsOpen, setMetarRowsOpen] = useState(false)
   const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
   const [metarSummaryLoading, setMetarSummaryLoading] = useState(false)
@@ -608,34 +402,9 @@ export function WeatherEvidenceDialog({
         month: '2-digit',
         day: '2-digit',
       }).format(new Date())
-      const qweatherUrl = city.airportCode
-        ? `/api/weather/observations?${new URLSearchParams({
-            cityKey: city.airportCode,
-            date,
-            source: 'qweather',
-            limit: '500',
-            includeHourlyForecast: '1',
-          }).toString()}`
-        : null
-      const hourlyForecastUrl = city.airportCode
-        ? `/api/weather/hourly-forecasts?${new URLSearchParams({
-            cityKey: city.airportCode,
-            date,
-          }).toString()}`
-        : null
-      const [metarResponse, nwpResponse, qweatherPayload, hourlyForecastPayload] = await Promise.all([
+      const [metarResponse, nwpResponse] = await Promise.all([
         fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
         fetch(`/api/weather-analysis/nwp?cityId=${city.id}&date=${date}`, { cache: 'no-store' }),
-        qweatherUrl
-          ? fetch(qweatherUrl, { cache: 'no-store' })
-              .then(async (response) => (response.ok ? ((await response.json()) as QWeatherObservationResponse) : null))
-              .catch(() => null)
-          : Promise.resolve(null),
-        hourlyForecastUrl
-          ? fetch(hourlyForecastUrl, { cache: 'no-store' })
-              .then(async (response) => (response.ok ? ((await response.json()) as HourlyForecastResponse) : null))
-              .catch(() => null)
-          : Promise.resolve(null),
       ])
       const metarPayload = (await metarResponse.json()) as MetarResponse
       const nwpPayload = (await nwpResponse.json()) as NwpResponse
@@ -647,12 +416,6 @@ export function WeatherEvidenceDialog({
       }
       setMetarRows(metarPayload.rows)
       setNwpData(nwpPayload.data)
-      setQweatherHourlyRows(qweatherPayload?.hourlyForecast?.rows ?? [])
-      const latestSeniverseBatch = [...(hourlyForecastPayload?.seniverseBatches ?? [])]
-        .reverse()
-        .find((batch) => batch.rows?.length)
-      setSeniverseHourlyRows(latestSeniverseBatch?.rows ?? [])
-      setQweatherObservationRows(qweatherPayload?.data ?? [])
       setMetarSummary(null)
       setMetarSummaryError(null)
     } catch (loadError) {
@@ -666,10 +429,6 @@ export function WeatherEvidenceDialog({
     if (!city) return
     setMetarRows([])
     setNwpData(null)
-    setQweatherHourlyRows([])
-    setSeniverseHourlyRows([])
-    setQweatherObservationRows([])
-    setQweatherRowsOpen(false)
     setMetarRowsOpen(false)
     setMetarSummary(null)
     setMetarSummaryError(null)
@@ -701,7 +460,7 @@ export function WeatherEvidenceDialog({
       })
   }, [city, currentLocalTime, nwpData])
 
-  const series = city ? buildSeries(metarRows, nwpData, qweatherHourlyRows, seniverseHourlyRows, qweatherObservationRows, city) : []
+  const series = city ? buildSeries(metarRows, nwpData, city) : []
   const availableSeries = series.filter((item) => item.points.some((point) => typeof point.value === 'number' && Number.isFinite(point.value)))
   const visibleSeries = availableSeries.filter((item) => !hiddenSeriesKeys.includes(item.key))
   const pointCount = new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
@@ -767,14 +526,6 @@ export function WeatherEvidenceDialog({
             </button>
             <button
               type="button"
-              onClick={() => setQweatherRowsOpen(true)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-              title="查看当天和风入库观测"
-            >
-              <Database size={16} />
-            </button>
-            <button
-              type="button"
               onClick={() => setMetarRowsOpen(true)}
               className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
               title="查看当天 METAR 原报文"
@@ -799,78 +550,6 @@ export function WeatherEvidenceDialog({
             </button>
           </div>
         </div>
-
-        {qweatherRowsOpen ? (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
-            <div className="max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
-                    <Database size={15} />
-                    当天和风实况入库
-                  </div>
-                  <div className="mt-1 text-lg font-semibold text-slate-950">
-                    {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-500">共 {qweatherObservationRows.length} 条</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setQweatherRowsOpen(false)}
-                  className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                  title="关闭"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="max-h-[calc(88vh-92px)] overflow-auto p-4">
-                {qweatherObservationRows.length ? (
-                  <table className="w-full border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
-                        <th className="px-3 py-2">观测时间</th>
-                        <th className="px-3 py-2 text-right">温度</th>
-                        <th className="px-3 py-2 text-right">湿度</th>
-                        <th className="px-3 py-2 text-right">气压</th>
-                        <th className="px-3 py-2">天气</th>
-                        <th className="px-3 py-2">风</th>
-                        <th className="px-3 py-2">入库时间</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {qweatherObservationRows.map((row) => (
-                        <tr key={row.id} className="border-b border-slate-100 text-slate-700 last:border-0">
-                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
-                            {row.observedAtLocal || row.observedAtUtc || '-'}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-rose-600">
-                            {formatTemp(row.tempC)}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right">
-                            {row.rhPct == null ? '--' : `${row.rhPct}%`}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right">
-                            {row.pressureHpa == null ? '--' : `${row.pressureHpa} hPa`}
-                          </td>
-                          <td className="px-3 py-2">
-                            <div className="flex flex-col">
-                              <span>{row.weatherText || '--'}</span>
-                              {row.weatherCode ? <span className="text-xs text-slate-400">code {row.weatherCode}</span> : null}
-                            </div>
-                          </td>
-                          <td className="px-3 py-2">{[row.windDesc, row.windSpeedDesc].filter(Boolean).join(' ') || '--'}</td>
-                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-400">{row.createdAt}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className="py-12 text-center text-sm text-slate-500">当天暂无和风实况入库数据。</div>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : null}
 
         {metarRowsOpen ? (
           <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
