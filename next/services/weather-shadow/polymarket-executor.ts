@@ -45,8 +45,6 @@ type ExecutionConfig = {
   earlyMaxPrice: number
   formalMaxPrice: number
   flashCrashMaxPrice: number
-  flashCrashMinNoBidForReal: number
-  flashCrashMinNoBidRiseForReal: number
   flashCrashFast30RealEnabled: boolean
   flashCrashFastReverseYes30RealEnabled: boolean
   flashCrashFastReverseYes40RealEnabled: boolean
@@ -55,7 +53,6 @@ type ExecutionConfig = {
   flashCrashReverseYesMaxPrice: number
   flashCrashReverseYesExitMultiplier: number
   flashCrashReverseYesExitMaxPrice: number
-  flashCrashNoBidAskRiseMaxNoSpread: number
   flashCrashRestingMinShares: number
   flashCrashRestingCancelAfterMs: number
   flashCrashRestingExpirationBufferMs: number
@@ -99,8 +96,6 @@ function executionConfig(): ExecutionConfig {
     earlyMaxPrice: numberEnv('WEATHER_SHADOW_MAX_EARLY_PRICE', 0.8),
     formalMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FORMAL_PRICE', 0.85),
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.96),
-    flashCrashMinNoBidForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_FOR_REAL', 0.5),
-    flashCrashMinNoBidRiseForReal: numberEnv('WEATHER_SHADOW_FLASH_CRASH_MIN_NO_BID_RISE_FOR_REAL', 0.05),
     flashCrashFast30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_REAL_ENABLED', false),
     flashCrashFastReverseYes30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES30_REAL_ENABLED', false),
     flashCrashFastReverseYes40RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_REAL_ENABLED', false),
@@ -109,7 +104,6 @@ function executionConfig(): ExecutionConfig {
     flashCrashReverseYesMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_MAX_PRICE', 0.3),
     flashCrashReverseYesExitMultiplier: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MULTIPLIER', 1.8),
     flashCrashReverseYesExitMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MAX_PRICE', 0.9),
-    flashCrashNoBidAskRiseMaxNoSpread: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_MAX_NO_SPREAD', 0.18),
     flashCrashRestingMinShares: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_MIN_SHARES', 5),
     flashCrashRestingCancelAfterMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_CANCEL_AFTER_MS', 60_000),
     flashCrashRestingExpirationBufferMs: numberEnv('WEATHER_SHADOW_FLASH_CRASH_RESTING_EXPIRATION_BUFFER_MS', 300_000),
@@ -129,14 +123,6 @@ function errorMessage(error: unknown) {
 
 function reasonValue(signal: WeatherShadowSignalInput, key: string) {
   return signal.reasons.find((reason) => reason.startsWith(`${key}=`))?.split('=')[1]
-}
-
-function isBidAskAmountDropSignal(signal: WeatherShadowSignalInput) {
-  return reasonValue(signal, 'flash_strategy') === 'bid_ask_amount_drop'
-}
-
-function isNoBidAskRiseSignal(signal: WeatherShadowSignalInput) {
-  return reasonValue(signal, 'flash_strategy') === 'no_bid_ask_rise'
 }
 
 function isFastNoMidRiseSignal(signal: WeatherShadowSignalInput) {
@@ -197,37 +183,6 @@ function isFlashCrashRestingLimitSignal(signal: WeatherShadowSignalInput) {
   const window = reasonValue(signal, 'flash_window')
   if (isFastMidStrategy(signal)) return window === '3s'
   return false
-}
-
-function isFlashCrashSimulationOnlyWindow(signal: WeatherShadowSignalInput) {
-  return isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal)
-}
-
-function flashCrashNoSpread(signal: WeatherShadowSignalInput) {
-  const fromReason = reasonPartNumber(reasonWithPrefix(signal, 'flash_no_spread='), 'flash_no_spread')
-  if (fromReason != null) return fromReason
-  if (signal.oldNoNow == null || signal.simulatedEntryPrice == null) return null
-  return signal.simulatedEntryPrice - signal.oldNoNow
-}
-
-function reasonWithPrefix(signal: WeatherShadowSignalInput, prefix: string) {
-  return signal.reasons.find((reason) => reason.startsWith(prefix))
-}
-
-function reasonPartNumber(reason: string | undefined, key: string) {
-  const value = Number(reason?.split(/\s+/).find((part) => part.startsWith(`${key}=`))?.split('=')[1])
-  return Number.isFinite(value) ? value : null
-}
-
-function flashCrashNoBidRise(signal: WeatherShadowSignalInput) {
-  return reasonPartNumber(
-    reasonWithPrefix(signal, 'flash_no_bid_rise_3s ') ??
-      reasonWithPrefix(signal, 'flash_no_bid_rise_5s ') ??
-      reasonWithPrefix(signal, 'flash_no_bid_rise_10s ') ??
-      reasonWithPrefix(signal, 'flash_no_bid_rise_15s ') ??
-      reasonWithPrefix(signal, 'flash_no_bid_rise_20s '),
-    'rise',
-  )
 }
 
 function extractOrderId(response: unknown): string | null {
@@ -338,11 +293,6 @@ async function waitForFlashTradeConfirmed(signalId: number, timeoutMs = FLASH_TR
     await sleep(250)
   }
   return isFlashTradeConfirmed(signalId)
-}
-
-function isFlashCrashCityWindowBlocked(signal: WeatherShadowSignalInput) {
-  const cityWindow = reasonValue(signal, 'city_signal_window')
-  return cityWindow === 'simulate' || cityWindow === 'off'
 }
 
 type PendingOrder = {
@@ -1019,44 +969,17 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
     skip('flash_crash_strategy_execution_disabled')
     return
   }
-  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && reasonValue(signal, 'flash_window') === '20s') {
-    skip('flash_crash_20s_simulation_only')
+  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal)) {
+    skip('flash_crash_retired_strategy')
     return
-  }
-  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && isFlashCrashCityWindowBlocked(signal)) {
-    skip('flash_crash_window_simulation_only')
-    return
-  }
-  if (
-    record.signalType === 'flash_crash' &&
-    !isFastMidStrategy(signal) &&
-    !isBidAskAmountDropSignal(signal) &&
-    (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)
-  ) {
-    skip('flash_crash_no_bid_too_low')
-    return
-  }
-  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && !isBidAskAmountDropSignal(signal)) {
-    const noBidRise = flashCrashNoBidRise(signal)
-    if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
-      skip('flash_crash_no_bid_rise_too_low')
-      return
-    }
   }
   if (
     record.signalType === 'flash_crash' &&
     !isFastReverseYesSignal(signal) &&
-    (isFastNoMidRiseSignal(signal) || !isBidAskAmountDropSignal(signal) || isFlashCrashRestingLimitSignal(signal))
+    isFastNoMidRiseSignal(signal)
   ) {
     if (!(await waitForFlashTradeConfirmed(signalId))) {
       skip('flash_crash_trade_confirmation_missing')
-      return
-    }
-  }
-  if (record.signalType === 'flash_crash' && !isFastMidStrategy(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
-    const noSpread = flashCrashNoSpread(signal)
-    if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
-      skip('flash_crash_no_spread_too_wide')
       return
     }
   }
@@ -1075,20 +998,6 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
   if (record.signalType === 'flash_crash' && isFastReverseYesSignal(signal) && !isFastReverseYesRealOrderEnabled(signal, config)) {
     skip('flash_crash_reverse_yes_real_disabled')
     return
-  }
-  if (record.signalType === 'flash_crash' && isFlashCrashSimulationOnlyWindow(signal)) {
-    skip('flash_crash_window_real_order_disabled')
-    return
-  }
-  if (!isFastMidStrategy(signal)) {
-    if (record.observedAsk == null) {
-      skip('missing_old_no_ask')
-      return
-    }
-    if (record.observedAsk > (record.priceCap ?? 0)) {
-      skip('price_above_cap')
-      return
-    }
   }
   if (!config.realOrderEnabled) {
     skip('real_order_disabled')
@@ -1165,8 +1074,6 @@ async function executeWeatherShadowSignalNow(signalId: number, signal: WeatherSh
 async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSignalInput, onSignalCreated?: (signalId: number) => void) {
   const config = executionConfig()
   let savedSignalRecord: { signalId: number; created: boolean } | null = null
-  const priceCap = config.flashCrashMaxPrice
-  const observedAsk = signal.simulatedEntryPrice
 
   const ensureSignalRecord = () => {
     if (savedSignalRecord) return savedSignalRecord
@@ -1211,41 +1118,9 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
     skip('flash_crash_strategy_execution_disabled')
     return
   }
-  if (!isFastMidStrategy(signal) && reasonValue(signal, 'flash_window') === '20s') {
-    skip('flash_crash_20s_simulation_only')
-    return
-  }
-  if (!isFastMidStrategy(signal) && isFlashCrashCityWindowBlocked(signal)) {
-    skip('flash_crash_window_simulation_only')
-    return
-  }
-  if (!isFastMidStrategy(signal) && !isBidAskAmountDropSignal(signal) && (signal.oldNoNow == null || signal.oldNoNow < config.flashCrashMinNoBidForReal)) {
-    skip('flash_crash_no_bid_too_low')
-    return
-  }
-  if (!isFastMidStrategy(signal) && !isBidAskAmountDropSignal(signal)) {
-    const noBidRise = flashCrashNoBidRise(signal)
-    if (noBidRise == null || noBidRise <= config.flashCrashMinNoBidRiseForReal) {
-      skip('flash_crash_no_bid_rise_too_low')
-      return
-    }
-  }
-  if (!isFastMidStrategy(signal) && (isNoBidAskRiseSignal(signal) || isBidAskAmountDropSignal(signal))) {
-    const noSpread = flashCrashNoSpread(signal)
-    if (noSpread == null || noSpread > config.flashCrashNoBidAskRiseMaxNoSpread) {
-      skip('flash_crash_no_spread_too_wide')
-      return
-    }
-  }
   if (!isFastMidStrategy(signal)) {
-    if (observedAsk == null) {
-      skip('missing_old_no_ask')
-      return
-    }
-    if (observedAsk > priceCap) {
-      skip('price_above_cap')
-      return
-    }
+    skip('flash_crash_retired_strategy')
+    return
   }
   if (!isFastReverseYesSignal(signal)) {
     const signalRecordForConfirmation = ensureSignalRecord()
@@ -1260,10 +1135,6 @@ async function executeWeatherShadowFlashCrashSignalNow(signal: WeatherShadowSign
   }
   if (isFastReverseYesSignal(signal) && !isFastReverseYesRealOrderEnabled(signal, config)) {
     skip('flash_crash_reverse_yes_real_disabled')
-    return
-  }
-  if (isFlashCrashSimulationOnlyWindow(signal)) {
-    skip('flash_crash_window_real_order_disabled')
     return
   }
   if (!config.realOrderEnabled) {

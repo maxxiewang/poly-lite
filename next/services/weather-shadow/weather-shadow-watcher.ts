@@ -20,11 +20,7 @@ const HISTORY_MS = Number(process.env.WEATHER_SHADOW_HISTORY_MS ?? 2 * 60_000)
 const LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_LOOKBACK_MS ?? 35_000)
 const FAST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FAST_LOOKBACK_MS ?? 15_000)
 const BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_BURST_LOOKBACK_MS ?? 5_000)
-const FLASH_CRASH_BURST_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_BURST_LOOKBACK_MS ?? 5_000)
 const FLASH_CRASH_FAST_MID_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_MID_LOOKBACK_MS ?? 3_000)
-const FLASH_CRASH_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LOOKBACK_MS ?? 10_000)
-const FLASH_CRASH_MID_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_MID_LOOKBACK_MS ?? 15_000)
-const FLASH_CRASH_LONG_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_LONG_LOOKBACK_MS ?? 20_000)
 const TRADE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_TRADE_HISTORY_MS ?? 60_000)
 const PRIOR_LOOKBACK_MS = Number(process.env.WEATHER_SHADOW_PRIOR_LOOKBACK_MS ?? 60_000)
 const DISCOVERY_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_DISCOVERY_INTERVAL_MS ?? 2 * 60_000)
@@ -48,8 +44,6 @@ const FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADO
 const FLASH_CRASH_VOLATILE_MIN_BID_STEP = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_BID_STEP ?? 0.01)
 const ARMED_TTL_MS = Number(process.env.WEATHER_SHADOW_ARMED_TTL_MS ?? 5 * 60_000)
 const SWITCH_ENGINE_ENABLED = (process.env.WEATHER_SHADOW_SWITCH_ENGINE_ENABLED ?? 'false').toLowerCase() === 'true'
-const FLASH_CRASH_BID_ASK_AMOUNT_DROP_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_BID_ASK_AMOUNT_DROP_ENABLED ?? 'true').toLowerCase() !== 'false'
-const FLASH_CRASH_NO_BID_ASK_RISE_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_NO_BID_ASK_RISE_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST30_MID_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST30_MID_ENABLED ?? 'true').toLowerCase() !== 'false'
 const FLASH_CRASH_FAST_REVERSE_YES40_ENABLED = (process.env.WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_ENABLED ?? 'true').toLowerCase() !== 'false'
@@ -75,10 +69,6 @@ function numberEnv(name: string, fallback: number) {
 
 const FLASH_CRASH_SIGNAL_CONFIG = {
   ...defaultWeatherShadowSignalConfig,
-  flashCrashBidAskAmountMinDrop: numberEnv('WEATHER_SHADOW_FLASH_CRASH_BID_ASK_AMOUNT_MIN_DROP', defaultWeatherShadowSignalConfig.flashCrashBidAskAmountMinDrop),
-  flashCrashNoBidAskRiseMinBidRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_BID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinBidRise),
-  flashCrashNoBidAskRiseMinAskRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_ASK_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinAskRise),
-  flashCrashNoBidAskRiseMinMidRise: numberEnv('WEATHER_SHADOW_FLASH_CRASH_NO_MID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashNoBidAskRiseMinMidRise),
   flashCrashFastNoMidRiseMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_NO_MID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashFastNoMidRiseMin),
   flashCrashFast30NoMidRiseMin: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST30_NO_MID_RISE_MIN', defaultWeatherShadowSignalConfig.flashCrashFast30NoMidRiseMin),
 }
@@ -155,8 +145,6 @@ type AssetState = {
 type RejectedCandidate = WeatherShadowRuntimeDetails['topRejected'][number]
 
 const FLASH_STRATEGY_WINDOWS: Record<WeatherShadowFlashCrashStrategy, ReadonlyArray<3 | 5 | 10 | 15 | 20>> = {
-  bid_ask_amount_drop: [5, 10, 15],
-  no_bid_ask_rise: [5, 10],
   no_mid_fast_rise: [3],
   no_mid_fast_rise_30: [3],
   no_mid_fast_reverse_yes_40: [3],
@@ -1379,7 +1367,6 @@ export class WeatherShadowWatcher {
       if (!cityWindow.active) {
         continue
       }
-      const isVolatileBlocked = this.volatileBlocked.has(line.yesAssetId)
       this.details.flashCrashLineCount = (this.details.flashCrashLineCount ?? 0) + 1
       this.evalWindow.flashCrashLineCount += 1
       const yesState = this.states.get(line.yesAssetId)
@@ -1399,38 +1386,16 @@ export class WeatherShadowWatcher {
       const nextHigherNoAsk = nextHigherLineState?.noAsk ?? null
       const nextHigherYesLead = nextHigherYesBid != null && lineState.yesBid != null ? nextHigherYesBid - lineState.yesBid : null
 
-      const flashWindows = [
-        { seconds: 3 as const, lookbackMs: FLASH_CRASH_FAST_MID_LOOKBACK_MS },
-        { seconds: 5 as const, lookbackMs: FLASH_CRASH_BURST_LOOKBACK_MS },
-        { seconds: 10 as const, lookbackMs: FLASH_CRASH_LOOKBACK_MS },
-        { seconds: 15 as const, lookbackMs: FLASH_CRASH_MID_LOOKBACK_MS },
-        { seconds: 20 as const, lookbackMs: FLASH_CRASH_LONG_LOOKBACK_MS },
-      ]
+      const flashWindows = [{ seconds: 3 as const, lookbackMs: FLASH_CRASH_FAST_MID_LOOKBACK_MS }]
       const activeFlashStrategies = [
-        ...(FLASH_CRASH_BID_ASK_AMOUNT_DROP_ENABLED ? ['bid_ask_amount_drop' as const] : []),
-        ...(FLASH_CRASH_NO_BID_ASK_RISE_ENABLED ? ['no_bid_ask_rise' as const] : []),
         ...(FLASH_CRASH_FAST_MID_ENABLED ? ['no_mid_fast_rise' as const] : []),
         ...(FLASH_CRASH_FAST30_MID_ENABLED ? ['no_mid_fast_rise_30' as const] : []),
         ...(FLASH_CRASH_FAST_REVERSE_YES40_ENABLED ? ['no_mid_fast_reverse_yes_40' as const] : []),
         ...(FLASH_CRASH_FAST_REVERSE_YES30_ENABLED ? ['no_mid_fast_reverse_yes_30' as const] : []),
       ] as const satisfies readonly WeatherShadowFlashCrashStrategy[]
       for (const window of flashWindows) {
-        if (
-          isVolatileBlocked &&
-          !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise.includes(window.seconds) &&
-          !FLASH_STRATEGY_WINDOWS.no_mid_fast_rise_30.includes(window.seconds) &&
-          !FLASH_STRATEGY_WINDOWS.no_mid_fast_reverse_yes_40.includes(window.seconds) &&
-          !FLASH_STRATEGY_WINDOWS.no_mid_fast_reverse_yes_30.includes(window.seconds)
-        ) continue
         const frame = this.flashWindowFrame(window.seconds, line, window.lookbackMs)
         for (const strategy of activeFlashStrategies) {
-          if (
-            isVolatileBlocked &&
-            strategy !== 'no_mid_fast_rise' &&
-            strategy !== 'no_mid_fast_rise_30' &&
-            strategy !== 'no_mid_fast_reverse_yes_40' &&
-            strategy !== 'no_mid_fast_reverse_yes_30'
-          ) continue
           if (!FLASH_STRATEGY_WINDOWS[strategy].includes(window.seconds)) continue
           const flashSignalKey = `${lineKey}:flash_crash:${strategy}:${window.seconds}s`
           if (this.seenSignals.has(flashSignalKey)) continue
@@ -1518,9 +1483,6 @@ export class WeatherShadowWatcher {
             yesAskLookback: frame.lookback.yesAsk,
             noBidLookback: frame.lookback.noBid,
             noAskLookback: frame.lookback.noAsk,
-            yesLookback5s: window.seconds === 5 ? frame.lookback.yesBid : null,
-            yesLookback10s: window.seconds === 10 ? frame.lookback.yesBid : null,
-            yesLookback20s: window.seconds === 20 ? frame.lookback.yesBid : null,
             yesSamples: yesState?.samples ?? [],
             noSamples: noState?.samples ?? [],
           }
@@ -1543,10 +1505,6 @@ export class WeatherShadowWatcher {
           signal.reasons.push(`flash_next_no_bid=${nextHigherNoBid == null ? 'na' : nextHigherNoBid.toFixed(2)}`)
           signal.reasons.push(`flash_next_no_ask=${nextHigherNoAsk == null ? 'na' : nextHigherNoAsk.toFixed(2)}`)
           signal.reasons.push(`flash_next_yes_lead=${nextHigherYesLead == null ? 'na' : nextHigherYesLead.toFixed(2)}`)
-          signal.reasons.push(`flash_bid_ask_amount_min_drop_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashBidAskAmountMinDrop.toFixed(2)}`)
-          signal.reasons.push(`flash_no_bid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinBidRise.toFixed(2)}`)
-          signal.reasons.push(`flash_no_ask_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinAskRise.toFixed(2)}`)
-          signal.reasons.push(`flash_no_mid_rise_threshold=${FLASH_CRASH_SIGNAL_CONFIG.flashCrashNoBidAskRiseMinMidRise.toFixed(2)}`)
           signal.reasons.push(
             `flash_fast_no_mid_rise_threshold=${(
               strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_30'

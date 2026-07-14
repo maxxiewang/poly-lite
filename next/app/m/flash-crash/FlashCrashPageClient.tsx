@@ -400,14 +400,10 @@ function reportMinutesText(value: string | null | undefined) {
 }
 
 function flashStrategyLabel(strategy: string | null | undefined) {
-  if (strategy === 'dual_drop') return 'Bid/Ask共振（已停用）'
-  if (strategy === 'bid_ask_amount_drop') return 'Bid/Ask同跌'
-  if (strategy === 'no_bid_ask_rise') return 'NO Bid/Ask共涨'
   if (strategy === 'no_mid_fast_rise') return 'NO Mid极速40'
   if (strategy === 'no_mid_fast_rise_30') return 'NO Mid极速30'
   if (strategy === 'no_mid_fast_reverse_yes_40') return 'NO Mid反向YES40'
   if (strategy === 'no_mid_fast_reverse_yes_30') return 'NO Mid反向YES30'
-  if (strategy === 'bid_halving') return '已停用策略'
   return '未知策略'
 }
 
@@ -536,23 +532,24 @@ export default function MobileWeatherShadowFlashCrashPage() {
     selectedFlashStrategy === 'no_mid_fast_rise_30' ||
     selectedFlashStrategy === 'no_mid_fast_reverse_yes_40' ||
     selectedFlashStrategy === 'no_mid_fast_reverse_yes_30'
+  const selectedFlashNoMidRise = parseFlashCrashNoMidRiseReason(selectedReasons)
+  // Legacy display parsing remains only for persisted historical records; the watcher no longer creates these strategies.
   const selectedFlashAskDrop = parseFlashCrashAskDropReason(selectedReasons)
   const selectedFlashNoBidRise = parseFlashCrashNoBidRiseReason(selectedReasons)
   const selectedFlashNoAskRise = parseFlashCrashNoAskRiseReason(selectedReasons)
-  const selectedFlashNoMidRise = parseFlashCrashNoMidRiseReason(selectedReasons)
   const selectedFlashNoSpreadValue = reasonValue(selectedReasons, 'flash_no_spread')
   const selectedFlashNoSpread = selectedFlashNoSpreadValue == null || selectedFlashNoSpreadValue === 'na' ? null : Number(selectedFlashNoSpreadValue)
   const selectedBidAskDropThreshold = reasonNumber(selectedReasons, 'flash_bid_ask_amount_min_drop_threshold', 0.15)
   const selectedNoBidRiseThreshold = reasonNumber(selectedReasons, 'flash_no_bid_rise_threshold', 0.1)
   const selectedNoAskRiseThreshold = reasonNumber(selectedReasons, 'flash_no_ask_rise_threshold', 0.1)
   const selectedNoMidRiseThreshold = reasonNumber(selectedReasons, 'flash_no_mid_rise_threshold', 0.15)
-  const selectedFastNoMidRiseThreshold = reasonNumber(selectedReasons, 'flash_fast_no_mid_rise_threshold', 0.4)
   const selectedBidAskDropThresholdText = formatMagnitude(selectedBidAskDropThreshold)
   const selectedNoBidRiseThresholdText = formatMagnitude(selectedNoBidRiseThreshold)
   const selectedNoAskRiseThresholdText = formatMagnitude(selectedNoAskRiseThreshold)
   const selectedNoMidRiseThresholdText = formatMagnitude(selectedNoMidRiseThreshold)
-  const selectedFastNoMidRiseThresholdText = formatMagnitude(selectedFastNoMidRiseThreshold)
   const selectedFocusNoRiseLabel = `${formatMagnitude(selectedFlashNoBidRise?.rise)} | ${formatMagnitude(selectedFlashNoAskRise?.rise)} | ${formatMagnitude(selectedFlashNoMidRise?.rise)}`
+  const selectedFastNoMidRiseThreshold = reasonNumber(selectedReasons, 'flash_fast_no_mid_rise_threshold', 0.4)
+  const selectedFastNoMidRiseThresholdText = formatMagnitude(selectedFastNoMidRiseThreshold)
   const selectedCitySignalWindowMode = reasonValue(selectedReasons, 'city_signal_window')
   const selectedCitySignalAirportCode = reasonValue(selectedReasons, 'city_signal_airport_code')
   const selectedCitySignalWindowTemplate = reasonValue(selectedReasons, 'city_signal_window_template')
@@ -592,64 +589,11 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const selectedEffectiveLowestMaxNoAsk = reasonValue(selectedReasons, 'flash_effective_lowest_max_no_ask')
   const selectedRuleChecks = selectedSignal
     ? [
-        ...(selectedIsFastMidStrategy
-          ? [
-              {
-                title: `NO mid ${selectedFlashNoMidRise?.windowLabel ?? '3s'} 极速上涨`,
-                value: `NO mid ${formatPrice(selectedFlashNoMidRise?.from)} -> ${formatPrice(selectedFlashNoMidRise?.now)}，上涨 ${formatSigned(selectedFlashNoMidRise?.rise)}`,
-                threshold: `${selectedFlashNoMidRise?.windowLabel ?? '3s'} 内上涨 >= ${selectedFastNoMidRiseThresholdText}`,
-              },
-            ]
-          : selectedFlashStrategy === 'no_bid_ask_rise'
-          ? [
-              {
-                title: `NO bid ${selectedFlashNoBidRise?.windowLabel ?? '--'} 内上涨`,
-                value: `NO bid ${formatPrice(selectedFlashNoBidRise?.from)} -> ${formatPrice(selectedFlashNoBidRise?.now)}，上涨 ${formatSigned(selectedFlashNoBidRise?.rise)}`,
-                threshold: `${selectedFlashNoBidRise?.windowLabel ?? '5s/10s'} 内上涨 > ${selectedNoBidRiseThresholdText}`,
-              },
-              {
-                title: `NO ask ${selectedFlashNoAskRise?.windowLabel ?? '--'} 内上涨`,
-                value: `NO ask ${formatPrice(selectedFlashNoAskRise?.from)} -> ${formatPrice(selectedFlashNoAskRise?.now)}，上涨 ${formatSigned(selectedFlashNoAskRise?.rise)}`,
-                threshold: `${selectedFlashNoAskRise?.windowLabel ?? '5s/10s'} 内上涨 > ${selectedNoAskRiseThresholdText}`,
-              },
-              {
-                title: `NO mid ${selectedFlashNoMidRise?.windowLabel ?? '--'} 内上涨`,
-                value: `NO mid ${formatPrice(selectedFlashNoMidRise?.from)} -> ${formatPrice(selectedFlashNoMidRise?.now)}，上涨 ${formatSigned(selectedFlashNoMidRise?.rise)}`,
-                threshold: `${selectedFlashNoMidRise?.windowLabel ?? '5s/10s'} 内上涨 >= ${selectedNoMidRiseThresholdText}`,
-              },
-            ]
-          : [
-              {
-                title:
-                  selectedFlashStrategy === 'bid_ask_amount_drop'
-                    ? `YES bid ${selectedFlash?.windowLabel ?? '--'} 内下跌 >= ${selectedBidAskDropThresholdText}`
-                    : selectedFlashStrategy === 'dual_drop'
-                      ? `已停用策略：YES bid ${selectedFlash?.windowLabel ?? '--'} 内明显下跌`
-                      : '已停用策略',
-                value: `YES bid ${formatPrice(selectedFlash?.from)} -> ${formatPrice(selectedFlash?.now)}，下跌 ${formatMagnitude(selectedFlash?.fall)} / ${formatPercent(selectedFlash?.ratio)}`,
-                threshold:
-                  selectedFlashStrategy === 'bid_ask_amount_drop'
-                    ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= ${selectedBidAskDropThresholdText}`
-                    : selectedFlashStrategy === 'dual_drop'
-                      ? `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 25%，且 > 10c`
-                      : '不再启用',
-              },
-              ...(selectedFlashStrategy === 'dual_drop' || selectedFlashStrategy === 'bid_ask_amount_drop'
-                ? [{
-                    title: `YES ask ${selectedFlash?.windowLabel ?? '--'} 内同步下跌`,
-                    value: `YES ask ${formatPrice(selectedFlashAskDrop?.from)} -> ${formatPrice(selectedFlashAskDrop?.now)}，下跌 ${formatMagnitude(selectedFlashAskDrop?.fall)} / ${formatPercent(selectedFlashAskDrop?.ratio)}`,
-                    threshold:
-                      selectedFlashStrategy === 'bid_ask_amount_drop'
-                        ? `${selectedFlash?.windowLabel ?? '5s/10s/15s'} 内下跌 >= ${selectedBidAskDropThresholdText}`
-                        : `${selectedFlash?.windowLabel ?? '5s/10s/20s'} 内跌幅 >= 15%，且 > 10c`,
-                  }]
-                : []),
-            ]),
-        ...(selectedIsFastMidStrategy ? [] : [{
-          title: '当前 NO bid 高于下一桶',
-          value: `当前 ${formatPrice(selectedSignal.old_no_now)}；下一桶 ${selectedNextLineLabel && selectedNextLineLabel !== 'na' ? `${selectedNextLineLabel} ` : ''}${selectedNextNoBid && selectedNextNoBid !== 'na' ? formatPrice(Number(selectedNextNoBid)) : '--'}`,
-          threshold: '要求 当前桶 NO bid > 下一桶 NO bid',
-        }]),
+        {
+          title: `NO mid ${selectedFlashNoMidRise?.windowLabel ?? '3s'} 极速上涨`,
+          value: `NO mid ${formatPrice(selectedFlashNoMidRise?.from)} -> ${formatPrice(selectedFlashNoMidRise?.now)}，上涨 ${formatSigned(selectedFlashNoMidRise?.rise)}`,
+          threshold: `${selectedFlashNoMidRise?.windowLabel ?? '3s'} 内上涨 >= ${selectedFastNoMidRiseThresholdText}`,
+        },
         {
           title: '必须是有效最低档',
           value: selectedIsLowestLine ? `当前 ${selectedSignal.old_line_label} 是有效最低档` : `当前 ${selectedSignal.old_line_label} 不是有效最低档`,
@@ -1082,7 +1026,6 @@ export default function MobileWeatherShadowFlashCrashPage() {
             <SnapshotLines
               title="触发时快照"
               lines={selectedMarketSnapshotLines}
-              focusNoRiseLabel={selectedFlashStrategy === 'no_bid_ask_rise' || selectedIsFastMidStrategy ? selectedFocusNoRiseLabel : null}
             />
 
             <div className="mt-3">

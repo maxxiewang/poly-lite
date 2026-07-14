@@ -24,14 +24,6 @@ export type WeatherShadowSignalConfig = {
   minScoreToLog: number
   flashCrashMaxChasePrice: number
   flashCrashMinYesLookback: number
-  flashCrashDualDropMinYesBidDropRatio: number
-  flashCrashDualDropMinYesAskDropRatio: number
-  flashCrashDualDropMinYesBidFall: number
-  flashCrashDualDropMinYesAskFall: number
-  flashCrashBidAskAmountMinDrop: number
-  flashCrashNoBidAskRiseMinBidRise: number
-  flashCrashNoBidAskRiseMinAskRise: number
-  flashCrashNoBidAskRiseMinMidRise: number
   flashCrashFastNoMidRiseMin: number
   flashCrashFast30NoMidRiseMin: number
 }
@@ -60,21 +52,11 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   minScoreToLog: 70,
   flashCrashMaxChasePrice: 0.9,
   flashCrashMinYesLookback: 0.1,
-  flashCrashDualDropMinYesBidDropRatio: 0.25,
-  flashCrashDualDropMinYesAskDropRatio: 0.15,
-  flashCrashDualDropMinYesBidFall: 0.1,
-  flashCrashDualDropMinYesAskFall: 0.1,
-  flashCrashBidAskAmountMinDrop: 0.15,
-  flashCrashNoBidAskRiseMinBidRise: 0.1,
-  flashCrashNoBidAskRiseMinAskRise: 0.1,
-  flashCrashNoBidAskRiseMinMidRise: 0.15,
   flashCrashFastNoMidRiseMin: 0.4,
   flashCrashFast30NoMidRiseMin: 0.3,
 }
 
 export type WeatherShadowFlashCrashStrategy =
-  | 'bid_ask_amount_drop'
-  | 'no_bid_ask_rise'
   | 'no_mid_fast_rise'
   | 'no_mid_fast_rise_30'
   | 'no_mid_fast_reverse_yes_40'
@@ -300,7 +282,7 @@ export function evaluateWeatherShadowLinePair(
 export function evaluateWeatherShadowFlashCrashLine(
   input: WeatherShadowFlashCrashEvaluationInput,
   config: WeatherShadowSignalConfig = defaultWeatherShadowSignalConfig,
-  strategy: WeatherShadowFlashCrashStrategy = 'bid_ask_amount_drop',
+  strategy: WeatherShadowFlashCrashStrategy,
 ): WeatherShadowSignalInput | null {
   const yesNow = input.frame.current.yesBid
   const yesAskNow = input.frame.current.yesAsk
@@ -309,72 +291,17 @@ export function evaluateWeatherShadowFlashCrashLine(
   const entry = input.frame.current.noAsk
   if (noNow == null) return null
 
-  const yesFall = yesNow == null || input.frame.lookback.yesBid == null ? null : input.frame.lookback.yesBid - yesNow
-  const yesDropRatio = yesFall == null || input.frame.lookback.yesBid == null || input.frame.lookback.yesBid <= 0 ? null : yesFall / input.frame.lookback.yesBid
-  const yesAskFall = yesAskNow == null || input.frame.lookback.yesAsk == null ? null : input.frame.lookback.yesAsk - yesAskNow
-  const yesAskDropRatio = yesAskFall == null || input.frame.lookback.yesAsk == null || input.frame.lookback.yesAsk <= 0 ? null : yesAskFall / input.frame.lookback.yesAsk
   const noBidRise = input.frame.lookback.noBid == null ? null : noNow - input.frame.lookback.noBid
-  const noAskRise = noAskNow == null || input.frame.lookback.noAsk == null ? null : noAskNow - input.frame.lookback.noAsk
-  const noMidNow = noAskNow == null ? null : (noNow + noAskNow) / 2
-  const noMidLookback = input.frame.lookback.noBid == null || input.frame.lookback.noAsk == null ? null : (input.frame.lookback.noBid + input.frame.lookback.noAsk) / 2
-  const noMidRise = noMidNow == null || noMidLookback == null ? null : noMidNow - noMidLookback
-  const strategyConditions =
-    strategy === 'bid_ask_amount_drop'
-      ? [
-          {
-            ok: yesFall != null && yesFall >= config.flashCrashBidAskAmountMinDrop,
-            reason: `flash_yes_drop_${input.windowSeconds}s from=${input.frame.lookback.yesBid?.toFixed(2) ?? 'na'} now=${yesNow?.toFixed(2) ?? 'na'} fall=${yesFall?.toFixed(2) ?? 'na'} ratio=${yesDropRatio?.toFixed(2) ?? 'na'}`,
-          },
-          {
-            ok: yesAskFall != null && yesAskFall >= config.flashCrashBidAskAmountMinDrop,
-            reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.frame.lookback.yesAsk?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
-          },
-        ]
-      : strategy === 'no_bid_ask_rise'
-        ? [
-            {
-              ok: noBidRise != null && noBidRise > config.flashCrashNoBidAskRiseMinBidRise,
-              reason: `flash_no_bid_rise_${input.windowSeconds}s from=${input.frame.lookback.noBid?.toFixed(2) ?? 'na'} now=${noNow.toFixed(2)} rise=${noBidRise?.toFixed(2) ?? 'na'}`,
-            },
-            {
-              ok: noAskRise != null && noAskRise > config.flashCrashNoBidAskRiseMinAskRise,
-              reason: `flash_no_ask_rise_${input.windowSeconds}s from=${input.frame.lookback.noAsk?.toFixed(2) ?? 'na'} now=${noAskNow?.toFixed(2) ?? 'na'} rise=${noAskRise?.toFixed(2) ?? 'na'}`,
-            },
-            {
-              ok: noMidRise != null && noMidRise >= config.flashCrashNoBidAskRiseMinMidRise,
-              reason: `flash_no_mid_rise_${input.windowSeconds}s from=${noMidLookback?.toFixed(2) ?? 'na'} now=${noMidNow?.toFixed(2) ?? 'na'} rise=${noMidRise?.toFixed(2) ?? 'na'}`,
-            },
-          ]
-        : strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_40' || strategy === 'no_mid_fast_reverse_yes_30'
-          ? [
-              {
-                ok:
-                  input.frame.rollingNoMidRise != null &&
-                  input.frame.rollingNoMidRise.rise >=
-                    (strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_30'
-                      ? config.flashCrashFast30NoMidRiseMin
-                      : config.flashCrashFastNoMidRiseMin),
-                reason: `flash_no_mid_fast_rise_${input.windowSeconds}s from=${input.frame.rollingNoMidRise?.from.toFixed(2) ?? 'na'} now=${input.frame.rollingNoMidRise?.now.toFixed(2) ?? 'na'} rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'} from_at=${input.frame.rollingNoMidRise?.fromAt ?? 'na'} now_at=${input.frame.rollingNoMidRise?.nowAt ?? 'na'}`,
-              },
-            ]
-        : [
-          {
-            ok: yesDropRatio != null && yesFall != null && yesDropRatio >= config.flashCrashDualDropMinYesBidDropRatio && yesFall > config.flashCrashDualDropMinYesBidFall,
-            reason: `flash_yes_drop_${input.windowSeconds}s from=${input.frame.lookback.yesBid?.toFixed(2) ?? 'na'} now=${yesNow?.toFixed(2) ?? 'na'} fall=${yesFall?.toFixed(2) ?? 'na'} ratio=${yesDropRatio?.toFixed(2) ?? 'na'}`,
-          },
-          {
-            ok: yesAskFall != null && yesAskDropRatio != null && yesAskDropRatio >= config.flashCrashDualDropMinYesAskDropRatio && yesAskFall > config.flashCrashDualDropMinYesAskFall,
-            reason: `flash_yes_ask_drop_${input.windowSeconds}s from=${input.frame.lookback.yesAsk?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
-          },
-        ]
   const conditions = [
-    ...strategyConditions,
-    ...(strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_40' || strategy === 'no_mid_fast_reverse_yes_30'
-      ? []
-      : [{
-          ok: input.nextNoBid != null && noNow > input.nextNoBid,
-          reason: `flash_next_no_bid_higher current=${noNow.toFixed(2)} next=${input.nextNoBid?.toFixed(2) ?? 'na'}`,
-        }]),
+    {
+      ok:
+        input.frame.rollingNoMidRise != null &&
+        input.frame.rollingNoMidRise.rise >=
+          (strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_30'
+            ? config.flashCrashFast30NoMidRiseMin
+            : config.flashCrashFastNoMidRiseMin),
+      reason: `flash_no_mid_fast_rise_${input.windowSeconds}s from=${input.frame.rollingNoMidRise?.from.toFixed(2) ?? 'na'} now=${input.frame.rollingNoMidRise?.now.toFixed(2) ?? 'na'} rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'} from_at=${input.frame.rollingNoMidRise?.fromAt ?? 'na'} now_at=${input.frame.rollingNoMidRise?.nowAt ?? 'na'}`,
+    },
     {
       ok: input.isEffectiveLowestLine,
       reason: `flash_is_lowest_line=${input.isEffectiveLowestLine ? 'true' : 'false'}`,
@@ -387,27 +314,11 @@ export function evaluateWeatherShadowFlashCrashLine(
   reasons.push(`flash_strategy=${strategy}`)
   reasons.push(`flash_window=${input.windowSeconds}s`)
   reasons.push(`flash_entry=${entry == null ? 'na' : entry.toFixed(2)}`)
-  if (strategy === 'bid_ask_amount_drop') {
-    const amountTier = yesFall == null || yesAskFall == null ? null : Math.min(yesFall, yesAskFall)
-    reasons.push(`flash_bid_ask_amount_drop_min=${amountTier == null ? 'na' : amountTier.toFixed(2)}`)
-    reasons.push(`flash_bid_ask_amount_drop_tier=${amountTier == null ? 'na' : amountTier >= 0.3 ? '30c' : amountTier >= 0.2 ? '20c' : '15c'}`)
-  }
   const noSpread = noAskNow == null ? null : noAskNow - noNow
-  if (strategy === 'no_bid_ask_rise') {
-    reasons.push(`flash_no_bid_ask_rise_min=${Math.min(noBidRise ?? 0, noAskRise ?? 0).toFixed(2)}`)
-    reasons.push(`flash_no_mid_rise=${noMidRise?.toFixed(2) ?? 'na'}`)
-  }
-  if (strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_40' || strategy === 'no_mid_fast_reverse_yes_30') {
-    reasons.push(`flash_no_mid_fast_rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'}`)
-  }
+  reasons.push(`flash_no_mid_fast_rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'}`)
   reasons.push(`flash_yes_ask=${yesAskNow == null ? 'na' : yesAskNow.toFixed(2)}`)
   reasons.push(`flash_yes_bid=${input.frame.current.yesBid == null ? 'na' : input.frame.current.yesBid.toFixed(2)}`)
   reasons.push(`flash_no_spread=${noSpread?.toFixed(2) ?? 'na'}`)
-  if (!reasons.some((reason) => reason.startsWith(`flash_yes_ask_drop_${input.windowSeconds}s `))) {
-    reasons.push(
-      `flash_yes_ask_drop_${input.windowSeconds}s from=${input.frame.lookback.yesAsk?.toFixed(2) ?? 'na'} now=${yesAskNow?.toFixed(2) ?? 'na'} fall=${yesAskFall?.toFixed(2) ?? 'na'} ratio=${yesAskDropRatio?.toFixed(2) ?? 'na'}`,
-    )
-  }
   reasons.push(
     `flash_no_bid_rise_${input.windowSeconds}s from=${input.frame.lookback.noBid?.toFixed(2) ?? 'na'} now=${noNow.toFixed(2)} rise=${noBidRise?.toFixed(2) ?? 'na'}`,
   )
@@ -435,7 +346,7 @@ export function evaluateWeatherShadowFlashCrashLine(
     oldNoLookback: input.frame.lookback.noBid,
     newYesLookback: input.frame.lookback.yesBid,
     newNoLookback: null,
-    oldYesFall: yesFall,
+    oldYesFall: null,
     oldNoRise: noBidRise,
     newYesRise: null,
     crossAgeSeconds: null,

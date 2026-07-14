@@ -15,6 +15,10 @@ const validLabels = new Set<WeatherShadowManualLabel>([
   'unclear',
 ])
 
+function isRetiredFlashCrashStrategy(reasonsJson: string | null | undefined) {
+  return reasonsJson?.includes('flash_strategy=bid_ask_amount_drop') || reasonsJson?.includes('flash_strategy=no_bid_ask_rise')
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -32,7 +36,7 @@ export async function GET(request: Request) {
         label: normalizedLabel,
         cityName,
         signalType: 'flash_crash',
-      }),
+      }).filter((signal) => !isRetiredFlashCrashStrategy(signal.reasons_json)),
     })
   } catch (error) {
     console.error('[flash-crash][signals] failed', error)
