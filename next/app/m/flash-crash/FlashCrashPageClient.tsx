@@ -389,9 +389,9 @@ function parseFlashCrashNoAskRiseReason(reasons: string[]) {
 }
 
 function parseFlashCrashNoMidRiseReason(reasons: string[]) {
-  const reason = reasons.find((item) => item.startsWith('flash_no_mid_fast_rise_3s ') || item.startsWith('flash_no_mid_rise_5s ') || item.startsWith('flash_no_mid_rise_10s '))
+  const reason = reasons.find((item) => item.startsWith('flash_no_mid_rise_3s ') || item.startsWith('flash_no_mid_rise_5s ') || item.startsWith('flash_no_mid_rise_10s '))
   if (!reason) return null
-  const windowSeconds = reason.startsWith('flash_no_mid_fast_rise_3s ') ? 3 : reason.startsWith('flash_no_mid_rise_10s ') ? 10 : 5
+  const windowSeconds = reason.startsWith('flash_no_mid_rise_3s ') ? 3 : reason.startsWith('flash_no_mid_rise_10s ') ? 10 : 5
   const parts = reason.split(/\s+/)
   const from = parts.find((part) => part.startsWith('from='))?.split('=')[1]
   const now = parts.find((part) => part.startsWith('now='))?.split('=')[1]
@@ -425,8 +425,6 @@ function reportMinutesText(value: string | null | undefined) {
 }
 
 function flashStrategyLabel(strategy: string | null | undefined) {
-  if (strategy === 'no_mid_fast_rise') return 'NO Mid极速40'
-  if (strategy === 'no_mid_fast_rise_30') return 'NO Mid极速30'
   if (strategy === 'no_mid_fast_reverse_yes_40') return 'NO Mid反向YES40'
   if (strategy === 'no_mid_fast_reverse_yes_30') return 'NO Mid反向YES30'
   return '未知策略'
@@ -434,7 +432,6 @@ function flashStrategyLabel(strategy: string | null | undefined) {
 
 function flashStrategyBadgeClass(strategy: string | null | undefined) {
   if (strategy === 'no_mid_fast_reverse_yes_40' || strategy === 'no_mid_fast_reverse_yes_30') return 'bg-violet-100 text-violet-700'
-  if (strategy === 'no_mid_fast_rise' || strategy === 'no_mid_fast_rise_30') return 'bg-rose-100 text-rose-700'
   return 'bg-slate-100 text-slate-700'
 }
 
@@ -600,11 +597,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
     selectedFlashStrategy === 'no_mid_fast_reverse_yes_40' ||
     selectedFlashStrategy === 'no_mid_fast_reverse_yes_30'
   const selectedIsFastReverseYes30Strategy = selectedFlashStrategy === 'no_mid_fast_reverse_yes_30'
-  const selectedIsFastMidStrategy =
-    selectedFlashStrategy === 'no_mid_fast_rise' ||
-    selectedFlashStrategy === 'no_mid_fast_rise_30' ||
-    selectedFlashStrategy === 'no_mid_fast_reverse_yes_40' ||
-    selectedFlashStrategy === 'no_mid_fast_reverse_yes_30'
+  const selectedIsFastMidStrategy = selectedIsFastReverseYesStrategy
   const selectedEvidenceUsesYesQuotes = selectedIsFastReverseYesStrategy
   const selectedFlashNoMidRise = parseFlashCrashNoMidRiseReason(selectedReasons)
   // Legacy display parsing remains only for persisted historical records; the watcher no longer creates these strategies.

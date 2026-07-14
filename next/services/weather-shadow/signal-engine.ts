@@ -24,8 +24,8 @@ export type WeatherShadowSignalConfig = {
   minScoreToLog: number
   flashCrashMaxChasePrice: number
   flashCrashMinYesLookback: number
-  flashCrashFastNoMidRiseMin: number
-  flashCrashFast30NoMidRiseMin: number
+  flashCrashReverseYes40NoMidRiseMin: number
+  flashCrashReverseYes30NoMidRiseMin: number
 }
 
 export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
@@ -52,15 +52,11 @@ export const defaultWeatherShadowSignalConfig: WeatherShadowSignalConfig = {
   minScoreToLog: 70,
   flashCrashMaxChasePrice: 0.9,
   flashCrashMinYesLookback: 0.1,
-  flashCrashFastNoMidRiseMin: 0.4,
-  flashCrashFast30NoMidRiseMin: 0.3,
+  flashCrashReverseYes40NoMidRiseMin: 0.4,
+  flashCrashReverseYes30NoMidRiseMin: 0.3,
 }
 
-export type WeatherShadowFlashCrashStrategy =
-  | 'no_mid_fast_rise'
-  | 'no_mid_fast_rise_30'
-  | 'no_mid_fast_reverse_yes_40'
-  | 'no_mid_fast_reverse_yes_30'
+export type WeatherShadowFlashCrashStrategy = 'no_mid_fast_reverse_yes_40' | 'no_mid_fast_reverse_yes_30'
 
 export type FlashWindowFrame = {
   windowSeconds: 3 | 5 | 10 | 15 | 20
@@ -303,10 +299,10 @@ export function evaluateWeatherShadowFlashCrashLine(
       ok:
         input.frame.rollingNoMidRise != null &&
         input.frame.rollingNoMidRise.rise >=
-          (strategy === 'no_mid_fast_rise_30' || strategy === 'no_mid_fast_reverse_yes_30'
-            ? config.flashCrashFast30NoMidRiseMin
-            : config.flashCrashFastNoMidRiseMin),
-      reason: `flash_no_mid_fast_rise_${input.windowSeconds}s from=${input.frame.rollingNoMidRise?.from.toFixed(2) ?? 'na'} now=${input.frame.rollingNoMidRise?.now.toFixed(2) ?? 'na'} rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'} from_at=${input.frame.rollingNoMidRise?.fromAt ?? 'na'} now_at=${input.frame.rollingNoMidRise?.nowAt ?? 'na'}`,
+          (strategy === 'no_mid_fast_reverse_yes_30'
+            ? config.flashCrashReverseYes30NoMidRiseMin
+            : config.flashCrashReverseYes40NoMidRiseMin),
+      reason: `flash_no_mid_rise_${input.windowSeconds}s from=${input.frame.rollingNoMidRise?.from.toFixed(2) ?? 'na'} now=${input.frame.rollingNoMidRise?.now.toFixed(2) ?? 'na'} rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'} from_at=${input.frame.rollingNoMidRise?.fromAt ?? 'na'} now_at=${input.frame.rollingNoMidRise?.nowAt ?? 'na'}`,
     },
     {
       ok: input.isEffectiveLowestLine,
@@ -321,7 +317,7 @@ export function evaluateWeatherShadowFlashCrashLine(
   reasons.push(`flash_window=${input.windowSeconds}s`)
   reasons.push(`flash_entry=${entry == null ? 'na' : entry.toFixed(2)}`)
   const noSpread = noAskNow == null ? null : noAskNow - noNow
-  reasons.push(`flash_no_mid_fast_rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'}`)
+  reasons.push(`flash_no_mid_rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'}`)
   reasons.push(`flash_yes_ask=${yesAskNow == null ? 'na' : yesAskNow.toFixed(2)}`)
   reasons.push(`flash_yes_bid=${input.frame.current.yesBid == null ? 'na' : input.frame.current.yesBid.toFixed(2)}`)
   reasons.push(`flash_no_spread=${noSpread?.toFixed(2) ?? 'na'}`)
