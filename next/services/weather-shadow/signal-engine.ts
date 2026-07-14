@@ -304,14 +304,11 @@ export function evaluateWeatherShadowFlashCrashLine(
             : config.flashCrashReverseYes40NoMidRiseMin),
       reason: `flash_no_mid_rise_${input.windowSeconds}s from=${input.frame.rollingNoMidRise?.from.toFixed(2) ?? 'na'} now=${input.frame.rollingNoMidRise?.now.toFixed(2) ?? 'na'} rise=${input.frame.rollingNoMidRise?.rise.toFixed(2) ?? 'na'} from_at=${input.frame.rollingNoMidRise?.fromAt ?? 'na'} now_at=${input.frame.rollingNoMidRise?.nowAt ?? 'na'}`,
     },
-    {
-      ok: input.isEffectiveLowestLine,
-      reason: `flash_is_lowest_line=${input.isEffectiveLowestLine ? 'true' : 'false'}`,
-    },
   ]
   if (!conditions.every((condition) => condition.ok)) return null
 
   const reasons = conditions.map((condition) => condition.reason)
+  reasons.push(`flash_is_lowest_line=${input.isEffectiveLowestLine ? 'true' : 'false'}`)
   reasons.unshift('signal_type=flash_crash')
   reasons.push(`flash_strategy=${strategy}`)
   reasons.push(`flash_window=${input.windowSeconds}s`)
