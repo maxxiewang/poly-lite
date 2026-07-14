@@ -158,6 +158,23 @@ export type WeatherShadowRuntimeStatus = {
   details?: WeatherShadowRuntimeDetails
 }
 
+export type WeatherShadowVolatileMarket = {
+  city: string
+  eventSlug: string
+  line: string
+  range: number
+  lowBid: number
+  highBid: number
+  matchedRules: string[]
+  windowStartAt: string
+  windowEndAt: string
+  detectedAt: string
+  yesBid: number | null
+  yesAsk: number | null
+  noBid: number | null
+  noAsk: number | null
+}
+
 export type WeatherShadowRuntimeDetails = {
   regions: string[]
   switchEngineEnabled: boolean
@@ -194,18 +211,8 @@ export type WeatherShadowRuntimeDetails = {
     missing: string[]
   }>
   flashCrashLineCount?: number
-  flashCrashVolatileBlockedCount?: number
-  flashCrashVolatileBlocked?: Array<{
-    city: string
-    eventSlug: string
-    line: string
-    range: number
-    lowBid: number
-    highBid: number
-    windowLabel?: string
-    windowStartAt: string
-    windowEndAt: string
-    detectedAt: string
-    expiresAt: string
-  }>
+  flashCrashYesVolatileCount?: number
+  flashCrashYesVolatile?: WeatherShadowVolatileMarket[]
+  flashCrashNoVolatileCount?: number
+  flashCrashNoVolatile?: WeatherShadowVolatileMarket[]
 }

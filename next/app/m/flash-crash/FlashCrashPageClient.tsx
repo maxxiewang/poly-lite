@@ -3,6 +3,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, ExternalLink, RefreshCw, XCircle } from 'lucide-react'
 
+type VolatileMarket = {
+  city: string
+  eventSlug: string
+  line: string
+  range: number
+  lowBid: number
+  highBid: number
+  matchedRules: string[]
+  windowStartAt: string
+  windowEndAt: string
+  detectedAt: string
+  yesBid: number | null
+  yesAsk: number | null
+  noBid: number | null
+  noAsk: number | null
+}
+
 type ShadowStatusResponse = {
   success: boolean
   status?: {
@@ -16,20 +33,10 @@ type ShadowStatusResponse = {
       discoveredCityCount: number
       subscribedAssetCount: number
       flashCrashLineCount?: number
-      flashCrashVolatileBlockedCount?: number
-      flashCrashVolatileBlocked?: Array<{
-        city: string
-        eventSlug: string
-        line: string
-        range: number
-        lowBid: number
-        highBid: number
-        windowLabel?: string
-        windowStartAt: string
-        windowEndAt: string
-        detectedAt: string
-        expiresAt: string
-      }>
+      flashCrashYesVolatileCount?: number
+      flashCrashYesVolatile?: VolatileMarket[]
+      flashCrashNoVolatileCount?: number
+      flashCrashNoVolatile?: VolatileMarket[]
     }
   }
   error?: string
@@ -119,6 +126,12 @@ function formatPrice(value: number | null | undefined) {
 function formatMagnitude(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${Math.round(Math.abs(value) * 100)}c`
+}
+
+function volatileRuleTagClass(label: string | null | undefined) {
+  if (label === '2m') return 'border-rose-200 bg-rose-50 text-rose-700'
+  if (label === '3m') return 'border-amber-200 bg-amber-50 text-amber-800'
+  return 'border-sky-200 bg-sky-50 text-sky-700'
 }
 
 function formatSigned(value: number | null | undefined) {
@@ -481,6 +494,53 @@ function polymarketEventHref(eventSlug: string | null | undefined) {
   return eventSlug ? `https://polymarket.com/event/${eventSlug}` : null
 }
 
+function VolatileMarketDialog({ tokenSide, items, onClose }: { tokenSide: 'YES' | 'NO'; items: VolatileMarket[]; onClose: () => void }) {
+  const sideLabel = `${tokenSide} 异动`
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/45 p-3" onClick={onClose}>
+      <section className="mx-auto flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl" onClick={(event) => event.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-3">
+          <div className="min-w-0">
+            <div className="text-base font-semibold text-slate-950">{sideLabel}</div>
+            <div className="mt-0.5 text-xs text-slate-500">当前桶 {tokenSide} bid/ask 中值的上涨波段记录。</div>
+          </div>
+          <button type="button" onClick={onClose} className="shrink-0 rounded-md border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 active:border-amber-200 active:text-amber-700">关闭</button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto p-3">
+          {items.length ? (
+            <div className="grid gap-2">
+              {items.map((item) => {
+                const href = polymarketEventHref(item.eventSlug)
+                return (
+                  <div key={`${item.eventSlug}:${item.line}:${item.detectedAt}`} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="min-w-0 truncate text-sm font-semibold text-slate-950">{item.city} · {item.line}</div>
+                          {item.matchedRules.map((rule) => <span key={rule} className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${volatileRuleTagClass(rule)}`}>{rule}</span>)}
+                          <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">振幅 {formatMagnitude(item.range)}</span>
+                        </div>
+                        <div className="mt-1 text-xs text-slate-500">检测 {formatClockSeconds(item.detectedAt)}</div>
+                      </div>
+                      {href ? <a href={href} target="_blank" rel="noreferrer" className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-500 active:border-amber-200 active:text-amber-700" aria-label={`打开 ${item.city} Polymarket`}><ExternalLink className="h-3.5 w-3.5" /></a> : null}
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
+                      <span className="rounded bg-slate-50 px-2 py-1">{tokenSide} mid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
+                      <span className="rounded bg-slate-50 px-2 py-1">触发 YES {formatPrice(item.yesBid)} / {formatPrice(item.yesAsk)}</span>
+                      <span className="rounded bg-slate-50 px-2 py-1">触发 NO {formatPrice(item.noBid)} / {formatPrice(item.noAsk)}</span>
+                      <span className="rounded bg-slate-50 px-2 py-1">取样 {formatClockSeconds(item.windowStartAt)} - {formatClockSeconds(item.windowEndAt)}</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : <div className="rounded-lg border border-dashed border-slate-200 px-3 py-10 text-center text-sm text-slate-500">暂无 {sideLabel} 记录</div>}
+        </div>
+      </section>
+    </div>
+  )
+}
+
 function DetailCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg bg-slate-50 px-3 py-2">
@@ -521,7 +581,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const [signals, setSignals] = useState<ShadowSignal[]>([])
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
-  const [volatileDialogOpen, setVolatileDialogOpen] = useState(false)
+  const [yesVolatileDialogOpen, setYesVolatileDialogOpen] = useState(false)
+  const [noVolatileDialogOpen, setNoVolatileDialogOpen] = useState(false)
   const [detail, setDetail] = useState<SignalDetailResponse | null>(null)
   const [listOrders, setListOrders] = useState<Record<number, ShadowOrder>>({})
   const [loading, setLoading] = useState(false)
@@ -702,8 +763,10 @@ export default function MobileWeatherShadowFlashCrashPage() {
   const wsAgeSeconds = secondsSince(runtime?.lastWsMessageAt)
   const wsStale = Boolean(runtime?.lastWsMessageAt && wsAgeSeconds != null && wsAgeSeconds > 120)
   const workerHealthy = Boolean(status?.enabled && !wsStale)
-  const volatileBlocked = runtime?.flashCrashVolatileBlocked ?? []
-  const volatileBlockedCount = runtime?.flashCrashVolatileBlockedCount ?? volatileBlocked.length
+  const yesVolatile = runtime?.flashCrashYesVolatile ?? []
+  const noVolatile = runtime?.flashCrashNoVolatile ?? []
+  const yesVolatileCount = runtime?.flashCrashYesVolatileCount ?? yesVolatile.length
+  const noVolatileCount = runtime?.flashCrashNoVolatileCount ?? noVolatile.length
 
   return (
     <div className="flex min-h-full w-full min-w-0 flex-col overflow-x-hidden bg-slate-50">
@@ -757,14 +820,16 @@ export default function MobileWeatherShadowFlashCrashPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setVolatileDialogOpen(true)}
-          className="mt-2 flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left active:border-amber-300 active:bg-amber-50"
-        >
-          <span className="text-xs font-semibold text-slate-700">盘口异动已过滤</span>
-          <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">{volatileBlockedCount}</span>
-        </button>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setYesVolatileDialogOpen(true)} className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left active:bg-amber-100">
+            <span className="text-xs font-semibold text-amber-800">YES 异动</span>
+            <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900">{yesVolatileCount}</span>
+          </button>
+          <button type="button" onClick={() => setNoVolatileDialogOpen(true)} className="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-left active:bg-sky-100">
+            <span className="text-xs font-semibold text-sky-800">NO 异动</span>
+            <span className="rounded-md bg-sky-200 px-2 py-0.5 text-xs font-semibold text-sky-900">{noVolatileCount}</span>
+          </button>
+        </div>
 
         <section className="mt-3">
           <div className="mb-2 px-1 text-sm font-semibold text-slate-950">闪崩列表</div>
@@ -1058,67 +1123,8 @@ export default function MobileWeatherShadowFlashCrashPage() {
           </div>
         ) : null}
 
-        {volatileDialogOpen ? (
-          <div className="fixed inset-0 z-50 bg-slate-950/45 p-3" onClick={() => setVolatileDialogOpen(false)}>
-            <section
-              className="mx-auto flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-3">
-                <div className="min-w-0">
-                  <div className="text-base font-semibold text-slate-950">盘口异动已过滤</div>
-                  <div className="mt-0.5 text-xs text-slate-500">被判定为盘口异动的目标桶，不参与闪崩信号。</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setVolatileDialogOpen(false)}
-                  className="shrink-0 rounded-md border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 active:border-amber-200 active:text-amber-700"
-                >
-                  关闭
-                </button>
-              </div>
-              <div className="min-h-0 flex-1 overflow-auto p-3">
-                {volatileBlocked.length ? (
-                  <div className="grid gap-2">
-                    {volatileBlocked.map((item) => {
-                      const href = polymarketEventHref(item.eventSlug)
-                      return (
-                        <div key={`${item.eventSlug}:${item.line}:${item.windowLabel ?? '10m'}`} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                          <div className="flex min-w-0 items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="truncate text-sm font-semibold text-slate-950">{item.city} · {item.line}</div>
-                              <div className="mt-1 text-xs text-slate-500">检测 {formatClockSeconds(item.detectedAt)}</div>
-                            </div>
-                            {href ? (
-                              <a
-                                href={href}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-500 active:border-amber-200 active:text-amber-700"
-                                aria-label={`打开 ${item.city} Polymarket`}
-                              >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
-                            ) : null}
-                          </div>
-                          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-slate-600">
-                            <span className="rounded bg-slate-50 px-2 py-1">{item.windowLabel ?? '10m'} 振幅 {formatMagnitude(item.range)}</span>
-                            <span className="rounded bg-slate-50 px-2 py-1">YES mid {formatPrice(item.lowBid)} - {formatPrice(item.highBid)}</span>
-                            <span className="rounded bg-slate-50 px-2 py-1">起 {formatClockSeconds(item.windowStartAt)}</span>
-                            <span className="rounded bg-slate-50 px-2 py-1">止 {formatClockSeconds(item.windowEndAt)}</span>
-                            <span className="col-span-2 rounded bg-slate-50 px-2 py-1">过期 {formatClockSeconds(item.expiresAt)}</span>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-dashed border-slate-200 px-3 py-10 text-center text-sm text-slate-500">暂无盘口异动过滤记录</div>
-                )}
-              </div>
-            </section>
-          </div>
-        ) : null}
+        {yesVolatileDialogOpen ? <VolatileMarketDialog tokenSide="YES" items={yesVolatile} onClose={() => setYesVolatileDialogOpen(false)} /> : null}
+        {noVolatileDialogOpen ? <VolatileMarketDialog tokenSide="NO" items={noVolatile} onClose={() => setNoVolatileDialogOpen(false)} /> : null}
       </div>
     </div>
   )

@@ -151,8 +151,9 @@ export type WeatherShadowPriceSnapshotInput = {
 }
 
 export type FlashCrashVolatileMarketInput = {
+  episodeKey: string
   assetId: string
-  ruleLabel: string
+  tokenSide: 'YES' | 'NO'
   cityName: string
   eventSlug: string
   eventTitle: string
@@ -165,15 +166,20 @@ export type FlashCrashVolatileMarketInput = {
   lowBid: number
   highBid: number
   range: number
+  yesBid: number | null
+  yesAsk: number | null
+  noBid: number | null
+  noAsk: number | null
+  matchedRules: string[]
   detectedAt?: string
-  expiresAt: string
   reason: string
 }
 
 export type FlashCrashVolatileMarketRow = {
   id: number
+  episode_key: string
   asset_id: string
-  rule_label: string
+  token_side: 'YES' | 'NO'
   city_name: string
   event_slug: string
   event_title: string
@@ -186,8 +192,15 @@ export type FlashCrashVolatileMarketRow = {
   low_bid: number
   high_bid: number
   range: number
+  yes_bid: number | null
+  yes_ask: number | null
+  no_bid: number | null
+  no_ask: number | null
+  matched_rules_json: string
+  status: 'active' | 'closed'
   detected_at: string
-  expires_at: string
+  last_high_at: string
+  closed_at: string | null
   reason: string
   created_at: string
   updated_at: string
@@ -509,8 +522,9 @@ export class WeatherShadowRepository {
 
       CREATE TABLE IF NOT EXISTS flash_crash_volatile_markets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        episode_key TEXT NOT NULL UNIQUE,
         asset_id TEXT NOT NULL,
-        rule_label TEXT NOT NULL,
+        token_side TEXT NOT NULL DEFAULT 'YES',
         city_name TEXT NOT NULL,
         event_slug TEXT NOT NULL,
         event_title TEXT NOT NULL,
@@ -523,19 +537,19 @@ export class WeatherShadowRepository {
         low_bid REAL NOT NULL,
         high_bid REAL NOT NULL,
         range REAL NOT NULL,
+        yes_bid REAL,
+        yes_ask REAL,
+        no_bid REAL,
+        no_ask REAL,
+        matched_rules_json TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
         detected_at TEXT NOT NULL,
-        expires_at TEXT NOT NULL,
+        last_high_at TEXT NOT NULL,
+        closed_at TEXT,
         reason TEXT NOT NULL,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
-        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-        UNIQUE(asset_id, rule_label)
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
-
-      CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_expires
-        ON flash_crash_volatile_markets(expires_at DESC);
-
-      CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_event
-        ON flash_crash_volatile_markets(event_slug, line_label);
 
     `)
 
@@ -544,13 +558,19 @@ export class WeatherShadowRepository {
       db.exec(`ALTER TABLE weather_shadow_runtime_status ADD COLUMN details_json TEXT`)
     }
     const volatileColumns = db.prepare(`PRAGMA table_info(flash_crash_volatile_markets)`).all() as Array<{ name: string }>
-    if (!volatileColumns.some((column) => column.name === 'rule_label')) {
+    if (!volatileColumns.some((column) => column.name === 'episode_key')) {
+      const hasColumn = (name: string) => volatileColumns.some((column) => column.name === name)
+      const legacyRule = hasColumn('rule_label')
+        ? 'rule_label'
+        : `CASE WHEN reason LIKE '2m_%' THEN '2m' WHEN reason LIKE '3m_%' THEN '3m' ELSE '10m' END`
+      const legacyColumn = (name: string, fallback: string) => (hasColumn(name) ? name : fallback)
       db.exec(`
         BEGIN;
         CREATE TABLE flash_crash_volatile_markets_next (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
+          episode_key TEXT NOT NULL UNIQUE,
           asset_id TEXT NOT NULL,
-          rule_label TEXT NOT NULL,
+          token_side TEXT NOT NULL DEFAULT 'YES',
           city_name TEXT NOT NULL,
           event_slug TEXT NOT NULL,
           event_title TEXT NOT NULL,
@@ -563,41 +583,51 @@ export class WeatherShadowRepository {
           low_bid REAL NOT NULL,
           high_bid REAL NOT NULL,
           range REAL NOT NULL,
+          yes_bid REAL,
+          yes_ask REAL,
+          no_bid REAL,
+          no_ask REAL,
+          matched_rules_json TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'active',
           detected_at TEXT NOT NULL,
-          expires_at TEXT NOT NULL,
+          last_high_at TEXT NOT NULL,
+          closed_at TEXT,
           reason TEXT NOT NULL,
           created_at TEXT NOT NULL DEFAULT (datetime('now')),
-          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-          UNIQUE(asset_id, rule_label)
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         INSERT INTO flash_crash_volatile_markets_next (
-          id, asset_id, rule_label, city_name, event_slug, event_title, line_label, temp_c,
-          yes_asset_id, no_asset_id, window_start_at, window_end_at, low_bid, high_bid,
-          range, detected_at, expires_at, reason, created_at, updated_at
+          id, episode_key, asset_id, token_side, city_name, event_slug, event_title, line_label, temp_c,
+          yes_asset_id, no_asset_id, window_start_at, window_end_at, low_bid, high_bid, range,
+          yes_bid, yes_ask, no_bid, no_ask, matched_rules_json, status, detected_at, last_high_at,
+          closed_at, reason, created_at, updated_at
         )
         SELECT
-          id,
-          asset_id,
-          CASE
-            WHEN reason LIKE '2m_%' THEN '2m'
-            WHEN reason LIKE '3m_%' THEN '3m'
-            ELSE '10m'
-          END,
-          city_name, event_slug, event_title, line_label, temp_c,
-          yes_asset_id, no_asset_id, window_start_at, window_end_at, low_bid, high_bid,
-          range, detected_at, expires_at, reason, created_at, updated_at
+          id, 'legacy:' || id, asset_id, ${legacyColumn('token_side', "'YES'")}, city_name, event_slug, event_title, line_label, temp_c,
+          yes_asset_id, no_asset_id, window_start_at, window_end_at, low_bid, high_bid, range,
+          ${legacyColumn('yes_bid', 'NULL')}, ${legacyColumn('yes_ask', 'NULL')}, ${legacyColumn('no_bid', 'NULL')}, ${legacyColumn('no_ask', 'NULL')},
+          '["' || ${legacyRule} || '"]', 'closed', detected_at, window_end_at,
+          updated_at, reason, created_at, updated_at
         FROM flash_crash_volatile_markets;
         DROP TABLE flash_crash_volatile_markets;
         ALTER TABLE flash_crash_volatile_markets_next RENAME TO flash_crash_volatile_markets;
+        CREATE INDEX idx_flash_crash_volatile_detected
+          ON flash_crash_volatile_markets(detected_at DESC);
+        CREATE INDEX idx_flash_crash_volatile_active
+          ON flash_crash_volatile_markets(asset_id, status, detected_at DESC);
+        CREATE INDEX idx_flash_crash_volatile_event
+          ON flash_crash_volatile_markets(event_slug, line_label);
         COMMIT;
       `)
-      db.exec(`
-        CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_expires
-          ON flash_crash_volatile_markets(expires_at DESC);
-        CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_event
-          ON flash_crash_volatile_markets(event_slug, line_label);
-      `)
     }
+    db.exec(`
+      CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_detected
+        ON flash_crash_volatile_markets(detected_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_active
+        ON flash_crash_volatile_markets(asset_id, status, detected_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_event
+        ON flash_crash_volatile_markets(event_slug, line_label);
+    `)
     const signalColumns = db.prepare(`PRAGMA table_info(weather_shadow_signals)`).all() as Array<{ name: string }>
     if (!signalColumns.some((column) => column.name === 'old_yes_history_median_30m')) {
       db.exec(`ALTER TABLE weather_shadow_signals ADD COLUMN old_yes_history_median_30m REAL`)
@@ -831,38 +861,23 @@ export class WeatherShadowRepository {
     return { sampleCount: prices.length, median }
   }
 
-  upsertFlashCrashVolatileMarket(input: FlashCrashVolatileMarketInput) {
+  createFlashCrashVolatileMarket(input: FlashCrashVolatileMarketInput) {
     this.ensureTables()
     const detectedAt = input.detectedAt ?? new Date().toISOString()
-    getDatabase()
+    const result = getDatabase()
       .prepare(
         `INSERT INTO flash_crash_volatile_markets (
-          asset_id, rule_label, city_name, event_slug, event_title, line_label, temp_c,
+          episode_key, asset_id, token_side, city_name, event_slug, event_title, line_label, temp_c,
           yes_asset_id, no_asset_id, window_start_at, window_end_at,
-          low_bid, high_bid, range, detected_at, expires_at, reason, updated_at
+          low_bid, high_bid, range, yes_bid, yes_ask, no_bid, no_ask, matched_rules_json,
+          status, detected_at, last_high_at, closed_at, reason, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-        ON CONFLICT(asset_id, rule_label) DO UPDATE SET
-          city_name = excluded.city_name,
-          event_slug = excluded.event_slug,
-          event_title = excluded.event_title,
-          line_label = excluded.line_label,
-          temp_c = excluded.temp_c,
-          yes_asset_id = excluded.yes_asset_id,
-          no_asset_id = excluded.no_asset_id,
-          window_start_at = excluded.window_start_at,
-          window_end_at = excluded.window_end_at,
-          low_bid = excluded.low_bid,
-          high_bid = excluded.high_bid,
-          range = excluded.range,
-          detected_at = excluded.detected_at,
-          expires_at = excluded.expires_at,
-          reason = excluded.reason,
-          updated_at = excluded.updated_at`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'closed', ?, ?, ?, ?, datetime('now'))`,
       )
       .run(
+        input.episodeKey,
         input.assetId,
-        input.ruleLabel,
+        input.tokenSide,
         input.cityName,
         input.eventSlug,
         input.eventTitle,
@@ -875,32 +890,30 @@ export class WeatherShadowRepository {
         input.lowBid,
         input.highBid,
         input.range,
+        input.yesBid,
+        input.yesAsk,
+        input.noBid,
+        input.noAsk,
+        JSON.stringify(input.matchedRules),
         detectedAt,
-        input.expiresAt,
+        detectedAt,
+        detectedAt,
         input.reason,
       )
     checkpoint()
+    return Number(result.lastInsertRowid)
   }
 
-  listActiveFlashCrashVolatileMarkets(nowIso = new Date().toISOString()) {
+  listRecentFlashCrashVolatileMarkets(limit = 200) {
     this.ensureTables()
     return getDatabase()
       .prepare(
         `SELECT *
          FROM flash_crash_volatile_markets
-         WHERE expires_at > ?
-         ORDER BY detected_at DESC`,
+         ORDER BY detected_at DESC
+         LIMIT ?`,
       )
-      .all(nowIso) as FlashCrashVolatileMarketRow[]
-  }
-
-  pruneExpiredFlashCrashVolatileMarkets(nowIso = new Date().toISOString()) {
-    this.ensureTables()
-    const result = getDatabase()
-      .prepare(`DELETE FROM flash_crash_volatile_markets WHERE expires_at <= ?`)
-      .run(nowIso)
-    if (result.changes) checkpoint()
-    return result.changes
+      .all(limit) as FlashCrashVolatileMarketRow[]
   }
 
   upsertFlashTradeConfirmation(input: FlashTradeConfirmationInput) {
