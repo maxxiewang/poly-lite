@@ -167,10 +167,11 @@ type FlashCrashVolatileRecord = {
   noBid: number | null
   noAsk: number | null
   matchedRules: string[]
+  status: 'active' | 'closed'
   detectedAt: string
 }
 
-type FlashCrashVolatileRecordLock = { highBid: number }
+type FlashCrashVolatileRecordLock = { recordId: number; highBid: number }
 
 type FlashCrashVolatileAssetMeta = {
   group: ShadowGroup
@@ -568,9 +569,13 @@ export class WeatherShadowWatcher {
           noBid: row.no_bid,
           noAsk: row.no_ask,
           matchedRules,
+          status: row.status,
           detectedAt: row.detected_at,
         }
         this.volatileRecords.set(record.id, record)
+        if (record.status === 'active' && !this.volatileRecordLocksByAsset.has(record.assetId)) {
+          this.volatileRecordLocksByAsset.set(record.assetId, { recordId: record.id, highBid: record.highBid })
+        }
       }
     } catch (error) {
       console.error('[WEATHER-SHADOW] flash volatile history load failed', error)
@@ -963,10 +968,29 @@ export class WeatherShadowWatcher {
     const mid = (state.bestBid! + state.bestAsk!) / 2
     const lock = this.volatileRecordLocksByAsset.get(assetId)
     if (lock) {
-      if (mid > lock.highBid) lock.highBid = mid
+      const record = this.volatileRecords.get(lock.recordId)
+      if (mid > lock.highBid) {
+        lock.highBid = mid
+        if (record) {
+          const triggerLineState = this.lineState(meta.line)
+          record.highBid = mid
+          record.range = mid - record.lowBid
+          record.windowEndAt = new Date(now).toISOString()
+          record.yesBid = triggerLineState.yesBid
+          record.yesAsk = triggerLineState.yesAsk
+          record.noBid = triggerLineState.noBid
+          record.noAsk = triggerLineState.noAsk
+          this.publishDetails()
+        }
+      }
       if (mid <= lock.highBid - FLASH_CRASH_VOLATILE_EPISODE_RETRACE) {
         this.volatileRecordLocksByAsset.delete(assetId)
         this.volatileRecordBaselineAtByAsset.set(assetId, now)
+        if (record) {
+          record.status = 'closed'
+          weatherShadowRepository.closeFlashCrashVolatileMarket(record)
+          this.publishDetails()
+        }
       }
       return
     }
@@ -977,6 +1001,7 @@ export class WeatherShadowWatcher {
     const primary = matchedRules.reduce((best, rule) => (rule.range > best.range ? rule : best))
     const detectedAt = new Date(now).toISOString()
     const triggerLineState = this.lineState(meta.line)
+    const initialHighBid = Math.max(primary.high.bid, mid)
     const recordId = weatherShadowRepository.createFlashCrashVolatileMarket({
       episodeKey: `${assetId}:${now}:${primary.low.t}`,
       assetId,
@@ -991,15 +1016,15 @@ export class WeatherShadowWatcher {
       windowStartAt: new Date(primary.low.t).toISOString(),
       windowEndAt: new Date(primary.high.t).toISOString(),
       lowBid: primary.low.bid,
-      highBid: primary.high.bid,
-      range: primary.range,
+      highBid: initialHighBid,
+      range: initialHighBid - primary.low.bid,
       yesBid: triggerLineState.yesBid,
       yesAsk: triggerLineState.yesAsk,
       noBid: triggerLineState.noBid,
       noAsk: triggerLineState.noAsk,
       matchedRules: matchedRules.map((rule) => rule.label),
       detectedAt,
-      reason: `${meta.tokenSide.toLowerCase()}_mid_rise=${primary.range.toFixed(2)} low=${primary.low.bid.toFixed(2)} high=${primary.high.bid.toFixed(2)}`,
+      reason: `${meta.tokenSide.toLowerCase()}_mid_rise=${(initialHighBid - primary.low.bid).toFixed(2)} low=${primary.low.bid.toFixed(2)} high=${initialHighBid.toFixed(2)}`,
     })
     const record: FlashCrashVolatileRecord = {
       id: recordId,
@@ -1015,17 +1040,18 @@ export class WeatherShadowWatcher {
       windowStartAt: new Date(primary.low.t).toISOString(),
       windowEndAt: new Date(primary.high.t).toISOString(),
       lowBid: primary.low.bid,
-      highBid: primary.high.bid,
-      range: primary.range,
+      highBid: initialHighBid,
+      range: initialHighBid - primary.low.bid,
       yesBid: triggerLineState.yesBid,
       yesAsk: triggerLineState.yesAsk,
       noBid: triggerLineState.noBid,
       noAsk: triggerLineState.noAsk,
       matchedRules: matchedRules.map((rule) => rule.label),
+      status: 'active',
       detectedAt,
     }
     this.volatileRecords.set(record.id, record)
-    this.volatileRecordLocksByAsset.set(assetId, { highBid: Math.max(primary.high.bid, mid) })
+    this.volatileRecordLocksByAsset.set(assetId, { recordId, highBid: initialHighBid })
     this.publishDetails()
   }
 

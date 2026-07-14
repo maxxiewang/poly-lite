@@ -27,6 +27,31 @@ type VolatileMarket = {
   noAsk: number | null
 }
 
+function mergeVolatileMarketEpisodes(items: VolatileMarket[]) {
+  const merged: VolatileMarket[] = []
+  for (const item of [...items].sort((left, right) => Date.parse(right.detectedAt) - Date.parse(left.detectedAt))) {
+    const detectedAt = Date.parse(item.detectedAt)
+    const existing = merged.find((candidate) =>
+      candidate.city === item.city &&
+      candidate.eventSlug === item.eventSlug &&
+      candidate.line === item.line &&
+      Math.abs(Date.parse(candidate.detectedAt) - detectedAt) <= 30_000,
+    )
+    if (!existing) {
+      merged.push({ ...item, matchedRules: [...item.matchedRules] })
+      continue
+    }
+
+    existing.lowBid = Math.min(existing.lowBid, item.lowBid)
+    existing.highBid = Math.max(existing.highBid, item.highBid)
+    existing.range = existing.highBid - existing.lowBid
+    existing.windowStartAt = Date.parse(item.windowStartAt) < Date.parse(existing.windowStartAt) ? item.windowStartAt : existing.windowStartAt
+    existing.windowEndAt = Date.parse(item.windowEndAt) > Date.parse(existing.windowEndAt) ? item.windowEndAt : existing.windowEndAt
+    existing.matchedRules = Array.from(new Set([...existing.matchedRules, ...item.matchedRules]))
+  }
+  return merged
+}
+
 type ShadowStatusResponse = {
   success: boolean
   status?: {
@@ -1130,10 +1155,10 @@ export default function WeatherShadowFlashCrashPage() {
   const [yesVolatileDialogOpen, setYesVolatileDialogOpen] = useState(false)
   const [noVolatileDialogOpen, setNoVolatileDialogOpen] = useState(false)
   const [cityTimeDialogOpen, setCityTimeDialogOpen] = useState(false)
-  const yesVolatile = runtime?.flashCrashYesVolatile ?? []
-  const noVolatile = runtime?.flashCrashNoVolatile ?? []
-  const yesVolatileCount = runtime?.flashCrashYesVolatileCount ?? yesVolatile.length
-  const noVolatileCount = runtime?.flashCrashNoVolatileCount ?? noVolatile.length
+  const yesVolatile = useMemo(() => mergeVolatileMarketEpisodes(runtime?.flashCrashYesVolatile ?? []), [runtime?.flashCrashYesVolatile])
+  const noVolatile = useMemo(() => mergeVolatileMarketEpisodes(runtime?.flashCrashNoVolatile ?? []), [runtime?.flashCrashNoVolatile])
+  const yesVolatileCount = yesVolatile.length
+  const noVolatileCount = noVolatile.length
   const cityTimeUrlDate = todayUrlDate || getFormattedDateForUrl()
 
   return (

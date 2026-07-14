@@ -872,7 +872,7 @@ export class WeatherShadowRepository {
           low_bid, high_bid, range, yes_bid, yes_ask, no_bid, no_ask, matched_rules_json,
           status, detected_at, last_high_at, closed_at, reason, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'closed', ?, ?, ?, ?, datetime('now'))`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, NULL, ?, datetime('now'))`,
       )
       .run(
         input.episodeKey,
@@ -897,11 +897,42 @@ export class WeatherShadowRepository {
         JSON.stringify(input.matchedRules),
         detectedAt,
         detectedAt,
-        detectedAt,
         input.reason,
       )
     checkpoint()
     return Number(result.lastInsertRowid)
+  }
+
+  closeFlashCrashVolatileMarket(record: {
+    id: number
+    windowEndAt: string
+    highBid: number
+    range: number
+    yesBid: number | null
+    yesAsk: number | null
+    noBid: number | null
+    noAsk: number | null
+  }) {
+    this.ensureTables()
+    getDatabase()
+      .prepare(
+        `UPDATE flash_crash_volatile_markets
+         SET window_end_at = ?, high_bid = ?, range = ?, yes_bid = ?, yes_ask = ?, no_bid = ?, no_ask = ?,
+             status = 'closed', last_high_at = ?, closed_at = ?, updated_at = datetime('now')
+         WHERE id = ? AND status = 'active'`,
+      )
+      .run(
+        record.windowEndAt,
+        record.highBid,
+        record.range,
+        record.yesBid,
+        record.yesAsk,
+        record.noBid,
+        record.noAsk,
+        record.windowEndAt,
+        record.windowEndAt,
+        record.id,
+      )
   }
 
   listRecentFlashCrashVolatileMarkets(limit = 200) {
