@@ -152,6 +152,7 @@ export type WeatherShadowPriceSnapshotInput = {
 
 export type FlashCrashVolatileMarketInput = {
   assetId: string
+  ruleLabel: string
   cityName: string
   eventSlug: string
   eventTitle: string
@@ -172,6 +173,7 @@ export type FlashCrashVolatileMarketInput = {
 export type FlashCrashVolatileMarketRow = {
   id: number
   asset_id: string
+  rule_label: string
   city_name: string
   event_slug: string
   event_title: string
@@ -507,7 +509,8 @@ export class WeatherShadowRepository {
 
       CREATE TABLE IF NOT EXISTS flash_crash_volatile_markets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        asset_id TEXT NOT NULL UNIQUE,
+        asset_id TEXT NOT NULL,
+        rule_label TEXT NOT NULL,
         city_name TEXT NOT NULL,
         event_slug TEXT NOT NULL,
         event_title TEXT NOT NULL,
@@ -524,7 +527,8 @@ export class WeatherShadowRepository {
         expires_at TEXT NOT NULL,
         reason TEXT NOT NULL,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
-        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(asset_id, rule_label)
       );
 
       CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_expires
@@ -538,6 +542,61 @@ export class WeatherShadowRepository {
     const runtimeColumns = db.prepare(`PRAGMA table_info(weather_shadow_runtime_status)`).all() as Array<{ name: string }>
     if (!runtimeColumns.some((column) => column.name === 'details_json')) {
       db.exec(`ALTER TABLE weather_shadow_runtime_status ADD COLUMN details_json TEXT`)
+    }
+    const volatileColumns = db.prepare(`PRAGMA table_info(flash_crash_volatile_markets)`).all() as Array<{ name: string }>
+    if (!volatileColumns.some((column) => column.name === 'rule_label')) {
+      db.exec(`
+        BEGIN;
+        CREATE TABLE flash_crash_volatile_markets_next (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          asset_id TEXT NOT NULL,
+          rule_label TEXT NOT NULL,
+          city_name TEXT NOT NULL,
+          event_slug TEXT NOT NULL,
+          event_title TEXT NOT NULL,
+          line_label TEXT NOT NULL,
+          temp_c REAL,
+          yes_asset_id TEXT NOT NULL,
+          no_asset_id TEXT NOT NULL,
+          window_start_at TEXT NOT NULL,
+          window_end_at TEXT NOT NULL,
+          low_bid REAL NOT NULL,
+          high_bid REAL NOT NULL,
+          range REAL NOT NULL,
+          detected_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE(asset_id, rule_label)
+        );
+        INSERT INTO flash_crash_volatile_markets_next (
+          id, asset_id, rule_label, city_name, event_slug, event_title, line_label, temp_c,
+          yes_asset_id, no_asset_id, window_start_at, window_end_at, low_bid, high_bid,
+          range, detected_at, expires_at, reason, created_at, updated_at
+        )
+        SELECT
+          id,
+          asset_id,
+          CASE
+            WHEN reason LIKE '2m_%' THEN '2m'
+            WHEN reason LIKE '3m_%' THEN '3m'
+            ELSE '10m'
+          END,
+          city_name, event_slug, event_title, line_label, temp_c,
+          yes_asset_id, no_asset_id, window_start_at, window_end_at, low_bid, high_bid,
+          range, detected_at, expires_at, reason, created_at, updated_at
+        FROM flash_crash_volatile_markets;
+        DROP TABLE flash_crash_volatile_markets;
+        ALTER TABLE flash_crash_volatile_markets_next RENAME TO flash_crash_volatile_markets;
+        COMMIT;
+      `)
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_expires
+          ON flash_crash_volatile_markets(expires_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_flash_crash_volatile_event
+          ON flash_crash_volatile_markets(event_slug, line_label);
+      `)
     }
     const signalColumns = db.prepare(`PRAGMA table_info(weather_shadow_signals)`).all() as Array<{ name: string }>
     if (!signalColumns.some((column) => column.name === 'old_yes_history_median_30m')) {
@@ -778,12 +837,12 @@ export class WeatherShadowRepository {
     getDatabase()
       .prepare(
         `INSERT INTO flash_crash_volatile_markets (
-          asset_id, city_name, event_slug, event_title, line_label, temp_c,
+          asset_id, rule_label, city_name, event_slug, event_title, line_label, temp_c,
           yes_asset_id, no_asset_id, window_start_at, window_end_at,
           low_bid, high_bid, range, detected_at, expires_at, reason, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-        ON CONFLICT(asset_id) DO UPDATE SET
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        ON CONFLICT(asset_id, rule_label) DO UPDATE SET
           city_name = excluded.city_name,
           event_slug = excluded.event_slug,
           event_title = excluded.event_title,
@@ -803,6 +862,7 @@ export class WeatherShadowRepository {
       )
       .run(
         input.assetId,
+        input.ruleLabel,
         input.cityName,
         input.eventSlug,
         input.eventTitle,

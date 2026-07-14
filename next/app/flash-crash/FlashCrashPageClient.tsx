@@ -1607,6 +1607,7 @@ export default function WeatherShadowFlashCrashPage() {
                 <div className="font-semibold">异动规则</div>
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                   <span>对象：当前桶 YES bid/ask 中值</span>
+                  <span>2m 振幅 &gt;= 20c</span>
                   <span>3m 振幅 &gt;= 30c</span>
                   <span>10m 振幅 &gt;= 40c</span>
                   <span>采样：10s 或中值变化 &gt;= 1c</span>
@@ -1616,7 +1617,7 @@ export default function WeatherShadowFlashCrashPage() {
               {volatileBlocked.length ? (
                 <div className="space-y-2">
                   {volatileBlocked.map((item) => (
-                    <div key={`${item.eventSlug}:${item.line}`} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">
+                    <div key={`${item.eventSlug}:${item.line}:${item.windowLabel ?? '10m'}`} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
                           <div className="truncate font-semibold text-gray-950">{item.city} · {item.line}</div>

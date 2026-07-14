@@ -38,6 +38,8 @@ const FLASH_CRASH_VOLATILE_HISTORY_MS = Number(process.env.WEATHER_SHADOW_FLASH_
 const FLASH_CRASH_VOLATILE_BLOCK_TTL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_BLOCK_TTL_MS ?? 45 * 60_000)
 const FLASH_CRASH_VOLATILE_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_WINDOW_MS ?? 10 * 60_000)
 const FLASH_CRASH_VOLATILE_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_MIN_RANGE ?? 0.4)
+const FLASH_CRASH_VOLATILE_TWO_MIN_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_TWO_MIN_WINDOW_MS ?? 2 * 60_000)
+const FLASH_CRASH_VOLATILE_TWO_MIN_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_TWO_MIN_MIN_RANGE ?? 0.2)
 const FLASH_CRASH_VOLATILE_FAST_WINDOW_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_FAST_WINDOW_MS ?? 3 * 60_000)
 const FLASH_CRASH_VOLATILE_FAST_MIN_RANGE = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_FAST_MIN_RANGE ?? 0.3)
 const FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS = Number(process.env.WEATHER_SHADOW_FLASH_CRASH_VOLATILE_SAMPLE_INTERVAL_MS ?? 10_000)
@@ -238,6 +240,10 @@ function cityMatchesRegions(city: City, regions: ShadowRegion[]) {
 
 function volatileExpiresAt(detectedAtMs: number) {
   return new Date(detectedAtMs + FLASH_CRASH_VOLATILE_BLOCK_TTL_MS).toISOString()
+}
+
+function volatileBlockKey(assetId: string, ruleLabel: string) {
+  return `${assetId}:${ruleLabel}`
 }
 
 function cityLocalHour(city: City, date = new Date()) {
@@ -554,7 +560,7 @@ export class WeatherShadowWatcher {
         if (!Number.isFinite(detectedAtMs)) continue
         const expiresAt = volatileExpiresAt(detectedAtMs)
         if (new Date(expiresAt).getTime() <= now) continue
-        this.volatileBlocked.set(row.asset_id, {
+        this.volatileBlocked.set(volatileBlockKey(row.asset_id, row.rule_label), {
           assetId: row.asset_id,
           city: row.city_name,
           eventSlug: row.event_slug,
@@ -568,7 +574,7 @@ export class WeatherShadowWatcher {
           lowBid: row.low_bid,
           highBid: row.high_bid,
           range: row.range,
-          windowLabel: row.reason.startsWith('3m_') ? '3m' : '10m',
+          windowLabel: row.rule_label,
           detectedAt: row.detected_at,
           expiresAt,
         })
@@ -950,10 +956,10 @@ export class WeatherShadowWatcher {
   }
 
   private maybeBlockVolatileMarket(assetId: string, state: AssetState, now: number) {
-    const existingBlocked = this.volatileBlocked.get(assetId)
     const meta = this.lineByYesAssetId.get(assetId)
     if (!meta) return
-    const matchedRule = [
+    const matchedRules = [
+      { label: '2m', windowMs: FLASH_CRASH_VOLATILE_TWO_MIN_WINDOW_MS, minRange: FLASH_CRASH_VOLATILE_TWO_MIN_MIN_RANGE },
       { label: '3m', windowMs: FLASH_CRASH_VOLATILE_FAST_WINDOW_MS, minRange: FLASH_CRASH_VOLATILE_FAST_MIN_RANGE },
       { label: '10m', windowMs: FLASH_CRASH_VOLATILE_WINDOW_MS, minRange: FLASH_CRASH_VOLATILE_MIN_RANGE },
     ]
@@ -961,65 +967,70 @@ export class WeatherShadowWatcher {
         const bestRise = this.findBestVolatileRise(state.longBidSamples, now - rule.windowMs)
         return bestRise && bestRise.range >= rule.minRange ? { ...rule, ...bestRise } : null
       })
-      .find((item): item is { label: string; windowMs: number; minRange: number; low: { t: number; bid: number }; high: { t: number; bid: number }; range: number } => Boolean(item))
-    if (!matchedRule) return
+      .filter((item): item is { label: string; windowMs: number; minRange: number; low: { t: number; bid: number }; high: { t: number; bid: number }; range: number } => Boolean(item))
+    let changed = false
+    for (const matchedRule of matchedRules) {
+      const { low, high, range } = matchedRule
+      const windowStartMs = Math.min(low.t, high.t)
+      const windowEndMs = Math.max(low.t, high.t)
+      const blockKey = volatileBlockKey(assetId, matchedRule.label)
+      const existingBlocked = this.volatileBlocked.get(blockKey)
+      const existingWindowEndMs = existingBlocked ? Date.parse(existingBlocked.windowEndAt) : NaN
+      if (existingBlocked && Number.isFinite(existingWindowEndMs) && windowEndMs <= existingWindowEndMs) continue
 
-    const { low, high, range } = matchedRule
-    const windowStartMs = Math.min(low.t, high.t)
-    const windowEndMs = Math.max(low.t, high.t)
-    const existingWindowEndMs = existingBlocked ? Date.parse(existingBlocked.windowEndAt) : NaN
-    if (existingBlocked && Number.isFinite(existingWindowEndMs) && windowEndMs <= existingWindowEndMs) return
-
-    const detectedAt = new Date(now).toISOString()
-    const expiresAt = volatileExpiresAt(now)
-    const blocked: FlashCrashVolatileBlocked = {
-      assetId,
-      city: meta.group.city.nameEn,
-      eventSlug: meta.group.eventSlug,
-      eventTitle: meta.group.eventTitle,
-      line: meta.line.label,
-      tempC: meta.line.tempC,
-      yesAssetId: meta.line.yesAssetId,
-      noAssetId: meta.line.noAssetId,
-      windowStartAt: new Date(windowStartMs).toISOString(),
-      windowEndAt: new Date(windowEndMs).toISOString(),
-      lowBid: low.bid,
-      highBid: high.bid,
-      range,
-      windowLabel: matchedRule.label,
-      detectedAt,
-      expiresAt,
+      const detectedAt = new Date(now).toISOString()
+      const expiresAt = volatileExpiresAt(now)
+      const blocked: FlashCrashVolatileBlocked = {
+        assetId,
+        city: meta.group.city.nameEn,
+        eventSlug: meta.group.eventSlug,
+        eventTitle: meta.group.eventTitle,
+        line: meta.line.label,
+        tempC: meta.line.tempC,
+        yesAssetId: meta.line.yesAssetId,
+        noAssetId: meta.line.noAssetId,
+        windowStartAt: new Date(windowStartMs).toISOString(),
+        windowEndAt: new Date(windowEndMs).toISOString(),
+        lowBid: low.bid,
+        highBid: high.bid,
+        range,
+        windowLabel: matchedRule.label,
+        detectedAt,
+        expiresAt,
+      }
+      this.volatileBlocked.set(blockKey, blocked)
+      weatherShadowRepository.upsertFlashCrashVolatileMarket({
+        assetId,
+        ruleLabel: matchedRule.label,
+        cityName: blocked.city,
+        eventSlug: blocked.eventSlug,
+        eventTitle: blocked.eventTitle,
+        lineLabel: blocked.line,
+        tempC: blocked.tempC,
+        yesAssetId: blocked.yesAssetId,
+        noAssetId: blocked.noAssetId,
+        windowStartAt: blocked.windowStartAt,
+        windowEndAt: blocked.windowEndAt,
+        lowBid: blocked.lowBid,
+        highBid: blocked.highBid,
+        range: blocked.range,
+        detectedAt,
+        expiresAt,
+        reason: `${matchedRule.label}_yes_mid_rise=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)} threshold=${matchedRule.minRange.toFixed(2)}`,
+      })
+      console.log('[WEATHER-SHADOW] flash volatile market blocked', {
+        city: blocked.city,
+        line: blocked.line,
+        window: matchedRule.label,
+        range,
+        low: low.bid,
+        high: high.bid,
+        detectedAt,
+        expiresAt,
+      })
+      changed = true
     }
-    this.volatileBlocked.set(assetId, blocked)
-    weatherShadowRepository.upsertFlashCrashVolatileMarket({
-      assetId,
-      cityName: blocked.city,
-      eventSlug: blocked.eventSlug,
-      eventTitle: blocked.eventTitle,
-      lineLabel: blocked.line,
-      tempC: blocked.tempC,
-      yesAssetId: blocked.yesAssetId,
-      noAssetId: blocked.noAssetId,
-      windowStartAt: blocked.windowStartAt,
-      windowEndAt: blocked.windowEndAt,
-      lowBid: blocked.lowBid,
-      highBid: blocked.highBid,
-      range: blocked.range,
-      detectedAt,
-      expiresAt,
-      reason: `${matchedRule.label}_yes_mid_rise=${range.toFixed(2)} low=${low.bid.toFixed(2)} high=${high.bid.toFixed(2)} threshold=${matchedRule.minRange.toFixed(2)}`,
-    })
-    console.log('[WEATHER-SHADOW] flash volatile market blocked', {
-      city: blocked.city,
-      line: blocked.line,
-      window: matchedRule.label,
-      range,
-      low: low.bid,
-      high: high.bid,
-      detectedAt,
-      expiresAt,
-    })
-    this.publishDetails()
+    if (changed) this.publishDetails()
   }
 
   private writePriceSnapshots() {
