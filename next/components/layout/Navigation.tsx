@@ -10,7 +10,6 @@ export function Navigation() {
   const links = [
     { href: '/focus-weather', label: '重点天气' },
     { href: '/weather-analysis', label: '气象分析' },
-    { href: '/weather-shadow', label: '影子信号' },
     { href: '/flash-crash', label: '闪崩信号' },
     { href: '/metar-trader', label: '报文抢跑' },
     { href: '/report-window-capture', label: '盘口录制' },
