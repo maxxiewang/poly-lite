@@ -385,6 +385,16 @@ function sampleAtOrBefore(state: AssetState | undefined, msAgo: number) {
   return candidate
 }
 
+function sampleAtTimestamp(state: AssetState | undefined, timestamp: number) {
+  if (!state) return null
+  let candidate: AssetState['samples'][number] | null = null
+  for (const sample of state.samples) {
+    if (sample.t <= timestamp) candidate = sample
+    else break
+  }
+  return candidate
+}
+
 function maxSince(state: AssetState | undefined, msAgo: number) {
   if (!state) return null
   const cutoff = Date.now() - msAgo
@@ -1305,6 +1315,25 @@ export class WeatherShadowWatcher {
     }
   }
 
+  private withReverseYesQuoteEvidence(
+    evidence: FlashWindowFrame['rollingNoMidRise'],
+    yesAssetId: string,
+  ) {
+    if (!evidence) return null
+    const yesState = this.states.get(yesAssetId)
+    const yesFromSample = sampleAtTimestamp(yesState, Date.parse(evidence.fromAt))
+    const yesNowSample = sampleAtTimestamp(yesState, Date.parse(evidence.nowAt))
+    return {
+      ...evidence,
+      yesFromBid: yesFromSample?.bid ?? null,
+      yesFromAsk: yesFromSample?.ask ?? null,
+      yesFromAt: yesFromSample ? new Date(yesFromSample.t).toISOString() : null,
+      yesNowBid: yesNowSample?.bid ?? null,
+      yesNowAsk: yesNowSample?.ask ?? null,
+      yesNowAt: yesNowSample ? new Date(yesNowSample.t).toISOString() : null,
+    }
+  }
+
   private hasAnyCitySignalWindow(now = new Date()) {
     return this.groups.some((group) => isCitySignalWindow(group.city, now))
   }
@@ -1425,6 +1454,10 @@ export class WeatherShadowWatcher {
           if (!signal || this.seenSignals.has(signal.signalKey)) continue
 
           const triggeredAt = new Date().toISOString()
+          const flashFastMidEvidence = this.withReverseYesQuoteEvidence(
+            frame.rollingNoMidRise,
+            line.yesAssetId,
+          )
           const currentMarketSnapshot = this.marketSnapshot(group, line.marketId)
           const lookbackMarketSnapshot = this.marketSnapshotAt(group, line.marketId, window.lookbackMs)
           const alignedCurrentMarketSnapshot = {
@@ -1478,7 +1511,7 @@ export class WeatherShadowWatcher {
             },
             flashCrashLookbackMs: window.lookbackMs,
             flashCrashWindowSeconds: window.seconds,
-            flashFastMidEvidence: frame.rollingNoMidRise,
+            flashFastMidEvidence,
             yesLookback: frame.lookback.yesBid,
             yesAskLookback: frame.lookback.yesAsk,
             noBidLookback: frame.lookback.noBid,

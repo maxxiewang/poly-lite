@@ -201,6 +201,12 @@ type FlashFastMidEvidence = {
   bidRise: number | null
   askRise: number | null
   elapsedMs: number | null
+  yesFromBid: number | null
+  yesFromAsk: number | null
+  yesFromAt: string | null
+  yesNowBid: number | null
+  yesNowAsk: number | null
+  yesNowAt: string | null
 }
 
 function numberField(item: Record<string, unknown>, key: string) {
@@ -224,6 +230,12 @@ function parseFlashFastMidEvidence(snapshot: Record<string, unknown>): FlashFast
     bidRise: numberField(item, 'bidRise'),
     askRise: numberField(item, 'askRise'),
     elapsedMs: numberField(item, 'elapsedMs'),
+    yesFromBid: numberField(item, 'yesFromBid'),
+    yesFromAsk: numberField(item, 'yesFromAsk'),
+    yesFromAt: typeof item.yesFromAt === 'string' ? item.yesFromAt : null,
+    yesNowBid: numberField(item, 'yesNowBid'),
+    yesNowAsk: numberField(item, 'yesNowAsk'),
+    yesNowAt: typeof item.yesNowAt === 'string' ? item.yesNowAt : null,
   }
 }
 
@@ -532,6 +544,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
     selectedFlashStrategy === 'no_mid_fast_rise_30' ||
     selectedFlashStrategy === 'no_mid_fast_reverse_yes_40' ||
     selectedFlashStrategy === 'no_mid_fast_reverse_yes_30'
+  const selectedEvidenceUsesYesQuotes = selectedIsFastReverseYesStrategy
   const selectedFlashNoMidRise = parseFlashCrashNoMidRiseReason(selectedReasons)
   // Legacy display parsing remains only for persisted historical records; the watcher no longer creates these strategies.
   const selectedFlashAskDrop = parseFlashCrashAskDropReason(selectedReasons)
@@ -880,7 +893,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
                       <h2 className="text-sm font-semibold text-slate-950">极速证据</h2>
                       <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">rolling 3s</span>
                     </div>
-                    <p className="mt-1 text-[11px] leading-4 text-slate-500">信号直接使用的 rolling 采样点，不是触发时端点快照。</p>
+                    <p className="mt-1 text-[11px] leading-4 text-slate-500">信号直接使用的 rolling 采样点；反向 YES 显示对应时刻的 YES 最近有效报价。</p>
                   </div>
                   <div className="text-right">
                     <div className="text-[10px] font-medium text-slate-500">目标桶</div>
@@ -898,14 +911,14 @@ export default function MobileWeatherShadowFlashCrashPage() {
                 <div className="mt-2 overflow-hidden rounded-md border border-slate-200 bg-white">
                   <div className="grid grid-cols-[48px_minmax(0,1fr)_86px] border-b border-slate-100 bg-slate-50 px-2 py-1.5 text-[10px] font-semibold text-slate-500">
                     <div>样本</div>
-                    <div>时间 / NO bid/ask</div>
+                    <div>时间 / {selectedEvidenceUsesYesQuotes ? 'YES bid/ask（最近）' : 'NO bid/ask'}</div>
                     <div className="text-right">NO mid</div>
                   </div>
                   <div className="grid grid-cols-[48px_minmax(0,1fr)_86px] items-center px-2 py-2 text-xs">
                     <div className="font-semibold text-slate-700">low</div>
                     <div className="min-w-0 text-slate-700">
                       <div>{formatClockSeconds(selectedFastMidEvidence.fromAt)}</div>
-                      <div className="mt-0.5 font-semibold text-slate-950">{formatPrice(selectedFastMidEvidence.fromBid)} / {formatPrice(selectedFastMidEvidence.fromAsk)}</div>
+                      <div className="mt-0.5 font-semibold text-slate-950">{selectedEvidenceUsesYesQuotes ? `${formatPrice(selectedFastMidEvidence.yesFromBid)} / ${formatPrice(selectedFastMidEvidence.yesFromAsk)}` : `${formatPrice(selectedFastMidEvidence.fromBid)} / ${formatPrice(selectedFastMidEvidence.fromAsk)}`}</div>
                     </div>
                     <div className="text-right font-semibold text-slate-950">{formatPrice(selectedFastMidEvidence.from)}</div>
                   </div>
@@ -913,7 +926,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
                     <div className="font-semibold text-rose-700">high</div>
                     <div className="min-w-0 text-slate-700">
                       <div>{formatClockSeconds(selectedFastMidEvidence.nowAt)}</div>
-                      <div className="mt-0.5 font-semibold text-slate-950">{formatPrice(selectedFastMidEvidence.nowBid)} / {formatPrice(selectedFastMidEvidence.nowAsk)}</div>
+                      <div className="mt-0.5 font-semibold text-slate-950">{selectedEvidenceUsesYesQuotes ? `${formatPrice(selectedFastMidEvidence.yesNowBid)} / ${formatPrice(selectedFastMidEvidence.yesNowAsk)}` : `${formatPrice(selectedFastMidEvidence.nowBid)} / ${formatPrice(selectedFastMidEvidence.nowAsk)}`}</div>
                     </div>
                     <div className="text-right font-semibold text-rose-700">{formatPrice(selectedFastMidEvidence.now)}</div>
                   </div>
