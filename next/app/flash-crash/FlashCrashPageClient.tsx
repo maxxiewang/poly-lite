@@ -1398,6 +1398,20 @@ export default function WeatherShadowFlashCrashPage() {
                   </div>
                 ) : null}
 
+                {isFastReverseYesStrategy ? (
+                  <div className="mt-5 rounded-lg border border-violet-100 bg-violet-50/30 p-4">
+                    <div className="text-sm font-semibold text-gray-900">反向 YES 执行摘要</div>
+                    <div className="mt-3 grid gap-2 md:grid-cols-3">
+                      <SummaryCell label="YES bid / ask（触发时）" value={`${formatPrice(reverseYesBid)} / ${formatPrice(reverseYesAsk)}`} />
+                      <SummaryCell label="入场限价" value={reverseYesEntryLimit != null ? `mid ${formatPrice(reverseYesMid)}，可挂 ${formatPrice(reverseYesEntryLimit)}` : '缺少 YES bid/ask，不提交'} />
+                      <SummaryCell label="本次执行评估" value={selectedOrder ? '1 次' : '0 次'} />
+                      <SummaryCell label="交易所买单" value={`${reverseYesEntryLegs.length} 笔`} />
+                      <SummaryCell label="交易所卖单" value={`${reverseYesExitLegs.length} 笔`} />
+                      <SummaryCell label="本次结果" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
+                    </div>
+                  </div>
+                ) : null}
+
                 {selectedLookbackMarketSnapshotLines.length ? (
                   <div className="mt-4 rounded-lg border border-gray-200 p-3">
                     <div className="text-sm font-semibold text-gray-900">窗口起点全档位快照（{selectedWindow.windowLabel ?? '--'} 前）</div>
@@ -1443,20 +1457,6 @@ export default function WeatherShadowFlashCrashPage() {
                     <SummaryCell label="后续表现" value={`30s ${formatSigned(followup30?.paper_pnl)} / 120s ${formatSigned(followup120?.paper_pnl)}`} />
                   </div>
                 </div>
-
-                {isFastReverseYesStrategy ? (
-                  <div className="mt-5 rounded-lg border border-violet-100 bg-violet-50/30 p-4">
-                    <div className="text-sm font-semibold text-gray-900">反向 YES 执行摘要</div>
-                    <div className="mt-3 grid gap-2 md:grid-cols-3">
-                      <SummaryCell label="YES bid / ask（触发时）" value={`${formatPrice(reverseYesBid)} / ${formatPrice(reverseYesAsk)}`} />
-                      <SummaryCell label="入场限价" value={reverseYesEntryLimit != null ? `mid ${formatPrice(reverseYesMid)}，可挂 ${formatPrice(reverseYesEntryLimit)}` : '缺少 YES bid/ask，不提交'} />
-                      <SummaryCell label="本次执行评估" value={selectedOrder ? '1 次' : '0 次'} />
-                      <SummaryCell label="交易所买单" value={`${reverseYesEntryLegs.length} 笔`} />
-                      <SummaryCell label="交易所卖单" value={`${reverseYesExitLegs.length} 笔`} />
-                      <SummaryCell label="本次结果" value={selectedOrder ? orderReasonText(selectedOrder.reason) : '等待订单记录'} />
-                    </div>
-                  </div>
-                ) : null}
 
                 {isFastReverseYesStrategy ? (
                   <div className="mt-5 rounded-lg border border-violet-100 bg-violet-50/30 p-4">
