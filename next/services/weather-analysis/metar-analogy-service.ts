@@ -1,13 +1,19 @@
 import OpenAI from 'openai'
+import { randomUUID } from 'crypto'
 
 import { agentConfig } from '@/agent/config'
 import type { City } from '@/app/weatherlist/types'
+import { llmInteractionRepository } from '@/database/repositories/llm-interaction-repository'
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const METAR_HISTORY_HOURS = 168
 const DAY_START_MINUTE = 5 * 60
 const DAY_END_MINUTE = 19 * 60
 const MAX_REFERENCE_GAP_MINUTES = 75
+const LLM_FEATURE_KEY = 'weather_analysis.metar_analogy'
+const LLM_TEMPLATE_KEY = 'metar_analogy'
+const LLM_TEMPLATE_VERSION = 'template-1'
+const LLM_TEMPLATE_VARIANT = '05-19'
 
 type AviationMetarRecord = {
   reportTime?: string
@@ -358,8 +364,8 @@ function stringArray(value: unknown, fallback: string[]) {
   return items.length ? items.slice(0, 5) : fallback
 }
 
-function buildMessages(city: City, current: DayCandidate, candidates: DayCandidate[]) {
-  const payload = {
+function buildPromptPayload(city: City, current: DayCandidate, candidates: DayCandidate[]) {
+  return {
     output_schema: {
       summary: 'string，80字以内，直接给出还可能升温多少和可靠性',
       estimateDeltaC: 'number|null，当前时刻之后还会升温的中值估计',
@@ -379,6 +385,9 @@ function buildMessages(city: City, current: DayCandidate, candidates: DayCandida
     current_day: current,
     historical_days: candidates,
   }
+}
+
+function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
   return [
     {
       role: 'system' as const,
@@ -398,20 +407,94 @@ function buildMessages(city: City, current: DayCandidate, candidates: DayCandida
   ]
 }
 
+function saveLlmInteractionSafely(input: Parameters<typeof llmInteractionRepository.save>[0]) {
+  try {
+    llmInteractionRepository.save(input)
+  } catch (error) {
+    console.warn('[weather-analysis][metar-analogy] failed to persist llm interaction', error instanceof Error ? error.message : String(error))
+  }
+}
+
 async function callModel(city: City, current: DayCandidate, candidates: DayCandidate[]) {
-  const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
-  if (!provider?.apiKey || !provider?.model) throw new Error('DEEPSEEK_OFFICIAL is not configured.')
-  const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
-  const response = await client.chat.completions.create({
-    model: provider.model,
+  const traceId = randomUUID()
+  const promptPayload = buildPromptPayload(city, current, candidates)
+  const messages = buildMessages(promptPayload)
+  const requestJson = JSON.stringify({
+    model: agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? null,
     temperature: 0,
     max_tokens: 1400,
     response_format: { type: 'json_object' },
-    messages: buildMessages(city, current, candidates),
+    prompt_payload: promptPayload,
   })
-  return {
-    modelName: response.model || provider.model,
-    parsed: parseModelJson(response.choices[0]?.message?.content ?? ''),
+  const messagesJson = JSON.stringify(messages)
+  const baseLog = {
+    traceId,
+    featureKey: LLM_FEATURE_KEY,
+    templateKey: LLM_TEMPLATE_KEY,
+    templateVersion: LLM_TEMPLATE_VERSION,
+    templateVariant: LLM_TEMPLATE_VARIANT,
+    runGroup: traceId,
+    provider: 'DEEPSEEK_OFFICIAL',
+    cityId: city.id,
+    cityName: city.nameCn || city.nameEn,
+    stationIcao: city.airportCode,
+    requestJson,
+    messagesJson,
+    metadataJson: JSON.stringify({
+      localDate: current.date,
+      referenceTime: current.referenceTime,
+      candidateCount: candidates.length,
+      dayStart: '05:00',
+      dayEnd: '19:00',
+    }),
+  }
+  const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
+  if (!provider?.apiKey || !provider?.model) {
+    saveLlmInteractionSafely({
+      ...baseLog,
+      modelName: provider?.model ?? null,
+      status: 'skipped',
+      error: 'DEEPSEEK_OFFICIAL is not configured.',
+    })
+    throw new Error('DEEPSEEK_OFFICIAL is not configured.')
+  }
+  const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
+  const startedAt = Date.now()
+  try {
+    const response = await client.chat.completions.create({
+      model: provider.model,
+      temperature: 0,
+      max_tokens: 1400,
+      response_format: { type: 'json_object' },
+      messages,
+    })
+    const responseText = response.choices[0]?.message?.content ?? ''
+    const parsed = parseModelJson(responseText)
+    saveLlmInteractionSafely({
+      ...baseLog,
+      modelName: response.model || provider.model,
+      responseText,
+      parsedJson: parsed ? JSON.stringify(parsed) : null,
+      status: parsed ? 'success' : 'error',
+      error: parsed ? null : 'DeepSeek returned non-JSON content.',
+      durationMs: Date.now() - startedAt,
+      promptTokens: response.usage?.prompt_tokens ?? null,
+      completionTokens: response.usage?.completion_tokens ?? null,
+      totalTokens: response.usage?.total_tokens ?? null,
+    })
+    return {
+      modelName: response.model || provider.model,
+      parsed,
+    }
+  } catch (error) {
+    saveLlmInteractionSafely({
+      ...baseLog,
+      modelName: provider.model,
+      status: 'error',
+      error: error instanceof Error ? error.message : String(error),
+      durationMs: Date.now() - startedAt,
+    })
+    throw error
   }
 }
 

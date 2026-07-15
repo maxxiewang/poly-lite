@@ -89,6 +89,40 @@ type MetarAnalogyResponse = {
   detail?: string
 }
 
+type LlmInteractionLog = {
+  id: number
+  traceId: string
+  featureKey: string
+  templateKey: string
+  templateVersion: string
+  templateVariant: string | null
+  runGroup: string | null
+  provider: string | null
+  modelName: string | null
+  cityId: number | null
+  cityName: string | null
+  stationIcao: string | null
+  requestJson: string
+  messagesJson: string
+  responseText: string | null
+  parsedJson: string | null
+  status: 'success' | 'error' | 'skipped'
+  error: string | null
+  durationMs: number | null
+  promptTokens: number | null
+  completionTokens: number | null
+  totalTokens: number | null
+  metadataJson: string | null
+  createdAt: string
+}
+
+type LlmInteractionsResponse = {
+  success: boolean
+  logs?: LlmInteractionLog[]
+  error?: string
+  detail?: string
+}
+
 type ChartSeries = {
   key: string
   label: string
@@ -264,6 +298,20 @@ function getMetarSummaryDetails(summary: MetarSummaryResult) {
   return [summary.temperature_trend, summary.wind_visibility, summary.weather_clouds, summary.operational_notes].filter(
     (item): item is string => typeof item === 'string' && item.trim().length > 0,
   )
+}
+
+function formatJsonBlock(value: string | null | undefined) {
+  if (!value) return '--'
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2)
+  } catch {
+    return value
+  }
+}
+
+function formatLogTime(value: string | null | undefined) {
+  if (!value) return '--'
+  return value.replace('T', ' ').slice(0, 19)
 }
 
 function pickCurrentCurveTemp(
@@ -454,6 +502,11 @@ export function WeatherEvidenceDialog({
   const [metarAnalogy, setMetarAnalogy] = useState<MetarAnalogyResult | null>(null)
   const [metarAnalogyLoading, setMetarAnalogyLoading] = useState(false)
   const [metarAnalogyError, setMetarAnalogyError] = useState<string | null>(null)
+  const [llmLogsOpen, setLlmLogsOpen] = useState(false)
+  const [llmLogs, setLlmLogs] = useState<LlmInteractionLog[]>([])
+  const [llmLogsLoading, setLlmLogsLoading] = useState(false)
+  const [llmLogsError, setLlmLogsError] = useState<string | null>(null)
+  const [selectedLlmLogId, setSelectedLlmLogId] = useState<number | null>(null)
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -594,8 +647,36 @@ export function WeatherEvidenceDialog({
     }
   }
 
+  async function loadLlmLogs(openAfterLoad = false) {
+    if (!city || llmLogsLoading) return
+    try {
+      setLlmLogsLoading(true)
+      setLlmLogsError(null)
+      const params = new URLSearchParams({
+        cityId: String(city.id),
+        templateKey: 'metar_analogy',
+        limit: '20',
+      })
+      const response = await fetch(`/api/weather-analysis/llm-interactions?${params.toString()}`, { cache: 'no-store' })
+      const payload = (await response.json()) as LlmInteractionsResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || '无法加载交互记录')
+      }
+      const logs = payload.logs ?? []
+      setLlmLogs(logs)
+      setSelectedLlmLogId((current) => (current && logs.some((log) => log.id === current) ? current : logs[0]?.id ?? null))
+      if (openAfterLoad) setLlmLogsOpen(true)
+    } catch (logsError) {
+      setLlmLogsError(logsError instanceof Error ? logsError.message : '无法加载交互记录')
+      if (openAfterLoad) setLlmLogsOpen(true)
+    } finally {
+      setLlmLogsLoading(false)
+    }
+  }
+
   if (!city) return null
   const polymarketHref = buildPolymarketEventHref(city)
+  const selectedLlmLog = llmLogs.find((log) => log.id === selectedLlmLogId) ?? llmLogs[0] ?? null
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
@@ -642,6 +723,16 @@ export function WeatherEvidenceDialog({
             >
               <History size={15} className={metarAnalogyLoading ? 'animate-pulse text-orange-600' : ''} />
               {metarAnalogyLoading ? '类比中' : '7日类比'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadLlmLogs(true)}
+              disabled={llmLogsLoading}
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+              title="查看7日类比的大模型输入输出"
+            >
+              <FileText size={15} className={llmLogsLoading ? 'animate-pulse text-slate-700' : ''} />
+              {llmLogsLoading ? '加载中' : '交互记录'}
             </button>
             <button
               type="button"
@@ -724,6 +815,139 @@ export function WeatherEvidenceDialog({
                 ) : (
                   <div className="py-12 text-center text-sm text-slate-500">当天暂无 METAR 原报文。</div>
                 )}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {llmLogsOpen ? (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
+            <div className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+                <div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
+                    <FileText size={15} />
+                    大模型交互记录
+                  </div>
+                  <div className="mt-1 text-lg font-semibold text-slate-950">
+                    {city.nameEn} · {city.airportCode || '--'} · metar_analogy
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-500">模板版本、完整输入 messages、原始输出和解析结果均来自落表记录。</div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void loadLlmLogs(false)}
+                    disabled={llmLogsLoading}
+                    className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    <RefreshCw size={14} className={llmLogsLoading ? 'animate-spin' : ''} />
+                    刷新
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLlmLogsOpen(false)}
+                    className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                    title="关闭"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+              <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_1fr]">
+                <div className="min-h-0 border-b border-slate-200 md:border-b-0 md:border-r">
+                  {llmLogsError ? (
+                    <div className="m-3 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{llmLogsError}</div>
+                  ) : null}
+                  <div className="max-h-[calc(88vh-95px)] overflow-auto p-3">
+                    {llmLogs.length ? (
+                      <div className="space-y-2">
+                        {llmLogs.map((log) => (
+                          <button
+                            key={log.id}
+                            type="button"
+                            onClick={() => setSelectedLlmLogId(log.id)}
+                            className={`w-full rounded border px-3 py-2 text-left text-xs ${
+                              selectedLlmLog?.id === log.id ? 'border-orange-200 bg-orange-50' : 'border-slate-100 bg-white hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono font-bold text-slate-900">#{log.id}</span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 font-semibold ${
+                                  log.status === 'success'
+                                    ? 'bg-emerald-50 text-emerald-700'
+                                    : log.status === 'skipped'
+                                      ? 'bg-slate-100 text-slate-600'
+                                      : 'bg-rose-50 text-rose-700'
+                                }`}
+                              >
+                                {log.status}
+                              </span>
+                            </div>
+                            <div className="mt-1 font-semibold text-slate-700">
+                              {log.templateKey} · {log.templateVersion}
+                              {log.templateVariant ? ` · ${log.templateVariant}` : ''}
+                            </div>
+                            <div className="mt-1 text-slate-500">{formatLogTime(log.createdAt)}</div>
+                            <div className="mt-1 truncate text-slate-400">{log.modelName || log.provider || '--'}</div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-10 text-center text-sm text-slate-500">
+                        暂无交互记录。
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="min-h-0 max-h-[calc(88vh-95px)] overflow-auto p-4">
+                  {selectedLlmLog ? (
+                    <div className="space-y-3 text-sm">
+                      <div className="grid gap-2 md:grid-cols-4">
+                        <div className="rounded bg-slate-50 px-3 py-2">
+                          <div className="text-[11px] font-bold uppercase text-slate-500">状态</div>
+                          <div className="mt-1 font-semibold text-slate-950">{selectedLlmLog.status}</div>
+                        </div>
+                        <div className="rounded bg-slate-50 px-3 py-2">
+                          <div className="text-[11px] font-bold uppercase text-slate-500">模板</div>
+                          <div className="mt-1 font-semibold text-slate-950">{selectedLlmLog.templateVersion}</div>
+                        </div>
+                        <div className="rounded bg-slate-50 px-3 py-2">
+                          <div className="text-[11px] font-bold uppercase text-slate-500">模型</div>
+                          <div className="mt-1 truncate font-semibold text-slate-950">{selectedLlmLog.modelName || '--'}</div>
+                        </div>
+                        <div className="rounded bg-slate-50 px-3 py-2">
+                          <div className="text-[11px] font-bold uppercase text-slate-500">耗时 / Tokens</div>
+                          <div className="mt-1 font-semibold text-slate-950">
+                            {selectedLlmLog.durationMs ?? '--'}ms · {selectedLlmLog.totalTokens ?? '--'}
+                          </div>
+                        </div>
+                      </div>
+                      {selectedLlmLog.error ? (
+                        <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">{selectedLlmLog.error}</div>
+                      ) : null}
+                      {[
+                        ['Request', selectedLlmLog.requestJson],
+                        ['Messages', selectedLlmLog.messagesJson],
+                        ['Raw Response', selectedLlmLog.responseText],
+                        ['Parsed JSON', selectedLlmLog.parsedJson],
+                        ['Metadata', selectedLlmLog.metadataJson],
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <div className="mb-1 text-xs font-bold text-slate-500">{label}</div>
+                          <pre className="max-h-72 overflow-auto rounded border border-slate-200 bg-slate-950 px-3 py-2 text-xs leading-5 text-slate-100">
+                            {formatJsonBlock(value)}
+                          </pre>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-10 text-center text-sm text-slate-500">
+                      请选择一条记录。
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
