@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Brain, FileText, RefreshCw, X } from 'lucide-react'
+import { Brain, FileText, History, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -46,6 +46,45 @@ type MetarSummaryResult = {
 type MetarSummaryResponse = {
   success: boolean
   data?: MetarSummaryResult
+  error?: string
+  detail?: string
+}
+
+type MetarAnalogyResult = {
+  summary: string
+  estimateDeltaC: number | null
+  estimateRangeLowC: number | null
+  estimateRangeHighC: number | null
+  confidence: '高' | '中' | '低'
+  similarDays: Array<{
+    date: string
+    similarity: string
+    actualDeltaC: number | null
+    reason: string
+  }>
+  excludedDays: Array<{
+    date: string
+    reason: string
+  }>
+  risks: string[]
+  methodNote: string
+  analyzedAt: string
+  modelName: string
+  source: 'llm' | 'fallback'
+  rowCount: number
+  candidateCount: number
+  current: {
+    localDate: string
+    referenceTime: string
+    tempC: number | null
+    dewpointC: number | null
+    spreadC: number | null
+  }
+}
+
+type MetarAnalogyResponse = {
+  success: boolean
+  data?: MetarAnalogyResult
   error?: string
   detail?: string
 }
@@ -388,6 +427,9 @@ export function WeatherEvidenceDialog({
   const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
   const [metarSummaryLoading, setMetarSummaryLoading] = useState(false)
   const [metarSummaryError, setMetarSummaryError] = useState<string | null>(null)
+  const [metarAnalogy, setMetarAnalogy] = useState<MetarAnalogyResult | null>(null)
+  const [metarAnalogyLoading, setMetarAnalogyLoading] = useState(false)
+  const [metarAnalogyError, setMetarAnalogyError] = useState<string | null>(null)
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -419,6 +461,8 @@ export function WeatherEvidenceDialog({
       setNwpData(nwpPayload.data)
       setMetarSummary(null)
       setMetarSummaryError(null)
+      setMetarAnalogy(null)
+      setMetarAnalogyError(null)
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : '加载失败')
     } finally {
@@ -433,6 +477,8 @@ export function WeatherEvidenceDialog({
     setMetarRowsOpen(false)
     setMetarSummary(null)
     setMetarSummaryError(null)
+    setMetarAnalogy(null)
+    setMetarAnalogyError(null)
     setHiddenSeriesKeys([])
     void loadEvidence(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -500,6 +546,30 @@ export function WeatherEvidenceDialog({
     }
   }
 
+  async function runMetarAnalogy() {
+    if (!city || metarAnalogyLoading) return
+    try {
+      setMetarAnalogyLoading(true)
+      setMetarAnalogyError(null)
+      const response = await fetch('/api/weather-analysis/metar-analogy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cityId: city.id,
+        }),
+      })
+      const payload = (await response.json()) as MetarAnalogyResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '7日类比失败')
+      }
+      setMetarAnalogy(payload.data)
+    } catch (analogyError) {
+      setMetarAnalogyError(analogyError instanceof Error ? analogyError.message : '7日类比失败')
+    } finally {
+      setMetarAnalogyLoading(false)
+    }
+  }
+
   if (!city) return null
 
   return (
@@ -524,6 +594,16 @@ export function WeatherEvidenceDialog({
             >
               <Brain size={15} className={metarSummaryLoading ? 'animate-pulse text-rose-600' : ''} />
               {metarSummaryLoading ? '解读中' : 'AI 解读'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void runMetarAnalogy()}
+              disabled={metarAnalogyLoading || !city.airportCode}
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+              title="用最近7天 METAR 类比判断当前之后还能升温多少"
+            >
+              <History size={15} className={metarAnalogyLoading ? 'animate-pulse text-orange-600' : ''} />
+              {metarAnalogyLoading ? '类比中' : '7日类比'}
             </button>
             <button
               type="button"
@@ -783,6 +863,108 @@ export function WeatherEvidenceDialog({
               ) : (
                 <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-500">
                   点击右上角“AI 解读”，用当天 07:00 至最新 METAR 报文生成天气状况研判。
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3 rounded-xl border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <History size={15} />
+                近7日升温类比
+              </div>
+              <div className="font-mono text-[11px] font-semibold text-slate-500">
+                {metarAnalogy
+                  ? `${metarAnalogy.current.referenceTime.slice(11, 16) || '--'} · ${metarAnalogy.rowCount}条 · ${metarAnalogy.source === 'fallback' ? '兜底' : 'AI'}`
+                  : '同站 METAR'}
+              </div>
+            </div>
+            <div className="px-4 py-3">
+              {metarAnalogyError ? (
+                <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{metarAnalogyError}</div>
+              ) : null}
+
+              {metarAnalogy ? (
+                <div className="space-y-3 text-sm text-slate-700">
+                  <div className="grid gap-2 md:grid-cols-[1.5fr_1fr_1fr]">
+                    <div className="rounded bg-orange-50 px-3 py-2">
+                      <div className="text-[11px] font-bold uppercase text-orange-700">剩余升温</div>
+                      <div className="mt-1 text-lg font-bold text-slate-950">
+                        {formatDeltaTemp(metarAnalogy.estimateDeltaC)}
+                        <span className="ml-2 text-xs font-semibold text-slate-500">
+                          {formatDeltaTemp(metarAnalogy.estimateRangeLowC)} 至 {formatDeltaTemp(metarAnalogy.estimateRangeHighC)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="rounded bg-slate-50 px-3 py-2">
+                      <div className="text-[11px] font-bold uppercase text-slate-500">当前参考</div>
+                      <div className="mt-1 font-semibold text-slate-950">
+                        {formatTemp(metarAnalogy.current.tempC, 0)}
+                        <span className="ml-2 text-xs text-slate-500">{metarAnalogy.current.referenceTime.slice(11, 16) || '--'}</span>
+                      </div>
+                    </div>
+                    <div className="rounded bg-slate-50 px-3 py-2">
+                      <div className="text-[11px] font-bold uppercase text-slate-500">置信度</div>
+                      <div className="mt-1 font-semibold text-slate-950">
+                        {metarAnalogy.confidence}
+                        <span className="ml-2 text-xs text-slate-500">{metarAnalogy.candidateCount} 个历史日</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded bg-slate-50 px-3 py-2 font-semibold leading-6 text-slate-950">{metarAnalogy.summary}</div>
+
+                  {metarAnalogy.similarDays.length ? (
+                    <div>
+                      <div className="mb-1.5 text-xs font-bold text-slate-500">相似日</div>
+                      <div className="grid gap-2 md:grid-cols-3">
+                        {metarAnalogy.similarDays.map((day) => (
+                          <div key={`${day.date}-${day.actualDeltaC}`} className="rounded border border-slate-100 px-3 py-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-xs font-bold text-slate-900">{day.date}</span>
+                              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">{day.similarity || '--'}</span>
+                            </div>
+                            <div className="mt-1 font-bold text-orange-700">{formatDeltaTemp(day.actualDeltaC)}</div>
+                            <div className="mt-1 text-xs leading-5 text-slate-500">{day.reason || '上午条件接近。'}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  {metarAnalogy.excludedDays.length ? (
+                    <div>
+                      <div className="mb-1.5 text-xs font-bold text-slate-500">降权/剔除</div>
+                      <div className="space-y-1.5">
+                        {metarAnalogy.excludedDays.map((day) => (
+                          <div key={`${day.date}-${day.reason}`} className="flex gap-2 rounded border border-slate-100 px-3 py-2">
+                            <span className="font-mono text-xs font-bold text-slate-700">{day.date}</span>
+                            <span className="text-xs leading-5 text-slate-500">{day.reason}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <div className="rounded border border-slate-100 px-3 py-2">
+                      <div className="mb-1 text-xs font-bold text-slate-500">风险</div>
+                      <div className="space-y-1">
+                        {metarAnalogy.risks.map((risk) => (
+                          <div key={risk} className="text-xs leading-5 text-slate-600">{risk}</div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="rounded border border-slate-100 px-3 py-2">
+                      <div className="mb-1 text-xs font-bold text-slate-500">方法</div>
+                      <div className="text-xs leading-5 text-slate-600">{metarAnalogy.methodNote}</div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-500">
+                  点击右上角“7日类比”，用最近7天同站 METAR 判断当前之后还可能升温多少。
                 </div>
               )}
             </div>

@@ -1,0 +1,488 @@
+import OpenAI from 'openai'
+
+import { agentConfig } from '@/agent/config'
+import type { City } from '@/app/weatherlist/types'
+
+const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
+const METAR_HISTORY_HOURS = 168
+const DAY_START_MINUTE = 7 * 60
+const DAY_END_MINUTE = 19 * 60
+const MAX_REFERENCE_GAP_MINUTES = 75
+
+type AviationMetarRecord = {
+  reportTime?: string
+  rawOb?: string
+  temp?: number
+  dewp?: number
+  wdir?: number
+  wspd?: number
+  visib?: string
+  altim?: number
+  cover?: string
+  clouds?: Array<{ cover?: string; base?: number }>
+}
+
+type NormalizedMetarRow = {
+  observed_at_utc: string
+  observed_at_local: string
+  localDate: string
+  localMinute: number
+  temp_c: number | null
+  dewpoint_c: number | null
+  spread_c: number | null
+  wind_dir_deg: number | null
+  wind_speed_mps: number | null
+  visibility: string | null
+  altimeter_hpa: number | null
+  cover: string | null
+  weather: string[]
+  clouds: string[]
+  raw_text: string
+}
+
+type DayCandidate = {
+  date: string
+  morningCount: number
+  referenceTime: string
+  referenceTempC: number
+  morningStartTempC: number | null
+  warmingSoFarC: number | null
+  latestDewpointC: number | null
+  latestSpreadC: number | null
+  latestWindDirDeg: number | null
+  latestWindSpeedMps: number | null
+  pressureTrendHpa: number | null
+  weather: string[]
+  clouds: string[]
+  afternoonPeakTempC: number | null
+  afternoonPeakTime: string | null
+  actualRemainingDeltaC: number | null
+  similarityScore: number | null
+  deterministicReason: string
+  excludedReason: string | null
+}
+
+export type MetarAnalogyResult = {
+  summary: string
+  estimateDeltaC: number | null
+  estimateRangeLowC: number | null
+  estimateRangeHighC: number | null
+  confidence: '高' | '中' | '低'
+  similarDays: Array<{
+    date: string
+    similarity: string
+    actualDeltaC: number | null
+    reason: string
+  }>
+  excludedDays: Array<{
+    date: string
+    reason: string
+  }>
+  risks: string[]
+  methodNote: string
+  analyzedAt: string
+  modelName: string
+  source: 'llm' | 'fallback'
+  rowCount: number
+  candidateCount: number
+  current: {
+    localDate: string
+    referenceTime: string
+    tempC: number | null
+    dewpointC: number | null
+    spreadC: number | null
+  }
+}
+
+function parseSignedMetarNumber(token: string) {
+  const normalized = token.startsWith('M') ? `-${token.slice(1)}` : token
+  const value = Number(normalized)
+  return Number.isFinite(value) ? value : null
+}
+
+function parseMetarTemperaturePair(rawText: string) {
+  const match = rawText.match(/\s(M?\d{2})\/(M?\d{2})\s/)
+  if (!match) return { temp_c: null, dewpoint_c: null, spread_c: null }
+  const tempC = parseSignedMetarNumber(match[1])
+  const dewpointC = parseSignedMetarNumber(match[2])
+  return {
+    temp_c: tempC,
+    dewpoint_c: dewpointC,
+    spread_c: tempC !== null && dewpointC !== null ? Number((tempC - dewpointC).toFixed(1)) : null,
+  }
+}
+
+function parseRawWeather(rawText: string) {
+  return rawText
+    .split(/\s+/)
+    .filter((token) => /^[-+]?((?:MI|PR|BC|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PY|PO|SQ|FC|SS|DS))+$/.test(token))
+}
+
+function parseRawClouds(rawText: string) {
+  return rawText.split(/\s+/).filter((token) => /^(FEW|SCT|BKN|OVC|NSC|NCD|SKC|CLR|CAVOK)\d{0,3}/.test(token))
+}
+
+function getLocalParts(date: Date, timezone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date)
+  const lookup = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  const hour = lookup.hour === '24' ? 0 : Number(lookup.hour)
+  const minute = Number(lookup.minute)
+  return {
+    date: `${lookup.year}-${lookup.month}-${lookup.day}`,
+    hour,
+    minute,
+    label: `${lookup.year}-${lookup.month}-${lookup.day} ${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+    localMinute: hour * 60 + minute,
+  }
+}
+
+function normalizeRecord(record: AviationMetarRecord, timezone: string): NormalizedMetarRow | null {
+  if (!record.reportTime || !record.rawOb) return null
+  const date = new Date(record.reportTime)
+  if (Number.isNaN(date.getTime())) return null
+  const local = getLocalParts(date, timezone)
+  const temps = parseMetarTemperaturePair(record.rawOb)
+  const tempC = typeof record.temp === 'number' && Number.isFinite(record.temp) ? record.temp : temps.temp_c
+  const dewpointC = typeof record.dewp === 'number' && Number.isFinite(record.dewp) ? record.dewp : temps.dewpoint_c
+  return {
+    observed_at_utc: date.toISOString(),
+    observed_at_local: local.label,
+    localDate: local.date,
+    localMinute: local.localMinute,
+    temp_c: tempC,
+    dewpoint_c: dewpointC,
+    spread_c: tempC !== null && dewpointC !== null ? Number((tempC - dewpointC).toFixed(1)) : temps.spread_c,
+    wind_dir_deg: typeof record.wdir === 'number' && Number.isFinite(record.wdir) ? record.wdir : null,
+    wind_speed_mps: typeof record.wspd === 'number' && Number.isFinite(record.wspd) ? record.wspd : null,
+    visibility: record.visib ?? null,
+    altimeter_hpa: typeof record.altim === 'number' && Number.isFinite(record.altim) ? record.altim : null,
+    cover: record.cover ?? null,
+    weather: parseRawWeather(record.rawOb),
+    clouds: parseRawClouds(record.rawOb),
+    raw_text: record.rawOb,
+  }
+}
+
+async function fetchMetarHistory(airportCode: string, timezone: string) {
+  const url = `${AVIATION_METAR_URL}?ids=${encodeURIComponent(airportCode)}&format=json&hours=${METAR_HISTORY_HOURS}`
+  const response = await fetch(url, { cache: 'no-store' })
+  if (!response.ok) throw new Error(`AviationWeather returned ${response.status}`)
+  const payload = (await response.json()) as AviationMetarRecord[]
+  return payload
+    .map((record) => normalizeRecord(record, timezone))
+    .filter((row): row is NormalizedMetarRow => Boolean(row))
+    .sort((left, right) => left.observed_at_utc.localeCompare(right.observed_at_utc))
+}
+
+function latestAtOrBefore(rows: NormalizedMetarRow[], minute: number) {
+  const candidates = rows.filter((row) => row.localMinute <= minute && row.temp_c !== null)
+  return candidates.at(-1) ?? null
+}
+
+function numericDiff(left: number | null, right: number | null, weight: number, cap: number) {
+  if (left === null || right === null) return 0
+  return Math.min(Math.abs(left - right) * weight, cap)
+}
+
+function windDirectionDiff(left: number | null, right: number | null) {
+  if (left === null || right === null) return 0
+  const diff = Math.abs(left - right) % 360
+  return Math.min(diff, 360 - diff)
+}
+
+function hasSuppressingWeather(weather: string[]) {
+  return weather.some((token) => /TS|RA|SH|DZ|FG|BR|HZ|SQ/.test(token))
+}
+
+function buildDayCandidate(date: string, rows: NormalizedMetarRow[], referenceMinute: number, current: DayCandidate | null): DayCandidate {
+  const daytimeRows = rows.filter((row) => row.localMinute >= DAY_START_MINUTE && row.localMinute <= DAY_END_MINUTE)
+  const morningRows = daytimeRows.filter((row) => row.localMinute <= referenceMinute)
+  const reference = latestAtOrBefore(morningRows, referenceMinute)
+  const morningStart = morningRows.find((row) => row.temp_c !== null) ?? null
+  const afternoonRows = daytimeRows.filter((row) => row.localMinute >= referenceMinute && row.temp_c !== null)
+  const peak = afternoonRows.reduce<NormalizedMetarRow | null>((best, row) => {
+    if (row.temp_c === null) return best
+    if (!best || best.temp_c === null || row.temp_c > best.temp_c) return row
+    return best
+  }, null)
+  const latestWithPressure = morningRows.filter((row) => row.altimeter_hpa !== null)
+  const weather = Array.from(new Set(morningRows.flatMap((row) => row.weather)))
+  const clouds = Array.from(new Set(morningRows.flatMap((row) => row.clouds.length ? row.clouds : row.cover ? [row.cover] : [])))
+  const referenceGap = reference ? referenceMinute - reference.localMinute : null
+  const warmingSoFarC =
+    reference?.temp_c !== null && reference?.temp_c !== undefined && morningStart?.temp_c !== null && morningStart?.temp_c !== undefined
+      ? Number((reference.temp_c - morningStart.temp_c).toFixed(1))
+      : null
+  const actualRemainingDeltaC =
+    reference?.temp_c !== null && reference?.temp_c !== undefined && peak?.temp_c !== null && peak?.temp_c !== undefined
+      ? Number((peak.temp_c - reference.temp_c).toFixed(1))
+      : null
+  const excludedReason =
+    !reference
+      ? '同一上午时刻附近没有可用温度'
+      : referenceGap !== null && referenceGap > MAX_REFERENCE_GAP_MINUTES
+        ? '同一上午时刻前最近温度间隔过大'
+        : !peak
+          ? '同一时刻之后没有可用下午温度'
+          : hasSuppressingWeather(weather)
+            ? '上午已有降水、雷暴、雾霾或阵性天气，作为升温类比需降权'
+            : null
+
+  const candidate: DayCandidate = {
+    date,
+    morningCount: morningRows.length,
+    referenceTime: reference?.observed_at_local ?? '',
+    referenceTempC: reference?.temp_c ?? NaN,
+    morningStartTempC: morningStart?.temp_c ?? null,
+    warmingSoFarC,
+    latestDewpointC: reference?.dewpoint_c ?? null,
+    latestSpreadC: reference?.spread_c ?? null,
+    latestWindDirDeg: reference?.wind_dir_deg ?? null,
+    latestWindSpeedMps: reference?.wind_speed_mps ?? null,
+    pressureTrendHpa:
+      latestWithPressure.length >= 2 && latestWithPressure[0].altimeter_hpa !== null && latestWithPressure.at(-1)?.altimeter_hpa !== null
+        ? Number((latestWithPressure.at(-1)!.altimeter_hpa! - latestWithPressure[0].altimeter_hpa).toFixed(1))
+        : null,
+    weather,
+    clouds,
+    afternoonPeakTempC: peak?.temp_c ?? null,
+    afternoonPeakTime: peak?.observed_at_local ?? null,
+    actualRemainingDeltaC,
+    similarityScore: null,
+    deterministicReason: '',
+    excludedReason,
+  }
+
+  if (!current || !reference || !peak) return candidate
+
+  const penalty =
+    numericDiff(candidate.referenceTempC, current.referenceTempC, 4, 18) +
+    numericDiff(candidate.warmingSoFarC, current.warmingSoFarC, 5, 16) +
+    numericDiff(candidate.latestDewpointC, current.latestDewpointC, 2, 10) +
+    numericDiff(candidate.latestSpreadC, current.latestSpreadC, 2, 10) +
+    numericDiff(candidate.latestWindSpeedMps, current.latestWindSpeedMps, 2, 8) +
+    Math.min(windDirectionDiff(candidate.latestWindDirDeg, current.latestWindDirDeg) / 20, 8) +
+    numericDiff(candidate.pressureTrendHpa, current.pressureTrendHpa, 2, 8) +
+    (hasSuppressingWeather(candidate.weather) ? 12 : 0)
+  const score = Math.max(0, Math.round(100 - penalty))
+  candidate.similarityScore = score
+  candidate.deterministicReason = `温度差${Math.abs(candidate.referenceTempC - current.referenceTempC).toFixed(0)}℃，上午升温差${Math.abs((candidate.warmingSoFarC ?? 0) - (current.warmingSoFarC ?? 0)).toFixed(1)}℃，风速差${Math.abs((candidate.latestWindSpeedMps ?? 0) - (current.latestWindSpeedMps ?? 0)).toFixed(1)}。`
+  return candidate
+}
+
+function groupByDate(rows: NormalizedMetarRow[]) {
+  const groups = new Map<string, NormalizedMetarRow[]>()
+  for (const row of rows) {
+    const group = groups.get(row.localDate) ?? []
+    group.push(row)
+    groups.set(row.localDate, group)
+  }
+  return groups
+}
+
+function buildFallbackResult(
+  city: City,
+  rows: NormalizedMetarRow[],
+  current: DayCandidate,
+  candidates: DayCandidate[],
+  modelName: string,
+): MetarAnalogyResult {
+  const usable = candidates
+    .filter((day) => !day.excludedReason && day.actualRemainingDeltaC !== null && day.similarityScore !== null)
+    .sort((left, right) => (right.similarityScore ?? 0) - (left.similarityScore ?? 0))
+    .slice(0, 3)
+  const deltas = usable.map((day) => day.actualRemainingDeltaC).filter((value): value is number => value !== null)
+  const estimate = deltas.length ? Number((deltas.reduce((sum, value) => sum + value, 0) / deltas.length).toFixed(1)) : null
+  return {
+    summary: estimate === null ? `${city.nameCn || city.nameEn} 近7天可比样本不足，暂不形成剩余升温估计。` : `按近7天最相似上午类比，当前之后剩余升温中值约 ${estimate.toFixed(1)}℃。`,
+    estimateDeltaC: estimate,
+    estimateRangeLowC: deltas.length ? Math.min(...deltas) : null,
+    estimateRangeHighC: deltas.length ? Math.max(...deltas) : null,
+    confidence: usable.length >= 3 ? '中' : '低',
+    similarDays: usable.map((day) => ({
+      date: day.date,
+      similarity: day.similarityScore !== null ? `${day.similarityScore}/100` : '未知',
+      actualDeltaC: day.actualRemainingDeltaC,
+      reason: day.deterministicReason || '上午温度、露点、风和气压趋势相对接近。',
+    })),
+    excludedDays: candidates
+      .filter((day) => day.excludedReason)
+      .slice(0, 4)
+      .map((day) => ({ date: day.date, reason: day.excludedReason ?? '不适合作为参考' })),
+    risks: ['下午云量、降水、风向或冷空气突变会使近7天类比失效。'],
+    methodNote: '服务端先按同一机场近7天 METAR 对齐到当前上午时刻，再比较当前之后到19:00前的实际最高温增量。',
+    analyzedAt: new Date().toISOString(),
+    modelName,
+    source: 'fallback',
+    rowCount: rows.length,
+    candidateCount: candidates.length,
+    current: {
+      localDate: current.date,
+      referenceTime: current.referenceTime,
+      tempC: Number.isFinite(current.referenceTempC) ? current.referenceTempC : null,
+      dewpointC: current.latestDewpointC,
+      spreadC: current.latestSpreadC,
+    },
+  }
+}
+
+function parseModelJson(content: string) {
+  try {
+    return JSON.parse(content.trim()) as Record<string, unknown>
+  } catch {
+    const match = content.match(/\{[\s\S]*\}/)
+    if (!match) return null
+    try {
+      return JSON.parse(match[0]) as Record<string, unknown>
+    } catch {
+      return null
+    }
+  }
+}
+
+function numberOrNull(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function stringArray(value: unknown, fallback: string[]) {
+  if (!Array.isArray(value)) return fallback
+  const items = value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim())
+  return items.length ? items.slice(0, 5) : fallback
+}
+
+function buildMessages(city: City, current: DayCandidate, candidates: DayCandidate[]) {
+  const payload = {
+    output_schema: {
+      summary: 'string，80字以内，直接给出还可能升温多少和可靠性',
+      estimateDeltaC: 'number|null，当前时刻之后还会升温的中值估计',
+      estimateRangeLowC: 'number|null',
+      estimateRangeHighC: 'number|null',
+      confidence: '高|中|低',
+      similarDays: '最多3个对象：date, similarity, actualDeltaC, reason',
+      excludedDays: '最多4个对象：date, reason',
+      risks: '2-4条字符串',
+      methodNote: 'string，说明这是近7天同站METAR类比，不是绝对最高温预报',
+    },
+    city: {
+      name: city.nameCn || city.nameEn,
+      airportCode: city.airportCode,
+      timezone: city.timezone,
+    },
+    current_day: current,
+    historical_days: candidates,
+  }
+  return [
+    {
+      role: 'system' as const,
+      content: [
+        '你是中文机场天气短临类比分析助手。',
+        '用户要的不是绝对最高温预报，而是基于同一机场近7天 METAR，判断从当前上午状态到下午还可能升温多少摄氏度。',
+        '服务端已按本地日期、07:00-19:00、当前同一上午时刻做了预处理；actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
+        '请优先比较上午温度、上午升温速度、露点/温差、风、气压趋势、云量和天气现象。',
+        '有雷暴、降水、阵性天气、低云快速发展、资料缺口的日期要剔除或降权。',
+        '只能返回合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
+      ].join('\n'),
+    },
+    {
+      role: 'user' as const,
+      content: JSON.stringify(payload),
+    },
+  ]
+}
+
+async function callModel(city: City, current: DayCandidate, candidates: DayCandidate[]) {
+  const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
+  if (!provider?.apiKey || !provider?.model) throw new Error('DEEPSEEK_OFFICIAL is not configured.')
+  const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
+  const response = await client.chat.completions.create({
+    model: provider.model,
+    temperature: 0,
+    max_tokens: 1400,
+    response_format: { type: 'json_object' },
+    messages: buildMessages(city, current, candidates),
+  })
+  return {
+    modelName: response.model || provider.model,
+    parsed: parseModelJson(response.choices[0]?.message?.content ?? ''),
+  }
+}
+
+export async function runMetarAnalogyAnalysis(city: City): Promise<MetarAnalogyResult> {
+  if (!city.airportCode) throw new Error('City airportCode is missing.')
+  const rows = await fetchMetarHistory(city.airportCode, city.timezone)
+  if (!rows.length) throw new Error('METAR history is missing.')
+
+  const groups = groupByDate(rows)
+  const today = getLocalParts(new Date(), city.timezone).date
+  const todayRows = groups.get(today) ?? []
+  const todayDaytimeRows = todayRows.filter((row) => row.localMinute >= DAY_START_MINUTE && row.localMinute <= DAY_END_MINUTE)
+  const latestToday = todayDaytimeRows.filter((row) => row.temp_c !== null).at(-1)
+  if (!latestToday) throw new Error('Today METAR rows are missing.')
+
+  const current = buildDayCandidate(today, todayRows, latestToday.localMinute, null)
+  const candidates = Array.from(groups.entries())
+    .filter(([date]) => date !== today)
+    .map(([date, dayRows]) => buildDayCandidate(date, dayRows, latestToday.localMinute, current))
+    .sort((left, right) => (right.similarityScore ?? -1) - (left.similarityScore ?? -1))
+
+  let modelName = agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? 'deterministic'
+  const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName)
+
+  try {
+    const result = await callModel(city, current, candidates)
+    modelName = result.modelName
+    if (!result.parsed) return fallback()
+    return {
+      summary: typeof result.parsed.summary === 'string' && result.parsed.summary.trim() ? result.parsed.summary.trim() : fallback().summary,
+      estimateDeltaC: numberOrNull(result.parsed.estimateDeltaC),
+      estimateRangeLowC: numberOrNull(result.parsed.estimateRangeLowC),
+      estimateRangeHighC: numberOrNull(result.parsed.estimateRangeHighC),
+      confidence: result.parsed.confidence === '高' || result.parsed.confidence === '中' || result.parsed.confidence === '低' ? result.parsed.confidence : fallback().confidence,
+      similarDays: Array.isArray(result.parsed.similarDays)
+        ? result.parsed.similarDays.slice(0, 3).map((item) => {
+          const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+          return {
+            date: typeof record.date === 'string' ? record.date : '',
+            similarity: typeof record.similarity === 'string' ? record.similarity : '',
+            actualDeltaC: numberOrNull(record.actualDeltaC),
+            reason: typeof record.reason === 'string' ? record.reason : '',
+          }
+        }).filter((item) => item.date)
+        : fallback().similarDays,
+      excludedDays: Array.isArray(result.parsed.excludedDays)
+        ? result.parsed.excludedDays.slice(0, 4).map((item) => {
+          const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+          return {
+            date: typeof record.date === 'string' ? record.date : '',
+            reason: typeof record.reason === 'string' ? record.reason : '',
+          }
+        }).filter((item) => item.date)
+        : fallback().excludedDays,
+      risks: stringArray(result.parsed.risks, fallback().risks),
+      methodNote: typeof result.parsed.methodNote === 'string' && result.parsed.methodNote.trim() ? result.parsed.methodNote.trim() : fallback().methodNote,
+      analyzedAt: new Date().toISOString(),
+      modelName,
+      source: 'llm',
+      rowCount: rows.length,
+      candidateCount: candidates.length,
+      current: {
+        localDate: current.date,
+        referenceTime: current.referenceTime,
+        tempC: Number.isFinite(current.referenceTempC) ? current.referenceTempC : null,
+        dewpointC: current.latestDewpointC,
+        spreadC: current.latestSpreadC,
+      },
+    }
+  } catch (error) {
+    console.warn('[weather-analysis][metar-analogy] using deterministic fallback', error instanceof Error ? error.message : String(error))
+    return fallback()
+  }
+}
