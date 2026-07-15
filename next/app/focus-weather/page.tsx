@@ -267,7 +267,6 @@ type QWeatherForecastOverlay = {
 type GeovisRange = '2h' | '8h' | 'day'
 type AmscRunwayRange = 'day' | '4h' | '2h'
 
-const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const AMSC_RUNWAY_VISIBLE_STORAGE_KEY = 'poly-lite:focus-weather:amsc-runway-visible'
@@ -275,7 +274,8 @@ const REFRESH_INTERVAL_MS = 60_000
 const AMSC_RUNWAY_SNAPSHOT_REFRESH_MS = 15_000
 const DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS = ['qweather-8', 'qweather-9', 'qweather-10', 'seniverse-8']
 
-const focusCities = FOCUS_CITY_IDS.map((id) => cities.find((city) => city.id === id)).filter((city): city is City => Boolean(city))
+const focusCities = cities
+const FOCUS_CITY_ORDER = new Map(focusCities.map((city, index) => [city.id, index]))
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
@@ -339,6 +339,15 @@ function getLocalDateForCity(city: City) {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+  }).format(new Date())
+}
+
+function getLocalTimeForCity(city: City) {
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: city.timezone,
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
   }).format(new Date())
 }
 
@@ -2578,7 +2587,14 @@ function FocusWeatherCard({
   const [remarkDraft, setRemarkDraft] = useState(state.dailyRemark?.remark ?? '')
   const [remarkSaving, setRemarkSaving] = useState(false)
   const [remarkError, setRemarkError] = useState<string | null>(null)
+  const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
+
+  useEffect(() => {
+    setLocalTime(getLocalTimeForCity(city))
+    const timer = window.setInterval(() => setLocalTime(getLocalTimeForCity(city)), 30_000)
+    return () => window.clearInterval(timer)
+  }, [city])
 
   useEffect(() => {
     if (!remarkEditing) setRemarkDraft(state.dailyRemark?.remark ?? '')
@@ -2612,6 +2628,7 @@ function FocusWeatherCard({
               {city.nameCn}
             </a>
             <div className="font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
+            <div className="font-mono text-xs font-bold tabular-nums text-blue-600">{localTime}</div>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
@@ -3220,7 +3237,7 @@ export default function FocusWeatherPage() {
         if (leftPinned && rightPinned) return (pinRank.get(left.city.id) ?? 0) - (pinRank.get(right.city.id) ?? 0)
         if (leftPinned) return -1
         if (rightPinned) return 1
-        return FOCUS_CITY_IDS.indexOf(left.city.id) - FOCUS_CITY_IDS.indexOf(right.city.id)
+        return (FOCUS_CITY_ORDER.get(left.city.id) ?? 0) - (FOCUS_CITY_ORDER.get(right.city.id) ?? 0)
       })
   }, [cityStates, hiddenCityIds, pinnedCityIds])
 
