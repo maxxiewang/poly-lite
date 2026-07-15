@@ -266,16 +266,31 @@ type QWeatherForecastOverlay = {
 
 type GeovisRange = '2h' | '8h' | 'day'
 type AmscRunwayRange = 'day' | '4h' | '2h'
+type FocusRegionKey = 'asia' | 'europe' | 'america'
 
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
+const HIDDEN_REGION_STORAGE_KEY = 'poly-lite:focus-weather:hidden-region-keys'
 const AMSC_RUNWAY_VISIBLE_STORAGE_KEY = 'poly-lite:focus-weather:amsc-runway-visible'
 const REFRESH_INTERVAL_MS = 60_000
 const AMSC_RUNWAY_SNAPSHOT_REFRESH_MS = 15_000
 const DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS = ['qweather-8', 'qweather-9', 'qweather-10', 'seniverse-8']
+const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
+  { key: 'asia', label: '亚' },
+  { key: 'europe', label: '欧' },
+  { key: 'america', label: '美' },
+]
+const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44, 46])
 
 const focusCities = cities
 const FOCUS_CITY_ORDER = new Map(focusCities.map((city, index) => [city.id, index]))
+
+function getFocusRegion(city: City): FocusRegionKey {
+  if (EUROPE_LIKE_CITY_IDS.has(city.id) || city.timezone.startsWith('Europe/')) return 'europe'
+  if (city.timezone.startsWith('America/')) return 'america'
+  if (city.timezone.startsWith('Asia/')) return 'asia'
+  return 'asia'
+}
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
@@ -2806,6 +2821,7 @@ export default function FocusWeatherPage() {
   )
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
+  const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [showAmscRunway, setShowAmscRunway] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [amscRunwayCity, setAmscRunwayCity] = useState<FocusCityState | null>(null)
@@ -2861,6 +2877,24 @@ export default function FocusWeatherPage() {
   useEffect(() => {
     window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(hiddenCityIds))
   }, [hiddenCityIds])
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(HIDDEN_REGION_STORAGE_KEY)
+      if (!raw) return
+      const parsed = JSON.parse(raw) as unknown
+      const validKeys = new Set(FOCUS_REGION_OPTIONS.map((region) => region.key))
+      if (Array.isArray(parsed)) {
+        setHiddenRegionKeys(parsed.filter((item): item is FocusRegionKey => typeof item === 'string' && validKeys.has(item as FocusRegionKey)))
+      }
+    } catch {
+      setHiddenRegionKeys([])
+    }
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(HIDDEN_REGION_STORAGE_KEY, JSON.stringify(hiddenRegionKeys))
+  }, [hiddenRegionKeys])
 
   useEffect(() => {
     const raw = window.localStorage.getItem(AMSC_RUNWAY_VISIBLE_STORAGE_KEY)
@@ -3231,6 +3265,7 @@ export default function FocusWeatherPage() {
       .map((city) => cityStates[city.id])
       .filter((state): state is FocusCityState => Boolean(state))
       .filter((state) => !hiddenCityIds.includes(state.city.id))
+      .filter((state) => !hiddenRegionKeys.includes(getFocusRegion(state.city)))
       .sort((left, right) => {
         const leftPinned = pinRank.has(left.city.id)
         const rightPinned = pinRank.has(right.city.id)
@@ -3239,7 +3274,21 @@ export default function FocusWeatherPage() {
         if (rightPinned) return 1
         return (FOCUS_CITY_ORDER.get(left.city.id) ?? 0) - (FOCUS_CITY_ORDER.get(right.city.id) ?? 0)
       })
-  }, [cityStates, hiddenCityIds, pinnedCityIds])
+  }, [cityStates, hiddenCityIds, hiddenRegionKeys, pinnedCityIds])
+
+  const regionCounts = useMemo(() => {
+    const counts: Record<FocusRegionKey, number> = { asia: 0, europe: 0, america: 0 }
+    for (const city of focusCities) counts[getFocusRegion(city)] += 1
+    return counts
+  }, [])
+
+  function toggleRegion(regionKey: FocusRegionKey) {
+    setHiddenRegionKeys((current) => (
+      current.includes(regionKey)
+        ? current.filter((key) => key !== regionKey)
+        : [...current, regionKey]
+    ))
+  }
 
   const visibleGeovisRows = useMemo(() => filterGeovisRowsByDateWindow(geovisRows, geovisDate), [geovisDate, geovisRows])
   const visibleGNowRows = useMemo(() => filterGeovisRowsByDateWindow(gNowRows, geovisDate), [geovisDate, gNowRows])
@@ -3265,10 +3314,34 @@ export default function FocusWeatherPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              {hiddenCityIds.length ? (
+              <div className="flex items-center gap-1 rounded-md border border-slate-200 bg-white p-1 shadow-sm">
+                {FOCUS_REGION_OPTIONS.map((region) => {
+                  const hidden = hiddenRegionKeys.includes(region.key)
+                  return (
+                    <button
+                      key={region.key}
+                      type="button"
+                      onClick={() => toggleRegion(region.key)}
+                      className={`inline-flex h-7 items-center gap-1 rounded px-2 text-xs font-bold transition ${
+                        hidden
+                          ? 'bg-slate-100 text-slate-400 line-through hover:text-slate-600'
+                          : 'bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-950'
+                      }`}
+                      title={hidden ? `显示${region.label}洲/区域城市` : `隐藏${region.label}洲/区域城市`}
+                    >
+                      <span>{region.label}</span>
+                      <span className="font-mono text-[11px] text-slate-400">{regionCounts[region.key]}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              {hiddenCityIds.length || hiddenRegionKeys.length ? (
                 <button
                   type="button"
-                  onClick={() => setHiddenCityIds([])}
+                  onClick={() => {
+                    setHiddenCityIds([])
+                    setHiddenRegionKeys([])
+                  }}
                   className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
                   全部展示
