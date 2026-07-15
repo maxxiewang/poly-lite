@@ -12,8 +12,8 @@ const DAY_END_MINUTE = 19 * 60
 const MAX_REFERENCE_GAP_MINUTES = 75
 const LLM_FEATURE_KEY = 'weather_analysis.metar_analogy'
 const LLM_TEMPLATE_KEY = 'metar_analogy'
-const LLM_TEMPLATE_VERSION = 'template-1'
-const LLM_TEMPLATE_VARIANT = '05-19'
+const LLM_TEMPLATE_VERSION = 'template-2'
+const LLM_TEMPLATE_VARIANT = '05-19-full-raw-metar'
 
 type AviationMetarRecord = {
   reportTime?: string
@@ -294,6 +294,25 @@ function groupByDate(rows: NormalizedMetarRow[]) {
   return groups
 }
 
+function buildRawMetarByDay(groups: Map<string, NormalizedMetarRow[]>) {
+  return Object.fromEntries(
+    Array.from(groups.entries())
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([date, rows]) => [
+        date,
+        rows
+          .filter((row) => row.localMinute >= DAY_START_MINUTE && row.localMinute <= DAY_END_MINUTE)
+          .map((row) => ({
+            observed_at_local: row.observed_at_local,
+            observed_at_utc: row.observed_at_utc,
+            temp_c: row.temp_c,
+            dewpoint_c: row.dewpoint_c,
+            raw_text: row.raw_text,
+          })),
+      ]),
+  )
+}
+
 function buildFallbackResult(
   city: City,
   rows: NormalizedMetarRow[],
@@ -364,8 +383,19 @@ function stringArray(value: unknown, fallback: string[]) {
   return items.length ? items.slice(0, 5) : fallback
 }
 
-function buildPromptPayload(city: City, current: DayCandidate, candidates: DayCandidate[]) {
+function buildPromptPayload(
+  city: City,
+  current: DayCandidate,
+  candidates: DayCandidate[],
+  rawMetarByDay: ReturnType<typeof buildRawMetarByDay>,
+) {
   return {
+    template: {
+      key: LLM_TEMPLATE_KEY,
+      version: LLM_TEMPLATE_VERSION,
+      variant: LLM_TEMPLATE_VARIANT,
+      intent: '服务端数值摘要 + 最近7天完整 METAR 原文语义复核',
+    },
     output_schema: {
       summary: 'string，80字以内，直接给出还可能升温多少和可靠性',
       estimateDeltaC: 'number|null，当前时刻之后还会升温的中值估计',
@@ -383,7 +413,8 @@ function buildPromptPayload(city: City, current: DayCandidate, candidates: DayCa
       timezone: city.timezone,
     },
     current_day: current,
-    historical_days: candidates,
+    server_computed_historical_days: candidates,
+    raw_metar_by_day: rawMetarByDay,
   }
 }
 
@@ -393,10 +424,14 @@ function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
       role: 'system' as const,
       content: [
         '你是中文机场天气短临类比分析助手。',
+        '这是 template-2：用户会同时提供服务端预处理摘要和最近7天完整 METAR 原文。',
         '用户要的不是绝对最高温预报，而是基于同一机场近7天 METAR，判断从当前上午状态到下午还可能升温多少摄氏度。',
-        '服务端已按本地日期、05:00-19:00、当前同一上午时刻做了预处理；actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
-        '请优先比较上午温度、上午升温速度、露点/温差、风、气压趋势、云量和天气现象。',
-        '有雷暴、降水、阵性天气、低云快速发展、资料缺口的日期要剔除或降权。',
+        '服务端已按本地日期、05:00-19:00、当前同一上午时刻做了预处理；server_computed_historical_days[].actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
+        '你必须优先使用服务端计算出的 actualRemainingDeltaC、referenceTime、afternoonPeakTempC 等数值，避免自己重新手算最高温和增量。',
+        '然后阅读 raw_metar_by_day，对服务端相似度进行语义复核，重点寻找摘要可能遗漏的 METAR 信号：CAVOK/NSC/FEW/SCT/BKN/OVC、CB/TCU、VCSH/SHRA/TSRA、BR/HZ/FG、BECMG/TEMPO/NOSIG、风向摆动、阵风、能见度变化、云量快速发展。',
+        '如果完整 METAR 原文显示某个历史日虽然数值相似但天气型不同，请降权或剔除，并在 reason/risk 中说明依据。',
+        '如果完整 METAR 原文支持服务端排序，也请说明该日为何可用。',
+        '输出仍然只估计“当前时刻之后还可能升温多少”，不要预测绝对最高温。',
         '只能返回合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
       ].join('\n'),
     },
@@ -415,9 +450,14 @@ function saveLlmInteractionSafely(input: Parameters<typeof llmInteractionReposit
   }
 }
 
-async function callModel(city: City, current: DayCandidate, candidates: DayCandidate[]) {
+async function callModel(
+  city: City,
+  current: DayCandidate,
+  candidates: DayCandidate[],
+  rawMetarByDay: ReturnType<typeof buildRawMetarByDay>,
+) {
   const traceId = randomUUID()
-  const promptPayload = buildPromptPayload(city, current, candidates)
+  const promptPayload = buildPromptPayload(city, current, candidates, rawMetarByDay)
   const messages = buildMessages(promptPayload)
   const requestJson = JSON.stringify({
     model: agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? null,
@@ -444,6 +484,8 @@ async function callModel(city: City, current: DayCandidate, candidates: DayCandi
       localDate: current.date,
       referenceTime: current.referenceTime,
       candidateCount: candidates.length,
+      rawMetarDayCount: Object.keys(rawMetarByDay).length,
+      rawMetarRowCount: Object.values(rawMetarByDay).reduce((sum, rows) => sum + rows.length, 0),
       dayStart: '05:00',
       dayEnd: '19:00',
     }),
@@ -515,12 +557,13 @@ export async function runMetarAnalogyAnalysis(city: City): Promise<MetarAnalogyR
     .filter(([date]) => date !== today)
     .map(([date, dayRows]) => buildDayCandidate(date, dayRows, latestToday.localMinute, current))
     .sort((left, right) => (right.similarityScore ?? -1) - (left.similarityScore ?? -1))
+  const rawMetarByDay = buildRawMetarByDay(groups)
 
   let modelName = agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? 'deterministic'
   const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName)
 
   try {
-    const result = await callModel(city, current, candidates)
+    const result = await callModel(city, current, candidates, rawMetarByDay)
     modelName = result.modelName
     if (!result.parsed) return fallback()
     return {

@@ -14,6 +14,7 @@ export async function GET(request: Request) {
     const logs = llmInteractionRepository.list({
       featureKey: searchParams.get('featureKey'),
       templateKey: searchParams.get('templateKey'),
+      templateVersion: searchParams.get('templateVersion'),
       stationIcao: searchParams.get('stationIcao'),
       cityId: typeof cityId === 'number' && Number.isFinite(cityId) ? cityId : null,
       limit: Number.isFinite(limit) ? limit : 20,

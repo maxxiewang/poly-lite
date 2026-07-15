@@ -123,6 +123,8 @@ type LlmInteractionsResponse = {
   detail?: string
 }
 
+type LlmTemplateVersionFilter = 'all' | 'template-1' | 'template-2'
+
 type ChartSeries = {
   key: string
   label: string
@@ -312,6 +314,28 @@ function formatJsonBlock(value: string | null | undefined) {
 function formatLogTime(value: string | null | undefined) {
   if (!value) return '--'
   return value.replace('T', ' ').slice(0, 19)
+}
+
+function parseJsonObject(value: string | null | undefined) {
+  if (!value) return null
+  try {
+    const parsed = JSON.parse(value) as unknown
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null
+  } catch {
+    return null
+  }
+}
+
+function getPromptPayload(log: LlmInteractionLog | null) {
+  const request = parseJsonObject(log?.requestJson)
+  const payload = request?.prompt_payload
+  return typeof payload === 'object' && payload !== null && !Array.isArray(payload) ? payload as Record<string, unknown> : null
+}
+
+function getPromptPayloadJson(log: LlmInteractionLog | null, key: string) {
+  const payload = getPromptPayload(log)
+  const value = payload?.[key]
+  return value === undefined ? '--' : JSON.stringify(value, null, 2)
 }
 
 function pickCurrentCurveTemp(
@@ -507,6 +531,7 @@ export function WeatherEvidenceDialog({
   const [llmLogsLoading, setLlmLogsLoading] = useState(false)
   const [llmLogsError, setLlmLogsError] = useState<string | null>(null)
   const [selectedLlmLogId, setSelectedLlmLogId] = useState<number | null>(null)
+  const [llmTemplateVersionFilter, setLlmTemplateVersionFilter] = useState<LlmTemplateVersionFilter>('all')
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -647,7 +672,7 @@ export function WeatherEvidenceDialog({
     }
   }
 
-  async function loadLlmLogs(openAfterLoad = false) {
+  async function loadLlmLogs(openAfterLoad = false, templateVersion = llmTemplateVersionFilter) {
     if (!city || llmLogsLoading) return
     try {
       setLlmLogsLoading(true)
@@ -657,6 +682,7 @@ export function WeatherEvidenceDialog({
         templateKey: 'metar_analogy',
         limit: '20',
       })
+      if (templateVersion !== 'all') params.set('templateVersion', templateVersion)
       const response = await fetch(`/api/weather-analysis/llm-interactions?${params.toString()}`, { cache: 'no-store' })
       const payload = (await response.json()) as LlmInteractionsResponse
       if (!response.ok || !payload.success) {
@@ -835,6 +861,26 @@ export function WeatherEvidenceDialog({
                   <div className="mt-0.5 text-xs text-slate-500">模板版本、完整输入 messages、原始输出和解析结果均来自落表记录。</div>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  <div className="inline-flex h-8 items-center rounded border border-slate-200 bg-white p-0.5 text-xs font-semibold">
+                    {(['all', 'template-1', 'template-2'] as LlmTemplateVersionFilter[]).map((version) => (
+                      <button
+                        key={version}
+                        type="button"
+                        onClick={() => {
+                          setLlmTemplateVersionFilter(version)
+                          setSelectedLlmLogId(null)
+                          void loadLlmLogs(false, version)
+                        }}
+                        className={`h-7 rounded px-2 ${
+                          llmTemplateVersionFilter === version
+                            ? 'bg-slate-900 text-white'
+                            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+                        }`}
+                      >
+                        {version === 'all' ? '全部' : version.replace('template-', 'T')}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     onClick={() => void loadLlmLogs(false)}
@@ -928,6 +974,8 @@ export function WeatherEvidenceDialog({
                         <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">{selectedLlmLog.error}</div>
                       ) : null}
                       {[
+                        ['Server Summary', getPromptPayloadJson(selectedLlmLog, 'server_computed_historical_days')],
+                        ['Raw METAR By Day', getPromptPayloadJson(selectedLlmLog, 'raw_metar_by_day')],
                         ['Request', selectedLlmLog.requestJson],
                         ['Messages', selectedLlmLog.messagesJson],
                         ['Raw Response', selectedLlmLog.responseText],

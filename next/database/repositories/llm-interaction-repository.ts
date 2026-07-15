@@ -196,6 +196,7 @@ class LlmInteractionRepository {
   list(filters: {
     featureKey?: string | null
     templateKey?: string | null
+    templateVersion?: string | null
     cityId?: number | null
     stationIcao?: string | null
     limit?: number
@@ -210,6 +211,10 @@ class LlmInteractionRepository {
     if (filters.templateKey) {
       where.push('template_key = ?')
       params.push(filters.templateKey)
+    }
+    if (filters.templateVersion) {
+      where.push('template_version = ?')
+      params.push(filters.templateVersion)
     }
     if (typeof filters.cityId === 'number' && Number.isFinite(filters.cityId)) {
       where.push('city_id = ?')
