@@ -12,8 +12,7 @@ const DAY_END_MINUTE = 19 * 60
 const MAX_REFERENCE_GAP_MINUTES = 75
 const LLM_FEATURE_KEY = 'weather_analysis.metar_analogy'
 const LLM_TEMPLATE_KEY = 'metar_analogy'
-const LLM_TEMPLATE_VERSION = 'template-2'
-const LLM_TEMPLATE_VARIANT = '05-19-full-raw-metar'
+type MetarAnalogyTemplateVersion = 'template-1' | 'template-2'
 
 type AviationMetarRecord = {
   reportTime?: string
@@ -387,14 +386,16 @@ function buildPromptPayload(
   city: City,
   current: DayCandidate,
   candidates: DayCandidate[],
+  templateVersion: MetarAnalogyTemplateVersion,
   rawMetarByDay: ReturnType<typeof buildRawMetarByDay>,
 ) {
+  const isTemplate2 = templateVersion === 'template-2'
   return {
     template: {
       key: LLM_TEMPLATE_KEY,
-      version: LLM_TEMPLATE_VERSION,
-      variant: LLM_TEMPLATE_VARIANT,
-      intent: '服务端数值摘要 + 最近7天完整 METAR 原文语义复核',
+      version: templateVersion,
+      variant: isTemplate2 ? '05-19-full-raw-metar' : '05-19-summary-only',
+      intent: isTemplate2 ? '服务端数值摘要 + 最近7天完整 METAR 原文语义复核' : '服务端数值摘要类比',
     },
     output_schema: {
       summary: 'string，80字以内，直接给出还可能升温多少和可靠性',
@@ -414,7 +415,7 @@ function buildPromptPayload(
     },
     current_day: current,
     server_computed_historical_days: candidates,
-    raw_metar_by_day: rawMetarByDay,
+    ...(isTemplate2 ? { raw_metar_by_day: rawMetarByDay } : {}),
   }
 }
 
@@ -424,13 +425,12 @@ function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
       role: 'system' as const,
       content: [
         '你是中文机场天气短临类比分析助手。',
-        '这是 template-2：用户会同时提供服务端预处理摘要和最近7天完整 METAR 原文。',
+        'template-1 只提供服务端预处理摘要；template-2 会同时提供服务端预处理摘要和最近7天完整 METAR 原文。',
         '用户要的不是绝对最高温预报，而是基于同一机场近7天 METAR，判断从当前上午状态到下午还可能升温多少摄氏度。',
         '服务端已按本地日期、05:00-19:00、当前同一上午时刻做了预处理；server_computed_historical_days[].actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
         '你必须优先使用服务端计算出的 actualRemainingDeltaC、referenceTime、afternoonPeakTempC 等数值，避免自己重新手算最高温和增量。',
-        '然后阅读 raw_metar_by_day，对服务端相似度进行语义复核，重点寻找摘要可能遗漏的 METAR 信号：CAVOK/NSC/FEW/SCT/BKN/OVC、CB/TCU、VCSH/SHRA/TSRA、BR/HZ/FG、BECMG/TEMPO/NOSIG、风向摆动、阵风、能见度变化、云量快速发展。',
-        '如果完整 METAR 原文显示某个历史日虽然数值相似但天气型不同，请降权或剔除，并在 reason/risk 中说明依据。',
-        '如果完整 METAR 原文支持服务端排序，也请说明该日为何可用。',
+        '如果输入包含 raw_metar_by_day，请阅读完整 METAR 原文，对服务端相似度进行语义复核，重点寻找摘要可能遗漏的 METAR 信号：CAVOK/NSC/FEW/SCT/BKN/OVC、CB/TCU、VCSH/SHRA/TSRA、BR/HZ/FG、BECMG/TEMPO/NOSIG、风向摆动、阵风、能见度变化、云量快速发展。',
+        '如果完整 METAR 原文显示某个历史日虽然数值相似但天气型不同，请降权或剔除，并在 reason/risk 中说明依据；如果没有 raw_metar_by_day，就只基于服务端摘要判断。',
         '输出仍然只估计“当前时刻之后还可能升温多少”，不要预测绝对最高温。',
         '只能返回合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
       ].join('\n'),
@@ -454,10 +454,11 @@ async function callModel(
   city: City,
   current: DayCandidate,
   candidates: DayCandidate[],
+  templateVersion: MetarAnalogyTemplateVersion,
   rawMetarByDay: ReturnType<typeof buildRawMetarByDay>,
 ) {
   const traceId = randomUUID()
-  const promptPayload = buildPromptPayload(city, current, candidates, rawMetarByDay)
+  const promptPayload = buildPromptPayload(city, current, candidates, templateVersion, rawMetarByDay)
   const messages = buildMessages(promptPayload)
   const requestJson = JSON.stringify({
     model: agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? null,
@@ -471,8 +472,8 @@ async function callModel(
     traceId,
     featureKey: LLM_FEATURE_KEY,
     templateKey: LLM_TEMPLATE_KEY,
-    templateVersion: LLM_TEMPLATE_VERSION,
-    templateVariant: LLM_TEMPLATE_VARIANT,
+    templateVersion,
+    templateVariant: templateVersion === 'template-2' ? '05-19-full-raw-metar' : '05-19-summary-only',
     runGroup: traceId,
     provider: 'DEEPSEEK_OFFICIAL',
     cityId: city.id,
@@ -540,7 +541,11 @@ async function callModel(
   }
 }
 
-export async function runMetarAnalogyAnalysis(city: City): Promise<MetarAnalogyResult> {
+export async function runMetarAnalogyAnalysis(
+  city: City,
+  options: { templateVersion?: MetarAnalogyTemplateVersion } = {},
+): Promise<MetarAnalogyResult> {
+  const templateVersion = options.templateVersion === 'template-1' ? 'template-1' : 'template-2'
   if (!city.airportCode) throw new Error('City airportCode is missing.')
   const rows = await fetchMetarHistory(city.airportCode, city.timezone)
   if (!rows.length) throw new Error('METAR history is missing.')
@@ -563,7 +568,7 @@ export async function runMetarAnalogyAnalysis(city: City): Promise<MetarAnalogyR
   const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName)
 
   try {
-    const result = await callModel(city, current, candidates, rawMetarByDay)
+    const result = await callModel(city, current, candidates, templateVersion, rawMetarByDay)
     modelName = result.modelName
     if (!result.parsed) return fallback()
     return {

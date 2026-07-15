@@ -21,7 +21,8 @@ export async function POST(request: Request) {
       )
     }
 
-    const result = await runMetarAnalogyAnalysis(city)
+    const templateVersion = body?.templateVersion === 'template-1' ? 'template-1' : 'template-2'
+    const result = await runMetarAnalogyAnalysis(city, { templateVersion })
     return NextResponse.json({
       success: true,
       data: result,
