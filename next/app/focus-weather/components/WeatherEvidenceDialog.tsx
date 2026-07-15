@@ -103,7 +103,7 @@ type ChartSeries = {
 }
 
 const CHART_HEIGHT = 330
-const CHART_START_HOUR = 7
+const CHART_START_HOUR = 5
 const CHART_END_HOUR = 19
 
 function formatTemp(value: number | null | undefined, digits = 1) {
@@ -628,7 +628,7 @@ export function WeatherEvidenceDialog({
               onClick={() => void runMetarSummary()}
               disabled={metarSummaryLoading || !metarAnalysisRows.length}
               className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
-              title="用 DeepSeek 解读 07:00 至最新 METAR"
+              title="用 DeepSeek 解读 05:00 至最新 METAR"
             >
               <Brain size={15} className={metarSummaryLoading ? 'animate-pulse text-rose-600' : ''} />
               {metarSummaryLoading ? '解读中' : 'AI 解读'}
@@ -900,7 +900,7 @@ export function WeatherEvidenceDialog({
                 </div>
               ) : (
                 <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-500">
-                  点击右上角“AI 解读”，用当天 07:00 至最新 METAR 报文生成天气状况研判。
+                  点击右上角“AI 解读”，用当天 05:00 至最新 METAR 报文生成天气状况研判。
                 </div>
               )}
             </div>

@@ -124,7 +124,7 @@ function buildMetarSummaryMessages(input: MetarSummaryInput, rows: ReturnType<ty
   const outputExample = {
     summary: '上海上午先升温到27℃，随后阵雨和低云出现，气温回落到24℃，升温节奏被打断。',
     details: [
-      '07:00-08:47 气温由25℃升至27℃，说明早段仍在正常升温。',
+      '05:00-08:47 气温由24℃升至27℃，说明清晨到上午仍在正常升温。',
       '08:47 后 METAR 开始报告阵雨和云量增多，09:00 起气温回落到25℃附近。',
       '最新 10:00 报文为24℃，露点接近气温，空气偏湿，降水后的回落仍在持续。',
     ],
@@ -151,7 +151,7 @@ function buildMetarSummaryMessages(input: MetarSummaryInput, rows: ReturnType<ty
         'You are a Chinese airport weather observation analyst.',
         'Return only valid json. The full response must be one json object and must start with { and end with }.',
         'The json object must contain exactly these fields: summary (string), details (array of 2 to 4 strings).',
-        '用户会提供当天 07:00 起到当前最新时刻的 METAR 报文数组，包含原始 raw_text 和温度/露点等解析字段。',
+        '用户会提供当天 05:00 起到当前最新时刻的 METAR 报文数组，包含原始 raw_text 和温度/露点等解析字段。',
         '只解释截至最新 METAR 为止已经发生的天气状况，不做未来预报，不给交易建议，不引用 ECMWF/DWD/和风预报。',
         '用户只想知道这个城市天气发生了什么。先用 summary 给出重点结论，再用 details 按时间顺序补充依据。',
         '关注温度变化、降水/天气现象、云量、湿度/露点、风和能见度中真正影响当前判断的部分。',

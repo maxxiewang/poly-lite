@@ -5,7 +5,7 @@ import type { City } from '@/app/weatherlist/types'
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const METAR_HISTORY_HOURS = 168
-const DAY_START_MINUTE = 7 * 60
+const DAY_START_MINUTE = 5 * 60
 const DAY_END_MINUTE = 19 * 60
 const MAX_REFERENCE_GAP_MINUTES = 75
 
@@ -385,7 +385,7 @@ function buildMessages(city: City, current: DayCandidate, candidates: DayCandida
       content: [
         '你是中文机场天气短临类比分析助手。',
         '用户要的不是绝对最高温预报，而是基于同一机场近7天 METAR，判断从当前上午状态到下午还可能升温多少摄氏度。',
-        '服务端已按本地日期、07:00-19:00、当前同一上午时刻做了预处理；actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
+        '服务端已按本地日期、05:00-19:00、当前同一上午时刻做了预处理；actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
         '请优先比较上午温度、上午升温速度、露点/温差、风、气压趋势、云量和天气现象。',
         '有雷暴、降水、阵性天气、低云快速发展、资料缺口的日期要剔除或降权。',
         '只能返回合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
