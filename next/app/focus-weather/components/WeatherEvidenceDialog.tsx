@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Brain, FileText, History, RefreshCw, X } from 'lucide-react'
+import { Brain, ExternalLink, FileText, History, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -217,6 +217,30 @@ function getCurrentLocalTime(timeZone: string) {
     second: '2-digit',
     hour12: false,
   }).format(new Date())
+}
+
+function getFormattedDateForPolymarket(date = new Date()) {
+  const months = [
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
+  ]
+  return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
+}
+
+function buildPolymarketEventHref(city: City) {
+  const citySlug = city.nameEn.toLowerCase().replace(/\s+/g, '-')
+  const dateSlug = getFormattedDateForPolymarket()
+  return `https://polymarket.com/event/highest-temperature-in-${citySlug}-on-${dateSlug}`
 }
 
 function getMetarAnalysisRows(rows: MetarRow[]) {
@@ -571,6 +595,7 @@ export function WeatherEvidenceDialog({
   }
 
   if (!city) return null
+  const polymarketHref = buildPolymarketEventHref(city)
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 px-4 py-6 backdrop-blur-sm">
@@ -579,8 +604,21 @@ export function WeatherEvidenceDialog({
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
               <div className="truncate text-base font-bold text-slate-950">机场实况与模型温度曲线</div>
-              <div className="font-mono text-xs font-semibold text-slate-500">
-                {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
+              <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-500">
+                <span>{city.nameEn}</span>
+                <span>·</span>
+                <a
+                  href={polymarketHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-slate-600 hover:text-rose-600 hover:underline"
+                  title="打开 Polymarket"
+                >
+                  {city.airportCode || '--'}
+                  <ExternalLink size={12} />
+                </a>
+                <span>·</span>
+                <span>{nwpData?.localDate || '--'}</span>
               </div>
             </div>
           </div>
