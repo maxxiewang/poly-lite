@@ -67,6 +67,17 @@ type MetarAnalogyResult = {
     reason: string
   }>
   risks: string[]
+  rawMetarFindings?: string[]
+  templateComparison?: {
+    stance: 'more_conservative' | 'similar' | 'more_aggressive'
+    reason: string
+  } | null
+  semanticAdjustments?: Array<{
+    date: string
+    action: 'support' | 'downweight' | 'exclude'
+    metarEvidence: string
+    effect: string
+  }>
   methodNote: string
   analyzedAt: string
   modelName: string
@@ -827,6 +838,54 @@ export function WeatherEvidenceDialog({
           </div>
         </div>
         <div className="rounded bg-slate-50 px-3 py-2 font-semibold leading-6 text-slate-950">{result.summary}</div>
+        {templateVersion === 'template-2' && ((result.rawMetarFindings?.length ?? 0) || result.templateComparison || (result.semanticAdjustments?.length ?? 0)) ? (
+          <div className="space-y-2 rounded border border-orange-100 bg-orange-50/50 px-3 py-2">
+            <div className="text-xs font-bold text-orange-700">T2 原文语义复核</div>
+            {result.templateComparison ? (
+              <div className="rounded bg-white/80 px-3 py-2">
+                <div className="text-[11px] font-bold uppercase text-slate-500">相对 T1 / 摘要判断</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {result.templateComparison.stance === 'more_conservative' ? '更保守' : result.templateComparison.stance === 'more_aggressive' ? '更激进' : '基本一致'}
+                </div>
+                <div className="mt-1 text-xs leading-5 text-slate-600">{result.templateComparison.reason || '--'}</div>
+              </div>
+            ) : null}
+            {result.rawMetarFindings?.length ? (
+              <div className="grid gap-2 md:grid-cols-2">
+                {result.rawMetarFindings.map((finding, index) => (
+                  <div key={`${finding}-${index}`} className="rounded bg-white/80 px-3 py-2 text-xs leading-5 text-slate-700">
+                    {finding}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {result.semanticAdjustments?.length ? (
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase text-slate-500">逐日语义调整</div>
+                <div className="space-y-1.5">
+                  {result.semanticAdjustments.map((item, index) => (
+                    <div key={`${item.date}-${item.action}-${index}`} className="rounded bg-white/80 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-slate-900">{item.date || '--'}</span>
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                          item.action === 'support'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : item.action === 'downweight'
+                              ? 'bg-amber-50 text-amber-700'
+                              : 'bg-rose-50 text-rose-700'
+                        }`}>
+                          {item.action === 'support' ? '支持' : item.action === 'downweight' ? '降权' : '剔除'}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs leading-5 text-slate-600">{item.metarEvidence || '--'}</div>
+                      <div className="mt-1 text-xs font-semibold leading-5 text-slate-700">{item.effect || '--'}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {result.similarDays.length ? (
           <div>
             <div className="mb-1.5 text-xs font-bold text-slate-500">相似日</div>

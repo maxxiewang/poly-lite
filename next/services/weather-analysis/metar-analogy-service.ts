@@ -84,6 +84,17 @@ export type MetarAnalogyResult = {
     reason: string
   }>
   risks: string[]
+  rawMetarFindings?: string[]
+  templateComparison?: {
+    stance: 'more_conservative' | 'similar' | 'more_aggressive'
+    reason: string
+  } | null
+  semanticAdjustments?: Array<{
+    date: string
+    action: 'support' | 'downweight' | 'exclude'
+    metarEvidence: string
+    effect: string
+  }>
   methodNote: string
   analyzedAt: string
   modelName: string
@@ -342,6 +353,9 @@ function buildFallbackResult(
       .slice(0, 4)
       .map((day) => ({ date: day.date, reason: day.excludedReason ?? '不适合作为参考' })),
     risks: ['下午云量、降水、风向或冷空气突变会使近7天类比失效。'],
+    rawMetarFindings: [],
+    templateComparison: null,
+    semanticAdjustments: [],
     methodNote: '服务端先按同一机场近7天 METAR 对齐到当前上午时刻，再比较当前之后到19:00前的实际最高温增量。',
     analyzedAt: new Date().toISOString(),
     modelName,
@@ -382,6 +396,31 @@ function stringArray(value: unknown, fallback: string[]) {
   return items.length ? items.slice(0, 5) : fallback
 }
 
+function pickTemplateComparison(value: unknown): MetarAnalogyResult['templateComparison'] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const stance = record.stance
+  if (stance !== 'more_conservative' && stance !== 'similar' && stance !== 'more_aggressive') return null
+  return {
+    stance,
+    reason: typeof record.reason === 'string' ? record.reason : '',
+  }
+}
+
+function pickSemanticAdjustments(value: unknown): NonNullable<MetarAnalogyResult['semanticAdjustments']> {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, 6).map((item): NonNullable<MetarAnalogyResult['semanticAdjustments']>[number] => {
+    const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+    const action = record.action
+    return {
+      date: typeof record.date === 'string' ? record.date : '',
+      action: action === 'support' || action === 'downweight' || action === 'exclude' ? action : 'support',
+      metarEvidence: typeof record.metarEvidence === 'string' ? record.metarEvidence : '',
+      effect: typeof record.effect === 'string' ? record.effect : '',
+    }
+  }).filter((item) => item.date || item.metarEvidence || item.effect)
+}
+
 function buildPromptPayload(
   city: City,
   current: DayCandidate,
@@ -406,6 +445,9 @@ function buildPromptPayload(
       similarDays: '最多3个对象：date, similarity, actualDeltaC, reason',
       excludedDays: '最多4个对象：date, reason',
       risks: '2-4条字符串',
+      rawMetarFindings: isTemplate2 ? '2-5条字符串，完整 METAR 原文中对判断有影响的发现；template-1 可为空数组' : '空数组',
+      templateComparison: isTemplate2 ? '对象：stance=more_conservative|similar|more_aggressive，reason=相对模板1/服务端摘要判断的变化原因' : 'null',
+      semanticAdjustments: isTemplate2 ? '数组，每项 date, action=support|downweight|exclude, metarEvidence, effect；说明原文如何支持/降权/剔除某日' : '空数组',
       methodNote: 'string，说明这是近7天同站METAR类比，不是绝对最高温预报',
     },
     city: {
@@ -431,6 +473,7 @@ function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
         '你必须优先使用服务端计算出的 actualRemainingDeltaC、referenceTime、afternoonPeakTempC 等数值，避免自己重新手算最高温和增量。',
         '如果输入包含 raw_metar_by_day，请阅读完整 METAR 原文，对服务端相似度进行语义复核，重点寻找摘要可能遗漏的 METAR 信号：CAVOK/NSC/FEW/SCT/BKN/OVC、CB/TCU、VCSH/SHRA/TSRA、BR/HZ/FG、BECMG/TEMPO/NOSIG、风向摆动、阵风、能见度变化、云量快速发展。',
         '如果完整 METAR 原文显示某个历史日虽然数值相似但天气型不同，请降权或剔除，并在 reason/risk 中说明依据；如果没有 raw_metar_by_day，就只基于服务端摘要判断。',
+        'template-2 必须额外输出 rawMetarFindings、templateComparison、semanticAdjustments，用来解释完整 METAR 原文相对服务端摘要带来的增量信息；template-1 这些字段可以为空数组或 null。',
         '输出仍然只估计“当前时刻之后还可能升温多少”，不要预测绝对最高温。',
         '只能返回合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
       ].join('\n'),
@@ -598,6 +641,9 @@ export async function runMetarAnalogyAnalysis(
         }).filter((item) => item.date)
         : fallback().excludedDays,
       risks: stringArray(result.parsed.risks, fallback().risks),
+      rawMetarFindings: stringArray(result.parsed.rawMetarFindings, []),
+      templateComparison: pickTemplateComparison(result.parsed.templateComparison),
+      semanticAdjustments: pickSemanticAdjustments(result.parsed.semanticAdjustments),
       methodNote: typeof result.parsed.methodNote === 'string' && result.parsed.methodNote.trim() ? result.parsed.methodNote.trim() : fallback().methodNote,
       analyzedAt: new Date().toISOString(),
       modelName,
