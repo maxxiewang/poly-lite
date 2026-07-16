@@ -100,6 +100,13 @@ type MetarAnalogyResponse = {
   detail?: string
 }
 
+type MetarAnalogyHistoryState = {
+  logs: LlmInteractionLog[]
+  loading: boolean
+  error: string | null
+  selectedLogId: number | null
+}
+
 type LlmInteractionLog = {
   id: number
   traceId: string
@@ -335,6 +342,99 @@ function parseJsonObject(value: string | null | undefined) {
     return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null
   } catch {
     return null
+  }
+}
+
+function pickNumber(value: unknown) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function pickString(value: unknown) {
+  return typeof value === 'string' ? value : ''
+}
+
+function pickStringArray(value: unknown) {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : []
+}
+
+function parseMetarAnalogyResultFromLog(log: LlmInteractionLog | null): MetarAnalogyResult | null {
+  const parsed = parseJsonObject(log?.parsedJson)
+  if (!parsed) return null
+  const payload = getPromptPayload(log)
+  const currentDay = payload?.current_day
+  const current = typeof currentDay === 'object' && currentDay !== null && !Array.isArray(currentDay) ? currentDay as Record<string, unknown> : null
+  const metadata = parseJsonObject(log?.metadataJson)
+  const confidence = parsed.confidence === '高' || parsed.confidence === '中' || parsed.confidence === '低' ? parsed.confidence : '中'
+  const similarDays = Array.isArray(parsed.similarDays)
+    ? parsed.similarDays.map((item) => {
+      const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+      return {
+        date: pickString(record.date),
+        similarity: pickString(record.similarity),
+        actualDeltaC: pickNumber(record.actualDeltaC),
+        reason: pickString(record.reason),
+      }
+    }).filter((item) => item.date)
+    : []
+  const excludedDays = Array.isArray(parsed.excludedDays)
+    ? parsed.excludedDays.map((item) => {
+      const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+      return {
+        date: pickString(record.date),
+        reason: pickString(record.reason),
+      }
+    }).filter((item) => item.date)
+    : []
+  const templateComparisonRecord =
+    typeof parsed.templateComparison === 'object' && parsed.templateComparison !== null && !Array.isArray(parsed.templateComparison)
+      ? parsed.templateComparison as Record<string, unknown>
+      : null
+  const templateComparison: MetarAnalogyResult['templateComparison'] =
+    templateComparisonRecord &&
+    (templateComparisonRecord.stance === 'more_conservative' || templateComparisonRecord.stance === 'similar' || templateComparisonRecord.stance === 'more_aggressive')
+      ? {
+        stance: templateComparisonRecord.stance,
+        reason: pickString(templateComparisonRecord.reason),
+      }
+      : null
+  const semanticAdjustments = Array.isArray(parsed.semanticAdjustments)
+    ? parsed.semanticAdjustments.map((item): NonNullable<MetarAnalogyResult['semanticAdjustments']>[number] => {
+      const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+      const action = record.action
+      return {
+        date: pickString(record.date),
+        action: action === 'support' || action === 'downweight' || action === 'exclude' ? action : 'support',
+        metarEvidence: pickString(record.metarEvidence),
+        effect: pickString(record.effect),
+      }
+    }).filter((item) => item.date || item.metarEvidence || item.effect)
+    : []
+
+  return {
+    summary: pickString(parsed.summary) || '历史版本未返回摘要。',
+    estimateDeltaC: pickNumber(parsed.estimateDeltaC),
+    estimateRangeLowC: pickNumber(parsed.estimateRangeLowC),
+    estimateRangeHighC: pickNumber(parsed.estimateRangeHighC),
+    confidence,
+    similarDays,
+    excludedDays,
+    risks: pickStringArray(parsed.risks),
+    rawMetarFindings: pickStringArray(parsed.rawMetarFindings),
+    templateComparison,
+    semanticAdjustments,
+    methodNote: pickString(parsed.methodNote) || '历史版本来自大模型交互记录。',
+    analyzedAt: log?.createdAt ?? '',
+    modelName: log?.modelName ?? '--',
+    source: 'llm',
+    rowCount: pickNumber(metadata?.rawMetarRowCount) ?? 0,
+    candidateCount: pickNumber(metadata?.candidateCount) ?? 0,
+    current: {
+      localDate: pickString(current?.date) || pickString(metadata?.localDate),
+      referenceTime: pickString(current?.referenceTime) || pickString(metadata?.referenceTime),
+      tempC: pickNumber(current?.referenceTempC),
+      dewpointC: pickNumber(current?.latestDewpointC),
+      spreadC: pickNumber(current?.latestSpreadC),
+    },
   }
 }
 
@@ -612,6 +712,8 @@ export function WeatherEvidenceDialog({
   const [metarAnalogyLoading, setMetarAnalogyLoading] = useState<MetarAnalogyTemplateVersion | null>(null)
   const [metarAnalogyErrorV1, setMetarAnalogyErrorV1] = useState<string | null>(null)
   const [metarAnalogyErrorV2, setMetarAnalogyErrorV2] = useState<string | null>(null)
+  const [metarAnalogyHistoryV1, setMetarAnalogyHistoryV1] = useState<MetarAnalogyHistoryState>({ logs: [], loading: false, error: null, selectedLogId: null })
+  const [metarAnalogyHistoryV2, setMetarAnalogyHistoryV2] = useState<MetarAnalogyHistoryState>({ logs: [], loading: false, error: null, selectedLogId: null })
   const [llmLogsOpen, setLlmLogsOpen] = useState(false)
   const [llmLogs, setLlmLogs] = useState<LlmInteractionLog[]>([])
   const [llmLogsLoading, setLlmLogsLoading] = useState(false)
@@ -653,6 +755,8 @@ export function WeatherEvidenceDialog({
       setMetarAnalogyV2(null)
       setMetarAnalogyErrorV1(null)
       setMetarAnalogyErrorV2(null)
+      setMetarAnalogyHistoryV1({ logs: [], loading: false, error: null, selectedLogId: null })
+      setMetarAnalogyHistoryV2({ logs: [], loading: false, error: null, selectedLogId: null })
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : '加载失败')
     } finally {
@@ -673,6 +777,8 @@ export function WeatherEvidenceDialog({
     setMetarAnalogyOpen(null)
     setMetarAnalogyErrorV1(null)
     setMetarAnalogyErrorV2(null)
+    setMetarAnalogyHistoryV1({ logs: [], loading: false, error: null, selectedLogId: null })
+    setMetarAnalogyHistoryV2({ logs: [], loading: false, error: null, selectedLogId: null })
     setHiddenSeriesKeys([])
     void loadEvidence(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -741,6 +847,60 @@ export function WeatherEvidenceDialog({
     }
   }
 
+  function getMetarAnalogyHistory(templateVersion: MetarAnalogyTemplateVersion) {
+    return templateVersion === 'template-1' ? metarAnalogyHistoryV1 : metarAnalogyHistoryV2
+  }
+
+  function setMetarAnalogyHistory(
+    templateVersion: MetarAnalogyTemplateVersion,
+    updater: (current: MetarAnalogyHistoryState) => MetarAnalogyHistoryState,
+  ) {
+    if (templateVersion === 'template-1') setMetarAnalogyHistoryV1(updater)
+    else setMetarAnalogyHistoryV2(updater)
+  }
+
+  async function loadMetarAnalogyHistory(templateVersion: MetarAnalogyTemplateVersion, options: { selectLatest?: boolean } = {}) {
+    if (!city) return
+    setMetarAnalogyHistory(templateVersion, (current) => ({ ...current, loading: true, error: null }))
+    try {
+      const params = new URLSearchParams({
+        cityId: String(city.id),
+        templateKey: 'metar_analogy',
+        templateVersion,
+        limit: '30',
+      })
+      const response = await fetch(`/api/weather-analysis/llm-interactions?${params.toString()}`, { cache: 'no-store' })
+      const payload = (await response.json()) as LlmInteractionsResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || '无法加载历史版本')
+      }
+      const logs = (payload.logs ?? []).filter((log) => log.status === 'success' && Boolean(log.parsedJson))
+      setMetarAnalogyHistory(templateVersion, (current) => {
+        const selectedLogId =
+          options.selectLatest
+            ? logs[0]?.id ?? null
+            : current.selectedLogId && logs.some((log) => log.id === current.selectedLogId)
+              ? current.selectedLogId
+              : logs[0]?.id ?? null
+        return { logs, loading: false, error: null, selectedLogId }
+      })
+    } catch (historyError) {
+      setMetarAnalogyHistory(templateVersion, (current) => ({
+        ...current,
+        loading: false,
+        error: historyError instanceof Error ? historyError.message : '无法加载历史版本',
+      }))
+    }
+  }
+
+  async function openMetarAnalogy(templateVersion: MetarAnalogyTemplateVersion) {
+    setMetarAnalogyOpen(templateVersion)
+    const history = getMetarAnalogyHistory(templateVersion)
+    if (!history.loading) {
+      await loadMetarAnalogyHistory(templateVersion, { selectLatest: true })
+    }
+  }
+
   async function runMetarAnalogy(templateVersion: MetarAnalogyTemplateVersion) {
     if (!city || metarAnalogyLoading) return
     setMetarAnalogyOpen(templateVersion)
@@ -762,6 +922,7 @@ export function WeatherEvidenceDialog({
       }
       if (templateVersion === 'template-1') setMetarAnalogyV1(payload.data)
       else setMetarAnalogyV2(payload.data)
+      await loadMetarAnalogyHistory(templateVersion, { selectLatest: true })
     } catch (analogyError) {
       const message = analogyError instanceof Error ? analogyError.message : '7日类比失败'
       if (templateVersion === 'template-1') setMetarAnalogyErrorV1(message)
@@ -800,18 +961,59 @@ export function WeatherEvidenceDialog({
   }
 
   function renderAnalogyDialogContent(templateVersion: MetarAnalogyTemplateVersion) {
-    const result = templateVersion === 'template-1' ? metarAnalogyV1 : metarAnalogyV2
+    const generatedResult = templateVersion === 'template-1' ? metarAnalogyV1 : metarAnalogyV2
     const errorText = templateVersion === 'template-1' ? metarAnalogyErrorV1 : metarAnalogyErrorV2
-    if (errorText) return <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorText}</div>
-    if (!result) {
-      return (
-        <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-500">
-          点击顶部 {templateVersion === 'template-1' ? 'T1类比' : 'T2原文'} 生成研判。
-        </div>
-      )
-    }
+    const history = getMetarAnalogyHistory(templateVersion)
+    const selectedLog = history.logs.find((log) => log.id === history.selectedLogId) ?? history.logs[0] ?? null
+    const historyResult = parseMetarAnalogyResultFromLog(selectedLog)
+    const result = historyResult ?? generatedResult
     return (
       <div className="space-y-3 text-sm text-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-100 bg-slate-50 px-3 py-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0 text-xs font-bold text-slate-500">版本</span>
+            <select
+              value={selectedLog?.id ?? ''}
+              onChange={(event) => {
+                const nextId = Number(event.target.value)
+                setMetarAnalogyHistory(templateVersion, (current) => ({
+                  ...current,
+                  selectedLogId: Number.isFinite(nextId) ? nextId : null,
+                }))
+              }}
+              disabled={history.loading || !history.logs.length}
+              className="h-8 min-w-[220px] rounded border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {history.logs.length ? history.logs.map((log) => (
+                <option key={log.id} value={log.id}>
+                  {formatLogTime(log.createdAt)} · {log.modelName || '--'}
+                </option>
+              )) : (
+                <option value="">暂无历史版本</option>
+              )}
+            </select>
+            {history.loading ? <span className="text-xs text-slate-400">加载历史中...</span> : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => void runMetarAnalogy(templateVersion)}
+            disabled={Boolean(metarAnalogyLoading) || !city?.airportCode}
+            className="inline-flex h-8 items-center gap-1.5 rounded border border-orange-200 bg-white px-2.5 text-xs font-semibold text-orange-700 hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
+            title="重新请求 DeepSeek，并保存为新的时间版本"
+          >
+            <RefreshCw size={14} className={metarAnalogyLoading === templateVersion ? 'animate-spin' : ''} />
+            {metarAnalogyLoading === templateVersion ? '请求中' : '重新请求'}
+          </button>
+        </div>
+        {history.error ? <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">{history.error}</div> : null}
+        {errorText ? <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorText}</div> : null}
+        {!result ? (
+          <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-500">
+            暂无历史版本。点击“重新请求”生成一次新的 {templateVersion === 'template-1' ? 'T1类比' : 'T2原文'}。
+          </div>
+        ) : null}
+        {result ? (
+          <>
         <div className="grid gap-2 md:grid-cols-[1.5fr_1fr_1fr]">
           <div className="rounded bg-orange-50 px-3 py-2">
             <div className="text-[11px] font-bold uppercase text-orange-700">剩余升温</div>
@@ -928,6 +1130,8 @@ export function WeatherEvidenceDialog({
             <div className="text-xs leading-5 text-slate-600">{result.methodNote}</div>
           </div>
         </div>
+          </>
+        ) : null}
       </div>
     )
   }
@@ -958,6 +1162,8 @@ export function WeatherEvidenceDialog({
                 </a>
                 <span>·</span>
                 <span>{nwpData?.localDate || '--'}</span>
+                <span>·</span>
+                <span title="机场当地时间">{currentLocalTime?.slice(0, 5) || '--:--'}</span>
               </div>
             </div>
           </div>
@@ -974,23 +1180,23 @@ export function WeatherEvidenceDialog({
             </button>
             <button
               type="button"
-              onClick={() => void runMetarAnalogy('template-1')}
-              disabled={Boolean(metarAnalogyLoading) || !city.airportCode}
+              onClick={() => void openMetarAnalogy('template-1')}
+              disabled={!city.airportCode}
               className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
               title="模板1：服务端摘要类比"
             >
-              <History size={15} className={metarAnalogyLoading === 'template-1' ? 'animate-pulse text-orange-600' : ''} />
-              {metarAnalogyLoading === 'template-1' ? 'T1中' : 'T1类比'}
+              <History size={15} className={metarAnalogyHistoryV1.loading || metarAnalogyLoading === 'template-1' ? 'animate-pulse text-orange-600' : ''} />
+              {metarAnalogyHistoryV1.loading ? 'T1历史' : 'T1类比'}
             </button>
             <button
               type="button"
-              onClick={() => void runMetarAnalogy('template-2')}
-              disabled={Boolean(metarAnalogyLoading) || !city.airportCode}
+              onClick={() => void openMetarAnalogy('template-2')}
+              disabled={!city.airportCode}
               className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
               title="模板2：服务端摘要 + 完整7天 METAR 原文"
             >
-              <History size={15} className={metarAnalogyLoading === 'template-2' ? 'animate-pulse text-orange-600' : ''} />
-              {metarAnalogyLoading === 'template-2' ? 'T2中' : 'T2原文'}
+              <History size={15} className={metarAnalogyHistoryV2.loading || metarAnalogyLoading === 'template-2' ? 'animate-pulse text-orange-600' : ''} />
+              {metarAnalogyHistoryV2.loading ? 'T2历史' : 'T2原文'}
             </button>
             <button
               type="button"
