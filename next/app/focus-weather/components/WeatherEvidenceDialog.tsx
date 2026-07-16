@@ -5,6 +5,7 @@ import { Brain, ExternalLink, FileText, History, RefreshCw, X } from 'lucide-rea
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
+import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type MetarRow = {
   observed_at_utc: string
@@ -272,6 +273,13 @@ function getCurrentLocalTime(timeZone: string) {
     second: '2-digit',
     hour12: false,
   }).format(new Date())
+}
+
+function formatReportWindowMinutes(airportCode: string | null | undefined) {
+  const normalizedCode = airportCode?.toUpperCase()
+  const rule = normalizedCode ? REPORT_WINDOW_BY_ICAO[normalizedCode] : undefined
+  if (!rule) return '--'
+  return rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
 }
 
 function getFormattedDateForPolymarket(date = new Date()) {
@@ -1164,6 +1172,7 @@ export function WeatherEvidenceDialog({
                 <span>{nwpData?.localDate || '--'}</span>
                 <span>·</span>
                 <span title="机场当地时间">{currentLocalTime?.slice(0, 5) || '--:--'}</span>
+                <span className="text-slate-400" title="城市报时">{formatReportWindowMinutes(city.airportCode)}</span>
               </div>
             </div>
           </div>

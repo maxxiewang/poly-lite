@@ -7,6 +7,7 @@ import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type MetarRow = {
   observed_at_utc: string
@@ -364,6 +365,13 @@ function getLocalTimeForCity(city: City) {
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date())
+}
+
+function formatReportWindowMinutes(airportCode: string | null | undefined) {
+  const normalizedCode = airportCode?.toUpperCase()
+  const rule = normalizedCode ? REPORT_WINDOW_BY_ICAO[normalizedCode] : undefined
+  if (!rule) return '--'
+  return rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
 }
 
 function compactMarketLabel(label: string) {
@@ -2644,6 +2652,7 @@ function FocusWeatherCard({
             </a>
             <div className="font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
             <div className="font-mono text-xs font-bold tabular-nums text-blue-600">{localTime}</div>
+            <div className="font-mono text-xs font-bold tabular-nums text-slate-400">{formatReportWindowMinutes(city.airportCode)}</div>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
