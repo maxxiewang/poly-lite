@@ -487,9 +487,19 @@ function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
 
 function saveLlmInteractionSafely(input: Parameters<typeof llmInteractionRepository.save>[0]) {
   try {
-    llmInteractionRepository.save(input)
+    return llmInteractionRepository.save(input)
   } catch (error) {
     console.warn('[weather-analysis][metar-analogy] failed to persist llm interaction', error instanceof Error ? error.message : String(error))
+    return null
+  }
+}
+
+function updateLlmInteractionParsedJsonSafely(id: number | null | undefined, parsedJson: string, note: string) {
+  if (!id) return
+  try {
+    llmInteractionRepository.updateParsedJson(id, parsedJson, note)
+  } catch (error) {
+    console.warn('[weather-analysis][metar-analogy] failed to update llm interaction parsed json', error instanceof Error ? error.message : String(error))
   }
 }
 
@@ -556,7 +566,7 @@ async function callModel(
     })
     const responseText = response.choices[0]?.message?.content ?? ''
     const parsed = parseModelJson(responseText)
-    saveLlmInteractionSafely({
+    const logId = saveLlmInteractionSafely({
       ...baseLog,
       modelName: response.model || provider.model,
       responseText,
@@ -569,6 +579,7 @@ async function callModel(
       totalTokens: response.usage?.total_tokens ?? null,
     })
     return {
+      logId,
       modelName: response.model || provider.model,
       parsed,
     }
@@ -613,7 +624,11 @@ export async function runMetarAnalogyAnalysis(
   try {
     const result = await callModel(city, current, candidates, templateVersion, rawMetarByDay)
     modelName = result.modelName
-    if (!result.parsed) return fallback()
+    if (!result.parsed) {
+      const fallbackResult = fallback()
+      updateLlmInteractionParsedJsonSafely(result.logId, JSON.stringify(fallbackResult), 'server_fallback_after_unparseable_model_json')
+      return fallbackResult
+    }
     return {
       summary: typeof result.parsed.summary === 'string' && result.parsed.summary.trim() ? result.parsed.summary.trim() : fallback().summary,
       estimateDeltaC: numberOrNull(result.parsed.estimateDeltaC),

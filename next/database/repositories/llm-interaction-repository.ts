@@ -193,6 +193,18 @@ class LlmInteractionRepository {
     return result.lastInsertRowid as number
   }
 
+  updateParsedJson(id: number, parsedJson: string, reservedText1?: string | null) {
+    this.ensureTables()
+    getDatabase().prepare(`
+      UPDATE llm_interaction_logs
+      SET parsed_json = ?,
+          reserved_text_1 = COALESCE(?, reserved_text_1),
+          updated_at = datetime('now', '+8 hours')
+      WHERE id = ?
+    `).run(parsedJson, reservedText1 ?? null, id)
+    checkpoint()
+  }
+
   list(filters: {
     featureKey?: string | null
     templateKey?: string | null

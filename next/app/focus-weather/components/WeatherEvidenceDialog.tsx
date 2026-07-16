@@ -882,7 +882,7 @@ export function WeatherEvidenceDialog({
       if (!response.ok || !payload.success) {
         throw new Error(payload.detail || payload.error || '无法加载历史版本')
       }
-      const logs = (payload.logs ?? []).filter((log) => log.status === 'success' && Boolean(log.parsedJson))
+      const logs = (payload.logs ?? []).filter((log) => Boolean(log.parsedJson))
       setMetarAnalogyHistory(templateVersion, (current) => {
         const selectedLogId =
           options.selectLatest
