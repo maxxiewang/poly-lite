@@ -45,6 +45,7 @@ type ExecutionConfig = {
   flashCrashMaxPrice: number
   flashCrashFastReverseYes30RealEnabled: boolean
   flashCrashFastReverseYes40RealEnabled: boolean
+  flashCrashReverseYesEntryMinAsk: number
   flashCrashReverseYesEntryMaxPrice: number
   flashCrashReverseYesExitMultiplier: number
   flashCrashReverseYesExitMaxPrice: number
@@ -93,6 +94,7 @@ function executionConfig(): ExecutionConfig {
     flashCrashMaxPrice: numberEnv('WEATHER_SHADOW_MAX_FLASH_CRASH_PRICE', 0.96),
     flashCrashFastReverseYes30RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES30_REAL_ENABLED', false),
     flashCrashFastReverseYes40RealEnabled: boolEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES40_REAL_ENABLED', false),
+    flashCrashReverseYesEntryMinAsk: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_ENTRY_MIN_ASK', 0.3),
     flashCrashReverseYesEntryMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_ENTRY_MAX_PRICE', 0.5),
     flashCrashReverseYesExitMultiplier: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MULTIPLIER', 1.8),
     flashCrashReverseYesExitMaxPrice: numberEnv('WEATHER_SHADOW_FLASH_CRASH_FAST_REVERSE_YES_EXIT_MAX_PRICE', 0.9),
@@ -152,9 +154,12 @@ function flashCrashReverseYesLimitPrice(signal: WeatherShadowSignalInput, config
   return mid == null ? null : centsPrice(Math.min(mid, config.flashCrashReverseYesEntryMaxPrice))
 }
 
-function reverseYesEntrySkipReason(signal: WeatherShadowSignalInput) {
+function reverseYesEntrySkipReason(signal: WeatherShadowSignalInput, config: ExecutionConfig) {
   if (reasonValue(signal, 'flash_is_lowest_line') !== 'true') return 'reverse_yes_effective_lowest_line_required'
-  if (reverseYesQuote(signal, 'bid') == null || reverseYesQuote(signal, 'ask') == null) return 'reverse_yes_mid_quote_missing'
+  const bid = reverseYesQuote(signal, 'bid')
+  const ask = reverseYesQuote(signal, 'ask')
+  if (bid == null || ask == null) return 'reverse_yes_mid_quote_missing'
+  if (ask < config.flashCrashReverseYesEntryMinAsk) return 'reverse_yes_ask_below_min'
   return null
 }
 
@@ -684,9 +689,10 @@ async function monitorReverseYesEntryOrder(input: {
 }
 
 async function submitFlashCrashRestingLimitOrder(signalId: number, signal: WeatherShadowSignalInput, config: ExecutionConfig) {
-  const reverseYesSkipReason = reverseYesEntrySkipReason(signal)
+  const reverseYesSkipReason = reverseYesEntrySkipReason(signal, config)
+  if (reverseYesSkipReason) return reverseYesSkipReason
   const limitPrice = flashCrashReverseYesLimitPrice(signal, config)
-  if (limitPrice == null) return reverseYesSkipReason ?? 'resting_limit_price_invalid'
+  if (limitPrice == null) return 'resting_limit_price_invalid'
   if (!Number.isFinite(config.flashCrashRestingMinShares) || config.flashCrashRestingMinShares <= 0) return 'resting_limit_size_invalid'
 
   const record = flashCrashRestingLimitOrderRecord(signalId, signal, config)

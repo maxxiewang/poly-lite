@@ -807,6 +807,7 @@ function orderReasonText(reason: string | null | undefined) {
     price_above_cap: '买 NO ask 超过价格上限',
     resting_limit_price_invalid: '挂单 mid 价格无效',
     reverse_yes_mid_quote_missing: 'YES bid/ask 缺失，无法计算 mid，未提交买单',
+    reverse_yes_ask_below_min: 'YES ask 低于 30c 下单前门槛，未提交买单',
     reverse_yes_ask_missing: '历史记录：YES ask 缺失，未提交买单',
     reverse_yes_ask_above_cap: '历史记录：YES ask 高于旧版 25c 上限，未提交买单',
     resting_limit_size_invalid: '挂单 shares 无效',
@@ -1527,8 +1528,8 @@ export default function WeatherShadowFlashCrashPage() {
                       value={isFastReverseYesStrategy ? `当前 YES mid ${formatPrice(reverseYesMid)}；${reverseYesEntryLimit != null ? `可挂 ${formatPrice(reverseYesEntryLimit)}` : '缺少 YES bid/ask，不提交'}` : `${formatPrice(selectedSignal.simulated_entry_price)} / 96c，${(selectedSignal.simulated_entry_price ?? Infinity) <= 0.96 ? '通过' : '仅模拟'}`}
                     />
                     <SummaryCell
-                      label={isFastReverseYesStrategy ? '额外下单前纠正' : '20s内有效确认'}
-                      value={isFastReverseYesStrategy ? '暂无：不检查成交确认、NO bid、NO spread、下一桶或 NO ask 上限' : confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
+                      label={isFastReverseYesStrategy ? 'YES ask 下单门槛' : '20s内有效确认'}
+                      value={isFastReverseYesStrategy ? `触发时 ${formatPrice(reverseYesAsk)} / 30c，${reverseYesAsk != null && reverseYesAsk >= 0.3 ? '通过，可下单' : '不通过，跳过'}` : confirmationTiming(selectedTradeConfirmation).orderConfirmed ? '通过，可实盘' : selectedTradeConfirmation ? `${tradeConfirmationBadge(selectedTradeConfirmation, selectedWindow.windowLabel).label}，仅模拟` : '未记录，仅模拟'}
                     />
                     <SummaryCell label="下单方式" value={isFastReverseYesStrategy ? 'GTD BUY YES：5 shares / min(YES mid, 50c) / 60s 撤单' : isRestingLimitWindow ? 'GTD 挂单：5 shares / mid / 60s 撤单' : 'FAK/FOK 扫单'} />
                     <SummaryCell

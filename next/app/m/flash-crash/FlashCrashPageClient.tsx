@@ -457,6 +457,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_strategy_execution_disabled: '该策略真实下单关闭',
     flash_crash_reverse_yes_real_disabled: 'NO Mid反向YES 实盘开关关闭，仅记录信号',
     reverse_yes_mid_quote_missing: 'YES bid/ask 缺失，无法计算 mid，未提交买单',
+    reverse_yes_ask_below_min: 'YES ask 低于 30c 下单前门槛，未提交买单',
     reverse_yes_ask_missing: '历史记录：YES ask 缺失，未提交买单',
     reverse_yes_ask_above_cap: '历史记录：YES ask 高于旧版 25c 上限，未提交买单',
     flash_crash_20s_simulation_only: '20s 仅模拟',
@@ -1072,7 +1073,7 @@ export default function MobileWeatherShadowFlashCrashPage() {
               {selectedIsFastReverseYesStrategy ? (
                 <>
                   <DetailCell label="YES GTD 限价" value={`当前 YES mid ${formatPrice(selectedReverseYesMid)}；${selectedReverseYesEntryLimit != null ? `可挂 ${formatPrice(selectedReverseYesEntryLimit)}` : '缺少 YES bid/ask，不提交'}`} />
-                  <DetailCell label="额外下单前纠正" value="暂无：不检查成交确认、NO bid、NO spread、下一桶或 NO ask 上限" />
+                  <DetailCell label="YES ask 下单门槛" value={`触发时 ${formatPrice(selectedFlashYesAsk)} / 30c，${selectedFlashYesAsk != null && selectedFlashYesAsk >= 0.3 ? '通过，可下单' : '不通过，跳过'}`} />
                 </>
               ) : (
                 <>
