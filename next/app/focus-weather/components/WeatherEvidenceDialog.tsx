@@ -1201,7 +1201,7 @@ export function WeatherEvidenceDialog({
           </div>
         </div>
         <div className="rounded bg-slate-50 px-3 py-2 font-semibold leading-6 text-slate-950">{result.summary}</div>
-        {templateVersion === 'template-2' && (result.todayContext || result.tradeWeatherVerdict || result.edgeQuality || (result.keyLineAssessment?.length ?? 0) || (result.evidenceFor?.length ?? 0) || (result.evidenceAgainst?.length ?? 0) || (result.noTradeReasons?.length ?? 0)) ? (
+        {templateVersion === 'template-2' && (result.todayContext || (result.keyLineAssessment?.length ?? 0) || (result.evidenceFor?.length ?? 0) || (result.evidenceAgainst?.length ?? 0) || (result.noTradeReasons?.length ?? 0) || (result.watchItems?.length ?? 0)) ? (
           <div className="space-y-2 rounded border border-rose-100 bg-rose-50/40 px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <div className="text-xs font-bold text-rose-700">T2 交易天气审查</div>

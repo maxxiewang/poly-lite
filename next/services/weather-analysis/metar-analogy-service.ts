@@ -401,12 +401,68 @@ function candidateWeight(day: DayCandidate, currentDate: string) {
   return scoreWeight * recencyWeight * weatherPenalty
 }
 
+function formatMaybeNumber(value: number | null) {
+  return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(1) : '--'
+}
+
+function getLocalTimeStage(referenceTime: string): NonNullable<MetarAnalogyResult['todayContext']>['localTimeStage'] {
+  const match = referenceTime.match(/(?:T|\s)(\d{2}):(\d{2})/)
+  const hour = match ? Number(match[1]) : NaN
+  if (!Number.isFinite(hour)) return 'unknown'
+  if (hour < 10) return 'morning'
+  if (hour < 13) return 'noon'
+  if (hour < 16) return 'afternoon'
+  if (hour < 19) return 'late_afternoon'
+  return 'evening'
+}
+
+function parseCelsiusLine(label: string) {
+  const match = label.match(/(-?\d+(?:\.\d+)?)\s*°?\s*C/i)
+  if (!match) return null
+  const value = Number(match[1])
+  return Number.isFinite(value) ? value : null
+}
+
+function buildFallbackKeyLineAssessment(
+  marketLines: MarketLineContext[],
+  currentTempC: number | null,
+  rangeHigh: number | null,
+): NonNullable<MetarAnalogyResult['keyLineAssessment']> {
+  return marketLines.slice(0, 6).map((line) => {
+    const targetC = parseCelsiusLine(line.label)
+    const neededRiseC = targetC !== null && currentTempC !== null ? Number((targetC - currentTempC).toFixed(1)) : null
+    const weatherDifficulty: NonNullable<MetarAnalogyResult['keyLineAssessment']>[number]['weatherDifficulty'] =
+      neededRiseC === null || rangeHigh === null
+        ? 'unknown'
+        : neededRiseC <= 0
+          ? 'easy'
+          : neededRiseC <= rangeHigh
+            ? 'borderline'
+            : 'hard'
+    return {
+      line: line.label,
+      neededRiseC,
+      weatherDifficulty,
+      comment:
+        neededRiseC === null
+          ? '暂未从盘口标签解析出摄氏度门槛，只能作为盘口上下文。'
+          : neededRiseC <= 0
+            ? '当前 METAR 温度已达到或超过该线，天气难度主要取决于结算口径和后续回落风险。'
+            : rangeHigh !== null && neededRiseC <= rangeHigh
+              ? '需要的剩余升温仍落在服务端情景上沿内，属于边缘可达。'
+              : '需要的剩余升温高于当前服务端情景上沿，天气上偏困难。',
+    }
+  })
+}
+
 function buildFallbackResult(
   city: City,
   rows: NormalizedMetarRow[],
   current: DayCandidate,
   candidates: DayCandidate[],
   modelName: string,
+  marketLines: MarketLineContext[] = [],
+  nwpModels: NwpModelContext[] = [],
 ): MetarAnalogyResult {
   const weighted = candidates
     .filter((day) => !day.excludedReason && day.actualRemainingDeltaC !== null && day.similarityScore !== null)
@@ -418,6 +474,39 @@ function buildFallbackResult(
   const rangeLow = weightedQuantile(weightedDeltas, 0.2)
   const rangeHigh = weightedQuantile(weightedDeltas, 0.8)
   const usable = weighted.slice(0, 3).map((item) => item.day)
+  const currentTempC = Number.isFinite(current.referenceTempC) ? current.referenceTempC : null
+  const localTimeStage = getLocalTimeStage(current.referenceTime)
+  const lateWindow = localTimeStage === 'late_afternoon' || localTimeStage === 'evening'
+  const suppressingCurrentWeather = hasSuppressingWeather(current.weather)
+  const nwpUpsides = nwpModels
+    .map((model) => model.currentToPeakDeltaC)
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  const nwpPositiveCount = nwpUpsides.filter((value) => value > 0.5).length
+  const tradeWeatherVerdict: NonNullable<MetarAnalogyResult['tradeWeatherVerdict']> =
+    estimate === null
+      ? 'no_trade'
+      : suppressingCurrentWeather || (lateWindow && estimate <= 0.5)
+        ? 'against_upside'
+        : estimate >= 1.5 && nwpPositiveCount >= 2
+          ? 'support_upside'
+          : 'neutral'
+  const edgeQuality: NonNullable<MetarAnalogyResult['edgeQuality']> =
+    tradeWeatherVerdict === 'no_trade'
+      ? 'none'
+      : usable.length < 3
+        ? 'weak'
+        : tradeWeatherVerdict === 'support_upside' && nwpPositiveCount >= 2
+          ? 'medium'
+          : 'weak'
+  const evidenceFor = [
+    estimate !== null ? `近7天加权情景中枢剩余升温约 ${estimate.toFixed(1)}℃。` : '',
+    nwpPositiveCount ? `${nwpPositiveCount} 个 NWP 曲线仍给出 0.5℃ 以上的当前至峰值空间。` : '',
+  ].filter((item): item is string => Boolean(item))
+  const evidenceAgainst = [
+    lateWindow ? '当前已进入偏晚升温窗口，剩余日照/地面加热时间有限。' : '',
+    suppressingCurrentWeather ? '当前或上午 METAR 出现降水、雷暴、雾霾等抑制升温信号。' : '',
+    nwpUpsides.length && nwpPositiveCount === 0 ? 'NWP 曲线未显示明确剩余升温空间。' : '',
+  ].filter((item): item is string => Boolean(item))
   return {
     summary: estimate === null ? `${city.nameCn || city.nameEn} 近7天可比样本不足，暂不形成剩余升温估计。` : `按近7天相似日的加权情景分布，当前之后剩余升温中枢约 ${estimate.toFixed(1)}℃。`,
     estimateDeltaC: estimate,
@@ -436,14 +525,20 @@ function buildFallbackResult(
       .map((day) => ({ date: day.date, reason: day.excludedReason ?? '不适合作为参考' })),
     risks: ['下午云量、降水、风向或冷空气突变会使近7天类比失效。'],
     rawMetarFindings: [],
-    todayContext: null,
-    tradeWeatherVerdict: 'neutral',
-    edgeQuality: 'weak',
-    keyLineAssessment: [],
-    noTradeReasons: [],
-    evidenceFor: [],
-    evidenceAgainst: [],
-    watchItems: [],
+    todayContext: {
+      stationAndClimate: `${city.nameCn || city.nameEn} / ${city.airportCode}，${city.country || '未知国家'}。fallback 只使用同站 METAR、当前时段、NWP 摘要和盘口线，不做额外气候主观扩展。`,
+      localTimeStage,
+      heatingWindowAssessment: lateWindow ? '当前已接近或进入后半日升温窗口，继续显著升温需要强日照或晚峰支持。' : '当前仍处于可继续升温时段，但需要结合云雨、风和 NWP 峰值判断空间。',
+      currentTrendAssessment: current.warmingSoFarC !== null ? `05:00 至当前已升温约 ${current.warmingSoFarC.toFixed(1)}℃。` : '今日 05:00 至当前升温幅度不足以稳定计算。',
+      physicalUpsideC: estimate === null ? '可比样本不足，物理上行空间不形成数值判断。' : `服务端 fallback 给出的合理剩余升温区间约 ${formatMaybeNumber(rangeLow)}℃ 至 ${formatMaybeNumber(rangeHigh)}℃。`,
+    },
+    tradeWeatherVerdict,
+    edgeQuality,
+    keyLineAssessment: buildFallbackKeyLineAssessment(marketLines, currentTempC, rangeHigh),
+    noTradeReasons: tradeWeatherVerdict === 'no_trade' ? ['可比样本不足或证据不完整，fallback 不支持形成交易天气 edge。'] : [],
+    evidenceFor,
+    evidenceAgainst,
+    watchItems: ['等待下一条 METAR 验证温度是否继续抬升、云量/天气现象是否恶化。'],
     todayMechanism: null,
     historicalJudgements: [],
     scenario: null,
@@ -848,7 +943,7 @@ export async function runMetarAnalogyAnalysis(
   const rawMetarByDay = buildRawMetarByDay(groups)
 
   let modelName = agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? 'deterministic'
-  const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName)
+  const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName, options.marketLines ?? [], options.nwpModels ?? [])
 
   try {
     const result = await callModel(city, current, candidates, templateVersion, rawMetarByDay, todayRows, latestToday.localMinute, options.marketLines ?? [], options.nwpModels ?? [])
