@@ -51,6 +51,13 @@ type MetarSummaryResponse = {
   detail?: string
 }
 
+export type WeatherEvidenceMarketLine = {
+  label: string
+  question?: string | null
+  yesPrice?: number | null
+  noPrice?: number | null
+}
+
 type MetarAnalogyResult = {
   summary: string
   estimateDeltaC: number | null
@@ -69,6 +76,25 @@ type MetarAnalogyResult = {
   }>
   risks: string[]
   rawMetarFindings?: string[]
+  todayContext?: {
+    stationAndClimate: string
+    localTimeStage: 'morning' | 'noon' | 'afternoon' | 'late_afternoon' | 'evening' | 'unknown'
+    heatingWindowAssessment: string
+    currentTrendAssessment: string
+    physicalUpsideC: string
+  } | null
+  tradeWeatherVerdict?: 'support_upside' | 'against_upside' | 'neutral' | 'no_trade'
+  edgeQuality?: 'strong' | 'medium' | 'weak' | 'none'
+  keyLineAssessment?: Array<{
+    line: string
+    neededRiseC: number | null
+    weatherDifficulty: 'easy' | 'borderline' | 'hard' | 'unknown'
+    comment: string
+  }>
+  noTradeReasons?: string[]
+  evidenceFor?: string[]
+  evidenceAgainst?: string[]
+  watchItems?: string[]
   todayMechanism?: {
     type: 'clear_heating' | 'cloud_limited' | 'precip_limited' | 'wind_shift_limited' | 'humid_limited' | 'uncertain'
     evidence: string[]
@@ -465,6 +491,51 @@ function parseMetarAnalogyResultFromLog(log: LlmInteractionLog | null): MetarAna
     low: pickString(scenarioRecord.low),
     high: pickString(scenarioRecord.high),
   } : null
+  const todayContextRecord =
+    typeof parsed.todayContext === 'object' && parsed.todayContext !== null && !Array.isArray(parsed.todayContext)
+      ? parsed.todayContext as Record<string, unknown>
+      : null
+  const localTimeStage = todayContextRecord?.localTimeStage
+  const todayContext: MetarAnalogyResult['todayContext'] = todayContextRecord ? {
+    stationAndClimate: pickString(todayContextRecord.stationAndClimate),
+    localTimeStage:
+      localTimeStage === 'morning' ||
+      localTimeStage === 'noon' ||
+      localTimeStage === 'afternoon' ||
+      localTimeStage === 'late_afternoon' ||
+      localTimeStage === 'evening'
+        ? localTimeStage
+        : 'unknown',
+    heatingWindowAssessment: pickString(todayContextRecord.heatingWindowAssessment),
+    currentTrendAssessment: pickString(todayContextRecord.currentTrendAssessment),
+    physicalUpsideC: pickString(todayContextRecord.physicalUpsideC),
+  } : null
+  const tradeWeatherVerdict =
+    parsed.tradeWeatherVerdict === 'support_upside' ||
+    parsed.tradeWeatherVerdict === 'against_upside' ||
+    parsed.tradeWeatherVerdict === 'neutral' ||
+    parsed.tradeWeatherVerdict === 'no_trade'
+      ? parsed.tradeWeatherVerdict
+      : 'neutral'
+  const edgeQuality =
+    parsed.edgeQuality === 'strong' ||
+    parsed.edgeQuality === 'medium' ||
+    parsed.edgeQuality === 'weak' ||
+    parsed.edgeQuality === 'none'
+      ? parsed.edgeQuality
+      : 'weak'
+  const keyLineAssessment = Array.isArray(parsed.keyLineAssessment)
+    ? parsed.keyLineAssessment.map((item): NonNullable<MetarAnalogyResult['keyLineAssessment']>[number] => {
+      const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+      const weatherDifficulty = record.weatherDifficulty
+      return {
+        line: pickString(record.line),
+        neededRiseC: pickNumber(record.neededRiseC),
+        weatherDifficulty: weatherDifficulty === 'easy' || weatherDifficulty === 'borderline' || weatherDifficulty === 'hard' || weatherDifficulty === 'unknown' ? weatherDifficulty : 'unknown',
+        comment: pickString(record.comment),
+      }
+    }).filter((item) => item.line || item.comment)
+    : []
   const semanticAdjustments = Array.isArray(parsed.semanticAdjustments)
     ? parsed.semanticAdjustments.map((item): NonNullable<MetarAnalogyResult['semanticAdjustments']>[number] => {
       const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
@@ -488,6 +559,14 @@ function parseMetarAnalogyResultFromLog(log: LlmInteractionLog | null): MetarAna
     excludedDays,
     risks: pickStringArray(parsed.risks),
     rawMetarFindings: pickStringArray(parsed.rawMetarFindings),
+    todayContext,
+    tradeWeatherVerdict,
+    edgeQuality,
+    keyLineAssessment,
+    noTradeReasons: pickStringArray(parsed.noTradeReasons),
+    evidenceFor: pickStringArray(parsed.evidenceFor),
+    evidenceAgainst: pickStringArray(parsed.evidenceAgainst),
+    watchItems: pickStringArray(parsed.watchItems),
     todayMechanism,
     historicalJudgements,
     scenario,
@@ -765,9 +844,11 @@ function shouldShowChartValueLabel(
 
 export function WeatherEvidenceDialog({
   city,
+  marketLines = [],
   onClose,
 }: {
   city: City | null
+  marketLines?: WeatherEvidenceMarketLine[]
   onClose: () => void
 }) {
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
@@ -985,6 +1066,15 @@ export function WeatherEvidenceDialog({
         body: JSON.stringify({
           cityId: city.id,
           templateVersion,
+          marketLines,
+          nwpModels: summaries.map((item) => ({
+            label: item.label,
+            peakTempC: item.temp,
+            peakTime: item.time,
+            currentToPeakDeltaC: item.delta,
+            countdownLabel: item.countdown.label,
+            expired: item.countdown.expired,
+          })),
         }),
       })
       const payload = (await response.json()) as MetarAnalogyResponse
@@ -1111,6 +1201,110 @@ export function WeatherEvidenceDialog({
           </div>
         </div>
         <div className="rounded bg-slate-50 px-3 py-2 font-semibold leading-6 text-slate-950">{result.summary}</div>
+        {templateVersion === 'template-2' && (result.todayContext || result.tradeWeatherVerdict || result.edgeQuality || (result.keyLineAssessment?.length ?? 0) || (result.evidenceFor?.length ?? 0) || (result.evidenceAgainst?.length ?? 0) || (result.noTradeReasons?.length ?? 0)) ? (
+          <div className="space-y-2 rounded border border-rose-100 bg-rose-50/40 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="text-xs font-bold text-rose-700">T2 交易天气审查</div>
+              <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                result.tradeWeatherVerdict === 'support_upside'
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : result.tradeWeatherVerdict === 'against_upside'
+                    ? 'bg-rose-100 text-rose-700'
+                    : result.tradeWeatherVerdict === 'no_trade'
+                      ? 'bg-slate-200 text-slate-700'
+                      : 'bg-amber-50 text-amber-700'
+              }`}>
+                {{
+                  support_upside: '天气支持上行',
+                  against_upside: '天气反对上行',
+                  neutral: '中性',
+                  no_trade: '天气证据不足',
+                }[result.tradeWeatherVerdict ?? 'neutral']}
+              </span>
+              <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                证据质量 {{
+                  strong: '强',
+                  medium: '中',
+                  weak: '弱',
+                  none: '无',
+                }[result.edgeQuality ?? 'weak']}
+              </span>
+            </div>
+            {result.todayContext ? (
+              <div className="grid gap-2 md:grid-cols-2">
+                {[
+                  ['站点/气候', result.todayContext.stationAndClimate],
+                  ['升温窗口', result.todayContext.heatingWindowAssessment],
+                  ['今日走势', result.todayContext.currentTrendAssessment],
+                  ['物理空间', result.todayContext.physicalUpsideC],
+                ].map(([label, text]) => (
+                  <div key={label} className="rounded bg-white/80 px-3 py-2">
+                    <div className="text-[11px] font-bold uppercase text-slate-500">{label}</div>
+                    <div className="mt-1 text-xs leading-5 text-slate-700">{text || '--'}</div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {result.keyLineAssessment?.length ? (
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase text-slate-500">关键线天气难度</div>
+                <div className="grid gap-2 md:grid-cols-2">
+                  {result.keyLineAssessment.map((item, index) => (
+                    <div key={`${item.line}-${index}`} className="rounded bg-white/80 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900">{item.line || '--'}</span>
+                        <span className="font-mono text-xs font-semibold text-orange-700">{formatDeltaTemp(item.neededRiseC)}</span>
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                          item.weatherDifficulty === 'easy'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : item.weatherDifficulty === 'borderline'
+                              ? 'bg-amber-50 text-amber-700'
+                              : item.weatherDifficulty === 'hard'
+                                ? 'bg-rose-50 text-rose-700'
+                                : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {{
+                            easy: '容易',
+                            borderline: '边缘',
+                            hard: '困难',
+                            unknown: '未知',
+                          }[item.weatherDifficulty]}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs leading-5 text-slate-600">{item.comment || '--'}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <div className="grid gap-2 md:grid-cols-2">
+              {result.evidenceFor?.length ? (
+                <div className="rounded bg-white/80 px-3 py-2">
+                  <div className="mb-1 text-[11px] font-bold uppercase text-emerald-700">支持上行</div>
+                  <div className="space-y-1">{result.evidenceFor.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">{item}</div>)}</div>
+                </div>
+              ) : null}
+              {result.evidenceAgainst?.length ? (
+                <div className="rounded bg-white/80 px-3 py-2">
+                  <div className="mb-1 text-[11px] font-bold uppercase text-rose-700">反对上行</div>
+                  <div className="space-y-1">{result.evidenceAgainst.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">{item}</div>)}</div>
+                </div>
+              ) : null}
+            </div>
+            {result.noTradeReasons?.length ? (
+              <div className="rounded bg-white/80 px-3 py-2">
+                <div className="mb-1 text-[11px] font-bold uppercase text-slate-500">不交易/降级原因</div>
+                <div className="space-y-1">{result.noTradeReasons.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">{item}</div>)}</div>
+              </div>
+            ) : null}
+            {result.watchItems?.length ? (
+              <div className="rounded bg-white/80 px-3 py-2">
+                <div className="mb-1 text-[11px] font-bold uppercase text-slate-500">后续观察</div>
+                <div className="space-y-1">{result.watchItems.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">{item}</div>)}</div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {templateVersion === 'template-2' && (result.todayMechanism || result.scenario || (result.historicalJudgements?.length ?? 0)) ? (
           <div className="space-y-2 rounded border border-orange-100 bg-orange-50/50 px-3 py-2">
             <div className="text-xs font-bold text-orange-700">T2 机制研判</div>

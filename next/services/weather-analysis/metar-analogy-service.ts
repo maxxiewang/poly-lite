@@ -14,6 +14,22 @@ const LLM_FEATURE_KEY = 'weather_analysis.metar_analogy'
 const LLM_TEMPLATE_KEY = 'metar_analogy'
 type MetarAnalogyTemplateVersion = 'template-1' | 'template-2'
 
+type MarketLineContext = {
+  label: string
+  question?: string | null
+  yesPrice?: number | null
+  noPrice?: number | null
+}
+
+type NwpModelContext = {
+  label: string
+  peakTempC?: number | null
+  peakTime?: string | null
+  currentToPeakDeltaC?: number | null
+  countdownLabel?: string | null
+  expired?: boolean | null
+}
+
 type AviationMetarRecord = {
   reportTime?: string
   rawOb?: string
@@ -85,6 +101,25 @@ export type MetarAnalogyResult = {
   }>
   risks: string[]
   rawMetarFindings?: string[]
+  todayContext?: {
+    stationAndClimate: string
+    localTimeStage: 'morning' | 'noon' | 'afternoon' | 'late_afternoon' | 'evening' | 'unknown'
+    heatingWindowAssessment: string
+    currentTrendAssessment: string
+    physicalUpsideC: string
+  } | null
+  tradeWeatherVerdict?: 'support_upside' | 'against_upside' | 'neutral' | 'no_trade'
+  edgeQuality?: 'strong' | 'medium' | 'weak' | 'none'
+  keyLineAssessment?: Array<{
+    line: string
+    neededRiseC: number | null
+    weatherDifficulty: 'easy' | 'borderline' | 'hard' | 'unknown'
+    comment: string
+  }>
+  noTradeReasons?: string[]
+  evidenceFor?: string[]
+  evidenceAgainst?: string[]
+  watchItems?: string[]
   todayMechanism?: {
     type: 'clear_heating' | 'cloud_limited' | 'precip_limited' | 'wind_shift_limited' | 'humid_limited' | 'uncertain'
     evidence: string[]
@@ -401,6 +436,14 @@ function buildFallbackResult(
       .map((day) => ({ date: day.date, reason: day.excludedReason ?? '不适合作为参考' })),
     risks: ['下午云量、降水、风向或冷空气突变会使近7天类比失效。'],
     rawMetarFindings: [],
+    todayContext: null,
+    tradeWeatherVerdict: 'neutral',
+    edgeQuality: 'weak',
+    keyLineAssessment: [],
+    noTradeReasons: [],
+    evidenceFor: [],
+    evidenceAgainst: [],
+    watchItems: [],
     todayMechanism: null,
     historicalJudgements: [],
     scenario: null,
@@ -502,6 +545,48 @@ function pickScenario(value: unknown): MetarAnalogyResult['scenario'] {
   }
 }
 
+function pickTodayContext(value: unknown): MetarAnalogyResult['todayContext'] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const localTimeStage = record.localTimeStage
+  return {
+    stationAndClimate: typeof record.stationAndClimate === 'string' ? record.stationAndClimate : '',
+    localTimeStage:
+      localTimeStage === 'morning' ||
+      localTimeStage === 'noon' ||
+      localTimeStage === 'afternoon' ||
+      localTimeStage === 'late_afternoon' ||
+      localTimeStage === 'evening'
+        ? localTimeStage
+        : 'unknown',
+    heatingWindowAssessment: typeof record.heatingWindowAssessment === 'string' ? record.heatingWindowAssessment : '',
+    currentTrendAssessment: typeof record.currentTrendAssessment === 'string' ? record.currentTrendAssessment : '',
+    physicalUpsideC: typeof record.physicalUpsideC === 'string' ? record.physicalUpsideC : '',
+  }
+}
+
+function pickTradeWeatherVerdict(value: unknown): MetarAnalogyResult['tradeWeatherVerdict'] {
+  return value === 'support_upside' || value === 'against_upside' || value === 'neutral' || value === 'no_trade' ? value : 'neutral'
+}
+
+function pickEdgeQuality(value: unknown): MetarAnalogyResult['edgeQuality'] {
+  return value === 'strong' || value === 'medium' || value === 'weak' || value === 'none' ? value : 'weak'
+}
+
+function pickKeyLineAssessment(value: unknown): NonNullable<MetarAnalogyResult['keyLineAssessment']> {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, 6).map((item): NonNullable<MetarAnalogyResult['keyLineAssessment']>[number] => {
+    const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+    const weatherDifficulty = record.weatherDifficulty
+    return {
+      line: typeof record.line === 'string' ? record.line : '',
+      neededRiseC: numberOrNull(record.neededRiseC),
+      weatherDifficulty: weatherDifficulty === 'easy' || weatherDifficulty === 'borderline' || weatherDifficulty === 'hard' || weatherDifficulty === 'unknown' ? weatherDifficulty : 'unknown',
+      comment: typeof record.comment === 'string' ? record.comment : '',
+    }
+  }).filter((item) => item.line || item.comment)
+}
+
 function pickSemanticAdjustments(value: unknown): NonNullable<MetarAnalogyResult['semanticAdjustments']> {
   if (!Array.isArray(value)) return []
   return value.slice(0, 6).map((item): NonNullable<MetarAnalogyResult['semanticAdjustments']>[number] => {
@@ -522,6 +607,10 @@ function buildPromptPayload(
   candidates: DayCandidate[],
   templateVersion: MetarAnalogyTemplateVersion,
   rawMetarByDay: ReturnType<typeof buildRawMetarByDay>,
+  todayRows: NormalizedMetarRow[],
+  referenceMinute: number,
+  marketLines: MarketLineContext[],
+  nwpModels: NwpModelContext[],
 ) {
   const isTemplate2 = templateVersion === 'template-2'
   return {
@@ -540,6 +629,14 @@ function buildPromptPayload(
       similarDays: '最多3个对象：date, similarity, actualDeltaC, reason',
       excludedDays: '最多4个对象：date, reason',
       risks: '2-4条字符串',
+      todayContext: isTemplate2 ? '对象：stationAndClimate, localTimeStage=morning|noon|afternoon|late_afternoon|evening|unknown, heatingWindowAssessment, currentTrendAssessment, physicalUpsideC；先判断地点、时间窗口、今日自身走势和物理上行空间' : 'null',
+      tradeWeatherVerdict: isTemplate2 ? 'support_upside|against_upside|neutral|no_trade；只代表天气证据，不是交易指令' : 'neutral',
+      edgeQuality: isTemplate2 ? 'strong|medium|weak|none；天气证据质量，不等于下注建议' : 'weak',
+      keyLineAssessment: isTemplate2 ? '数组，每项 line, neededRiseC(number|null), weatherDifficulty=easy|borderline|hard|unknown, comment；对输入盘口线逐条评估天气难度，无法从标签换算则 neededRiseC=null' : '空数组',
+      noTradeReasons: isTemplate2 ? '数组；天气证据不足或不适合交易的原因' : '空数组',
+      evidenceFor: isTemplate2 ? '数组；支持继续升温的天气证据' : '空数组',
+      evidenceAgainst: isTemplate2 ? '数组；反对继续升温的天气证据' : '空数组',
+      watchItems: isTemplate2 ? '数组；下一条 METAR 或后续盘口应重点观察什么' : '空数组',
       todayMechanism: isTemplate2 ? '对象：type=clear_heating|cloud_limited|precip_limited|wind_shift_limited|humid_limited|uncertain，evidence=字符串数组；识别今天当前升温机制' : 'null',
       historicalJudgements: isTemplate2 ? '数组，每项 date, actualDeltaC, mechanismMatch=strong|partial|weak|exclude, weight=high|medium|low|zero, evidence, useInEstimate；逐日判断历史样本是否同机制' : '空数组',
       scenario: isTemplate2 ? '对象：main, low, high；说明主情景、低情景、高情景' : 'null',
@@ -552,10 +649,28 @@ function buildPromptPayload(
       name: city.nameCn || city.nameEn,
       airportCode: city.airportCode,
       timezone: city.timezone,
+      country: city.country,
+      latitude: city.latitude,
+      longitude: city.longitude,
     },
     current_day: current,
+    today_metar_series: todayRows
+      .filter((row) => row.localMinute >= DAY_START_MINUTE && row.localMinute <= referenceMinute)
+      .map((row) => ({
+        observed_at_local: row.observed_at_local,
+        temp_c: row.temp_c,
+        dewpoint_c: row.dewpoint_c,
+        spread_c: row.spread_c,
+        wind_dir_deg: row.wind_dir_deg,
+        wind_speed_mps: row.wind_speed_mps,
+        visibility: row.visibility,
+        altimeter_hpa: row.altimeter_hpa,
+        weather: row.weather,
+        clouds: row.clouds,
+        raw_text: row.raw_text,
+      })),
     server_computed_historical_days: candidates,
-    ...(isTemplate2 ? { raw_metar_by_day: rawMetarByDay } : {}),
+    ...(isTemplate2 ? { raw_metar_by_day: rawMetarByDay, market_lines: marketLines, nwp_models: nwpModels } : {}),
   }
 }
 
@@ -566,9 +681,13 @@ function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
       content: [
         '你是中文机场天气短临类比分析助手。',
         'template-1 只提供服务端预处理摘要；template-2 会同时提供服务端预处理摘要和最近7天完整 METAR 原文。',
-        '用户要的不是绝对最高温预报，而是基于同一机场近7天 METAR，判断从当前上午状态到下午还可能升温多少摄氏度。',
+        'template-2 的定位是交易前天气证据审查器：只判断天气事实是否支持继续升温、证据强弱和关键盘口线天气难度，不给买入/卖出/下注指令。',
+        '用户要的不是绝对最高温预报，而是基于当前站点、当前本地时间、今日走势、NWP 曲线、同一机场近7天 METAR，判断从当前状态到下午还可能升温多少摄氏度。',
         '服务端已按本地日期、05:00-19:00、当前同一上午时刻做了预处理；server_computed_historical_days[].actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
         '你必须优先使用服务端计算出的 actualRemainingDeltaC、referenceTime、afternoonPeakTempC 等数值，避免自己重新手算最高温和增量。',
+        '判断优先级是：今天自身事实 > 站点/气候背景与当前时间窗口 > 当前 METAR 物理约束 > NWP 曲线旁证 > 过去7天类比校准。历史样本只能校准，不是主引擎。',
+        '如果提供 market_lines，要逐条判断盘口线需要的剩余升温在当前天气条件下是 easy、borderline、hard 还是 unknown；这仍然只是天气难度，不是交易建议。',
+        '如果证据不足、时间窗口已晚、今日走势平台/回落、云雨/海风/湿度压制明显，tradeWeatherVerdict 应倾向 no_trade 或 against_upside，edgeQuality 应为 weak/none。',
         '你的核心任务不是统计平均，而是同站 METAR 条件类比研判。actualRemainingDeltaC 只能作为历史结果样本，不能直接简单平均后当作答案。',
         '推理顺序必须是：1) 读取 current_day 识别今天当前升温机制；2) 逐日读取 server_computed_historical_days 和 raw_metar_by_day，判断每个历史日是否与今天同机制；3) 对历史日标记 strong/partial/weak/exclude 和 high/medium/low/zero 权重；4) 在主情景、低情景、高情景之间选择 estimateDeltaC 和区间。',
         '今天机制 type 只能选 clear_heating、cloud_limited、precip_limited、wind_shift_limited、humid_limited、uncertain。机制依据必须来自 METAR 字段或原文，例如温度、露点差、风、云量、能见度、天气现象、TEMPO/BECMG/NOSIG。',
@@ -611,9 +730,13 @@ async function callModel(
   candidates: DayCandidate[],
   templateVersion: MetarAnalogyTemplateVersion,
   rawMetarByDay: ReturnType<typeof buildRawMetarByDay>,
+  todayRows: NormalizedMetarRow[],
+  referenceMinute: number,
+  marketLines: MarketLineContext[],
+  nwpModels: NwpModelContext[],
 ) {
   const traceId = randomUUID()
-  const promptPayload = buildPromptPayload(city, current, candidates, templateVersion, rawMetarByDay)
+  const promptPayload = buildPromptPayload(city, current, candidates, templateVersion, rawMetarByDay, todayRows, referenceMinute, marketLines, nwpModels)
   const messages = buildMessages(promptPayload)
   const requestJson = JSON.stringify({
     model: agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? null,
@@ -699,7 +822,11 @@ async function callModel(
 
 export async function runMetarAnalogyAnalysis(
   city: City,
-  options: { templateVersion?: MetarAnalogyTemplateVersion } = {},
+  options: {
+    templateVersion?: MetarAnalogyTemplateVersion
+    marketLines?: MarketLineContext[]
+    nwpModels?: NwpModelContext[]
+  } = {},
 ): Promise<MetarAnalogyResult> {
   const templateVersion = options.templateVersion === 'template-1' ? 'template-1' : 'template-2'
   if (!city.airportCode) throw new Error('City airportCode is missing.')
@@ -724,7 +851,7 @@ export async function runMetarAnalogyAnalysis(
   const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName)
 
   try {
-    const result = await callModel(city, current, candidates, templateVersion, rawMetarByDay)
+    const result = await callModel(city, current, candidates, templateVersion, rawMetarByDay, todayRows, latestToday.localMinute, options.marketLines ?? [], options.nwpModels ?? [])
     modelName = result.modelName
     if (!result.parsed) {
       const fallbackResult = fallback()
@@ -759,6 +886,14 @@ export async function runMetarAnalogyAnalysis(
         : fallback().excludedDays,
       risks: stringArray(result.parsed.risks, fallback().risks),
       rawMetarFindings: stringArray(result.parsed.rawMetarFindings, []),
+      todayContext: pickTodayContext(result.parsed.todayContext),
+      tradeWeatherVerdict: pickTradeWeatherVerdict(result.parsed.tradeWeatherVerdict),
+      edgeQuality: pickEdgeQuality(result.parsed.edgeQuality),
+      keyLineAssessment: pickKeyLineAssessment(result.parsed.keyLineAssessment),
+      noTradeReasons: stringArray(result.parsed.noTradeReasons, []),
+      evidenceFor: stringArray(result.parsed.evidenceFor, []),
+      evidenceAgainst: stringArray(result.parsed.evidenceAgainst, []),
+      watchItems: stringArray(result.parsed.watchItems, []),
       todayMechanism: pickTodayMechanism(result.parsed.todayMechanism),
       historicalJudgements: pickHistoricalJudgements(result.parsed.historicalJudgements),
       scenario: pickScenario(result.parsed.scenario),

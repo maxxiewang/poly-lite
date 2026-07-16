@@ -6,7 +6,7 @@ import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
-import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { WeatherEvidenceDialog, type WeatherEvidenceMarketLine } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type MetarRow = {
@@ -3285,6 +3285,16 @@ export default function FocusWeatherPage() {
       })
   }, [cityStates, hiddenCityIds, hiddenRegionKeys, pinnedCityIds])
 
+  const evidenceMarketLines = useMemo<WeatherEvidenceMarketLine[]>(() => {
+    if (!evidenceCity) return []
+    return (cityStates[evidenceCity.id]?.marketCard?.data?.topMarkets ?? []).map((market) => ({
+      label: compactMarketLabel(market.label),
+      question: market.question,
+      yesPrice: market.yesPrice,
+      noPrice: market.noPrice,
+    }))
+  }, [cityStates, evidenceCity])
+
   const regionCounts = useMemo(() => {
     const counts: Record<FocusRegionKey, number> = { asia: 0, europe: 0, america: 0 }
     for (const city of focusCities) counts[getFocusRegion(city)] += 1
@@ -3389,7 +3399,7 @@ export default function FocusWeatherPage() {
         </div>
       </div>
 
-      <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
+      <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} onClose={() => setEvidenceCity(null)} />
       <AmscRunwayDialog
         state={amscRunwayCity}
         loading={amscRunwayLoading}

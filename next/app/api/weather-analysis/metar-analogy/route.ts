@@ -22,7 +22,9 @@ export async function POST(request: Request) {
     }
 
     const templateVersion = body?.templateVersion === 'template-1' ? 'template-1' : 'template-2'
-    const result = await runMetarAnalogyAnalysis(city, { templateVersion })
+    const marketLines = Array.isArray(body?.marketLines) ? body.marketLines : []
+    const nwpModels = Array.isArray(body?.nwpModels) ? body.nwpModels : []
+    const result = await runMetarAnalogyAnalysis(city, { templateVersion, marketLines, nwpModels })
     return NextResponse.json({
       success: true,
       data: result,
