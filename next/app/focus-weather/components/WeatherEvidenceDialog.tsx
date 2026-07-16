@@ -69,6 +69,23 @@ type MetarAnalogyResult = {
   }>
   risks: string[]
   rawMetarFindings?: string[]
+  todayMechanism?: {
+    type: 'clear_heating' | 'cloud_limited' | 'precip_limited' | 'wind_shift_limited' | 'humid_limited' | 'uncertain'
+    evidence: string[]
+  } | null
+  historicalJudgements?: Array<{
+    date: string
+    actualDeltaC: number | null
+    mechanismMatch: 'strong' | 'partial' | 'weak' | 'exclude'
+    weight: 'high' | 'medium' | 'low' | 'zero'
+    evidence: string
+    useInEstimate: string
+  }>
+  scenario?: {
+    main: string
+    low: string
+    high: string
+  } | null
   templateComparison?: {
     stance: 'more_conservative' | 'similar' | 'more_aggressive'
     reason: string
@@ -405,6 +422,49 @@ function parseMetarAnalogyResultFromLog(log: LlmInteractionLog | null): MetarAna
         reason: pickString(templateComparisonRecord.reason),
       }
       : null
+  const todayMechanismRecord =
+    typeof parsed.todayMechanism === 'object' && parsed.todayMechanism !== null && !Array.isArray(parsed.todayMechanism)
+      ? parsed.todayMechanism as Record<string, unknown>
+      : null
+  const todayMechanism: MetarAnalogyResult['todayMechanism'] =
+    todayMechanismRecord &&
+    (
+      todayMechanismRecord.type === 'clear_heating' ||
+      todayMechanismRecord.type === 'cloud_limited' ||
+      todayMechanismRecord.type === 'precip_limited' ||
+      todayMechanismRecord.type === 'wind_shift_limited' ||
+      todayMechanismRecord.type === 'humid_limited' ||
+      todayMechanismRecord.type === 'uncertain'
+    )
+      ? {
+        type: todayMechanismRecord.type,
+        evidence: pickStringArray(todayMechanismRecord.evidence),
+      }
+      : null
+  const historicalJudgements = Array.isArray(parsed.historicalJudgements)
+    ? parsed.historicalJudgements.map((item): NonNullable<MetarAnalogyResult['historicalJudgements']>[number] => {
+      const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+      const mechanismMatch = record.mechanismMatch
+      const weight = record.weight
+      return {
+        date: pickString(record.date),
+        actualDeltaC: pickNumber(record.actualDeltaC),
+        mechanismMatch: mechanismMatch === 'strong' || mechanismMatch === 'partial' || mechanismMatch === 'weak' || mechanismMatch === 'exclude' ? mechanismMatch : 'weak',
+        weight: weight === 'high' || weight === 'medium' || weight === 'low' || weight === 'zero' ? weight : 'low',
+        evidence: pickString(record.evidence),
+        useInEstimate: pickString(record.useInEstimate),
+      }
+    }).filter((item) => item.date || item.evidence || item.useInEstimate)
+    : []
+  const scenarioRecord =
+    typeof parsed.scenario === 'object' && parsed.scenario !== null && !Array.isArray(parsed.scenario)
+      ? parsed.scenario as Record<string, unknown>
+      : null
+  const scenario = scenarioRecord ? {
+    main: pickString(scenarioRecord.main),
+    low: pickString(scenarioRecord.low),
+    high: pickString(scenarioRecord.high),
+  } : null
   const semanticAdjustments = Array.isArray(parsed.semanticAdjustments)
     ? parsed.semanticAdjustments.map((item): NonNullable<MetarAnalogyResult['semanticAdjustments']>[number] => {
       const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
@@ -428,6 +488,9 @@ function parseMetarAnalogyResultFromLog(log: LlmInteractionLog | null): MetarAna
     excludedDays,
     risks: pickStringArray(parsed.risks),
     rawMetarFindings: pickStringArray(parsed.rawMetarFindings),
+    todayMechanism,
+    historicalJudgements,
+    scenario,
     templateComparison,
     semanticAdjustments,
     methodNote: pickString(parsed.methodNote) || '历史版本来自大模型交互记录。',
@@ -1048,9 +1111,91 @@ export function WeatherEvidenceDialog({
           </div>
         </div>
         <div className="rounded bg-slate-50 px-3 py-2 font-semibold leading-6 text-slate-950">{result.summary}</div>
+        {templateVersion === 'template-2' && (result.todayMechanism || result.scenario || (result.historicalJudgements?.length ?? 0)) ? (
+          <div className="space-y-2 rounded border border-orange-100 bg-orange-50/50 px-3 py-2">
+            <div className="text-xs font-bold text-orange-700">T2 机制研判</div>
+            {result.todayMechanism ? (
+              <div className="rounded bg-white/80 px-3 py-2">
+                <div className="text-[11px] font-bold uppercase text-slate-500">今日机制</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {{
+                    clear_heating: '少云持续加热',
+                    cloud_limited: '云量限制升温',
+                    precip_limited: '降水/对流压制',
+                    wind_shift_limited: '风向切变/冷平流压制',
+                    humid_limited: '湿度偏高限制',
+                    uncertain: '证据不足',
+                  }[result.todayMechanism.type]}
+                </div>
+                {result.todayMechanism.evidence.length ? (
+                  <div className="mt-1 space-y-1">
+                    {result.todayMechanism.evidence.map((item, index) => (
+                      <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-600">{item}</div>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {result.scenario ? (
+              <div className="grid gap-2 md:grid-cols-3">
+                {[
+                  ['主情景', result.scenario.main],
+                  ['低情景', result.scenario.low],
+                  ['高情景', result.scenario.high],
+                ].map(([label, text]) => (
+                  <div key={label} className="rounded bg-white/80 px-3 py-2">
+                    <div className="text-[11px] font-bold uppercase text-slate-500">{label}</div>
+                    <div className="mt-1 text-xs leading-5 text-slate-700">{text || '--'}</div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {result.historicalJudgements?.length ? (
+              <div>
+                <div className="mb-1 text-[11px] font-bold uppercase text-slate-500">历史日机制判定</div>
+                <div className="space-y-1.5">
+                  {result.historicalJudgements.map((item, index) => (
+                    <div key={`${item.date}-${item.mechanismMatch}-${index}`} className="rounded bg-white/80 px-3 py-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-slate-900">{item.date || '--'}</span>
+                        <span className="font-mono text-xs font-bold text-orange-700">{formatDeltaTemp(item.actualDeltaC)}</span>
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
+                          item.mechanismMatch === 'strong'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : item.mechanismMatch === 'partial'
+                              ? 'bg-sky-50 text-sky-700'
+                              : item.mechanismMatch === 'weak'
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-rose-50 text-rose-700'
+                        }`}>
+                          {{
+                            strong: '强匹配',
+                            partial: '部分匹配',
+                            weak: '弱匹配',
+                            exclude: '剔除',
+                          }[item.mechanismMatch]}
+                        </span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                          权重 {{
+                            high: '高',
+                            medium: '中',
+                            low: '低',
+                            zero: '零',
+                          }[item.weight]}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs leading-5 text-slate-600">{item.evidence || '--'}</div>
+                      <div className="mt-1 text-xs font-semibold leading-5 text-slate-700">{item.useInEstimate || '--'}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {templateVersion === 'template-2' && ((result.rawMetarFindings?.length ?? 0) || result.templateComparison || (result.semanticAdjustments?.length ?? 0)) ? (
           <div className="space-y-2 rounded border border-orange-100 bg-orange-50/50 px-3 py-2">
-            <div className="text-xs font-bold text-orange-700">T2 原文语义复核</div>
+            <div className="text-xs font-bold text-orange-700">T2 原文补充</div>
             {result.templateComparison ? (
               <div className="rounded bg-white/80 px-3 py-2">
                 <div className="text-[11px] font-bold uppercase text-slate-500">相对 T1 / 摘要判断</div>

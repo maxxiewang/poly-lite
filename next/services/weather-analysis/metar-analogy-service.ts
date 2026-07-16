@@ -85,6 +85,23 @@ export type MetarAnalogyResult = {
   }>
   risks: string[]
   rawMetarFindings?: string[]
+  todayMechanism?: {
+    type: 'clear_heating' | 'cloud_limited' | 'precip_limited' | 'wind_shift_limited' | 'humid_limited' | 'uncertain'
+    evidence: string[]
+  } | null
+  historicalJudgements?: Array<{
+    date: string
+    actualDeltaC: number | null
+    mechanismMatch: 'strong' | 'partial' | 'weak' | 'exclude'
+    weight: 'high' | 'medium' | 'low' | 'zero'
+    evidence: string
+    useInEstimate: string
+  }>
+  scenario?: {
+    main: string
+    low: string
+    high: string
+  } | null
   templateComparison?: {
     stance: 'more_conservative' | 'similar' | 'more_aggressive'
     reason: string
@@ -323,6 +340,32 @@ function buildRawMetarByDay(groups: Map<string, NormalizedMetarRow[]>) {
   )
 }
 
+function weightedQuantile(items: Array<{ value: number; weight: number }>, quantile: number) {
+  const valid = items
+    .filter((item) => Number.isFinite(item.value) && Number.isFinite(item.weight) && item.weight > 0)
+    .sort((left, right) => left.value - right.value)
+  if (!valid.length) return null
+  const totalWeight = valid.reduce((sum, item) => sum + item.weight, 0)
+  const threshold = totalWeight * quantile
+  let cumulative = 0
+  for (const item of valid) {
+    cumulative += item.weight
+    if (cumulative >= threshold) return Number(item.value.toFixed(1))
+  }
+  return Number(valid.at(-1)!.value.toFixed(1))
+}
+
+function candidateWeight(day: DayCandidate, currentDate: string) {
+  if (day.actualRemainingDeltaC === null || day.similarityScore === null) return 0
+  const scoreWeight = Math.pow(Math.max(day.similarityScore, 0) / 100, 3)
+  const currentMs = Date.parse(`${currentDate}T00:00:00Z`)
+  const dayMs = Date.parse(`${day.date}T00:00:00Z`)
+  const ageDays = Number.isFinite(currentMs) && Number.isFinite(dayMs) ? Math.max(0, Math.round((currentMs - dayMs) / 86_400_000)) : 3
+  const recencyWeight = Math.max(0.65, 1 - ageDays * 0.05)
+  const weatherPenalty = hasSuppressingWeather(day.weather) ? 0.45 : 1
+  return scoreWeight * recencyWeight * weatherPenalty
+}
+
 function buildFallbackResult(
   city: City,
   rows: NormalizedMetarRow[],
@@ -330,17 +373,21 @@ function buildFallbackResult(
   candidates: DayCandidate[],
   modelName: string,
 ): MetarAnalogyResult {
-  const usable = candidates
+  const weighted = candidates
     .filter((day) => !day.excludedReason && day.actualRemainingDeltaC !== null && day.similarityScore !== null)
-    .sort((left, right) => (right.similarityScore ?? 0) - (left.similarityScore ?? 0))
-    .slice(0, 3)
-  const deltas = usable.map((day) => day.actualRemainingDeltaC).filter((value): value is number => value !== null)
-  const estimate = deltas.length ? Number((deltas.reduce((sum, value) => sum + value, 0) / deltas.length).toFixed(1)) : null
+    .map((day) => ({ day, weight: candidateWeight(day, current.date) }))
+    .filter((item) => item.weight > 0)
+    .sort((left, right) => right.weight - left.weight)
+  const weightedDeltas = weighted.map((item) => ({ value: item.day.actualRemainingDeltaC!, weight: item.weight }))
+  const estimate = weightedQuantile(weightedDeltas, 0.5)
+  const rangeLow = weightedQuantile(weightedDeltas, 0.2)
+  const rangeHigh = weightedQuantile(weightedDeltas, 0.8)
+  const usable = weighted.slice(0, 3).map((item) => item.day)
   return {
-    summary: estimate === null ? `${city.nameCn || city.nameEn} 近7天可比样本不足，暂不形成剩余升温估计。` : `按近7天最相似上午类比，当前之后剩余升温中值约 ${estimate.toFixed(1)}℃。`,
+    summary: estimate === null ? `${city.nameCn || city.nameEn} 近7天可比样本不足，暂不形成剩余升温估计。` : `按近7天相似日的加权情景分布，当前之后剩余升温中枢约 ${estimate.toFixed(1)}℃。`,
     estimateDeltaC: estimate,
-    estimateRangeLowC: deltas.length ? Math.min(...deltas) : null,
-    estimateRangeHighC: deltas.length ? Math.max(...deltas) : null,
+    estimateRangeLowC: rangeLow,
+    estimateRangeHighC: rangeHigh,
     confidence: usable.length >= 3 ? '中' : '低',
     similarDays: usable.map((day) => ({
       date: day.date,
@@ -354,9 +401,12 @@ function buildFallbackResult(
       .map((day) => ({ date: day.date, reason: day.excludedReason ?? '不适合作为参考' })),
     risks: ['下午云量、降水、风向或冷空气突变会使近7天类比失效。'],
     rawMetarFindings: [],
+    todayMechanism: null,
+    historicalJudgements: [],
+    scenario: null,
     templateComparison: null,
     semanticAdjustments: [],
-    methodNote: '服务端先按同一机场近7天 METAR 对齐到当前上午时刻，再比较当前之后到19:00前的实际最高温增量。',
+    methodNote: '服务端先按同一机场近7天 METAR 对齐到当前上午时刻，再用相似度、近因权重和天气抑制信号形成剩余升温的加权情景分布；estimateDeltaC 取加权中位情景，不做简单平均。',
     analyzedAt: new Date().toISOString(),
     modelName,
     source: 'fallback',
@@ -407,6 +457,51 @@ function pickTemplateComparison(value: unknown): MetarAnalogyResult['templateCom
   }
 }
 
+function pickTodayMechanism(value: unknown): MetarAnalogyResult['todayMechanism'] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const type = record.type
+  if (
+    type !== 'clear_heating' &&
+    type !== 'cloud_limited' &&
+    type !== 'precip_limited' &&
+    type !== 'wind_shift_limited' &&
+    type !== 'humid_limited' &&
+    type !== 'uncertain'
+  ) return null
+  return {
+    type,
+    evidence: stringArray(record.evidence, []),
+  }
+}
+
+function pickHistoricalJudgements(value: unknown): NonNullable<MetarAnalogyResult['historicalJudgements']> {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, 7).map((item): NonNullable<MetarAnalogyResult['historicalJudgements']>[number] => {
+    const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
+    const mechanismMatch = record.mechanismMatch
+    const weight = record.weight
+    return {
+      date: typeof record.date === 'string' ? record.date : '',
+      actualDeltaC: numberOrNull(record.actualDeltaC),
+      mechanismMatch: mechanismMatch === 'strong' || mechanismMatch === 'partial' || mechanismMatch === 'weak' || mechanismMatch === 'exclude' ? mechanismMatch : 'weak',
+      weight: weight === 'high' || weight === 'medium' || weight === 'low' || weight === 'zero' ? weight : 'low',
+      evidence: typeof record.evidence === 'string' ? record.evidence : '',
+      useInEstimate: typeof record.useInEstimate === 'string' ? record.useInEstimate : '',
+    }
+  }).filter((item) => item.date || item.evidence || item.useInEstimate)
+}
+
+function pickScenario(value: unknown): MetarAnalogyResult['scenario'] {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  return {
+    main: typeof record.main === 'string' ? record.main : '',
+    low: typeof record.low === 'string' ? record.low : '',
+    high: typeof record.high === 'string' ? record.high : '',
+  }
+}
+
 function pickSemanticAdjustments(value: unknown): NonNullable<MetarAnalogyResult['semanticAdjustments']> {
   if (!Array.isArray(value)) return []
   return value.slice(0, 6).map((item): NonNullable<MetarAnalogyResult['semanticAdjustments']>[number] => {
@@ -445,10 +540,13 @@ function buildPromptPayload(
       similarDays: '最多3个对象：date, similarity, actualDeltaC, reason',
       excludedDays: '最多4个对象：date, reason',
       risks: '2-4条字符串',
-      rawMetarFindings: isTemplate2 ? '2-5条字符串，完整 METAR 原文中对判断有影响的发现；template-1 可为空数组' : '空数组',
+      todayMechanism: isTemplate2 ? '对象：type=clear_heating|cloud_limited|precip_limited|wind_shift_limited|humid_limited|uncertain，evidence=字符串数组；识别今天当前升温机制' : 'null',
+      historicalJudgements: isTemplate2 ? '数组，每项 date, actualDeltaC, mechanismMatch=strong|partial|weak|exclude, weight=high|medium|low|zero, evidence, useInEstimate；逐日判断历史样本是否同机制' : '空数组',
+      scenario: isTemplate2 ? '对象：main, low, high；说明主情景、低情景、高情景' : 'null',
+      rawMetarFindings: isTemplate2 ? '2-5条字符串，完整 METAR 原文中对机制判断有影响的发现；template-1 可为空数组' : '空数组',
       templateComparison: isTemplate2 ? '对象：stance=more_conservative|similar|more_aggressive，reason=相对模板1/服务端摘要判断的变化原因' : 'null',
       semanticAdjustments: isTemplate2 ? '数组，每项 date, action=support|downweight|exclude, metarEvidence, effect；说明原文如何支持/降权/剔除某日' : '空数组',
-      methodNote: 'string，说明这是近7天同站METAR类比，不是绝对最高温预报',
+      methodNote: 'string，说明这是近7天同站METAR条件类比，不是简单平均，也不是绝对最高温预报',
     },
     city: {
       name: city.nameCn || city.nameEn,
@@ -471,9 +569,13 @@ function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
         '用户要的不是绝对最高温预报，而是基于同一机场近7天 METAR，判断从当前上午状态到下午还可能升温多少摄氏度。',
         '服务端已按本地日期、05:00-19:00、当前同一上午时刻做了预处理；server_computed_historical_days[].actualRemainingDeltaC 表示历史日从同一时刻到下午最高 METAR 温度还涨了多少。',
         '你必须优先使用服务端计算出的 actualRemainingDeltaC、referenceTime、afternoonPeakTempC 等数值，避免自己重新手算最高温和增量。',
+        '你的核心任务不是统计平均，而是同站 METAR 条件类比研判。actualRemainingDeltaC 只能作为历史结果样本，不能直接简单平均后当作答案。',
+        '推理顺序必须是：1) 读取 current_day 识别今天当前升温机制；2) 逐日读取 server_computed_historical_days 和 raw_metar_by_day，判断每个历史日是否与今天同机制；3) 对历史日标记 strong/partial/weak/exclude 和 high/medium/low/zero 权重；4) 在主情景、低情景、高情景之间选择 estimateDeltaC 和区间。',
+        '今天机制 type 只能选 clear_heating、cloud_limited、precip_limited、wind_shift_limited、humid_limited、uncertain。机制依据必须来自 METAR 字段或原文，例如温度、露点差、风、云量、能见度、天气现象、TEMPO/BECMG/NOSIG。',
+        'estimateDeltaC 应代表“最可信的条件情景中枢”，不是均值；estimateRangeLowC/estimateRangeHighC 应代表仍合理的低/高情景边界。若历史样本分裂，必须在 scenario 或 risks 说明分裂原因。',
         '如果输入包含 raw_metar_by_day，请阅读完整 METAR 原文，对服务端相似度进行语义复核，重点寻找摘要可能遗漏的 METAR 信号：CAVOK/NSC/FEW/SCT/BKN/OVC、CB/TCU、VCSH/SHRA/TSRA、BR/HZ/FG、BECMG/TEMPO/NOSIG、风向摆动、阵风、能见度变化、云量快速发展。',
         '如果完整 METAR 原文显示某个历史日虽然数值相似但天气型不同，请降权或剔除，并在 reason/risk 中说明依据；如果没有 raw_metar_by_day，就只基于服务端摘要判断。',
-        'template-2 必须额外输出 rawMetarFindings、templateComparison、semanticAdjustments，用来解释完整 METAR 原文相对服务端摘要带来的增量信息；template-1 这些字段可以为空数组或 null。',
+        'template-2 必须额外输出 todayMechanism、historicalJudgements、scenario，并可输出 rawMetarFindings、templateComparison、semanticAdjustments；template-1 这些字段可以为空数组或 null。',
         '输出仍然只估计“当前时刻之后还可能升温多少”，不要预测绝对最高温。',
         '只能返回合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
       ].join('\n'),
@@ -657,6 +759,9 @@ export async function runMetarAnalogyAnalysis(
         : fallback().excludedDays,
       risks: stringArray(result.parsed.risks, fallback().risks),
       rawMetarFindings: stringArray(result.parsed.rawMetarFindings, []),
+      todayMechanism: pickTodayMechanism(result.parsed.todayMechanism),
+      historicalJudgements: pickHistoricalJudgements(result.parsed.historicalJudgements),
+      scenario: pickScenario(result.parsed.scenario),
       templateComparison: pickTemplateComparison(result.parsed.templateComparison),
       semanticAdjustments: pickSemanticAdjustments(result.parsed.semanticAdjustments),
       methodNote: typeof result.parsed.methodNote === 'string' && result.parsed.methodNote.trim() ? result.parsed.methodNote.trim() : fallback().methodNote,
