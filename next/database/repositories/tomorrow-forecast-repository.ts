@@ -30,7 +30,7 @@ export type TomorrowForecastRunInput = {
   today_high_temp_c: number | null
   peak_temp_c: number | null
   peak_time_local: string | null
-  source: 'manual' | 'scheduled'
+  source: 'manual' | 'scheduled' | 'metar-triggered'
   raw_json: string | null
   points: TomorrowForecastPointInput[]
 }
@@ -221,6 +221,13 @@ export class TomorrowForecastRepository {
         ORDER BY run_id ASC, forecast_time_utc ASC
       `)
       .all(...runIds) as TomorrowForecastPointRow[]
+  }
+
+  getRawJson(runId: number) {
+    this.ensureTables()
+    return getDatabase()
+      .prepare(`SELECT raw_json FROM tomorrow_forecast_runs WHERE id = ?`)
+      .get(runId) as { raw_json: string | null } | undefined
   }
 
   insertRun(input: TomorrowForecastRunInput) {

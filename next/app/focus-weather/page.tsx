@@ -1,12 +1,13 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDown, ArrowUp, Brain, Calendar, EyeOff, FileText, LineChart, Minus, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { WeatherEvidenceDialog, type WeatherEvidenceMarketLine } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { TomorrowOutlookDialog, type TomorrowOutlook, type TomorrowOutlookDirection } from '@/app/focus-weather/components/TomorrowOutlookDialog'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type MetarRow = {
@@ -78,6 +79,13 @@ type DailyRemarkResponse = {
   detail?: string
 }
 
+type TomorrowOutlookResponse = {
+  success: boolean
+  latest?: TomorrowOutlook | null
+  error?: string
+  detail?: string
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
@@ -90,6 +98,7 @@ type FocusCityState = {
   amscRunwaySummaries: AmscRunwaySummary[]
   amscSnapshot: AmscRunwaySnapshot | null
   marketCard: MarketCard | null
+  tomorrowOutlook?: TomorrowOutlook | null
   updatedAt: string | null
 }
 
@@ -372,6 +381,12 @@ function formatReportWindowMinutes(airportCode: string | null | undefined) {
   const rule = normalizedCode ? REPORT_WINDOW_BY_ICAO[normalizedCode] : undefined
   if (!rule) return '--'
   return rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
+}
+
+function tomorrowDirectionMeta(direction: TomorrowOutlookDirection) {
+  if (direction === 'up') return { label: '上涨', Icon: ArrowUp, className: 'border-rose-200 bg-rose-50 text-rose-700' }
+  if (direction === 'down') return { label: '下降', Icon: ArrowDown, className: 'border-sky-200 bg-sky-50 text-sky-700' }
+  return { label: '持平', Icon: Minus, className: 'border-slate-200 bg-slate-100 text-slate-700' }
 }
 
 function compactMarketLabel(label: string) {
@@ -1168,17 +1183,19 @@ function GeovisObservationChart({
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
   const localDate = getLocalDateForCity(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
-  const [metarResponse, marketResponse, remarkResponse] = await Promise.all([
+  const [metarResponse, marketResponse, remarkResponse, tomorrowResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     cityKey
       ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' })
       : Promise.resolve(null),
+    fetch(`/api/focus-weather/tomorrow-outlook?${new URLSearchParams({ cityId: String(city.id), date: localDate, limit: '1' }).toString()}`, { cache: 'no-store' }),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
   const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
+  const tomorrowPayload = (await tomorrowResponse.json()) as TomorrowOutlookResponse
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1208,6 +1225,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     amscRunwaySummaries: [],
     amscSnapshot: null,
     marketCard,
+    tomorrowOutlook: tomorrowResponse.ok && tomorrowPayload.success ? tomorrowPayload.latest ?? null : null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -2583,6 +2601,7 @@ function FocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
+  onOpenTomorrow,
   onOpenGeovis,
   onOpenAmscRunway,
   onRefresh,
@@ -2595,6 +2614,7 @@ function FocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
+  onOpenTomorrow: () => void
   onOpenGeovis: () => void
   onOpenAmscRunway: () => void
   onRefresh: () => void
@@ -2612,6 +2632,8 @@ function FocusWeatherCard({
   const [remarkError, setRemarkError] = useState<string | null>(null)
   const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
+  const tomorrowDirection = state.tomorrowOutlook?.status === 'complete' ? state.tomorrowOutlook.direction : null
+  const tomorrowMeta = tomorrowDirection ? tomorrowDirectionMeta(tomorrowDirection) : null
 
   useEffect(() => {
     setLocalTime(getLocalTimeForCity(city))
@@ -2673,6 +2695,30 @@ function FocusWeatherCard({
               <span className="font-medium text-slate-400">M</span>
               <span className="font-bold tabular-nums text-slate-950">{metar.count}</span>
             </div>
+            {tomorrowMeta && state.tomorrowOutlook ? (
+              <button
+                type="button"
+                onClick={onOpenTomorrow}
+                title={`Tomorrow.io 下一报${tomorrowMeta.label}`}
+                className={`inline-flex h-7 items-center gap-1 rounded border px-2 font-bold ${tomorrowMeta.className}`}
+              >
+                <tomorrowMeta.Icon size={13} />
+                <span>{tomorrowMeta.label}</span>
+                <span className="font-mono">{state.tomorrowOutlook.modelDeltaC == null ? '--' : `${state.tomorrowOutlook.modelDeltaC >= 0 ? '+' : ''}${state.tomorrowOutlook.modelDeltaC.toFixed(1)}°`}</span>
+                <span className="font-mono opacity-70">→{formatTime(state.tomorrowOutlook.nextReportAtLocal)}</span>
+              </button>
+            ) : null}
+            {!tomorrowMeta && state.tomorrowOutlook ? (
+              <button
+                type="button"
+                onClick={onOpenTomorrow}
+                title={state.tomorrowOutlook.error || 'Tomorrow.io 数据不足'}
+                className="inline-flex h-7 items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 font-bold text-amber-700"
+              >
+                <AlertTriangle size={13} />
+                <span>{state.tomorrowOutlook.status === 'error' ? 'T异常' : 'T不足'}</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -2694,6 +2740,14 @@ function FocusWeatherCard({
             className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
           >
             <LineChart size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenTomorrow}
+            title="Tomorrow.io 下一报走势"
+            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+          >
+            <Activity size={14} />
           </button>
           {city.country === '中国' ? (
             <>
@@ -2833,6 +2887,7 @@ export default function FocusWeatherPage() {
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [showAmscRunway, setShowAmscRunway] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [tomorrowOutlookCity, setTomorrowOutlookCity] = useState<City | null>(null)
   const [amscRunwayCity, setAmscRunwayCity] = useState<FocusCityState | null>(null)
   const [amscRunwayLoading, setAmscRunwayLoading] = useState(false)
   const [amscRunwayError, setAmscRunwayError] = useState<string | null>(null)
@@ -3387,6 +3442,7 @@ export default function FocusWeatherPage() {
                 onTogglePin={() => togglePin(state.city.id)}
                 onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
+                onOpenTomorrow={() => setTomorrowOutlookCity(state.city)}
                 onOpenGeovis={() => void openGeovis(state.city)}
                 onOpenAmscRunway={() => void openAmscRunway(state)}
                 onRefresh={() => void refreshCity(state.city)}
@@ -3400,6 +3456,7 @@ export default function FocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} onClose={() => setEvidenceCity(null)} />
+      {tomorrowOutlookCity ? <TomorrowOutlookDialog city={tomorrowOutlookCity} onClose={() => setTomorrowOutlookCity(null)} /> : null}
       <AmscRunwayDialog
         state={amscRunwayCity}
         loading={amscRunwayLoading}

@@ -15,6 +15,7 @@
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",
     "polymarket:setup": "node --env-file=.env.production scripts/polymarket-check.mjs --setup-approvals",
     "tomorrow-tracker": "tsx --env-file=.env.production scripts/tomorrow-tracker.ts",
+    "tomorrow-outlook": "tsx --env-file=.env.production scripts/tomorrow-outlook-worker.ts",
     "db:init": "python init_sqlite_db.py",
     "db:reset": "python init_sqlite_db.py --reset",
     "db:drop": "python init_sqlite_db.py --drop-all"

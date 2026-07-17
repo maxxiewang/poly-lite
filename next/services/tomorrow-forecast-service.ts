@@ -34,6 +34,23 @@ type TomorrowTimelineEntry = {
   } & Record<string, number | null | undefined>
 }
 
+export type TomorrowMinutelyRow = {
+  time: string
+  localTime: string
+  temperature: number | null
+  apparent: number | null
+  cloudCover: number | null
+  cloudBase: number | null
+  cloudCeiling: number | null
+  precipitationProbability: number | null
+  rainIntensity: number | null
+  humidity: number | null
+  dewPoint: number | null
+  windSpeed: number | null
+  windDirection: number | null
+  windGust: number | null
+}
+
 export type TomorrowForecastData = {
   cityId: number
   date: string
@@ -54,6 +71,7 @@ export type TomorrowForecastData = {
     time: string
     values: Record<string, number | string | null>
   } | null
+  minutelyRows: TomorrowMinutelyRow[]
   currentHour: {
     time: string
     localTime: string
@@ -148,6 +166,22 @@ function parseTomorrowForecast(city: City, payload: TomorrowForecastResponse, re
   const localToday = formatLocalDateKey(requestedAtIso, city.timezone)
   const rawMinutelyFirst = (payload.timelines?.minutely ?? [])[0] ?? null
   const rawHourlyFirst = (payload.timelines?.hourly ?? [])[0] ?? null
+  const minutelyRows = (payload.timelines?.minutely ?? []).map((entry) => ({
+    time: entry.time,
+    localTime: formatLocalTime(entry.time, city.timezone),
+    temperature: entry.values.temperature ?? null,
+    apparent: entry.values.temperatureApparent ?? null,
+    cloudCover: entry.values.cloudCover ?? null,
+    cloudBase: entry.values.cloudBase ?? null,
+    cloudCeiling: entry.values.cloudCeiling ?? null,
+    precipitationProbability: entry.values.precipitationProbability ?? null,
+    rainIntensity: entry.values.rainIntensity ?? null,
+    humidity: entry.values.humidity ?? null,
+    dewPoint: entry.values.dewPoint ?? null,
+    windSpeed: entry.values.windSpeed ?? null,
+    windDirection: entry.values.windDirection ?? null,
+    windGust: entry.values.windGust ?? null,
+  }))
   const todayHourly = (payload.timelines?.hourly ?? [])
     .filter((entry) => formatLocalDateKey(entry.time, city.timezone) === localToday)
     .map((entry) => ({
@@ -195,6 +229,7 @@ function parseTomorrowForecast(city: City, payload: TomorrowForecastResponse, re
           },
         }
       : null,
+    minutelyRows,
     currentHour: null,
     hourlyRows: todayHourly,
     peakHours: sortedPeakHours,
@@ -220,7 +255,13 @@ async function fetchTomorrowPayload(city: City) {
   return payload
 }
 
-function saveForecastRun(city: City, data: TomorrowForecastData, payload: TomorrowForecastResponse, requestedAt: Date, source: 'manual' | 'scheduled') {
+function saveForecastRun(
+  city: City,
+  data: TomorrowForecastData,
+  payload: TomorrowForecastResponse,
+  requestedAt: Date,
+  source: 'manual' | 'scheduled' | 'metar-triggered',
+) {
   const requestedAtIso = requestedAt.toISOString()
   return tomorrowForecastRepository.insertRun({
     city_id: city.id,
@@ -245,7 +286,7 @@ function saveForecastRun(city: City, data: TomorrowForecastData, payload: Tomorr
 
 export async function loadTomorrowForecast(
   cityId: number,
-  options: { source?: 'manual' | 'scheduled'; save?: boolean } = {},
+  options: { source?: 'manual' | 'scheduled' | 'metar-triggered'; save?: boolean } = {},
 ): Promise<TomorrowForecastResult> {
   const city = getCity(cityId)
   assertCityCanUseTomorrow(city)
