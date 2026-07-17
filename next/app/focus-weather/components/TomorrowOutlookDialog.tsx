@@ -94,7 +94,7 @@ function temp(value: number | null | undefined, digits = 1) {
 }
 
 function delta(value: number | null | undefined) {
-  return typeof value === 'number' && Number.isFinite(value) ? `${value >= 0 ? '+' : ''}${value.toFixed(1)}°C` : '--'
+  return typeof value === 'number' && Number.isFinite(value) ? `${value >= 0 ? '+' : ''}${value.toFixed(2)}°C` : '--'
 }
 
 function DirectionBadge({ direction }: { direction: TomorrowOutlookDirection | null }) {

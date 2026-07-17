@@ -2660,69 +2660,24 @@ function FocusWeatherCard({
 
   return (
     <article className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3 py-2">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <div className="flex min-w-[112px] items-baseline gap-2">
+      <div className="border-b border-slate-100 px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden">
             <a
               href={eventHref}
               target="_blank"
               rel="noreferrer"
-              className="truncate text-base font-bold text-slate-950 hover:text-rose-600"
+              className="min-w-0 truncate text-base font-bold text-slate-950 hover:text-rose-600"
               title="打开 Polymarket"
             >
               {city.nameCn}
             </a>
-            <div className="font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
-            <div className="font-mono text-xs font-bold tabular-nums text-blue-600">{localTime}</div>
-            <div className="font-mono text-xs font-bold tabular-nums text-slate-400">{formatReportWindowMinutes(city.airportCode)}</div>
+            <div className="shrink-0 font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
+            <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-blue-600">{localTime}</div>
+            <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-slate-400">{formatReportWindowMinutes(city.airportCode)}</div>
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-            <div className="inline-flex items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
-              <span className="font-medium text-slate-400">新</span>
-              <span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
-              <span className="font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
-            </div>
-            <div className="inline-flex items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
-              <span className="font-medium text-slate-400">高</span>
-              <span className="font-bold text-slate-950">{formatTemp(metar.high)}</span>
-              <span className="font-medium text-slate-500">{formatTime(metar.highTime)}</span>
-              <span className={metar.delta != null && metar.delta > 0 ? 'font-bold text-rose-600' : 'font-semibold text-slate-400'}>
-                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
-              </span>
-            </div>
-            <div className="inline-flex items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
-              <span className="font-medium text-slate-400">M</span>
-              <span className="font-bold tabular-nums text-slate-950">{metar.count}</span>
-            </div>
-            {tomorrowMeta && state.tomorrowOutlook ? (
-              <button
-                type="button"
-                onClick={onOpenTomorrow}
-                title={`Tomorrow.io 下一报${tomorrowMeta.label}`}
-                className={`inline-flex h-7 items-center gap-1 rounded border px-2 font-bold ${tomorrowMeta.className}`}
-              >
-                <tomorrowMeta.Icon size={13} />
-                <span>{tomorrowMeta.label}</span>
-                <span className="font-mono">{state.tomorrowOutlook.modelDeltaC == null ? '--' : `${state.tomorrowOutlook.modelDeltaC >= 0 ? '+' : ''}${state.tomorrowOutlook.modelDeltaC.toFixed(1)}°`}</span>
-                <span className="font-mono opacity-70">→{formatTime(state.tomorrowOutlook.nextReportAtLocal)}</span>
-              </button>
-            ) : null}
-            {!tomorrowMeta && state.tomorrowOutlook ? (
-              <button
-                type="button"
-                onClick={onOpenTomorrow}
-                title={state.tomorrowOutlook.error || 'Tomorrow.io 数据不足'}
-                className="inline-flex h-7 items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 font-bold text-amber-700"
-              >
-                <AlertTriangle size={13} />
-                <span>{state.tomorrowOutlook.status === 'error' ? 'T异常' : 'T不足'}</span>
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={onTogglePin}
@@ -2778,6 +2733,56 @@ function FocusWeatherCard({
           >
             <RefreshCw size={14} className={state.loading ? 'animate-spin' : ''} />
           </button>
+        </div>
+        </div>
+
+        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
+              <span className="font-medium text-slate-400">新</span>
+              <span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
+              <span className="font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
+            </div>
+            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
+              <span className="font-medium text-slate-400">高</span>
+              <span className="font-bold text-slate-950">{formatTemp(metar.high)}</span>
+              <span className="font-medium text-slate-500">{formatTime(metar.highTime)}</span>
+              <span className={metar.delta != null && metar.delta > 0 ? 'font-bold text-rose-600' : 'font-semibold text-slate-400'}>
+                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
+              </span>
+            </div>
+            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
+              <span className="font-medium text-slate-400">M</span>
+              <span className="font-bold tabular-nums text-slate-950">{metar.count}</span>
+            </div>
+          </div>
+
+          {tomorrowMeta && state.tomorrowOutlook ? (
+            <button
+              type="button"
+              onClick={onOpenTomorrow}
+              title={`Tomorrow.io 下一报${tomorrowMeta.label}`}
+              className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded border px-2 font-bold ${tomorrowMeta.className}`}
+            >
+              <span className="font-medium opacity-70">下一报</span>
+              <span className="font-mono opacity-80">{formatTime(state.tomorrowOutlook.nextReportAtLocal)}</span>
+              <span className="h-3 w-px bg-current opacity-20" />
+              <tomorrowMeta.Icon size={13} />
+              <span>{tomorrowMeta.label}</span>
+              <span className="font-mono">{state.tomorrowOutlook.modelDeltaC == null ? '--' : `${state.tomorrowOutlook.modelDeltaC >= 0 ? '+' : ''}${state.tomorrowOutlook.modelDeltaC.toFixed(2)}°`}</span>
+            </button>
+          ) : null}
+          {!tomorrowMeta && state.tomorrowOutlook ? (
+            <button
+              type="button"
+              onClick={onOpenTomorrow}
+              title={state.tomorrowOutlook.error || 'Tomorrow.io 数据不足'}
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 font-bold text-amber-700"
+            >
+              <AlertTriangle size={13} />
+              <span>下一报{state.tomorrowOutlook.status === 'error' ? '异常' : '数据不足'}</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
