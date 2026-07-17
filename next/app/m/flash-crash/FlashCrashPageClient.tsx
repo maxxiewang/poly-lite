@@ -456,6 +456,7 @@ function orderReasonText(reason: string | null | undefined) {
     flash_crash_execution_disabled: '闪崩信号下单关闭',
     flash_crash_strategy_execution_disabled: '该策略真实下单关闭',
     flash_crash_reverse_yes_real_disabled: 'NO Mid反向YES 实盘开关关闭，仅记录信号',
+    reverse_yes_effective_lowest_line_required: '当前桶不是有效最低档，未提交买单',
     reverse_yes_mid_quote_missing: 'YES bid/ask 缺失，无法计算 mid，未提交买单',
     reverse_yes_ask_below_min: 'YES ask 低于 30c 下单前门槛，未提交买单',
     reverse_yes_ask_missing: '历史记录：YES ask 缺失，未提交买单',

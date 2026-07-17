@@ -272,3 +272,16 @@ C级：一针急跌急拉
 ```
 
 一句话：现在策略还是太依赖 `best_bid_ask`，下一步应该把 `last_trade_price` 的成交行为纳入判断。否则你永远分不清“真实砸盘”和“报价瞬间真空”。
+
+
+惠灵顿、首尔
+https://polymarket.com/@tenkiyoho?tab=positions
+0x09a85cfe4d51e0cde12daa4d255b3f789fb447c1
+
+华人选手，交易风格比较成熟，有进攻有防守
+0xaa930fdc4caa3c0f6067404a7bd7899ca45f0bc7
+https://polymarket.com/@lex-tang?tab=positions
+
+香港专家，玩高温、低温
+0x4989bfed5900ba096b08ba1f9b718464527c983e
+https://polymarket.com/profile/0x4989bfed5900ba096b08ba1f9b718464527c983e?tab=positions

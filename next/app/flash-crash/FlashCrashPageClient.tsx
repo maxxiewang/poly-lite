@@ -806,6 +806,7 @@ function orderReasonText(reason: string | null | undefined) {
     missing_old_no_ask: '缺少 NO ask，无法 taker 买入',
     price_above_cap: '买 NO ask 超过价格上限',
     resting_limit_price_invalid: '挂单 mid 价格无效',
+    reverse_yes_effective_lowest_line_required: '当前桶不是有效最低档，未提交买单',
     reverse_yes_mid_quote_missing: 'YES bid/ask 缺失，无法计算 mid，未提交买单',
     reverse_yes_ask_below_min: 'YES ask 低于 30c 下单前门槛，未提交买单',
     reverse_yes_ask_missing: '历史记录：YES ask 缺失，未提交买单',
@@ -834,7 +835,7 @@ function orderRecordBadge(order?: ShadowOrder | null) {
   if (order.status === 'failed') {
     return { label: '下单失败', detail: orderReasonText(order.reason), className: 'bg-rose-100 text-rose-700' }
   }
-  return { label: 'Skipped', detail: orderReasonText(order.reason), className: 'bg-amber-100 text-amber-700' }
+  return { label: '跳过', detail: orderReasonText(order.reason), className: 'bg-amber-100 text-amber-700' }
 }
 
 function tradeConfirmationBadge(confirmation?: FlashTradeConfirmation | null, signalWindowLabel?: string | null) {
