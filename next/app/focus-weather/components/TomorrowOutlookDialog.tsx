@@ -246,24 +246,37 @@ export function TomorrowOutlookDialog({ city, onClose }: { city: City; onClose: 
                   <div className="mt-1 font-mono text-lg font-bold text-slate-950">{temp(selected.metarTempC, 1)} <span className="text-xs text-slate-500">{timeOnly(selected.metarObservedAtLocal)}</span></div>
                 </div>
                 <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-                  <div className="text-[11px] font-bold text-slate-400">下一窗口</div>
+                  <div className="text-[11px] font-bold text-slate-400">目标下一报时间</div>
                   <div className="mt-1 flex items-center gap-2 font-mono text-lg font-bold text-slate-950"><ArrowRight size={16} />{timeOnly(selected.nextReportAtLocal)}</div>
                 </div>
                 <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-                  <div className="text-[11px] font-bold text-slate-400">方向 / 模型变化</div>
+                  <div className="text-[11px] font-bold text-slate-400">Tomorrow 方向 / 预测变化</div>
                   <div className="mt-1 flex items-center gap-2"><DirectionBadge direction={selected.direction} /><span className="font-mono text-sm font-bold text-slate-800">{delta(selected.modelDeltaC)}</span></div>
                 </div>
                 <div className="rounded border border-slate-200 bg-slate-50 px-3 py-2">
-                  <div className="text-[11px] font-bold text-slate-400">校正下一报</div>
+                  <div className="text-[11px] font-bold text-slate-400">METAR锚定下一报预估</div>
                   <div className="mt-1 font-mono text-lg font-bold text-slate-950">{temp(selected.anchoredNextTempC)}</div>
                 </div>
+              </div>
+
+              <div className="rounded border border-blue-100 bg-blue-50/60 px-3 py-2 text-xs leading-relaxed text-slate-700">
+                <span className="font-bold text-slate-900">计算方式：</span>
+                当前实际 METAR {temp(selected.metarTempC, 1)}
+                <span className="px-1 text-slate-400">+</span>
+                Tomorrow.io 预测变化 {delta(selected.modelDeltaC)}
+                <span className="px-1 text-slate-400">=</span>
+                <span className="font-bold text-slate-950">下一报预估 {temp(selected.anchoredNextTempC)}</span>
+                。下一份实际 METAR 到达后，只按上涨、持平、下降三个方向验证。
               </div>
 
               {selected.status !== 'complete' ? <div className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{selected.error || '数据不足'}</div> : null}
 
               <div className="rounded border border-slate-200 bg-white px-3 py-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                  <div className="text-sm font-bold text-slate-900">未来60分钟</div>
+                  <div>
+                    <div className="text-sm font-bold text-slate-900">Tomorrow.io 原始分钟预测</div>
+                    <div className="mt-0.5 text-[11px] font-medium text-slate-400">蓝线为 Tomorrow.io 预测温度；橙色虚线为目标下一报时间，不是 METAR 实况线。</div>
+                  </div>
                   <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-500">
                     <span>云量 {selected.cloudCoverCurrentPct?.toFixed(0) ?? '--'}% → {selected.cloudCoverNextPct?.toFixed(0) ?? '--'}%</span>
                     <span>最大降水概率 {selected.precipitationProbabilityMaxPct?.toFixed(0) ?? '--'}%</span>
@@ -282,8 +295,8 @@ export function TomorrowOutlookDialog({ city, onClose }: { city: City; onClose: 
               <div className="overflow-hidden rounded border border-slate-200">
                 <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900">今日预测记录</div>
                 <div className="max-h-72 overflow-auto">
-                  <table className="w-full min-w-[860px] border-collapse text-left text-xs">
-                    <thead className="sticky top-0 bg-white text-slate-500"><tr className="border-b border-slate-200"><th className="px-3 py-2">当前报文</th><th className="px-3 py-2">下一窗口</th><th className="px-3 py-2">预测</th><th className="px-3 py-2">变化</th><th className="px-3 py-2">校正温度</th><th className="px-3 py-2">实际下一报</th><th className="px-3 py-2">验证</th></tr></thead>
+                  <table className="w-full min-w-[1100px] border-collapse text-left text-xs">
+                    <thead className="sticky top-0 bg-white text-slate-500"><tr className="border-b border-slate-200"><th className="px-3 py-2">基准 METAR（实际）</th><th className="px-3 py-2">目标下一报时间</th><th className="px-3 py-2">方向判断</th><th className="px-3 py-2">Tomorrow 预测变化</th><th className="px-3 py-2">METAR锚定预估</th><th className="px-3 py-2">实际下一报 METAR</th><th className="px-3 py-2">方向验证</th></tr></thead>
                     <tbody>
                       {(payload?.rows ?? []).map((row) => (
                         <tr key={row.id} onClick={() => setSelectedId(row.id)} className={`cursor-pointer border-b border-slate-100 hover:bg-slate-50 ${row.id === selected.id ? 'bg-blue-50/60' : ''}`}>

@@ -1,11 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, EyeOff, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowDown, ArrowUp, EyeOff, FileText, LineChart, Minus, Pin, RefreshCw, Thermometer } from 'lucide-react'
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
-import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { WeatherEvidenceDialog, type WeatherEvidenceMarketLine } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { TomorrowOutlookDialog, type TomorrowOutlook, type TomorrowOutlookDirection } from '@/app/focus-weather/components/TomorrowOutlookDialog'
+import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type MetarRow = {
   observed_at_utc: string
@@ -58,21 +60,57 @@ type MarketResponse = {
   detail?: string
 }
 
+type DailyRemark = {
+  id: number
+  cityId: number | null
+  cityKey: string
+  date: string
+  remark: string
+  source: string
+  createdAt: string
+  updatedAt: string
+}
+
+type DailyRemarkResponse = {
+  success: boolean
+  dailyRemark?: DailyRemark | null
+  error?: string
+  detail?: string
+}
+
+type TomorrowOutlookResponse = {
+  success: boolean
+  latest?: TomorrowOutlook | null
+  error?: string
+  detail?: string
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
   error: string | null
+  dailyRemark: DailyRemark | null
   metarRows: MetarRow[]
   marketCard: MarketCard | null
+  tomorrowOutlook: TomorrowOutlook | null
   updatedAt: string | null
 }
 
-const FOCUS_CITY_IDS = [4, 5, 6, 7, 8, 48, 10, 49, 2, 39]
-const PIN_STORAGE_KEY = 'poly-lite:m-focus-weather:pinned-city-ids'
-const HIDDEN_STORAGE_KEY = 'poly-lite:m-focus-weather:hidden-city-ids'
+type FocusRegionKey = 'asia' | 'europe' | 'america'
+
+const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
+const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
+const HIDDEN_REGION_STORAGE_KEY = 'poly-lite:focus-weather:hidden-region-keys'
 const REFRESH_INTERVAL_MS = 60_000
 
-const focusCities = FOCUS_CITY_IDS.map((id) => cities.find((city) => city.id === id)).filter((city): city is City => Boolean(city))
+const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
+  { key: 'asia', label: '亚' },
+  { key: 'europe', label: '欧' },
+  { key: 'america', label: '美' },
+]
+const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44, 46])
+const focusCities = cities
+const FOCUS_CITY_ORDER = new Map(focusCities.map((city, index) => [city.id, index]))
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
@@ -90,6 +128,41 @@ function getFormattedDateForUrl(date = new Date()) {
     'december',
   ]
   return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
+}
+
+function getFocusRegion(city: City): FocusRegionKey {
+  if (EUROPE_LIKE_CITY_IDS.has(city.id) || city.timezone.startsWith('Europe/')) return 'europe'
+  if (city.timezone.startsWith('America/')) return 'america'
+  return 'asia'
+}
+
+function getLocalDateForCity(city: City) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: city.timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
+}
+
+function getLocalTimeForCity(city: City) {
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: city.timezone,
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date())
+}
+
+function formatReportWindowMinutes(airportCode: string | undefined) {
+  const rule = airportCode ? REPORT_WINDOW_BY_ICAO[airportCode.toUpperCase()] : undefined
+  return rule ? rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/') : '--'
+}
+
+function tomorrowDirectionMeta(direction: TomorrowOutlookDirection) {
+  if (direction === 'up') return { label: '上涨', Icon: ArrowUp, className: 'border-rose-200 bg-rose-50 text-rose-700' }
+  if (direction === 'down') return { label: '下降', Icon: ArrowDown, className: 'border-sky-200 bg-sky-50 text-sky-700' }
+  return { label: '持平', Icon: Minus, className: 'border-slate-200 bg-slate-100 text-slate-700' }
 }
 
 function formatTemp(value: number | null | undefined, digits = 0) {
@@ -143,13 +216,19 @@ function summarizeMetar(rows: MetarRow[]) {
 }
 
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
-  const [metarResponse, marketResponse] = await Promise.all([
+  const localDate = getLocalDateForCity(city)
+  const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
+  const [metarResponse, marketResponse, remarkResponse, tomorrowResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
+    cityKey ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' }) : Promise.resolve(null),
+    fetch(`/api/focus-weather/tomorrow-outlook?${new URLSearchParams({ cityId: String(city.id), date: localDate, limit: '1' }).toString()}`, { cache: 'no-store' }),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
+  const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
+  const tomorrowPayload = (await tomorrowResponse.json()) as TomorrowOutlookResponse
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -163,13 +242,18 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   if (marketCard && !marketCard.success) {
     errors.push(marketCard.error || '暂无 Polymarket 事件')
   }
+  if (remarkResponse && (!remarkResponse.ok || !remarkPayload.success)) {
+    errors.push(remarkPayload.detail || remarkPayload.error || 'Remark 加载失败')
+  }
 
   return {
     city,
     loading: false,
     error: errors.length ? errors.join(' / ') : null,
+    dailyRemark: remarkPayload.dailyRemark ?? null,
     metarRows: metarPayload.rows ?? [],
     marketCard,
+    tomorrowOutlook: tomorrowResponse.ok && tomorrowPayload.success ? tomorrowPayload.latest ?? null : null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -182,8 +266,10 @@ function createInitialStates() {
         city,
         loading: true,
         error: null,
+        dailyRemark: null,
         metarRows: [],
         marketCard: null,
+        tomorrowOutlook: null,
         updatedAt: null,
       } satisfies FocusCityState,
     ]),
@@ -206,42 +292,61 @@ function MobileFocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
+  onOpenTomorrow,
   onRefresh,
+  onSaveDailyRemark,
 }: {
   state: FocusCityState
   pinned: boolean
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
+  onOpenTomorrow: () => void
   onRefresh: () => void
+  onSaveDailyRemark: (remark: string) => Promise<void>
 }) {
   const city = state.city
   const metar = summarizeMetar(state.metarRows)
   const markets = state.marketCard?.data?.topMarkets ?? []
   const eventHref = state.marketCard?.href ?? '#'
+  const [remarkEditing, setRemarkEditing] = useState(false)
+  const [remarkDraft, setRemarkDraft] = useState(state.dailyRemark?.remark ?? '')
+  const [remarkSaving, setRemarkSaving] = useState(false)
+  const [remarkError, setRemarkError] = useState<string | null>(null)
+  const tomorrowDirection = state.tomorrowOutlook?.status === 'complete' ? state.tomorrowOutlook.direction : null
+  const tomorrowMeta = tomorrowDirection ? tomorrowDirectionMeta(tomorrowDirection) : null
+  const dailyRemark = state.dailyRemark?.remark.trim() ?? ''
+
+  useEffect(() => {
+    if (!remarkEditing) setRemarkDraft(state.dailyRemark?.remark ?? '')
+  }, [remarkEditing, state.dailyRemark?.remark])
+
+  async function saveRemark() {
+    setRemarkSaving(true)
+    setRemarkError(null)
+    try {
+      await onSaveDailyRemark(remarkDraft)
+      setRemarkEditing(false)
+    } catch (error) {
+      setRemarkError(error instanceof Error ? error.message : 'Remark 保存失败')
+    } finally {
+      setRemarkSaving(false)
+    }
+  }
 
   return (
-    <article className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-3 py-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
+    <article className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-3 py-2.5">
+        <div className="flex min-w-0 items-start gap-2">
+          <div className="min-w-0 flex-1">
             <a href={eventHref} target="_blank" rel="noreferrer" className="flex min-w-0 items-baseline gap-2">
-              <span className="truncate text-base font-semibold text-slate-950">{city.nameCn}</span>
-              <span className="font-mono text-xs font-semibold text-slate-500">{city.airportCode || '--'}</span>
+              <span className="truncate text-base font-bold text-slate-950">{city.nameCn}</span>
+              <span className="shrink-0 font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</span>
             </a>
-            <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
-              <span className="rounded bg-slate-50 px-2 py-1 text-slate-500">
-                最新 <b className="font-semibold text-slate-950">{formatTemp(metar.latest?.temp_c)}</b> {formatTime(metar.latest?.observed_at_local)}
-              </span>
-              <span className="rounded bg-slate-50 px-2 py-1 text-slate-500">
-                高点 <b className="font-semibold text-slate-950">{formatTemp(metar.high)}</b> {formatTime(metar.highTime)}
-              </span>
-              <span className="rounded bg-slate-50 px-2 py-1 text-slate-500">
-                METAR <b className="font-semibold text-slate-950">{metar.count}</b>
-              </span>
-              <span className={metar.delta != null && metar.delta > 0 ? 'rounded bg-rose-50 px-2 py-1 font-semibold text-rose-600' : 'rounded bg-slate-50 px-2 py-1 font-semibold text-slate-400'}>
-                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
-              </span>
+            <div className="mt-1 flex items-center gap-1.5 overflow-hidden text-[11px] font-semibold">
+              <span className="shrink-0 font-mono tabular-nums text-blue-600">{getLocalTimeForCity(city)}</span>
+              <span className="shrink-0 font-mono text-slate-400">{formatReportWindowMinutes(city.airportCode)}</span>
+              <span className="truncate text-slate-400">更新 {formatTime(state.updatedAt)}</span>
             </div>
           </div>
 
@@ -250,55 +355,54 @@ function MobileFocusWeatherCard({
               type="button"
               onClick={onTogglePin}
               title={pinned ? '取消置顶' : '置顶'}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-md border ${
+              className={`inline-flex h-7 w-7 items-center justify-center rounded border ${
                 pinned ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-500'
               }`}
             >
-              <Pin size={15} />
+              <Pin size={14} />
             </button>
             <button
               type="button"
               onClick={onOpenEvidence}
               title="机场实况与模型温度曲线"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
+              className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500"
             >
-              <LineChart size={15} />
+              <LineChart size={14} />
             </button>
+            <button type="button" onClick={onOpenTomorrow} title="Tomorrow.io 下一报走势" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500"><Activity size={14} /></button>
+            <button type="button" onClick={onHide} title="隐藏" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500"><EyeOff size={14} /></button>
+            <button type="button" onClick={onRefresh} disabled={state.loading} title="刷新" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 disabled:opacity-50"><RefreshCw size={14} className={state.loading ? 'animate-spin' : ''} /></button>
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <div className="truncate text-[11px] text-slate-400">
-            {state.updatedAt ? `更新 ${formatTime(state.updatedAt)}` : '等待更新'}
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onHide}
-              title="隐藏"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500"
-            >
-              <EyeOff size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={state.loading}
-              title="刷新"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 disabled:opacity-50"
-            >
-              <RefreshCw size={14} className={state.loading ? 'animate-spin' : ''} />
-            </button>
-          </div>
+        <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs">
+          <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">最新 </span><span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span></div>
+          <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">高点 </span><span className="font-bold text-slate-950">{formatTemp(metar.high)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.highTime)}</span></div>
+          <div className="rounded bg-slate-50 px-2 py-1.5 text-right"><span className="text-slate-400">M </span><span className="font-bold text-slate-950">{metar.count}</span><span className={metar.delta != null && metar.delta > 0 ? 'ml-1 font-bold text-rose-600' : 'ml-1 font-semibold text-slate-400'}>{metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}</span></div>
         </div>
+
+        {tomorrowMeta && state.tomorrowOutlook ? (
+          <button type="button" onClick={onOpenTomorrow} className={`mt-2 flex h-8 w-full items-center justify-between rounded border px-2 text-xs font-bold ${tomorrowMeta.className}`}>
+            <span className="inline-flex items-center gap-1"><tomorrowMeta.Icon size={14} />下一报{tomorrowMeta.label}</span>
+            <span className="font-mono">{formatTime(state.tomorrowOutlook.nextReportAtLocal)} · {state.tomorrowOutlook.modelDeltaC == null ? '--' : `${state.tomorrowOutlook.modelDeltaC >= 0 ? '+' : ''}${state.tomorrowOutlook.modelDeltaC.toFixed(2)}°`}</span>
+          </button>
+        ) : null}
+        {!tomorrowMeta && state.tomorrowOutlook ? (
+          <button type="button" onClick={onOpenTomorrow} className="mt-2 flex h-8 w-full items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 text-left text-xs font-bold text-amber-700"><AlertTriangle size={14} />下一报{state.tomorrowOutlook.status === 'error' ? '异常' : '数据不足'}</button>
+        ) : null}
       </div>
 
       {state.error ? (
-        <div className="flex items-start gap-2 border-b border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-          <span className="min-w-0">{state.error}</span>
-        </div>
+        <div className="flex items-start gap-2 border-b border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800"><AlertTriangle size={14} className="mt-0.5 shrink-0" /><span>{state.error}</span></div>
       ) : null}
+
+      <div className="border-b border-slate-100 bg-slate-50/70 px-3 py-2">
+        {remarkEditing ? (
+          <div className="space-y-2"><textarea value={remarkDraft} onChange={(event) => setRemarkDraft(event.target.value)} rows={2} className="block w-full resize-none rounded border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-300" placeholder="添加今日 Remark" /><div className="flex items-center justify-end gap-2">{remarkError ? <span className="mr-auto text-xs font-semibold text-rose-600">{remarkError}</span> : null}<button type="button" onClick={() => { setRemarkDraft(state.dailyRemark?.remark ?? ''); setRemarkEditing(false) }} className="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-500">取消</button><button type="button" onClick={() => void saveRemark()} disabled={remarkSaving} className="rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700 disabled:opacity-60">{remarkSaving ? '保存中' : '保存'}</button></div></div>
+        ) : (
+          <button type="button" onClick={() => setRemarkEditing(true)} className="flex w-full items-start gap-2 text-left text-xs"><FileText size={14} className={dailyRemark ? 'mt-0.5 shrink-0 text-blue-600' : 'mt-0.5 shrink-0 text-slate-400'} /><span className={dailyRemark ? 'line-clamp-2 font-medium leading-relaxed text-slate-700' : 'font-semibold text-slate-400'}>{dailyRemark || '添加今日 Remark'}</span></button>
+        )}
+      </div>
 
       <div className="divide-y divide-slate-100">
         {state.loading && !markets.length ? (
@@ -319,7 +423,9 @@ export default function MobileFocusWeatherPage() {
   const [cityStates, setCityStates] = useState<Record<number, FocusCityState>>(() => createInitialStates())
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
+  const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [tomorrowOutlookCity, setTomorrowOutlookCity] = useState<City | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
 
@@ -357,12 +463,27 @@ export default function MobileFocusWeatherPage() {
     window.localStorage.setItem(HIDDEN_STORAGE_KEY, JSON.stringify(hiddenCityIds))
   }, [hiddenCityIds])
 
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(HIDDEN_REGION_STORAGE_KEY)
+      const validKeys = new Set(FOCUS_REGION_OPTIONS.map((region) => region.key))
+      const parsed = raw ? JSON.parse(raw) as unknown : []
+      if (Array.isArray(parsed)) setHiddenRegionKeys(parsed.filter((item): item is FocusRegionKey => typeof item === 'string' && validKeys.has(item as FocusRegionKey)))
+    } catch {
+      setHiddenRegionKeys([])
+    }
+  }, [])
+
+  useEffect(() => {
+    window.localStorage.setItem(HIDDEN_REGION_STORAGE_KEY, JSON.stringify(hiddenRegionKeys))
+  }, [hiddenRegionKeys])
+
   const refreshCity = useCallback(
     async (city: City) => {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, metarRows: [], marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, tomorrowOutlook: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -374,7 +495,7 @@ export default function MobileFocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, metarRows: [], marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], marketCard: null, tomorrowOutlook: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -394,7 +515,7 @@ export default function MobileFocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, metarRows: [], marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, tomorrowOutlook: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -411,8 +532,10 @@ export default function MobileFocusWeatherPage() {
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
+            dailyRemark: null,
             metarRows: [],
             marketCard: null,
+            tomorrowOutlook: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
         }
@@ -440,28 +563,59 @@ export default function MobileFocusWeatherPage() {
     setHiddenCityIds((current) => (current.includes(cityId) ? current : [...current, cityId]))
   }
 
+  function toggleRegion(regionKey: FocusRegionKey) {
+    setHiddenRegionKeys((current) => current.includes(regionKey) ? current.filter((key) => key !== regionKey) : [...current, regionKey])
+  }
+
+  async function saveDailyRemark(city: City, remark: string) {
+    const cityKey = city.airportCode?.trim().toUpperCase()
+    if (!cityKey) throw new Error('缺少机场四字码，无法保存 Remark')
+    const response = await fetch('/api/weather-cities/daily-remark', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ cityKey, date: getLocalDateForCity(city), remark }),
+    })
+    const payload = (await response.json()) as DailyRemarkResponse
+    if (!response.ok || !payload.success) throw new Error(payload.detail || payload.error || 'Remark 保存失败')
+    setCityStates((current) => {
+      const state = current[city.id]
+      return state ? { ...current, [city.id]: { ...state, dailyRemark: payload.dailyRemark ?? null } } : current
+    })
+  }
+
   const orderedStates = useMemo(() => {
     const pinRank = new Map(pinnedCityIds.map((cityId, index) => [cityId, index]))
     return focusCities
       .map((city) => cityStates[city.id])
       .filter((state): state is FocusCityState => Boolean(state))
       .filter((state) => !hiddenCityIds.includes(state.city.id))
+      .filter((state) => !hiddenRegionKeys.includes(getFocusRegion(state.city)))
       .sort((left, right) => {
         const leftPinned = pinRank.has(left.city.id)
         const rightPinned = pinRank.has(right.city.id)
         if (leftPinned && rightPinned) return (pinRank.get(left.city.id) ?? 0) - (pinRank.get(right.city.id) ?? 0)
         if (leftPinned) return -1
         if (rightPinned) return 1
-        return FOCUS_CITY_IDS.indexOf(left.city.id) - FOCUS_CITY_IDS.indexOf(right.city.id)
+        return (FOCUS_CITY_ORDER.get(left.city.id) ?? 0) - (FOCUS_CITY_ORDER.get(right.city.id) ?? 0)
       })
-  }, [cityStates, hiddenCityIds, pinnedCityIds])
+  }, [cityStates, hiddenCityIds, hiddenRegionKeys, pinnedCityIds])
 
   const totalMetarRows = orderedStates.reduce((sum, state) => sum + state.metarRows.length, 0)
   const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
+  const evidenceMarketLines = useMemo<WeatherEvidenceMarketLine[]>(() => {
+    if (!evidenceCity) return []
+    return (cityStates[evidenceCity.id]?.marketCard?.data?.topMarkets ?? []).map((market) => ({ label: compactMarketLabel(market.label), question: market.question, yesPrice: market.yesPrice, noPrice: market.noPrice }))
+  }, [cityStates, evidenceCity])
+  const regionCounts = useMemo(() => {
+    const counts: Record<FocusRegionKey, number> = { asia: 0, europe: 0, america: 0 }
+    for (const city of focusCities) counts[getFocusRegion(city)] += 1
+    return counts
+  }, [])
 
   return (
     <div className="min-h-full bg-slate-100">
-      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -474,11 +628,11 @@ export default function MobileFocusWeatherPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {hiddenCityIds.length ? (
+            {hiddenCityIds.length || hiddenRegionKeys.length ? (
               <button
                 type="button"
-                onClick={() => setHiddenCityIds([])}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 active:border-teal-200 active:text-teal-700"
+                onClick={() => { setHiddenCityIds([]); setHiddenRegionKeys([]) }}
+                className="rounded border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
               >
                 全部展示
               </button>
@@ -487,12 +641,22 @@ export default function MobileFocusWeatherPage() {
               type="button"
               onClick={() => void refreshAll()}
               disabled={loadingAll}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 disabled:opacity-50"
+              className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 disabled:opacity-50"
               title="刷新全部"
             >
               <RefreshCw className={`h-4 w-4 ${loadingAll ? 'animate-spin' : ''}`} />
             </button>
           </div>
+        </div>
+        <div className="mt-2 flex items-center gap-1 rounded border border-slate-200 bg-slate-50 p-1">
+          {FOCUS_REGION_OPTIONS.map((region) => {
+            const hidden = hiddenRegionKeys.includes(region.key)
+            return (
+              <button key={region.key} type="button" onClick={() => toggleRegion(region.key)} className={`flex h-7 flex-1 items-center justify-center gap-1 rounded text-xs font-bold ${hidden ? 'text-slate-400 line-through' : 'bg-white text-slate-700 shadow-sm'}`}>
+                {region.label}<span className="font-mono text-[10px] text-slate-400">{regionCounts[region.key]}</span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
@@ -505,12 +669,15 @@ export default function MobileFocusWeatherPage() {
             onTogglePin={() => togglePin(state.city.id)}
             onHide={() => hideCity(state.city.id)}
             onOpenEvidence={() => setEvidenceCity(state.city)}
+            onOpenTomorrow={() => setTomorrowOutlookCity(state.city)}
             onRefresh={() => void refreshCity(state.city)}
+            onSaveDailyRemark={(remark) => saveDailyRemark(state.city, remark)}
           />
         ))}
       </div>
 
-      <WeatherEvidenceDialog city={evidenceCity} onClose={() => setEvidenceCity(null)} />
+      <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} onClose={() => setEvidenceCity(null)} />
+      {tomorrowOutlookCity ? <TomorrowOutlookDialog city={tomorrowOutlookCity} onClose={() => setTomorrowOutlookCity(null)} /> : null}
     </div>
   )
 }
