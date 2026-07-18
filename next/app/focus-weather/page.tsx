@@ -320,6 +320,26 @@ function getFormattedDateForUrl(date = new Date()) {
   return `${months[date.getMonth()]}-${date.getDate()}-${date.getFullYear()}`
 }
 
+function getFormattedDateForCityUrl(city: City, date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: city.timezone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(date)
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? ''
+  const month = Number(get('month'))
+  const day = Number(get('day'))
+  const year = Number(get('year'))
+  const months = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december',
+  ]
+  return Number.isInteger(month) && month >= 1 && month <= 12 && Number.isInteger(day) && Number.isInteger(year)
+    ? `${months[month - 1]}-${day}-${year}`
+    : getFormattedDateForUrl(date)
+}
+
 function formatTemp(value: number | null | undefined, digits = 0) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${value.toFixed(digits)}°C`
@@ -1182,10 +1202,11 @@ function GeovisObservationChart({
 
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
   const localDate = getLocalDateForCity(city)
+  const marketDateSlug = getFormattedDateForCityUrl(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
   const [metarResponse, marketResponse, remarkResponse, tomorrowResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
-    fetch(`/api/weather-analysis/market-rankings?date=${dateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
+    fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     cityKey
       ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' })
       : Promise.resolve(null),
