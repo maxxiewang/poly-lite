@@ -295,18 +295,19 @@ export function TomorrowOutlookDialog({ city, onClose }: { city: City; onClose: 
               <div className="overflow-hidden rounded border border-slate-200">
                 <div className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-900">今日预测记录</div>
                 <div className="max-h-72 overflow-auto">
-                  <table className="w-full min-w-[1100px] border-collapse text-left text-xs">
-                    <thead className="sticky top-0 bg-white text-slate-500"><tr className="border-b border-slate-200"><th className="px-3 py-2">基准 METAR（实际）</th><th className="px-3 py-2">目标下一报时间</th><th className="px-3 py-2">方向判断</th><th className="px-3 py-2">Tomorrow 预测变化</th><th className="px-3 py-2">METAR锚定预估</th><th className="px-3 py-2">实际下一报 METAR</th><th className="px-3 py-2">方向验证</th></tr></thead>
+                  <table className="w-full min-w-[860px] table-fixed border-collapse text-left text-xs">
+                    <colgroup><col className="w-[16%]" /><col className="w-[12%]" /><col className="w-[12%]" /><col className="w-[14%]" /><col className="w-[15%]" /><col className="w-[17%]" /><col className="w-[14%]" /></colgroup>
+                    <thead className="sticky top-0 bg-white text-slate-500"><tr className="border-b border-slate-200"><th className="px-2 py-2" title="触发预测的实际 METAR">基准 METAR</th><th className="px-2 py-2" title="下一份 METAR 的目标时间">目标时间</th><th className="px-2 py-2">方向</th><th className="px-2 py-2" title="Tomorrow.io 对该窗口的预测温度变化">预测变化</th><th className="px-2 py-2" title="基准实际 METAR 加上 Tomorrow.io 预测变化">下一报预估</th><th className="px-2 py-2" title="目标窗口真实到达的 METAR 温度">实际 METAR</th><th className="px-2 py-2">方向验证</th></tr></thead>
                     <tbody>
                       {(payload?.rows ?? []).map((row) => (
                         <tr key={row.id} onClick={() => setSelectedId(row.id)} className={`cursor-pointer border-b border-slate-100 hover:bg-slate-50 ${row.id === selected.id ? 'bg-blue-50/60' : ''}`}>
-                          <td className="px-3 py-2 font-mono font-semibold">{timeOnly(row.metarObservedAtLocal)} · {temp(row.metarTempC, 1)}</td>
-                          <td className="px-3 py-2 font-mono">{timeOnly(row.nextReportAtLocal)}</td>
-                          <td className="px-3 py-2"><DirectionBadge direction={row.direction} /></td>
-                          <td className="px-3 py-2 font-mono font-bold">{delta(row.modelDeltaC)}</td>
-                          <td className="px-3 py-2 font-mono">{temp(row.anchoredNextTempC)}</td>
-                          <td className="px-3 py-2 font-mono">{row.actualMetarTempC == null ? '等待' : temp(row.actualMetarTempC, 1)}</td>
-                          <td className="px-3 py-2">{row.directionHit == null ? <span className="text-slate-400">待验证</span> : row.directionHit ? <span className="inline-flex items-center gap-1 font-bold text-emerald-700"><Check size={13} />命中</span> : <span className="font-bold text-rose-600">未命中</span>}</td>
+                          <td className="px-2 py-2 font-mono font-semibold whitespace-nowrap">{timeOnly(row.metarObservedAtLocal)} · {temp(row.metarTempC, 1)}</td>
+                          <td className="px-2 py-2 font-mono whitespace-nowrap">{timeOnly(row.nextReportAtLocal)}</td>
+                          <td className="px-2 py-2"><DirectionBadge direction={row.direction} /></td>
+                          <td className="px-2 py-2 font-mono font-bold whitespace-nowrap">{delta(row.modelDeltaC)}</td>
+                          <td className="px-2 py-2 font-mono whitespace-nowrap">{temp(row.anchoredNextTempC)}</td>
+                          <td className="px-2 py-2 font-mono whitespace-nowrap">{row.actualMetarTempC == null ? '等待' : temp(row.actualMetarTempC, 1)}</td>
+                          <td className="px-2 py-2 whitespace-nowrap">{row.directionHit == null ? <span className="text-slate-400">待验证</span> : row.directionHit ? <span className="inline-flex items-center gap-1 font-bold text-emerald-700"><Check size={13} />命中</span> : <span className="font-bold text-rose-600">未命中</span>}</td>
                         </tr>
                       ))}
                     </tbody>
