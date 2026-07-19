@@ -17,8 +17,8 @@ import {
   type TomorrowMinutelyRow,
 } from '@/services/tomorrow-forecast-service'
 
-const ACTIVE_START_HOUR = 10
-const ACTIVE_END_HOUR = 17
+const ACTIVE_START_HOUR = 5
+const ACTIVE_END_HOUR = 19
 const ALGORITHM_VERSION = 'tomorrow-next-report-v1'
 const DIRECTION_THRESHOLD_C = 0.5
 const WORKER_POLL_INTERVAL_MS = 60_000
