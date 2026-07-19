@@ -1,7 +1,7 @@
 'use client'
 
 import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Brain, ExternalLink, FileText, History, RefreshCw, X } from 'lucide-react'
+import { Brain, CloudSun, ExternalLink, FileText, History, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -26,6 +26,44 @@ type MetarResponse = {
 type NwpResponse = {
   success: boolean
   data?: NwpPanelData
+  error?: string
+  detail?: string
+}
+
+type TomorrowHourlyRow = {
+  time: string
+  localTime: string
+  temperature: number | null
+  apparent: number | null
+}
+
+type TomorrowForecastData = {
+  cityId: number
+  date: string
+  todayHighTempC: number | null
+  peakTimeLocal: string | null
+  hourlyRows: TomorrowHourlyRow[]
+  peakHours: TomorrowHourlyRow[]
+}
+
+type TomorrowForecastResponse = {
+  success: boolean
+  data?: TomorrowForecastData
+  error?: string
+  detail?: string
+}
+
+type TomorrowHistoryRun = {
+  id: number
+  requestedAtLocal: string
+  todayHighTempC: number | null
+  peakTimeLocal: string | null
+  points: TomorrowHourlyRow[]
+}
+
+type TomorrowHistoryResponse = {
+  success: boolean
+  data?: { runs: TomorrowHistoryRun[] }
   error?: string
   detail?: string
 }
@@ -691,6 +729,7 @@ function buildSeries(
   metarRows: MetarRow[],
   nwpData: NwpPanelData | null,
   city: City,
+  tomorrowData: TomorrowForecastData | null,
 ): ChartSeries[] {
   const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
     ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.75 },
@@ -720,6 +759,25 @@ function buildSeries(
           return isChartHour(hour)
         }),
     },
+    ...(tomorrowData ? [{
+      key: 'tomorrow',
+      label: 'Tomorrow Hourly',
+      color: '#ca8a04',
+      strokeWidth: 2.5,
+      points: tomorrowData.hourlyRows
+        .map((point) => {
+          const local = formatLocalPartsInTimeZone(point.time, city.timezone)
+          return {
+            timeKey: local?.key ?? null,
+            label: local?.label ?? point.localTime,
+            value: point.temperature,
+          }
+        })
+        .filter((point) => {
+          if (!point.timeKey) return false
+          return isChartHour(Number(point.timeKey.slice(11, 13)))
+        }),
+    }] : []),
     ...(nwpData?.models ?? [])
       .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon' || model.modelKey === 'gfs_global')
       .map((model) => {
@@ -853,6 +911,10 @@ export function WeatherEvidenceDialog({
 }) {
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
+  const [tomorrowData, setTomorrowData] = useState<TomorrowForecastData | null>(null)
+  const [tomorrowHistory, setTomorrowHistory] = useState<TomorrowHistoryRun[]>([])
+  const [tomorrowLoading, setTomorrowLoading] = useState(false)
+  const [tomorrowError, setTomorrowError] = useState<string | null>(null)
   const [metarRowsOpen, setMetarRowsOpen] = useState(false)
   const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
   const [metarSummaryLoading, setMetarSummaryLoading] = useState(false)
@@ -916,10 +978,65 @@ export function WeatherEvidenceDialog({
     }
   }
 
+  function historyRunToForecast(run: TomorrowHistoryRun): TomorrowForecastData {
+    const peakHours = [...run.points]
+      .filter((point) => typeof point.temperature === 'number' && Number.isFinite(point.temperature))
+      .sort((left, right) => (right.temperature ?? -Infinity) - (left.temperature ?? -Infinity))
+      .slice(0, 3)
+    return {
+      cityId: city?.id ?? 0,
+      date: nwpData?.localDate ?? '',
+      todayHighTempC: run.todayHighTempC,
+      peakTimeLocal: run.peakTimeLocal,
+      hourlyRows: run.points,
+      peakHours,
+    }
+  }
+
+  async function loadTomorrowHistory() {
+    if (!city) return
+    try {
+      const response = await fetch(`/api/weather-analysis/tomorrow-forecast/history?cityId=${city.id}&limit=6`, { cache: 'no-store' })
+      const payload = (await response.json()) as TomorrowHistoryResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取 Tomorrow.io 历史')
+      }
+      const runs = payload.data.runs ?? []
+      setTomorrowHistory(runs)
+      if (runs[0]) {
+        setTomorrowData((current) => current ?? historyRunToForecast(runs[0]))
+      }
+    } catch (historyError) {
+      console.error('[focus-weather] failed to load Tomorrow.io history', historyError)
+    }
+  }
+
+  async function loadTomorrowForecast() {
+    if (!city || tomorrowLoading) return
+    try {
+      setTomorrowLoading(true)
+      setTomorrowError(null)
+      const response = await fetch(`/api/weather-analysis/tomorrow-forecast?cityId=${city.id}`, { cache: 'no-store' })
+      const payload = (await response.json()) as TomorrowForecastResponse
+      if (!response.ok || !payload.success || !payload.data) {
+        throw new Error(payload.detail || payload.error || '无法获取 Tomorrow.io Hourly 预测')
+      }
+      setTomorrowData(payload.data)
+      void loadTomorrowHistory()
+    } catch (tomorrowLoadError) {
+      setTomorrowError(tomorrowLoadError instanceof Error ? tomorrowLoadError.message : '无法获取 Tomorrow.io Hourly 预测')
+    } finally {
+      setTomorrowLoading(false)
+    }
+  }
+
   useEffect(() => {
     if (!city) return
     setMetarRows([])
     setNwpData(null)
+    setTomorrowData(null)
+    setTomorrowHistory([])
+    setTomorrowError(null)
     setMetarRowsOpen(false)
     setMetarSummary(null)
     setMetarSummaryError(null)
@@ -933,6 +1050,7 @@ export function WeatherEvidenceDialog({
     setMetarAnalogyHistoryV2({ logs: [], loading: false, error: null, selectedLogId: null })
     setHiddenSeriesKeys([])
     void loadEvidence(true)
+    void loadTomorrowHistory()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
 
@@ -959,7 +1077,7 @@ export function WeatherEvidenceDialog({
       })
   }, [city, currentLocalTime, nwpData])
 
-  const series = city ? buildSeries(metarRows, nwpData, city) : []
+  const series = city ? buildSeries(metarRows, nwpData, city, tomorrowData) : []
   const availableSeries = series.filter((item) => item.points.some((point) => typeof point.value === 'number' && Number.isFinite(point.value)))
   const visibleSeries = availableSeries.filter((item) => !hiddenSeriesKeys.includes(item.key))
   const pointCount = new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
@@ -1518,6 +1636,16 @@ export function WeatherEvidenceDialog({
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
+              onClick={() => void loadTomorrowForecast()}
+              disabled={tomorrowLoading}
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-sky-200 bg-sky-50 px-2.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-50"
+              title="请求 Tomorrow.io v4/weather/forecast，并加载 Hourly 温度曲线"
+            >
+              <CloudSun size={15} className={tomorrowLoading ? 'animate-pulse' : ''} />
+              {tomorrowLoading ? '请求中' : 'Tomorrow Hourly'}
+            </button>
+            <button
+              type="button"
               onClick={() => void runMetarSummary()}
               disabled={metarSummaryLoading || !metarAnalysisRows.length}
               className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1979,6 +2107,58 @@ export function WeatherEvidenceDialog({
               )}
             </div>
           ) : null}
+
+          <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50/40 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                  <CloudSun size={15} className="text-sky-600" />
+                  Tomorrow.io Hourly
+                </div>
+                <div className="mt-0.5 text-xs text-slate-500">`v4/weather/forecast` 的 hourly 温度；金色实线已叠加到上方温度图。</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadTomorrowForecast()}
+                disabled={tomorrowLoading}
+                className="inline-flex h-7 items-center gap-1.5 rounded border border-sky-200 bg-white px-2 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+              >
+                <RefreshCw size={13} className={tomorrowLoading ? 'animate-spin' : ''} />
+                请求新版本
+              </button>
+            </div>
+            {tomorrowError ? <div className="mt-2 rounded border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{tomorrowError}</div> : null}
+            {tomorrowData ? (
+              <div className="mt-3 grid gap-2 sm:grid-cols-[160px_160px_minmax(0,1fr)]">
+                <div className="rounded border border-white bg-white px-3 py-2">
+                  <div className="text-[11px] font-bold text-slate-400">今日高温</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-slate-950">{formatTemp(tomorrowData.todayHighTempC)}</div>
+                </div>
+                <div className="rounded border border-white bg-white px-3 py-2">
+                  <div className="text-[11px] font-bold text-slate-400">峰值时间</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-sky-700">{tomorrowData.peakTimeLocal || '--'}</div>
+                </div>
+                <div className="rounded border border-white bg-white px-3 py-2">
+                  <div className="text-[11px] font-bold text-slate-400">PEAK HOURS</div>
+                  <div className="mt-1 grid gap-1">
+                    {tomorrowData.peakHours.slice(0, 3).map((point) => (
+                      <div key={point.time} className="flex items-center justify-between gap-3 text-xs">
+                        <span className="font-mono text-slate-600">{point.localTime || formatModelTime(point.time)}</span>
+                        <span className="font-mono font-bold text-slate-900">{formatTemp(point.temperature)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 rounded border border-dashed border-sky-200 bg-white/70 px-3 py-3 text-xs text-slate-500">
+                {tomorrowLoading ? '正在请求 Tomorrow.io Hourly 预测...' : '暂无已落表的 Tomorrow.io Hourly 版本；点击“请求新版本”后生成。'}
+              </div>
+            )}
+            {tomorrowHistory.length ? (
+              <div className="mt-2 text-[11px] text-slate-400">最近已落表版本：{tomorrowHistory[0].requestedAtLocal || '--'} · {formatTemp(tomorrowHistory[0].todayHighTempC)}</div>
+            ) : null}
+          </div>
 
         </div>
       </div>
