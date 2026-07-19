@@ -30,6 +30,7 @@ export type TomorrowForecastRunInput = {
   today_high_temp_c: number | null
   peak_temp_c: number | null
   peak_time_local: string | null
+  api_key_slot: string | null
   source: 'manual' | 'scheduled' | 'metar-triggered'
   raw_json: string | null
   points: TomorrowForecastPointInput[]
@@ -44,6 +45,7 @@ export type TomorrowForecastRunRow = {
   today_high_temp_c: number | null
   peak_temp_c: number | null
   peak_time_local: string | null
+  api_key_slot: string | null
   source: string
   created_at: string
 }
@@ -100,6 +102,7 @@ export class TomorrowForecastRepository {
         today_high_temp_c REAL,
         peak_temp_c REAL,
         peak_time_local TEXT,
+        api_key_slot TEXT,
         source TEXT NOT NULL DEFAULT 'scheduled',
         raw_json TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -127,6 +130,15 @@ export class TomorrowForecastRepository {
       CREATE INDEX IF NOT EXISTS idx_tomorrow_points_run
         ON tomorrow_forecast_points(run_id, forecast_time_utc);
     `)
+
+    const runColumns = db.prepare(`PRAGMA table_info(tomorrow_forecast_runs)`).all() as Array<{ name: string }>
+    if (!runColumns.some((column) => column.name === 'api_key_slot')) {
+      try {
+        db.exec(`ALTER TABLE tomorrow_forecast_runs ADD COLUMN api_key_slot TEXT`)
+      } catch (error) {
+        if (!String(error).includes('duplicate column name')) throw error
+      }
+    }
   }
 
   upsertTrackedCity(input: TomorrowTrackInput) {
@@ -198,7 +210,7 @@ export class TomorrowForecastRepository {
       .prepare(`
         SELECT
           id, city_id, requested_at_utc, requested_at_local, target_local_date,
-          today_high_temp_c, peak_temp_c, peak_time_local, source, created_at
+          today_high_temp_c, peak_temp_c, peak_time_local, api_key_slot, source, created_at
         FROM tomorrow_forecast_runs
         WHERE city_id = ?
           AND target_local_date = ?
@@ -237,9 +249,9 @@ export class TomorrowForecastRepository {
       const result = db.prepare(`
         INSERT INTO tomorrow_forecast_runs (
           city_id, requested_at_utc, requested_at_local, target_local_date,
-          today_high_temp_c, peak_temp_c, peak_time_local, source, raw_json
+          today_high_temp_c, peak_temp_c, peak_time_local, api_key_slot, source, raw_json
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         run.city_id,
         run.requested_at_utc,
@@ -248,6 +260,7 @@ export class TomorrowForecastRepository {
         run.today_high_temp_c,
         run.peak_temp_c,
         run.peak_time_local,
+        run.api_key_slot,
         run.source,
         run.raw_json,
       )

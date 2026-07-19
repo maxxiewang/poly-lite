@@ -11,7 +11,11 @@ import {
   type ParsedMetarObservation,
 } from '@/services/metar-trader/aviation-metar-client'
 import { metarCityLocalDate } from '@/services/metar-trader/metar-temperature-state'
-import { loadTomorrowForecast, type TomorrowMinutelyRow } from '@/services/tomorrow-forecast-service'
+import {
+  isTomorrowIoEnabled,
+  loadTomorrowForecast,
+  type TomorrowMinutelyRow,
+} from '@/services/tomorrow-forecast-service'
 
 const ACTIVE_START_HOUR = 10
 const ACTIVE_END_HOUR = 17
@@ -228,6 +232,10 @@ export async function analyzeTomorrowOutlook(city: City, observation: ParsedMeta
 }
 
 export async function runTomorrowOutlookTick(now = new Date()) {
+  if (!isTomorrowIoEnabled()) {
+    return { checkedAt: now.toISOString(), disabled: true, activeCities: 0, observations: 0, analyzed: 0, results: [] }
+  }
+
   const activeCities = cities.filter((city) => {
     if (!city.airportCode || city.latitude == null || city.longitude == null) return false
     const hour = localHour(city, now)

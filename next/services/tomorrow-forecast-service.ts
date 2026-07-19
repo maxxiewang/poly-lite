@@ -1,9 +1,11 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { tomorrowForecastRepository, type TomorrowTrackedCity } from '@/database/repositories/tomorrow-forecast-repository'
+import {
+  isTomorrowRateLimited,
+  markTomorrowApiKeyRateLimited,
+  selectTomorrowApiKeySlots,
+} from '@/services/tomorrow-api-key-pool'
 
 type TomorrowForecastResponse = {
   timelines?: {
@@ -95,6 +97,7 @@ export type TomorrowForecastData = {
 export type TomorrowForecastResult = {
   data: TomorrowForecastData
   runId?: number
+  apiKeySlot: string
 }
 
 function formatLocalDateKey(isoString: string, timeZone: string) {
@@ -138,16 +141,13 @@ function addMinutes(date: Date, minutes: number) {
   return new Date(date.getTime() + minutes * 60_000)
 }
 
-function getTomorrowApiKey() {
-  if (process.env.TOMORROW_IO_API_KEY) return process.env.TOMORROW_IO_API_KEY
+export function isTomorrowIoEnabled() {
+  return process.env.TOMORROW_IO_ENABLED?.trim().toLowerCase() === 'true'
+}
 
-  try {
-    const envPath = path.resolve(process.cwd(), '.env.local')
-    const envContent = readFileSync(envPath, 'utf8')
-    const match = envContent.match(/^TOMORROW_IO_API_KEY=(.+)$/m)
-    return match?.[1]?.trim().replace(/^"|"$/g, '') || ''
-  } catch {
-    return ''
+function assertTomorrowIoEnabled() {
+  if (!isTomorrowIoEnabled()) {
+    throw new Error('Tomorrow.io requests are disabled by TOMORROW_IO_ENABLED')
   }
 }
 
@@ -237,22 +237,29 @@ function parseTomorrowForecast(city: City, payload: TomorrowForecastResponse, re
 }
 
 async function fetchTomorrowPayload(city: City) {
-  const apiKey = getTomorrowApiKey()
-  if (!apiKey) throw new Error('Missing TOMORROW_IO_API_KEY')
-
+  assertTomorrowIoEnabled()
   const forecastUrl = new URL('https://api.tomorrow.io/v4/weather/forecast')
   forecastUrl.searchParams.set('location', `${city.latitude},${city.longitude}`)
   forecastUrl.searchParams.set('units', 'metric')
-  forecastUrl.searchParams.set('apikey', apiKey)
 
-  const response = await fetch(forecastUrl, { cache: 'no-store' })
-  const payload = (await response.json()) as TomorrowForecastResponse
-
-  if (!response.ok) {
-    throw new Error(`Tomorrow.io request failed: ${JSON.stringify(payload)}`)
+  const candidates = selectTomorrowApiKeySlots(city)
+  let lastRateLimitedSlot: string | null = null
+  for (const slot of candidates) {
+    const response = await fetch(forecastUrl, {
+      cache: 'no-store',
+      headers: { apikey: slot.value },
+    })
+    const payload = (await response.json()) as TomorrowForecastResponse
+    if (response.ok) return { payload, apiKeySlot: slot.name }
+    if (isTomorrowRateLimited(response)) {
+      markTomorrowApiKeyRateLimited(slot, response)
+      lastRateLimitedSlot = slot.name
+      continue
+    }
+    throw new Error(`Tomorrow.io request failed on key slot ${slot.name}: ${JSON.stringify(payload)}`)
   }
 
-  return payload
+  throw new Error(`Tomorrow.io rate limited on all configured key slots${lastRateLimitedSlot ? `; last slot ${lastRateLimitedSlot}` : ''}`)
 }
 
 function saveForecastRun(
@@ -260,6 +267,7 @@ function saveForecastRun(
   data: TomorrowForecastData,
   payload: TomorrowForecastResponse,
   requestedAt: Date,
+  apiKeySlot: string,
   source: 'manual' | 'scheduled' | 'metar-triggered',
 ) {
   const requestedAtIso = requestedAt.toISOString()
@@ -271,6 +279,7 @@ function saveForecastRun(
     today_high_temp_c: data.todayHighTempC,
     peak_temp_c: data.peakHours[0]?.temperature ?? null,
     peak_time_local: data.peakTimeLocal,
+    api_key_slot: apiKeySlot,
     source,
     raw_json: JSON.stringify(payload),
     points: data.hourlyRows.map((row) => ({
@@ -292,14 +301,15 @@ export async function loadTomorrowForecast(
   assertCityCanUseTomorrow(city)
 
   const requestedAt = new Date()
-  const payload = await fetchTomorrowPayload(city!)
+  const { payload, apiKeySlot } = await fetchTomorrowPayload(city!)
   const data = parseTomorrowForecast(city!, payload, requestedAt.toISOString())
-  const runId = options.save === false ? undefined : saveForecastRun(city!, data, payload, requestedAt, options.source ?? 'manual')
+  const runId = options.save === false ? undefined : saveForecastRun(city!, data, payload, requestedAt, apiKeySlot, options.source ?? 'manual')
 
-  return { data, runId }
+  return { data, runId, apiKeySlot }
 }
 
 export function trackTomorrowCity(cityId: number, intervalMinutes = 20) {
+  assertTomorrowIoEnabled()
   const city = getCity(cityId)
   assertCityCanUseTomorrow(city)
 
@@ -342,6 +352,15 @@ export function getTomorrowTrackedCities() {
 }
 
 export async function runDueTomorrowForecasts(now = new Date()) {
+  if (!isTomorrowIoEnabled()) {
+    return {
+      checkedAtUtc: formatUtcTimestamp(now),
+      due: 0,
+      disabled: true,
+      results: [],
+    }
+  }
+
   const dueCities = tomorrowForecastRepository.getDueTrackedCities(formatUtcTimestamp(now))
   const results: Array<{ cityId: number; success: boolean; runId?: number; error?: string }> = []
 
