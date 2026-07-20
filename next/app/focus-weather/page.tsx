@@ -282,8 +282,6 @@ const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const HIDDEN_REGION_STORAGE_KEY = 'poly-lite:focus-weather:hidden-region-keys'
 const AMSC_RUNWAY_VISIBLE_STORAGE_KEY = 'poly-lite:focus-weather:amsc-runway-visible'
-const REFRESH_INTERVAL_MS = 60_000
-const AMSC_RUNWAY_SNAPSHOT_REFRESH_MS = 15_000
 const DEFAULT_HIDDEN_GEOVIS_SERIES_KEYS = ['qweather-8', 'qweather-9', 'qweather-10', 'seniverse-8']
 const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
   { key: 'asia', label: '亚' },
@@ -3099,8 +3097,6 @@ export default function FocusWeatherPage() {
 
   useEffect(() => {
     void refreshAll()
-    const interval = setInterval(() => void refreshAll(), REFRESH_INTERVAL_MS)
-    return () => clearInterval(interval)
   }, [refreshAll])
 
   const refreshAmscRunwaySnapshots = useCallback(async () => {
@@ -3147,12 +3143,6 @@ export default function FocusWeatherPage() {
     void refreshAmscRunwaySnapshots().catch((error) => {
       console.error('[focus-weather] AMSC runway snapshots refresh failed', error)
     })
-    const interval = window.setInterval(() => {
-      void refreshAmscRunwaySnapshots().catch((error) => {
-        console.error('[focus-weather] AMSC runway snapshots refresh failed', error)
-      })
-    }, AMSC_RUNWAY_SNAPSHOT_REFRESH_MS)
-    return () => window.clearInterval(interval)
   }, [refreshAmscRunwaySnapshots])
 
   async function loadGNowState(cityKey: string, localDate: string) {
