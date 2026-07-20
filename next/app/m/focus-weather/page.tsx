@@ -101,8 +101,6 @@ type FocusRegionKey = 'asia' | 'europe' | 'america'
 const PIN_STORAGE_KEY = 'poly-lite:focus-weather:pinned-city-ids'
 const HIDDEN_STORAGE_KEY = 'poly-lite:focus-weather:hidden-city-ids'
 const HIDDEN_REGION_STORAGE_KEY = 'poly-lite:focus-weather:hidden-region-keys'
-const REFRESH_INTERVAL_MS = 60_000
-
 const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
   { key: 'asia', label: '亚' },
   { key: 'europe', label: '欧' },
@@ -569,8 +567,6 @@ export default function MobileFocusWeatherPage() {
 
   useEffect(() => {
     void refreshAll()
-    const interval = setInterval(() => void refreshAll(), REFRESH_INTERVAL_MS)
-    return () => clearInterval(interval)
   }, [refreshAll])
 
   function togglePin(cityId: number) {
