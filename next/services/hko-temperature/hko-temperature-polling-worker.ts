@@ -1,6 +1,6 @@
 import { hkoTemperatureRepository } from '@/database/repositories/hko-temperature-repository'
 import { HkoAwsClient, HkoAwsRequestError } from './hko-aws-client'
-import type { HkoTemperaturePollStatus } from './types'
+import type { HkoTemperaturePollStatus, HkoTemperatureReading } from './types'
 
 type HkoLocalTime = { date: string; hour: number; minute: number }
 
@@ -27,15 +27,17 @@ export class HkoTemperaturePollingWorker {
   private inFlight = false
   private status: HkoTemperaturePollStatus = { activeWindowKey: null, activeWindowLabel: null, activeWindowCompleted: false, lastPollAt: null, lastSourceReadingAt: null, lastError: null, requestCount: 0 }
 
-  constructor(input: { client?: HkoAwsClient; intervalMs?: number; onStatus?: (status: HkoTemperaturePollStatus) => void; onError?: (error: Error) => void }) {
+  constructor(input: { client?: HkoAwsClient; intervalMs?: number; onStatus?: (status: HkoTemperaturePollStatus) => void; onError?: (error: Error) => void; onNewReport?: (reading: HkoTemperatureReading) => Promise<void> }) {
     this.client = input.client ?? new HkoAwsClient()
     this.intervalMs = Math.max(1_000, input.intervalMs ?? 1_000)
     this.onStatus = input.onStatus
     this.onError = input.onError
+    this.onNewReport = input.onNewReport
   }
 
   private readonly onStatus?: (status: HkoTemperaturePollStatus) => void
   private readonly onError?: (error: Error) => void
+  private readonly onNewReport?: (reading: HkoTemperatureReading) => Promise<void>
 
   start() {
     if (this.running) return
@@ -78,6 +80,7 @@ export class HkoTemperaturePollingWorker {
       if (result.reading.sourceReadingAtHkt >= window.expectedReadingAtHkt) {
         hkoTemperatureRepository.completeReportWindow({ windowKey: window.key, expectedReadingAtHkt: window.expectedReadingAtHkt, sourceReadingAtHkt: result.reading.sourceReadingAtHkt })
         this.status.activeWindowCompleted = true
+        await this.onNewReport?.(result.reading)
       }
       this.publish()
     } catch (error) {

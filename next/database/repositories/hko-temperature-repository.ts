@@ -19,6 +19,13 @@ export type HkoTemperatureReportWindowRow = {
   window_key: string; expected_reading_at_hkt: string; source_reading_at_hkt: string | null; detected_at: string
 }
 
+export type HkoTemperatureExecutionRow = {
+  id: number; market_date_hkt: string; market_kind: 'highest' | 'lowest'; target_bucket: number
+  event_slug: string | null; token_id: string | null; source_reading_at_hkt: string; observed_temperature: number
+  observed_no_ask: number | null; no_ask_cap: number | null; notional_usd: number | null; max_spend_usd: number | null
+  status: 'pending' | 'skipped' | 'submitted' | 'failed'; reason: string | null; error: string | null; attempted_at: string; updated_at: string
+}
+
 let initialized = false
 const json = (value: unknown) => JSON.stringify(value ?? null)
 
@@ -78,13 +85,36 @@ class HkoTemperatureRepository {
         target_bucket INTEGER NOT NULL,
         source_reading_at_hkt TEXT NOT NULL,
         observed_temperature REAL NOT NULL,
+        event_slug TEXT,
+        token_id TEXT,
+        observed_no_ask REAL,
+        no_ask_cap REAL,
+        notional_usd REAL,
+        max_spend_usd REAL,
         status TEXT NOT NULL,
         reason TEXT,
+        response_json TEXT NOT NULL DEFAULT '{}',
+        error TEXT,
+        attempted_at TEXT NOT NULL DEFAULT (datetime('now')),
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
       CREATE INDEX IF NOT EXISTS idx_hko_temperature_executions_date ON hko_temperature_executions(market_date_hkt, market_kind, target_bucket);
     `)
+    this.ensureColumn('hko_temperature_executions', 'event_slug', 'TEXT')
+    this.ensureColumn('hko_temperature_executions', 'token_id', 'TEXT')
+    this.ensureColumn('hko_temperature_executions', 'observed_no_ask', 'REAL')
+    this.ensureColumn('hko_temperature_executions', 'no_ask_cap', 'REAL')
+    this.ensureColumn('hko_temperature_executions', 'notional_usd', 'REAL')
+    this.ensureColumn('hko_temperature_executions', 'max_spend_usd', 'REAL')
+    this.ensureColumn('hko_temperature_executions', 'response_json', "TEXT NOT NULL DEFAULT '{}'")
+    this.ensureColumn('hko_temperature_executions', 'error', 'TEXT')
+    this.ensureColumn('hko_temperature_executions', 'attempted_at', "TEXT NOT NULL DEFAULT ''")
+  }
+
+  private ensureColumn(table: string, column: string, definition: string) {
+    const columns = getDatabase().prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+    if (!columns.some((item) => item.name === column)) getDatabase().exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
   }
 
   updateRuntimeStatus(status: HkoTemperatureRuntimeStatus) {
@@ -150,6 +180,39 @@ class HkoTemperatureRepository {
     const safeLimit = Math.max(1, Math.min(100, Math.floor(limit)))
     return getDatabase().prepare(`SELECT window_key, expected_reading_at_hkt, source_reading_at_hkt, detected_at
       FROM hko_temperature_report_windows ORDER BY detected_at DESC LIMIT ?`).all(safeLimit) as HkoTemperatureReportWindowRow[]
+  }
+
+  upsertMarketCache(input: { marketDateHkt: string; marketKind: 'highest' | 'lowest'; eventSlug: string; conditionId: string | null; payload: unknown }) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT INTO hko_temperature_market_cache (market_date_hkt, market_kind, event_slug, condition_id, market_payload_json, refreshed_at)
+      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(market_date_hkt, market_kind) DO UPDATE SET
+      event_slug=excluded.event_slug, condition_id=excluded.condition_id, market_payload_json=excluded.market_payload_json, refreshed_at=excluded.refreshed_at`)
+      .run(input.marketDateHkt, input.marketKind, input.eventSlug, input.conditionId, json(input.payload), new Date().toISOString())
+  }
+
+  claimExecution(input: { executionKey: string; marketDateHkt: string; marketKind: 'highest' | 'lowest'; targetBucket: number; sourceReadingAtHkt: string; observedTemperature: number; eventSlug: string | null; tokenId: string | null; observedNoAsk: number | null; noAskCap: number; notionalUsd: number; maxSpendUsd: number }) {
+    this.ensureTables()
+    const result = getDatabase().prepare(`INSERT OR IGNORE INTO hko_temperature_executions (
+      execution_key, market_date_hkt, market_kind, target_bucket, source_reading_at_hkt, observed_temperature,
+      event_slug, token_id, observed_no_ask, no_ask_cap, notional_usd, max_spend_usd, status, reason, attempted_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'claimed', ?)`)
+      .run(input.executionKey, input.marketDateHkt, input.marketKind, input.targetBucket, input.sourceReadingAtHkt, input.observedTemperature,
+        input.eventSlug, input.tokenId, input.observedNoAsk, input.noAskCap, input.notionalUsd, input.maxSpendUsd, new Date().toISOString())
+    return result.changes > 0
+  }
+
+  updateExecution(executionKey: string, update: { status: 'skipped' | 'submitted' | 'failed'; reason: string; observedNoAsk?: number | null; response?: unknown; error?: string | null }) {
+    this.ensureTables()
+    getDatabase().prepare(`UPDATE hko_temperature_executions SET status=?, reason=?, observed_no_ask=COALESCE(?, observed_no_ask), response_json=?, error=?, updated_at=datetime('now') WHERE execution_key=?`)
+      .run(update.status, update.reason, update.observedNoAsk ?? null, json(update.response), update.error ?? null, executionKey)
+  }
+
+  listExecutions(limit = 100): HkoTemperatureExecutionRow[] {
+    this.ensureTables()
+    const safeLimit = Math.max(1, Math.min(500, Math.floor(limit)))
+    return getDatabase().prepare(`SELECT id, market_date_hkt, market_kind, target_bucket, event_slug, token_id, source_reading_at_hkt,
+      observed_temperature, observed_no_ask, no_ask_cap, notional_usd, max_spend_usd, status, reason, error, attempted_at, updated_at
+      FROM hko_temperature_executions ORDER BY id DESC LIMIT ?`).all(safeLimit) as HkoTemperatureExecutionRow[]
   }
 }
 
