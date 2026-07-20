@@ -18,7 +18,18 @@ export type HkoTemperatureMarketLine = {
 type GammaMarket = { id?: string; question?: string; groupItemTitle?: string; outcomes?: unknown; clobTokenIds?: unknown; conditionId?: string; active?: boolean; closed?: boolean; archived?: boolean; acceptingOrders?: boolean }
 type GammaEvent = { slug?: string; title?: string; markets?: GammaMarket[] }
 type Quote = { bestAsk: number | null }
-export type HkoTemperatureMarketFeedStatus = { connected: boolean; subscribedAssetCount: number; lastOpenAt: string | null; lastMessageAt: string | null; lastError: string | null; reconnectCount: number; highestMarketLoaded: boolean; lowestMarketLoaded: boolean }
+export type HkoTemperatureMarketFeedStatus = {
+  connected: boolean
+  subscribedAssetCount: number
+  lastOpenAt: string | null
+  lastMessageAt: string | null
+  lastError: string | null
+  reconnectCount: number
+  highestMarketLoaded: boolean
+  lowestMarketLoaded: boolean
+  highestEventSlug: string | null
+  lowestEventSlug: string | null
+}
 
 function hkoDate(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
@@ -47,7 +58,18 @@ export class HkoTemperatureMarketFeed {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private stopped = true
   private subscriptionKey = ''
-  private status: HkoTemperatureMarketFeedStatus = { connected: false, subscribedAssetCount: 0, lastOpenAt: null, lastMessageAt: null, lastError: null, reconnectCount: 0, highestMarketLoaded: false, lowestMarketLoaded: false }
+  private status: HkoTemperatureMarketFeedStatus = {
+    connected: false,
+    subscribedAssetCount: 0,
+    lastOpenAt: null,
+    lastMessageAt: null,
+    lastError: null,
+    reconnectCount: 0,
+    highestMarketLoaded: false,
+    lowestMarketLoaded: false,
+    highestEventSlug: null,
+    lowestEventSlug: null,
+  }
 
   constructor(private readonly onError: (error: string | null) => void, private readonly onStatus?: (status: HkoTemperatureMarketFeedStatus) => void) {}
 
@@ -64,6 +86,8 @@ export class HkoTemperatureMarketFeed {
     this.lines = groups.flatMap(({ kind, event }) => event ? this.extractLines(kind, event) : [])
     this.status.highestMarketLoaded = this.lines.some((line) => line.marketKind === 'highest')
     this.status.lowestMarketLoaded = this.lines.some((line) => line.marketKind === 'lowest')
+    this.status.highestEventSlug = groups.find((group) => group.kind === 'highest')?.event?.slug ?? null
+    this.status.lowestEventSlug = groups.find((group) => group.kind === 'lowest')?.event?.slug ?? null
     const assetIds = Array.from(new Set(this.lines.map((line) => line.noAssetId))).sort()
     const key = assetIds.join(',')
     if (assetIds.length && key !== this.subscriptionKey) { this.subscriptionKey = key; this.connect(assetIds) }
