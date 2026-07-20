@@ -77,6 +77,38 @@ export async function GET(request: Request) {
     const localDate = searchParams.get('date') || metarCityLocalDate(city, new Date())
     const limit = Math.min(Math.max(Number(searchParams.get('limit')) || 100, 1), 300)
     const rows = tomorrowOutlookRepository.getByCityDate(city.id, localDate, limit)
+    const runIds = Array.from(new Set(rows.flatMap((row) => row.tomorrow_run_id == null ? [] : [row.tomorrow_run_id])))
+    const runsById = new Map(tomorrowForecastRepository.getRunsByIds(runIds).map((run) => [run.id, run]))
+    const pointsByRunId = new Map<number, ReturnType<typeof tomorrowForecastRepository.getPointsForRuns>>()
+    for (const point of tomorrowForecastRepository.getPointsForRuns(runIds)) {
+      const points = pointsByRunId.get(point.run_id) ?? []
+      points.push(point)
+      pointsByRunId.set(point.run_id, points)
+    }
+    const hourlyVersions = rows.flatMap((row) => {
+      if (!row.tomorrow_run_id) return []
+      const run = runsById.get(row.tomorrow_run_id)
+      if (!run) return []
+      return [{
+        outlookId: row.id,
+        tomorrowRunId: run.id,
+        metarObservedAtUtc: row.metar_observed_at_utc,
+        metarObservedAtLocal: row.metar_observed_at_local,
+        metarTempC: row.metar_temp_c,
+        requestedAtUtc: run.requested_at_utc,
+        requestedAtLocal: run.requested_at_local,
+        apiKeySlot: run.api_key_slot,
+        todayHighTempC: run.today_high_temp_c,
+        peakTempC: run.peak_temp_c,
+        peakTimeLocal: run.peak_time_local,
+        points: (pointsByRunId.get(run.id) ?? []).map((point) => ({
+          time: point.forecast_time_utc,
+          localTime: point.forecast_time_local,
+          temperature: point.temp_c,
+          apparent: point.apparent_c,
+        })),
+      }]
+    })
     const selectedId = Number(searchParams.get('outlookId'))
     const selected = rows.find((row) => row.id === selectedId) ?? rows[0] ?? null
     const verified = rows.filter((row) => row.direction_hit != null)
@@ -92,6 +124,7 @@ export async function GET(request: Request) {
       localDate,
       latest: rows[0] ? serialize(rows[0]) : null,
       rows: rows.map(serialize),
+      hourlyVersions,
       selectedMinuteRows: selected ? minuteRows(selected.tomorrow_run_id) : [],
       stats: {
         verifiedCount: verified.length,

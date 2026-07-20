@@ -220,6 +220,21 @@ export class TomorrowForecastRepository {
       .all(cityId, targetLocalDate, limit) as TomorrowForecastRunRow[]
   }
 
+  getRunsByIds(runIds: number[]) {
+    this.ensureTables()
+    if (!runIds.length) return [] as TomorrowForecastRunRow[]
+    const placeholders = runIds.map(() => '?').join(', ')
+    return getDatabase()
+      .prepare(`
+        SELECT
+          id, city_id, requested_at_utc, requested_at_local, target_local_date,
+          today_high_temp_c, peak_temp_c, peak_time_local, api_key_slot, source, created_at
+        FROM tomorrow_forecast_runs
+        WHERE id IN (${placeholders})
+      `)
+      .all(...runIds) as TomorrowForecastRunRow[]
+  }
+
   getPointsForRuns(runIds: number[]) {
     this.ensureTables()
     if (!runIds.length) return [] as TomorrowForecastPointRow[]
