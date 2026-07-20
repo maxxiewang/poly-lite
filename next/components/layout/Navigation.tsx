@@ -12,6 +12,7 @@ export function Navigation() {
     { href: '/weather-analysis', label: '气象分析' },
     { href: '/flash-crash', label: '闪崩信号' },
     { href: '/metar-trader', label: '报文抢跑' },
+    { href: '/hko-temperature', label: 'HKO斩杀' },
     { href: '/report-window-capture', label: '盘口录制' },
     { href: '/sql', label: 'SQL' },
     { href: '/logs', label: '日志' },

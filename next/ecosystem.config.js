@@ -62,6 +62,21 @@ module.exports = {
       },
     },
     {
+      name: 'hko-temperature',
+      script: 'npm',
+      args: 'run hko-temperature',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/hko-temperature.log',
+      error_file: '/var/log/poly-lite/hko-temperature-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+      },
+    },
+    {
       name: 'report-window-capture',
       script: 'npm',
       args: 'run report-window-capture',
