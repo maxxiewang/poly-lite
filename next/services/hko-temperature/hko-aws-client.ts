@@ -1,6 +1,7 @@
 import type { HkoTemperaturePollResult, HkoTemperatureReading } from './types'
 
 const HKO_AWS_URL = 'https://www.weather.gov.hk/wxinfo/awsgis/latestReadings_AWS1_v2.txt'
+const DEFAULT_REQUEST_TIMEOUT_MS = 5_000
 const MONTHS = new Map([
   ['January', 0], ['February', 1], ['March', 2], ['April', 3], ['May', 4], ['June', 5],
   ['July', 6], ['August', 7], ['September', 8], ['October', 9], ['November', 10], ['December', 11],
@@ -10,6 +11,11 @@ function parseNumber(value: string | undefined) {
   if (!value?.trim()) return null
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : null
+}
+
+function requestTimeoutMs() {
+  const configured = Number(process.env.HKO_TEMPERATURE_REQUEST_TIMEOUT_MS ?? DEFAULT_REQUEST_TIMEOUT_MS)
+  return Number.isFinite(configured) ? Math.max(1_000, Math.floor(configured)) : DEFAULT_REQUEST_TIMEOUT_MS
 }
 
 export class HkoAwsRequestError extends Error {
@@ -58,25 +64,35 @@ export function parseHkoAwsReading(body: string): { sourceReadingHeader: string;
 }
 
 export class HkoAwsClient {
-  constructor(private readonly url = HKO_AWS_URL) {}
+  constructor(private readonly url = HKO_AWS_URL, private readonly timeoutMs = requestTimeoutMs()) {}
 
   async fetchLatest(): Promise<HkoTemperaturePollResult> {
     const requestedAt = new Date().toISOString()
     const startedAt = Date.now()
-    const response = await fetch(this.url, {
-      headers: { Accept: 'text/plain', 'User-Agent': 'poly-lite-hko-temperature/1.0' },
-      signal: AbortSignal.timeout(10_000),
-    })
-    const body = await response.text()
-    const respondedAt = new Date().toISOString()
-    if (!response.ok) throw new HkoAwsRequestError(`HKO 请求失败: HTTP ${response.status}; ${body.slice(0, 200)}`, response.status)
-    let parsed: ReturnType<typeof parseHkoAwsReading>
+    const controller = new AbortController()
+    let timedOut = false
+    const timeout = setTimeout(() => { timedOut = true; controller.abort() }, this.timeoutMs)
     try {
-      parsed = parseHkoAwsReading(body)
+      const response = await fetch(this.url, {
+        headers: { Accept: 'text/plain', 'User-Agent': 'poly-lite-hko-temperature/1.0' },
+        signal: controller.signal,
+      })
+      const body = await response.text()
+      const respondedAt = new Date().toISOString()
+      if (!response.ok) throw new HkoAwsRequestError(`HKO 请求失败: HTTP ${response.status}; ${body.slice(0, 200)}`, response.status)
+      let parsed: ReturnType<typeof parseHkoAwsReading>
+      try {
+        parsed = parseHkoAwsReading(body)
+      } catch (error) {
+        throw new HkoAwsRequestError(error instanceof Error ? error.message : String(error), response.status)
+      }
+      const { sourceReadingHeader, reading } = parsed
+      return { requestedAt, respondedAt, latencyMs: Date.now() - startedAt, httpStatus: response.status, sourceReadingHeader, reading }
     } catch (error) {
-      throw new HkoAwsRequestError(error instanceof Error ? error.message : String(error), response.status)
+      if (timedOut) throw new HkoAwsRequestError(`HKO 请求超时（${this.timeoutMs}ms）`, null)
+      throw error
+    } finally {
+      clearTimeout(timeout)
     }
-    const { sourceReadingHeader, reading } = parsed
-    return { requestedAt, respondedAt, latencyMs: Date.now() - startedAt, httpStatus: response.status, sourceReadingHeader, reading }
   }
 }

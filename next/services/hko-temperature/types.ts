@@ -20,6 +20,7 @@ export type HkoTemperaturePollStatus = {
   activeWindowKey: string | null
   activeWindowLabel: string | null
   activeWindowCompleted: boolean
+  activeWindowDisabled: boolean
   lastPollAt: string | null
   lastSourceReadingAt: string | null
   lastError: string | null

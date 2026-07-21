@@ -16,7 +16,13 @@ function reportWindow(now = new Date()) {
   const local = hkoLocalTime(now)
   const reportMinute = Math.floor(local.minute / 10) * 10
   const expectedReadingAtHkt = `${local.date} ${String(local.hour).padStart(2, '0')}:${String(reportMinute).padStart(2, '0')}`
-  return { key: `${local.date}-${String(local.hour).padStart(2, '0')}${String(reportMinute).padStart(2, '0')}`, label: `HKT ${String(local.hour).padStart(2, '0')}:${String(reportMinute).padStart(2, '0')}`, expectedReadingAtHkt }
+  const disabledForDayBoundary = local.hour === 0 && reportMinute === 0
+  return {
+    key: `${local.date}-${String(local.hour).padStart(2, '0')}${String(reportMinute).padStart(2, '0')}`,
+    label: `HKT ${String(local.hour).padStart(2, '0')}:${String(reportMinute).padStart(2, '0')}${disabledForDayBoundary ? '（跨日停用）' : ''}`,
+    expectedReadingAtHkt,
+    disabledForDayBoundary,
+  }
 }
 
 export class HkoTemperaturePollingWorker {
@@ -25,7 +31,7 @@ export class HkoTemperaturePollingWorker {
   private timer: ReturnType<typeof setInterval> | null = null
   private running = false
   private inFlight = false
-  private status: HkoTemperaturePollStatus = { activeWindowKey: null, activeWindowLabel: null, activeWindowCompleted: false, lastPollAt: null, lastSourceReadingAt: null, lastError: null, requestCount: 0 }
+  private status: HkoTemperaturePollStatus = { activeWindowKey: null, activeWindowLabel: null, activeWindowCompleted: false, activeWindowDisabled: false, lastPollAt: null, lastSourceReadingAt: null, lastError: null, requestCount: 0 }
 
   constructor(input: { client?: HkoAwsClient; intervalMs?: number; onStatus?: (status: HkoTemperaturePollStatus) => void; onError?: (error: Error) => void; onNewReport?: (reading: HkoTemperatureReading) => Promise<void> }) {
     this.client = input.client ?? new HkoAwsClient()
@@ -62,7 +68,8 @@ export class HkoTemperaturePollingWorker {
     if (this.status.activeWindowKey !== window.key) {
       this.status.activeWindowKey = window.key
       this.status.activeWindowLabel = window.label
-      this.status.activeWindowCompleted = hkoTemperatureRepository.isReportWindowCompleted(window.key)
+      this.status.activeWindowDisabled = window.disabledForDayBoundary
+      this.status.activeWindowCompleted = window.disabledForDayBoundary || hkoTemperatureRepository.isReportWindowCompleted(window.key)
       this.publish()
     }
     if (this.status.activeWindowCompleted) return
