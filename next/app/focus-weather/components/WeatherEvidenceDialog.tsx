@@ -924,6 +924,7 @@ export function WeatherEvidenceDialog({
 }) {
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [tafRows, setTafRows] = useState<TafRow[]>([])
+  const [tafError, setTafError] = useState<string | null>(null)
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
   const [tomorrowHourlyVersions, setTomorrowHourlyVersions] = useState<TomorrowHourlyVersion[]>([])
   const [selectedTomorrowHourlyOutlookId, setSelectedTomorrowHourlyOutlookId] = useState<number | null>(null)
@@ -957,6 +958,7 @@ export function WeatherEvidenceDialog({
     try {
       setLoading(true)
       setError(null)
+      setTafError(null)
       const date = new Intl.DateTimeFormat('en-CA', {
         timeZone: city.timezone,
         year: 'numeric',
@@ -978,7 +980,12 @@ export function WeatherEvidenceDialog({
         throw new Error(nwpPayload.detail || nwpPayload.error || '无法获取 ECMWF / DWD')
       }
       setMetarRows(metarPayload.rows)
-      setTafRows(tafResponse.ok && tafPayload.success ? tafPayload.rows ?? [] : [])
+      if (tafResponse.ok && tafPayload.success) {
+        setTafRows(tafPayload.rows ?? [])
+      } else {
+        setTafRows([])
+        setTafError(tafPayload.detail || tafPayload.error || '无法获取机场 TAF 报文')
+      }
       setNwpData(nwpPayload.data)
       setMetarSummary(null)
       setMetarSummaryError(null)
@@ -1740,6 +1747,38 @@ export function WeatherEvidenceDialog({
                 </button>
               </div>
               <div className="max-h-[calc(88vh-92px)] overflow-auto p-4">
+                <section className="mb-5 overflow-hidden rounded-lg border border-slate-200">
+                  <div className="border-b border-slate-200 bg-slate-50 px-3 py-2.5">
+                    <div className="text-sm font-semibold text-slate-800">当天有效 TAF 原报文</div>
+                    <div className="mt-0.5 text-xs text-slate-500">TAF 为机场终端预报；展示当前有效版本及其签发、有效时段。</div>
+                  </div>
+                  {tafRows.length ? (
+                    <table className="w-full border-collapse text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
+                          <th className="px-3 py-2">签发时间</th>
+                          <th className="px-3 py-2">有效时段</th>
+                          <th className="px-3 py-2">原报文</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tafRows.map((row) => (
+                          <tr key={`${row.issue_at_utc}-${row.raw_text}`} className="border-b border-slate-100 text-slate-700 last:border-0">
+                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">{row.issue_at_local}</td>
+                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
+                              {row.valid_from_local && row.valid_to_local ? `${row.valid_from_local} - ${row.valid_to_local}` : '--'}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-xs leading-5 text-slate-700">{row.raw_text}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <div className={`px-3 py-6 text-center text-sm ${tafError ? 'text-rose-600' : 'text-slate-500'}`}>
+                      {tafError || '当前没有可用的机场 TAF 报文。'}
+                    </div>
+                  )}
+                </section>
                 {metarRows.length ? (
                   <table className="w-full border-collapse text-sm">
                     <thead>
@@ -1770,36 +1809,6 @@ export function WeatherEvidenceDialog({
                 ) : (
                   <div className="py-12 text-center text-sm text-slate-500">当天暂无 METAR 原报文。</div>
                 )}
-                <section className="mt-5 overflow-hidden rounded-lg border border-slate-200">
-                  <div className="border-b border-slate-200 bg-slate-50 px-3 py-2.5">
-                    <div className="text-sm font-semibold text-slate-800">当天有效 TAF 原报文</div>
-                    <div className="mt-0.5 text-xs text-slate-500">TAF 为机场终端预报；展示当前有效版本及其签发、有效时段。</div>
-                  </div>
-                  {tafRows.length ? (
-                    <table className="w-full border-collapse text-sm">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
-                          <th className="px-3 py-2">签发时间</th>
-                          <th className="px-3 py-2">有效时段</th>
-                          <th className="px-3 py-2">原报文</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tafRows.map((row) => (
-                          <tr key={`${row.issue_at_utc}-${row.raw_text}`} className="border-b border-slate-100 text-slate-700 last:border-0">
-                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">{row.issue_at_local}</td>
-                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
-                              {row.valid_from_local && row.valid_to_local ? `${row.valid_from_local} - ${row.valid_to_local}` : '--'}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-xs leading-5 text-slate-700">{row.raw_text}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className="px-3 py-6 text-center text-sm text-slate-500">当前没有可用的机场 TAF 报文。</div>
-                  )}
-                </section>
               </div>
             </div>
           </div>
