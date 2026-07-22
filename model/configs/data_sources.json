@@ -1,0 +1,29 @@
+{
+  "metar": {
+    "historical_primary": "noaa_isd_global_hourly",
+    "raw_report_secondary": "iem_asos",
+    "live_production": "aviationweather"
+  },
+  "nwp": {
+    "strict_primary": "open_meteo_single_runs",
+    "exploratory_secondary": "open_meteo_historical_forecast",
+    "run_availability_delay_hours": {
+      "ecmwf_ifs_hres": 5,
+      "dwd_icon_global": 2,
+      "gfs_global": 5
+    },
+    "required_fields": [
+      "provider",
+      "model",
+      "run_initialized_at_utc",
+      "run_available_at_utc",
+      "valid_at_utc",
+      "temperature_2m_c"
+    ]
+  },
+  "rules": {
+    "use_reanalysis_as_forecast": false,
+    "allow_unknown_run_availability": false,
+    "timezone_storage": "UTC"
+  }
+}

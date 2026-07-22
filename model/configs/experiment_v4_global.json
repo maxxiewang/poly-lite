@@ -1,0 +1,24 @@
+{
+  "name": "metar_denies_nwp_warming_global_v4",
+  "status": "exploratory_cross_climate_pilot",
+  "decision_local_hour_start": 9,
+  "decision_local_hour_end": 16,
+  "max_metar_gap_minutes": 120,
+  "previous_level_residual_max_c": -1.0,
+  "latest_level_residual_max_c": -1.0,
+  "slope_residual_max_c": -0.5,
+  "minimum_minutes_to_model_peak": 60,
+  "forecast_run_hour_utc": 18,
+  "forecast_run_utc_day_offset": -1,
+  "label_model_peak_miss_c": 1.0,
+  "matching": {
+    "local_hour_tolerance": 1,
+    "current_temperature_tolerance_c": 1.5,
+    "model_peak_gap_tolerance_c": 1.5
+  },
+  "notes": [
+    "This is a new exploratory cross-climate pilot using ZBAA, ZSPD, EDDM, and KSEA.",
+    "The selected vintage is 18Z on the preceding UTC date, so the definition remains valid east and west of UTC.",
+    "Any rule selected from this pilot must be frozen and evaluated on an unseen period."
+  ]
+}

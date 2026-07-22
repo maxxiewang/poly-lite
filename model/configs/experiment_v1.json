@@ -1,0 +1,24 @@
+{
+  "name": "metar_denies_nwp_warming_v1",
+  "status": "frozen_before_2025-08_holdout",
+  "decision_local_hour_start": 9,
+  "decision_local_hour_end": 16,
+  "max_metar_gap_minutes": 120,
+  "previous_level_residual_max_c": -1.0,
+  "latest_level_residual_max_c": -1.0,
+  "slope_residual_max_c": -0.5,
+  "minimum_minutes_to_model_peak": 60,
+  "forecast_run_hour_utc": 18,
+  "forecast_run_local_day_offset": -1,
+  "label_model_peak_miss_c": 1.0,
+  "matching": {
+    "local_hour_tolerance": 1,
+    "current_temperature_tolerance_c": 1.5,
+    "model_peak_gap_tolerance_c": 1.5
+  },
+  "notes": [
+    "July 2025 is exploratory only and must not be treated as an out-of-sample result.",
+    "August 2025 is the first held-out evaluation period for this frozen rule.",
+    "The label is the future same-local-day METAR maximum and is never an input at decision time."
+  ]
+}

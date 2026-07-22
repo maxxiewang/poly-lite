@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nwp-metar-backtest"
+version = "0.1.0"
+description = "Leakage-safe research framework for NWP versus airport METAR path studies."
+requires-python = ">=3.10"
+dependencies = [
+  "pyarrow>=15.0.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
