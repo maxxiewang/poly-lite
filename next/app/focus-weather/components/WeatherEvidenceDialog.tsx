@@ -104,6 +104,7 @@ type MetarSummaryResponse = {
 
 export type WeatherEvidenceMarketLine = {
   marketId?: string | null
+  eventTitle?: string | null
   label: string
   question?: string | null
   yesAssetId?: string | null
@@ -1842,7 +1843,7 @@ export function WeatherEvidenceDialog({
               onClick={() => void openMetarAnalogy('template-3')}
               disabled={!city.airportCode}
               className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
-              title="模板3：具体机场 + METAR + TAF + NWP逐小时路径 + 完整可成交盘口"
+              title="模板3：具体机场 + METAR + TAF + NWP逐小时路径 + 页面盘口"
             >
               <Brain size={15} className={metarAnalogyHistoryV3.loading || metarAnalogyLoading === 'template-3' ? 'animate-pulse text-emerald-600' : ''} />
               {metarAnalogyHistoryV3.loading ? 'T3历史' : 'T3决策'}
@@ -2107,7 +2108,7 @@ export function WeatherEvidenceDialog({
                         ['Raw METAR By Day', getPromptPayloadJson(selectedLlmLog, 'raw_metar_by_day')],
                         ['TAF Reports', getPromptPayloadJson(selectedLlmLog, 'taf_reports')],
                         ['NWP Models', getPromptPayloadJson(selectedLlmLog, 'nwp_models')],
-                        ['Market / Order Books', getPromptPayloadJson(selectedLlmLog, 'market_lines')],
+                        ['Market Snapshot', getPromptPayloadJson(selectedLlmLog, 'market_snapshot')],
                         ['Request', selectedLlmLog.requestJson],
                         ['Messages', selectedLlmLog.messagesJson],
                         ['Raw Response', selectedLlmLog.responseText],
@@ -2166,7 +2167,7 @@ export function WeatherEvidenceDialog({
         {metarAnalogyOpen ? (
           <MovableDialog
             title={metarAnalogyOpen === 'template-1' ? '7日升温类比 T1' : metarAnalogyOpen === 'template-2' ? '7日升温类比 T2' : '机场天气盘口决策 T3'}
-            subtitle={metarAnalogyOpen === 'template-1' ? '服务端摘要类比' : metarAnalogyOpen === 'template-2' ? '服务端摘要 + 完整7天 METAR 原文' : 'METAR + TAF + NWP逐小时路径 + YES/NO Order Book'}
+            subtitle={metarAnalogyOpen === 'template-1' ? '服务端摘要类比' : metarAnalogyOpen === 'template-2' ? '服务端摘要 + 完整7天 METAR 原文' : 'METAR + TAF + NWP逐小时路径 + 页面 YES/NO 买价'}
             onClose={() => setMetarAnalogyOpen(null)}
             initialX={220}
             initialY={150}

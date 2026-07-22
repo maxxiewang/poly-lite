@@ -34,6 +34,7 @@ type OrderBookContext = {
 
 type MarketLineContext = {
   marketId?: string | null
+  eventTitle?: string | null
   label: string
   question?: string | null
   yesAssetId?: string | null
@@ -912,12 +913,23 @@ function buildPromptPayload(
       raw_text: row.raw_text,
     }))
   if (isTemplate3) {
+    const toDisplayUnit = (value: number | null | undefined) => value == null ? null : Number((value * 100).toFixed(2))
+    const marketSnapshot = {
+      title: marketLines.find((line) => line.eventTitle)?.eventTitle ?? `${city.nameEn} daily highest temperature`,
+      rows: marketLines.map((line) => ({
+        temperature_bucket: line.label,
+        displayed_probability_pct: toDisplayUnit(line.yesPrice),
+        buy_yes_cents: toDisplayUnit(line.yesOrderBook?.bestAsk ?? line.yesBestAsk),
+        buy_no_cents: toDisplayUnit(line.noOrderBook?.bestAsk),
+        volume_usd: line.volume ?? null,
+      })),
+    }
     return {
       template: {
         key: LLM_TEMPLATE_KEY,
         version: templateVersion,
         variant: 'station-weather-market-decision',
-        intent: '结合具体机场、METAR、TAF、NWP 与真实可成交盘口寻找错价',
+        intent: '结合具体机场、METAR、TAF、NWP 与当前页面盘口寻找错价',
       },
       output_schema: {
         weatherAssessment: {
@@ -942,7 +954,7 @@ function buildPromptPayload(
       today_metar_series: todayMetarSeries,
       taf_reports: tafRows,
       nwp_models: nwpModels,
-      market_lines: marketLines,
+      market_snapshot: marketSnapshot,
     }
   }
   return {
@@ -999,11 +1011,11 @@ function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
         role: 'system' as const,
         content: [
           '你是一名机场最高温预测市场分析员。',
-          '系统会提供具体机场信息、当天连续 METAR、最新 TAF、NWP 逐小时预报和当前真实可成交盘口。',
+          '系统会提供具体机场信息、当天连续 METAR、最新 TAF、NWP 逐小时预报和当前页面盘口。',
           '请结合该机场自身的地理位置、季节、当地时间和天气特征，判断实际温度走势是否正在偏离预报路径，以及盘口是否尚未充分反映这种变化。',
           '你的目标是寻找具有足够依据的可交易错价，而不是强行预测最终温度。特别是当结果取决于小数取整、短时云隙或微小扰动时，应明确承认不确定性。',
           '最终选择 TRADE、WATCH 或 NO_TRADE。没有交易机会是完全正常的结论，不需要勉强选择标的。',
-          '盘口中的 bestAsk 才是立即买入的可成交参考；页面概率、mid、lastTradePrice 和累计 volume 不能替代 ask。盘口缺失时不要自行推算。',
+          'market_snapshot 中 displayed_probability_pct 是页面概率，buy_yes_cents 和 buy_no_cents 是页面当前买价；价格缺失时不要自行推算。',
           '请返回与 output_schema 一致的合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
         ].join('\n'),
       },
@@ -1227,7 +1239,7 @@ export async function runMetarAnalogyAnalysis(
         noTradeReasons: t3Assessment.decision.action === 'NO_TRADE' ? [t3Assessment.decision.reason].filter(Boolean) : [],
         evidenceFor: t3Assessment.weatherAssessment.keyEvidence,
         watchItems: t3Assessment.decision.recheckWhen ? [t3Assessment.decision.recheckWhen] : [],
-        methodNote: 'T3 使用具体机场、当天 METAR、TAF、NWP 逐小时路径和 Polymarket YES/NO 可成交盘口，由 DeepSeek 综合判断 TRADE、WATCH 或 NO_TRADE。',
+        methodNote: 'T3 使用具体机场、当天 METAR、TAF、NWP 逐小时路径和 Polymarket 页面 YES/NO 买价，由 DeepSeek 综合判断 TRADE、WATCH 或 NO_TRADE。',
         analyzedAt: new Date().toISOString(),
         modelName,
         source: 'llm',

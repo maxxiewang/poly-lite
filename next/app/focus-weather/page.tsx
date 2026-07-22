@@ -3366,6 +3366,7 @@ export default function FocusWeatherPage() {
     const marketData = cityStates[evidenceCity.id]?.marketCard?.data
     return (marketData?.allMarkets ?? marketData?.topMarkets ?? []).map((market) => ({
       marketId: market.id,
+      eventTitle: marketData?.eventTitle ?? null,
       label: compactMarketLabel(market.label),
       question: market.question,
       yesAssetId: market.yesAssetId,
