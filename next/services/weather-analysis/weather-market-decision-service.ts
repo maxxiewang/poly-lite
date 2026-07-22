@@ -23,14 +23,6 @@ function finiteNumber(value: unknown) {
   return Number.isFinite(number) ? number : null
 }
 
-function stringArray(value: unknown) {
-  if (!Array.isArray(value)) return []
-  return value
-    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-    .map((item) => item.trim())
-    .slice(0, 5)
-}
-
 function parseJsonObject(content: string) {
   try {
     const parsed = JSON.parse(content.trim())
@@ -45,6 +37,26 @@ function parseJsonObject(content: string) {
       return null
     }
   }
+}
+
+function objectValue(value: unknown) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null
+}
+
+function textValue(...values: unknown[]) {
+  return values.find((value): value is string => typeof value === 'string' && value.trim().length > 0)?.trim() ?? ''
+}
+
+function decisionAction(value: unknown): WeatherMarketDecisionResult['decision']['action'] | null {
+  if (value === 'TRADE' || value === '交易') return 'TRADE'
+  if (value === 'WATCH' || value === '观察') return 'WATCH'
+  if (value === 'NO_TRADE' || value === '不交易' || value === 'NO TRADE') return 'NO_TRADE'
+  return null
+}
+
+function decisionConfidence(value: unknown): WeatherMarketDecisionResult['decision']['confidence'] {
+  if (value === 'high' || value === 'medium' || value === 'low') return value
+  return 'low'
 }
 
 async function fetchBestAsk(assetId: string | null | undefined): Promise<BookTop> {
@@ -85,49 +97,27 @@ async function buildMarketSnapshot(lines: WeatherMarketLine[]) {
 }
 
 function parseResult(parsed: Record<string, unknown>, modelName: string, inputCounts: WeatherMarketDecisionResult['inputCounts']): WeatherMarketDecisionResult | null {
-  const weather = typeof parsed.weatherView === 'object' && parsed.weatherView !== null && !Array.isArray(parsed.weatherView)
-    ? parsed.weatherView as Record<string, unknown>
-    : null
-  const market = typeof parsed.marketView === 'object' && parsed.marketView !== null && !Array.isArray(parsed.marketView)
-    ? parsed.marketView as Record<string, unknown>
-    : null
-  const decision = typeof parsed.decision === 'object' && parsed.decision !== null && !Array.isArray(parsed.decision)
-    ? parsed.decision as Record<string, unknown>
-    : null
-  if (!weather || !market || !decision) return null
-
-  const range = Array.isArray(weather.expectedPeakRangeC) ? weather.expectedPeakRangeC : []
-  const opportunity = typeof market.opportunity === 'object' && market.opportunity !== null && !Array.isArray(market.opportunity)
-    ? market.opportunity as Record<string, unknown>
-    : null
+  // 新模板只要求 action 和 summary。兼容旧嵌套字段，避免模型少给一个展示字段就整次降级为“格式无效”。
+  const decision = objectValue(parsed.decision) ?? parsed
+  const weather = objectValue(parsed.weatherView)
+  const market = objectValue(parsed.marketView)
+  const action = decisionAction(decision.action)
+  if (!action) return null
+  const opportunity = objectValue(parsed.trade) ?? objectValue(parsed.opportunity) ?? objectValue(market?.opportunity)
   const side = opportunity?.side
-  const action = decision.action
-  const confidence = decision.confidence
   return {
-    weatherView: {
-      summary: typeof weather.summary === 'string' ? weather.summary : '',
-      expectedPeakRangeC: [finiteNumber(range[0]), finiteNumber(range[1])],
-      likelyBuckets: stringArray(weather.likelyBuckets),
-      keyEvidence: stringArray(weather.keyEvidence),
-      mainUncertainties: stringArray(weather.mainUncertainties),
-    },
-    marketView: {
-      summary: typeof market.summary === 'string' ? market.summary : '',
-      opportunity: opportunity && (side === 'YES' || side === 'NO')
-        ? {
-          bucket: typeof opportunity.bucket === 'string' ? opportunity.bucket : '',
-          side,
-          buyPriceCents: finiteNumber(opportunity.buyPriceCents),
-          reason: typeof opportunity.reason === 'string' ? opportunity.reason : '',
-        }
-        : null,
-    },
     decision: {
-      action: action === 'TRADE' || action === 'WATCH' || action === 'NO_TRADE' ? action : 'NO_TRADE',
-      confidence: confidence === 'high' || confidence === 'medium' || confidence === 'low' ? confidence : 'low',
-      reason: typeof decision.reason === 'string' ? decision.reason : '',
-      recheckWhen: typeof decision.recheckWhen === 'string' ? decision.recheckWhen : '',
+      action,
+      confidence: decisionConfidence(decision.confidence),
+      summary: textValue(decision.summary, decision.reason, parsed.summary, weather?.summary, market?.summary),
+      recheckWhen: textValue(decision.recheckWhen, parsed.recheckWhen),
     },
+    trade: opportunity && (side === 'YES' || side === 'NO') ? {
+      bucket: textValue(opportunity.bucket),
+      side,
+      buyPriceCents: finiteNumber(opportunity.buyPriceCents),
+      reason: textValue(opportunity.reason),
+    } : null,
     analyzedAt: new Date().toISOString(),
     modelName,
     source: 'llm',
@@ -137,20 +127,13 @@ function parseResult(parsed: Record<string, unknown>, modelName: string, inputCo
 
 function unavailableResult(reason: string, modelName: string, inputCounts: WeatherMarketDecisionResult['inputCounts']): WeatherMarketDecisionResult {
   return {
-    weatherView: {
-      summary: '本次没有形成有效的机场最高温判断。',
-      expectedPeakRangeC: [null, null],
-      likelyBuckets: [],
-      keyEvidence: [],
-      mainUncertainties: [reason],
-    },
-    marketView: { summary: '没有可验证的错价结论。', opportunity: null },
     decision: {
       action: 'NO_TRADE',
       confidence: 'low',
-      reason,
+      summary: reason,
       recheckWhen: '数据完整或模型恢复后重新请求',
     },
+    trade: null,
     analyzedAt: new Date().toISOString(),
     modelName,
     source: 'fallback',
@@ -177,9 +160,11 @@ export async function runWeatherMarketDecision(
   const payload = {
     task: '判断指定机场当日最高温的合理分布，并检查当前温度盘口是否存在值得交易的错价',
     output_schema: {
-      weatherView: '对象：summary, expectedPeakRangeC=[number|null,number|null], likelyBuckets=string[], keyEvidence=string[], mainUncertainties=string[]',
-      marketView: '对象：summary, opportunity=null 或 {bucket, side=YES|NO, buyPriceCents, reason}',
-      decision: '对象：action=TRADE|WATCH|NO_TRADE, confidence=high|medium|low, reason, recheckWhen',
+      action: 'TRADE | WATCH | NO_TRADE',
+      confidence: 'high | medium | low',
+      summary: '一句中文结论，说明为什么交易、观察或不交易',
+      trade: '仅 action=TRADE 时提供 {bucket, side=YES|NO, buyPriceCents=number|null, reason}；否则必须为 null',
+      recheckWhen: '可选；下一次应检查的天气或盘口变化，没有则空字符串',
     },
     airport: {
       city: city.nameCn || city.nameEn,
@@ -204,7 +189,8 @@ export async function runWeatherMarketDecision(
         '不要把高露点、某个风向或单一 NWP 当成绝对物理边界，不要使用“必然、近乎100%、不可能”等无法由输入证明的表述。',
         '只给出一个最值得关注的盘口；没有足够优势时必须选择 WATCH 或 NO_TRADE，不要强行交易，不给仓位比例。',
         'market_snapshot 中 displayed_probability_pct 是页面显示概率，buy_yes_cents 和 buy_no_cents 是当前买入价格；缺失价格不得推算。',
-        '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。',
+        '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段名必须完全使用 action、confidence、summary、trade、recheckWhen。',
+        '示例：{"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
       ].join('\n'),
     },
     { role: 'user' as const, content: JSON.stringify(payload) },

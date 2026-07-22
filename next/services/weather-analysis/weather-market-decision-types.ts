@@ -39,28 +39,18 @@ export type WeatherMarketLine = {
 }
 
 export type WeatherMarketDecisionResult = {
-  weatherView: {
-    summary: string
-    expectedPeakRangeC: [number | null, number | null]
-    likelyBuckets: string[]
-    keyEvidence: string[]
-    mainUncertainties: string[]
-  }
-  marketView: {
-    summary: string
-    opportunity: {
-      bucket: string
-      side: 'YES' | 'NO'
-      buyPriceCents: number | null
-      reason: string
-    } | null
-  }
   decision: {
     action: 'TRADE' | 'WATCH' | 'NO_TRADE'
     confidence: 'high' | 'medium' | 'low'
-    reason: string
+    summary: string
     recheckWhen: string
   }
+  trade: {
+    bucket: string
+    side: 'YES' | 'NO'
+    buyPriceCents: number | null
+    reason: string
+  } | null
   analyzedAt: string
   modelName: string
   source: 'llm' | 'fallback'
