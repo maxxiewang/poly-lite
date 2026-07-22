@@ -27,7 +27,6 @@ export function CopyTradePageClient() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : '加载失败') } finally { setLoading(false) }
   }, [])
   useEffect(() => { void load() }, [load])
-  useEffect(() => { const timer = setInterval(() => void load(), 3_000); return () => clearInterval(timer) }, [load])
   const details = status?.details
   const unhealthy = Boolean(status?.lastError || (status?.enabled && status.lastHeartbeatAt && Date.now() - new Date(status.lastHeartbeatAt).getTime() > 10_000))
   return <PCLayout><div className="mx-auto max-w-7xl px-5 py-4">
