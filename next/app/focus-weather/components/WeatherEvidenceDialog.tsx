@@ -103,10 +103,19 @@ type MetarSummaryResponse = {
 }
 
 export type WeatherEvidenceMarketLine = {
+  marketId?: string | null
   label: string
   question?: string | null
+  yesAssetId?: string | null
+  noAssetId?: string | null
   yesPrice?: number | null
   noPrice?: number | null
+  lastTradePrice?: number | null
+  yesBestAsk?: number | null
+  volume?: number | null
+  liquidity?: number | null
+  acceptingOrders?: boolean | null
+  updatedAt?: string | null
 }
 
 type MetarAnalogyResult = {
@@ -173,6 +182,27 @@ type MetarAnalogyResult = {
     metarEvidence: string
     effect: string
   }>
+  t3Assessment?: {
+    weatherAssessment: {
+      summary: string
+      remainingWarmingRangeC: [number | null, number | null]
+      likelyBuckets: string[]
+      keyEvidence: string[]
+      mainUncertainties: string[]
+    }
+    opportunity: {
+      bucket: string
+      side: 'YES' | 'NO'
+      executablePrice: number | null
+      reason: string
+    } | null
+    decision: {
+      action: 'TRADE' | 'WATCH' | 'NO_TRADE'
+      confidence: 'high' | 'medium' | 'low'
+      reason: string
+      recheckWhen: string
+    }
+  } | null
   methodNote: string
   analyzedAt: string
   modelName: string
@@ -236,8 +266,8 @@ type LlmInteractionsResponse = {
   detail?: string
 }
 
-type LlmTemplateVersionFilter = 'all' | 'template-1' | 'template-2'
-type MetarAnalogyTemplateVersion = 'template-1' | 'template-2'
+type LlmTemplateVersionFilter = 'all' | 'template-1' | 'template-2' | 'template-3'
+type MetarAnalogyTemplateVersion = 'template-1' | 'template-2' | 'template-3'
 
 type ChartSeries = {
   key: string
@@ -599,12 +629,52 @@ function parseMetarAnalogyResultFromLog(log: LlmInteractionLog | null): MetarAna
       }
     }).filter((item) => item.date || item.metarEvidence || item.effect)
     : []
+  const persistedT3Record = typeof parsed.t3Assessment === 'object' && parsed.t3Assessment !== null && !Array.isArray(parsed.t3Assessment)
+    ? parsed.t3Assessment as Record<string, unknown>
+    : null
+  const t3Source = persistedT3Record ?? parsed
+  const t3WeatherRecord = typeof t3Source.weatherAssessment === 'object' && t3Source.weatherAssessment !== null && !Array.isArray(t3Source.weatherAssessment)
+    ? t3Source.weatherAssessment as Record<string, unknown>
+    : null
+  const t3DecisionRecord = typeof t3Source.decision === 'object' && t3Source.decision !== null && !Array.isArray(t3Source.decision)
+    ? t3Source.decision as Record<string, unknown>
+    : null
+  const t3OpportunityRecord = typeof t3Source.opportunity === 'object' && t3Source.opportunity !== null && !Array.isArray(t3Source.opportunity)
+    ? t3Source.opportunity as Record<string, unknown>
+    : null
+  const t3Range = Array.isArray(t3WeatherRecord?.remainingWarmingRangeC) ? t3WeatherRecord.remainingWarmingRangeC : []
+  const t3Action = t3DecisionRecord?.action
+  const t3Confidence = t3DecisionRecord?.confidence
+  const t3Side = t3OpportunityRecord?.side
+  const t3Assessment: MetarAnalogyResult['t3Assessment'] = t3WeatherRecord && t3DecisionRecord ? {
+    weatherAssessment: {
+      summary: pickString(t3WeatherRecord.summary),
+      remainingWarmingRangeC: [pickNumber(t3Range[0]), pickNumber(t3Range[1])],
+      likelyBuckets: pickStringArray(t3WeatherRecord.likelyBuckets),
+      keyEvidence: pickStringArray(t3WeatherRecord.keyEvidence),
+      mainUncertainties: pickStringArray(t3WeatherRecord.mainUncertainties),
+    },
+    opportunity: t3OpportunityRecord && (t3Side === 'YES' || t3Side === 'NO') ? {
+      bucket: pickString(t3OpportunityRecord.bucket),
+      side: t3Side,
+      executablePrice: pickNumber(t3OpportunityRecord.executablePrice),
+      reason: pickString(t3OpportunityRecord.reason),
+    } : null,
+    decision: {
+      action: t3Action === 'TRADE' || t3Action === 'WATCH' || t3Action === 'NO_TRADE' ? t3Action : 'NO_TRADE',
+      confidence: t3Confidence === 'high' || t3Confidence === 'medium' || t3Confidence === 'low' ? t3Confidence : 'low',
+      reason: pickString(t3DecisionRecord.reason),
+      recheckWhen: pickString(t3DecisionRecord.recheckWhen),
+    },
+  } : null
+  const t3RangeLow = t3Assessment?.weatherAssessment.remainingWarmingRangeC[0] ?? null
+  const t3RangeHigh = t3Assessment?.weatherAssessment.remainingWarmingRangeC[1] ?? null
 
   return {
-    summary: pickString(parsed.summary) || '历史版本未返回摘要。',
-    estimateDeltaC: pickNumber(parsed.estimateDeltaC),
-    estimateRangeLowC: pickNumber(parsed.estimateRangeLowC),
-    estimateRangeHighC: pickNumber(parsed.estimateRangeHighC),
+    summary: pickString(parsed.summary) || t3Assessment?.weatherAssessment.summary || t3Assessment?.decision.reason || '历史版本未返回摘要。',
+    estimateDeltaC: pickNumber(parsed.estimateDeltaC) ?? (t3RangeLow !== null && t3RangeHigh !== null ? Number(((t3RangeLow + t3RangeHigh) / 2).toFixed(1)) : t3RangeLow ?? t3RangeHigh),
+    estimateRangeLowC: pickNumber(parsed.estimateRangeLowC) ?? t3RangeLow,
+    estimateRangeHighC: pickNumber(parsed.estimateRangeHighC) ?? t3RangeHigh,
     confidence,
     similarDays,
     excludedDays,
@@ -623,6 +693,7 @@ function parseMetarAnalogyResultFromLog(log: LlmInteractionLog | null): MetarAna
     scenario,
     templateComparison,
     semanticAdjustments,
+    t3Assessment,
     methodNote: pickString(parsed.methodNote) || '历史版本来自大模型交互记录。',
     analyzedAt: log?.createdAt ?? '',
     modelName: log?.modelName ?? '--',
@@ -937,12 +1008,15 @@ export function WeatherEvidenceDialog({
   const [metarSummaryOpen, setMetarSummaryOpen] = useState(false)
   const [metarAnalogyV1, setMetarAnalogyV1] = useState<MetarAnalogyResult | null>(null)
   const [metarAnalogyV2, setMetarAnalogyV2] = useState<MetarAnalogyResult | null>(null)
+  const [metarAnalogyV3, setMetarAnalogyV3] = useState<MetarAnalogyResult | null>(null)
   const [metarAnalogyOpen, setMetarAnalogyOpen] = useState<MetarAnalogyTemplateVersion | null>(null)
   const [metarAnalogyLoading, setMetarAnalogyLoading] = useState<MetarAnalogyTemplateVersion | null>(null)
   const [metarAnalogyErrorV1, setMetarAnalogyErrorV1] = useState<string | null>(null)
   const [metarAnalogyErrorV2, setMetarAnalogyErrorV2] = useState<string | null>(null)
+  const [metarAnalogyErrorV3, setMetarAnalogyErrorV3] = useState<string | null>(null)
   const [metarAnalogyHistoryV1, setMetarAnalogyHistoryV1] = useState<MetarAnalogyHistoryState>({ logs: [], loading: false, error: null, selectedLogId: null })
   const [metarAnalogyHistoryV2, setMetarAnalogyHistoryV2] = useState<MetarAnalogyHistoryState>({ logs: [], loading: false, error: null, selectedLogId: null })
+  const [metarAnalogyHistoryV3, setMetarAnalogyHistoryV3] = useState<MetarAnalogyHistoryState>({ logs: [], loading: false, error: null, selectedLogId: null })
   const [llmLogsOpen, setLlmLogsOpen] = useState(false)
   const [llmLogs, setLlmLogs] = useState<LlmInteractionLog[]>([])
   const [llmLogsLoading, setLlmLogsLoading] = useState(false)
@@ -991,10 +1065,13 @@ export function WeatherEvidenceDialog({
       setMetarSummaryError(null)
       setMetarAnalogyV1(null)
       setMetarAnalogyV2(null)
+      setMetarAnalogyV3(null)
       setMetarAnalogyErrorV1(null)
       setMetarAnalogyErrorV2(null)
+      setMetarAnalogyErrorV3(null)
       setMetarAnalogyHistoryV1({ logs: [], loading: false, error: null, selectedLogId: null })
       setMetarAnalogyHistoryV2({ logs: [], loading: false, error: null, selectedLogId: null })
+      setMetarAnalogyHistoryV3({ logs: [], loading: false, error: null, selectedLogId: null })
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : '加载失败')
     } finally {
@@ -1046,11 +1123,14 @@ export function WeatherEvidenceDialog({
     setMetarSummaryOpen(false)
     setMetarAnalogyV1(null)
     setMetarAnalogyV2(null)
+    setMetarAnalogyV3(null)
     setMetarAnalogyOpen(null)
     setMetarAnalogyErrorV1(null)
     setMetarAnalogyErrorV2(null)
+    setMetarAnalogyErrorV3(null)
     setMetarAnalogyHistoryV1({ logs: [], loading: false, error: null, selectedLogId: null })
     setMetarAnalogyHistoryV2({ logs: [], loading: false, error: null, selectedLogId: null })
+    setMetarAnalogyHistoryV3({ logs: [], loading: false, error: null, selectedLogId: null })
     setHiddenSeriesKeys([])
     void loadEvidence(true)
     void loadTomorrowHourlyVersions()
@@ -1140,7 +1220,7 @@ export function WeatherEvidenceDialog({
   }
 
   function getMetarAnalogyHistory(templateVersion: MetarAnalogyTemplateVersion) {
-    return templateVersion === 'template-1' ? metarAnalogyHistoryV1 : metarAnalogyHistoryV2
+    return templateVersion === 'template-1' ? metarAnalogyHistoryV1 : templateVersion === 'template-2' ? metarAnalogyHistoryV2 : metarAnalogyHistoryV3
   }
 
   function setMetarAnalogyHistory(
@@ -1148,7 +1228,8 @@ export function WeatherEvidenceDialog({
     updater: (current: MetarAnalogyHistoryState) => MetarAnalogyHistoryState,
   ) {
     if (templateVersion === 'template-1') setMetarAnalogyHistoryV1(updater)
-    else setMetarAnalogyHistoryV2(updater)
+    else if (templateVersion === 'template-2') setMetarAnalogyHistoryV2(updater)
+    else setMetarAnalogyHistoryV3(updater)
   }
 
   async function loadMetarAnalogyHistory(templateVersion: MetarAnalogyTemplateVersion, options: { selectLatest?: boolean } = {}) {
@@ -1199,7 +1280,8 @@ export function WeatherEvidenceDialog({
     try {
       setMetarAnalogyLoading(templateVersion)
       if (templateVersion === 'template-1') setMetarAnalogyErrorV1(null)
-      else setMetarAnalogyErrorV2(null)
+      else if (templateVersion === 'template-2') setMetarAnalogyErrorV2(null)
+      else setMetarAnalogyErrorV3(null)
       const response = await fetch('/api/weather-analysis/metar-analogy', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1214,6 +1296,17 @@ export function WeatherEvidenceDialog({
             currentToPeakDeltaC: item.delta,
             countdownLabel: item.countdown.label,
             expired: item.countdown.expired,
+            freshness: nwpData?.models.find((model) => model.modelKey === item.key)?.freshness.status ?? null,
+            hourly: (nwpData?.models.find((model) => model.modelKey === item.key)?.hourly ?? [])
+              .filter((point) => !nwpData?.localDate || point.time.startsWith(nwpData.localDate))
+              .map((point) => ({ localTime: point.time, temperatureC: point.temperature_2m })),
+          })),
+          tafRows: tafRows.map((row) => ({
+            issueAtUtc: row.issue_at_utc,
+            issueAtLocal: row.issue_at_local,
+            validFromLocal: row.valid_from_local,
+            validToLocal: row.valid_to_local,
+            rawText: row.raw_text,
           })),
         }),
       })
@@ -1222,12 +1315,14 @@ export function WeatherEvidenceDialog({
         throw new Error(payload.detail || payload.error || '7日类比失败')
       }
       if (templateVersion === 'template-1') setMetarAnalogyV1(payload.data)
-      else setMetarAnalogyV2(payload.data)
+      else if (templateVersion === 'template-2') setMetarAnalogyV2(payload.data)
+      else setMetarAnalogyV3(payload.data)
       await loadMetarAnalogyHistory(templateVersion, { selectLatest: true })
     } catch (analogyError) {
       const message = analogyError instanceof Error ? analogyError.message : '7日类比失败'
       if (templateVersion === 'template-1') setMetarAnalogyErrorV1(message)
-      else setMetarAnalogyErrorV2(message)
+      else if (templateVersion === 'template-2') setMetarAnalogyErrorV2(message)
+      else setMetarAnalogyErrorV3(message)
     } finally {
       setMetarAnalogyLoading(null)
     }
@@ -1262,8 +1357,8 @@ export function WeatherEvidenceDialog({
   }
 
   function renderAnalogyDialogContent(templateVersion: MetarAnalogyTemplateVersion) {
-    const generatedResult = templateVersion === 'template-1' ? metarAnalogyV1 : metarAnalogyV2
-    const errorText = templateVersion === 'template-1' ? metarAnalogyErrorV1 : metarAnalogyErrorV2
+    const generatedResult = templateVersion === 'template-1' ? metarAnalogyV1 : templateVersion === 'template-2' ? metarAnalogyV2 : metarAnalogyV3
+    const errorText = templateVersion === 'template-1' ? metarAnalogyErrorV1 : templateVersion === 'template-2' ? metarAnalogyErrorV2 : metarAnalogyErrorV3
     const history = getMetarAnalogyHistory(templateVersion)
     const selectedLog = history.logs.find((log) => log.id === history.selectedLogId) ?? history.logs[0] ?? null
     const historyResult = parseMetarAnalogyResultFromLog(selectedLog)
@@ -1310,7 +1405,7 @@ export function WeatherEvidenceDialog({
         {errorText ? <div className="rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorText}</div> : null}
         {!result ? (
           <div className="rounded border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-sm text-slate-500">
-            暂无历史版本。点击“重新请求”生成一次新的 {templateVersion === 'template-1' ? 'T1类比' : 'T2原文'}。
+            暂无历史版本。点击“重新请求”生成一次新的 {templateVersion === 'template-1' ? 'T1类比' : templateVersion === 'template-2' ? 'T2原文' : 'T3决策'}。
           </div>
         ) : null}
         {result ? (
@@ -1341,6 +1436,62 @@ export function WeatherEvidenceDialog({
           </div>
         </div>
         <div className="rounded bg-slate-50 px-3 py-2 font-semibold leading-6 text-slate-950">{result.summary}</div>
+        {templateVersion === 'template-3' && result.t3Assessment ? (
+          <div className="space-y-2 rounded border border-emerald-100 bg-emerald-50/40 px-3 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="text-xs font-bold text-emerald-800">T3 天气与盘口决策</div>
+              <span className={`rounded px-2 py-0.5 text-xs font-bold ${
+                result.t3Assessment.decision.action === 'TRADE'
+                  ? 'bg-emerald-600 text-white'
+                  : result.t3Assessment.decision.action === 'WATCH'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-slate-200 text-slate-700'
+              }`}>
+                {result.t3Assessment.decision.action}
+              </span>
+              <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-slate-600">
+                置信度 {result.t3Assessment.decision.confidence}
+              </span>
+            </div>
+            <div className="rounded bg-white/90 px-3 py-2 text-sm leading-6 text-slate-800">
+              {result.t3Assessment.decision.reason || '--'}
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              <div className="rounded bg-white/90 px-3 py-2">
+                <div className="text-[11px] font-bold uppercase text-slate-500">可能档位</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {result.t3Assessment.weatherAssessment.likelyBuckets.join(' / ') || '--'}
+                </div>
+              </div>
+              <div className="rounded bg-white/90 px-3 py-2">
+                <div className="text-[11px] font-bold uppercase text-slate-500">盘口机会</div>
+                <div className="mt-1 text-sm font-semibold text-slate-900">
+                  {result.t3Assessment.opportunity
+                    ? `${result.t3Assessment.opportunity.bucket} · ${result.t3Assessment.opportunity.side} · ${result.t3Assessment.opportunity.executablePrice != null ? `${(result.t3Assessment.opportunity.executablePrice * 100).toFixed(1)}¢` : '--'}`
+                    : '无合适盘口'}
+                </div>
+                {result.t3Assessment.opportunity?.reason ? <div className="mt-1 text-xs leading-5 text-slate-600">{result.t3Assessment.opportunity.reason}</div> : null}
+              </div>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              {result.t3Assessment.weatherAssessment.keyEvidence.length ? (
+                <div className="rounded bg-white/90 px-3 py-2">
+                  <div className="mb-1 text-[11px] font-bold uppercase text-emerald-700">关键依据</div>
+                  {result.t3Assessment.weatherAssessment.keyEvidence.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">{item}</div>)}
+                </div>
+              ) : null}
+              {result.t3Assessment.weatherAssessment.mainUncertainties.length ? (
+                <div className="rounded bg-white/90 px-3 py-2">
+                  <div className="mb-1 text-[11px] font-bold uppercase text-amber-700">主要不确定性</div>
+                  {result.t3Assessment.weatherAssessment.mainUncertainties.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">{item}</div>)}
+                </div>
+              ) : null}
+            </div>
+            {result.t3Assessment.decision.recheckWhen ? (
+              <div className="text-xs font-semibold text-slate-600">重新检查：{result.t3Assessment.decision.recheckWhen}</div>
+            ) : null}
+          </div>
+        ) : null}
         {templateVersion === 'template-2' && (result.todayContext || (result.keyLineAssessment?.length ?? 0) || (result.evidenceFor?.length ?? 0) || (result.evidenceAgainst?.length ?? 0) || (result.noTradeReasons?.length ?? 0) || (result.watchItems?.length ?? 0)) ? (
           <div className="space-y-2 rounded border border-rose-100 bg-rose-50/40 px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -1688,6 +1839,16 @@ export function WeatherEvidenceDialog({
             </button>
             <button
               type="button"
+              onClick={() => void openMetarAnalogy('template-3')}
+              disabled={!city.airportCode}
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+              title="模板3：具体机场 + METAR + TAF + NWP逐小时路径 + 完整可成交盘口"
+            >
+              <Brain size={15} className={metarAnalogyHistoryV3.loading || metarAnalogyLoading === 'template-3' ? 'animate-pulse text-emerald-600' : ''} />
+              {metarAnalogyHistoryV3.loading ? 'T3历史' : 'T3决策'}
+            </button>
+            <button
+              type="button"
               onClick={() => void loadLlmLogs(true)}
               disabled={llmLogsLoading}
               className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1830,7 +1991,7 @@ export function WeatherEvidenceDialog({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <div className="inline-flex h-8 items-center rounded border border-slate-200 bg-white p-0.5 text-xs font-semibold">
-                    {(['all', 'template-1', 'template-2'] as LlmTemplateVersionFilter[]).map((version) => (
+                    {(['all', 'template-1', 'template-2', 'template-3'] as LlmTemplateVersionFilter[]).map((version) => (
                       <button
                         key={version}
                         type="button"
@@ -1944,6 +2105,9 @@ export function WeatherEvidenceDialog({
                       {[
                         ['Server Summary', getPromptPayloadJson(selectedLlmLog, 'server_computed_historical_days')],
                         ['Raw METAR By Day', getPromptPayloadJson(selectedLlmLog, 'raw_metar_by_day')],
+                        ['TAF Reports', getPromptPayloadJson(selectedLlmLog, 'taf_reports')],
+                        ['NWP Models', getPromptPayloadJson(selectedLlmLog, 'nwp_models')],
+                        ['Market / Order Books', getPromptPayloadJson(selectedLlmLog, 'market_lines')],
                         ['Request', selectedLlmLog.requestJson],
                         ['Messages', selectedLlmLog.messagesJson],
                         ['Raw Response', selectedLlmLog.responseText],
@@ -2001,8 +2165,8 @@ export function WeatherEvidenceDialog({
 
         {metarAnalogyOpen ? (
           <MovableDialog
-            title={metarAnalogyOpen === 'template-1' ? '7日升温类比 T1' : '7日升温类比 T2'}
-            subtitle={metarAnalogyOpen === 'template-1' ? '服务端摘要类比' : '服务端摘要 + 完整7天 METAR 原文'}
+            title={metarAnalogyOpen === 'template-1' ? '7日升温类比 T1' : metarAnalogyOpen === 'template-2' ? '7日升温类比 T2' : '机场天气盘口决策 T3'}
+            subtitle={metarAnalogyOpen === 'template-1' ? '服务端摘要类比' : metarAnalogyOpen === 'template-2' ? '服务端摘要 + 完整7天 METAR 原文' : 'METAR + TAF + NWP逐小时路径 + YES/NO Order Book'}
             onClose={() => setMetarAnalogyOpen(null)}
             initialX={220}
             initialY={150}

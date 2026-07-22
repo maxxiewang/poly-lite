@@ -33,6 +33,10 @@ type MarketRank = {
   slug: string
   yesPrice: number | null
   noPrice: number | null
+  yesAssetId?: string | null
+  noAssetId?: string | null
+  lastTradePrice?: number | null
+  bestAsk?: number | null
   volume: number | null
   liquidity: number | null
   acceptingOrders: boolean
@@ -49,6 +53,7 @@ type MarketCard = {
     eventUpdatedAt: string | null
     marketCount: number
     topMarkets: MarketRank[]
+    allMarkets?: MarketRank[]
   }
   error?: string
 }
@@ -3358,11 +3363,21 @@ export default function FocusWeatherPage() {
 
   const evidenceMarketLines = useMemo<WeatherEvidenceMarketLine[]>(() => {
     if (!evidenceCity) return []
-    return (cityStates[evidenceCity.id]?.marketCard?.data?.topMarkets ?? []).map((market) => ({
+    const marketData = cityStates[evidenceCity.id]?.marketCard?.data
+    return (marketData?.allMarkets ?? marketData?.topMarkets ?? []).map((market) => ({
+      marketId: market.id,
       label: compactMarketLabel(market.label),
       question: market.question,
+      yesAssetId: market.yesAssetId,
+      noAssetId: market.noAssetId,
       yesPrice: market.yesPrice,
       noPrice: market.noPrice,
+      lastTradePrice: market.lastTradePrice,
+      yesBestAsk: market.bestAsk,
+      volume: market.volume,
+      liquidity: market.liquidity,
+      acceptingOrders: market.acceptingOrders,
+      updatedAt: market.updatedAt,
     }))
   }, [cityStates, evidenceCity])
 

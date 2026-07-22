@@ -148,7 +148,7 @@ export async function GET(request: Request) {
             }
           }
 
-          const rankedMarkets = (event.markets ?? [])
+          const activeMarkets = (event.markets ?? [])
             .filter((market) => market.active && !market.archived && !market.closed)
             .map((market) => {
               const { yesPrice, noPrice } = parseOutcomePrices(market.outcomePrices)
@@ -178,7 +178,7 @@ export async function GET(request: Request) {
               if (volumeDelta !== 0) return volumeDelta
               return (right.liquidity ?? -1) - (left.liquidity ?? -1)
             })
-            .slice(0, 3)
+          const rankedMarkets = activeMarkets.slice(0, 3)
 
           return {
             city,
@@ -195,6 +195,7 @@ export async function GET(request: Request) {
               contextUpdatedAt: event.eventMetadata?.context_updated_at || null,
               marketCount: event.markets?.length ?? 0,
               topMarkets: rankedMarkets,
+              allMarkets: activeMarkets,
             },
           }
         } catch (error) {
