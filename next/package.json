@@ -12,6 +12,7 @@
     "weather-shadow": "tsx --env-file=.env.production scripts/weather-shadow-worker.ts",
     "metar-trader": "tsx --env-file=.env.production scripts/metar-trader-worker.ts",
     "hko-temperature": "tsx --env-file=.env.production scripts/hko-temperature-worker.ts",
+    "copy-trade": "tsx --env-file=.env.production scripts/copy-trade-worker.ts",
     "report-window-capture": "tsx --env-file=.env.production scripts/report-window-capture-worker.ts",
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",
     "polymarket:setup": "node --env-file=.env.production scripts/polymarket-check.mjs --setup-approvals",
