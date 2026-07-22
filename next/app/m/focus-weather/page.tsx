@@ -5,7 +5,8 @@ import { Activity, AlertTriangle, ArrowDown, ArrowUp, EyeOff, FileText, LineChar
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
-import { WeatherEvidenceDialog, type WeatherEvidenceMarketLine } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { TomorrowOutlookDialog, type TomorrowOutlook, type TomorrowOutlookDirection } from '@/app/focus-weather/components/TomorrowOutlookDialog'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
@@ -620,7 +621,7 @@ export default function MobileFocusWeatherPage() {
 
   const totalMetarRows = orderedStates.reduce((sum, state) => sum + state.metarRows.length, 0)
   const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
-  const evidenceMarketLines = useMemo<WeatherEvidenceMarketLine[]>(() => {
+  const evidenceMarketLines = useMemo<WeatherMarketLine[]>(() => {
     if (!evidenceCity) return []
     return (cityStates[evidenceCity.id]?.marketCard?.data?.topMarkets ?? []).map((market) => ({ label: compactMarketLabel(market.label), question: market.question, yesPrice: market.yesPrice, noPrice: market.noPrice }))
   }, [cityStates, evidenceCity])

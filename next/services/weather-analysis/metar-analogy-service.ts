@@ -12,43 +12,13 @@ const DAY_END_MINUTE = 19 * 60
 const MAX_REFERENCE_GAP_MINUTES = 75
 const LLM_FEATURE_KEY = 'weather_analysis.metar_analogy'
 const LLM_TEMPLATE_KEY = 'metar_analogy'
-type MetarAnalogyTemplateVersion = 'template-1' | 'template-2' | 'template-3'
-
-type OrderBookLevel = {
-  price: number
-  size: number
-}
-
-type OrderBookContext = {
-  assetId: string
-  timestamp: string | null
-  bestBid: number | null
-  bestAsk: number | null
-  bids: OrderBookLevel[]
-  asks: OrderBookLevel[]
-  minOrderSize: number | null
-  tickSize: number | null
-  lastTradePrice: number | null
-  error?: string | null
-}
+type MetarAnalogyTemplateVersion = 'template-1' | 'template-2'
 
 type MarketLineContext = {
-  marketId?: string | null
-  eventTitle?: string | null
   label: string
   question?: string | null
-  yesAssetId?: string | null
-  noAssetId?: string | null
   yesPrice?: number | null
   noPrice?: number | null
-  lastTradePrice?: number | null
-  yesBestAsk?: number | null
-  volume?: number | null
-  liquidity?: number | null
-  acceptingOrders?: boolean | null
-  updatedAt?: string | null
-  yesOrderBook?: OrderBookContext | null
-  noOrderBook?: OrderBookContext | null
 }
 
 type NwpModelContext = {
@@ -58,19 +28,6 @@ type NwpModelContext = {
   currentToPeakDeltaC?: number | null
   countdownLabel?: string | null
   expired?: boolean | null
-  freshness?: string | null
-  hourly?: Array<{
-    localTime: string
-    temperatureC: number | null
-  }>
-}
-
-type TafContext = {
-  issueAtUtc?: string | null
-  issueAtLocal?: string | null
-  validFromLocal?: string | null
-  validToLocal?: string | null
-  rawText?: string | null
 }
 
 type AviationMetarRecord = {
@@ -190,27 +147,6 @@ export type MetarAnalogyResult = {
     metarEvidence: string
     effect: string
   }>
-  t3Assessment?: {
-    weatherAssessment: {
-      summary: string
-      remainingWarmingRangeC: [number | null, number | null]
-      likelyBuckets: string[]
-      keyEvidence: string[]
-      mainUncertainties: string[]
-    }
-    opportunity: {
-      bucket: string
-      side: 'YES' | 'NO'
-      executablePrice: number | null
-      reason: string
-    } | null
-    decision: {
-      action: 'TRADE' | 'WATCH' | 'NO_TRADE'
-      confidence: 'high' | 'medium' | 'low'
-      reason: string
-      recheckWhen: string
-    }
-  } | null
   methodNote: string
   analyzedAt: string
   modelName: string
@@ -624,31 +560,6 @@ function buildFallbackResult(
   }
 }
 
-function buildT3UnavailableResult(base: MetarAnalogyResult, reason: string): MetarAnalogyResult {
-  return {
-    ...base,
-    summary: reason,
-    confidence: '低',
-    noTradeReasons: [reason],
-    t3Assessment: {
-      weatherAssessment: {
-        summary: reason,
-        remainingWarmingRangeC: [base.estimateRangeLowC, base.estimateRangeHighC],
-        likelyBuckets: [],
-        keyEvidence: [],
-        mainUncertainties: [reason],
-      },
-      opportunity: null,
-      decision: {
-        action: 'NO_TRADE',
-        confidence: 'low',
-        reason,
-        recheckWhen: '修复数据或模型响应后重新请求',
-      },
-    },
-  }
-}
-
 function parseModelJson(content: string) {
   try {
     return JSON.parse(content.trim()) as Record<string, unknown>
@@ -671,64 +582,6 @@ function stringArray(value: unknown, fallback: string[]) {
   if (!Array.isArray(value)) return fallback
   const items = value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim())
   return items.length ? items.slice(0, 5) : fallback
-}
-
-function parseBookLevels(value: unknown, direction: 'bid' | 'ask'): OrderBookLevel[] {
-  if (!Array.isArray(value)) return []
-  return value
-    .map((item) => {
-      const record = typeof item === 'object' && item !== null ? item as Record<string, unknown> : {}
-      const price = Number(record.price)
-      const size = Number(record.size)
-      return Number.isFinite(price) && Number.isFinite(size) ? { price, size } : null
-    })
-    .filter((item): item is OrderBookLevel => item !== null)
-    .sort((left, right) => direction === 'bid' ? right.price - left.price : left.price - right.price)
-    .slice(0, 3)
-}
-
-async function fetchOrderBook(assetId: string): Promise<OrderBookContext> {
-  try {
-    const response = await fetch(`https://clob.polymarket.com/book?token_id=${encodeURIComponent(assetId)}`, { cache: 'no-store' })
-    if (!response.ok) throw new Error(`CLOB returned ${response.status}`)
-    const payload = await response.json() as Record<string, unknown>
-    const bids = parseBookLevels(payload.bids, 'bid')
-    const asks = parseBookLevels(payload.asks, 'ask')
-    return {
-      assetId,
-      timestamp: typeof payload.timestamp === 'string' ? payload.timestamp : null,
-      bestBid: bids[0]?.price ?? null,
-      bestAsk: asks[0]?.price ?? null,
-      bids,
-      asks,
-      minOrderSize: numberOrNull(Number(payload.min_order_size)),
-      tickSize: numberOrNull(Number(payload.tick_size)),
-      lastTradePrice: numberOrNull(Number(payload.last_trade_price)),
-    }
-  } catch (error) {
-    return {
-      assetId,
-      timestamp: null,
-      bestBid: null,
-      bestAsk: null,
-      bids: [],
-      asks: [],
-      minOrderSize: null,
-      tickSize: null,
-      lastTradePrice: null,
-      error: error instanceof Error ? error.message : String(error),
-    }
-  }
-}
-
-async function enrichMarketLinesWithOrderBooks(marketLines: MarketLineContext[]) {
-  return Promise.all(marketLines.map(async (line) => {
-    const [yesOrderBook, noOrderBook] = await Promise.all([
-      line.yesAssetId ? fetchOrderBook(line.yesAssetId) : Promise.resolve(null),
-      line.noAssetId ? fetchOrderBook(line.noAssetId) : Promise.resolve(null),
-    ])
-    return { ...line, yesOrderBook, noOrderBook }
-  }))
 }
 
 function pickTemplateComparison(value: unknown): MetarAnalogyResult['templateComparison'] {
@@ -815,46 +668,6 @@ function pickEdgeQuality(value: unknown): MetarAnalogyResult['edgeQuality'] {
   return value === 'strong' || value === 'medium' || value === 'weak' || value === 'none' ? value : 'weak'
 }
 
-function pickT3Assessment(parsed: Record<string, unknown>): NonNullable<MetarAnalogyResult['t3Assessment']> | null {
-  const weatherRecord = typeof parsed.weatherAssessment === 'object' && parsed.weatherAssessment !== null && !Array.isArray(parsed.weatherAssessment)
-    ? parsed.weatherAssessment as Record<string, unknown>
-    : null
-  const decisionRecord = typeof parsed.decision === 'object' && parsed.decision !== null && !Array.isArray(parsed.decision)
-    ? parsed.decision as Record<string, unknown>
-    : null
-  if (!weatherRecord || !decisionRecord) return null
-  const range = Array.isArray(weatherRecord.remainingWarmingRangeC) ? weatherRecord.remainingWarmingRangeC : []
-  const action = decisionRecord.action
-  const confidence = decisionRecord.confidence
-  const opportunityRecord = typeof parsed.opportunity === 'object' && parsed.opportunity !== null && !Array.isArray(parsed.opportunity)
-    ? parsed.opportunity as Record<string, unknown>
-    : null
-  const side = opportunityRecord?.side
-  return {
-    weatherAssessment: {
-      summary: typeof weatherRecord.summary === 'string' ? weatherRecord.summary : '',
-      remainingWarmingRangeC: [numberOrNull(range[0]), numberOrNull(range[1])],
-      likelyBuckets: stringArray(weatherRecord.likelyBuckets, []),
-      keyEvidence: stringArray(weatherRecord.keyEvidence, []),
-      mainUncertainties: stringArray(weatherRecord.mainUncertainties, []),
-    },
-    opportunity: opportunityRecord && (side === 'YES' || side === 'NO')
-      ? {
-        bucket: typeof opportunityRecord.bucket === 'string' ? opportunityRecord.bucket : '',
-        side,
-        executablePrice: numberOrNull(opportunityRecord.executablePrice),
-        reason: typeof opportunityRecord.reason === 'string' ? opportunityRecord.reason : '',
-      }
-      : null,
-    decision: {
-      action: action === 'TRADE' || action === 'WATCH' || action === 'NO_TRADE' ? action : 'NO_TRADE',
-      confidence: confidence === 'high' || confidence === 'medium' || confidence === 'low' ? confidence : 'low',
-      reason: typeof decisionRecord.reason === 'string' ? decisionRecord.reason : '',
-      recheckWhen: typeof decisionRecord.recheckWhen === 'string' ? decisionRecord.recheckWhen : '',
-    },
-  }
-}
-
 function pickKeyLineAssessment(value: unknown): NonNullable<MetarAnalogyResult['keyLineAssessment']> {
   if (!Array.isArray(value)) return []
   return value.slice(0, 6).map((item): NonNullable<MetarAnalogyResult['keyLineAssessment']>[number] => {
@@ -893,70 +706,8 @@ function buildPromptPayload(
   referenceMinute: number,
   marketLines: MarketLineContext[],
   nwpModels: NwpModelContext[],
-  tafRows: TafContext[],
 ) {
   const isTemplate2 = templateVersion === 'template-2'
-  const isTemplate3 = templateVersion === 'template-3'
-  const todayMetarSeries = todayRows
-    .filter((row) => row.localMinute >= DAY_START_MINUTE && row.localMinute <= referenceMinute)
-    .map((row) => ({
-      observed_at_local: row.observed_at_local,
-      temp_c: row.temp_c,
-      dewpoint_c: row.dewpoint_c,
-      spread_c: row.spread_c,
-      wind_dir_deg: row.wind_dir_deg,
-      wind_speed_mps: row.wind_speed_mps,
-      visibility: row.visibility,
-      altimeter_hpa: row.altimeter_hpa,
-      weather: row.weather,
-      clouds: row.clouds,
-      raw_text: row.raw_text,
-    }))
-  if (isTemplate3) {
-    const toDisplayUnit = (value: number | null | undefined) => value == null ? null : Number((value * 100).toFixed(2))
-    const marketSnapshot = {
-      title: marketLines.find((line) => line.eventTitle)?.eventTitle ?? `${city.nameEn} daily highest temperature`,
-      rows: marketLines.map((line) => ({
-        temperature_bucket: line.label,
-        displayed_probability_pct: toDisplayUnit(line.yesPrice),
-        buy_yes_cents: toDisplayUnit(line.yesOrderBook?.bestAsk ?? line.yesBestAsk),
-        buy_no_cents: toDisplayUnit(line.noOrderBook?.bestAsk),
-        volume_usd: line.volume ?? null,
-      })),
-    }
-    return {
-      template: {
-        key: LLM_TEMPLATE_KEY,
-        version: templateVersion,
-        variant: 'station-weather-market-decision',
-        intent: '结合具体机场、METAR、TAF、NWP 与当前页面盘口寻找错价',
-      },
-      output_schema: {
-        weatherAssessment: {
-          summary: 'string',
-          remainingWarmingRangeC: '[number|null, number|null]',
-          likelyBuckets: 'string[]',
-          keyEvidence: 'string[]',
-          mainUncertainties: 'string[]',
-        },
-        opportunity: 'null 或对象：bucket, side=YES|NO, executablePrice=number|null, reason',
-        decision: '对象：action=TRADE|WATCH|NO_TRADE, confidence=high|medium|low, reason, recheckWhen',
-      },
-      city: {
-        name: city.nameCn || city.nameEn,
-        airportCode: city.airportCode,
-        timezone: city.timezone,
-        country: city.country,
-        latitude: city.latitude,
-        longitude: city.longitude,
-      },
-      current_day: current,
-      today_metar_series: todayMetarSeries,
-      taf_reports: tafRows,
-      nwp_models: nwpModels,
-      market_snapshot: marketSnapshot,
-    }
-  }
   return {
     template: {
       key: LLM_TEMPLATE_KEY,
@@ -998,33 +749,27 @@ function buildPromptPayload(
       longitude: city.longitude,
     },
     current_day: current,
-    today_metar_series: todayMetarSeries,
+    today_metar_series: todayRows
+      .filter((row) => row.localMinute >= DAY_START_MINUTE && row.localMinute <= referenceMinute)
+      .map((row) => ({
+        observed_at_local: row.observed_at_local,
+        temp_c: row.temp_c,
+        dewpoint_c: row.dewpoint_c,
+        spread_c: row.spread_c,
+        wind_dir_deg: row.wind_dir_deg,
+        wind_speed_mps: row.wind_speed_mps,
+        visibility: row.visibility,
+        altimeter_hpa: row.altimeter_hpa,
+        weather: row.weather,
+        clouds: row.clouds,
+        raw_text: row.raw_text,
+      })),
     server_computed_historical_days: candidates,
     ...(isTemplate2 ? { raw_metar_by_day: rawMetarByDay, market_lines: marketLines, nwp_models: nwpModels } : {}),
   }
 }
 
 function buildMessages(payload: ReturnType<typeof buildPromptPayload>) {
-  if (payload.template.version === 'template-3') {
-    return [
-      {
-        role: 'system' as const,
-        content: [
-          '你是一名机场最高温预测市场分析员。',
-          '系统会提供具体机场信息、当天连续 METAR、最新 TAF、NWP 逐小时预报和当前页面盘口。',
-          '请结合该机场自身的地理位置、季节、当地时间和天气特征，判断实际温度走势是否正在偏离预报路径，以及盘口是否尚未充分反映这种变化。',
-          '你的目标是寻找具有足够依据的可交易错价，而不是强行预测最终温度。特别是当结果取决于小数取整、短时云隙或微小扰动时，应明确承认不确定性。',
-          '最终选择 TRADE、WATCH 或 NO_TRADE。没有交易机会是完全正常的结论，不需要勉强选择标的。',
-          'market_snapshot 中 displayed_probability_pct 是页面概率，buy_yes_cents 和 buy_no_cents 是页面当前买价；价格缺失时不要自行推算。',
-          '请返回与 output_schema 一致的合法 JSON object，不要 Markdown，不要输出 JSON 之外的文字。',
-        ].join('\n'),
-      },
-      {
-        role: 'user' as const,
-        content: JSON.stringify(payload),
-      },
-    ]
-  }
   return [
     {
       role: 'system' as const,
@@ -1084,16 +829,14 @@ async function callModel(
   referenceMinute: number,
   marketLines: MarketLineContext[],
   nwpModels: NwpModelContext[],
-  tafRows: TafContext[],
 ) {
   const traceId = randomUUID()
-  const promptPayload = buildPromptPayload(city, current, candidates, templateVersion, rawMetarByDay, todayRows, referenceMinute, marketLines, nwpModels, tafRows)
+  const promptPayload = buildPromptPayload(city, current, candidates, templateVersion, rawMetarByDay, todayRows, referenceMinute, marketLines, nwpModels)
   const messages = buildMessages(promptPayload)
-  const maxTokens = templateVersion === 'template-3' ? 1200 : 1400
   const requestJson = JSON.stringify({
     model: agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? null,
     temperature: 0,
-    max_tokens: maxTokens,
+    max_tokens: 1400,
     response_format: { type: 'json_object' },
     prompt_payload: promptPayload,
   })
@@ -1103,7 +846,7 @@ async function callModel(
     featureKey: LLM_FEATURE_KEY,
     templateKey: LLM_TEMPLATE_KEY,
     templateVersion,
-    templateVariant: templateVersion === 'template-3' ? 'station-weather-market-decision' : templateVersion === 'template-2' ? '05-19-full-raw-metar' : '05-19-summary-only',
+    templateVariant: templateVersion === 'template-2' ? '05-19-full-raw-metar' : '05-19-summary-only',
     runGroup: traceId,
     provider: 'DEEPSEEK_OFFICIAL',
     cityId: city.id,
@@ -1115,10 +858,8 @@ async function callModel(
       localDate: current.date,
       referenceTime: current.referenceTime,
       candidateCount: candidates.length,
-      rawMetarDayCount: templateVersion === 'template-3' ? 0 : Object.keys(rawMetarByDay).length,
-      rawMetarRowCount: templateVersion === 'template-3' ? todayRows.length : Object.values(rawMetarByDay).reduce((sum, rows) => sum + rows.length, 0),
-      marketLineCount: marketLines.length,
-      tafReportCount: tafRows.length,
+      rawMetarDayCount: Object.keys(rawMetarByDay).length,
+      rawMetarRowCount: Object.values(rawMetarByDay).reduce((sum, rows) => sum + rows.length, 0),
       dayStart: '05:00',
       dayEnd: '19:00',
     }),
@@ -1139,7 +880,7 @@ async function callModel(
     const response = await client.chat.completions.create({
       model: provider.model,
       temperature: 0,
-      max_tokens: maxTokens,
+      max_tokens: 1400,
       response_format: { type: 'json_object' },
       messages,
     })
@@ -1180,13 +921,9 @@ export async function runMetarAnalogyAnalysis(
     templateVersion?: MetarAnalogyTemplateVersion
     marketLines?: MarketLineContext[]
     nwpModels?: NwpModelContext[]
-    tafRows?: TafContext[]
   } = {},
 ): Promise<MetarAnalogyResult> {
-  const templateVersion: MetarAnalogyTemplateVersion =
-    options.templateVersion === 'template-1' || options.templateVersion === 'template-3'
-      ? options.templateVersion
-      : 'template-2'
+  const templateVersion = options.templateVersion === 'template-1' ? 'template-1' : 'template-2'
   if (!city.airportCode) throw new Error('City airportCode is missing.')
   const rows = await fetchMetarHistory(city.airportCode, city.timezone)
   if (!rows.length) throw new Error('METAR history is missing.')
@@ -1204,47 +941,17 @@ export async function runMetarAnalogyAnalysis(
     .map(([date, dayRows]) => buildDayCandidate(date, dayRows, latestToday.localMinute, current))
     .sort((left, right) => (right.similarityScore ?? -1) - (left.similarityScore ?? -1))
   const rawMetarByDay = buildRawMetarByDay(groups)
-  const marketLines = templateVersion === 'template-3'
-    ? await enrichMarketLinesWithOrderBooks(options.marketLines ?? [])
-    : options.marketLines ?? []
 
   let modelName = agentConfig.llm.DEEPSEEK_OFFICIAL?.model ?? 'deterministic'
-  const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName, marketLines, options.nwpModels ?? [])
+  const fallback = () => buildFallbackResult(city, rows, current, candidates, modelName, options.marketLines ?? [], options.nwpModels ?? [])
 
   try {
-    const result = await callModel(city, current, candidates, templateVersion, rawMetarByDay, todayRows, latestToday.localMinute, marketLines, options.nwpModels ?? [], options.tafRows ?? [])
+    const result = await callModel(city, current, candidates, templateVersion, rawMetarByDay, todayRows, latestToday.localMinute, options.marketLines ?? [], options.nwpModels ?? [])
     modelName = result.modelName
     if (!result.parsed) {
       const fallbackResult = fallback()
       updateLlmInteractionParsedJsonSafely(result.logId, JSON.stringify(fallbackResult), 'server_fallback_after_unparseable_model_json')
       return fallbackResult
-    }
-    const t3Assessment = templateVersion === 'template-3' ? pickT3Assessment(result.parsed) : null
-    if (templateVersion === 'template-3' && !t3Assessment) {
-      const unavailable = buildT3UnavailableResult(fallback(), 'DeepSeek 未返回符合 T3 Schema 的天气与盘口判断，本次不形成交易意见。')
-      updateLlmInteractionParsedJsonSafely(result.logId, JSON.stringify(unavailable), 'server_t3_schema_fallback')
-      return unavailable
-    }
-    if (templateVersion === 'template-3' && t3Assessment) {
-      const [rangeLow, rangeHigh] = t3Assessment.weatherAssessment.remainingWarmingRangeC
-      const estimateDeltaC = rangeLow !== null && rangeHigh !== null ? Number(((rangeLow + rangeHigh) / 2).toFixed(1)) : rangeLow ?? rangeHigh
-      return {
-        ...fallback(),
-        summary: t3Assessment.weatherAssessment.summary || t3Assessment.decision.reason || 'T3 已完成天气与盘口综合判断。',
-        estimateDeltaC,
-        estimateRangeLowC: rangeLow,
-        estimateRangeHighC: rangeHigh,
-        confidence: t3Assessment.decision.confidence === 'high' ? '高' : t3Assessment.decision.confidence === 'medium' ? '中' : '低',
-        risks: t3Assessment.weatherAssessment.mainUncertainties,
-        noTradeReasons: t3Assessment.decision.action === 'NO_TRADE' ? [t3Assessment.decision.reason].filter(Boolean) : [],
-        evidenceFor: t3Assessment.weatherAssessment.keyEvidence,
-        watchItems: t3Assessment.decision.recheckWhen ? [t3Assessment.decision.recheckWhen] : [],
-        methodNote: 'T3 使用具体机场、当天 METAR、TAF、NWP 逐小时路径和 Polymarket 页面 YES/NO 买价，由 DeepSeek 综合判断 TRADE、WATCH 或 NO_TRADE。',
-        analyzedAt: new Date().toISOString(),
-        modelName,
-        source: 'llm',
-        t3Assessment,
-      }
     }
     return {
       summary: typeof result.parsed.summary === 'string' && result.parsed.summary.trim() ? result.parsed.summary.trim() : fallback().summary,
@@ -1287,7 +994,6 @@ export async function runMetarAnalogyAnalysis(
       scenario: pickScenario(result.parsed.scenario),
       templateComparison: pickTemplateComparison(result.parsed.templateComparison),
       semanticAdjustments: pickSemanticAdjustments(result.parsed.semanticAdjustments),
-      t3Assessment: null,
       methodNote: typeof result.parsed.methodNote === 'string' && result.parsed.methodNote.trim() ? result.parsed.methodNote.trim() : fallback().methodNote,
       analyzedAt: new Date().toISOString(),
       modelName,
@@ -1304,9 +1010,6 @@ export async function runMetarAnalogyAnalysis(
     }
   } catch (error) {
     console.warn('[weather-analysis][metar-analogy] using deterministic fallback', error instanceof Error ? error.message : String(error))
-    const fallbackResult = fallback()
-    return templateVersion === 'template-3'
-      ? buildT3UnavailableResult(fallbackResult, `T3 调用失败：${error instanceof Error ? error.message : String(error)}`)
-      : fallbackResult
+    return fallback()
   }
 }

@@ -21,13 +21,10 @@ export async function POST(request: Request) {
       )
     }
 
-    const templateVersion = body?.templateVersion === 'template-1' || body?.templateVersion === 'template-3'
-      ? body.templateVersion
-      : 'template-2'
+    const templateVersion = body?.templateVersion === 'template-1' ? 'template-1' : 'template-2'
     const marketLines = Array.isArray(body?.marketLines) ? body.marketLines : []
     const nwpModels = Array.isArray(body?.nwpModels) ? body.nwpModels : []
-    const tafRows = Array.isArray(body?.tafRows) ? body.tafRows : []
-    const result = await runMetarAnalogyAnalysis(city, { templateVersion, marketLines, nwpModels, tafRows })
+    const result = await runMetarAnalogyAnalysis(city, { templateVersion, marketLines, nwpModels })
     return NextResponse.json({
       success: true,
       data: result,

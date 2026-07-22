@@ -6,7 +6,8 @@ import { Activity, AlertTriangle, ArrowDown, ArrowUp, Brain, Calendar, EyeOff, F
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
-import { WeatherEvidenceDialog, type WeatherEvidenceMarketLine } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { TomorrowOutlookDialog, type TomorrowOutlook, type TomorrowOutlookDirection } from '@/app/focus-weather/components/TomorrowOutlookDialog'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
@@ -3361,7 +3362,7 @@ export default function FocusWeatherPage() {
       })
   }, [cityStates, hiddenCityIds, hiddenRegionKeys, pinnedCityIds])
 
-  const evidenceMarketLines = useMemo<WeatherEvidenceMarketLine[]>(() => {
+  const evidenceMarketLines = useMemo<WeatherMarketLine[]>(() => {
     if (!evidenceCity) return []
     const marketData = cityStates[evidenceCity.id]?.marketCard?.data
     return (marketData?.allMarkets ?? marketData?.topMarkets ?? []).map((market) => ({
