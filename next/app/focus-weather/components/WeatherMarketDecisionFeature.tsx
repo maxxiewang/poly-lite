@@ -24,6 +24,25 @@ type TafInput = {
   raw_text: string
 }
 
+type InteractionLog = {
+  id: number
+  createdAt: string
+  modelName: string | null
+  parsedJson: string | null
+  responseText: string | null
+  status: 'success' | 'error' | 'skipped'
+  error: string | null
+}
+
+type HistoryState = {
+  logs: InteractionLog[]
+  loading: boolean
+  error: string | null
+  selectedLogId: number | null
+}
+
+const EMPTY_HISTORY: HistoryState = { logs: [], loading: false, error: null, selectedLogId: null }
+
 function actionLabel(action: WeatherMarketDecisionResult['decision']['action']) {
   if (action === 'TRADE') return '交易'
   if (action === 'WATCH') return '观察'
@@ -36,6 +55,43 @@ function actionClass(action: WeatherMarketDecisionResult['decision']['action']) 
   return 'bg-slate-100 text-slate-700'
 }
 
+function formatLogTime(value: string) {
+  const date = new Date(value.includes('T') ? value : value.replace(' ', 'T'))
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
+}
+
+function parseLogResult(log: InteractionLog | null): WeatherMarketDecisionResult | null {
+  if (!log?.parsedJson) return null
+  try {
+    const parsed = JSON.parse(log.parsedJson) as unknown
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null
+    const value = parsed as Record<string, unknown>
+    const decision = typeof value.decision === 'object' && value.decision !== null && !Array.isArray(value.decision) ? value.decision as Record<string, unknown> : null
+    const trade = typeof value.trade === 'object' && value.trade !== null && !Array.isArray(value.trade) ? value.trade as Record<string, unknown> : null
+    if (!decision || !['TRADE', 'WATCH', 'NO_TRADE'].includes(String(decision.action))) return null
+    return {
+      decision: {
+        action: decision.action as WeatherMarketDecisionResult['decision']['action'],
+        confidence: ['high', 'medium', 'low'].includes(String(decision.confidence)) ? decision.confidence as WeatherMarketDecisionResult['decision']['confidence'] : 'low',
+        summary: typeof decision.summary === 'string' ? decision.summary : typeof decision.reason === 'string' ? decision.reason : '',
+        recheckWhen: typeof decision.recheckWhen === 'string' ? decision.recheckWhen : '',
+      },
+      trade: trade && (trade.side === 'YES' || trade.side === 'NO') ? {
+        bucket: typeof trade.bucket === 'string' ? trade.bucket : '',
+        side: trade.side,
+        buyPriceCents: typeof trade.buyPriceCents === 'number' && Number.isFinite(trade.buyPriceCents) ? trade.buyPriceCents : null,
+        reason: typeof trade.reason === 'string' ? trade.reason : '',
+      } : null,
+      analyzedAt: typeof value.analyzedAt === 'string' ? value.analyzedAt : log.createdAt,
+      modelName: typeof value.modelName === 'string' ? value.modelName : log.modelName || '--',
+      source: value.source === 'llm' ? 'llm' : 'fallback',
+      inputCounts: { metar: 0, taf: 0, nwp: 0, market: 0 },
+    }
+  } catch {
+    return null
+  }
+}
+
 export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData, marketLines }: {
   city: City
   metarRows: MetarInput[]
@@ -46,7 +102,32 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<WeatherMarketDecisionResult | null>(null)
+  const [generated, setGenerated] = useState<WeatherMarketDecisionResult | null>(null)
+  const [history, setHistory] = useState<HistoryState>(EMPTY_HISTORY)
+
+  async function loadHistory(selectLatest = false) {
+    setHistory((current) => ({ ...current, loading: true, error: null }))
+    try {
+      const params = new URLSearchParams({ cityId: String(city.id), templateKey: 'weather_market_decision', templateVersion: 'template-3', limit: '30' })
+      const response = await fetch(`/api/weather-analysis/llm-interactions?${params.toString()}`, { cache: 'no-store' })
+      const payload = await response.json() as { success: boolean; logs?: InteractionLog[]; error?: string; detail?: string }
+      if (!response.ok || !payload.success) throw new Error(payload.detail || payload.error || '无法加载 T3 历史')
+      const logs = payload.logs ?? []
+      setHistory((current) => ({
+        logs,
+        loading: false,
+        error: null,
+        selectedLogId: selectLatest ? logs[0]?.id ?? null : current.selectedLogId && logs.some((log) => log.id === current.selectedLogId) ? current.selectedLogId : logs[0]?.id ?? null,
+      }))
+    } catch (historyError) {
+      setHistory((current) => ({ ...current, loading: false, error: historyError instanceof Error ? historyError.message : '无法加载 T3 历史' }))
+    }
+  }
+
+  async function openDialog() {
+    setOpen(true)
+    await loadHistory()
+  }
 
   async function requestDecision() {
     if (loading || !city.airportCode) return
@@ -71,7 +152,8 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
       })
       const payload = await response.json() as { success: boolean; data?: WeatherMarketDecisionResult; error?: string; detail?: string }
       if (!response.ok || !payload.success || !payload.data) throw new Error(payload.detail || payload.error || 'T3 决策失败')
-      setResult(payload.data)
+      setGenerated(payload.data)
+      await loadHistory(true)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'T3 决策失败')
     } finally {
@@ -79,36 +161,29 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
     }
   }
 
+  const selectedLog = history.logs.find((log) => log.id === history.selectedLogId) ?? history.logs[0] ?? null
+  const result = parseLogResult(selectedLog) ?? generated
+  const showRawResponse = Boolean(selectedLog && (selectedLog.status !== 'success' || result?.source === 'fallback'))
+
   return (
     <>
-      <button type="button" onClick={() => void requestDecision()} disabled={!city.airportCode || loading} className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50" title="T3：天气与盘口决策">
-        <Brain size={15} className={loading ? 'animate-pulse text-emerald-600' : ''} />
+      <button type="button" onClick={() => void openDialog()} disabled={!city.airportCode || loading} className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50" title="T3：天气与盘口决策">
+        <Brain size={15} className={history.loading || loading ? 'animate-pulse text-emerald-600' : ''} />
         {loading ? 'T3分析中' : 'T3决策'}
       </button>
       {open ? (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/20 p-4">
-          <div className="w-full max-w-[560px] rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-              <div className="text-sm font-bold text-slate-950">T3 盘口决策</div>
-              <button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" title="关闭"><X size={17} /></button>
-            </div>
-            <div className="space-y-3 p-4 text-sm">
+          <div className="w-full max-w-[640px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3"><div className="text-sm font-bold text-slate-950">T3 盘口决策</div><button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" title="关闭"><X size={17} /></button></div>
+            <div className="max-h-[70vh] space-y-3 overflow-auto p-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="text-xs font-bold text-slate-500">版本</span><select value={selectedLog?.id ?? ''} onChange={(event) => setHistory((current) => ({ ...current, selectedLogId: Number(event.target.value) || null }))} disabled={history.loading || !history.logs.length} className="h-8 min-w-[230px] rounded border border-slate-200 bg-white px-2 text-xs font-semibold">{history.logs.length ? history.logs.map((log) => <option key={log.id} value={log.id}>{formatLogTime(log.createdAt)} · {log.modelName || '--'}</option>) : <option value="">暂无历史版本</option>}</select></div><button type="button" onClick={() => void requestDecision()} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />重新分析</button></div>
+              {history.error ? <div className="rounded bg-amber-50 px-3 py-2 text-amber-700">{history.error}</div> : null}
               {loading ? <div className="py-5 text-center text-slate-500">正在分析天气与盘口…</div> : null}
               {error ? <div className="rounded bg-rose-50 px-3 py-2 text-rose-700">{error}</div> : null}
-              {!loading && !error && result ? (
-                <>
-                  <div className="flex items-center gap-2">
-                    <span className={`rounded px-2 py-1 text-sm font-bold ${actionClass(result.decision.action)}`}>{actionLabel(result.decision.action)}</span>
-                    <span className="text-xs text-slate-400">置信度：{result.decision.confidence}</span>
-                  </div>
-                  <div className="text-base font-semibold leading-7 text-slate-950">{result.decision.summary || '模型未提供说明。'}</div>
-                  {result.trade ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="font-semibold text-slate-950">Buy {result.trade.side} · {result.trade.bucket}{result.trade.buyPriceCents != null ? ` · ${result.trade.buyPriceCents}¢` : ''}</div>{result.trade.reason ? <div className="mt-1 text-slate-600">{result.trade.reason}</div> : null}</div> : null}
-                  {result.decision.recheckWhen ? <div className="text-xs text-slate-500">复查条件：{result.decision.recheckWhen}</div> : null}
-                </>
-              ) : null}
-              {!loading && !error && !result ? <div className="text-slate-500">暂无结果。</div> : null}
+              {!loading && !error && result ? <><div className="flex items-center gap-2"><span className={`rounded px-2 py-1 text-sm font-bold ${actionClass(result.decision.action)}`}>{actionLabel(result.decision.action)}</span><span className="text-xs text-slate-400">置信度：{result.decision.confidence}</span></div><div className="text-base font-semibold leading-7 text-slate-950">{result.decision.summary || '模型未提供说明。'}</div>{result.trade ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="font-semibold text-slate-950">Buy {result.trade.side} · {result.trade.bucket}{result.trade.buyPriceCents != null ? ` · ${result.trade.buyPriceCents}¢` : ''}</div>{result.trade.reason ? <div className="mt-1 text-slate-600">{result.trade.reason}</div> : null}</div> : null}{result.decision.recheckWhen ? <div className="text-xs text-slate-500">复查条件：{result.decision.recheckWhen}</div> : null}</> : null}
+              {!loading && !error && !result ? <div className="text-slate-500">暂无结果。点击“重新分析”获取当前结论。</div> : null}
+              {showRawResponse ? <div className="rounded border border-amber-200 bg-amber-50 p-3"><div className="mb-2 text-xs font-bold text-amber-800">模型原始返回（未能按 T3 结构解析）</div>{selectedLog?.responseText ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-xs leading-5 text-slate-700">{selectedLog.responseText}</pre> : <div className="text-xs text-amber-700">未记录到原始返回。{selectedLog?.error ? `错误：${selectedLog.error}` : ''}</div>}</div> : null}
             </div>
-            <div className="flex justify-end border-t border-slate-100 px-4 py-3"><button type="button" onClick={() => void requestDecision()} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />重新分析</button></div>
           </div>
         </div>
       ) : null}
