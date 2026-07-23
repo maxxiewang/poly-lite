@@ -12,7 +12,7 @@ import type {
 
 const FEATURE_KEY = 'weather_analysis.market_decision'
 const TEMPLATE_KEY = 'weather_market_decision'
-const TEMPLATE_VERSION = 'template-3'
+const TEMPLATE_VERSION = 'template-4'
 const MAX_COMPLETION_TOKENS = 100000
 
 type BookTop = { bestAsk: number | null }
@@ -119,7 +119,12 @@ async function buildMarketSnapshot(lines: WeatherMarketLine[]) {
   }
 }
 
-function parseResult(parsed: Record<string, unknown>, modelName: string, inputCounts: WeatherMarketDecisionResult['inputCounts']): WeatherMarketDecisionResult | null {
+function parseResult(
+  parsed: Record<string, unknown>,
+  modelName: string,
+  inputCounts: WeatherMarketDecisionResult['inputCounts'],
+  marketRows: Array<{ temperature_bucket: string; buy_yes_cents: number | null; buy_no_cents: number | null }>,
+): WeatherMarketDecisionResult | null {
   // 新模板只要求 action 和 summary。兼容旧嵌套字段，避免模型少给一个展示字段就整次降级为“格式无效”。
   const decision = objectValue(parsed.decision) ?? parsed
   const weather = objectValue(parsed.weatherView)
@@ -130,6 +135,21 @@ function parseResult(parsed: Record<string, unknown>, modelName: string, inputCo
   const opportunity = objectValue(parsed.trade) ?? objectValue(parsed.opportunity) ?? objectValue(market?.opportunity)
   const side = opportunity?.side
   const range = Array.isArray(analysis?.expectedPeakRangeC) ? analysis.expectedPeakRangeC : Array.isArray(weather?.expectedPeakRangeC) ? weather.expectedPeakRangeC : []
+  const tradeBucket = textValue(opportunity?.bucket)
+  const tradePriceCents = finiteNumber(opportunity?.buyPriceCents)
+  const quotedPriceCents = side === 'YES'
+    ? marketRows.find((row) => row.temperature_bucket === tradeBucket)?.buy_yes_cents
+    : side === 'NO'
+      ? marketRows.find((row) => row.temperature_bucket === tradeBucket)?.buy_no_cents
+      : null
+  const validTrade = action === 'TRADE' &&
+    (side === 'YES' || side === 'NO') &&
+    tradeBucket.length > 0 &&
+    tradePriceCents !== null &&
+    quotedPriceCents !== null &&
+    tradePriceCents === quotedPriceCents
+  if (action === 'TRADE' && !validTrade) return null
+  if (action !== 'TRADE' && parsed.trade != null) return null
   return {
     analysis: {
       weatherSummary: textValue(analysis?.weatherSummary, weather?.summary),
@@ -145,11 +165,11 @@ function parseResult(parsed: Record<string, unknown>, modelName: string, inputCo
       summary: textValue(decision.summary, decision.reason, parsed.summary, weather?.summary, market?.summary),
       recheckWhen: textValue(decision.recheckWhen, parsed.recheckWhen),
     },
-    trade: opportunity && (side === 'YES' || side === 'NO') ? {
-      bucket: textValue(opportunity.bucket),
+    trade: validTrade ? {
+      bucket: tradeBucket,
       side,
-      buyPriceCents: finiteNumber(opportunity.buyPriceCents),
-      reason: textValue(opportunity.reason),
+      buyPriceCents: tradePriceCents,
+      reason: textValue(opportunity?.reason),
     } : null,
     analyzedAt: new Date().toISOString(),
     modelName,
@@ -201,10 +221,10 @@ export async function runWeatherMarketDecision(
   const payload = {
     task: '判断指定机场当日最高温的合理分布，并检查当前温度盘口是否存在值得交易的错价',
     output_schema: {
+      analysis: '必须首先输出对象：weatherSummary, expectedPeakRangeC=[number|null,number|null], likelyBuckets=string[], marketSummary, keyEvidence=string[], risks=string[]；keyEvidence 按“本地时间对齐、实况与预报核验、模型/峰值判断、可成交盘口比较”的顺序给出 3–6 条简短且可核验的事实。不得输出逐步思维链或未提供数据的推断。',
       action: 'TRADE | WATCH | NO_TRADE',
       confidence: 'high | medium | low',
       summary: '中文决策结论，说明为什么交易、观察或不交易',
-      analysis: '对象：weatherSummary, expectedPeakRangeC=[number|null,number|null], likelyBuckets=string[], marketSummary, keyEvidence=string[], risks=string[]',
       trade: '仅 action=TRADE 时提供 {bucket, side=YES|NO, buyPriceCents=number|null, reason}；否则必须为 null',
       recheckWhen: '可选；下一次应检查的天气或盘口变化，没有则空字符串',
     },
@@ -227,14 +247,17 @@ export async function runWeatherMarketDecision(
       content: [
         '你是机场当日最高温预测市场分析员。',
         '只根据本次提供的具体机场、当天 METAR 原始序列、TAF 原始报文、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比。',
-        'metarRaw 与 tafRaw 均为原始航空气象报文；每条报文自身包含观测或签发时刻。你应自行读取其中的温度、露点、风、云和天气现象，不要要求调用方另行解析。',
+        '时间对齐（必须先做）：METAR 与 TAF 中的 Z 时间为 UTC。读取报文的观测/签发/有效时段后，按 cityData 的时区和 UTC 偏移换算为当地时间，再与 nwpData 的 localTime 对比；不要把 UTC 钟点直接当作当地钟点。',
+        'metarRaw 与 tafRaw 均为原始航空气象报文；自行读取温度、露点、风、云、天气现象及 TAF 的 FM/BECMG/TEMPO/AMD。METAR/SPECI 是当前实况，TAF 是先验预报；不能把 TAF 的 TX 或任何单条 TAF 当作事实或最终最高温。',
+        '先完成 analysis，再给 action。analysis.keyEvidence 必须是简短、可审计的事实依据，而不是隐藏思维链：依次说明时间对齐、最新/连续实况与 TAF/NWP 是否一致、各路径的可信度和峰值区间、以及可成交盘口比较。',
+        '实况纠偏：连续的 RA/DZ/TS、FG/BR、低云 BKN/OVC、温度横盘/回落或冷湿风切入，会降低晴空或偏热 NWP 路径可信度；CAVOK/少云、连续升温和有利的陆风则可反向支持上行。单条报文、单一风向或高露点都不足以构成确定结论；未提供的模型不得假定为 ECMWF、IFS、GFS 或 ICON，也不得声称固定模型优劣。',
         '先判断最高温的合理分布，再比较页面概率与 Buy Yes/Buy No 价格寻找错价。不同机场必须结合其位置、海陆风、地形、季节和当前当地时间分别判断。',
         '不要把高露点、某个风向或单一 NWP 当成绝对物理边界，不要使用“必然、近乎100%、不可能”等无法由输入证明的表述。',
-        '只给出一个最值得关注的盘口；没有足够优势时必须选择 WATCH 或 NO_TRADE，不要强行交易，不给仓位比例。',
-        'marketData 中 displayed_probability_pct 是页面显示概率，buy_yes_cents 和 buy_no_cents 是当前买入价格；缺失价格不得推算。',
-        'analysis 是给用户审计结论的必要元信息：必须给出天气判断、盘口判断、关键依据及主要风险。信息应充分、具体，不要为了简短而省略已使用的关键事实；但不要输出完整思维链或逐步推理过程。',
-        '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段名必须完全使用 action、confidence、summary、analysis、trade、recheckWhen。',
-        '示例：{"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","analysis":{"weatherSummary":"当前升温受云雨影响。","expectedPeakRangeC":[27,29],"likelyBuckets":["28°C","29°C"],"marketSummary":"相邻档位价格与现有证据基本一致。","keyEvidence":["METAR 显示...","TAF 指示..."],"risks":["午后风向变化"]},"trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
+        '只给出一个最值得关注的盘口；没有明显、可执行的优势时必须选择 WATCH 或 NO_TRADE，不要强行交易，不给仓位比例。高价格本身不是禁令，但若买入价高、证据不足或不确定性覆盖相邻桶，应选择 WATCH 或 NO_TRADE。',
+        'marketData 中 displayed_probability_pct 只用于检查页面显示定价；买入决策只能以 buy_yes_cents 或 buy_no_cents 的实际可成交价格为准。缺失价格不得推算，且不得把 displayed_probability_pct 当作可买价格。',
+        '若市场结算规则、温度桶边界、数据时效或最新实况不足以支持比较，必须在 risks 中说明，并选择 WATCH 或 NO_TRADE。action=TRADE 时，trade.bucket 必须精确匹配 marketData.rows 的 temperature_bucket，trade.buyPriceCents 必须等于该桶对应 side 的非空买入价；否则 trade 必须为 null。',
+        '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段必须按 analysis、action、confidence、summary、trade、recheckWhen 的顺序；不要添加字段。',
+        '示例：{"analysis":{"weatherSummary":"连续低云和小雨使剩余升温受限。","expectedPeakRangeC":[27,29],"likelyBuckets":["28°C","29°C"],"marketSummary":"可成交价与该区间基本一致，未见足够边际。","keyEvidence":["最新 METAR 12:00Z 换算为当地 20:00。","连续两份 METAR 为 BKN/RA，且升温停滞。","NWP 路径仍有分歧，未能确认高温路径。","相邻桶实际买入价未留下明确缓冲。"],"risks":["下一份报文若转晴，峰值上限可能上修。"]},"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
       ].join('\n'),
     },
     { role: 'user' as const, content: JSON.stringify(payload) },
@@ -278,7 +301,7 @@ export async function runWeatherMarketDecision(
     })
     const responseText = rawResponseText(response)
     const parsed = parseJsonObject(responseText)
-    const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts) : null
+    const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts, marketSnapshot.rows) : null
     const reachedOutputLimit = response.choices[0]?.finish_reason === 'length'
     const failureReason = reachedOutputLimit
       ? 'DeepSeek 推理达到输出上限，尚未生成最终结论。'
