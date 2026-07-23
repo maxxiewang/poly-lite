@@ -39,6 +39,24 @@ function parseJsonObject(content: string) {
   }
 }
 
+function rawResponseText(response: OpenAI.Chat.Completions.ChatCompletion) {
+  const content = response.choices[0]?.message?.content
+  if (typeof content === 'string' && content.trim()) return content
+
+  // DeepSeek 的 OpenAI 兼容响应偶尔会把内容放在非标准字段中，或返回空 content。
+  // 此处保留整条 message，而不是把“空 content”误当成没有 RAW 数据。
+  return JSON.stringify({
+    id: response.id,
+    model: response.model,
+    choices: response.choices.map((choice) => ({
+      index: choice.index,
+      finish_reason: choice.finish_reason,
+      message: choice.message,
+    })),
+    usage: response.usage,
+  }, null, 2)
+}
+
 function objectValue(value: unknown) {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null
 }
@@ -245,7 +263,7 @@ export async function runWeatherMarketDecision(
       response_format: { type: 'json_object' },
       messages,
     })
-    let responseText = response.choices[0]?.message?.content ?? ''
+    let responseText = rawResponseText(response)
     let parsed = parseJsonObject(responseText)
     let result = parsed ? parseResult(parsed, response.model || modelName, inputCounts) : null
     if (result && incorrectlyClaimsMissingData(result, inputCounts)) {
@@ -260,7 +278,7 @@ export async function runWeatherMarketDecision(
           { role: 'user' as const, content: `校正：input_status 明确显示本次已提供 METAR ${inputCounts.metar} 条、TAF ${inputCounts.taf} 条、NWP ${inputCounts.nwp} 个模型。请直接基于这些输入重新给出 JSON 结论；不要再称这些数据缺失。` },
         ],
       })
-      const correctionText = correction.choices[0]?.message?.content ?? ''
+      const correctionText = rawResponseText(correction)
       const correctionParsed = parseJsonObject(correctionText)
       const correctionResult = correctionParsed ? parseResult(correctionParsed, correction.model || modelName, inputCounts) : null
       if (correctionResult) {
