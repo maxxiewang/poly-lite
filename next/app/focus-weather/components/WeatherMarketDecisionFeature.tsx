@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Brain, RefreshCw, X } from 'lucide-react'
+import { Brain, Check, Copy, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -30,6 +30,7 @@ type InteractionLog = {
   modelName: string | null
   parsedJson: string | null
   responseText: string | null
+  messagesJson: string | null
   status: 'success' | 'error' | 'skipped'
   error: string | null
 }
@@ -104,6 +105,7 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
   const [error, setError] = useState<string | null>(null)
   const [generated, setGenerated] = useState<WeatherMarketDecisionResult | null>(null)
   const [history, setHistory] = useState<HistoryState>(EMPTY_HISTORY)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
 
   async function loadHistory(selectLatest = false) {
     setHistory((current) => ({ ...current, loading: true, error: null }))
@@ -161,6 +163,17 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
     }
   }
 
+  async function copyMessages() {
+    if (!selectedLog?.messagesJson) return
+    try {
+      await navigator.clipboard.writeText(selectedLog.messagesJson)
+      setCopyState('copied')
+      window.setTimeout(() => setCopyState('idle'), 1800)
+    } catch {
+      setCopyState('error')
+    }
+  }
+
   const selectedLog = history.logs.find((log) => log.id === history.selectedLogId) ?? history.logs[0] ?? null
   const result = parseLogResult(selectedLog) ?? generated
   const showRawResponse = Boolean(selectedLog && (selectedLog.status !== 'success' || result?.source === 'fallback'))
@@ -176,7 +189,7 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
           <div className="w-full max-w-[640px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3"><div className="text-sm font-bold text-slate-950">T3 盘口决策</div><button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" title="关闭"><X size={17} /></button></div>
             <div className="max-h-[70vh] space-y-3 overflow-auto p-4 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="text-xs font-bold text-slate-500">版本</span><select value={selectedLog?.id ?? ''} onChange={(event) => setHistory((current) => ({ ...current, selectedLogId: Number(event.target.value) || null }))} disabled={history.loading || !history.logs.length} className="h-8 min-w-[230px] rounded border border-slate-200 bg-white px-2 text-xs font-semibold">{history.logs.length ? history.logs.map((log) => <option key={log.id} value={log.id}>{formatLogTime(log.createdAt)} · {log.modelName || '--'}</option>) : <option value="">暂无历史版本</option>}</select></div><button type="button" onClick={() => void requestDecision()} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />重新分析</button></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-slate-500">版本</span><select value={selectedLog?.id ?? ''} onChange={(event) => { setHistory((current) => ({ ...current, selectedLogId: Number(event.target.value) || null })); setCopyState('idle') }} disabled={history.loading || !history.logs.length} className="h-8 min-w-[230px] rounded border border-slate-200 bg-white px-2 text-xs font-semibold">{history.logs.length ? history.logs.map((log) => <option key={log.id} value={log.id}>{formatLogTime(log.createdAt)} · {log.modelName || '--'}</option>) : <option value="">暂无历史版本</option>}</select><button type="button" onClick={() => void copyMessages()} disabled={!selectedLog?.messagesJson} className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" title="复制当前版本实际发送给模型的完整 messages_json">{copyState === 'copied' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />} {copyState === 'copied' ? '已复制' : copyState === 'error' ? '复制失败' : '复制完整请求'}</button></div><button type="button" onClick={() => void requestDecision()} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />重新分析</button></div>
               {history.error ? <div className="rounded bg-amber-50 px-3 py-2 text-amber-700">{history.error}</div> : null}
               {loading ? <div className="py-5 text-center text-slate-500">正在分析天气与盘口…</div> : null}
               {error ? <div className="rounded bg-rose-50 px-3 py-2 text-rose-700">{error}</div> : null}
