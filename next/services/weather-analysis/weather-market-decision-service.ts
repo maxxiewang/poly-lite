@@ -64,6 +64,7 @@ type DecisionProfile = {
   provider: LlmProvider
   providerName: string
   fallbackName: string
+  transport: 'openai_chat' | 'anthropic_messages'
   useJsonResponseFormat: boolean
   maxTokens: number
 }
@@ -84,6 +85,7 @@ const DEEPSEEK_PROFILE: DecisionProfile = {
   provider: agentConfig.llm.DEEPSEEK_OFFICIAL,
   providerName: 'DEEPSEEK_OFFICIAL',
   fallbackName: 'DeepSeek',
+  transport: 'openai_chat',
   useJsonResponseFormat: true,
   maxTokens: MAX_COMPLETION_TOKENS,
 }
@@ -95,6 +97,7 @@ const GEMINI_PROFILE: DecisionProfile = {
   provider: agentConfig.llm.CCAPI_GEMINI_31_PRO_PREVIEW,
   providerName: 'CCAPI_GEMINI_31_PRO_PREVIEW',
   fallbackName: 'Gemini',
+  transport: 'openai_chat',
   // CC API 文档只保证 Chat Completions 兼容；Gemini 先以 Prompt 约束 JSON，避免依赖 response_format 支持。
   useJsonResponseFormat: false,
   maxTokens: MAX_COMPLETION_TOKENS,
@@ -107,6 +110,7 @@ const GPT_56_SOL_PROFILE: DecisionProfile = {
   provider: agentConfig.llm.CCAPI_GPT_56_SOL,
   providerName: 'CCAPI_GPT_56_SOL',
   fallbackName: 'GPT-5.6 Sol',
+  transport: 'openai_chat',
   useJsonResponseFormat: false,
   maxTokens: MAX_COMPLETION_TOKENS,
 }
@@ -118,6 +122,8 @@ const CLAUDE_OPUS_46_HIGH_PROFILE: DecisionProfile = {
   provider: agentConfig.llm.CCAPI_CLAUDE_OPUS_46_HIGH,
   providerName: 'CCAPI_CLAUDE_OPUS_46_HIGH',
   fallbackName: 'Claude Opus 4.6 High',
+  // Claude 走 CCAPI 的 Anthropic Messages 原生协议，避免 OpenAI 兼容层把最终文本丢在 reasoning_content 中。
+  transport: 'anthropic_messages',
   useJsonResponseFormat: false,
   maxTokens: MAX_COMPLETION_TOKENS,
 }
@@ -129,6 +135,7 @@ const GROK_45_PROFILE: DecisionProfile = {
   provider: agentConfig.llm.CCAPI_GROK_45,
   providerName: 'CCAPI_GROK_45',
   fallbackName: 'Grok 4.5',
+  transport: 'openai_chat',
   useJsonResponseFormat: false,
   maxTokens: MAX_COMPLETION_TOKENS,
 }
@@ -185,12 +192,14 @@ function parseJsonObject(content: string) {
   }
 }
 
-function rawResponseText(response: OpenAI.Chat.Completions.ChatCompletion) {
+function openAiResponseContent(response: OpenAI.Chat.Completions.ChatCompletion) {
   const content = response.choices[0]?.message?.content
   if (typeof content === 'string' && content.trim()) return content
 
-  // DeepSeek 的 OpenAI 兼容响应偶尔会把内容放在非标准字段中，或返回空 content。
-  // 此处保留整条 message，而不是把“空 content”误当成没有 RAW 数据。
+  return ''
+}
+
+function openAiRawResponse(response: OpenAI.Chat.Completions.ChatCompletion) {
   return JSON.stringify({
     id: response.id,
     model: response.model,
@@ -201,6 +210,22 @@ function rawResponseText(response: OpenAI.Chat.Completions.ChatCompletion) {
     })),
     usage: response.usage,
   }, null, 2)
+}
+
+type AnthropicMessageResponse = {
+  id?: string
+  model?: string
+  stop_reason?: string | null
+  content?: Array<{ type?: string; text?: string }>
+  usage?: { input_tokens?: number; output_tokens?: number }
+}
+
+function anthropicTextContent(response: AnthropicMessageResponse) {
+  return (response.content ?? [])
+    .filter((block) => block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text?.trim() ?? '')
+    .filter(Boolean)
+    .join('\n')
 }
 
 function objectValue(value: unknown) {
@@ -466,7 +491,7 @@ async function runWeatherMarketDecisionForProfile(
       `国家=${city.country || city.countryEn}`,
       `机场=${city.airportName || '--'}`,
       `ICAO=${city.airportCode || '--'}`,
-      `时区=${city.timezone} (${city.utcOffset})`,
+      `时区=${city.timezone}`,
       `坐标=${city.latitude ?? '--'}, ${city.longitude ?? '--'}`,
     ].join('，'),
     metarRaw: input.metarRaw.filter((report) => report.trim().length > 0),
@@ -481,7 +506,7 @@ async function runWeatherMarketDecisionForProfile(
         '你是机场当日最高温预测市场的投资决策分析员。你的目标是寻找证据充分、价格合适、可执行的投资情形，而不是刻意证明市场存在错价，也不是为了输出交易而逆向市场。',
         '只根据本次提供的具体机场、当天 METAR 原始序列、TAF 原始报文、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比，不得补造未提供的数据或结算规则。',
         '使用“两阶段、市场盲评优先”的流程：第一阶段暂时忽略 marketData 的概率和价格，仅根据天气证据形成最高温概率区间、最可能桶及备选桶；第二阶段才读取每个桶的 Buy Yes/Buy No 可成交价，逐一检查投资价值。不要因为价格看起来反常就反向修改第一阶段的天气判断。',
-        '时间对齐（必须先做）：METAR 与 TAF 中的 Z 时间为 UTC。读取报文的观测/签发/有效时段后，按 cityData 的时区和 UTC 偏移换算为当地时间，再与 nwpData 的 localTime 对比；不要把 UTC 钟点直接当作当地钟点。',
+        '时间对齐（必须先做）：METAR 与 TAF 中的 Z 时间为 UTC。读取报文的观测/签发/有效时段后，按 cityData 的 IANA 时区及目标日期的夏令时规则换算为当地时间，再与 nwpData 的 localTime 对比；不要把 UTC 钟点直接当作当地钟点。',
         'metarRaw 与 tafRaw 均为原始航空气象报文；自行读取温度、露点、风、云、天气现象及 TAF 的 FM/BECMG/TEMPO/AMD。METAR/SPECI 是当前实况，TAF 是先验预报；不能把 TAF 的 TX 或任何单条 TAF 当作事实或最终最高温。',
         '实况纠偏：连续的 RA/DZ/TS、FG/BR、低云 BKN/OVC、温度横盘/回落或冷湿风切入，会降低晴空或偏热 NWP 路径可信度；CAVOK/少云、连续升温和有利的陆风可支持上行。单条报文、单一风向或高露点都不足以构成确定结论；未提供的模型不得假定为 ECMWF、IFS、GFS 或 ICON，也不得声称固定模型优劣。',
         '候选机会必须归入且只能归入一类：HIGH_PROBABILITY=天气路径获得多源确认且可成交价格仍合理；INFORMATION_EDGE=连续新实况已使旧预报路径失效或明显偏移；ASYMMETRIC_VALUE=胜率未必高但赔率补偿充分；CONDITIONAL_SETUP=当前证据不足、等明确触发后才有价值；NONE=没有可投资点。thesisType 进一步说明逻辑来源。',
@@ -498,7 +523,7 @@ async function runWeatherMarketDecisionForProfile(
       ] : [
         '你是机场当日最高温预测市场分析员。',
         '只根据本次提供的具体机场、当天 METAR 原始序列、TAF 原始报文、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比。',
-        '时间对齐（必须先做）：METAR 与 TAF 中的 Z 时间为 UTC。读取报文的观测/签发/有效时段后，按 cityData 的时区和 UTC 偏移换算为当地时间，再与 nwpData 的 localTime 对比；不要把 UTC 钟点直接当作当地钟点。',
+        '时间对齐（必须先做）：METAR 与 TAF 中的 Z 时间为 UTC。读取报文的观测/签发/有效时段后，按 cityData 的 IANA 时区及目标日期的夏令时规则换算为当地时间，再与 nwpData 的 localTime 对比；不要把 UTC 钟点直接当作当地钟点。',
         'metarRaw 与 tafRaw 均为原始航空气象报文；自行读取温度、露点、风、云、天气现象及 TAF 的 FM/BECMG/TEMPO/AMD。METAR/SPECI 是当前实况，TAF 是先验预报；不能把 TAF 的 TX 或任何单条 TAF 当作事实或最终最高温。',
         '先完成 analysis，再给 action。analysis.keyEvidence 必须是简短、可审计的事实依据，而不是隐藏思维链：依次说明时间对齐、最新/连续实况与 TAF/NWP 是否一致、各路径的可信度和峰值区间、以及可成交盘口比较。',
         '实况纠偏：连续的 RA/DZ/TS、FG/BR、低云 BKN/OVC、温度横盘/回落或冷湿风切入，会降低晴空或偏热 NWP 路径可信度；CAVOK/少云、连续升温和有利的陆风则可反向支持上行。单条报文、单一风向或高露点都不足以构成确定结论；未提供的模型不得假定为 ECMWF、IFS、GFS 或 ICON，也不得声称固定模型优劣。',
@@ -517,6 +542,19 @@ async function runWeatherMarketDecisionForProfile(
   const provider = profile.provider
   const modelName = provider?.model ?? `${profile.fallbackName.toLowerCase()}-unavailable`
   const traceId = randomUUID()
+  const openAiRequest = {
+    model: provider?.model ?? null,
+    temperature: 0,
+    max_tokens: profile.maxTokens,
+    messages,
+    ...(profile.useJsonResponseFormat ? { response_format: { type: 'json_object' as const } } : {}),
+  }
+  const anthropicRequest = {
+    model: provider?.model ?? null,
+    max_tokens: profile.maxTokens,
+    system: messages[0]?.content ?? '',
+    messages: messages.slice(1),
+  }
   const baseLog = {
     traceId,
     featureKey: profile.featureKey,
@@ -529,7 +567,10 @@ async function runWeatherMarketDecisionForProfile(
     cityId: city.id,
     cityName: city.nameCn || city.nameEn,
     stationIcao: city.airportCode,
-    requestJson: JSON.stringify({ model: provider?.model ?? null, temperature: 0, max_tokens: profile.maxTokens, response_format: profile.useJsonResponseFormat ? { type: 'json_object' } : null, prompt_payload: payload }),
+    requestJson: JSON.stringify({
+      endpoint: profile.transport === 'anthropic_messages' ? '/v1/messages' : '/v1/chat/completions',
+      body: profile.transport === 'anthropic_messages' ? anthropicRequest : openAiRequest,
+    }),
     messagesJson: JSON.stringify(messages),
     metadataJson: JSON.stringify(inputCounts),
   }
@@ -542,34 +583,72 @@ async function runWeatherMarketDecisionForProfile(
 
   const startedAt = Date.now()
   try {
-    const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
-    const response = await client.chat.completions.create({
-      model: provider.model,
-      temperature: 0,
-      max_tokens: profile.maxTokens,
-      messages,
-      ...(profile.useJsonResponseFormat ? { response_format: { type: 'json_object' as const } } : {}),
-    })
-    const responseText = rawResponseText(response)
-    const parsed = parseJsonObject(responseText)
-    const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts, marketSnapshot.rows, prompt.mode === 'investment') : null
-    const reachedOutputLimit = response.choices[0]?.finish_reason === 'length'
+    let responseText = ''
+    let finalContent = ''
+    let responseModel = modelName
+    let finishReason: string | null | undefined
+    let promptTokens: number | null = null
+    let completionTokens: number | null = null
+    let totalTokens: number | null = null
+
+    if (profile.transport === 'anthropic_messages') {
+      const endpoint = `${provider.baseURL.replace(/\/v1\/?$/, '')}/v1/messages`
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${provider.apiKey}`,
+          'anthropic-version': '2023-06-01',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(anthropicRequest),
+      })
+      responseText = await response.text()
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${responseText}`)
+      let nativeResponse: AnthropicMessageResponse
+      try {
+        nativeResponse = JSON.parse(responseText) as AnthropicMessageResponse
+      } catch {
+        throw new Error('Anthropic Messages returned invalid JSON.')
+      }
+      finalContent = anthropicTextContent(nativeResponse)
+      responseModel = nativeResponse.model || modelName
+      finishReason = nativeResponse.stop_reason
+      promptTokens = nativeResponse.usage?.input_tokens ?? null
+      completionTokens = nativeResponse.usage?.output_tokens ?? null
+      totalTokens = promptTokens !== null && completionTokens !== null ? promptTokens + completionTokens : null
+    } else {
+      const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
+      const response = await client.chat.completions.create(openAiRequest)
+      responseText = openAiRawResponse(response)
+      finalContent = openAiResponseContent(response)
+      responseModel = response.model || modelName
+      finishReason = response.choices[0]?.finish_reason
+      promptTokens = response.usage?.prompt_tokens ?? null
+      completionTokens = response.usage?.completion_tokens ?? null
+      totalTokens = response.usage?.total_tokens ?? null
+    }
+
+    const parsed = parseJsonObject(finalContent)
+    const result = parsed ? parseResult(parsed, responseModel, inputCounts, marketSnapshot.rows, prompt.mode === 'investment') : null
+    const reachedOutputLimit = finishReason === 'length' || finishReason === 'max_tokens'
     const failureReason = reachedOutputLimit
       ? `${profile.fallbackName} 推理达到输出上限，尚未生成最终结论。`
-      : `${profile.fallbackName} 返回格式无效，本次不交易。`
-    const finalResult = result ?? unavailableResult(failureReason, response.model || modelName, inputCounts)
-    const errorMessage = result ? null : reachedOutputLimit ? `${profile.fallbackName} response ended because max_tokens was reached before final content.` : `${profile.fallbackName} returned an invalid market decision schema.`
+      : finalContent
+        ? `${profile.fallbackName} 返回格式无效，本次不交易。`
+        : `${profile.fallbackName} 未返回最终文本，本次不交易。`
+    const finalResult = result ?? unavailableResult(failureReason, responseModel, inputCounts)
+    const errorMessage = result ? null : reachedOutputLimit ? `${profile.fallbackName} response ended because max_tokens was reached before final content.` : finalContent ? `${profile.fallbackName} returned an invalid market decision schema.` : `${profile.fallbackName} returned no final text content.`
     llmInteractionRepository.save({
       ...baseLog,
-      modelName: response.model || modelName,
+      modelName: responseModel,
       responseText,
       parsedJson: JSON.stringify(finalResult),
       status: result ? 'success' : 'error',
       error: errorMessage,
       durationMs: Date.now() - startedAt,
-      promptTokens: response.usage?.prompt_tokens ?? null,
-      completionTokens: response.usage?.completion_tokens ?? null,
-      totalTokens: response.usage?.total_tokens ?? null,
+      promptTokens,
+      completionTokens,
+      totalTokens,
     })
     return { runKey: `${profile.modelKey}:${prompt.promptKey}`, modelKey: profile.modelKey, modelLabel: profile.label, promptKey: prompt.promptKey, promptLabel: prompt.label, result: finalResult, rawResponse: responseText, requestJson: baseLog.requestJson, messagesJson: baseLog.messagesJson, status: result ? 'success' : 'error', error: errorMessage }
   } catch (error) {
@@ -618,7 +697,7 @@ export async function runWeatherDecisionExperiment(
       cityData: [
         `城市=${city.nameCn || city.nameEn} (${city.nameEn})`,
         `ICAO=${city.airportCode || '--'}`,
-        `时区=${city.timezone} (${city.utcOffset})`,
+        `时区=${city.timezone}`,
         `坐标=${city.latitude ?? '--'}, ${city.longitude ?? '--'}`,
       ].join('，'),
       metarRaw: input.metarRaw,

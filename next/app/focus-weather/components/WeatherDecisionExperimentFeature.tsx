@@ -1,6 +1,6 @@
 'use client'
 
-import { type MouseEvent as ReactMouseEvent, useRef, useState } from 'react'
+import { type MouseEvent as ReactMouseEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Beaker, Braces, Check, Copy, Play, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
@@ -33,6 +33,50 @@ type Experiment = {
   runs: ExperimentRun[]
 }
 
+type HistoryItem = {
+  id: number
+  runGroup: string | null
+  createdAt: string
+  modelName: string | null
+  provider: string | null
+  templateKey: string
+  templateVersion: string
+  templateVariant: string | null
+  status: 'success' | 'error' | 'skipped'
+}
+
+type HistoryDetail = HistoryItem & {
+  requestJson: string
+  messagesJson: string
+  responseText: string | null
+  parsedJson: string | null
+  error: string | null
+}
+
+function parseJson<T>(value: string | null, fallback: T): T {
+  if (!value) return fallback
+  try { return JSON.parse(value) as T } catch { return fallback }
+}
+
+function experimentFromHistory(item: HistoryDetail): Experiment {
+  const messages = parseJson<Array<{ role?: string; content?: string }>>(item.messagesJson, [])
+  const userContent = messages.find((message) => message.role === 'user')?.content
+  const snapshot = parseJson<Record<string, unknown>>(userContent ?? null, {})
+  const result = parseJson<WeatherMarketDecisionResult | null>(item.parsedJson, null)
+  const fallback: WeatherMarketDecisionResult = {
+    analysis: { weatherSummary: '', expectedPeakRangeC: [null, null], likelyBuckets: [], marketSummary: '', keyEvidence: [], risks: [] },
+    investmentCase: { opportunityClass: 'NONE', thesisType: 'NONE', bucket: '', side: null, estimatedProbabilityRangePct: [null, null], executablePriceCents: null, edgeRangePct: [null, null], whyNow: '', catalyst: '', invalidation: '' },
+    decision: { action: 'NO_TRADE', confidence: 'low', summary: item.error || '该历史记录没有可解析的决策结果。', recheckWhen: '' },
+    trade: null, analyzedAt: item.createdAt, modelName: item.modelName || '--', source: 'fallback', inputCounts: { metar: 0, taf: 0, nwp: 0, market: 0 },
+  }
+  return {
+    runGroup: item.runGroup || `history-${item.id}`,
+    createdAt: item.createdAt,
+    snapshot,
+    runs: [{ runKey: `history:${item.id}`, modelKey: 'deepseek', modelLabel: item.modelName || item.provider || '--', promptKey: 'mispricing_v4', promptLabel: `${item.templateKey} · ${item.templateVersion}`, result: result || fallback, rawResponse: item.responseText, requestJson: item.requestJson, messagesJson: item.messagesJson, status: item.status, error: item.error }],
+  }
+}
+
 function actionLabel(action: WeatherMarketDecisionResult['decision']['action']) {
   return action === 'TRADE' ? '交易' : action === 'WATCH' ? '观察' : '不交易'
 }
@@ -50,10 +94,45 @@ export function WeatherDecisionExperimentFeature({ city, metarRows, tafRows, nwp
   const [experiment, setExperiment] = useState<Experiment | null>(null)
   const [models, setModels] = useState<Record<ModelKey, boolean>>({ deepseek: true, gemini: true, gpt_56_sol: false, claude_opus_46_high: false, grok_45: false })
   const [prompts, setPrompts] = useState<Record<PromptKey, boolean>>({ mispricing_v4: true, investment_v1: false })
+  const [history, setHistory] = useState<HistoryItem[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [selectedHistoryId, setSelectedHistoryId] = useState<number | null>(null)
   const [view, setView] = useState<{ title: string; content: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [position, setPosition] = useState({ x: 120, y: 70 })
   const dragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null)
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true)
+    try {
+      const response = await fetch(`/api/weather-analysis/decision-experiment/history?cityId=${city.id}&limit=100`)
+      const payload = await response.json() as { success: boolean; items?: HistoryItem[] }
+      if (response.ok && payload.success) setHistory(payload.items ?? [])
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [city.id])
+
+  async function selectHistory(id: number | null) {
+    setSelectedHistoryId(id)
+    if (id === null) return
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await fetch(`/api/weather-analysis/decision-experiment/history/${id}`)
+      const payload = await response.json() as { success: boolean; item?: HistoryDetail; error?: string; detail?: string }
+      if (!response.ok || !payload.success || !payload.item) throw new Error(payload.detail || payload.error || '读取历史版本失败')
+      setExperiment(experimentFromHistory(payload.item))
+    } catch (historyError) {
+      setError(historyError instanceof Error ? historyError.message : '读取历史版本失败')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (open) void loadHistory()
+  }, [open, loadHistory])
 
   function startDrag(event: ReactMouseEvent<HTMLDivElement>) {
     if (event.button !== 0) return
@@ -94,6 +173,8 @@ export function WeatherDecisionExperimentFeature({ city, metarRows, tafRows, nwp
       const payload = await response.json() as { success: boolean; data?: Experiment; error?: string; detail?: string }
       if (!response.ok || !payload.success || !payload.data) throw new Error(payload.detail || payload.error || '实验运行失败')
       setExperiment(payload.data)
+      setSelectedHistoryId(null)
+      void loadHistory()
     } catch (runError) {
       setError(runError instanceof Error ? runError.message : '实验运行失败')
     } finally {
@@ -113,6 +194,7 @@ export function WeatherDecisionExperimentFeature({ city, metarRows, tafRows, nwp
       <div onMouseDown={startDrag} className="flex cursor-move items-center justify-between border-b border-slate-200 px-4 py-3"><div><div className="text-sm font-bold text-slate-950">机场天气决策实验</div><div className="text-xs text-slate-500">同一输入快照 · 多模型 / 多 Prompt 赛马</div></div><button type="button" onMouseDown={(event) => event.stopPropagation()} onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100"><X size={17} /></button></div>
       <div className="max-h-[78vh] space-y-3 overflow-auto p-4 text-sm">
         <div className="flex flex-wrap items-center gap-3 rounded border border-slate-200 bg-slate-50 p-3"><span className="font-semibold text-slate-700">Prompt</span>{([['mispricing_v4', '错价判断 v4'], ['investment_v1', '投资筛选 v1']] as const).map(([key, label]) => <label key={key} className="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" checked={prompts[key]} onChange={(event) => setPrompts((current) => ({ ...current, [key]: event.target.checked }))} />{label}</label>)}<span className="font-semibold text-slate-700">模型</span>{([['deepseek', 'DeepSeek V4 Pro'], ['gemini', 'Gemini 3.1 Pro Preview'], ['gpt_56_sol', 'GPT-5.6 Sol'], ['claude_opus_46_high', 'Claude Opus 4.6 High'], ['grok_45', 'Grok 4.5']] as const).map(([key, label]) => <label key={key} className="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" checked={models[key]} onChange={(event) => setModels((current) => ({ ...current, [key]: event.target.checked }))} />{label}</label>)}<button type="button" onClick={() => void runExperiment()} disabled={loading || !Object.values(models).some(Boolean) || !Object.values(prompts).some(Boolean)} className="ml-auto inline-flex items-center gap-1.5 rounded border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 disabled:opacity-50"><Play size={14} />{loading ? '实验运行中' : '基于当前快照运行'}</button></div>
+        <div className="flex flex-wrap items-center gap-2 rounded border border-slate-200 bg-white p-3 text-xs"><span className="font-semibold text-slate-700">历史版本</span><select value={selectedHistoryId ?? ''} onChange={(event) => void selectHistory(event.target.value ? Number(event.target.value) : null)} disabled={loading || historyLoading} className="min-w-[360px] rounded border border-slate-200 bg-white px-2 py-1.5 text-slate-700"><option value="">当前实验结果</option>{history.map((item) => <option key={item.id} value={item.id}>{item.createdAt} · {item.modelName || item.provider || '--'} · {item.templateVariant || `${item.templateKey} ${item.templateVersion}`} · {item.status}</option>)}</select><button type="button" onClick={() => void loadHistory()} disabled={historyLoading || loading} className="rounded border border-slate-200 px-2 py-1.5 text-slate-600 disabled:opacity-50">{historyLoading ? '读取中' : '刷新历史'}</button><span className="text-slate-400">每一项均为一次持久化的一问一答。</span></div>
         {error ? <div className="rounded bg-rose-50 p-3 text-rose-700">{error}</div> : null}
         {experiment ? <><div className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><span>实验批次：{experiment.runGroup} · {experiment.createdAt}</span><button type="button" onClick={() => setView({ title: '本次实验 · 冻结的原始输入快照', content: JSON.stringify(experiment.snapshot, null, 2) })} className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"><Braces size={13} />查看共享输入快照</button></div><div className="grid gap-3 md:grid-cols-2">{experiment.runs.map((run) => <div key={run.runKey} className="rounded border border-slate-200 p-3"><div className="flex items-center justify-between"><div><div className="font-bold text-slate-950">{run.modelLabel}</div><div className="text-xs text-slate-500">{run.promptLabel}</div></div><span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold">{actionLabel(run.result.decision.action)}</span></div><div className="mt-2 font-semibold leading-6 text-slate-800">{run.result.decision.summary || run.error || '--'}</div>{run.result.trade ? <div className="mt-2 text-xs font-semibold">Buy {run.result.trade.side} · {run.result.trade.bucket} · {run.result.trade.buyPriceCents}¢</div> : null}<div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => setView({ title: `${run.modelLabel} / ${run.promptLabel} · 完整 messages 入参`, content: run.messagesJson })} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-xs"><Braces size={13} />查看入参</button><button type="button" onClick={() => setView({ title: `${run.modelLabel} / ${run.promptLabel} · API 请求参数`, content: run.requestJson })} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-xs"><Braces size={13} />请求参数</button><button type="button" onClick={() => setView({ title: `${run.modelLabel} / ${run.promptLabel} · 模型 RAW 返回`, content: run.rawResponse || run.error || '没有收到模型 RAW 返回。' })} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-xs"><Braces size={13} />查看 RAW</button></div></div>)}</div></> : <div className="rounded border border-dashed border-slate-200 p-6 text-center text-slate-500">选择模型与 Prompt 后运行。每个组合会使用同一份已冻结的 METAR、TAF、NWP 与盘口快照。</div>}
         {view ? <div className="rounded border border-slate-200 p-3"><div className="mb-2 flex items-center justify-between"><div className="font-semibold">{view.title}</div><button type="button" onClick={() => void copy(view.content)} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-xs">{copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}{copied ? '已复制' : '复制'}</button></div><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-3 text-xs leading-5 text-slate-700">{view.content}</pre></div> : null}

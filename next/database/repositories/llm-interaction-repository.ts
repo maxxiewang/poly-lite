@@ -207,8 +207,10 @@ class LlmInteractionRepository {
 
   list(filters: {
     featureKey?: string | null
+    featureKeyPrefix?: string | null
     templateKey?: string | null
     templateVersion?: string | null
+    runGroup?: string | null
     cityId?: number | null
     stationIcao?: string | null
     limit?: number
@@ -220,6 +222,10 @@ class LlmInteractionRepository {
       where.push('feature_key = ?')
       params.push(filters.featureKey)
     }
+    if (filters.featureKeyPrefix) {
+      where.push('feature_key LIKE ?')
+      params.push(`${filters.featureKeyPrefix}%`)
+    }
     if (filters.templateKey) {
       where.push('template_key = ?')
       params.push(filters.templateKey)
@@ -227,6 +233,10 @@ class LlmInteractionRepository {
     if (filters.templateVersion) {
       where.push('template_version = ?')
       params.push(filters.templateVersion)
+    }
+    if (filters.runGroup) {
+      where.push('run_group = ?')
+      params.push(filters.runGroup)
     }
     if (typeof filters.cityId === 'number' && Number.isFinite(filters.cityId)) {
       where.push('city_id = ?')
