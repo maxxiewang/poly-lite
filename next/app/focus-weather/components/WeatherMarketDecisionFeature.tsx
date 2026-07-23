@@ -35,6 +35,31 @@ type HistoryState = {
 
 const EMPTY_HISTORY: HistoryState = { logs: [], loading: false, error: null, selectedLogId: null }
 
+type DecisionVariant = 'deepseek' | 'gemini'
+
+const DECISION_VARIANTS: Record<DecisionVariant, {
+  label: string
+  buttonLabel: string
+  endpoint: string
+  templateKey: string
+  templateVersion: string
+}> = {
+  deepseek: {
+    label: 'DeepSeek T3',
+    buttonLabel: 'T3决策',
+    endpoint: '/api/weather-analysis/market-decision',
+    templateKey: 'weather_market_decision',
+    templateVersion: 'template-4',
+  },
+  gemini: {
+    label: 'Gemini T3',
+    buttonLabel: 'Gemini T3',
+    endpoint: '/api/weather-analysis/gemini-market-decision',
+    templateKey: 'weather_market_gemini_decision',
+    templateVersion: 'template-4-gemini',
+  },
+}
+
 function actionLabel(action: WeatherMarketDecisionResult['decision']['action']) {
   if (action === 'TRADE') return '交易'
   if (action === 'WATCH') return '观察'
@@ -98,13 +123,15 @@ function parseLogResult(log: InteractionLog | null): WeatherMarketDecisionResult
   }
 }
 
-export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData, marketLines }: {
+export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData, marketLines, variant = 'deepseek' }: {
   city: City
   metarRows: MetarInput[]
   tafRows: TafInput[]
   nwpData: NwpPanelData | null
   marketLines: WeatherMarketLine[]
+  variant?: DecisionVariant
 }) {
+  const variantConfig = DECISION_VARIANTS[variant]
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -118,10 +145,10 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
   async function loadHistory(selectLatest = false) {
     setHistory((current) => ({ ...current, loading: true, error: null }))
     try {
-      const params = new URLSearchParams({ cityId: String(city.id), templateKey: 'weather_market_decision', templateVersion: 'template-3', limit: '30' })
+      const params = new URLSearchParams({ cityId: String(city.id), templateKey: variantConfig.templateKey, templateVersion: variantConfig.templateVersion, limit: '30' })
       const response = await fetch(`/api/weather-analysis/llm-interactions?${params.toString()}`, { cache: 'no-store' })
       const payload = await response.json() as { success: boolean; logs?: InteractionLog[]; error?: string; detail?: string }
-      if (!response.ok || !payload.success) throw new Error(payload.detail || payload.error || '无法加载 T3 历史')
+      if (!response.ok || !payload.success) throw new Error(payload.detail || payload.error || `无法加载 ${variantConfig.label} 历史`)
       const logs = payload.logs ?? []
       setHistory((current) => ({
         logs,
@@ -130,7 +157,7 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
         selectedLogId: selectLatest ? logs[0]?.id ?? null : current.selectedLogId && logs.some((log) => log.id === current.selectedLogId) ? current.selectedLogId : logs[0]?.id ?? null,
       }))
     } catch (historyError) {
-      setHistory((current) => ({ ...current, loading: false, error: historyError instanceof Error ? historyError.message : '无法加载 T3 历史' }))
+      setHistory((current) => ({ ...current, loading: false, error: historyError instanceof Error ? historyError.message : `无法加载 ${variantConfig.label} 历史` }))
     }
   }
 
@@ -145,7 +172,7 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/api/weather-analysis/market-decision', {
+      const response = await fetch(variantConfig.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -161,11 +188,11 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
         }),
       })
       const payload = await response.json() as { success: boolean; data?: WeatherMarketDecisionResult; error?: string; detail?: string }
-      if (!response.ok || !payload.success || !payload.data) throw new Error(payload.detail || payload.error || 'T3 决策失败')
+      if (!response.ok || !payload.success || !payload.data) throw new Error(payload.detail || payload.error || `${variantConfig.label} 决策失败`)
       setGenerated(payload.data)
       await loadHistory(true)
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'T3 决策失败')
+      setError(requestError instanceof Error ? requestError.message : `${variantConfig.label} 决策失败`)
     } finally {
       setLoading(false)
     }
@@ -209,14 +236,14 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
 
   return (
     <>
-      <button type="button" onClick={() => void openDialog()} disabled={!city.airportCode || loading} className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50" title="T3：天气与盘口决策">
+      <button type="button" onClick={() => void openDialog()} disabled={!city.airportCode || loading} className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50" title={`${variantConfig.label}：天气与盘口决策`}>
         <Brain size={15} className={history.loading || loading ? 'animate-pulse text-emerald-600' : ''} />
-        {loading ? 'T3分析中' : 'T3决策'}
+        {loading ? `${variantConfig.label}分析中` : variantConfig.buttonLabel}
       </button>
       {open ? (
         <div className="fixed inset-0 z-[120] bg-slate-950/20">
           <div className="fixed w-[min(640px,calc(100vw-32px))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl" style={{ left: dialogPosition.x, top: dialogPosition.y }}>
-            <div onMouseDown={startDialogDrag} className="flex cursor-move items-center justify-between border-b border-slate-200 px-4 py-3"><div className="text-sm font-bold text-slate-950">T3 盘口决策</div><button type="button" onMouseDown={(event) => event.stopPropagation()} onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" title="关闭"><X size={17} /></button></div>
+            <div onMouseDown={startDialogDrag} className="flex cursor-move items-center justify-between border-b border-slate-200 px-4 py-3"><div className="text-sm font-bold text-slate-950">{variantConfig.label} 盘口决策</div><button type="button" onMouseDown={(event) => event.stopPropagation()} onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" title="关闭"><X size={17} /></button></div>
             <div className="max-h-[70vh] space-y-3 overflow-auto p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-slate-500">版本</span><select value={selectedLog?.id ?? ''} onChange={(event) => { setHistory((current) => ({ ...current, selectedLogId: Number(event.target.value) || null })); setCopyState('idle'); setShowMetadata(false) }} disabled={history.loading || !history.logs.length} className="h-8 min-w-[230px] rounded border border-slate-200 bg-white px-2 text-xs font-semibold">{history.logs.length ? history.logs.map((log) => <option key={log.id} value={log.id}>{formatLogTime(log.createdAt)} · {log.modelName || '--'}</option>) : <option value="">暂无历史版本</option>}</select><button type="button" onClick={() => void copyMessages()} disabled={!selectedLog?.messagesJson} className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" title="复制当前版本实际发送给模型的完整 messages_json">{copyState === 'copied' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />} {copyState === 'copied' ? '已复制' : copyState === 'error' ? '复制失败' : '复制完整请求'}</button><button type="button" onClick={() => setShowMetadata((current) => !current)} disabled={!modelMetadata} className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><Braces size={14} />{showMetadata ? '收起元信息' : '查看元信息'}</button></div><button type="button" onClick={() => void requestDecision()} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />重新分析</button></div>
               {history.error ? <div className="rounded bg-amber-50 px-3 py-2 text-amber-700">{history.error}</div> : null}

@@ -12,6 +12,13 @@ export const agentConfig = {
       apiKey: process.env.DEEPSEEK_API_KEY,
       reasoning: false,
     },
+    CCAPI_GEMINI_FLASH_LITE: {
+      name: 'CCAPI_GEMINI_FLASH_LITE',
+      baseURL: 'https://ccapi.us/v1',
+      model: 'gemini-3.1-flash-lite',
+      apiKey: process.env.CC_API_KEY,
+      reasoning: false,
+    },
     // DeepSeek_V3: {
     //   name: 'DeepSeek_V3',
     //   baseURL: 'https://api.siliconflow.cn/v1',

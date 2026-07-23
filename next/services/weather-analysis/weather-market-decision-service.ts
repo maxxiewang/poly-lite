@@ -10,12 +10,53 @@ import type {
   WeatherMarketNwpInput,
 } from '@/services/weather-analysis/weather-market-decision-types'
 
-const FEATURE_KEY = 'weather_analysis.market_decision'
-const TEMPLATE_KEY = 'weather_market_decision'
-const TEMPLATE_VERSION = 'template-4'
 const MAX_COMPLETION_TOKENS = 100000
 
 type BookTop = { bestAsk: number | null }
+
+type LlmProvider = {
+  name: string
+  baseURL: string
+  model: string
+  apiKey?: string
+}
+
+type DecisionProfile = {
+  featureKey: string
+  templateKey: string
+  templateVersion: string
+  templateVariant: string
+  provider: LlmProvider
+  providerName: string
+  fallbackName: string
+  useJsonResponseFormat: boolean
+  maxTokens: number
+}
+
+const DEEPSEEK_PROFILE: DecisionProfile = {
+  featureKey: 'weather_analysis.market_decision',
+  templateKey: 'weather_market_decision',
+  templateVersion: 'template-4',
+  templateVariant: 'airport-weather-market-decision-deepseek',
+  provider: agentConfig.llm.DEEPSEEK_OFFICIAL,
+  providerName: 'DEEPSEEK_OFFICIAL',
+  fallbackName: 'DeepSeek',
+  useJsonResponseFormat: true,
+  maxTokens: MAX_COMPLETION_TOKENS,
+}
+
+const GEMINI_PROFILE: DecisionProfile = {
+  featureKey: 'weather_analysis.market_gemini_decision',
+  templateKey: 'weather_market_gemini_decision',
+  templateVersion: 'template-4-gemini',
+  templateVariant: 'airport-weather-market-decision-gemini',
+  provider: agentConfig.llm.CCAPI_GEMINI_FLASH_LITE,
+  providerName: 'CCAPI_GEMINI_FLASH_LITE',
+  fallbackName: 'Gemini',
+  // CC API 文档只保证 Chat Completions 兼容；Gemini 先以 Prompt 约束 JSON，避免依赖 response_format 支持。
+  useJsonResponseFormat: false,
+  maxTokens: MAX_COMPLETION_TOKENS,
+}
 
 function finiteNumber(value: unknown) {
   const number = Number(value)
@@ -202,7 +243,7 @@ function unavailableResult(reason: string, modelName: string, inputCounts: Weath
   }
 }
 
-export async function runWeatherMarketDecision(
+async function runWeatherMarketDecisionForProfile(
   city: City,
   input: {
     metarRaw: string[]
@@ -210,6 +251,7 @@ export async function runWeatherMarketDecision(
     nwpData: WeatherMarketNwpInput[]
     marketLines: WeatherMarketLine[]
   },
+  profile: DecisionProfile,
 ): Promise<WeatherMarketDecisionResult> {
   const marketSnapshot = await buildMarketSnapshot(input.marketLines)
   const inputCounts = {
@@ -263,29 +305,29 @@ export async function runWeatherMarketDecision(
     { role: 'user' as const, content: JSON.stringify(payload) },
   ]
 
-  const provider = agentConfig.llm.DEEPSEEK_OFFICIAL
-  const modelName = provider?.model ?? 'deepseek-unavailable'
+  const provider = profile.provider
+  const modelName = provider?.model ?? `${profile.fallbackName.toLowerCase()}-unavailable`
   const traceId = randomUUID()
   const baseLog = {
     traceId,
-    featureKey: FEATURE_KEY,
-    templateKey: TEMPLATE_KEY,
-    templateVersion: TEMPLATE_VERSION,
-    templateVariant: 'airport-weather-market-decision',
+    featureKey: profile.featureKey,
+    templateKey: profile.templateKey,
+    templateVersion: profile.templateVersion,
+    templateVariant: profile.templateVariant,
     runGroup: traceId,
-    provider: 'DEEPSEEK_OFFICIAL',
+    provider: profile.providerName,
     modelName,
     cityId: city.id,
     cityName: city.nameCn || city.nameEn,
     stationIcao: city.airportCode,
-    requestJson: JSON.stringify({ model: provider?.model ?? null, temperature: 0, max_tokens: MAX_COMPLETION_TOKENS, response_format: { type: 'json_object' }, prompt_payload: payload }),
+    requestJson: JSON.stringify({ model: provider?.model ?? null, temperature: 0, max_tokens: profile.maxTokens, response_format: profile.useJsonResponseFormat ? { type: 'json_object' } : null, prompt_payload: payload }),
     messagesJson: JSON.stringify(messages),
     metadataJson: JSON.stringify(inputCounts),
   }
 
   if (!provider?.apiKey || !provider.model) {
-    const fallback = unavailableResult('DeepSeek 尚未配置，本次不交易。', modelName, inputCounts)
-    llmInteractionRepository.save({ ...baseLog, parsedJson: JSON.stringify(fallback), status: 'skipped', error: 'DEEPSEEK_OFFICIAL is not configured.' })
+    const fallback = unavailableResult(`${profile.fallbackName} 尚未配置，本次不交易。`, modelName, inputCounts)
+    llmInteractionRepository.save({ ...baseLog, parsedJson: JSON.stringify(fallback), status: 'skipped', error: `${profile.providerName} is not configured.` })
     return fallback
   }
 
@@ -295,17 +337,17 @@ export async function runWeatherMarketDecision(
     const response = await client.chat.completions.create({
       model: provider.model,
       temperature: 0,
-      max_tokens: MAX_COMPLETION_TOKENS,
-      response_format: { type: 'json_object' },
+      max_tokens: profile.maxTokens,
       messages,
+      ...(profile.useJsonResponseFormat ? { response_format: { type: 'json_object' as const } } : {}),
     })
     const responseText = rawResponseText(response)
     const parsed = parseJsonObject(responseText)
     const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts, marketSnapshot.rows) : null
     const reachedOutputLimit = response.choices[0]?.finish_reason === 'length'
     const failureReason = reachedOutputLimit
-      ? 'DeepSeek 推理达到输出上限，尚未生成最终结论。'
-      : 'DeepSeek 返回格式无效，本次不交易。'
+      ? `${profile.fallbackName} 推理达到输出上限，尚未生成最终结论。`
+      : `${profile.fallbackName} 返回格式无效，本次不交易。`
     const finalResult = result ?? unavailableResult(failureReason, response.model || modelName, inputCounts)
     llmInteractionRepository.save({
       ...baseLog,
@@ -313,7 +355,7 @@ export async function runWeatherMarketDecision(
       responseText,
       parsedJson: JSON.stringify(finalResult),
       status: result ? 'success' : 'error',
-      error: result ? null : reachedOutputLimit ? 'DeepSeek response ended because max_tokens was reached before final content.' : 'DeepSeek returned an invalid market decision schema.',
+      error: result ? null : reachedOutputLimit ? `${profile.fallbackName} response ended because max_tokens was reached before final content.` : `${profile.fallbackName} returned an invalid market decision schema.`,
       durationMs: Date.now() - startedAt,
       promptTokens: response.usage?.prompt_tokens ?? null,
       completionTokens: response.usage?.completion_tokens ?? null,
@@ -321,7 +363,7 @@ export async function runWeatherMarketDecision(
     })
     return finalResult
   } catch (error) {
-    const reason = `T3 调用失败：${error instanceof Error ? error.message : String(error)}`
+    const reason = `${profile.fallbackName} T3 调用失败：${error instanceof Error ? error.message : String(error)}`
     const fallback = unavailableResult(reason, modelName, inputCounts)
     llmInteractionRepository.save({
       ...baseLog,
@@ -332,4 +374,28 @@ export async function runWeatherMarketDecision(
     })
     return fallback
   }
+}
+
+export function runWeatherMarketDecision(
+  city: City,
+  input: {
+    metarRaw: string[]
+    tafRaw: string[]
+    nwpData: WeatherMarketNwpInput[]
+    marketLines: WeatherMarketLine[]
+  },
+) {
+  return runWeatherMarketDecisionForProfile(city, input, DEEPSEEK_PROFILE)
+}
+
+export function runGeminiWeatherMarketDecision(
+  city: City,
+  input: {
+    metarRaw: string[]
+    tafRaw: string[]
+    nwpData: WeatherMarketNwpInput[]
+    marketLines: WeatherMarketLine[]
+  },
+) {
+  return runWeatherMarketDecisionForProfile(city, input, GEMINI_PROFILE)
 }

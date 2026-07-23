@@ -1681,6 +1681,7 @@ export function WeatherEvidenceDialog({
               {metarAnalogyHistoryV2.loading ? 'T2历史' : 'T2原文'}
             </button>
             <WeatherMarketDecisionFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} />
+            <WeatherMarketDecisionFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} variant="gemini" />
             <button
               type="button"
               onClick={() => void loadLlmLogs(true)}
