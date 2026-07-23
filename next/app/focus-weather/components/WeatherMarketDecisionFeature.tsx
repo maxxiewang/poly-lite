@@ -52,11 +52,11 @@ const DECISION_VARIANTS: Record<DecisionVariant, {
     templateVersion: 'template-4',
   },
   gemini: {
-    label: 'Gemini T3',
-    buttonLabel: 'Gemini T3',
+    label: 'Gemini T4',
+    buttonLabel: 'Gemini T4',
     endpoint: '/api/weather-analysis/gemini-market-decision',
     templateKey: 'weather_market_gemini_decision',
-    templateVersion: 'template-4-gemini',
+    templateVersion: 'template-5-gemini-t4',
   },
 }
 
@@ -90,7 +90,10 @@ function parseLogResult(log: InteractionLog | null): WeatherMarketDecisionResult
     const decision = typeof value.decision === 'object' && value.decision !== null && !Array.isArray(value.decision) ? value.decision as Record<string, unknown> : null
     const trade = typeof value.trade === 'object' && value.trade !== null && !Array.isArray(value.trade) ? value.trade as Record<string, unknown> : null
     const analysis = typeof value.analysis === 'object' && value.analysis !== null && !Array.isArray(value.analysis) ? value.analysis as Record<string, unknown> : null
+    const investmentCase = typeof value.investmentCase === 'object' && value.investmentCase !== null && !Array.isArray(value.investmentCase) ? value.investmentCase as Record<string, unknown> : null
     const range = Array.isArray(analysis?.expectedPeakRangeC) ? analysis.expectedPeakRangeC : []
+    const probabilityRange = Array.isArray(investmentCase?.estimatedProbabilityRangePct) ? investmentCase.estimatedProbabilityRangePct : []
+    const edgeRange = Array.isArray(investmentCase?.edgeRangePct) ? investmentCase.edgeRangePct : []
     if (!decision || !['TRADE', 'WATCH', 'NO_TRADE'].includes(String(decision.action))) return null
     return {
       analysis: {
@@ -100,6 +103,22 @@ function parseLogResult(log: InteractionLog | null): WeatherMarketDecisionResult
         marketSummary: typeof analysis?.marketSummary === 'string' ? analysis.marketSummary : '',
         keyEvidence: textList(analysis?.keyEvidence),
         risks: textList(analysis?.risks),
+      },
+      investmentCase: {
+        opportunityClass: ['HIGH_PROBABILITY', 'INFORMATION_EDGE', 'ASYMMETRIC_VALUE', 'CONDITIONAL_SETUP'].includes(String(investmentCase?.opportunityClass))
+          ? investmentCase?.opportunityClass as NonNullable<WeatherMarketDecisionResult['investmentCase']>['opportunityClass']
+          : 'NONE',
+        thesisType: ['CONSENSUS_CONFIRMATION', 'OBSERVATION_EDGE', 'FORECAST_DIVERGENCE', 'PRICE_ASYMMETRY', 'TRIGGER_SETUP'].includes(String(investmentCase?.thesisType))
+          ? investmentCase?.thesisType as NonNullable<WeatherMarketDecisionResult['investmentCase']>['thesisType']
+          : 'NONE',
+        bucket: typeof investmentCase?.bucket === 'string' ? investmentCase.bucket : '',
+        side: investmentCase?.side === 'YES' || investmentCase?.side === 'NO' ? investmentCase.side : null,
+        estimatedProbabilityRangePct: [typeof probabilityRange[0] === 'number' ? probabilityRange[0] : null, typeof probabilityRange[1] === 'number' ? probabilityRange[1] : null],
+        executablePriceCents: typeof investmentCase?.executablePriceCents === 'number' ? investmentCase.executablePriceCents : null,
+        edgeRangePct: [typeof edgeRange[0] === 'number' ? edgeRange[0] : null, typeof edgeRange[1] === 'number' ? edgeRange[1] : null],
+        whyNow: typeof investmentCase?.whyNow === 'string' ? investmentCase.whyNow : '',
+        catalyst: typeof investmentCase?.catalyst === 'string' ? investmentCase.catalyst : '',
+        invalidation: typeof investmentCase?.invalidation === 'string' ? investmentCase.invalidation : '',
       },
       decision: {
         action: decision.action as WeatherMarketDecisionResult['decision']['action'],
@@ -252,6 +271,7 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
               {!loading && !error && result ? <>
                 <div className="flex items-center gap-2"><span className={`rounded px-2 py-1 text-sm font-bold ${actionClass(result.decision.action)}`}>{actionLabel(result.decision.action)}</span><span className="text-xs text-slate-400">置信度：{result.decision.confidence}</span></div>
                 <div className="text-base font-semibold leading-7 text-slate-950">{result.decision.summary || '模型未提供说明。'}</div>
+                {result.investmentCase && result.investmentCase.opportunityClass !== 'NONE' ? <div className="rounded border border-indigo-200 bg-indigo-50/50 px-3 py-2.5"><div className="font-semibold text-slate-950">{result.investmentCase.opportunityClass} · {result.investmentCase.bucket} {result.investmentCase.side ? `Buy ${result.investmentCase.side}` : ''}</div><div className="mt-1 text-xs leading-5 text-slate-600">逻辑：{result.investmentCase.thesisType}{result.investmentCase.estimatedProbabilityRangePct[0] != null || result.investmentCase.estimatedProbabilityRangePct[1] != null ? ` · 胜率区间 ${result.investmentCase.estimatedProbabilityRangePct[0] ?? '--'}–${result.investmentCase.estimatedProbabilityRangePct[1] ?? '--'}%` : ''}{result.investmentCase.executablePriceCents != null ? ` · 可成交 ${result.investmentCase.executablePriceCents}¢` : ''}{result.investmentCase.edgeRangePct[0] != null || result.investmentCase.edgeRangePct[1] != null ? ` · 优势区间 ${result.investmentCase.edgeRangePct[0] ?? '--'}–${result.investmentCase.edgeRangePct[1] ?? '--'}pp` : ''}</div>{result.investmentCase.whyNow ? <div className="mt-1 text-sm text-slate-700">{result.investmentCase.whyNow}</div> : null}{result.investmentCase.catalyst ? <div className="mt-1 text-xs text-emerald-700">触发：{result.investmentCase.catalyst}</div> : null}{result.investmentCase.invalidation ? <div className="text-xs text-rose-700">失效：{result.investmentCase.invalidation}</div> : null}</div> : null}
                 {result.trade ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="font-semibold text-slate-950">Buy {result.trade.side} · {result.trade.bucket}{result.trade.buyPriceCents != null ? ` · ${result.trade.buyPriceCents}¢` : ''}</div>{result.trade.reason ? <div className="mt-1 text-slate-600">{result.trade.reason}</div> : null}</div> : null}
                 {showMetadata && (result.analysis.weatherSummary || result.analysis.expectedPeakRangeC[0] != null || result.analysis.likelyBuckets.length) ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="mb-1 text-xs font-bold text-slate-500">天气判断</div>{result.analysis.weatherSummary ? <div className="leading-6 text-slate-700">{result.analysis.weatherSummary}</div> : null}<div className="mt-1 text-xs text-slate-600">{result.analysis.expectedPeakRangeC[0] != null || result.analysis.expectedPeakRangeC[1] != null ? `合理最高温：${result.analysis.expectedPeakRangeC[0] ?? '--'}–${result.analysis.expectedPeakRangeC[1] ?? '--'}°C` : ''}{result.analysis.likelyBuckets.length ? `${result.analysis.expectedPeakRangeC[0] != null || result.analysis.expectedPeakRangeC[1] != null ? ' · ' : ''}可能档位：${result.analysis.likelyBuckets.join(' / ')}` : ''}</div></div> : null}
                 {showMetadata && result.analysis.marketSummary ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="mb-1 text-xs font-bold text-slate-500">盘口判断</div><div className="leading-6 text-slate-700">{result.analysis.marketSummary}</div></div> : null}
@@ -260,7 +280,7 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
                 {showMetadata && modelMetadata ? <div className="rounded border border-slate-200 p-3"><div className="mb-2 text-xs font-bold text-slate-500">模型完整原始返回</div><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-xs leading-5 text-slate-700">{modelMetadata}</pre></div> : null}
               </> : null}
               {!loading && !error && !result ? <div className="text-slate-500">暂无结果。点击“重新分析”获取当前结论。</div> : null}
-              {showRawResponse && !showMetadata ? <div className="rounded border border-amber-200 bg-amber-50 p-3"><div className="mb-2 text-xs font-bold text-amber-800">模型原始返回（未能按 T3 结构解析）</div>{selectedLog?.responseText?.trim() ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-xs leading-5 text-slate-700">{selectedLog.responseText}</pre> : <div className="text-xs text-amber-700">此旧版本未保存模型返回，无法恢复 RAW 数据。{selectedLog?.error ? `服务端记录：${selectedLog.error}` : ''}</div>}</div> : null}
+              {showRawResponse && !showMetadata ? <div className="rounded border border-amber-200 bg-amber-50 p-3"><div className="mb-2 text-xs font-bold text-amber-800">模型原始返回（未能按当前结构解析）</div>{selectedLog?.responseText?.trim() ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-xs leading-5 text-slate-700">{selectedLog.responseText}</pre> : <div className="text-xs text-amber-700">此旧版本未保存模型返回，无法恢复 RAW 数据。{selectedLog?.error ? `服务端记录：${selectedLog.error}` : ''}</div>}</div> : null}
             </div>
           </div>
         </div>

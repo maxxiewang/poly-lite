@@ -30,6 +30,18 @@ export type WeatherMarketDecisionResult = {
     keyEvidence: string[]
     risks: string[]
   }
+  investmentCase?: {
+    opportunityClass: 'HIGH_PROBABILITY' | 'INFORMATION_EDGE' | 'ASYMMETRIC_VALUE' | 'CONDITIONAL_SETUP' | 'NONE'
+    thesisType: 'CONSENSUS_CONFIRMATION' | 'OBSERVATION_EDGE' | 'FORECAST_DIVERGENCE' | 'PRICE_ASYMMETRY' | 'TRIGGER_SETUP' | 'NONE'
+    bucket: string
+    side: 'YES' | 'NO' | null
+    estimatedProbabilityRangePct: [number | null, number | null]
+    executablePriceCents: number | null
+    edgeRangePct: [number | null, number | null]
+    whyNow: string
+    catalyst: string
+    invalidation: string
+  }
   decision: {
     action: 'TRADE' | 'WATCH' | 'NO_TRADE'
     confidence: 'high' | 'medium' | 'low'
