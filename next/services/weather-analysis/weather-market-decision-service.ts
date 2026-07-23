@@ -59,6 +59,12 @@ function decisionConfidence(value: unknown): WeatherMarketDecisionResult['decisi
   return 'low'
 }
 
+function incorrectlyClaimsMissingData(result: WeatherMarketDecisionResult, inputCounts: WeatherMarketDecisionResult['inputCounts']) {
+  if (!inputCounts.metar || !inputCounts.taf || !inputCounts.nwp) return false
+  // 只处理“明明三类数据都已提供，却声称缺少它们”的自相矛盾；不判断气象结论本身。
+  return /(?:缺少|没有|未提供|不足).{0,24}(?:METAR|TAF|NWP)|(?:METAR|TAF|NWP).{0,24}(?:缺少|没有|未提供|不足)/i.test(result.decision.summary)
+}
+
 async function fetchBestAsk(assetId: string | null | undefined): Promise<BookTop> {
   if (!assetId) return { bestAsk: null }
   try {
@@ -174,6 +180,12 @@ export async function runWeatherMarketDecision(
       latitude: city.latitude,
       longitude: city.longitude,
     },
+    input_status: {
+      metar_records: inputCounts.metar,
+      taf_records: inputCounts.taf,
+      nwp_models: inputCounts.nwp,
+      market_buckets: inputCounts.market,
+    },
     metar: input.metarRows,
     taf: input.tafRows,
     nwp: input.nwpModels,
@@ -185,6 +197,7 @@ export async function runWeatherMarketDecision(
       content: [
         '你是机场当日最高温预测市场分析员。',
         '只根据本次提供的具体机场、当天 METAR 序列、TAF、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比。',
+        'input_status 是本次实际已提供的数据条数。某类条数大于 0 时，必须视为该类数据已经提供并据其判断；不得声称缺少该类数据。只有条数为 0 时才可说明该类输入缺失。',
         '先判断最高温的合理分布，再比较页面概率与 Buy Yes/Buy No 价格寻找错价。不同机场必须结合其位置、海陆风、地形、季节和当前当地时间分别判断。',
         '不要把高露点、某个风向或单一 NWP 当成绝对物理边界，不要使用“必然、近乎100%、不可能”等无法由输入证明的表述。',
         '只给出一个最值得关注的盘口；没有足够优势时必须选择 WATCH 或 NO_TRADE，不要强行交易，不给仓位比例。',
@@ -225,16 +238,38 @@ export async function runWeatherMarketDecision(
   const startedAt = Date.now()
   try {
     const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
-    const response = await client.chat.completions.create({
+    let response = await client.chat.completions.create({
       model: provider.model,
       temperature: 0,
       max_tokens: 1200,
       response_format: { type: 'json_object' },
       messages,
     })
-    const responseText = response.choices[0]?.message?.content ?? ''
-    const parsed = parseJsonObject(responseText)
-    const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts) : null
+    let responseText = response.choices[0]?.message?.content ?? ''
+    let parsed = parseJsonObject(responseText)
+    let result = parsed ? parseResult(parsed, response.model || modelName, inputCounts) : null
+    if (result && incorrectlyClaimsMissingData(result, inputCounts)) {
+      const correction = await client.chat.completions.create({
+        model: provider.model,
+        temperature: 0,
+        max_tokens: 1200,
+        response_format: { type: 'json_object' },
+        messages: [
+          ...messages,
+          { role: 'assistant' as const, content: responseText },
+          { role: 'user' as const, content: `校正：input_status 明确显示本次已提供 METAR ${inputCounts.metar} 条、TAF ${inputCounts.taf} 条、NWP ${inputCounts.nwp} 个模型。请直接基于这些输入重新给出 JSON 结论；不要再称这些数据缺失。` },
+        ],
+      })
+      const correctionText = correction.choices[0]?.message?.content ?? ''
+      const correctionParsed = parseJsonObject(correctionText)
+      const correctionResult = correctionParsed ? parseResult(correctionParsed, correction.model || modelName, inputCounts) : null
+      if (correctionResult) {
+        response = correction
+        responseText = correctionText
+        parsed = correctionParsed
+        result = correctionResult
+      }
+    }
     const finalResult = result ?? unavailableResult('DeepSeek 返回格式无效，本次不交易。', response.model || modelName, inputCounts)
     llmInteractionRepository.save({
       ...baseLog,
