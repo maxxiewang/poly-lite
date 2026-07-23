@@ -5,7 +5,7 @@ import { Brain, CloudSun, ExternalLink, FileText, RefreshCw, X } from 'lucide-re
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
-import { WeatherMarketDecisionFeature } from '@/app/focus-weather/components/WeatherMarketDecisionFeature'
+import { WeatherDecisionExperimentFeature } from '@/app/focus-weather/components/WeatherDecisionExperimentFeature'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 
@@ -791,8 +791,7 @@ export function WeatherEvidenceDialog({
               <Brain size={15} className={metarSummaryLoading ? 'animate-pulse text-rose-600' : ''} />
               {metarSummaryLoading ? '解读中' : 'AI 解读'}
             </button>
-            <WeatherMarketDecisionFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} />
-            <WeatherMarketDecisionFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} variant="gemini" />
+            <WeatherDecisionExperimentFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} />
             <button
               type="button"
               onClick={() => setMetarRowsOpen(true)}

@@ -15,6 +15,41 @@ const GEMINI_T4_MIN_EDGE_BUFFER_PCT = 8
 
 type BookTop = { bestAsk: number | null }
 
+export type WeatherDecisionExperimentInput = {
+  metarRaw: string[]
+  tafRaw: string[]
+  nwpData: WeatherMarketNwpInput[]
+  marketLines: WeatherMarketLine[]
+}
+
+export type WeatherDecisionModelKey = 'deepseek' | 'gemini' | 'gpt_56_sol' | 'claude_opus_46_high' | 'grok_45'
+export type WeatherDecisionPromptKey = 'mispricing_v4' | 'investment_v1'
+
+type MarketSnapshot = {
+  title: string
+  rows: Array<{
+    temperature_bucket: string
+    displayed_probability_pct: number | null
+    buy_yes_cents: number | null
+    buy_no_cents: number | null
+    volume_usd: number | null
+  }>
+}
+
+type DecisionRunOutput = {
+  runKey: string
+  modelKey: WeatherDecisionModelKey
+  modelLabel: string
+  promptKey: WeatherDecisionPromptKey
+  promptLabel: string
+  result: WeatherMarketDecisionResult
+  rawResponse: string | null
+  requestJson: string
+  messagesJson: string
+  status: 'success' | 'error' | 'skipped'
+  error: string | null
+}
+
 type LlmProvider = {
   name: string
   baseURL: string
@@ -23,10 +58,9 @@ type LlmProvider = {
 }
 
 type DecisionProfile = {
+  modelKey: WeatherDecisionModelKey
+  label: string
   featureKey: string
-  templateKey: string
-  templateVersion: string
-  templateVariant: string
   provider: LlmProvider
   providerName: string
   fallbackName: string
@@ -34,11 +68,19 @@ type DecisionProfile = {
   maxTokens: number
 }
 
+type DecisionPromptProfile = {
+  promptKey: WeatherDecisionPromptKey
+  label: string
+  templateKey: string
+  templateVersion: string
+  templateVariant: string
+  mode: 'mispricing' | 'investment'
+}
+
 const DEEPSEEK_PROFILE: DecisionProfile = {
+  modelKey: 'deepseek',
+  label: 'DeepSeek V4 Pro',
   featureKey: 'weather_analysis.market_decision',
-  templateKey: 'weather_market_decision',
-  templateVersion: 'template-4',
-  templateVariant: 'airport-weather-market-decision-deepseek',
   provider: agentConfig.llm.DEEPSEEK_OFFICIAL,
   providerName: 'DEEPSEEK_OFFICIAL',
   fallbackName: 'DeepSeek',
@@ -47,16 +89,79 @@ const DEEPSEEK_PROFILE: DecisionProfile = {
 }
 
 const GEMINI_PROFILE: DecisionProfile = {
+  modelKey: 'gemini',
+  label: 'Gemini 3.1 Pro Preview',
   featureKey: 'weather_analysis.market_gemini_decision',
-  templateKey: 'weather_market_gemini_decision',
-  templateVersion: 'template-5-gemini-t4',
-  templateVariant: 'airport-weather-investment-decision-gemini-t4',
-  provider: agentConfig.llm.CCAPI_GEMINI_FLASH_LITE,
-  providerName: 'CCAPI_GEMINI_FLASH_LITE',
+  provider: agentConfig.llm.CCAPI_GEMINI_31_PRO_PREVIEW,
+  providerName: 'CCAPI_GEMINI_31_PRO_PREVIEW',
   fallbackName: 'Gemini',
   // CC API 文档只保证 Chat Completions 兼容；Gemini 先以 Prompt 约束 JSON，避免依赖 response_format 支持。
   useJsonResponseFormat: false,
   maxTokens: MAX_COMPLETION_TOKENS,
+}
+
+const GPT_56_SOL_PROFILE: DecisionProfile = {
+  modelKey: 'gpt_56_sol',
+  label: 'GPT-5.6 Sol',
+  featureKey: 'weather_analysis.market_gpt_56_sol_decision',
+  provider: agentConfig.llm.CCAPI_GPT_56_SOL,
+  providerName: 'CCAPI_GPT_56_SOL',
+  fallbackName: 'GPT-5.6 Sol',
+  useJsonResponseFormat: false,
+  maxTokens: MAX_COMPLETION_TOKENS,
+}
+
+const CLAUDE_OPUS_46_HIGH_PROFILE: DecisionProfile = {
+  modelKey: 'claude_opus_46_high',
+  label: 'Claude Opus 4.6 High',
+  featureKey: 'weather_analysis.market_claude_opus_46_high_decision',
+  provider: agentConfig.llm.CCAPI_CLAUDE_OPUS_46_HIGH,
+  providerName: 'CCAPI_CLAUDE_OPUS_46_HIGH',
+  fallbackName: 'Claude Opus 4.6 High',
+  useJsonResponseFormat: false,
+  maxTokens: MAX_COMPLETION_TOKENS,
+}
+
+const GROK_45_PROFILE: DecisionProfile = {
+  modelKey: 'grok_45',
+  label: 'Grok 4.5',
+  featureKey: 'weather_analysis.market_grok_45_decision',
+  provider: agentConfig.llm.CCAPI_GROK_45,
+  providerName: 'CCAPI_GROK_45',
+  fallbackName: 'Grok 4.5',
+  useJsonResponseFormat: false,
+  maxTokens: MAX_COMPLETION_TOKENS,
+}
+
+const MODEL_PROFILES: Record<WeatherDecisionModelKey, DecisionProfile> = {
+  deepseek: DEEPSEEK_PROFILE,
+  gemini: GEMINI_PROFILE,
+  gpt_56_sol: GPT_56_SOL_PROFILE,
+  claude_opus_46_high: CLAUDE_OPUS_46_HIGH_PROFILE,
+  grok_45: GROK_45_PROFILE,
+}
+
+const MISPICING_V4_PROMPT: DecisionPromptProfile = {
+  promptKey: 'mispricing_v4',
+  label: '错价判断 v4',
+  templateKey: 'weather_market_decision',
+  templateVersion: 'template-4',
+  templateVariant: 'airport-weather-market-mispricing-v4',
+  mode: 'mispricing',
+}
+
+const INVESTMENT_V1_PROMPT: DecisionPromptProfile = {
+  promptKey: 'investment_v1',
+  label: '投资筛选 v1',
+  templateKey: 'weather_market_investment',
+  templateVersion: 'template-1',
+  templateVariant: 'airport-weather-investment-v1',
+  mode: 'investment',
+}
+
+const PROMPT_PROFILES: Record<WeatherDecisionPromptKey, DecisionPromptProfile> = {
+  mispricing_v4: MISPICING_V4_PROMPT,
+  investment_v1: INVESTMENT_V1_PROMPT,
 }
 
 function finiteNumber(value: unknown) {
@@ -150,7 +255,7 @@ async function fetchBestAsk(assetId: string | null | undefined): Promise<BookTop
   }
 }
 
-async function buildMarketSnapshot(lines: WeatherMarketLine[]) {
+async function buildMarketSnapshot(lines: WeatherMarketLine[]): Promise<MarketSnapshot> {
   const rows = await Promise.all(lines.map(async (line) => {
     const [yesBook, noBook] = await Promise.all([
       fetchBestAsk(line.yesAssetId),
@@ -329,15 +434,12 @@ function unavailableResult(reason: string, modelName: string, inputCounts: Weath
 
 async function runWeatherMarketDecisionForProfile(
   city: City,
-  input: {
-    metarRaw: string[]
-    tafRaw: string[]
-    nwpData: WeatherMarketNwpInput[]
-    marketLines: WeatherMarketLine[]
-  },
+  input: WeatherDecisionExperimentInput,
   profile: DecisionProfile,
-): Promise<WeatherMarketDecisionResult> {
-  const marketSnapshot = await buildMarketSnapshot(input.marketLines)
+  prompt: DecisionPromptProfile,
+  context: { runGroup?: string; marketSnapshot?: MarketSnapshot } = {},
+): Promise<DecisionRunOutput> {
+  const marketSnapshot = context.marketSnapshot ?? await buildMarketSnapshot(input.marketLines)
   const inputCounts = {
     metar: input.metarRaw.length,
     taf: input.tafRaw.length,
@@ -345,12 +447,12 @@ async function runWeatherMarketDecisionForProfile(
     market: marketSnapshot.rows.length,
   }
   const payload = {
-    task: profile === GEMINI_PROFILE
+    task: prompt.mode === 'investment'
       ? '先独立判断指定机场当日最高温的概率分布，再从高胜率确认、信息优势、赔率不对称或等待触发等方向筛选可投资机会；目标不是寻找或证明市场错价'
       : '判断指定机场当日最高温的合理分布，并检查当前温度盘口是否存在值得交易的错价',
     output_schema: {
       analysis: '必须首先输出对象：weatherSummary, expectedPeakRangeC=[number|null,number|null], likelyBuckets=string[], marketSummary, keyEvidence=string[], risks=string[]；keyEvidence 按“本地时间对齐、实况与预报核验、模型/峰值判断、可成交盘口比较”的顺序给出 3–6 条简短且可核验的事实。不得输出逐步思维链或未提供数据的推断。',
-      ...(profile === GEMINI_PROFILE ? {
+      ...(prompt.mode === 'investment' ? {
         investmentCase: '必须输出对象：opportunityClass=HIGH_PROBABILITY|INFORMATION_EDGE|ASYMMETRIC_VALUE|CONDITIONAL_SETUP|NONE，thesisType=CONSENSUS_CONFIRMATION|OBSERVATION_EDGE|FORECAST_DIVERGENCE|PRICE_ASYMMETRY|TRIGGER_SETUP|NONE，bucket，side=YES|NO|null，estimatedProbabilityRangePct=[number|null,number|null]（所选 side 获胜的概率），executablePriceCents=number|null，edgeRangePct=[number|null,number|null]，whyNow，catalyst，invalidation。edgeRangePct 等于概率区间两端减可成交价格；没有候选时使用 NONE、空字符串和 null。',
       } : {}),
       action: 'TRADE | WATCH | NO_TRADE',
@@ -375,7 +477,7 @@ async function runWeatherMarketDecisionForProfile(
   const messages = [
     {
       role: 'system' as const,
-      content: (profile === GEMINI_PROFILE ? [
+      content: (prompt.mode === 'investment' ? [
         '你是机场当日最高温预测市场的投资决策分析员。你的目标是寻找证据充分、价格合适、可执行的投资情形，而不是刻意证明市场存在错价，也不是为了输出交易而逆向市场。',
         '只根据本次提供的具体机场、当天 METAR 原始序列、TAF 原始报文、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比，不得补造未提供的数据或结算规则。',
         '使用“两阶段、市场盲评优先”的流程：第一阶段暂时忽略 marketData 的概率和价格，仅根据天气证据形成最高温概率区间、最可能桶及备选桶；第二阶段才读取每个桶的 Buy Yes/Buy No 可成交价，逐一检查投资价值。不要因为价格看起来反常就反向修改第一阶段的天气判断。',
@@ -418,10 +520,10 @@ async function runWeatherMarketDecisionForProfile(
   const baseLog = {
     traceId,
     featureKey: profile.featureKey,
-    templateKey: profile.templateKey,
-    templateVersion: profile.templateVersion,
-    templateVariant: profile.templateVariant,
-    runGroup: traceId,
+    templateKey: prompt.templateKey,
+    templateVersion: prompt.templateVersion,
+    templateVariant: prompt.templateVariant,
+    runGroup: context.runGroup ?? traceId,
     provider: profile.providerName,
     modelName,
     cityId: city.id,
@@ -435,7 +537,7 @@ async function runWeatherMarketDecisionForProfile(
   if (!provider?.apiKey || !provider.model) {
     const fallback = unavailableResult(`${profile.fallbackName} 尚未配置，本次不交易。`, modelName, inputCounts)
     llmInteractionRepository.save({ ...baseLog, parsedJson: JSON.stringify(fallback), status: 'skipped', error: `${profile.providerName} is not configured.` })
-    return fallback
+    return { runKey: `${profile.modelKey}:${prompt.promptKey}`, modelKey: profile.modelKey, modelLabel: profile.label, promptKey: prompt.promptKey, promptLabel: prompt.label, result: fallback, rawResponse: null, requestJson: baseLog.requestJson, messagesJson: baseLog.messagesJson, status: 'skipped', error: `${profile.providerName} is not configured.` }
   }
 
   const startedAt = Date.now()
@@ -450,27 +552,28 @@ async function runWeatherMarketDecisionForProfile(
     })
     const responseText = rawResponseText(response)
     const parsed = parseJsonObject(responseText)
-    const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts, marketSnapshot.rows, profile === GEMINI_PROFILE) : null
+    const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts, marketSnapshot.rows, prompt.mode === 'investment') : null
     const reachedOutputLimit = response.choices[0]?.finish_reason === 'length'
     const failureReason = reachedOutputLimit
       ? `${profile.fallbackName} 推理达到输出上限，尚未生成最终结论。`
       : `${profile.fallbackName} 返回格式无效，本次不交易。`
     const finalResult = result ?? unavailableResult(failureReason, response.model || modelName, inputCounts)
+    const errorMessage = result ? null : reachedOutputLimit ? `${profile.fallbackName} response ended because max_tokens was reached before final content.` : `${profile.fallbackName} returned an invalid market decision schema.`
     llmInteractionRepository.save({
       ...baseLog,
       modelName: response.model || modelName,
       responseText,
       parsedJson: JSON.stringify(finalResult),
       status: result ? 'success' : 'error',
-      error: result ? null : reachedOutputLimit ? `${profile.fallbackName} response ended because max_tokens was reached before final content.` : `${profile.fallbackName} returned an invalid market decision schema.`,
+      error: errorMessage,
       durationMs: Date.now() - startedAt,
       promptTokens: response.usage?.prompt_tokens ?? null,
       completionTokens: response.usage?.completion_tokens ?? null,
       totalTokens: response.usage?.total_tokens ?? null,
     })
-    return finalResult
+    return { runKey: `${profile.modelKey}:${prompt.promptKey}`, modelKey: profile.modelKey, modelLabel: profile.label, promptKey: prompt.promptKey, promptLabel: prompt.label, result: finalResult, rawResponse: responseText, requestJson: baseLog.requestJson, messagesJson: baseLog.messagesJson, status: result ? 'success' : 'error', error: errorMessage }
   } catch (error) {
-    const reason = `${profile.fallbackName} ${profile === GEMINI_PROFILE ? 'T4' : 'T3'} 调用失败：${error instanceof Error ? error.message : String(error)}`
+    const reason = `${profile.fallbackName} ${prompt.label} 调用失败：${error instanceof Error ? error.message : String(error)}`
     const fallback = unavailableResult(reason, modelName, inputCounts)
     llmInteractionRepository.save({
       ...baseLog,
@@ -479,30 +582,50 @@ async function runWeatherMarketDecisionForProfile(
       error: reason,
       durationMs: Date.now() - startedAt,
     })
-    return fallback
+    return { runKey: `${profile.modelKey}:${prompt.promptKey}`, modelKey: profile.modelKey, modelLabel: profile.label, promptKey: prompt.promptKey, promptLabel: prompt.label, result: fallback, rawResponse: null, requestJson: baseLog.requestJson, messagesJson: baseLog.messagesJson, status: 'error', error: reason }
   }
 }
 
 export function runWeatherMarketDecision(
   city: City,
-  input: {
-    metarRaw: string[]
-    tafRaw: string[]
-    nwpData: WeatherMarketNwpInput[]
-    marketLines: WeatherMarketLine[]
-  },
+  input: WeatherDecisionExperimentInput,
 ) {
-  return runWeatherMarketDecisionForProfile(city, input, DEEPSEEK_PROFILE)
+  return runWeatherMarketDecisionForProfile(city, input, DEEPSEEK_PROFILE, MISPICING_V4_PROMPT).then((run) => run.result)
 }
 
 export function runGeminiWeatherMarketDecision(
   city: City,
-  input: {
-    metarRaw: string[]
-    tafRaw: string[]
-    nwpData: WeatherMarketNwpInput[]
-    marketLines: WeatherMarketLine[]
-  },
+  input: WeatherDecisionExperimentInput,
 ) {
-  return runWeatherMarketDecisionForProfile(city, input, GEMINI_PROFILE)
+  return runWeatherMarketDecisionForProfile(city, input, GEMINI_PROFILE, INVESTMENT_V1_PROMPT).then((run) => run.result)
+}
+
+export async function runWeatherDecisionExperiment(
+  city: City,
+  input: WeatherDecisionExperimentInput,
+  modelKeys: WeatherDecisionModelKey[] = ['deepseek', 'gemini'],
+  promptKeys: WeatherDecisionPromptKey[] = ['mispricing_v4'],
+) {
+  const profiles = modelKeys.map((key) => MODEL_PROFILES[key])
+  const prompts = promptKeys.map((key) => PROMPT_PROFILES[key])
+  const runGroup = `weather-decision-${randomUUID()}`
+  const marketSnapshot = await buildMarketSnapshot(input.marketLines)
+  const runs = await Promise.all(profiles.flatMap((profile) => prompts.map((prompt) => runWeatherMarketDecisionForProfile(city, input, profile, prompt, { runGroup, marketSnapshot }))))
+  return {
+    runGroup,
+    createdAt: new Date().toISOString(),
+    snapshot: {
+      cityData: [
+        `城市=${city.nameCn || city.nameEn} (${city.nameEn})`,
+        `ICAO=${city.airportCode || '--'}`,
+        `时区=${city.timezone} (${city.utcOffset})`,
+        `坐标=${city.latitude ?? '--'}, ${city.longitude ?? '--'}`,
+      ].join('，'),
+      metarRaw: input.metarRaw,
+      tafRaw: input.tafRaw,
+      nwpData: input.nwpData,
+      marketData: marketSnapshot,
+    },
+    runs,
+  }
 }
