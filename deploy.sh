@@ -49,12 +49,13 @@ echo "♻️ 重启 PM2..."
 pm2 delete next-app 2>/dev/null || true
 pm2 delete scheduler 2>/dev/null || true
 pm2 delete weather-shadow 2>/dev/null || true
+# 已下线 Worker：仅清理可能残留的旧 PM2 进程，ecosystem.config.js 不会重新启动它们。
 pm2 delete metar-trader 2>/dev/null || true
 pm2 delete hko-temperature 2>/dev/null || true
 pm2 delete copy-trade 2>/dev/null || true
 pm2 delete report-window-capture 2>/dev/null || true
 pm2 delete tomorrow-outlook 2>/dev/null || true
-# 使用 ecosystem.config.js 启动 Web、调度、旧信号 worker 与独立报文抢跑 worker。
+# 使用 ecosystem.config.js 启动仍在启用的 Web 与后台服务。
 # 设置 TZ 让 PM2 日志时间戳使用东八区
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js
 pm2 save
