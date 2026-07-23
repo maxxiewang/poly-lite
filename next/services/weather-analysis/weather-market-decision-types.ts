@@ -1,20 +1,3 @@
-export type WeatherMarketMetarInput = {
-  observedAtUtc?: string | null
-  observedAtLocal?: string | null
-  temperatureC?: number | null
-  dewpointC?: number | null
-  spreadC?: number | null
-  rawText?: string | null
-}
-
-export type WeatherMarketTafInput = {
-  issueAtUtc?: string | null
-  issueAtLocal?: string | null
-  validFromLocal?: string | null
-  validToLocal?: string | null
-  rawText?: string | null
-}
-
 export type WeatherMarketNwpInput = {
   label: string
   freshness?: string | null
@@ -39,6 +22,14 @@ export type WeatherMarketLine = {
 }
 
 export type WeatherMarketDecisionResult = {
+  analysis: {
+    weatherSummary: string
+    expectedPeakRangeC: [number | null, number | null]
+    likelyBuckets: string[]
+    marketSummary: string
+    keyEvidence: string[]
+    risks: string[]
+  }
   decision: {
     action: 'TRADE' | 'WATCH' | 'NO_TRADE'
     confidence: 'high' | 'medium' | 'low'
@@ -64,9 +55,9 @@ export type WeatherMarketDecisionResult = {
 
 export type WeatherMarketDecisionRequest = {
   cityId: number
-  metarRows: WeatherMarketMetarInput[]
-  tafRows: WeatherMarketTafInput[]
-  nwpModels: WeatherMarketNwpInput[]
+  metarRaw: string[]
+  tafRaw: string[]
+  nwpData: WeatherMarketNwpInput[]
   marketLines: WeatherMarketLine[]
 }
 

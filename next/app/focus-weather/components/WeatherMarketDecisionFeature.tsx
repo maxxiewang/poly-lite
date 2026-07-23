@@ -1,26 +1,17 @@
 'use client'
 
-import { useState } from 'react'
-import { Brain, Check, Copy, RefreshCw, X } from 'lucide-react'
+import { type MouseEvent as ReactMouseEvent, useRef, useState } from 'react'
+import { Braces, Brain, Check, Copy, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
 import type { WeatherMarketDecisionResult, WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 
 type MetarInput = {
-  observed_at_utc: string
-  observed_at_local: string
-  temp_c: number | null
-  dewpoint_c: number | null
-  spread_c: number | null
   raw_text: string
 }
 
 type TafInput = {
-  issue_at_utc: string
-  issue_at_local: string
-  valid_from_local: string | null
-  valid_to_local: string | null
   raw_text: string
 }
 
@@ -61,6 +52,10 @@ function formatLogTime(value: string) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
 }
 
+function textList(value: unknown) {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0) : []
+}
+
 function parseLogResult(log: InteractionLog | null): WeatherMarketDecisionResult | null {
   if (!log?.parsedJson) return null
   try {
@@ -69,8 +64,18 @@ function parseLogResult(log: InteractionLog | null): WeatherMarketDecisionResult
     const value = parsed as Record<string, unknown>
     const decision = typeof value.decision === 'object' && value.decision !== null && !Array.isArray(value.decision) ? value.decision as Record<string, unknown> : null
     const trade = typeof value.trade === 'object' && value.trade !== null && !Array.isArray(value.trade) ? value.trade as Record<string, unknown> : null
+    const analysis = typeof value.analysis === 'object' && value.analysis !== null && !Array.isArray(value.analysis) ? value.analysis as Record<string, unknown> : null
+    const range = Array.isArray(analysis?.expectedPeakRangeC) ? analysis.expectedPeakRangeC : []
     if (!decision || !['TRADE', 'WATCH', 'NO_TRADE'].includes(String(decision.action))) return null
     return {
+      analysis: {
+        weatherSummary: typeof analysis?.weatherSummary === 'string' ? analysis.weatherSummary : '',
+        expectedPeakRangeC: [typeof range[0] === 'number' && Number.isFinite(range[0]) ? range[0] : null, typeof range[1] === 'number' && Number.isFinite(range[1]) ? range[1] : null],
+        likelyBuckets: textList(analysis?.likelyBuckets),
+        marketSummary: typeof analysis?.marketSummary === 'string' ? analysis.marketSummary : '',
+        keyEvidence: textList(analysis?.keyEvidence),
+        risks: textList(analysis?.risks),
+      },
       decision: {
         action: decision.action as WeatherMarketDecisionResult['decision']['action'],
         confidence: ['high', 'medium', 'low'].includes(String(decision.confidence)) ? decision.confidence as WeatherMarketDecisionResult['decision']['confidence'] : 'low',
@@ -106,6 +111,9 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
   const [generated, setGenerated] = useState<WeatherMarketDecisionResult | null>(null)
   const [history, setHistory] = useState<HistoryState>(EMPTY_HISTORY)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
+  const [showMetadata, setShowMetadata] = useState(false)
+  const [dialogPosition, setDialogPosition] = useState({ x: 140, y: 80 })
+  const dragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null)
 
   async function loadHistory(selectLatest = false) {
     setHistory((current) => ({ ...current, loading: true, error: null }))
@@ -142,9 +150,9 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           cityId: city.id,
-          metarRows: metarRows.map((row) => ({ observedAtUtc: row.observed_at_utc, observedAtLocal: row.observed_at_local, temperatureC: row.temp_c, dewpointC: row.dewpoint_c, spreadC: row.spread_c, rawText: row.raw_text })),
-          tafRows: tafRows.map((row) => ({ issueAtUtc: row.issue_at_utc, issueAtLocal: row.issue_at_local, validFromLocal: row.valid_from_local, validToLocal: row.valid_to_local, rawText: row.raw_text })),
-          nwpModels: (nwpData?.models ?? []).map((model) => ({
+          metarRaw: metarRows.map((row) => row.raw_text),
+          tafRaw: tafRows.map((row) => row.raw_text),
+          nwpData: (nwpData?.models ?? []).map((model) => ({
             label: model.modelLabel,
             freshness: model.freshness.status,
             hourly: model.hourly.filter((point) => !nwpData?.localDate || point.time.startsWith(nwpData.localDate)).map((point) => ({ localTime: point.time, temperatureC: point.temperature_2m })),
@@ -174,9 +182,30 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
     }
   }
 
+  function startDialogDrag(event: ReactMouseEvent<HTMLDivElement>) {
+    if (event.button !== 0) return
+    dragRef.current = { startX: event.clientX, startY: event.clientY, originX: dialogPosition.x, originY: dialogPosition.y }
+    const onMove = (moveEvent: MouseEvent) => {
+      const drag = dragRef.current
+      if (!drag) return
+      setDialogPosition({
+        x: Math.max(8, drag.originX + moveEvent.clientX - drag.startX),
+        y: Math.max(8, drag.originY + moveEvent.clientY - drag.startY),
+      })
+    }
+    const onUp = () => {
+      dragRef.current = null
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', onUp)
+    }
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('mouseup', onUp)
+  }
+
   const selectedLog = history.logs.find((log) => log.id === history.selectedLogId) ?? history.logs[0] ?? null
   const result = parseLogResult(selectedLog) ?? generated
   const showRawResponse = Boolean(selectedLog && (selectedLog.status !== 'success' || result?.source === 'fallback'))
+  const modelMetadata = selectedLog?.responseText?.trim() || (result ? JSON.stringify(result, null, 2) : '')
 
   return (
     <>
@@ -185,17 +214,26 @@ export function WeatherMarketDecisionFeature({ city, metarRows, tafRows, nwpData
         {loading ? 'T3分析中' : 'T3决策'}
       </button>
       {open ? (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/20 p-4">
-          <div className="w-full max-w-[640px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3"><div className="text-sm font-bold text-slate-950">T3 盘口决策</div><button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" title="关闭"><X size={17} /></button></div>
+        <div className="fixed inset-0 z-[120] bg-slate-950/20">
+          <div className="fixed w-[min(640px,calc(100vw-32px))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl" style={{ left: dialogPosition.x, top: dialogPosition.y }}>
+            <div onMouseDown={startDialogDrag} className="flex cursor-move items-center justify-between border-b border-slate-200 px-4 py-3"><div className="text-sm font-bold text-slate-950">T3 盘口决策</div><button type="button" onMouseDown={(event) => event.stopPropagation()} onClick={() => setOpen(false)} className="rounded p-1 text-slate-500 hover:bg-slate-100" title="关闭"><X size={17} /></button></div>
             <div className="max-h-[70vh] space-y-3 overflow-auto p-4 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-slate-500">版本</span><select value={selectedLog?.id ?? ''} onChange={(event) => { setHistory((current) => ({ ...current, selectedLogId: Number(event.target.value) || null })); setCopyState('idle') }} disabled={history.loading || !history.logs.length} className="h-8 min-w-[230px] rounded border border-slate-200 bg-white px-2 text-xs font-semibold">{history.logs.length ? history.logs.map((log) => <option key={log.id} value={log.id}>{formatLogTime(log.createdAt)} · {log.modelName || '--'}</option>) : <option value="">暂无历史版本</option>}</select><button type="button" onClick={() => void copyMessages()} disabled={!selectedLog?.messagesJson} className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" title="复制当前版本实际发送给模型的完整 messages_json">{copyState === 'copied' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />} {copyState === 'copied' ? '已复制' : copyState === 'error' ? '复制失败' : '复制完整请求'}</button></div><button type="button" onClick={() => void requestDecision()} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />重新分析</button></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-slate-500">版本</span><select value={selectedLog?.id ?? ''} onChange={(event) => { setHistory((current) => ({ ...current, selectedLogId: Number(event.target.value) || null })); setCopyState('idle'); setShowMetadata(false) }} disabled={history.loading || !history.logs.length} className="h-8 min-w-[230px] rounded border border-slate-200 bg-white px-2 text-xs font-semibold">{history.logs.length ? history.logs.map((log) => <option key={log.id} value={log.id}>{formatLogTime(log.createdAt)} · {log.modelName || '--'}</option>) : <option value="">暂无历史版本</option>}</select><button type="button" onClick={() => void copyMessages()} disabled={!selectedLog?.messagesJson} className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50" title="复制当前版本实际发送给模型的完整 messages_json">{copyState === 'copied' ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />} {copyState === 'copied' ? '已复制' : copyState === 'error' ? '复制失败' : '复制完整请求'}</button><button type="button" onClick={() => setShowMetadata((current) => !current)} disabled={!modelMetadata} className="inline-flex h-8 items-center gap-1 rounded border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><Braces size={14} />{showMetadata ? '收起元信息' : '查看元信息'}</button></div><button type="button" onClick={() => void requestDecision()} disabled={loading} className="inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw size={14} className={loading ? 'animate-spin' : ''} />重新分析</button></div>
               {history.error ? <div className="rounded bg-amber-50 px-3 py-2 text-amber-700">{history.error}</div> : null}
               {loading ? <div className="py-5 text-center text-slate-500">正在分析天气与盘口…</div> : null}
               {error ? <div className="rounded bg-rose-50 px-3 py-2 text-rose-700">{error}</div> : null}
-              {!loading && !error && result ? <><div className="flex items-center gap-2"><span className={`rounded px-2 py-1 text-sm font-bold ${actionClass(result.decision.action)}`}>{actionLabel(result.decision.action)}</span><span className="text-xs text-slate-400">置信度：{result.decision.confidence}</span></div><div className="text-base font-semibold leading-7 text-slate-950">{result.decision.summary || '模型未提供说明。'}</div>{result.trade ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="font-semibold text-slate-950">Buy {result.trade.side} · {result.trade.bucket}{result.trade.buyPriceCents != null ? ` · ${result.trade.buyPriceCents}¢` : ''}</div>{result.trade.reason ? <div className="mt-1 text-slate-600">{result.trade.reason}</div> : null}</div> : null}{result.decision.recheckWhen ? <div className="text-xs text-slate-500">复查条件：{result.decision.recheckWhen}</div> : null}</> : null}
+              {!loading && !error && result ? <>
+                <div className="flex items-center gap-2"><span className={`rounded px-2 py-1 text-sm font-bold ${actionClass(result.decision.action)}`}>{actionLabel(result.decision.action)}</span><span className="text-xs text-slate-400">置信度：{result.decision.confidence}</span></div>
+                <div className="text-base font-semibold leading-7 text-slate-950">{result.decision.summary || '模型未提供说明。'}</div>
+                {result.trade ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="font-semibold text-slate-950">Buy {result.trade.side} · {result.trade.bucket}{result.trade.buyPriceCents != null ? ` · ${result.trade.buyPriceCents}¢` : ''}</div>{result.trade.reason ? <div className="mt-1 text-slate-600">{result.trade.reason}</div> : null}</div> : null}
+                {showMetadata && (result.analysis.weatherSummary || result.analysis.expectedPeakRangeC[0] != null || result.analysis.likelyBuckets.length) ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="mb-1 text-xs font-bold text-slate-500">天气判断</div>{result.analysis.weatherSummary ? <div className="leading-6 text-slate-700">{result.analysis.weatherSummary}</div> : null}<div className="mt-1 text-xs text-slate-600">{result.analysis.expectedPeakRangeC[0] != null || result.analysis.expectedPeakRangeC[1] != null ? `合理最高温：${result.analysis.expectedPeakRangeC[0] ?? '--'}–${result.analysis.expectedPeakRangeC[1] ?? '--'}°C` : ''}{result.analysis.likelyBuckets.length ? `${result.analysis.expectedPeakRangeC[0] != null || result.analysis.expectedPeakRangeC[1] != null ? ' · ' : ''}可能档位：${result.analysis.likelyBuckets.join(' / ')}` : ''}</div></div> : null}
+                {showMetadata && result.analysis.marketSummary ? <div className="rounded border border-slate-200 px-3 py-2.5"><div className="mb-1 text-xs font-bold text-slate-500">盘口判断</div><div className="leading-6 text-slate-700">{result.analysis.marketSummary}</div></div> : null}
+                {showMetadata && (result.analysis.keyEvidence.length || result.analysis.risks.length) ? <div className="grid gap-2 sm:grid-cols-2"><div className="rounded border border-slate-200 px-3 py-2.5"><div className="mb-1 text-xs font-bold text-slate-500">关键依据</div>{result.analysis.keyEvidence.length ? result.analysis.keyEvidence.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">• {item}</div>) : <div className="text-xs text-slate-400">--</div>}</div><div className="rounded border border-slate-200 px-3 py-2.5"><div className="mb-1 text-xs font-bold text-slate-500">主要风险</div>{result.analysis.risks.length ? result.analysis.risks.map((item, index) => <div key={`${item}-${index}`} className="text-xs leading-5 text-slate-700">• {item}</div>) : <div className="text-xs text-slate-400">--</div>}</div></div> : null}
+                {result.decision.recheckWhen ? <div className="text-xs text-slate-500">复查条件：{result.decision.recheckWhen}</div> : null}
+                {showMetadata && modelMetadata ? <div className="rounded border border-slate-200 p-3"><div className="mb-2 text-xs font-bold text-slate-500">模型完整原始返回</div><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded bg-slate-50 p-2 text-xs leading-5 text-slate-700">{modelMetadata}</pre></div> : null}
+              </> : null}
               {!loading && !error && !result ? <div className="text-slate-500">暂无结果。点击“重新分析”获取当前结论。</div> : null}
-              {showRawResponse ? <div className="rounded border border-amber-200 bg-amber-50 p-3"><div className="mb-2 text-xs font-bold text-amber-800">模型原始返回（未能按 T3 结构解析）</div>{selectedLog?.responseText?.trim() ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-xs leading-5 text-slate-700">{selectedLog.responseText}</pre> : <div className="text-xs text-amber-700">此旧版本未保存模型返回，无法恢复 RAW 数据。{selectedLog?.error ? `服务端记录：${selectedLog.error}` : ''}</div>}</div> : null}
+              {showRawResponse && !showMetadata ? <div className="rounded border border-amber-200 bg-amber-50 p-3"><div className="mb-2 text-xs font-bold text-amber-800">模型原始返回（未能按 T3 结构解析）</div>{selectedLog?.responseText?.trim() ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-xs leading-5 text-slate-700">{selectedLog.responseText}</pre> : <div className="text-xs text-amber-700">此旧版本未保存模型返回，无法恢复 RAW 数据。{selectedLog?.error ? `服务端记录：${selectedLog.error}` : ''}</div>}</div> : null}
             </div>
           </div>
         </div>

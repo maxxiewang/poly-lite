@@ -7,9 +7,7 @@ import { llmInteractionRepository } from '@/database/repositories/llm-interactio
 import type {
   WeatherMarketDecisionResult,
   WeatherMarketLine,
-  WeatherMarketMetarInput,
   WeatherMarketNwpInput,
-  WeatherMarketTafInput,
 } from '@/services/weather-analysis/weather-market-decision-types'
 
 const FEATURE_KEY = 'weather_analysis.market_decision'
@@ -66,6 +64,12 @@ function textValue(...values: unknown[]) {
   return values.find((value): value is string => typeof value === 'string' && value.trim().length > 0)?.trim() ?? ''
 }
 
+function textList(value: unknown) {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0).map((item) => item.trim())
+    : []
+}
+
 function decisionAction(value: unknown): WeatherMarketDecisionResult['decision']['action'] | null {
   if (value === 'TRADE' || value === '交易') return 'TRADE'
   if (value === 'WATCH' || value === '观察') return 'WATCH'
@@ -76,12 +80,6 @@ function decisionAction(value: unknown): WeatherMarketDecisionResult['decision']
 function decisionConfidence(value: unknown): WeatherMarketDecisionResult['decision']['confidence'] {
   if (value === 'high' || value === 'medium' || value === 'low') return value
   return 'low'
-}
-
-function incorrectlyClaimsMissingData(result: WeatherMarketDecisionResult, inputCounts: WeatherMarketDecisionResult['inputCounts']) {
-  if (!inputCounts.metar || !inputCounts.taf || !inputCounts.nwp) return false
-  // 只处理“明明三类数据都已提供，却声称缺少它们”的自相矛盾；不判断气象结论本身。
-  return /(?:缺少|没有|未提供|不足).{0,24}(?:METAR|TAF|NWP)|(?:METAR|TAF|NWP).{0,24}(?:缺少|没有|未提供|不足)/i.test(result.decision.summary)
 }
 
 async function fetchBestAsk(assetId: string | null | undefined): Promise<BookTop> {
@@ -126,11 +124,21 @@ function parseResult(parsed: Record<string, unknown>, modelName: string, inputCo
   const decision = objectValue(parsed.decision) ?? parsed
   const weather = objectValue(parsed.weatherView)
   const market = objectValue(parsed.marketView)
+  const analysis = objectValue(parsed.analysis)
   const action = decisionAction(decision.action)
   if (!action) return null
   const opportunity = objectValue(parsed.trade) ?? objectValue(parsed.opportunity) ?? objectValue(market?.opportunity)
   const side = opportunity?.side
+  const range = Array.isArray(analysis?.expectedPeakRangeC) ? analysis.expectedPeakRangeC : Array.isArray(weather?.expectedPeakRangeC) ? weather.expectedPeakRangeC : []
   return {
+    analysis: {
+      weatherSummary: textValue(analysis?.weatherSummary, weather?.summary),
+      expectedPeakRangeC: [finiteNumber(range[0]), finiteNumber(range[1])],
+      likelyBuckets: textList(analysis?.likelyBuckets ?? weather?.likelyBuckets),
+      marketSummary: textValue(analysis?.marketSummary, market?.summary),
+      keyEvidence: textList(analysis?.keyEvidence ?? weather?.keyEvidence),
+      risks: textList(analysis?.risks ?? weather?.mainUncertainties),
+    },
     decision: {
       action,
       confidence: decisionConfidence(decision.confidence),
@@ -152,6 +160,14 @@ function parseResult(parsed: Record<string, unknown>, modelName: string, inputCo
 
 function unavailableResult(reason: string, modelName: string, inputCounts: WeatherMarketDecisionResult['inputCounts']): WeatherMarketDecisionResult {
   return {
+    analysis: {
+      weatherSummary: '',
+      expectedPeakRangeC: [null, null],
+      likelyBuckets: [],
+      marketSummary: '',
+      keyEvidence: [],
+      risks: [],
+    },
     decision: {
       action: 'NO_TRADE',
       confidence: 'low',
@@ -169,17 +185,17 @@ function unavailableResult(reason: string, modelName: string, inputCounts: Weath
 export async function runWeatherMarketDecision(
   city: City,
   input: {
-    metarRows: WeatherMarketMetarInput[]
-    tafRows: WeatherMarketTafInput[]
-    nwpModels: WeatherMarketNwpInput[]
+    metarRaw: string[]
+    tafRaw: string[]
+    nwpData: WeatherMarketNwpInput[]
     marketLines: WeatherMarketLine[]
   },
 ): Promise<WeatherMarketDecisionResult> {
   const marketSnapshot = await buildMarketSnapshot(input.marketLines)
   const inputCounts = {
-    metar: input.metarRows.length,
-    taf: input.tafRows.length,
-    nwp: input.nwpModels.length,
+    metar: input.metarRaw.length,
+    taf: input.tafRaw.length,
+    nwp: input.nwpData.length,
     market: marketSnapshot.rows.length,
   }
   const payload = {
@@ -187,42 +203,38 @@ export async function runWeatherMarketDecision(
     output_schema: {
       action: 'TRADE | WATCH | NO_TRADE',
       confidence: 'high | medium | low',
-      summary: '一句中文结论，说明为什么交易、观察或不交易',
+      summary: '中文决策结论，说明为什么交易、观察或不交易',
+      analysis: '对象：weatherSummary, expectedPeakRangeC=[number|null,number|null], likelyBuckets=string[], marketSummary, keyEvidence=string[], risks=string[]',
       trade: '仅 action=TRADE 时提供 {bucket, side=YES|NO, buyPriceCents=number|null, reason}；否则必须为 null',
       recheckWhen: '可选；下一次应检查的天气或盘口变化，没有则空字符串',
     },
-    airport: {
-      city: city.nameCn || city.nameEn,
-      cityEn: city.nameEn,
-      icao: city.airportCode,
-      timezone: city.timezone,
-      latitude: city.latitude,
-      longitude: city.longitude,
-    },
-    input_status: {
-      metar_records: inputCounts.metar,
-      taf_records: inputCounts.taf,
-      nwp_models: inputCounts.nwp,
-      market_buckets: inputCounts.market,
-    },
-    metar: input.metarRows,
-    taf: input.tafRows,
-    nwp: input.nwpModels,
-    market_snapshot: marketSnapshot,
+    cityData: [
+      `城市=${city.nameCn || city.nameEn} (${city.nameEn})`,
+      `国家=${city.country || city.countryEn}`,
+      `机场=${city.airportName || '--'}`,
+      `ICAO=${city.airportCode || '--'}`,
+      `时区=${city.timezone} (${city.utcOffset})`,
+      `坐标=${city.latitude ?? '--'}, ${city.longitude ?? '--'}`,
+    ].join('，'),
+    metarRaw: input.metarRaw.filter((report) => report.trim().length > 0),
+    tafRaw: input.tafRaw.filter((report) => report.trim().length > 0),
+    nwpData: input.nwpData,
+    marketData: marketSnapshot,
   }
   const messages = [
     {
       role: 'system' as const,
       content: [
         '你是机场当日最高温预测市场分析员。',
-        '只根据本次提供的具体机场、当天 METAR 序列、TAF、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比。',
-        'input_status 是本次实际已提供的数据条数。某类条数大于 0 时，必须视为该类数据已经提供并据其判断；不得声称缺少该类数据。只有条数为 0 时才可说明该类输入缺失。',
+        '只根据本次提供的具体机场、当天 METAR 原始序列、TAF 原始报文、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比。',
+        'metarRaw 与 tafRaw 均为原始航空气象报文；每条报文自身包含观测或签发时刻。你应自行读取其中的温度、露点、风、云和天气现象，不要要求调用方另行解析。',
         '先判断最高温的合理分布，再比较页面概率与 Buy Yes/Buy No 价格寻找错价。不同机场必须结合其位置、海陆风、地形、季节和当前当地时间分别判断。',
         '不要把高露点、某个风向或单一 NWP 当成绝对物理边界，不要使用“必然、近乎100%、不可能”等无法由输入证明的表述。',
         '只给出一个最值得关注的盘口；没有足够优势时必须选择 WATCH 或 NO_TRADE，不要强行交易，不给仓位比例。',
-        'market_snapshot 中 displayed_probability_pct 是页面显示概率，buy_yes_cents 和 buy_no_cents 是当前买入价格；缺失价格不得推算。',
-        '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段名必须完全使用 action、confidence、summary、trade、recheckWhen。',
-        '示例：{"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
+        'marketData 中 displayed_probability_pct 是页面显示概率，buy_yes_cents 和 buy_no_cents 是当前买入价格；缺失价格不得推算。',
+        'analysis 是给用户审计结论的必要元信息：必须给出天气判断、盘口判断、关键依据及主要风险。信息应充分、具体，不要为了简短而省略已使用的关键事实；但不要输出完整思维链或逐步推理过程。',
+        '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段名必须完全使用 action、confidence、summary、analysis、trade、recheckWhen。',
+        '示例：{"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","analysis":{"weatherSummary":"当前升温受云雨影响。","expectedPeakRangeC":[27,29],"likelyBuckets":["28°C","29°C"],"marketSummary":"相邻档位价格与现有证据基本一致。","keyEvidence":["METAR 显示...","TAF 指示..."],"risks":["午后风向变化"]},"trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
       ].join('\n'),
     },
     { role: 'user' as const, content: JSON.stringify(payload) },
@@ -257,38 +269,16 @@ export async function runWeatherMarketDecision(
   const startedAt = Date.now()
   try {
     const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
-    let response = await client.chat.completions.create({
+    const response = await client.chat.completions.create({
       model: provider.model,
       temperature: 0,
       max_tokens: MAX_COMPLETION_TOKENS,
       response_format: { type: 'json_object' },
       messages,
     })
-    let responseText = rawResponseText(response)
-    let parsed = parseJsonObject(responseText)
-    let result = parsed ? parseResult(parsed, response.model || modelName, inputCounts) : null
-    if (result && incorrectlyClaimsMissingData(result, inputCounts)) {
-      const correction = await client.chat.completions.create({
-        model: provider.model,
-        temperature: 0,
-        max_tokens: MAX_COMPLETION_TOKENS,
-        response_format: { type: 'json_object' },
-        messages: [
-          ...messages,
-          { role: 'assistant' as const, content: responseText },
-          { role: 'user' as const, content: `校正：input_status 明确显示本次已提供 METAR ${inputCounts.metar} 条、TAF ${inputCounts.taf} 条、NWP ${inputCounts.nwp} 个模型。请直接基于这些输入重新给出 JSON 结论；不要再称这些数据缺失。` },
-        ],
-      })
-      const correctionText = rawResponseText(correction)
-      const correctionParsed = parseJsonObject(correctionText)
-      const correctionResult = correctionParsed ? parseResult(correctionParsed, correction.model || modelName, inputCounts) : null
-      if (correctionResult) {
-        response = correction
-        responseText = correctionText
-        parsed = correctionParsed
-        result = correctionResult
-      }
-    }
+    const responseText = rawResponseText(response)
+    const parsed = parseJsonObject(responseText)
+    const result = parsed ? parseResult(parsed, response.model || modelName, inputCounts) : null
     const reachedOutputLimit = response.choices[0]?.finish_reason === 'length'
     const failureReason = reachedOutputLimit
       ? 'DeepSeek 推理达到输出上限，尚未生成最终结论。'

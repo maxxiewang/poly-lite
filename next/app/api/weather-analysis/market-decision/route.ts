@@ -14,9 +14,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: '未找到城市' }, { status: 400 })
     }
     const result = await runWeatherMarketDecision(city, {
-      metarRows: Array.isArray(body?.metarRows) ? body.metarRows : [],
-      tafRows: Array.isArray(body?.tafRows) ? body.tafRows : [],
-      nwpModels: Array.isArray(body?.nwpModels) ? body.nwpModels : [],
+      metarRaw: Array.isArray(body?.metarRaw) ? body.metarRaw.filter((item): item is string => typeof item === 'string') : [],
+      tafRaw: Array.isArray(body?.tafRaw) ? body.tafRaw.filter((item): item is string => typeof item === 'string') : [],
+      nwpData: Array.isArray(body?.nwpData) ? body.nwpData : [],
       marketLines: Array.isArray(body?.marketLines) ? body.marketLines : [],
     })
     return NextResponse.json({ success: true, data: result })
