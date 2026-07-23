@@ -15,6 +15,7 @@ import type {
 const FEATURE_KEY = 'weather_analysis.market_decision'
 const TEMPLATE_KEY = 'weather_market_decision'
 const TEMPLATE_VERSION = 'template-3'
+const MAX_COMPLETION_TOKENS = 100000
 
 type BookTop = { bestAsk: number | null }
 
@@ -242,7 +243,7 @@ export async function runWeatherMarketDecision(
     cityId: city.id,
     cityName: city.nameCn || city.nameEn,
     stationIcao: city.airportCode,
-    requestJson: JSON.stringify({ model: provider?.model ?? null, temperature: 0, max_tokens: 1200, response_format: { type: 'json_object' }, prompt_payload: payload }),
+    requestJson: JSON.stringify({ model: provider?.model ?? null, temperature: 0, max_tokens: MAX_COMPLETION_TOKENS, response_format: { type: 'json_object' }, prompt_payload: payload }),
     messagesJson: JSON.stringify(messages),
     metadataJson: JSON.stringify(inputCounts),
   }
@@ -259,7 +260,7 @@ export async function runWeatherMarketDecision(
     let response = await client.chat.completions.create({
       model: provider.model,
       temperature: 0,
-      max_tokens: 1200,
+      max_tokens: MAX_COMPLETION_TOKENS,
       response_format: { type: 'json_object' },
       messages,
     })
@@ -270,7 +271,7 @@ export async function runWeatherMarketDecision(
       const correction = await client.chat.completions.create({
         model: provider.model,
         temperature: 0,
-        max_tokens: 1200,
+        max_tokens: MAX_COMPLETION_TOKENS,
         response_format: { type: 'json_object' },
         messages: [
           ...messages,
@@ -288,14 +289,18 @@ export async function runWeatherMarketDecision(
         result = correctionResult
       }
     }
-    const finalResult = result ?? unavailableResult('DeepSeek 返回格式无效，本次不交易。', response.model || modelName, inputCounts)
+    const reachedOutputLimit = response.choices[0]?.finish_reason === 'length'
+    const failureReason = reachedOutputLimit
+      ? 'DeepSeek 推理达到输出上限，尚未生成最终结论。'
+      : 'DeepSeek 返回格式无效，本次不交易。'
+    const finalResult = result ?? unavailableResult(failureReason, response.model || modelName, inputCounts)
     llmInteractionRepository.save({
       ...baseLog,
       modelName: response.model || modelName,
       responseText,
       parsedJson: JSON.stringify(finalResult),
       status: result ? 'success' : 'error',
-      error: result ? null : 'DeepSeek returned an invalid market decision schema.',
+      error: result ? null : reachedOutputLimit ? 'DeepSeek response ended because max_tokens was reached before final content.' : 'DeepSeek returned an invalid market decision schema.',
       durationMs: Date.now() - startedAt,
       promptTokens: response.usage?.prompt_tokens ?? null,
       completionTokens: response.usage?.completion_tokens ?? null,
