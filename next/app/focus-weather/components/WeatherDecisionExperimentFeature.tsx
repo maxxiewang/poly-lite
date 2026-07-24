@@ -58,6 +58,22 @@ function parseJson<T>(value: string | null, fallback: T): T {
   try { return JSON.parse(value) as T } catch { return fallback }
 }
 
+class NonJsonApiResponseError extends Error {
+  constructor(readonly status: number, readonly contentType: string, readonly rawResponse: string) {
+    super(`接口返回非 JSON（HTTP ${status}，${contentType || '未知 Content-Type'}）。原始响应已打开，可复制排查。`)
+    this.name = 'NonJsonApiResponseError'
+  }
+}
+
+async function readApiJson<T>(response: Response): Promise<T> {
+  const rawResponse = await response.text()
+  try {
+    return JSON.parse(rawResponse) as T
+  } catch {
+    throw new NonJsonApiResponseError(response.status, response.headers.get('content-type') || '', rawResponse)
+  }
+}
+
 function experimentFromHistory(item: HistoryDetail): Experiment {
   const messages = parseJson<Array<{ role?: string; content?: string }>>(item.messagesJson, [])
   const userContent = messages.find((message) => message.role === 'user')?.content
@@ -106,8 +122,10 @@ export function WeatherDecisionExperimentFeature({ city, metarRows, tafRows, nwp
     setHistoryLoading(true)
     try {
       const response = await fetch(`/api/weather-analysis/decision-experiment/history?cityId=${city.id}&limit=100`)
-      const payload = await response.json() as { success: boolean; items?: HistoryItem[] }
+      const payload = await readApiJson<{ success: boolean; items?: HistoryItem[] }>(response)
       if (response.ok && payload.success) setHistory(payload.items ?? [])
+    } catch (historyError) {
+      if (historyError instanceof NonJsonApiResponseError) setView({ title: `历史接口 · 非 JSON 响应（HTTP ${historyError.status}）`, content: historyError.rawResponse })
     } finally {
       setHistoryLoading(false)
     }
@@ -120,10 +138,11 @@ export function WeatherDecisionExperimentFeature({ city, metarRows, tafRows, nwp
     setError(null)
     try {
       const response = await fetch(`/api/weather-analysis/decision-experiment/history/${id}`)
-      const payload = await response.json() as { success: boolean; item?: HistoryDetail; error?: string; detail?: string }
+      const payload = await readApiJson<{ success: boolean; item?: HistoryDetail; error?: string; detail?: string }>(response)
       if (!response.ok || !payload.success || !payload.item) throw new Error(payload.detail || payload.error || '读取历史版本失败')
       setExperiment(experimentFromHistory(payload.item))
     } catch (historyError) {
+      if (historyError instanceof NonJsonApiResponseError) setView({ title: `历史详情接口 · 非 JSON 响应（HTTP ${historyError.status}）`, content: historyError.rawResponse })
       setError(historyError instanceof Error ? historyError.message : '读取历史版本失败')
     } finally {
       setLoading(false)
@@ -170,12 +189,13 @@ export function WeatherDecisionExperimentFeature({ city, metarRows, tafRows, nwp
           marketLines,
         }),
       })
-      const payload = await response.json() as { success: boolean; data?: Experiment; error?: string; detail?: string }
+      const payload = await readApiJson<{ success: boolean; data?: Experiment; error?: string; detail?: string }>(response)
       if (!response.ok || !payload.success || !payload.data) throw new Error(payload.detail || payload.error || '实验运行失败')
       setExperiment(payload.data)
       setSelectedHistoryId(null)
       void loadHistory()
     } catch (runError) {
+      if (runError instanceof NonJsonApiResponseError) setView({ title: `决策实验接口 · 非 JSON 响应（HTTP ${runError.status}）`, content: runError.rawResponse })
       setError(runError instanceof Error ? runError.message : '实验运行失败')
     } finally {
       setLoading(false)

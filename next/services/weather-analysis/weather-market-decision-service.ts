@@ -1,4 +1,4 @@
-import OpenAI from 'openai'
+import type OpenAI from 'openai'
 import { randomUUID } from 'crypto'
 
 import { agentConfig } from '@/agent/config'
@@ -199,17 +199,26 @@ function openAiResponseContent(response: OpenAI.Chat.Completions.ChatCompletion)
   return ''
 }
 
-function openAiRawResponse(response: OpenAI.Chat.Completions.ChatCompletion) {
-  return JSON.stringify({
-    id: response.id,
-    model: response.model,
-    choices: response.choices.map((choice) => ({
-      index: choice.index,
-      finish_reason: choice.finish_reason,
-      message: choice.message,
-    })),
-    usage: response.usage,
-  }, null, 2)
+class ProviderResponseError extends Error {
+  constructor(message: string, readonly rawResponse: string) {
+    super(message)
+    this.name = 'ProviderResponseError'
+  }
+}
+
+function providerErrorRawResponse(error: unknown) {
+  if (error instanceof ProviderResponseError) return error.rawResponse
+  if (error && typeof error === 'object') {
+    const candidate = error as { name?: unknown; message?: unknown; status?: unknown; request_id?: unknown; error?: unknown }
+    return JSON.stringify({
+      name: candidate.name,
+      message: candidate.message,
+      status: candidate.status,
+      requestId: candidate.request_id,
+      providerError: candidate.error,
+    }, null, 2)
+  }
+  return String(error)
 }
 
 type AnthropicMessageResponse = {
@@ -603,12 +612,12 @@ async function runWeatherMarketDecisionForProfile(
         body: JSON.stringify(anthropicRequest),
       })
       responseText = await response.text()
-      if (!response.ok) throw new Error(`HTTP ${response.status}: ${responseText}`)
+      if (!response.ok) throw new ProviderResponseError(`HTTP ${response.status}: ${responseText}`, responseText)
       let nativeResponse: AnthropicMessageResponse
       try {
         nativeResponse = JSON.parse(responseText) as AnthropicMessageResponse
       } catch {
-        throw new Error('Anthropic Messages returned invalid JSON.')
+        throw new ProviderResponseError('Anthropic Messages returned non-JSON content.', responseText)
       }
       finalContent = anthropicTextContent(nativeResponse)
       responseModel = nativeResponse.model || modelName
@@ -617,15 +626,26 @@ async function runWeatherMarketDecisionForProfile(
       completionTokens = nativeResponse.usage?.output_tokens ?? null
       totalTokens = promptTokens !== null && completionTokens !== null ? promptTokens + completionTokens : null
     } else {
-      const client = new OpenAI({ apiKey: provider.apiKey, baseURL: provider.baseURL })
-      const response = await client.chat.completions.create(openAiRequest)
-      responseText = openAiRawResponse(response)
-      finalContent = openAiResponseContent(response)
-      responseModel = response.model || modelName
-      finishReason = response.choices[0]?.finish_reason
-      promptTokens = response.usage?.prompt_tokens ?? null
-      completionTokens = response.usage?.completion_tokens ?? null
-      totalTokens = response.usage?.total_tokens ?? null
+      const endpoint = `${provider.baseURL.replace(/\/v1\/?$/, '')}/v1/chat/completions`
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${provider.apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(openAiRequest),
+      })
+      responseText = await response.text()
+      if (!response.ok) throw new ProviderResponseError(`HTTP ${response.status}: ${responseText}`, responseText)
+      let openAiResponse: OpenAI.Chat.Completions.ChatCompletion
+      try {
+        openAiResponse = JSON.parse(responseText) as OpenAI.Chat.Completions.ChatCompletion
+      } catch {
+        throw new ProviderResponseError('OpenAI-compatible endpoint returned non-JSON content.', responseText)
+      }
+      finalContent = openAiResponseContent(openAiResponse)
+      responseModel = openAiResponse.model || modelName
+      finishReason = openAiResponse.choices[0]?.finish_reason
+      promptTokens = openAiResponse.usage?.prompt_tokens ?? null
+      completionTokens = openAiResponse.usage?.completion_tokens ?? null
+      totalTokens = openAiResponse.usage?.total_tokens ?? null
     }
 
     const parsed = parseJsonObject(finalContent)
@@ -654,14 +674,16 @@ async function runWeatherMarketDecisionForProfile(
   } catch (error) {
     const reason = `${profile.fallbackName} ${prompt.label} 调用失败：${error instanceof Error ? error.message : String(error)}`
     const fallback = unavailableResult(reason, modelName, inputCounts)
+    const responseText = providerErrorRawResponse(error)
     llmInteractionRepository.save({
       ...baseLog,
+      responseText,
       parsedJson: JSON.stringify(fallback),
       status: 'error',
       error: reason,
       durationMs: Date.now() - startedAt,
     })
-    return { runKey: `${profile.modelKey}:${prompt.promptKey}`, modelKey: profile.modelKey, modelLabel: profile.label, promptKey: prompt.promptKey, promptLabel: prompt.label, result: fallback, rawResponse: null, requestJson: baseLog.requestJson, messagesJson: baseLog.messagesJson, status: 'error', error: reason }
+    return { runKey: `${profile.modelKey}:${prompt.promptKey}`, modelKey: profile.modelKey, modelLabel: profile.label, promptKey: prompt.promptKey, promptLabel: prompt.label, result: fallback, rawResponse: responseText, requestJson: baseLog.requestJson, messagesJson: baseLog.messagesJson, status: 'error', error: reason }
   }
 }
 
