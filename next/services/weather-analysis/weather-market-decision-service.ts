@@ -116,11 +116,11 @@ const GPT_56_SOL_PROFILE: DecisionProfile = {
 
 const CLAUDE_OPUS_46_HIGH_PROFILE: DecisionProfile = {
   modelKey: 'claude_opus_46_high',
-  label: 'Claude Opus 4.6 High',
+  label: 'Claude Opus 4.8 High',
   featureKey: 'weather_analysis.market_claude_opus_46_high_decision',
   provider: agentConfig.llm.CCAPI_CLAUDE_OPUS_46_HIGH,
   providerName: 'CCAPI_CLAUDE_OPUS_46_HIGH',
-  fallbackName: 'Claude Opus 4.6 High',
+  fallbackName: 'Claude Opus 4.8 High',
   // Claude 走 CCAPI 的 Anthropic Messages 原生协议，避免 OpenAI 兼容层把最终文本丢在 reasoning_content 中。
   transport: 'anthropic_messages',
   useJsonResponseFormat: false,

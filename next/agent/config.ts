@@ -30,13 +30,13 @@ export const agentConfig = {
     CCAPI_CLAUDE_OPUS_46_HIGH: {
       name: 'CCAPI_CLAUDE_OPUS_46_HIGH',
       baseURL: 'https://api-direct.ccapi.us/v1',
-      model: 'claude-opus-4-6-high',
+      model: 'claude-opus-4-8-high',
       apiKey: process.env.CC_CLAUDE_API_KEY,
       reasoning: false,
     },
     CCAPI_GROK_45: {
       name: 'CCAPI_GROK_45',
-      baseURL: 'https://ccapi.us/v1',
+      baseURL: 'https://api-direct.ccapi.us/v1',
       model: 'grok-4.5',
       apiKey: process.env.CC_GROK_API_KEY,
       reasoning: false,
