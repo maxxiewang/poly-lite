@@ -791,7 +791,7 @@ export function WeatherEvidenceDialog({
               <Brain size={15} className={metarSummaryLoading ? 'animate-pulse text-rose-600' : ''} />
               {metarSummaryLoading ? '解读中' : 'AI 解读'}
             </button>
-            <WeatherDecisionExperimentFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} />
+            <WeatherDecisionExperimentFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} polymarketHref={polymarketHref} />
             <button
               type="button"
               onClick={() => setMetarRowsOpen(true)}

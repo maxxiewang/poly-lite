@@ -364,7 +364,6 @@ function parseResult(
     quotedPriceCents !== null &&
     tradePriceCents === quotedPriceCents
   if (action === 'TRADE' && !validTrade) return null
-  if (action !== 'TRADE' && parsed.trade != null) return null
   const investmentProbabilityRange = Array.isArray(investment?.estimatedProbabilityRangePct) ? investment.estimatedProbabilityRangePct : []
   const investmentEdgeRange = Array.isArray(investment?.edgeRangePct) ? investment.edgeRangePct : []
   const investmentSide = investment?.side === 'YES' || investment?.side === 'NO' ? investment.side : null
@@ -398,12 +397,10 @@ function parseResult(
     edgeHigh !== null &&
     Math.abs(edgeLow - (probabilityLow - investmentPrice)) < 0.01 &&
     Math.abs(edgeHigh - (probabilityHigh - investmentPrice)) < 0.01
-  if (requireInvestmentCase) {
-    if (!investment) return null
-    if (!hasCandidate && parsedThesisType !== 'NONE') return null
-    if (hasCandidate !== validInvestmentCandidate) return null
-    if (action === 'NO_TRADE' && hasCandidate) return null
-    if (action !== 'NO_TRADE' && !hasCandidate) return null
+  if (requireInvestmentCase && action === 'TRADE') {
+    // 只有真正发出 TRADE 指令时才把模型的投资字段当作可执行订单校验。
+    // WATCH / NO_TRADE 是研究结论，不能因为候选字段不完整或彼此不一致而丢弃整份天气分析。
+    if (!investment || !validInvestmentCandidate) return null
     if (action === 'TRADE' && parsedOpportunityClass !== 'HIGH_PROBABILITY' && parsedOpportunityClass !== 'INFORMATION_EDGE') return null
     if (action === 'TRADE' && (
       tradeBucket !== investmentBucket ||
@@ -411,6 +408,31 @@ function parseResult(
       tradePriceCents !== investmentPrice
     )) return null
   }
+  const resultInvestment = validInvestmentCandidate
+    ? {
+        opportunityClass: parsedOpportunityClass,
+        thesisType: parsedThesisType,
+        bucket: investmentBucket,
+        side: investmentSide as 'YES' | 'NO',
+        estimatedProbabilityRangePct: [probabilityLow, probabilityHigh] as [number | null, number | null],
+        executablePriceCents: investmentPrice,
+        edgeRangePct: [edgeLow, edgeHigh] as [number | null, number | null],
+        whyNow: textValue(investment?.whyNow),
+        catalyst: textValue(investment?.catalyst),
+        invalidation: textValue(investment?.invalidation),
+      }
+    : {
+        opportunityClass: 'NONE' as const,
+        thesisType: 'NONE' as const,
+        bucket: '',
+        side: null,
+        estimatedProbabilityRangePct: [null, null] as [null, null],
+        executablePriceCents: null,
+        edgeRangePct: [null, null] as [null, null],
+        whyNow: '',
+        catalyst: '',
+        invalidation: '',
+      }
   return {
     analysis: {
       weatherSummary: textValue(analysis?.weatherSummary, weather?.summary),
@@ -420,18 +442,7 @@ function parseResult(
       keyEvidence: textList(analysis?.keyEvidence ?? weather?.keyEvidence),
       risks: textList(analysis?.risks ?? weather?.mainUncertainties),
     },
-    investmentCase: {
-      opportunityClass: parsedOpportunityClass,
-      thesisType: parsedThesisType,
-      bucket: investmentBucket,
-      side: investmentSide,
-      estimatedProbabilityRangePct: [probabilityLow, probabilityHigh],
-      executablePriceCents: investmentPrice,
-      edgeRangePct: [edgeLow, edgeHigh],
-      whyNow: textValue(investment?.whyNow),
-      catalyst: textValue(investment?.catalyst),
-      invalidation: textValue(investment?.invalidation),
-    },
+    investmentCase: resultInvestment,
     decision: {
       action,
       confidence: decisionConfidence(decision.confidence),

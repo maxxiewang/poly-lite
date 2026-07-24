@@ -36,7 +36,7 @@ export const agentConfig = {
     },
     CCAPI_GROK_45: {
       name: 'CCAPI_GROK_45',
-      baseURL: 'https://api-direct.ccapi.us/v1',
+      baseURL: 'https://ccapi.us/v1',
       model: 'grok-4.5',
       apiKey: process.env.CC_GROK_API_KEY,
       reasoning: false,
