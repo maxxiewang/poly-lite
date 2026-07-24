@@ -225,7 +225,7 @@ type AnthropicMessageResponse = {
   id?: string
   model?: string
   stop_reason?: string | null
-  content?: Array<{ type?: string; text?: string }>
+  content?: Array<{ type?: string; text?: string; name?: string; input?: unknown }>
   usage?: { input_tokens?: number; output_tokens?: number }
 }
 
@@ -236,6 +236,29 @@ function anthropicTextContent(response: AnthropicMessageResponse) {
     .filter(Boolean)
     .join('\n')
 }
+
+function anthropicDecisionToolInput(response: AnthropicMessageResponse) {
+  const toolUse = (response.content ?? []).find((block) => block.type === 'tool_use' && block.name === 'submit_weather_decision')
+  return objectValue(toolUse?.input)
+}
+
+const CLAUDE_DECISION_TOOL = {
+  name: 'submit_weather_decision',
+  description: 'Submit the final airport-weather market decision. This only returns structured analysis to the caller; it does not place any order or cause an external side effect.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      analysis: { type: 'object', description: 'weatherSummary, expectedPeakRangeC, likelyBuckets, marketSummary, keyEvidence, risks' },
+      investmentCase: { type: 'object', description: 'opportunityClass, thesisType, bucket, side, estimatedProbabilityRangePct, executablePriceCents, edgeRangePct, whyNow, catalyst, invalidation' },
+      action: { type: 'string', enum: ['TRADE', 'WATCH', 'NO_TRADE'] },
+      confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+      summary: { type: 'string' },
+      trade: { description: 'null, or {bucket, side, buyPriceCents, reason}' },
+      recheckWhen: { type: 'string' },
+    },
+    required: ['analysis', 'action', 'confidence', 'summary', 'trade', 'recheckWhen'],
+  },
+} as const
 
 function objectValue(value: unknown) {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : null
@@ -543,7 +566,9 @@ async function runWeatherMarketDecisionForProfile(
         '若市场结算规则、温度桶边界、数据时效或最新实况不足以支持比较，必须在 risks 中说明，并选择 WATCH 或 NO_TRADE。action=TRADE 时，trade.bucket 必须精确匹配 marketData.rows 的 temperature_bucket，trade.buyPriceCents 必须等于该桶对应 side 的非空买入价；否则 trade 必须为 null。',
         '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段必须按 analysis、action、confidence、summary、trade、recheckWhen 的顺序；不要添加字段。',
         '示例：{"analysis":{"weatherSummary":"连续低云和小雨使剩余升温受限。","expectedPeakRangeC":[27,29],"likelyBuckets":["28°C","29°C"],"marketSummary":"可成交价与该区间基本一致，未见足够边际。","keyEvidence":["最新 METAR 12:00Z 换算为当地 20:00。","连续两份 METAR 为 BKN/RA，且升温停滞。","NWP 路径仍有分歧，未能确认高温路径。","相邻桶实际买入价未留下明确缓冲。"],"risks":["下一份报文若转晴，峰值上限可能上修。"]},"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
-      ]).join('\n'),
+      ]).join('\n') + (profile.transport === 'anthropic_messages'
+        ? '\n本次通过 submit_weather_decision 工具提交最终结果。不要在普通文本中输出思维链、<thinking> 标签或 JSON；完成判断后必须调用该工具一次。'
+        : ''),
     },
     { role: 'user' as const, content: JSON.stringify(payload) },
   ]
@@ -563,6 +588,10 @@ async function runWeatherMarketDecisionForProfile(
     max_tokens: profile.maxTokens,
     system: messages[0]?.content ?? '',
     messages: messages.slice(1),
+    ...(profile.transport === 'anthropic_messages' ? {
+      tools: [CLAUDE_DECISION_TOOL],
+      tool_choice: { type: 'tool', name: 'submit_weather_decision' },
+    } : {}),
   }
   const baseLog = {
     traceId,
@@ -599,6 +628,7 @@ async function runWeatherMarketDecisionForProfile(
     let promptTokens: number | null = null
     let completionTokens: number | null = null
     let totalTokens: number | null = null
+    let toolDecision: Record<string, unknown> | null = null
 
     if (profile.transport === 'anthropic_messages') {
       const endpoint = `${provider.baseURL.replace(/\/v1\/?$/, '')}/v1/messages`
@@ -620,6 +650,7 @@ async function runWeatherMarketDecisionForProfile(
         throw new ProviderResponseError('Anthropic Messages returned non-JSON content.', responseText)
       }
       finalContent = anthropicTextContent(nativeResponse)
+      toolDecision = anthropicDecisionToolInput(nativeResponse)
       responseModel = nativeResponse.model || modelName
       finishReason = nativeResponse.stop_reason
       promptTokens = nativeResponse.usage?.input_tokens ?? null
@@ -648,7 +679,7 @@ async function runWeatherMarketDecisionForProfile(
       totalTokens = openAiResponse.usage?.total_tokens ?? null
     }
 
-    const parsed = parseJsonObject(finalContent)
+    const parsed = toolDecision ?? parseJsonObject(finalContent)
     const result = parsed ? parseResult(parsed, responseModel, inputCounts, marketSnapshot.rows, prompt.mode === 'investment') : null
     const reachedOutputLimit = finishReason === 'length' || finishReason === 'max_tokens'
     const failureReason = reachedOutputLimit
