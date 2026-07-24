@@ -706,10 +706,11 @@ export async function runWeatherDecisionExperiment(
   input: WeatherDecisionExperimentInput,
   modelKeys: WeatherDecisionModelKey[] = ['deepseek', 'gemini'],
   promptKeys: WeatherDecisionPromptKey[] = ['mispricing_v4'],
+  runGroupOverride?: string,
 ) {
   const profiles = modelKeys.map((key) => MODEL_PROFILES[key])
   const prompts = promptKeys.map((key) => PROMPT_PROFILES[key])
-  const runGroup = `weather-decision-${randomUUID()}`
+  const runGroup = runGroupOverride ?? `weather-decision-${randomUUID()}`
   const marketSnapshot = await buildMarketSnapshot(input.marketLines)
   const runs = await Promise.all(profiles.flatMap((profile) => prompts.map((prompt) => runWeatherMarketDecisionForProfile(city, input, profile, prompt, { runGroup, marketSnapshot }))))
   return {

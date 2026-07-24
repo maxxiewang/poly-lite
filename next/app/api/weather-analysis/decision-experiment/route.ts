@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server'
+import { randomUUID } from 'crypto'
 
 import { cities } from '@/app/weatherlist/cities'
-import { runWeatherDecisionExperiment, type WeatherDecisionExperimentInput, type WeatherDecisionModelKey, type WeatherDecisionPromptKey } from '@/services/weather-analysis/weather-market-decision-service'
+import { decisionExperimentJobRepository } from '@/database/repositories/decision-experiment-job-repository'
+import { executeDecisionExperimentJob, type StoredDecisionExperimentRequest } from '@/services/weather-analysis/decision-experiment-job-service'
+import type { WeatherDecisionExperimentInput, WeatherDecisionModelKey, WeatherDecisionPromptKey } from '@/services/weather-analysis/weather-market-decision-service'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,13 +28,17 @@ export async function POST(request: Request) {
       : ['mispricing_v4']
     if (!promptKeys.length) return NextResponse.json({ success: false, error: '至少选择一个 Prompt' }, { status: 400 })
 
-    const experiment = await runWeatherDecisionExperiment(city, {
+    const input: WeatherDecisionExperimentInput = {
       metarRaw: Array.isArray(body.metarRaw) ? body.metarRaw.filter((item): item is string => typeof item === 'string') : [],
       tafRaw: Array.isArray(body.tafRaw) ? body.tafRaw.filter((item): item is string => typeof item === 'string') : [],
       nwpData: Array.isArray(body.nwpData) ? body.nwpData : [],
       marketLines: Array.isArray(body.marketLines) ? body.marketLines : [],
-    }, modelKeys, promptKeys)
-    return NextResponse.json({ success: true, data: experiment })
+    }
+    const jobId = `weather-decision-${randomUUID()}`
+    const task: StoredDecisionExperimentRequest = { cityId: city.id, input, modelKeys, promptKeys }
+    const job = decisionExperimentJobRepository.create(jobId, city.id, JSON.stringify(task))
+    setTimeout(() => { void executeDecisionExperimentJob(jobId) }, 0)
+    return NextResponse.json({ success: true, job }, { status: 202 })
   } catch (error) {
     console.error('[weather-analysis][decision-experiment] failed', error)
     return NextResponse.json({ success: false, error: 'Unable to run weather decision experiment', detail: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 })
