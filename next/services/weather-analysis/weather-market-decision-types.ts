@@ -22,6 +22,25 @@ export type WeatherMarketLine = {
 }
 
 export type WeatherMarketDecisionResult = {
+  weatherState?: {
+    observedTrend: string
+    dominantMechanism: string
+    mechanismStatus: string
+    tafSignal: string
+    nwpSignal: string
+    relativeBias: string
+    evidence: string[]
+  }
+  terminalForecast?: {
+    expectedPeakTimeLocal: string
+    expectedPeakRangeC: [number | null, number | null]
+    bucketProbabilities: Array<{
+      bucket: string
+      probabilityPct: number
+    }>
+    mainScenario: string
+    alternativeScenario: string
+  }
   analysis: {
     weatherSummary: string
     expectedPeakRangeC: [number | null, number | null]

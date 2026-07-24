@@ -22,7 +22,7 @@ export type WeatherDecisionExperimentInput = {
 }
 
 export type WeatherDecisionModelKey = 'deepseek' | 'gemini' | 'gpt_56_sol' | 'claude_opus_46_high' | 'grok_45'
-export type WeatherDecisionPromptKey = 'mispricing_v4' | 'investment_v1'
+export type WeatherDecisionPromptKey = 'mispricing_v4' | 'investment_v1' | 'investment_v2'
 
 type MarketSnapshot = {
   title: string
@@ -165,9 +165,19 @@ const INVESTMENT_V1_PROMPT: DecisionPromptProfile = {
   mode: 'investment',
 }
 
+const INVESTMENT_V2_PROMPT: DecisionPromptProfile = {
+  promptKey: 'investment_v2',
+  label: '投资筛选 v2',
+  templateKey: 'weather_market_investment',
+  templateVersion: 'template-2',
+  templateVariant: 'airport-weather-investment-v2',
+  mode: 'investment',
+}
+
 const PROMPT_PROFILES: Record<WeatherDecisionPromptKey, DecisionPromptProfile> = {
   mispricing_v4: MISPICING_V4_PROMPT,
   investment_v1: INVESTMENT_V1_PROMPT,
+  investment_v2: INVESTMENT_V2_PROMPT,
 }
 
 function finiteNumber(value: unknown) {
@@ -248,6 +258,8 @@ const CLAUDE_DECISION_TOOL = {
     type: 'object',
     properties: {
       analysis: { type: 'object', description: 'weatherSummary, expectedPeakRangeC, likelyBuckets, marketSummary, keyEvidence, risks' },
+      weatherState: { type: 'object', description: 'V2 only: observedTrend, dominantMechanism, mechanismStatus, tafSignal, nwpSignal, relativeBias, evidence' },
+      terminalForecast: { type: 'object', description: 'V2 only: expectedPeakTimeLocal, expectedPeakRangeC, bucketProbabilities, mainScenario, alternativeScenario' },
       investmentCase: { type: 'object', description: 'opportunityClass, thesisType, bucket, side, estimatedProbabilityRangePct, executablePriceCents, edgeRangePct, whyNow, catalyst, invalidation' },
       action: { type: 'string', enum: ['TRADE', 'WATCH', 'NO_TRADE'] },
       confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
@@ -338,18 +350,27 @@ function parseResult(
   inputCounts: WeatherMarketDecisionResult['inputCounts'],
   marketRows: Array<{ temperature_bucket: string; buy_yes_cents: number | null; buy_no_cents: number | null }>,
   requireInvestmentCase = false,
+  requireTerminalForecast = false,
 ): WeatherMarketDecisionResult | null {
   // 新模板只要求 action 和 summary。兼容旧嵌套字段，避免模型少给一个展示字段就整次降级为“格式无效”。
   const decision = objectValue(parsed.decision) ?? parsed
   const weather = objectValue(parsed.weatherView)
   const market = objectValue(parsed.marketView)
   const analysis = objectValue(parsed.analysis)
+  const weatherState = objectValue(parsed.weatherState)
+  const terminalForecast = objectValue(parsed.terminalForecast)
   const investment = objectValue(parsed.investmentCase)
   const action = decisionAction(decision.action)
   if (!action) return null
   const opportunity = objectValue(parsed.trade) ?? objectValue(parsed.opportunity) ?? objectValue(market?.opportunity)
   const side = opportunity?.side
-  const range = Array.isArray(analysis?.expectedPeakRangeC) ? analysis.expectedPeakRangeC : Array.isArray(weather?.expectedPeakRangeC) ? weather.expectedPeakRangeC : []
+  const range = Array.isArray(analysis?.expectedPeakRangeC)
+    ? analysis.expectedPeakRangeC
+    : Array.isArray(terminalForecast?.expectedPeakRangeC)
+      ? terminalForecast.expectedPeakRangeC
+      : Array.isArray(weather?.expectedPeakRangeC)
+        ? weather.expectedPeakRangeC
+        : []
   const tradeBucket = textValue(opportunity?.bucket)
   const tradePriceCents = finiteNumber(opportunity?.buyPriceCents)
   const quotedPriceCents = side === 'YES'
@@ -433,9 +454,64 @@ function parseResult(
         catalyst: '',
         invalidation: '',
       }
+  const parsedBucketProbabilities = Array.isArray(terminalForecast?.bucketProbabilities)
+    ? terminalForecast.bucketProbabilities.flatMap((item) => {
+        const row = objectValue(item)
+        const bucket = textValue(row?.bucket)
+        const probabilityPct = finiteNumber(row?.probabilityPct)
+        if (!bucket || probabilityPct === null || probabilityPct < 0 || probabilityPct > 100) return []
+        return [{ bucket, probabilityPct }]
+      })
+    : []
+  const marketBuckets = marketRows.map((row) => row.temperature_bucket)
+  const uniqueForecastBuckets = new Set(parsedBucketProbabilities.map((row) => row.bucket))
+  const probabilityTotal = parsedBucketProbabilities.reduce((sum, row) => sum + row.probabilityPct, 0)
+  const hasCompleteTerminalDistribution = Boolean(terminalForecast) &&
+    parsedBucketProbabilities.length === marketBuckets.length &&
+    uniqueForecastBuckets.size === marketBuckets.length &&
+    marketBuckets.every((bucket) => uniqueForecastBuckets.has(bucket)) &&
+    Math.abs(probabilityTotal - 100) <= 0.5
+  if (requireTerminalForecast && action === 'TRADE') {
+    const selectedBucketProbability = parsedBucketProbabilities.find((row) => row.bucket === investmentBucket)?.probabilityPct
+    const selectedSideProbability = selectedBucketProbability === undefined
+      ? null
+      : investmentSide === 'YES'
+        ? selectedBucketProbability
+        : investmentSide === 'NO'
+          ? 100 - selectedBucketProbability
+          : null
+    if (
+      !hasCompleteTerminalDistribution ||
+      selectedSideProbability === null ||
+      probabilityLow === null ||
+      probabilityHigh === null ||
+      selectedSideProbability < probabilityLow ||
+      selectedSideProbability > probabilityHigh
+    ) return null
+  }
   return {
+    ...(weatherState ? {
+      weatherState: {
+        observedTrend: textValue(weatherState.observedTrend),
+        dominantMechanism: textValue(weatherState.dominantMechanism),
+        mechanismStatus: textValue(weatherState.mechanismStatus),
+        tafSignal: textValue(weatherState.tafSignal),
+        nwpSignal: textValue(weatherState.nwpSignal),
+        relativeBias: textValue(weatherState.relativeBias),
+        evidence: textList(weatherState.evidence),
+      },
+    } : {}),
+    ...(terminalForecast ? {
+      terminalForecast: {
+        expectedPeakTimeLocal: textValue(terminalForecast.expectedPeakTimeLocal),
+        expectedPeakRangeC: [finiteNumber(range[0]), finiteNumber(range[1])] as [number | null, number | null],
+        bucketProbabilities: parsedBucketProbabilities,
+        mainScenario: textValue(terminalForecast.mainScenario),
+        alternativeScenario: textValue(terminalForecast.alternativeScenario),
+      },
+    } : {}),
     analysis: {
-      weatherSummary: textValue(analysis?.weatherSummary, weather?.summary),
+      weatherSummary: textValue(analysis?.weatherSummary, weatherState?.observedTrend, weather?.summary),
       expectedPeakRangeC: [finiteNumber(range[0]), finiteNumber(range[1])],
       likelyBuckets: textList(analysis?.likelyBuckets ?? weather?.likelyBuckets),
       marketSummary: textValue(analysis?.marketSummary, market?.summary),
@@ -513,11 +589,17 @@ async function runWeatherMarketDecisionForProfile(
     market: marketSnapshot.rows.length,
   }
   const payload = {
-    task: prompt.mode === 'investment'
+    task: prompt.promptKey === 'investment_v2'
+      ? '先在不看盘口的情况下判断实况走势、主导天气机制以及 TAF/NWP 路径是否正被验证或推翻，形成所有互斥温度桶的终局概率；随后比较实际可成交价格，筛选一个最有投资价值的机会'
+      : prompt.mode === 'investment'
       ? '先独立判断指定机场当日最高温的概率分布，再从高胜率确认、信息优势、赔率不对称或等待触发等方向筛选可投资机会；目标不是寻找或证明市场错价'
       : '判断指定机场当日最高温的合理分布，并检查当前温度盘口是否存在值得交易的错价',
     output_schema: {
       analysis: '必须首先输出对象：weatherSummary, expectedPeakRangeC=[number|null,number|null], likelyBuckets=string[], marketSummary, keyEvidence=string[], risks=string[]；keyEvidence 按“本地时间对齐、实况与预报核验、模型/峰值判断、可成交盘口比较”的顺序给出 3–6 条简短且可核验的事实。不得输出逐步思维链或未提供数据的推断。',
+      ...(prompt.promptKey === 'investment_v2' ? {
+        weatherState: '必须输出对象：observedTrend=当前升温/横盘/回落走势，dominantMechanism=主导天气机制，mechanismStatus=加强|减弱|已确认|未确认，tafSignal=TAF 预期的关键天气转折及实况验证情况，nwpSignal=各 NWP 路径、峰值和实况偏差，relativeBias=相对 NWP 中位路径及市场中心的上移|下移|不变，evidence=string[]。',
+        terminalForecast: '必须输出对象：expectedPeakTimeLocal，expectedPeakRangeC=[number|null,number|null]，bucketProbabilities=[{bucket,probabilityPct}]，mainScenario，alternativeScenario。bucket 必须覆盖 marketData 中所有互斥温度桶且精确匹配其名称；概率总和应为 100，无法精确判断时仍应体现不确定性而不是省略桶。',
+      } : {}),
       ...(prompt.mode === 'investment' ? {
         investmentCase: '必须输出对象：opportunityClass=HIGH_PROBABILITY|INFORMATION_EDGE|ASYMMETRIC_VALUE|CONDITIONAL_SETUP|NONE，thesisType=CONSENSUS_CONFIRMATION|OBSERVATION_EDGE|FORECAST_DIVERGENCE|PRICE_ASYMMETRY|TRIGGER_SETUP|NONE，bucket，side=YES|NO|null，estimatedProbabilityRangePct=[number|null,number|null]（所选 side 获胜的概率），executablePriceCents=number|null，edgeRangePct=[number|null,number|null]，whyNow，catalyst，invalidation。edgeRangePct 等于概率区间两端减可成交价格；没有候选时使用 NONE、空字符串和 null。',
       } : {}),
@@ -546,7 +628,18 @@ async function runWeatherMarketDecisionForProfile(
   const messages = [
     {
       role: 'system' as const,
-      content: (prompt.mode === 'investment' ? [
+      content: (prompt.promptKey === 'investment_v2' ? [
+        '你是机场当日最高温预测市场的投资分析员。根据决策时刻已经可见的 METAR、TAF、NWP 和可成交盘口，估计最终最高温在所有互斥温度桶中的概率，并筛选一个最有投资价值的盘口；证据不足时选择 WATCH 或 NO_TRADE。',
+        '只能使用输入中的事实。缺失资料写“未知”，不得补造天气数据、模型身份、发布时间、历史规律、市场规则或结算规则。',
+        '先忽略盘口完成天气判断，再读取价格。依次判断当前实况走势和主导天气机制；以 NWP 为初始路径、TAF 为天气状态转折预期、连续 METAR 为验证或推翻路径的实时证据；比较实况与 NWP 的温度差、升温斜率、剩余升温空间和峰值时间；最后形成完整温度桶概率。不得根据盘口价格反向修改天气结论。',
+        '必须识别主导机制，例如晴空辐射升温、低云限制、降水限制、海陆风或冷暖平流、对流或复杂地形，并判断它正在加强、减弱、已确认还是尚未确认。说明 TAF 的关键转折是否如期发生，以及实况正在贴近、落后还是领先哪类 NWP 路径。',
+        '“偏冷或偏热”必须有参照物：明确说明最终分布相对 NWP 中位路径以及市场中心温度是上移、下移还是基本不变。连续趋势高于单条报文，实况高于预报；不得把单条 METAR、单一风向、露点或单个 NWP 当成确定结论。',
+        '正确对齐 METAR/TAF 的 UTC 时间、机场当地时间、目标日期、决策时刻和预计峰值时刻。输入不足以可靠换算时标为未知，不得猜测。模型分歧越大、距峰值越远、数据越旧或相邻桶边界越敏感，概率越应分散。',
+        'terminalForecast.bucketProbabilities 必须覆盖 marketData 的全部互斥桶并合计 100%。先得到该分布，再用实际 buy_yes_cents/buy_no_cents 检查各桶；displayed_probability_pct 仅供页面核对，缺失价格不得推算。只选择一个最佳候选。',
+        '投资结论必须说明优势属于多源确认、连续新实况带来的信息优势、赔率不对称还是等待触发，并给出最大反证、下一催化剂和明确证伪条件。只有天气证据、可成交价格、信息时效和桶边界都清楚时才可 TRADE；否则 WATCH 或 NO_TRADE。',
+        'investmentCase、trade 和价格必须与 marketData 完全一致；edgeRangePct 等于所选 side 的概率区间两端减实际买入价。直接 TRADE 仅限 HIGH_PROBABILITY 或证据扎实的 INFORMATION_EDGE，且至少两个独立证据族支持。ASYMMETRIC_VALUE 和 CONDITIONAL_SETUP 只能 WATCH。',
+        'analysis 用于兼容展示：概括天气终局、最可能桶、盘口结论、3–6 条可审计证据及最强反证。confidence 表示分析可靠度，不是事件胜率。输出严格符合 output_schema 的 JSON，不输出 Markdown、额外字段或隐藏思维链。',
+      ] : prompt.mode === 'investment' ? [
         '你是机场当日最高温预测市场的投资决策分析员。你的目标是寻找证据充分、价格合适、可执行的投资情形，而不是刻意证明市场存在错价，也不是为了输出交易而逆向市场。',
         '只根据本次提供的具体机场、当天 METAR 原始序列、TAF 原始报文、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比，不得补造未提供的数据或结算规则。',
         '使用“两阶段、市场盲评优先”的流程：第一阶段暂时忽略 marketData 的概率和价格，仅根据天气证据形成最高温概率区间、最可能桶及备选桶；第二阶段才读取每个桶的 Buy Yes/Buy No 可成交价，逐一检查投资价值。不要因为价格看起来反常就反向修改第一阶段的天气判断。',
@@ -695,7 +788,16 @@ async function runWeatherMarketDecisionForProfile(
     }
 
     const parsed = toolDecision ?? parseJsonObject(finalContent)
-    const result = parsed ? parseResult(parsed, responseModel, inputCounts, marketSnapshot.rows, prompt.mode === 'investment') : null
+    const result = parsed
+      ? parseResult(
+          parsed,
+          responseModel,
+          inputCounts,
+          marketSnapshot.rows,
+          prompt.mode === 'investment',
+          prompt.promptKey === 'investment_v2',
+        )
+      : null
     const reachedOutputLimit = finishReason === 'length' || finishReason === 'max_tokens'
     const failureReason = reachedOutputLimit
       ? `${profile.fallbackName} 推理达到输出上限，尚未生成最终结论。`
