@@ -523,6 +523,13 @@ export function WeatherDecisionExperimentFeature({
                     <ExternalLink size={15} />
                   </a>
                 ) : null}
+                {job &&
+                (job.status === "queued" || job.status === "running") ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2 py-1 text-[11px] font-semibold normal-case tracking-normal text-indigo-700">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />
+                    {job.status === "queued" ? "排队中" : "分析中"}
+                  </span>
+                ) : null}
               </div>
               <button
                 type="button"
@@ -572,13 +579,6 @@ export function WeatherDecisionExperimentFeature({
                     <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
                       模型
                     </span>
-                    {job &&
-                    (job.status === "queued" || job.status === "running") ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2 py-1 text-[11px] font-semibold normal-case tracking-normal text-indigo-700">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />
-                        {job.status === "queued" ? "排队中" : "分析中"}
-                      </span>
-                    ) : null}
                     {(
                       [
                         ["deepseek", "DeepSeek V4 Pro"],
