@@ -11,7 +11,6 @@ import type {
 } from '@/services/weather-analysis/weather-market-decision-types'
 
 const MAX_COMPLETION_TOKENS = 100000
-const GEMINI_T4_MIN_EDGE_BUFFER_PCT = 8
 
 type BookTop = { bestAsk: number | null }
 
@@ -406,7 +405,6 @@ function parseResult(
     if (action === 'NO_TRADE' && hasCandidate) return null
     if (action !== 'NO_TRADE' && !hasCandidate) return null
     if (action === 'TRADE' && parsedOpportunityClass !== 'HIGH_PROBABILITY' && parsedOpportunityClass !== 'INFORMATION_EDGE') return null
-    if (action === 'TRADE' && (probabilityLow === null || investmentPrice === null || probabilityLow - investmentPrice < GEMINI_T4_MIN_EDGE_BUFFER_PCT)) return null
     if (action === 'TRADE' && (
       tradeBucket !== investmentBucket ||
       side !== investmentSide ||
@@ -543,18 +541,18 @@ async function runWeatherMarketDecisionForProfile(
         '使用“两阶段、市场盲评优先”的流程：第一阶段暂时忽略 marketData 的概率和价格，仅根据天气证据形成最高温概率区间、最可能桶及备选桶；第二阶段才读取每个桶的 Buy Yes/Buy No 可成交价，逐一检查投资价值。不要因为价格看起来反常就反向修改第一阶段的天气判断。',
         '时间对齐（必须先做）：METAR 与 TAF 中的 Z 时间为 UTC。读取报文的观测/签发/有效时段后，按 cityData 的 IANA 时区及目标日期的夏令时规则换算为当地时间，再与 nwpData 的 localTime 对比；不要把 UTC 钟点直接当作当地钟点。',
         'metarRaw 与 tafRaw 均为原始航空气象报文；自行读取温度、露点、风、云、天气现象及 TAF 的 FM/BECMG/TEMPO/AMD。METAR/SPECI 是当前实况，TAF 是先验预报；不能把 TAF 的 TX 或任何单条 TAF 当作事实或最终最高温。',
-        '实况纠偏：连续的 RA/DZ/TS、FG/BR、低云 BKN/OVC、温度横盘/回落或冷湿风切入，会降低晴空或偏热 NWP 路径可信度；CAVOK/少云、连续升温和有利的陆风可支持上行。单条报文、单一风向或高露点都不足以构成确定结论；未提供的模型不得假定为 ECMWF、IFS、GFS 或 ICON，也不得声称固定模型优劣。',
+        '实况纠偏：连续的 RA/DZ/TS、FG/BR、低云 BKN/OVC、温度横盘/回落或冷湿风切入，会降低晴空或偏热 NWP 路径可信度；CAVOK/少云、连续升温和有利的陆风可支持上行。优先寻找“最新连续 METAR 已明显偏离既有 NWP/TAF 路径、而盘口尚未充分调整”的信息优势；必须说明偏离发生在何时、持续几份报文、以及它如何改变最高温桶的分布。单条报文、单一风向或高露点都不足以构成确定结论；未提供的模型不得假定为 ECMWF、IFS、GFS 或 ICON，也不得声称固定模型优劣。',
         '候选机会必须归入且只能归入一类：HIGH_PROBABILITY=天气路径获得多源确认且可成交价格仍合理；INFORMATION_EDGE=连续新实况已使旧预报路径失效或明显偏移；ASYMMETRIC_VALUE=胜率未必高但赔率补偿充分；CONDITIONAL_SETUP=当前证据不足、等明确触发后才有价值；NONE=没有可投资点。thesisType 进一步说明逻辑来源。',
         '优先保障命中质量：只有 HIGH_PROBABILITY 或证据非常扎实的 INFORMATION_EDGE 可以直接 TRADE。ASYMMETRIC_VALUE 即使期望值看似为正，也因命中率较低一律 WATCH；CONDITIONAL_SETUP 一律 WATCH；没有具体候选则 NO_TRADE。',
         '概率必须用区间表达，按 5 个百分点左右的粗粒度估计，证据越少、模型分歧越大、峰值尚未来临越久，区间必须越宽。不得把多个高度相关的 NWP 路径当作独立投票，不得从“多数模型落在某桶”直接得出精确概率。',
-        `直接 TRADE 需要同时通过四道门槛：(1) 至少两个相互独立的证据族支持，例如连续实况与 NWP/TAF；(2) 主导反证已在 risks 中列出且不足以推翻结论；(3) 概率区间下限高于对应可成交价至少 ${GEMINI_T4_MIN_EDGE_BUFFER_PCT} 个百分点；(4) 目标桶边界、数据时效和价格均清楚。任一门槛未通过就 WATCH 或 NO_TRADE。`,
+        '直接 TRADE 需要同时满足：(1) 至少两个相互独立的证据族支持，例如连续实况与 NWP/TAF；(2) 主导反证已在 risks 中列出且不足以推翻结论；(3) 目标桶边界、数据时效和实际可成交价均清楚。没有固定的百分点安全垫；应根据连续 METAR 是否已造成尚未被盘口吸收的路径变化、价格与概率区间的关系，以及相邻桶边界风险作整体判断。任一条件未通过就 WATCH 或 NO_TRADE。',
         'confidence 表示“本次分析结论的可靠度”，不是目标事件的胜率。事件胜率只写入 estimatedProbabilityRangePct。不要用 high confidence 掩盖低胜率赔率交易。',
         '先完成 analysis，再给 investmentCase 和 action。analysis.keyEvidence 只写 3–6 条简短、可审计事实，不输出逐步思维链；至少覆盖本地时间、连续实况相对预报、峰值/分歧判断、实际可成交价。risks 必须包含最强反证或信息缺口。',
         'marketData 中 displayed_probability_pct 只用于检查页面显示；投资判断只能使用 buy_yes_cents 或 buy_no_cents。价格 cents 在此等同盈亏平衡概率百分比。缺失价格不得推算，不得把 displayed_probability_pct 当作可买价格。',
         '只选择一个最值得关注的候选。investmentCase 的 bucket 必须精确匹配 marketData.rows.temperature_bucket，executablePriceCents 必须等于对应 side 的非空买入价；edgeRangePct 必须分别等于 estimatedProbabilityRangePct 两端减 executablePriceCents。没有候选则 investmentCase 使用 NONE。',
         'action=TRADE 时，trade.bucket、side、buyPriceCents 必须与 investmentCase 及 marketData 完全一致；否则 trade 必须为 null。不提供仓位比例。',
         '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段必须按 analysis、investmentCase、action、confidence、summary、trade、recheckWhen 的顺序；不要添加字段。',
-        '示例：{"analysis":{"weatherSummary":"连续实况支持主峰落在 29°C 附近，但相邻桶仍有边界风险。","expectedPeakRangeC":[28,30],"likelyBuckets":["29°C","30°C"],"marketSummary":"29°C Buy Yes 的价格尚未给天气区间留下足够安全垫。","keyEvidence":["最新 METAR 06:00Z 对应当地 14:00。","最近三份 METAR 持续升温且云量较少，与主要 NWP 路径大体一致。","NWP 峰值集中在 29–30°C，但对峰值时刻仍有分歧。","29°C Buy Yes 实际可成交价为 61¢，概率下限未高出价格 8 个百分点。"],"risks":["后续海风增强可能使最高温停在桶边界附近。"]},"investmentCase":{"opportunityClass":"CONDITIONAL_SETUP","thesisType":"TRIGGER_SETUP","bucket":"29°C","side":"YES","estimatedProbabilityRangePct":[60,75],"executablePriceCents":61,"edgeRangePct":[-1,14],"whyNow":"天气路径正在收敛，但安全垫尚不足。","catalyst":"下一份 METAR 继续升温且未出现海风压温。","invalidation":"温度横盘或转为持续低云。"},"action":"WATCH","confidence":"medium","summary":"存在值得跟踪的高概率方向，但当前价格与桶边界风险不足以支持立即买入。","trade":null,"recheckWhen":"下一份 METAR 发布或 29°C Buy Yes 降至 55¢ 以下时复查"}',
+        '示例：{"analysis":{"weatherSummary":"连续实况已偏离原有偏热路径，主峰更可能落在 28–29°C。","expectedPeakRangeC":[28,29],"likelyBuckets":["28°C","29°C"],"marketSummary":"29°C Buy No 的实际可成交价仍反映旧的高温路径。","keyEvidence":["最新 METAR 06:00Z 对应当地 14:00。","最近三份 METAR 持续低云/降水且温度横盘，和原有升温路径不一致。","NWP 峰值仍在 30°C，尚未反映连续实况的压温信号。","29°C Buy No 实际可成交价为 42¢。"],"risks":["若下一份 METAR 转晴并恢复升温，29°C 桶仍可能成立。"]},"investmentCase":{"opportunityClass":"INFORMATION_EDGE","thesisType":"OBSERVATION_EDGE","bucket":"29°C","side":"NO","estimatedProbabilityRangePct":[50,65],"executablePriceCents":42,"edgeRangePct":[8,23],"whyNow":"连续新 METAR 已改变天气路径，盘口仍主要反映旧预报。","catalyst":"下一份 METAR 继续横盘或出现降水/低云。","invalidation":"温度连续回升且云量明显减少。"},"action":"TRADE","confidence":"medium","summary":"连续实况相对旧预报出现可审计偏离，且当前可成交价仍未充分反映该变化。","trade":{"bucket":"29°C","side":"NO","buyPriceCents":42,"reason":"利用连续 METAR 压温信号尚未被盘口消化的窗口。"},"recheckWhen":"下一份 METAR 发布后复查"}',
       ] : [
         '你是机场当日最高温预测市场分析员。',
         '只根据本次提供的具体机场、当天 METAR 原始序列、TAF 原始报文、NWP 逐小时路径和页面盘口作判断；不要进行历史相似日类比。',
