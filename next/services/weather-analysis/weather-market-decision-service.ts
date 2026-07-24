@@ -114,13 +114,14 @@ const GPT_56_SOL_PROFILE: DecisionProfile = {
   maxTokens: MAX_COMPLETION_TOKENS,
 }
 
-const CLAUDE_OPUS_46_HIGH_PROFILE: DecisionProfile = {
+const CLAUDE_OPUS_48_LOW_PROFILE: DecisionProfile = {
+  // Keep the legacy modelKey/featureKey so existing experiment history and API payloads remain compatible.
   modelKey: 'claude_opus_46_high',
-  label: 'Claude Opus 4.8 High',
+  label: 'Claude Opus 4.8 Low',
   featureKey: 'weather_analysis.market_claude_opus_46_high_decision',
-  provider: agentConfig.llm.CCAPI_CLAUDE_OPUS_46_HIGH,
-  providerName: 'CCAPI_CLAUDE_OPUS_46_HIGH',
-  fallbackName: 'Claude Opus 4.8 High',
+  provider: agentConfig.llm.CCAPI_CLAUDE_OPUS_48_LOW,
+  providerName: 'CCAPI_CLAUDE_OPUS_48_LOW',
+  fallbackName: 'Claude Opus 4.8 Low',
   // Claude 走 CCAPI 的 Anthropic Messages 原生协议，避免 OpenAI 兼容层把最终文本丢在 reasoning_content 中。
   transport: 'anthropic_messages',
   useJsonResponseFormat: false,
@@ -143,7 +144,7 @@ const MODEL_PROFILES: Record<WeatherDecisionModelKey, DecisionProfile> = {
   deepseek: DEEPSEEK_PROFILE,
   gemini: GEMINI_PROFILE,
   gpt_56_sol: GPT_56_SOL_PROFILE,
-  claude_opus_46_high: CLAUDE_OPUS_46_HIGH_PROFILE,
+  claude_opus_46_high: CLAUDE_OPUS_48_LOW_PROFILE,
   grok_45: GROK_45_PROFILE,
 }
 
@@ -695,9 +696,9 @@ async function runWeatherMarketDecisionForProfile(
     messages: messages.slice(1),
     ...(profile.transport === 'anthropic_messages' ? {
       tools: [CLAUDE_DECISION_TOOL],
-      // Claude High uses extended thinking. Anthropic only permits auto/none tool
-      // choice with that mode; the explicit user instruction in the payload requests
-      // this one final tool call without suppressing its internal reasoning.
+      // CCAPI's effort-suffixed Claude routes can use extended thinking. Anthropic
+      // only permits auto/none tool choice with that mode; the explicit user
+      // instruction requests this final tool call without suppressing reasoning.
       tool_choice: { type: 'auto' },
     } : {}),
   }

@@ -27,10 +27,10 @@ export const agentConfig = {
       apiKey: process.env.CC_OPENAI_API_KEY,
       reasoning: false,
     },
-    CCAPI_CLAUDE_OPUS_46_HIGH: {
-      name: 'CCAPI_CLAUDE_OPUS_46_HIGH',
+    CCAPI_CLAUDE_OPUS_48_LOW: {
+      name: 'CCAPI_CLAUDE_OPUS_48_LOW',
       baseURL: 'https://api-direct.ccapi.us/v1',
-      model: 'claude-opus-4-8-high',
+      model: 'claude-opus-4-8-low',
       apiKey: process.env.CC_CLAUDE_API_KEY,
       reasoning: false,
     },
