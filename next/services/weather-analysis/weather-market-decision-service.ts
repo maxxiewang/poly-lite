@@ -530,6 +530,9 @@ async function runWeatherMarketDecisionForProfile(
     tafRaw: input.tafRaw.filter((report) => report.trim().length > 0),
     nwpData: input.nwpData,
     marketData: marketSnapshot,
+    ...(profile.transport === 'anthropic_messages' ? {
+      finalSubmissionInstruction: '完成内部分析后，必须且只能调用一次 submit_weather_decision 工具来提交最终结构化决策。不要把最终答案写在普通文本中。',
+    } : {}),
   }
   const messages = [
     {
@@ -567,7 +570,7 @@ async function runWeatherMarketDecisionForProfile(
         '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段必须按 analysis、action、confidence、summary、trade、recheckWhen 的顺序；不要添加字段。',
         '示例：{"analysis":{"weatherSummary":"连续低云和小雨使剩余升温受限。","expectedPeakRangeC":[27,29],"likelyBuckets":["28°C","29°C"],"marketSummary":"可成交价与该区间基本一致，未见足够边际。","keyEvidence":["最新 METAR 12:00Z 换算为当地 20:00。","连续两份 METAR 为 BKN/RA，且升温停滞。","NWP 路径仍有分歧，未能确认高温路径。","相邻桶实际买入价未留下明确缓冲。"],"risks":["下一份报文若转晴，峰值上限可能上修。"]},"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
       ]).join('\n') + (profile.transport === 'anthropic_messages'
-        ? '\n本次通过 submit_weather_decision 工具提交最终结果。不要在普通文本中输出思维链、<thinking> 标签或 JSON；完成判断后必须调用该工具一次。'
+        ? '\nClaude 可先进行内部思考，但最终结果必须通过 submit_weather_decision 工具提交；不要在普通文本中输出思维链、<thinking> 标签或 JSON。'
         : ''),
     },
     { role: 'user' as const, content: JSON.stringify(payload) },
@@ -590,7 +593,10 @@ async function runWeatherMarketDecisionForProfile(
     messages: messages.slice(1),
     ...(profile.transport === 'anthropic_messages' ? {
       tools: [CLAUDE_DECISION_TOOL],
-      tool_choice: { type: 'tool', name: 'submit_weather_decision' },
+      // Claude High uses extended thinking. Anthropic only permits auto/none tool
+      // choice with that mode; the explicit user instruction in the payload requests
+      // this one final tool call without suppressing its internal reasoning.
+      tool_choice: { type: 'auto' },
     } : {}),
   }
   const baseLog = {
