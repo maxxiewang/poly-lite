@@ -14,28 +14,29 @@ export const agentConfig = {
     },
     CCAPI_GEMINI_31_PRO_PREVIEW: {
       name: 'CCAPI_GEMINI_31_PRO_PREVIEW',
-      baseURL: 'https://ccapi.us/v1',
+      // 决策实验可能包含长推理；CCAPI Direct 路由用于长任务，避免标准入口的 Cloudflare 读超时。
+      baseURL: 'https://api-direct.ccapi.us/v1',
       model: 'gemini-3.1-pro-preview',
       apiKey: process.env.CC_GEMINI_API_KEY,
       reasoning: false,
     },
     CCAPI_GPT_56_SOL: {
       name: 'CCAPI_GPT_56_SOL',
-      baseURL: 'https://ccapi.us/v1',
+      baseURL: 'https://api-direct.ccapi.us/v1',
       model: 'gpt-5.6-sol',
       apiKey: process.env.CC_OPENAI_API_KEY,
       reasoning: false,
     },
     CCAPI_CLAUDE_OPUS_46_HIGH: {
       name: 'CCAPI_CLAUDE_OPUS_46_HIGH',
-      baseURL: 'https://ccapi.us/v1',
+      baseURL: 'https://api-direct.ccapi.us/v1',
       model: 'claude-opus-4-6-high',
       apiKey: process.env.CC_CLAUDE_API_KEY,
       reasoning: false,
     },
     CCAPI_GROK_45: {
       name: 'CCAPI_GROK_45',
-      baseURL: 'https://ccapi.us/v1',
+      baseURL: 'https://api-direct.ccapi.us/v1',
       model: 'grok-4.5',
       apiKey: process.env.CC_GROK_API_KEY,
       reasoning: false,
