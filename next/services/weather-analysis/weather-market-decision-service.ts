@@ -114,14 +114,14 @@ const GPT_56_SOL_PROFILE: DecisionProfile = {
   maxTokens: MAX_COMPLETION_TOKENS,
 }
 
-const CLAUDE_OPUS_48_LOW_PROFILE: DecisionProfile = {
+const CLAUDE_OPUS_5_PROFILE: DecisionProfile = {
   // Keep the legacy modelKey/featureKey so existing experiment history and API payloads remain compatible.
   modelKey: 'claude_opus_46_high',
-  label: 'Claude Opus 4.8 Low',
+  label: 'Claude Opus 5',
   featureKey: 'weather_analysis.market_claude_opus_46_high_decision',
-  provider: agentConfig.llm.CCAPI_CLAUDE_OPUS_48_LOW,
-  providerName: 'CCAPI_CLAUDE_OPUS_48_LOW',
-  fallbackName: 'Claude Opus 4.8 Low',
+  provider: agentConfig.llm.CCAPI_CLAUDE_OPUS_5,
+  providerName: 'CCAPI_CLAUDE_OPUS_5',
+  fallbackName: 'Claude Opus 5',
   // Claude 走 CCAPI 的 Anthropic Messages 原生协议，避免 OpenAI 兼容层把最终文本丢在 reasoning_content 中。
   transport: 'anthropic_messages',
   useJsonResponseFormat: false,
@@ -144,7 +144,7 @@ const MODEL_PROFILES: Record<WeatherDecisionModelKey, DecisionProfile> = {
   deepseek: DEEPSEEK_PROFILE,
   gemini: GEMINI_PROFILE,
   gpt_56_sol: GPT_56_SOL_PROFILE,
-  claude_opus_46_high: CLAUDE_OPUS_48_LOW_PROFILE,
+  claude_opus_46_high: CLAUDE_OPUS_5_PROFILE,
   grok_45: GROK_45_PROFILE,
 }
 

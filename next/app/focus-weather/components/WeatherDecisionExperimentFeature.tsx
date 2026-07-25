@@ -584,7 +584,7 @@ export function WeatherDecisionExperimentFeature({
                         ["deepseek", "DeepSeek V4 Pro"],
                         ["gemini", "Gemini 3.1 Pro Preview"],
                         ["gpt_56_sol", "GPT-5.6 Sol"],
-                        ["claude_opus_46_high", "Claude Opus 4.8 Low"],
+                        ["claude_opus_46_high", "Claude Opus 5"],
                         ["grok_45", "Grok 4.5"],
                       ] as const
                     ).map(([key, label]) => (
