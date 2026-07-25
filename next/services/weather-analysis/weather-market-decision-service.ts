@@ -10,7 +10,10 @@ import type {
   WeatherMarketNwpInput,
 } from '@/services/weather-analysis/weather-market-decision-types'
 
-const MAX_COMPLETION_TOKENS = 100000
+// The experiment only needs a compact structured decision. A bounded response
+// keeps long-running tasks from monopolizing the user's network and machine.
+const MAX_COMPLETION_TOKENS = 16000
+const MAX_EXPERIMENT_CONCURRENCY = 2
 
 type BookTop = { bestAsk: number | null }
 
@@ -898,7 +901,23 @@ export async function runWeatherDecisionExperiment(
   const prompts = promptKeys.map((key) => PROMPT_PROFILES[key])
   const runGroup = runGroupOverride ?? `weather-decision-${randomUUID()}`
   const marketSnapshot = await buildMarketSnapshot(input.marketLines)
-  const runs = await Promise.all(profiles.flatMap((profile) => prompts.map((prompt) => runWeatherMarketDecisionForProfile(city, input, profile, prompt, { runGroup, marketSnapshot }))))
+  const tasks = profiles.flatMap((profile) =>
+    prompts.map((prompt) => () =>
+      runWeatherMarketDecisionForProfile(city, input, profile, prompt, { runGroup, marketSnapshot }),
+    ),
+  )
+  const runs: DecisionRunOutput[] = []
+  let nextTaskIndex = 0
+  const worker = async () => {
+    while (true) {
+      const taskIndex = nextTaskIndex++
+      if (taskIndex >= tasks.length) return
+      runs[taskIndex] = await tasks[taskIndex]()
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(MAX_EXPERIMENT_CONCURRENCY, tasks.length) }, worker),
+  )
   return {
     runGroup,
     createdAt: new Date().toISOString(),

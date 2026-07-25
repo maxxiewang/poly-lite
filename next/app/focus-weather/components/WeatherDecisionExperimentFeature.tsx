@@ -346,12 +346,29 @@ export function WeatherDecisionExperimentFeature({
   }, [open, loadHistory]);
 
   useEffect(() => {
-    if (!job || job.status === "completed" || job.status === "failed") return;
+    const jobId = job?.id;
+    const isFinished = job?.status === "completed" || job?.status === "failed";
+    if (!jobId || isFinished) return;
+
     let active = true;
+    let inFlight = false;
+    let timer: number | null = null;
+
+    const scheduleNextPoll = () => {
+      if (!active) return;
+      timer = window.setTimeout(
+        () => void poll(),
+        document.hidden ? 10_000 : 3_000,
+      );
+    };
+
     const poll = async () => {
+      if (!active || inFlight) return;
+      inFlight = true;
+      let finished = false;
       try {
         const response = await fetch(
-          `/api/weather-analysis/decision-experiment/jobs/${job.id}`,
+          `/api/weather-analysis/decision-experiment/jobs/${jobId}`,
         );
         const payload = await readApiJson<{
           success: boolean;
@@ -366,12 +383,15 @@ export function WeatherDecisionExperimentFeature({
         if (!active) return;
         setJob(payload.job);
         if (payload.job.status === "completed" && payload.job.result) {
+          finished = true;
           setExperiment(payload.job.result);
           setSelectedHistoryId(null);
           void loadHistory();
         }
-        if (payload.job.status === "failed")
+        if (payload.job.status === "failed") {
+          finished = true;
           setError(payload.job.error || "实验任务失败");
+        }
       } catch (pollError) {
         if (!active) return;
         if (pollError instanceof NonJsonApiResponseError)
@@ -382,15 +402,18 @@ export function WeatherDecisionExperimentFeature({
         setError(
           pollError instanceof Error ? pollError.message : "读取任务状态失败",
         );
+      } finally {
+        inFlight = false;
+        if (!finished) scheduleNextPoll();
       }
     };
+
     void poll();
-    const timer = window.setInterval(() => void poll(), 2000);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      if (timer !== null) window.clearTimeout(timer);
     };
-  }, [job, loadHistory]);
+  }, [job?.id, job?.status, loadHistory]);
 
   function startDrag(event: ReactMouseEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -497,7 +520,7 @@ export function WeatherDecisionExperimentFeature({
         决策实验
       </button>
       {open ? (
-        <div className="fixed inset-0 z-[130] bg-slate-950/30 backdrop-blur-[1px]">
+        <div className="fixed inset-0 z-[130] bg-slate-950/30">
           <div
             className="fixed w-[min(1060px,calc(100vw-32px))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
             style={{ left: position.x, top: position.y }}
