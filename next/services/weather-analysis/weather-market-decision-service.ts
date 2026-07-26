@@ -32,7 +32,7 @@ export type WeatherDecisionExperimentInput = {
 }
 
 export type WeatherDecisionModelKey = 'deepseek' | 'gemini' | 'gpt_56_sol' | 'claude_opus_46_high' | 'grok_45'
-export type WeatherDecisionPromptKey = 'mispricing_v4' | 'investment_v1' | 'investment_v2' | 'investment_v3' | 'investment_v4'
+export type WeatherDecisionPromptKey = 'investment_v2' | 'investment_v3' | 'investment_v4'
 
 type MarketSnapshot = {
   title: string
@@ -158,24 +158,6 @@ const MODEL_PROFILES: Record<WeatherDecisionModelKey, DecisionProfile> = {
   grok_45: GROK_45_PROFILE,
 }
 
-const MISPICING_V4_PROMPT: DecisionPromptProfile = {
-  promptKey: 'mispricing_v4',
-  label: '错价判断 v4',
-  templateKey: 'weather_market_decision',
-  templateVersion: 'template-4',
-  templateVariant: 'airport-weather-market-mispricing-v4',
-  mode: 'mispricing',
-}
-
-const INVESTMENT_V1_PROMPT: DecisionPromptProfile = {
-  promptKey: 'investment_v1',
-  label: '投资筛选 v1',
-  templateKey: 'weather_market_investment',
-  templateVersion: 'template-1',
-  templateVariant: 'airport-weather-investment-v1',
-  mode: 'investment',
-}
-
 const INVESTMENT_V2_PROMPT: DecisionPromptProfile = {
   promptKey: 'investment_v2',
   label: '投资筛选 v2',
@@ -204,8 +186,6 @@ const INVESTMENT_V4_PROMPT: DecisionPromptProfile = {
 }
 
 const PROMPT_PROFILES: Record<WeatherDecisionPromptKey, DecisionPromptProfile> = {
-  mispricing_v4: MISPICING_V4_PROMPT,
-  investment_v1: INVESTMENT_V1_PROMPT,
   investment_v2: INVESTMENT_V2_PROMPT,
   investment_v3: INVESTMENT_V3_PROMPT,
   investment_v4: INVESTMENT_V4_PROMPT,
@@ -1428,25 +1408,11 @@ async function runWeatherMarketDecisionForProfile(
   }
 }
 
-export function runWeatherMarketDecision(
-  city: City,
-  input: WeatherDecisionExperimentInput,
-) {
-  return runWeatherMarketDecisionForProfile(city, input, DEEPSEEK_PROFILE, MISPICING_V4_PROMPT).then((run) => run.result)
-}
-
-export function runGeminiWeatherMarketDecision(
-  city: City,
-  input: WeatherDecisionExperimentInput,
-) {
-  return runWeatherMarketDecisionForProfile(city, input, GEMINI_PROFILE, INVESTMENT_V1_PROMPT).then((run) => run.result)
-}
-
 export async function runWeatherDecisionExperiment(
   city: City,
   input: WeatherDecisionExperimentInput,
   modelKeys: WeatherDecisionModelKey[] = ['deepseek', 'gemini'],
-  promptKeys: WeatherDecisionPromptKey[] = ['mispricing_v4'],
+  promptKeys: WeatherDecisionPromptKey[] = ['investment_v2'],
   runGroupOverride?: string,
 ) {
   const profiles = modelKeys.map((key) => MODEL_PROFILES[key])

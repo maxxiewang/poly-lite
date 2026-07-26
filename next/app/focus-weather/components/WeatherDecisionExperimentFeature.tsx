@@ -34,7 +34,7 @@ type MetarInput = {
 type TafInput = { raw_text: string };
 type ModelKey =
   "deepseek" | "gemini" | "gpt_56_sol" | "claude_opus_46_high" | "grok_45";
-type PromptKey = "mispricing_v4" | "investment_v1" | "investment_v2" | "investment_v3" | "investment_v4";
+type PromptKey = "investment_v2" | "investment_v3" | "investment_v4";
 
 type ExperimentRun = {
   runKey: string;
@@ -177,7 +177,7 @@ function experimentFromHistory(item: HistoryDetail): Experiment {
         runKey: `history:${item.id}`,
         modelKey: "deepseek",
         modelLabel: item.modelName || item.provider || "--",
-        promptKey: "mispricing_v4",
+        promptKey: "investment_v2",
         promptLabel: `${item.templateKey} · ${item.templateVersion}`,
         result: result || fallback,
         rawResponse: item.responseText,
@@ -269,8 +269,6 @@ export function WeatherDecisionExperimentFeature({
   });
   // Prompt 是实验变量，不预选，避免误把旧版本带入新的赛马批次。
   const [prompts, setPrompts] = useState<Record<PromptKey, boolean>>({
-    mispricing_v4: false,
-    investment_v1: false,
     investment_v2: false,
     investment_v3: false,
     investment_v4: false,
@@ -594,8 +592,6 @@ export function WeatherDecisionExperimentFeature({
                     </span>
                     {(
                       [
-                        ["mispricing_v4", "错价判断 v4"],
-                        ["investment_v1", "投资筛选 v1"],
                         ["investment_v2", "投资筛选 v2"],
                         ["investment_v3", "路径验证 v3"],
                         ["investment_v4", "升温链 v4"],
