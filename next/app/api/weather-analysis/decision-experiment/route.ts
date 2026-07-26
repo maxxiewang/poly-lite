@@ -24,12 +24,26 @@ export async function POST(request: Request) {
       : ['deepseek', 'gemini']
     if (!modelKeys.length) return NextResponse.json({ success: false, error: '至少选择一个模型' }, { status: 400 })
     const promptKeys: WeatherDecisionPromptKey[] = Array.isArray(body.promptKeys)
-      ? Array.from(new Set(body.promptKeys.filter((key): key is WeatherDecisionPromptKey => key === 'mispricing_v4' || key === 'investment_v1' || key === 'investment_v2' || key === 'investment_v3')))
+      ? Array.from(new Set(body.promptKeys.filter((key): key is WeatherDecisionPromptKey => key === 'mispricing_v4' || key === 'investment_v1' || key === 'investment_v2' || key === 'investment_v3' || key === 'investment_v4')))
       : ['mispricing_v4']
     if (!promptKeys.length) return NextResponse.json({ success: false, error: '至少选择一个 Prompt' }, { status: 400 })
 
     const input: WeatherDecisionExperimentInput = {
       metarRaw: Array.isArray(body.metarRaw) ? body.metarRaw.filter((item): item is string => typeof item === 'string') : [],
+      metarData: Array.isArray(body.metarData)
+        ? body.metarData.flatMap((item) => {
+            if (!item || typeof item !== 'object') return []
+            const row = item as Record<string, unknown>
+            if (typeof row.rawText !== 'string') return []
+            return [{
+              rawText: row.rawText,
+              observedAtUtc: typeof row.observedAtUtc === 'string' ? row.observedAtUtc : null,
+              observedAtLocal: typeof row.observedAtLocal === 'string' ? row.observedAtLocal : null,
+              temperatureC: typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC) ? row.temperatureC : null,
+              dewpointC: typeof row.dewpointC === 'number' && Number.isFinite(row.dewpointC) ? row.dewpointC : null,
+            }]
+          })
+        : [],
       tafRaw: Array.isArray(body.tafRaw) ? body.tafRaw.filter((item): item is string => typeof item === 'string') : [],
       nwpData: Array.isArray(body.nwpData) ? body.nwpData : [],
       marketLines: Array.isArray(body.marketLines) ? body.marketLines : [],

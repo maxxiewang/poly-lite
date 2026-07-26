@@ -3,6 +3,14 @@
 type NwpHourlyPoint = {
   time: string
   temperature_2m: number | null
+  cloud_cover?: number | null
+  precipitation?: number | null
+  relative_humidity_2m?: number | null
+  dew_point_2m?: number | null
+  wind_speed_10m?: number | null
+  wind_direction_10m?: number | null
+  wind_gusts_10m?: number | null
+  pressure_msl?: number | null
 }
 
 type NwpModel = {

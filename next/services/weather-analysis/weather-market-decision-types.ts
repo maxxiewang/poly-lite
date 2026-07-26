@@ -1,7 +1,18 @@
 export type WeatherMarketNwpInput = {
   label: string
   freshness?: string | null
-  hourly?: Array<{ localTime: string; temperatureC: number | null }>
+  hourly?: Array<{
+    localTime: string
+    temperatureC: number | null
+    cloudCoverPct?: number | null
+    precipitationMm?: number | null
+    relativeHumidityPct?: number | null
+    dewPointC?: number | null
+    windSpeedKph?: number | null
+    windDirectionDeg?: number | null
+    windGustKph?: number | null
+    pressureMslHpa?: number | null
+  }>
 }
 
 export type WeatherMarketLine = {

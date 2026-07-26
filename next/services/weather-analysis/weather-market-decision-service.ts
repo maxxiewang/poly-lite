@@ -19,13 +19,20 @@ type BookTop = { bestAsk: number | null }
 
 export type WeatherDecisionExperimentInput = {
   metarRaw: string[]
+  metarData?: Array<{
+    rawText: string
+    observedAtUtc?: string | null
+    observedAtLocal?: string | null
+    temperatureC?: number | null
+    dewpointC?: number | null
+  }>
   tafRaw: string[]
   nwpData: WeatherMarketNwpInput[]
   marketLines: WeatherMarketLine[]
 }
 
 export type WeatherDecisionModelKey = 'deepseek' | 'gemini' | 'gpt_56_sol' | 'claude_opus_46_high' | 'grok_45'
-export type WeatherDecisionPromptKey = 'mispricing_v4' | 'investment_v1' | 'investment_v2' | 'investment_v3'
+export type WeatherDecisionPromptKey = 'mispricing_v4' | 'investment_v1' | 'investment_v2' | 'investment_v3' | 'investment_v4'
 
 type MarketSnapshot = {
   title: string
@@ -187,14 +194,25 @@ const INVESTMENT_V3_PROMPT: DecisionPromptProfile = {
   mode: 'investment',
 }
 
+const INVESTMENT_V4_PROMPT: DecisionPromptProfile = {
+  promptKey: 'investment_v4',
+  label: '升温链 v4',
+  templateKey: 'weather_market_thermal_chain',
+  templateVersion: 'template-2',
+  templateVariant: 'airport-weather-thermal-chain-v4',
+  mode: 'investment',
+}
+
 const PROMPT_PROFILES: Record<WeatherDecisionPromptKey, DecisionPromptProfile> = {
   mispricing_v4: MISPICING_V4_PROMPT,
   investment_v1: INVESTMENT_V1_PROMPT,
   investment_v2: INVESTMENT_V2_PROMPT,
   investment_v3: INVESTMENT_V3_PROMPT,
+  investment_v4: INVESTMENT_V4_PROMPT,
 }
 
 function finiteNumber(value: unknown) {
+  if (value === null || value === undefined || value === '') return null
   const number = Number(value)
   return Number.isFinite(number) ? number : null
 }
@@ -214,6 +232,404 @@ function parseJsonObject(content: string) {
     }
   }
 }
+
+// ─── Thermal Ledger (v4) ─────────────────────────────────────────────────────
+
+type ThermalLedgerNwpModel = {
+  label: string
+  freshness: string | null | undefined
+  modelTempAtObservationC: number | null
+  observationResidualC: number | null
+  modelDayPeakC: number | null
+  modelDayPeakLocalTime: string | null
+  modelFuturePeakC: number | null
+  modelFuturePeakLocalTime: string | null
+  modelRemainingWarmingC: number | null
+  observationToModelFuturePeakC: number | null
+  residualAdjustedFuturePeakC: number | null
+  cloudCoverAtObservationPct: number | null
+  cloudCoverAtPeakPct: number | null
+  cloudCoverChangeToPeakPct: number | null
+  maxPrecipUntilPeakMm: number | null
+  windDirectionAtObservationDeg: number | null
+  windDirectionAtPeakDeg: number | null
+  windDirectionChangeToPeakDeg: number | null
+  windSpeedAtObservationKph: number | null
+  windSpeedAtPeakKph: number | null
+}
+
+type ThermalLedgerDisruptiveSignal = {
+  signal: string
+  state: 'active' | 'recent'
+  reportsInRecentWindow: number
+  consecutiveFromLatest: number
+  lastObservedAtUtc: string | null
+  lastObservedAtLocal: string | null
+}
+
+type ThermalMetarSample = {
+  rawText: string
+  temperatureC: number | null
+  dewpointC: number | null
+  observedAtUtc: string | null
+  observedAtLocal: string | null
+  observedAtMs: number | null
+  signals: string[]
+}
+
+type ThermalLedger = {
+  observedMaxC: number | null
+  currentTempC: number | null
+  metarCount: number
+  latestObservedAtUtc: string | null
+  latestObservedAtLocal: string | null
+  recentMetarCount: number
+  recentSpanMinutes: number | null
+  warmingRateCPerHour: number | null
+  warmingDelta30mC: number | null
+  warmingDelta60mC: number | null
+  warmingDelta120mC: number | null
+  clearReportStreak: number
+  disruptiveSignals: ThermalLedgerDisruptiveSignal[]
+  recoverySignals: string[]
+  nwpModels: ThermalLedgerNwpModel[]
+  consensusPeakRangeC: [number | null, number | null]
+  residualAdjustedPeakRangeC: [number | null, number | null]
+  deadBuckets: string[]
+  liveBuckets: string[]
+}
+
+function extractMetarTempC(rawText: string): number | null {
+  const match = rawText.match(/\s(M?\d{2})\/(M?\d{2})[\s=]/)
+  if (!match) return null
+  const token = match[1]
+  const n = Number(token.startsWith('M') ? `-${token.slice(1)}` : token)
+  return Number.isFinite(n) ? n : null
+}
+
+function extractMetarDisruptors(rawText: string): string[] {
+  const signals = new Set<string>()
+  const tokens = rawText.toUpperCase().replace(/=$/, '').split(/\s+/)
+  for (const token of tokens) {
+    if (/^(?:\+|-|VC)?(?:MI|PR|BC|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|IC|PL|GR|GS|UP)(?:DZ|RA|SN|SG|PL|GR|GS)?$/.test(token)) {
+      signals.add('precipitation')
+    }
+    if (/^(?:\+|-)?(?:VC)?TS(?:RA|SN|GR|GS)?$/.test(token) || token === 'VCTS') {
+      signals.add('thunderstorm')
+    }
+    if (token === 'VCSH') signals.add('precipitation')
+    if (/^(?:MI|BC|PR|FZ)?FG$/.test(token) || /^(BR|HZ|FU|VA|DU|SA)$/.test(token)) {
+      signals.add('visibility-reduction')
+    }
+    const cloud = token.match(/^(BKN|OVC|VV)(\d{3}|\/\/\/)(?:CB|TCU)?$/)
+    if (cloud) {
+      signals.add('significant-cloud')
+      const baseHundredsFeet = Number(cloud[2])
+      if (cloud[1] === 'VV' || (Number.isFinite(baseHundredsFeet) && baseHundredsFeet <= 30)) {
+        signals.add('low-cloud')
+      }
+    }
+    if (/(CB|TCU)$/.test(token)) signals.add('convective-cloud')
+  }
+  return Array.from(signals)
+}
+
+function resolveMetarObservedAtUtc(rawText: string, now: Date) {
+  const match = rawText.match(/(?:^|\s)(\d{2})(\d{2})(\d{2})Z(?:\s|$)/)
+  if (!match) return null
+  const day = Number(match[1])
+  const hour = Number(match[2])
+  const minute = Number(match[3])
+  const candidates = [-1, 0, 1].flatMap((monthOffset) => {
+    const candidate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + monthOffset, day, hour, minute))
+    return candidate.getUTCDate() === day ? [candidate] : []
+  })
+  const nearest = candidates.sort((left, right) =>
+    Math.abs(left.getTime() - now.getTime()) - Math.abs(right.getTime() - now.getTime()))[0]
+  return nearest && Math.abs(nearest.getTime() - now.getTime()) <= 36 * 3_600_000 ? nearest : null
+}
+
+function formatLocalTimestamp(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(date)
+  const read = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  const hour = read('hour') === '24' ? '00' : read('hour')
+  return `${read('year')}-${read('month')}-${read('day')} ${hour}:${read('minute')}`
+}
+
+function localTimestampMs(value: string | null | undefined) {
+  if (!value) return null
+  const match = value.match(/(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})/)
+  if (!match) return null
+  const ms = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]))
+  return Number.isFinite(ms) ? ms : null
+}
+
+function buildMetarSamples(city: City, input: WeatherDecisionExperimentInput, now: Date): ThermalMetarSample[] {
+  const structured: NonNullable<WeatherDecisionExperimentInput['metarData']> = input.metarData?.length
+    ? input.metarData
+    : input.metarRaw.map((rawText) => ({ rawText }))
+  return structured
+    .map((row, originalIndex) => {
+      const parsedUtc = row.observedAtUtc ? new Date(row.observedAtUtc) : resolveMetarObservedAtUtc(row.rawText, now)
+      const validUtc = parsedUtc && Number.isFinite(parsedUtc.getTime()) ? parsedUtc : null
+      return {
+        rawText: row.rawText,
+        temperatureC: typeof row.temperatureC === 'number' && Number.isFinite(row.temperatureC)
+          ? row.temperatureC
+          : extractMetarTempC(row.rawText),
+        dewpointC: typeof row.dewpointC === 'number' && Number.isFinite(row.dewpointC) ? row.dewpointC : null,
+        observedAtUtc: validUtc?.toISOString() ?? row.observedAtUtc ?? null,
+        observedAtLocal: row.observedAtLocal ?? (validUtc ? formatLocalTimestamp(validUtc, city.timezone) : null),
+        observedAtMs: validUtc?.getTime() ?? null,
+        signals: extractMetarDisruptors(row.rawText),
+        originalIndex,
+      }
+    })
+    .sort((left, right) => {
+      if (left.observedAtMs !== null && right.observedAtMs !== null) return right.observedAtMs - left.observedAtMs
+      if (left.observedAtMs !== null) return -1
+      if (right.observedAtMs !== null) return 1
+      return left.originalIndex - right.originalIndex
+    })
+    .map(({ originalIndex: _originalIndex, ...row }) => row)
+}
+
+function warmingSlopeCPerHour(samples: ThermalMetarSample[]) {
+  const timed = samples.filter((sample): sample is ThermalMetarSample & { observedAtMs: number; temperatureC: number } =>
+    sample.observedAtMs !== null && sample.temperatureC !== null)
+  if (timed.length < 2) return null
+  const latestMs = timed[0].observedAtMs
+  const recent = timed.filter((sample) => latestMs - sample.observedAtMs <= 90 * 60_000)
+  if (recent.length < 2) return null
+  const oldestMs = recent[recent.length - 1].observedAtMs
+  if (latestMs - oldestMs < 20 * 60_000) return null
+  const originMs = oldestMs
+  const xs = recent.map((sample) => (sample.observedAtMs - originMs) / 3_600_000)
+  const ys = recent.map((sample) => sample.temperatureC)
+  const meanX = xs.reduce((sum, value) => sum + value, 0) / xs.length
+  const meanY = ys.reduce((sum, value) => sum + value, 0) / ys.length
+  const denominator = xs.reduce((sum, value) => sum + (value - meanX) ** 2, 0)
+  if (denominator === 0) return null
+  const slope = xs.reduce((sum, value, index) => sum + (value - meanX) * (ys[index] - meanY), 0) / denominator
+  return Number(slope.toFixed(2))
+}
+
+function warmingDeltaNear(samples: ThermalMetarSample[], targetMinutes: number, toleranceMinutes: number) {
+  const latest = samples.find((sample) => sample.observedAtMs !== null && sample.temperatureC !== null)
+  if (!latest || latest.observedAtMs === null || latest.temperatureC === null) return null
+  const candidates = samples
+    .filter((sample) => sample.observedAtMs !== null && sample.temperatureC !== null && sample.observedAtMs < latest.observedAtMs!)
+    .map((sample) => ({
+      sample,
+      elapsedMinutes: (latest.observedAtMs! - sample.observedAtMs!) / 60_000,
+    }))
+    .filter((item) => Math.abs(item.elapsedMinutes - targetMinutes) <= toleranceMinutes)
+    .sort((left, right) => Math.abs(left.elapsedMinutes - targetMinutes) - Math.abs(right.elapsedMinutes - targetMinutes))
+  const older = candidates[0]?.sample
+  return older?.temperatureC === null || older?.temperatureC === undefined
+    ? null
+    : Number((latest.temperatureC - older.temperatureC).toFixed(1))
+}
+
+function angularDifference(left: number | null | undefined, right: number | null | undefined) {
+  if (left == null || right == null) return null
+  const difference = Math.abs(left - right) % 360
+  return Math.min(difference, 360 - difference)
+}
+
+// Returns true if a bucket's maximum possible value is strictly below the floor
+function isBucketDeadYes(label: string, observedMaxC: number): boolean {
+  const norm = label.toLowerCase().replace(/−/g, '-')
+  const numberPattern = '[+-]?\\d+(?:\\.\\d+)?'
+  const range = norm.match(new RegExp(`(${numberPattern})\\s*(?:°\\s*[cf])?\\s*(?:-|–|—|to|至)\\s*(${numberPattern})`))
+  const first = norm.match(new RegExp(numberPattern))
+  const firstNumber = first ? Number(first[0]) : null
+  if (firstNumber === null || !Number.isFinite(firstNumber)) return false
+  // "X or below" / "X or less" patterns: entire bucket is ≤ X
+  if (/or below|or less|or lower|及以下|或以下/.test(norm)) return firstNumber < observedMaxC
+  // "X or above" / "≥X" patterns: can never be dead
+  if (/or above|or more|or higher|及以上|或以上/.test(norm)) return false
+  // Range "A-B": dead if upper bound < observedMaxC
+  if (range) return Math.max(Number(range[1]), Number(range[2])) < observedMaxC
+  // Exact "X°C": dead if X < observedMaxC
+  return firstNumber < observedMaxC
+}
+
+function buildThermalLedger(
+  city: City,
+  input: WeatherDecisionExperimentInput,
+  marketSnapshot: MarketSnapshot,
+  now = new Date(),
+): ThermalLedger {
+  const metarSamples = buildMetarSamples(city, input, now)
+  const metarTemps = metarSamples.map((sample) => sample.temperatureC).filter((value): value is number => value !== null)
+  const observedMaxC = metarTemps.length ? Math.max(...metarTemps) : null
+  const latestSample = metarSamples.find((sample) => sample.temperatureC !== null) ?? metarSamples[0] ?? null
+  const currentTempC = latestSample?.temperatureC ?? null
+  const latestMs = latestSample?.observedAtMs ?? null
+  const recentSamples = latestMs === null
+    ? metarSamples.slice(0, 4)
+    : metarSamples.filter((sample) => sample.observedAtMs !== null && latestMs - sample.observedAtMs <= 120 * 60_000)
+  const recentSignals = Array.from(new Set(recentSamples.flatMap((sample) => sample.signals)))
+  const disruptiveSignals = recentSignals.map((signal): ThermalLedgerDisruptiveSignal => {
+    const matching = recentSamples.filter((sample) => sample.signals.includes(signal))
+    let consecutiveFromLatest = 0
+    for (const sample of recentSamples) {
+      if (!sample.signals.includes(signal)) break
+      consecutiveFromLatest += 1
+    }
+    const last = matching[0] ?? null
+    return {
+      signal,
+      state: recentSamples[0]?.signals.includes(signal) ? 'active' : 'recent',
+      reportsInRecentWindow: matching.length,
+      consecutiveFromLatest,
+      lastObservedAtUtc: last?.observedAtUtc ?? null,
+      lastObservedAtLocal: last?.observedAtLocal ?? null,
+    }
+  })
+  const latestSignals = new Set(recentSamples[0]?.signals ?? [])
+  const recoverySignals = recentSignals
+    .filter((signal) => !latestSignals.has(signal))
+    .map((signal) => `${signal}-ended`)
+  let clearReportStreak = 0
+  const blockingSignals = new Set([
+    'precipitation',
+    'thunderstorm',
+    'visibility-reduction',
+    'significant-cloud',
+    'low-cloud',
+    'convective-cloud',
+  ])
+  for (const sample of metarSamples) {
+    if (sample.signals.some((signal) => blockingSignals.has(signal))) break
+    clearReportStreak += 1
+  }
+  const latestLocalMs = localTimestampMs(latestSample?.observedAtLocal)
+
+  const nwpModels: ThermalLedgerNwpModel[] = input.nwpData.map((model) => {
+    const hourly = model.hourly ?? []
+    const timedHourly = hourly.map((point) => ({ point, localMs: localTimestampMs(point.localTime) }))
+    const aligned = latestLocalMs === null
+      ? null
+      : timedHourly
+          .filter((item): item is typeof item & { localMs: number } => item.localMs !== null)
+          .sort((left, right) => Math.abs(left.localMs - latestLocalMs) - Math.abs(right.localMs - latestLocalMs))[0] ?? null
+    const dayPeak = hourly
+      .filter((point) => point.temperatureC !== null)
+      .sort((left, right) => (right.temperatureC ?? -999) - (left.temperatureC ?? -999))[0] ?? null
+    const futureHourly = latestLocalMs === null
+      ? hourly
+      : timedHourly.filter((item) => item.localMs !== null && item.localMs >= latestLocalMs - 30 * 60_000).map((item) => item.point)
+    const futurePeak = futureHourly
+      .filter((point) => point.temperatureC !== null)
+      .sort((left, right) => (right.temperatureC ?? -999) - (left.temperatureC ?? -999))[0] ?? null
+    const untilPeak = futurePeak
+      ? futureHourly.filter((point) => {
+          const pointMs = localTimestampMs(point.localTime)
+          const peakMs = localTimestampMs(futurePeak.localTime)
+          return pointMs !== null && peakMs !== null && pointMs <= peakMs
+        })
+      : []
+    const modelTempAtObservationC = aligned?.point.temperatureC ?? null
+    const modelFuturePeakC = futurePeak?.temperatureC ?? null
+    const observationResidualC = currentTempC !== null && modelTempAtObservationC !== null
+      ? Number((currentTempC - modelTempAtObservationC).toFixed(1))
+      : null
+    const maxPrecipUntilPeak = untilPeak
+      .map((point) => point.precipitationMm)
+      .filter((value): value is number => value !== null && value !== undefined)
+
+    return {
+      label: model.label,
+      freshness: model.freshness,
+      modelTempAtObservationC,
+      observationResidualC,
+      modelDayPeakC: dayPeak?.temperatureC ?? null,
+      modelDayPeakLocalTime: dayPeak?.localTime ?? null,
+      modelFuturePeakC,
+      modelFuturePeakLocalTime: futurePeak?.localTime ?? null,
+      modelRemainingWarmingC: modelFuturePeakC !== null && modelTempAtObservationC !== null
+        ? Number((modelFuturePeakC - modelTempAtObservationC).toFixed(1))
+        : null,
+      observationToModelFuturePeakC: modelFuturePeakC !== null && currentTempC !== null
+        ? Number((modelFuturePeakC - currentTempC).toFixed(1))
+        : null,
+      residualAdjustedFuturePeakC: modelFuturePeakC !== null && observationResidualC !== null
+        ? Number(Math.max(observedMaxC ?? -Infinity, modelFuturePeakC + observationResidualC).toFixed(1))
+        : null,
+      cloudCoverAtObservationPct: aligned?.point.cloudCoverPct ?? null,
+      cloudCoverAtPeakPct: futurePeak?.cloudCoverPct ?? null,
+      cloudCoverChangeToPeakPct: aligned?.point.cloudCoverPct != null && futurePeak?.cloudCoverPct != null
+        ? Number((futurePeak.cloudCoverPct - aligned.point.cloudCoverPct).toFixed(1))
+        : null,
+      maxPrecipUntilPeakMm: maxPrecipUntilPeak.length ? Math.max(...maxPrecipUntilPeak) : null,
+      windDirectionAtObservationDeg: aligned?.point.windDirectionDeg ?? null,
+      windDirectionAtPeakDeg: futurePeak?.windDirectionDeg ?? null,
+      windDirectionChangeToPeakDeg: angularDifference(
+        aligned?.point.windDirectionDeg,
+        futurePeak?.windDirectionDeg,
+      ),
+      windSpeedAtObservationKph: aligned?.point.windSpeedKph ?? null,
+      windSpeedAtPeakKph: futurePeak?.windSpeedKph ?? null,
+    }
+  })
+
+  const validPeaks = nwpModels.map((model) => model.modelFuturePeakC).filter((peak): peak is number => peak !== null)
+  const consensusPeakRangeC: [number | null, number | null] = validPeaks.length > 0
+    ? [Math.min(...validPeaks), Math.max(...validPeaks)]
+    : [null, null]
+  const residualAdjustedPeaks = nwpModels
+    .map((model) => model.residualAdjustedFuturePeakC)
+    .filter((peak): peak is number => peak !== null)
+  const residualAdjustedPeakRangeC: [number | null, number | null] = residualAdjustedPeaks.length
+    ? [Math.min(...residualAdjustedPeaks), Math.max(...residualAdjustedPeaks)]
+    : [null, null]
+
+  const deadBuckets: string[] = []
+  const liveBuckets: string[] = []
+  for (const row of marketSnapshot.rows) {
+    if (observedMaxC !== null && isBucketDeadYes(row.temperature_bucket, observedMaxC)) {
+      deadBuckets.push(row.temperature_bucket)
+    } else {
+      liveBuckets.push(row.temperature_bucket)
+    }
+  }
+
+  return {
+    observedMaxC,
+    currentTempC,
+    metarCount: metarSamples.filter((sample) => sample.temperatureC !== null).length,
+    latestObservedAtUtc: latestSample?.observedAtUtc ?? null,
+    latestObservedAtLocal: latestSample?.observedAtLocal ?? null,
+    recentMetarCount: recentSamples.filter((sample) => sample.temperatureC !== null).length,
+    recentSpanMinutes: latestMs !== null && recentSamples.at(-1)?.observedAtMs !== null
+      ? Number(((latestMs - (recentSamples.at(-1)?.observedAtMs ?? latestMs)) / 60_000).toFixed(1))
+      : null,
+    warmingRateCPerHour: warmingSlopeCPerHour(metarSamples),
+    warmingDelta30mC: warmingDeltaNear(metarSamples, 30, 20),
+    warmingDelta60mC: warmingDeltaNear(metarSamples, 60, 35),
+    warmingDelta120mC: warmingDeltaNear(metarSamples, 120, 45),
+    clearReportStreak,
+    disruptiveSignals,
+    recoverySignals,
+    nwpModels,
+    consensusPeakRangeC,
+    residualAdjustedPeakRangeC,
+    deadBuckets,
+    liveBuckets,
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 function openAiResponseContent(response: OpenAI.Chat.Completions.ChatCompletion) {
   const content = response.choices[0]?.message?.content
@@ -365,6 +781,7 @@ function parseResult(
   marketRows: Array<{ temperature_bucket: string; buy_yes_cents: number | null; buy_no_cents: number | null }>,
   requireInvestmentCase = false,
   requireTerminalForecast = false,
+  requireCompleteTerminalForecast = false,
 ): WeatherMarketDecisionResult | null {
   // 新模板只要求 action 和 summary。兼容旧嵌套字段，避免模型少给一个展示字段就整次降级为“格式无效”。
   const decision = objectValue(parsed.decision) ?? parsed
@@ -485,6 +902,7 @@ function parseResult(
     uniqueForecastBuckets.size === marketBuckets.length &&
     marketBuckets.every((bucket) => uniqueForecastBuckets.has(bucket)) &&
     Math.abs(probabilityTotal - 100) <= 0.5
+  if (requireCompleteTerminalForecast && !hasCompleteTerminalDistribution) return null
   if (requireTerminalForecast && action === 'TRADE') {
     const selectedBucketProbability = parsedBucketProbabilities.find((row) => row.bucket === investmentBucket)?.probabilityPct
     const selectedSideProbability = selectedBucketProbability === undefined
@@ -552,6 +970,110 @@ function parseResult(
   }
 }
 
+function applyV4TradeGate(
+  result: WeatherMarketDecisionResult,
+  thermalLedger: ThermalLedger,
+  tafCount: number,
+): WeatherMarketDecisionResult {
+  const deadBucketSet = new Set(thermalLedger.deadBuckets)
+  const originalProbabilities = result.terminalForecast?.bucketProbabilities ?? []
+  const removedDeadProbability = originalProbabilities.reduce(
+    (sum, row) => sum + (deadBucketSet.has(row.bucket) ? row.probabilityPct : 0),
+    0,
+  )
+  const liveProbabilityTotal = originalProbabilities.reduce(
+    (sum, row) => sum + (deadBucketSet.has(row.bucket) ? 0 : row.probabilityPct),
+    0,
+  )
+  let correctedResult = result
+  if (removedDeadProbability > 0.01 && result.terminalForecast && liveProbabilityTotal > 0) {
+    const normalized = originalProbabilities.map((row) => ({
+      ...row,
+      probabilityPct: deadBucketSet.has(row.bucket)
+        ? 0
+        : Number(((row.probabilityPct / liveProbabilityTotal) * 100).toFixed(4)),
+    }))
+    const normalizedTotal = normalized.reduce((sum, row) => sum + row.probabilityPct, 0)
+    const lastLiveIndex = normalized.findLastIndex((row) => !deadBucketSet.has(row.bucket))
+    if (lastLiveIndex >= 0) {
+      normalized[lastLiveIndex] = {
+        ...normalized[lastLiveIndex],
+        probabilityPct: Number((normalized[lastLiveIndex].probabilityPct + 100 - normalizedTotal).toFixed(4)),
+      }
+    }
+    correctedResult = {
+      ...result,
+      terminalForecast: {
+        ...result.terminalForecast,
+        bucketProbabilities: normalized,
+      },
+      analysis: {
+        ...result.analysis,
+        risks: [
+          ...result.analysis.risks,
+          `程序已将物理淘汰桶 ${thermalLedger.deadBuckets.join('、')} 的 ${removedDeadProbability.toFixed(2)}% 概率归零并重新归一化。`,
+        ],
+      },
+    }
+  }
+
+  if (correctedResult.decision.action !== 'TRADE' || !correctedResult.trade) return correctedResult
+
+  const hardFailures: string[] = []
+  const watchFailures: string[] = []
+  const edgeLow = correctedResult.investmentCase?.edgeRangePct[0]
+  if (edgeLow === null || edgeLow === undefined || edgeLow < 8) {
+    watchFailures.push(`保守 edge ${edgeLow ?? '未知'} 未达到 8 个百分点`)
+  }
+  if (thermalLedger.recentMetarCount < 2) {
+    watchFailures.push('最近 120 分钟内不足两份可解析 METAR')
+  }
+  const usableNwpCount = thermalLedger.nwpModels.filter((model) => model.modelFuturePeakC !== null).length
+  if (usableNwpCount === 0 && tafCount === 0) {
+    watchFailures.push('除连续实况外缺少可用 NWP 或 TAF 证据族')
+  }
+
+  if (removedDeadProbability > 0.01) {
+    hardFailures.push(`模型曾向已淘汰桶分配 ${removedDeadProbability.toFixed(2)}% YES 概率`)
+  }
+  if (correctedResult.trade.side === 'YES' && deadBucketSet.has(correctedResult.trade.bucket)) {
+    hardFailures.push(`所选 YES 桶 ${correctedResult.trade.bucket} 已被实况最高温淘汰`)
+  }
+  const selectedBucketProbability = correctedResult.terminalForecast?.bucketProbabilities
+    .find((row) => row.bucket === correctedResult.trade?.bucket)?.probabilityPct
+  const selectedSideProbability = selectedBucketProbability === undefined
+    ? null
+    : correctedResult.trade.side === 'YES'
+      ? selectedBucketProbability
+      : 100 - selectedBucketProbability
+  const probabilityRange = correctedResult.investmentCase?.estimatedProbabilityRangePct
+  const probabilityLow = probabilityRange?.[0] ?? null
+  const probabilityHigh = probabilityRange?.[1] ?? null
+  if (
+    selectedSideProbability === null ||
+    probabilityLow === null ||
+    probabilityHigh === null ||
+    selectedSideProbability < probabilityLow ||
+    selectedSideProbability > probabilityHigh
+  ) {
+    hardFailures.push('归一化后的所选 side 概率不再落在投资概率区间内')
+  }
+
+  const failures = [...hardFailures, ...watchFailures]
+  if (!failures.length) return correctedResult
+  const downgradedAction: WeatherMarketDecisionResult['decision']['action'] =
+    hardFailures.length ? 'NO_TRADE' : 'WATCH'
+  return {
+    ...correctedResult,
+    decision: {
+      ...correctedResult.decision,
+      action: downgradedAction,
+      summary: `V4 程序准入未通过：${failures.join('；')}。模型原结论：${correctedResult.decision.summary}`,
+    },
+    trade: null,
+  }
+}
+
 function unavailableResult(reason: string, modelName: string, inputCounts: WeatherMarketDecisionResult['inputCounts']): WeatherMarketDecisionResult {
   return {
     analysis: {
@@ -602,9 +1124,12 @@ async function runWeatherMarketDecisionForProfile(
     nwp: input.nwpData.length,
     market: marketSnapshot.rows.length,
   }
-  const requiresTerminalDistribution = prompt.promptKey === 'investment_v2' || prompt.promptKey === 'investment_v3'
+  const requiresTerminalDistribution = prompt.promptKey === 'investment_v2' || prompt.promptKey === 'investment_v3' || prompt.promptKey === 'investment_v4'
+  const thermalLedger = prompt.promptKey === 'investment_v4' ? buildThermalLedger(city, input, marketSnapshot) : null
   const payload = {
-    task: prompt.promptKey === 'investment_v3'
+    task: prompt.promptKey === 'investment_v4'
+      ? '读取 thermalLedger（服务端按真实报文时间预计算的升温链量化状态），结合 METAR 实况、TAF 转折和 NWP 路径，形成覆盖全部互斥温度桶且合计 100% 的终局概率；随后读取实际可成交价格，用保守 edge 门槛筛选可执行的即时交易机会。deadBuckets 中的桶已被实况物理淘汰，其 YES 概率必须为 0'
+      : prompt.promptKey === 'investment_v3'
       ? '先在不看盘口的情况下用连续 METAR 验证或推翻 TAF/NWP 路径，形成覆盖全部互斥温度桶且合计 100% 的终局概率；随后读取实际可成交价格，用当前已经可见的路径证据筛选一个满足保守 edge 门槛的即时交易机会，不得仅因下一份 METAR 会增加确认而等待'
       : prompt.promptKey === 'investment_v2'
       ? '先在不看盘口的情况下判断实况走势、主导天气机制以及 TAF/NWP 路径是否正被验证或推翻，形成所有互斥温度桶的终局概率；随后比较实际可成交价格，筛选一个最有投资价值的机会'
@@ -638,6 +1163,7 @@ async function runWeatherMarketDecisionForProfile(
     tafRaw: input.tafRaw.filter((report) => report.trim().length > 0),
     nwpData: input.nwpData,
     marketData: marketSnapshot,
+    ...(thermalLedger ? { thermalLedger } : {}),
     ...(profile.transport === 'anthropic_messages' ? {
       finalSubmissionInstruction: '完成内部分析后，必须且只能调用一次 submit_weather_decision 工具来提交最终结构化决策。不要把最终答案写在普通文本中。',
     } : {}),
@@ -645,7 +1171,29 @@ async function runWeatherMarketDecisionForProfile(
   const messages = [
     {
       role: 'system' as const,
-      content: (prompt.promptKey === 'investment_v3' ? [
+      content: (prompt.promptKey === 'investment_v4' ? [
+        '你是机场当日最高温预测市场的升温链分析师。payload 中已包含服务端预计算的 thermalLedger。observedMaxC 是当日已经实现的最高温地板；deadBuckets 是已被实况物理淘汰的 YES 桶；liveBuckets 是仍可能成立的桶。',
+        '只使用本次输入的事实。缺失信息写"未知"，不得补造天气数据或结算规则。',
+        '',
+        '# 决策流程',
+        '1. 时间对齐：按 cityData 时区将 METAR/TAF 的 UTC 时间换算为当地时间，与 nwpData.localTime 和 thermalLedger 的时刻对齐。',
+        '2. 升温链评估（暂时忽略 marketData）：以 thermalLedger 为量化基准。warmingRateCPerHour 是按实际报文时间回归得到的近 90 分钟升温斜率，warmingDelta30mC/60mC/120mC 是接近对应时间跨度的实况温差；不得把报文条数当成固定时间间隔。disruptiveSignals 只表示最近 120 分钟的云雨/能见度信号，state=active 表示最新报文仍存在，state=recent 表示近期出现但最新报文已消失；recoverySignals 和 clearReportStreak 用于识别转晴或降水结束。',
+        '3. NWP 路径解释：对每个模型，modelRemainingWarmingC=模型未来峰值减模型在最新实况时刻的温度；observationResidualC=最新实况减模型同时刻温度；residualAdjustedFuturePeakC=把当前残差平移到模型未来峰值后的参考值。三者含义不同，不得把“实况领先模型”误算成模型仍需额外升温。结合从当前至峰值的云量、降水和风向变化判断当前残差更可能持续、扩大还是回归。',
+        '4. 概率阶段：根据升温链评估生成 terminalForecast.bucketProbabilities，必须覆盖 marketData.rows 全部互斥桶，名称精确匹配，合计 100%；deadBuckets 的 probabilityPct 必须为 0。用相邻桶和尾部桶表达替代路径，不得把 residualAdjustedFuturePeakC 当成确定峰值。',
+        '5. 价格阶段：冻结概率后才读取 buy_yes_cents/buy_no_cents。不得根据价格反向修改天气概率。',
+        '',
+        '# 交易门槛（全部满足才能 TRADE）',
+        '- 至少两个独立证据族：连续 METAR 实况 / NWP 对齐 / TAF 转折各为一族，必须有连续实况作为其中一族',
+        '- edgeRangePct 保守端（low）≥ 8 个百分点',
+        '- opportunityClass 为 HIGH_PROBABILITY 或 INFORMATION_EDGE',
+        '以上任一不满足则 WATCH 或 NO_TRADE。WATCH 只用于"候选方向已存在，但保守 edge 尚不足"；必须说明缺口。',
+        '',
+        '# 输出要求',
+        '严格按 output_schema 顺序输出：weatherState → terminalForecast → analysis → investmentCase → action → confidence → summary → trade → recheckWhen。',
+        'analysis.keyEvidence 写 3-6 条可审计事实，依次覆盖：当地时间对齐、升温链 thermalLedger 摘要（地板/剩余升温/模型共识）、连续实况与模型的偏差、可成交价格比较。',
+        'confidence 表示分析可靠度（高=多源一致且时效可靠；中=方向一致但有实质不确定性；低=数据不足或机制不明），不是事件胜率。',
+        '不输出 Markdown、思维链或额外字段。',
+      ] : prompt.promptKey === 'investment_v3' ? [
         '你是机场当日最高温预测市场的实时路径验证与投资决策分析师。只使用本次输入，在当前时点判断是否存在一个可执行交易；不追求无法可靠支持的 0.1°C 精度，也不为产生交易而制造确定性。',
         '缺失信息写“未知”。不得补造天气数据、模型身份、历史规律、市场规则或结算边界。',
         '',
@@ -829,7 +1377,7 @@ async function runWeatherMarketDecisionForProfile(
     }
 
     const parsed = toolDecision ?? parseJsonObject(finalContent)
-    const result = parsed
+    const rawResult = parsed
       ? parseResult(
           parsed,
           responseModel,
@@ -837,8 +1385,12 @@ async function runWeatherMarketDecisionForProfile(
           marketSnapshot.rows,
           prompt.mode === 'investment',
           requiresTerminalDistribution,
+          prompt.promptKey === 'investment_v4',
         )
       : null
+    const result = rawResult && prompt.promptKey === 'investment_v4' && thermalLedger
+      ? applyV4TradeGate(rawResult, thermalLedger, input.tafRaw.length)
+      : rawResult
     const reachedOutputLimit = finishReason === 'length' || finishReason === 'max_tokens'
     const failureReason = reachedOutputLimit
       ? `${profile.fallbackName} 推理达到输出上限，尚未生成最终结论。`

@@ -24,11 +24,17 @@ import type {
   WeatherMarketLine,
 } from "@/services/weather-analysis/weather-market-decision-types";
 
-type MetarInput = { raw_text: string };
+type MetarInput = {
+  raw_text: string;
+  observed_at_utc?: string;
+  observed_at_local?: string;
+  temp_c?: number | null;
+  dewpoint_c?: number | null;
+};
 type TafInput = { raw_text: string };
 type ModelKey =
   "deepseek" | "gemini" | "gpt_56_sol" | "claude_opus_46_high" | "grok_45";
-type PromptKey = "mispricing_v4" | "investment_v1" | "investment_v2" | "investment_v3";
+type PromptKey = "mispricing_v4" | "investment_v1" | "investment_v2" | "investment_v3" | "investment_v4";
 
 type ExperimentRun = {
   runKey: string;
@@ -267,6 +273,7 @@ export function WeatherDecisionExperimentFeature({
     investment_v1: false,
     investment_v2: false,
     investment_v3: false,
+    investment_v4: false,
   });
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -461,6 +468,13 @@ export function WeatherDecisionExperimentFeature({
             modelKeys,
             promptKeys,
             metarRaw: metarRows.map((row) => row.raw_text),
+            metarData: metarRows.map((row) => ({
+              rawText: row.raw_text,
+              observedAtUtc: row.observed_at_utc ?? null,
+              observedAtLocal: row.observed_at_local ?? null,
+              temperatureC: row.temp_c ?? null,
+              dewpointC: row.dewpoint_c ?? null,
+            })),
             tafRaw: tafRows.map((row) => row.raw_text),
             nwpData: (nwpData?.models ?? []).map((model) => ({
               label: model.modelLabel,
@@ -474,6 +488,14 @@ export function WeatherDecisionExperimentFeature({
                 .map((point) => ({
                   localTime: point.time,
                   temperatureC: point.temperature_2m,
+                  cloudCoverPct: point.cloud_cover ?? null,
+                  precipitationMm: point.precipitation ?? null,
+                  relativeHumidityPct: point.relative_humidity_2m ?? null,
+                  dewPointC: point.dew_point_2m ?? null,
+                  windSpeedKph: point.wind_speed_10m ?? null,
+                  windDirectionDeg: point.wind_direction_10m ?? null,
+                  windGustKph: point.wind_gusts_10m ?? null,
+                  pressureMslHpa: point.pressure_msl ?? null,
                 })),
             })),
             marketLines,
@@ -576,6 +598,7 @@ export function WeatherDecisionExperimentFeature({
                         ["investment_v1", "投资筛选 v1"],
                         ["investment_v2", "投资筛选 v2"],
                         ["investment_v3", "路径验证 v3"],
+                        ["investment_v4", "升温链 v4"],
                       ] as const
                     ).map(([key, label]) => (
                       <label
