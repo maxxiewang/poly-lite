@@ -32,7 +32,7 @@ export type WeatherDecisionExperimentInput = {
 }
 
 export type WeatherDecisionModelKey = 'deepseek' | 'gemini' | 'gpt_56_sol' | 'claude_opus_46_high' | 'grok_45'
-export type WeatherDecisionPromptKey = 'investment_v2' | 'investment_v3' | 'investment_v4'
+export type WeatherDecisionPromptKey = 'investment_v2' | 'investment_v3' | 'investment_v4' | 'investment_v5'
 
 type MarketSnapshot = {
   title: string
@@ -43,6 +43,21 @@ type MarketSnapshot = {
     buy_no_cents: number | null
     volume_usd: number | null
   }>
+}
+
+type DualAnchorRow = {
+  bucket: string
+  temperatureC: number
+  displayedProbabilityPct: number
+  buyYesCents: number | null
+  buyNoCents: number | null
+}
+
+type DualAnchorMarket = {
+  title: string
+  selection: 'adjacent_pair' | 'top_two_fallback'
+  anchors: [DualAnchorRow, DualAnchorRow]
+  combinedDisplayedProbabilityPct: number
 }
 
 type DecisionRunOutput = {
@@ -185,10 +200,20 @@ const INVESTMENT_V4_PROMPT: DecisionPromptProfile = {
   mode: 'investment',
 }
 
+const INVESTMENT_V5_PROMPT: DecisionPromptProfile = {
+  promptKey: 'investment_v5',
+  label: '双锚研究 v5',
+  templateKey: 'weather_market_dual_anchor',
+  templateVersion: 'template-1',
+  templateVariant: 'airport-weather-dual-anchor-v5',
+  mode: 'investment',
+}
+
 const PROMPT_PROFILES: Record<WeatherDecisionPromptKey, DecisionPromptProfile> = {
   investment_v2: INVESTMENT_V2_PROMPT,
   investment_v3: INVESTMENT_V3_PROMPT,
   investment_v4: INVESTMENT_V4_PROMPT,
+  investment_v5: INVESTMENT_V5_PROMPT,
 }
 
 function finiteNumber(value: unknown) {
@@ -754,6 +779,161 @@ async function buildMarketSnapshot(lines: WeatherMarketLine[]): Promise<MarketSn
   }
 }
 
+function bucketTemperatureC(label: string): number | null {
+  const match = label.replace(/−/g, '-').match(/[+-]?\d+(?:\.\d+)?/)
+  return match ? finiteNumber(match[0]) : null
+}
+
+function selectDualAnchorMarket(snapshot: MarketSnapshot): DualAnchorMarket | null {
+  const candidates = snapshot.rows.flatMap((row) => {
+    const temperatureC = bucketTemperatureC(row.temperature_bucket)
+    if (temperatureC === null || row.displayed_probability_pct === null) return []
+    return [{
+      bucket: row.temperature_bucket,
+      temperatureC,
+      displayedProbabilityPct: row.displayed_probability_pct,
+      buyYesCents: row.buy_yes_cents,
+      buyNoCents: row.buy_no_cents,
+    }]
+  })
+
+  if (candidates.length < 2) return null
+
+  const adjacentPairs: Array<[DualAnchorRow, DualAnchorRow]> = []
+  for (let leftIndex = 0; leftIndex < candidates.length; leftIndex += 1) {
+    for (let rightIndex = leftIndex + 1; rightIndex < candidates.length; rightIndex += 1) {
+      const left = candidates[leftIndex]
+      const right = candidates[rightIndex]
+      if (Math.abs(Math.abs(left.temperatureC - right.temperatureC) - 1) <= 0.01) {
+        adjacentPairs.push(left.temperatureC <= right.temperatureC ? [left, right] : [right, left])
+      }
+    }
+  }
+
+  const byCombinedProbability = (
+    left: [DualAnchorRow, DualAnchorRow],
+    right: [DualAnchorRow, DualAnchorRow],
+  ) => (
+    right[0].displayedProbabilityPct + right[1].displayedProbabilityPct
+  ) - (
+    left[0].displayedProbabilityPct + left[1].displayedProbabilityPct
+  )
+
+  const selected = adjacentPairs.sort(byCombinedProbability)[0] ?? (
+    [...candidates]
+      .sort((left, right) => right.displayedProbabilityPct - left.displayedProbabilityPct)
+      .slice(0, 2)
+      .sort((left, right) => left.temperatureC - right.temperatureC) as [DualAnchorRow, DualAnchorRow]
+  )
+
+  return {
+    title: snapshot.title,
+    selection: adjacentPairs.length > 0 ? 'adjacent_pair' : 'top_two_fallback',
+    anchors: selected,
+    combinedDisplayedProbabilityPct: Number((
+      selected[0].displayedProbabilityPct + selected[1].displayedProbabilityPct
+    ).toFixed(2)),
+  }
+}
+
+function parseV5Result(
+  parsed: Record<string, unknown>,
+  modelName: string,
+  inputCounts: WeatherMarketDecisionResult['inputCounts'],
+  market: DualAnchorMarket | null,
+): WeatherMarketDecisionResult | null {
+  if (!market) return null
+
+  const analysisText = textValue(parsed.analysis)
+  const keyRisk = textValue(parsed.keyRisk)
+  const bias = parsed.bias === 'HOTTER' || parsed.bias === 'COLDER' || parsed.bias === 'FAIR'
+    ? parsed.bias
+    : null
+  const confidence = parsed.confidence === 'high' || parsed.confidence === 'medium' || parsed.confidence === 'low'
+    ? parsed.confidence
+    : null
+  if (!analysisText || !keyRisk || !bias || !confidence) return null
+
+  const requestedTrade = objectValue(parsed.trade)
+  const requestedBucket = textValue(requestedTrade?.bucket)
+  const requestedSide = requestedTrade?.side === 'YES' || requestedTrade?.side === 'NO'
+    ? requestedTrade.side
+    : null
+  const selectedAnchor = market.anchors.find((anchor) => anchor.bucket === requestedBucket)
+  const executablePriceCents = requestedSide === 'YES'
+    ? selectedAnchor?.buyYesCents ?? null
+    : requestedSide === 'NO'
+      ? selectedAnchor?.buyNoCents ?? null
+      : null
+  const tradeRequested = parsed.trade !== null && parsed.trade !== undefined
+  const validTrade = requestedTrade !== null &&
+    selectedAnchor !== undefined &&
+    requestedSide !== null &&
+    executablePriceCents !== null
+  const executableTrade = validTrade ? {
+    bucket: requestedBucket,
+    side: requestedSide as 'YES' | 'NO',
+    buyPriceCents: executablePriceCents as number,
+  } : null
+  const validationNote = tradeRequested && !validTrade
+    ? '模型选择的桶、方向或买入价不可执行，服务端已降级为 NO_TRADE。'
+    : ''
+  const summary = validationNote ? `${analysisText}\n\n${validationNote}` : analysisText
+  const anchorSummary = market.anchors
+    .map((anchor) => `${anchor.bucket}=${anchor.displayedProbabilityPct}%`)
+    .join('，')
+
+  return {
+    analysis: {
+      weatherSummary: analysisText,
+      expectedPeakRangeC: [null, null],
+      likelyBuckets: market.anchors.map((anchor) => anchor.bucket),
+      marketSummary: `市场双锚：${anchorSummary}；判断=${bias}`,
+      keyEvidence: [],
+      risks: [keyRisk, ...(validationNote ? [validationNote] : [])],
+    },
+    investmentCase: executableTrade ? {
+      opportunityClass: 'INFORMATION_EDGE',
+      thesisType: 'OBSERVATION_EDGE',
+      bucket: executableTrade.bucket,
+      side: executableTrade.side,
+      estimatedProbabilityRangePct: [null, null],
+      executablePriceCents: executableTrade.buyPriceCents,
+      edgeRangePct: [null, null],
+      whyNow: analysisText,
+      catalyst: '',
+      invalidation: keyRisk,
+    } : {
+      opportunityClass: 'NONE',
+      thesisType: 'NONE',
+      bucket: '',
+      side: null,
+      estimatedProbabilityRangePct: [null, null],
+      executablePriceCents: null,
+      edgeRangePct: [null, null],
+      whyNow: '',
+      catalyst: '',
+      invalidation: keyRisk,
+    },
+    decision: {
+      action: executableTrade ? 'TRADE' : 'NO_TRADE',
+      confidence,
+      summary,
+      recheckWhen: '',
+    },
+    trade: executableTrade ? {
+      bucket: executableTrade.bucket,
+      side: executableTrade.side,
+      buyPriceCents: executableTrade.buyPriceCents,
+      reason: analysisText,
+    } : null,
+    analyzedAt: new Date().toISOString(),
+    modelName,
+    source: 'llm',
+    inputCounts,
+  }
+}
+
 function parseResult(
   parsed: Record<string, unknown>,
   modelName: string,
@@ -1098,16 +1278,21 @@ async function runWeatherMarketDecisionForProfile(
   context: { runGroup?: string; marketSnapshot?: MarketSnapshot } = {},
 ): Promise<DecisionRunOutput> {
   const marketSnapshot = context.marketSnapshot ?? await buildMarketSnapshot(input.marketLines)
+  const isDualAnchorV5 = prompt.promptKey === 'investment_v5'
+  const dualAnchorMarket = isDualAnchorV5 ? selectDualAnchorMarket(marketSnapshot) : null
+  const useAnthropicDecisionTool = profile.transport === 'anthropic_messages' && !isDualAnchorV5
   const inputCounts = {
     metar: input.metarRaw.length,
-    taf: input.tafRaw.length,
+    taf: isDualAnchorV5 ? 0 : input.tafRaw.length,
     nwp: input.nwpData.length,
-    market: marketSnapshot.rows.length,
+    market: dualAnchorMarket?.anchors.length ?? marketSnapshot.rows.length,
   }
   const requiresTerminalDistribution = prompt.promptKey === 'investment_v2' || prompt.promptKey === 'investment_v3' || prompt.promptKey === 'investment_v4'
   const thermalLedger = prompt.promptKey === 'investment_v4' ? buildThermalLedger(city, input, marketSnapshot) : null
   const payload = {
-    task: prompt.promptKey === 'investment_v4'
+    task: isDualAnchorV5
+      ? '围绕市场当前锚定的两个温度桶，独立研究今天机场最高温更可能偏热、偏冷还是已经充分定价，并判断当前实际买入价是否值得交易'
+      : prompt.promptKey === 'investment_v4'
       ? '读取 thermalLedger（服务端按真实报文时间预计算的升温链量化状态），结合 METAR 实况、TAF 转折和 NWP 路径，形成覆盖全部互斥温度桶且合计 100% 的终局概率；随后读取实际可成交价格，用保守 edge 门槛筛选可执行的即时交易机会。deadBuckets 中的桶已被实况物理淘汰，其 YES 概率必须为 0'
       : prompt.promptKey === 'investment_v3'
       ? '先在不看盘口的情况下用连续 METAR 验证或推翻 TAF/NWP 路径，形成覆盖全部互斥温度桶且合计 100% 的终局概率；随后读取实际可成交价格，用当前已经可见的路径证据筛选一个满足保守 edge 门槛的即时交易机会，不得仅因下一份 METAR 会增加确认而等待'
@@ -1116,7 +1301,13 @@ async function runWeatherMarketDecisionForProfile(
       : prompt.mode === 'investment'
       ? '先独立判断指定机场当日最高温的概率分布，再从高胜率确认、信息优势、赔率不对称或等待触发等方向筛选可投资机会；目标不是寻找或证明市场错价'
       : '判断指定机场当日最高温的合理分布，并检查当前温度盘口是否存在值得交易的错价',
-    output_schema: {
+    output_schema: isDualAnchorV5 ? {
+      analysis: '自由中文分析字符串',
+      bias: 'HOTTER | COLDER | FAIR',
+      trade: 'null，或 {bucket, side=YES|NO}；bucket 只能是两个锚点之一',
+      confidence: 'high | medium | low',
+      keyRisk: '最可能推翻结论的一项风险',
+    } : {
       analysis: '必须首先输出对象：weatherSummary, expectedPeakRangeC=[number|null,number|null], likelyBuckets=string[], marketSummary, keyEvidence=string[], risks=string[]；keyEvidence 按“本地时间对齐、实况与预报核验、模型/峰值判断、可成交盘口比较”的顺序给出 3–6 条简短且可核验的事实。不得输出逐步思维链或未提供数据的推断。',
       ...(requiresTerminalDistribution ? {
         weatherState: '必须输出对象：observedTrend=当前升温/横盘/回落走势，dominantMechanism=主导天气机制，mechanismStatus=加强|减弱|已确认|未确认，tafSignal=TAF 预期的关键天气转折及实况验证情况，nwpSignal=各 NWP 路径、峰值和实况偏差，relativeBias=相对 NWP 中位路径及市场中心的上移|下移|不变，evidence=string[]。',
@@ -1131,6 +1322,7 @@ async function runWeatherMarketDecisionForProfile(
       trade: '仅 action=TRADE 时提供 {bucket, side=YES|NO, buyPriceCents=number|null, reason}；否则必须为 null',
       recheckWhen: '可选；下一次应检查的天气或盘口变化，没有则空字符串',
     },
+    ...(isDualAnchorV5 ? { decisionTimeUtc: new Date().toISOString() } : {}),
     cityData: [
       `城市=${city.nameCn || city.nameEn} (${city.nameEn})`,
       `国家=${city.country || city.countryEn}`,
@@ -1140,18 +1332,23 @@ async function runWeatherMarketDecisionForProfile(
       `坐标=${city.latitude ?? '--'}, ${city.longitude ?? '--'}`,
     ].join('，'),
     metarRaw: input.metarRaw.filter((report) => report.trim().length > 0),
-    tafRaw: input.tafRaw.filter((report) => report.trim().length > 0),
+    ...(!isDualAnchorV5 ? { tafRaw: input.tafRaw.filter((report) => report.trim().length > 0) } : {}),
     nwpData: input.nwpData,
-    marketData: marketSnapshot,
+    marketData: isDualAnchorV5 ? dualAnchorMarket : marketSnapshot,
     ...(thermalLedger ? { thermalLedger } : {}),
-    ...(profile.transport === 'anthropic_messages' ? {
+    ...(useAnthropicDecisionTool ? {
       finalSubmissionInstruction: '完成内部分析后，必须且只能调用一次 submit_weather_decision 工具来提交最终结构化决策。不要把最终答案写在普通文本中。',
     } : {}),
   }
   const messages = [
     {
       role: 'system' as const,
-      content: (prompt.promptKey === 'investment_v4' ? [
+      content: (isDualAnchorV5 ? [
+        '你是机场当日最高温预测市场研究员。',
+        '结合机场位置、当地季节与当前时刻、今天的连续 METAR、完整 NWP 路径，以及市场当前主要锚定的两个温度桶和实际买入价，独立研究今天的温度演变。找出真正决定最终最高温的气象事实或矛盾，判断市场锚定是否合理、结果更可能比锚定偏热还是偏冷，以及是否存在值得投资的一侧。',
+        '不要逐项复述数据，也不要机械服从任何单个模型。用气象知识解释实况为何增强或削弱某条路径；只使用输入中存在的事实，推断须明确为推断。没有明显价格优势时 trade 返回 null。',
+        '返回严格 JSON：analysis 为自由中文分析；bias 只能是 HOTTER、COLDER 或 FAIR；trade 为 null，或 {"bucket":"两个锚点之一","side":"YES或NO"}；confidence 为 high、medium 或 low；keyRisk 为最可能推翻结论的一项风险。不要输出 Markdown 或额外字段。',
+      ] : prompt.promptKey === 'investment_v4' ? [
         '你是机场当日最高温预测市场的升温链分析师。payload 中已包含服务端预计算的 thermalLedger。observedMaxC 是当日已经实现的最高温地板；deadBuckets 是已被实况物理淘汰的 YES 桶；liveBuckets 是仍可能成立的桶。',
         '只使用本次输入的事实。缺失信息写"未知"，不得补造天气数据或结算规则。',
         '',
@@ -1240,7 +1437,7 @@ async function runWeatherMarketDecisionForProfile(
         '若市场结算规则、温度桶边界、数据时效或最新实况不足以支持比较，必须在 risks 中说明，并选择 WATCH 或 NO_TRADE。action=TRADE 时，trade.bucket 必须精确匹配 marketData.rows 的 temperature_bucket，trade.buyPriceCents 必须等于该桶对应 side 的非空买入价；否则 trade 必须为 null。',
         '返回严格符合 output_schema 的 JSON object，不要 Markdown 或额外文字。字段必须按 analysis、action、confidence、summary、trade、recheckWhen 的顺序；不要添加字段。',
         '示例：{"analysis":{"weatherSummary":"连续低云和小雨使剩余升温受限。","expectedPeakRangeC":[27,29],"likelyBuckets":["28°C","29°C"],"marketSummary":"可成交价与该区间基本一致，未见足够边际。","keyEvidence":["最新 METAR 12:00Z 换算为当地 20:00。","连续两份 METAR 为 BKN/RA，且升温停滞。","NWP 路径仍有分歧，未能确认高温路径。","相邻桶实际买入价未留下明确缓冲。"],"risks":["下一份报文若转晴，峰值上限可能上修。"]},"action":"NO_TRADE","confidence":"low","summary":"当前信息不足以确认存在可交易的错价。","trade":null,"recheckWhen":"下一份 METAR 或盘口价格变化后复查"}',
-      ]).join('\n') + (profile.transport === 'anthropic_messages'
+      ]).join('\n') + (useAnthropicDecisionTool
         ? '\nClaude 可先进行内部思考，但最终结果必须通过 submit_weather_decision 工具提交；不要在普通文本中输出思维链、<thinking> 标签或 JSON。'
         : ''),
     },
@@ -1262,7 +1459,7 @@ async function runWeatherMarketDecisionForProfile(
     max_tokens: profile.maxTokens,
     system: messages[0]?.content ?? '',
     messages: messages.slice(1),
-    ...(profile.transport === 'anthropic_messages' ? {
+    ...(useAnthropicDecisionTool ? {
       tools: [CLAUDE_DECISION_TOOL],
       // CCAPI's effort-suffixed Claude routes can use extended thinking. Anthropic
       // only permits auto/none tool choice with that mode; the explicit user
@@ -1327,7 +1524,7 @@ async function runWeatherMarketDecisionForProfile(
         throw new ProviderResponseError('Anthropic Messages returned non-JSON content.', responseText)
       }
       finalContent = anthropicTextContent(nativeResponse)
-      toolDecision = anthropicDecisionToolInput(nativeResponse)
+      toolDecision = useAnthropicDecisionTool ? anthropicDecisionToolInput(nativeResponse) : null
       responseModel = nativeResponse.model || modelName
       finishReason = nativeResponse.stop_reason
       promptTokens = nativeResponse.usage?.input_tokens ?? null
@@ -1358,15 +1555,17 @@ async function runWeatherMarketDecisionForProfile(
 
     const parsed = toolDecision ?? parseJsonObject(finalContent)
     const rawResult = parsed
-      ? parseResult(
-          parsed,
-          responseModel,
-          inputCounts,
-          marketSnapshot.rows,
-          prompt.mode === 'investment',
-          requiresTerminalDistribution,
-          prompt.promptKey === 'investment_v4',
-        )
+      ? isDualAnchorV5
+        ? parseV5Result(parsed, responseModel, inputCounts, dualAnchorMarket)
+        : parseResult(
+            parsed,
+            responseModel,
+            inputCounts,
+            marketSnapshot.rows,
+            prompt.mode === 'investment',
+            requiresTerminalDistribution,
+            prompt.promptKey === 'investment_v4',
+          )
       : null
     const result = rawResult && prompt.promptKey === 'investment_v4' && thermalLedger
       ? applyV4TradeGate(rawResult, thermalLedger, input.tafRaw.length)

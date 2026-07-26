@@ -34,7 +34,7 @@ type MetarInput = {
 type TafInput = { raw_text: string };
 type ModelKey =
   "deepseek" | "gemini" | "gpt_56_sol" | "claude_opus_46_high" | "grok_45";
-type PromptKey = "investment_v2" | "investment_v3" | "investment_v4";
+type PromptKey = "investment_v2" | "investment_v3" | "investment_v4" | "investment_v5";
 
 type ExperimentRun = {
   runKey: string;
@@ -272,6 +272,7 @@ export function WeatherDecisionExperimentFeature({
     investment_v2: false,
     investment_v3: false,
     investment_v4: false,
+    investment_v5: false,
   });
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -595,6 +596,7 @@ export function WeatherDecisionExperimentFeature({
                         ["investment_v2", "投资筛选 v2"],
                         ["investment_v3", "路径验证 v3"],
                         ["investment_v4", "升温链 v4"],
+                        ["investment_v5", "双锚研究 v5"],
                       ] as const
                     ).map(([key, label]) => (
                       <label

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       : ['deepseek', 'gemini']
     if (!modelKeys.length) return NextResponse.json({ success: false, error: '至少选择一个模型' }, { status: 400 })
     const promptKeys: WeatherDecisionPromptKey[] = Array.isArray(body.promptKeys)
-      ? Array.from(new Set(body.promptKeys.filter((key): key is WeatherDecisionPromptKey => key === 'investment_v2' || key === 'investment_v3' || key === 'investment_v4')))
+      ? Array.from(new Set(body.promptKeys.filter((key): key is WeatherDecisionPromptKey => key === 'investment_v2' || key === 'investment_v3' || key === 'investment_v4' || key === 'investment_v5')))
       : ['investment_v2']
     if (!promptKeys.length) return NextResponse.json({ success: false, error: '至少选择一个 Prompt' }, { status: 400 })
 
