@@ -33,6 +33,10 @@ type MarketRank = {
   slug: string
   yesPrice: number | null
   noPrice: number | null
+  yesAssetId?: string | null
+  noAssetId?: string | null
+  lastTradePrice?: number | null
+  bestAsk?: number | null
   volume: number | null
   liquidity: number | null
   acceptingOrders: boolean
@@ -49,6 +53,7 @@ type MarketCard = {
     eventUpdatedAt: string | null
     marketCount: number
     topMarkets: MarketRank[]
+    allMarkets?: MarketRank[]
   }
   error?: string
 }
@@ -623,7 +628,23 @@ export default function MobileFocusWeatherPage() {
   const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
   const evidenceMarketLines = useMemo<WeatherMarketLine[]>(() => {
     if (!evidenceCity) return []
-    return (cityStates[evidenceCity.id]?.marketCard?.data?.topMarkets ?? []).map((market) => ({ label: compactMarketLabel(market.label), question: market.question, yesPrice: market.yesPrice, noPrice: market.noPrice }))
+    const marketData = cityStates[evidenceCity.id]?.marketCard?.data
+    return (marketData?.allMarkets ?? marketData?.topMarkets ?? []).map((market) => ({
+      marketId: market.id,
+      eventTitle: marketData?.eventTitle ?? null,
+      label: compactMarketLabel(market.label),
+      question: market.question,
+      yesAssetId: market.yesAssetId,
+      noAssetId: market.noAssetId,
+      yesPrice: market.yesPrice,
+      noPrice: market.noPrice,
+      lastTradePrice: market.lastTradePrice,
+      yesBestAsk: market.bestAsk,
+      volume: market.volume,
+      liquidity: market.liquidity,
+      acceptingOrders: market.acceptingOrders,
+      updatedAt: market.updatedAt,
+    }))
   }, [cityStates, evidenceCity])
   const regionCounts = useMemo(() => {
     const counts: Record<FocusRegionKey, number> = { asia: 0, europe: 0, america: 0 }
@@ -694,7 +715,7 @@ export default function MobileFocusWeatherPage() {
         ))}
       </div>
 
-      <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} onClose={() => setEvidenceCity(null)} />
+      <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} decisionExperimentLayout="mobile" onClose={() => setEvidenceCity(null)} />
       {tomorrowOutlookCity ? <TomorrowOutlookDialog city={tomorrowOutlookCity} onClose={() => setTomorrowOutlookCity(null)} /> : null}
     </div>
   )

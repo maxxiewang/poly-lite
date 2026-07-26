@@ -554,10 +554,12 @@ export function WeatherEvidenceDialog({
   city,
   marketLines = [],
   onClose,
+  decisionExperimentLayout = 'desktop',
 }: {
   city: City | null
   marketLines?: WeatherMarketLine[]
   onClose: () => void
+  decisionExperimentLayout?: 'desktop' | 'mobile'
 }) {
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [tafRows, setTafRows] = useState<TafRow[]>([])
@@ -791,7 +793,7 @@ export function WeatherEvidenceDialog({
               <Brain size={15} className={metarSummaryLoading ? 'animate-pulse text-rose-600' : ''} />
               {metarSummaryLoading ? '解读中' : 'AI 解读'}
             </button>
-            <WeatherDecisionExperimentFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} polymarketHref={polymarketHref} />
+            <WeatherDecisionExperimentFeature city={city} metarRows={metarRows} tafRows={tafRows} nwpData={nwpData} marketLines={marketLines} polymarketHref={polymarketHref} layout={decisionExperimentLayout} />
             <button
               type="button"
               onClick={() => setMetarRowsOpen(true)}

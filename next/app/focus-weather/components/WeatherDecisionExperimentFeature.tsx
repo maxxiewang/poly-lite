@@ -247,6 +247,7 @@ export function WeatherDecisionExperimentFeature({
   nwpData,
   marketLines,
   polymarketHref,
+  layout = "desktop",
 }: {
   city: City;
   metarRows: MetarInput[];
@@ -254,7 +255,9 @@ export function WeatherDecisionExperimentFeature({
   nwpData: NwpPanelData | null;
   marketLines: WeatherMarketLine[];
   polymarketHref?: string;
+  layout?: "desktop" | "mobile";
 }) {
+  const isMobileLayout = layout === "mobile";
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -422,6 +425,7 @@ export function WeatherDecisionExperimentFeature({
   }, [job?.id, job?.status, loadHistory]);
 
   function startDrag(event: ReactMouseEvent<HTMLDivElement>) {
+    if (isMobileLayout) return;
     if (event.button !== 0) return;
     dragRef.current = {
       startX: event.clientX,
@@ -543,12 +547,12 @@ export function WeatherDecisionExperimentFeature({
       {open ? (
         <div className="fixed inset-0 z-[130] bg-slate-950/30">
           <div
-            className="fixed w-[min(1060px,calc(100vw-32px))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
-            style={{ left: position.x, top: position.y }}
+            className={`fixed overflow-hidden border border-slate-200 bg-white shadow-2xl ${isMobileLayout ? "inset-0 h-[100dvh] w-full border-0" : "w-[min(1060px,calc(100vw-32px))] rounded-xl"}`}
+            style={isMobileLayout ? undefined : { left: position.x, top: position.y }}
           >
             <div
-              onMouseDown={startDrag}
-              className="flex cursor-move items-center justify-between border-b border-slate-200 bg-gradient-to-r from-slate-50 to-white px-4 py-3"
+              onMouseDown={isMobileLayout ? undefined : startDrag}
+              className={`flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-slate-50 to-white px-4 py-3 ${isMobileLayout ? "" : "cursor-move"}`}
             >
               <div className="flex items-center gap-2 text-base font-bold text-slate-950">
                 <span className="rounded-md bg-indigo-100 p-1.5 text-indigo-700">
@@ -584,7 +588,7 @@ export function WeatherDecisionExperimentFeature({
                 <X size={18} />
               </button>
             </div>
-            <div className="max-h-[78vh] space-y-3 overflow-auto p-4 text-sm">
+            <div className={`space-y-3 overflow-auto p-4 text-sm ${isMobileLayout ? "h-[calc(100dvh-57px)] pb-8" : "max-h-[78vh]"}`}>
               <section className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                   <div className="flex flex-wrap items-center gap-2">
@@ -661,7 +665,7 @@ export function WeatherDecisionExperimentFeature({
                       !Object.values(models).some(Boolean) ||
                       !Object.values(prompts).some(Boolean)
                     }
-                    className="ml-auto inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`${isMobileLayout ? "w-full" : "ml-auto"} inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50`}
                   >
                     <Play size={14} />
                     {loading
