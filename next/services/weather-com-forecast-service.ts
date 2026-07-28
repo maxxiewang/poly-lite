@@ -250,6 +250,10 @@ export class WeatherComForecastWorker {
     try {
       const summary = await collectWeatherComForecasts()
       console.log(`[WEATHER-COM-FORECAST] total=${summary.total} success=${summary.success} failed=${summary.failed} inserted=${summary.inserted} skipped=${summary.skipped} changed=${summary.changed}`)
+      const firstFailure = summary.results.find((result) => !result.success)
+      if (firstFailure) {
+        console.error(`[WEATHER-COM-FORECAST] sample failure city=${firstFailure.airportCode} error=${firstFailure.error ?? 'Unknown error'}`)
+      }
     } catch (error) {
       console.error('[WEATHER-COM-FORECAST] collection failed', error)
     } finally {
