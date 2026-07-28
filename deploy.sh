@@ -22,7 +22,8 @@ fi
 # 拉取最新代码
 cd /var/www/next-app/poly-lite
 echo "📥 拉取最新代码..."
-git pull
+git fetch origin
+git reset --hard origin/main
 
 # 进入 Next.js 代码目录
 cd $APP_DIR
@@ -55,9 +56,10 @@ pm2 delete hko-temperature 2>/dev/null || true
 pm2 delete copy-trade 2>/dev/null || true
 pm2 delete report-window-capture 2>/dev/null || true
 pm2 delete tomorrow-outlook 2>/dev/null || true
+pm2 delete weather-com-forecast 2>/dev/null || true
 # 使用 ecosystem.config.js 启动仍在启用的 Web 与后台服务。
 # 设置 TZ 让 PM2 日志时间戳使用东八区
-TZ='Asia/Shanghai' pm2 start ecosystem.config.js
+TZ='Asia/Shanghai' pm2 start ecosystem.config.js --update-env
 pm2 save
 
 echo "✅ 部署完成！"
