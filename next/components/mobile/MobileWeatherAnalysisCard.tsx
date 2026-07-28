@@ -93,7 +93,6 @@ const CITY_GRADE_MAP: Record<string, 'A' | 'B' | 'C'> = {
   EDDM: 'A',
   LEMD: 'A',
   EHAM: 'B',
-  DNMM: 'C',
   EGLC: 'B',
   SAEZ: 'A',
   SBGR: 'C',

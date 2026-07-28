@@ -86,12 +86,21 @@ type DailyRemarkResponse = {
 
 type WuForecastResponse = {
   success: boolean
-  forecast?: { highF: number | null } | null
+  forecast?: {
+    highF: number | null
+    targetLocalDate: string | null
+    collectedAtUtc: string | null
+  } | null
 }
 
 type TafForecastResponse = {
   success: boolean
-  forecast?: { highC: number | null } | null
+  forecast?: {
+    highC: number | null
+    highAtUtc: string | null
+    issueTimeUtc: string | null
+    validToUtc: string | null
+  } | null
 }
 
 type FocusCityState = {
@@ -107,7 +116,12 @@ type FocusCityState = {
   amscSnapshot: AmscRunwaySnapshot | null
   marketCard: MarketCard | null
   wuForecastHighF: number | null
+  wuForecastTargetLocalDate: string | null
+  wuForecastUpdatedAtUtc: string | null
   tafForecastHighC: number | null
+  tafForecastHighAtUtc: string | null
+  tafForecastIssueTimeUtc: string | null
+  tafForecastValidToUtc: string | null
   updatedAt: string | null
 }
 
@@ -297,7 +311,7 @@ const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
   { key: 'europe', label: '欧' },
   { key: 'america', label: '美' },
 ]
-const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44, 46])
+const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44])
 
 const focusCities = cities
 const FOCUS_CITY_ORDER = new Map(focusCities.map((city, index) => [city.id, index]))
@@ -358,9 +372,57 @@ function formatWuForecastHigh(city: City, highF: number | null) {
   return `${((highF - 32) * 5 / 9).toFixed(1)}°C`
 }
 
-function formatTafForecastHigh(highC: number | null) {
+function formatTafForecastHigh(city: City, highC: number | null) {
   if (typeof highC !== 'number' || !Number.isFinite(highC)) return '--'
+  if (city.country === '美国') return `${Math.round(highC * 9 / 5 + 32)}°F`
   return `${highC.toFixed(0)}°C`
+}
+
+function parseTimestampMs(value: string | number | null | undefined) {
+  if (value == null) return null
+  const ms = typeof value === 'number' ? value * 1000 : Date.parse(value)
+  return Number.isFinite(ms) ? ms : null
+}
+
+function formatRelativeAge(value: string | number | null | undefined, now = Date.now()) {
+  const timestamp = parseTimestampMs(value)
+  if (timestamp == null) return '时间未知'
+  const ageMinutes = Math.max(0, Math.floor((now - timestamp) / 60_000))
+  if (ageMinutes < 1) return '刚刚'
+  if (ageMinutes < 60) return `${ageMinutes}分钟前`
+  const ageHours = Math.floor(ageMinutes / 60)
+  if (ageHours < 24) return `${ageHours}小时前`
+  return `${Math.floor(ageHours / 24)}天前`
+}
+
+function formatUtcTimestamp(value: string | number | null | undefined) {
+  const timestamp = parseTimestampMs(value)
+  if (timestamp == null) return '未知'
+  return new Date(timestamp).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC')
+}
+
+function getForecastFreshness(
+  source: 'wu' | 'taf',
+  sourceTime: string | number | null,
+  validToUtc?: string | null,
+) {
+  const now = Date.now()
+  const sourceTimestamp = parseTimestampMs(sourceTime)
+  const validToTimestamp = parseTimestampMs(validToUtc)
+  if (validToTimestamp != null && validToTimestamp < now) {
+    return { label: '已过期', className: 'text-rose-600' }
+  }
+  if (sourceTimestamp == null) {
+    return { label: '时间未知', className: 'text-slate-400' }
+  }
+
+  const ageHours = Math.max(0, now - sourceTimestamp) / 3_600_000
+  const isWarning = source === 'wu' ? ageHours > 1 : ageHours > 3
+  const isStale = source === 'wu' ? ageHours > 3 : ageHours > 12
+  return {
+    label: formatRelativeAge(sourceTime, now),
+    className: isStale ? 'text-rose-600' : isWarning ? 'text-amber-600' : 'text-slate-400',
+  }
 }
 
 function formatPoints(value: number | null | undefined) {
@@ -1311,7 +1373,12 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     amscSnapshot: null,
     marketCard,
     wuForecastHighF: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.highF ?? null : null,
+    wuForecastTargetLocalDate: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.targetLocalDate ?? null : null,
+    wuForecastUpdatedAtUtc: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.collectedAtUtc ?? null : null,
     tafForecastHighC: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.highC ?? null : null,
+    tafForecastHighAtUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.highAtUtc ?? null : null,
+    tafForecastIssueTimeUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.issueTimeUtc ?? null : null,
+    tafForecastValidToUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validToUtc ?? null : null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -2717,7 +2784,21 @@ function FocusWeatherCard({
   const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
   const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
-  const tafForecastHigh = formatTafForecastHigh(state.tafForecastHighC)
+  const tafForecastHigh = formatTafForecastHigh(city, state.tafForecastHighC)
+  const wuFreshness = getForecastFreshness('wu', state.wuForecastUpdatedAtUtc)
+  const tafFreshness = getForecastFreshness('taf', state.tafForecastIssueTimeUtc, state.tafForecastValidToUtc)
+  const wuForecastTitle = [
+    `WU 当前预测：${wuForecastHigh}`,
+    `当前版本更新：${formatUtcTimestamp(state.wuForecastUpdatedAtUtc)}`,
+    `目标日期：${state.wuForecastTargetLocalDate ?? '未知'}`,
+    '更新时间为当前预测版本首次被 Worker 采集的时间',
+  ].join('\n')
+  const tafForecastTitle = [
+    `TAF 当前预测：${tafForecastHigh}`,
+    `报文签发：${formatUtcTimestamp(state.tafForecastIssueTimeUtc)}`,
+    `报文有效至：${formatUtcTimestamp(state.tafForecastValidToUtc)}`,
+    `最高温时刻：${formatUtcTimestamp(state.tafForecastHighAtUtc)}`,
+  ].join('\n')
 
   useEffect(() => {
     setLocalTime(getLocalTimeForCity(city))
@@ -2834,14 +2915,28 @@ function FocusWeatherCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
-            <div className="inline-flex h-7 items-center gap-2 rounded-md border border-amber-200/80 bg-white px-2 shadow-sm">
-              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-700">WU</span>
+            <div
+              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200"
+              title={wuForecastTitle}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+              <span className="text-[11px] font-bold tracking-wide text-slate-700">WU</span>
               <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{wuForecastHigh}</span>
+              <span className={`border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${wuFreshness.className}`}>
+                {wuFreshness.label}
+              </span>
             </div>
             {state.tafForecastHighC != null && (
-              <div className="inline-flex h-7 items-center gap-2 rounded-md border border-sky-200/80 bg-white px-2 shadow-sm">
-                <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-sky-700">TAF</span>
+              <div
+                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200"
+                title={tafForecastTitle}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" aria-hidden="true" />
+                <span className="text-[11px] font-bold tracking-wide text-slate-700">TAF</span>
                 <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{tafForecastHigh}</span>
+                <span className={`border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${tafFreshness.className}`}>
+                  {tafFreshness.label}
+                </span>
               </div>
             )}
           </div>
@@ -2945,7 +3040,12 @@ export default function FocusWeatherPage() {
           amscSnapshot: null,
           marketCard: null,
           wuForecastHighF: null,
+          wuForecastTargetLocalDate: null,
+          wuForecastUpdatedAtUtc: null,
           tafForecastHighC: null,
+          tafForecastHighAtUtc: null,
+          tafForecastIssueTimeUtc: null,
+          tafForecastValidToUtc: null,
           updatedAt: null,
         } satisfies FocusCityState,
       ]),
@@ -3042,7 +3142,7 @@ export default function FocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, tafForecastHighC: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, wuForecastTargetLocalDate: null, wuForecastUpdatedAtUtc: null, tafForecastHighC: null, tafForecastHighAtUtc: null, tafForecastIssueTimeUtc: null, tafForecastValidToUtc: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -3067,7 +3167,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, tafForecastHighC: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, wuForecastTargetLocalDate: null, wuForecastUpdatedAtUtc: null, tafForecastHighC: null, tafForecastHighAtUtc: null, tafForecastIssueTimeUtc: null, tafForecastValidToUtc: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -3087,7 +3187,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, tafForecastHighC: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, wuForecastTargetLocalDate: null, wuForecastUpdatedAtUtc: null, tafForecastHighC: null, tafForecastHighAtUtc: null, tafForecastIssueTimeUtc: null, tafForecastValidToUtc: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -3113,7 +3213,12 @@ export default function FocusWeatherPage() {
             amscSnapshot: null,
             marketCard: null,
             wuForecastHighF: null,
+            wuForecastTargetLocalDate: null,
+            wuForecastUpdatedAtUtc: null,
             tafForecastHighC: null,
+            tafForecastHighAtUtc: null,
+            tafForecastIssueTimeUtc: null,
+            tafForecastValidToUtc: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
         }

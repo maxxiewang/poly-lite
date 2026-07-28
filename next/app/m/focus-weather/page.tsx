@@ -103,7 +103,7 @@ const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
   { key: 'europe', label: '欧' },
   { key: 'america', label: '美' },
 ]
-const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44, 46])
+const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44])
 const focusCities = cities
 const FOCUS_CITY_ORDER = new Map(focusCities.map((city, index) => [city.id, index]))
 
