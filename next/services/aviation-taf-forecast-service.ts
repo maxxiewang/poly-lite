@@ -61,7 +61,7 @@ function resolveTxTime(issueTime: string | undefined, day: number, hour: number)
 
 function parseForecastHigh(rawTaf: string, issueTime: string | undefined) {
   let maximum: { temperatureC: number; atUtc: string | null } | null = null
-  for (const match of rawTaf.matchAll(/\bTX(M?\d{2})\/(\d{2})(\d{2})Z\b/g)) {
+  for (const match of Array.from(rawTaf.matchAll(/\bTX(M?\d{2})\/(\d{2})(\d{2})Z\b/g))) {
     const temperatureC = match[1].startsWith('M') ? -Number(match[1].slice(1)) : Number(match[1])
     if (!Number.isFinite(temperatureC) || (maximum && temperatureC <= maximum.temperatureC)) continue
     maximum = { temperatureC, atUtc: resolveTxTime(issueTime, Number(match[2]), Number(match[3])) }
