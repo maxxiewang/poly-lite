@@ -1,13 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, AlertTriangle, ArrowDown, ArrowUp, EyeOff, FileText, LineChart, Minus, Pin, RefreshCw, Thermometer } from 'lucide-react'
+import { AlertTriangle, EyeOff, FileText, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
-import { TomorrowOutlookDialog, type TomorrowOutlook, type TomorrowOutlookDirection } from '@/app/focus-weather/components/TomorrowOutlookDialog'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type MetarRow = {
@@ -84,13 +83,6 @@ type DailyRemarkResponse = {
   detail?: string
 }
 
-type TomorrowOutlookResponse = {
-  success: boolean
-  latest?: TomorrowOutlook | null
-  error?: string
-  detail?: string
-}
-
 type FocusCityState = {
   city: City
   loading: boolean
@@ -98,7 +90,6 @@ type FocusCityState = {
   dailyRemark: DailyRemark | null
   metarRows: MetarRow[]
   marketCard: MarketCard | null
-  tomorrowOutlook: TomorrowOutlook | null
   updatedAt: string | null
 }
 
@@ -183,7 +174,7 @@ function formatReportWindowMinutes(airportCode: string | undefined) {
   return rule ? rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/') : '--'
 }
 
-function tomorrowDirectionMeta(direction: TomorrowOutlookDirection) {
+/* Removed Tomorrow.io next-report display mapping.
   if (direction === 'up') return { label: '上涨', Icon: ArrowUp, className: 'border-rose-200 bg-rose-50 text-rose-700' }
   if (direction === 'down') return { label: '下降', Icon: ArrowDown, className: 'border-sky-200 bg-sky-50 text-sky-700' }
   return { label: '持平', Icon: Minus, className: 'border-slate-200 bg-slate-100 text-slate-700' }
@@ -208,7 +199,7 @@ function formatTime(value: string | null | undefined) {
   }
   const match = value.match(/(?:T|\s|^)(\d{2}):(\d{2})/)
   return match ? `${match[1]}:${match[2]}` : '--'
-}
+*/
 
 function compactMarketLabel(label: string) {
   return label
@@ -243,17 +234,15 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const localDate = getLocalDateForCity(city)
   const marketDateSlug = getFormattedDateForCityUrl(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
-  const [metarResponse, marketResponse, remarkResponse, tomorrowResponse] = await Promise.all([
+  const [metarResponse, marketResponse, remarkResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     cityKey ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' }) : Promise.resolve(null),
-    fetch(`/api/focus-weather/tomorrow-outlook?${new URLSearchParams({ cityId: String(city.id), date: localDate, limit: '1' }).toString()}`, { cache: 'no-store' }),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
   const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
-  const tomorrowPayload = (await tomorrowResponse.json()) as TomorrowOutlookResponse
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -278,7 +267,6 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     dailyRemark: remarkPayload.dailyRemark ?? null,
     metarRows: metarPayload.rows ?? [],
     marketCard,
-    tomorrowOutlook: tomorrowResponse.ok && tomorrowPayload.success ? tomorrowPayload.latest ?? null : null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -294,7 +282,6 @@ function createInitialStates() {
         dailyRemark: null,
         metarRows: [],
         marketCard: null,
-        tomorrowOutlook: null,
         updatedAt: null,
       } satisfies FocusCityState,
     ]),
@@ -317,7 +304,6 @@ function MobileFocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
-  onOpenTomorrow,
   onRefresh,
   onSaveDailyRemark,
 }: {
@@ -326,7 +312,6 @@ function MobileFocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
-  onOpenTomorrow: () => void
   onRefresh: () => void
   onSaveDailyRemark: (remark: string) => Promise<void>
 }) {
@@ -338,8 +323,6 @@ function MobileFocusWeatherCard({
   const [remarkDraft, setRemarkDraft] = useState(state.dailyRemark?.remark ?? '')
   const [remarkSaving, setRemarkSaving] = useState(false)
   const [remarkError, setRemarkError] = useState<string | null>(null)
-  const tomorrowDirection = state.tomorrowOutlook?.status === 'complete' ? state.tomorrowOutlook.direction : null
-  const tomorrowMeta = tomorrowDirection ? tomorrowDirectionMeta(tomorrowDirection) : null
   const dailyRemark = state.dailyRemark?.remark.trim() ?? ''
 
   useEffect(() => {
@@ -394,7 +377,6 @@ function MobileFocusWeatherCard({
             >
               <LineChart size={14} />
             </button>
-            <button type="button" onClick={onOpenTomorrow} title="Tomorrow.io 下一报走势" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500"><Activity size={14} /></button>
             <button type="button" onClick={onHide} title="隐藏" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500"><EyeOff size={14} /></button>
             <button type="button" onClick={onRefresh} disabled={state.loading} title="刷新" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 disabled:opacity-50"><RefreshCw size={14} className={state.loading ? 'animate-spin' : ''} /></button>
           </div>
@@ -406,15 +388,6 @@ function MobileFocusWeatherCard({
           <div className="rounded bg-slate-50 px-2 py-1.5 text-right"><span className="text-slate-400">M </span><span className="font-bold text-slate-950">{metar.count}</span><span className={metar.delta != null && metar.delta > 0 ? 'ml-1 font-bold text-rose-600' : 'ml-1 font-semibold text-slate-400'}>{metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}</span></div>
         </div>
 
-        {tomorrowMeta && state.tomorrowOutlook ? (
-          <button type="button" onClick={onOpenTomorrow} className={`mt-2 flex h-8 w-full items-center justify-between rounded border px-2 text-xs font-bold ${tomorrowMeta.className}`}>
-            <span className="inline-flex items-center gap-1"><tomorrowMeta.Icon size={14} />下一报{tomorrowMeta.label}</span>
-            <span className="font-mono">{formatTime(state.tomorrowOutlook.nextReportAtLocal)} · {state.tomorrowOutlook.modelDeltaC == null ? '--' : `${state.tomorrowOutlook.modelDeltaC >= 0 ? '+' : ''}${state.tomorrowOutlook.modelDeltaC.toFixed(2)}°`}</span>
-          </button>
-        ) : null}
-        {!tomorrowMeta && state.tomorrowOutlook ? (
-          <button type="button" onClick={onOpenTomorrow} className="mt-2 flex h-8 w-full items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 text-left text-xs font-bold text-amber-700"><AlertTriangle size={14} />下一报{state.tomorrowOutlook.status === 'error' ? '异常' : '数据不足'}</button>
-        ) : null}
       </div>
 
       {state.error ? (
@@ -450,7 +423,6 @@ export default function MobileFocusWeatherPage() {
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
-  const [tomorrowOutlookCity, setTomorrowOutlookCity] = useState<City | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
 
@@ -508,7 +480,7 @@ export default function MobileFocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, tomorrowOutlook: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -520,7 +492,7 @@ export default function MobileFocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], marketCard: null, tomorrowOutlook: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], marketCard: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -540,7 +512,7 @@ export default function MobileFocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, tomorrowOutlook: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -560,7 +532,6 @@ export default function MobileFocusWeatherPage() {
             dailyRemark: null,
             metarRows: [],
             marketCard: null,
-            tomorrowOutlook: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
         }
@@ -708,7 +679,6 @@ export default function MobileFocusWeatherPage() {
             onTogglePin={() => togglePin(state.city.id)}
             onHide={() => hideCity(state.city.id)}
             onOpenEvidence={() => setEvidenceCity(state.city)}
-            onOpenTomorrow={() => setTomorrowOutlookCity(state.city)}
             onRefresh={() => void refreshCity(state.city)}
             onSaveDailyRemark={(remark) => saveDailyRemark(state.city, remark)}
           />
@@ -716,7 +686,6 @@ export default function MobileFocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} decisionExperimentLayout="mobile" onClose={() => setEvidenceCity(null)} />
-      {tomorrowOutlookCity ? <TomorrowOutlookDialog city={tomorrowOutlookCity} onClose={() => setTomorrowOutlookCity(null)} /> : null}
     </div>
   )
 }

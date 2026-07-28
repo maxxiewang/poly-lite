@@ -61,20 +61,5 @@ module.exports = {
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
       },
     },
-    {
-      name: 'tomorrow-outlook',
-      script: 'npm',
-      args: 'run tomorrow-outlook',
-      cwd: '/var/www/next-app/poly-lite/next',
-      out_file: '/var/log/poly-lite/tomorrow-outlook.log',
-      error_file: '/var/log/poly-lite/tomorrow-outlook-error.log',
-      log_date_format: 'YYYY-MM-DD HH:mm:ss',
-      merge_logs: true,
-      time: true,
-      env: {
-        NODE_ENV: 'production',
-        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
-      },
-    },
   ],
 }

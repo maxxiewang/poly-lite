@@ -1,14 +1,13 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, AlertTriangle, ArrowDown, ArrowUp, Brain, Calendar, EyeOff, FileText, LineChart, Minus, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
+import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
-import { TomorrowOutlookDialog, type TomorrowOutlook, type TomorrowOutlookDirection } from '@/app/focus-weather/components/TomorrowOutlookDialog'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
 type MetarRow = {
@@ -85,11 +84,9 @@ type DailyRemarkResponse = {
   detail?: string
 }
 
-type TomorrowOutlookResponse = {
+type WuForecastResponse = {
   success: boolean
-  latest?: TomorrowOutlook | null
-  error?: string
-  detail?: string
+  forecast?: { highF: number | null } | null
 }
 
 type FocusCityState = {
@@ -104,7 +101,7 @@ type FocusCityState = {
   amscRunwaySummaries: AmscRunwaySummary[]
   amscSnapshot: AmscRunwaySnapshot | null
   marketCard: MarketCard | null
-  tomorrowOutlook?: TomorrowOutlook | null
+  wuForecastHighF: number | null
   updatedAt: string | null
 }
 
@@ -349,6 +346,12 @@ function formatTemp(value: number | null | undefined, digits = 0) {
   return `${value.toFixed(digits)}°C`
 }
 
+function formatWuForecastHigh(city: City, highF: number | null) {
+  if (typeof highF !== 'number' || !Number.isFinite(highF)) return '--'
+  if (city.country === '美国') return `${Math.round(highF)}°F`
+  return `${((highF - 32) * 5 / 9).toFixed(1)}°C`
+}
+
 function formatPoints(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return String(Math.round(value * 100))
@@ -407,11 +410,11 @@ function formatReportWindowMinutes(airportCode: string | null | undefined) {
   return rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
 }
 
-function tomorrowDirectionMeta(direction: TomorrowOutlookDirection) {
+/* Removed Tomorrow.io next-report display mapping.
   if (direction === 'up') return { label: '上涨', Icon: ArrowUp, className: 'border-rose-200 bg-rose-50 text-rose-700' }
   if (direction === 'down') return { label: '下降', Icon: ArrowDown, className: 'border-sky-200 bg-sky-50 text-sky-700' }
   return { label: '持平', Icon: Minus, className: 'border-slate-200 bg-slate-100 text-slate-700' }
-}
+*/
 
 function compactMarketLabel(label: string) {
   return label
@@ -442,12 +445,50 @@ function summarizeMetar(rows: MetarRow[]) {
   }
 }
 
-function getObservationTimestamp(row: GeovisObservation) {
-  if (row.observedAtLocal) {
-    const localMs = Date.parse(`${row.observedAtLocal.replace(' ', 'T')}+08:00`)
-    if (Number.isFinite(localMs)) return localMs
+function getZonedDateTimeMs(localDateTime: string, timeZone: string) {
+  const match = localDateTime.replace(' ', 'T').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (!match) return null
+
+  const [, year, month, day, hour, minute] = match
+  const expectedUtcMs = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute))
+  let timestamp = expectedUtcMs
+
+  // Intl has no direct "parse in this IANA time zone" API.  Convert the
+  // formatted local parts back to UTC and iteratively correct the offset;
+  // 07:00 and 19:00 avoid DST's ambiguous hour.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(timestamp))
+    const value = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+    const actualLocalAsUtcMs = Date.UTC(
+      Number(value.year),
+      Number(value.month) - 1,
+      Number(value.day),
+      Number(value.hour),
+      Number(value.minute),
+    )
+    const corrected = timestamp + expectedUtcMs - actualLocalAsUtcMs
+    if (corrected === timestamp) return timestamp
+    timestamp = corrected
   }
-  return row.observedAtMs ?? row.createdAtMs ?? 0
+
+  return timestamp
+}
+
+function getObservationTimestamp(row: GeovisObservation, timeZone = 'Asia/Shanghai') {
+  if (row.observedAtMs) return row.observedAtMs
+  if (row.observedAtLocal) {
+    const localMs = getZonedDateTimeMs(row.observedAtLocal, timeZone)
+    if (localMs !== null) return localMs
+  }
+  return row.createdAtMs ?? 0
 }
 
 function getLocalHourFromValue(value: string | null | undefined) {
@@ -458,8 +499,8 @@ function getLocalHourFromValue(value: string | null | undefined) {
   return Number.isFinite(hour) ? hour : null
 }
 
-function filterGeovisRowsByDateWindow(rows: GeovisObservation[], localDate: string | null) {
-  const domain = getQWeatherChartDomain(localDate)
+function filterGeovisRowsByDateWindow(rows: GeovisObservation[], localDate: string | null, timeZone: string) {
+  const domain = getQWeatherChartDomain(localDate, timeZone)
   return rows.filter((row) => {
     if (localDate) {
       const normalized = (row.observedAtLocal || '').replace(' ', 'T')
@@ -470,7 +511,7 @@ function filterGeovisRowsByDateWindow(rows: GeovisObservation[], localDate: stri
       }
     }
 
-    const timestamp = getObservationTimestamp(row)
+    const timestamp = getObservationTimestamp(row, timeZone)
     if (timestamp && domain) {
       return isWithinDomain(timestamp, domain)
     }
@@ -584,9 +625,9 @@ function buildSeniverseForecastOverlays(batches: QWeatherHourlyForecastBatch[], 
   })
 }
 
-function getObservationTimeLabel(row: GeovisObservation) {
-  const timestamp = getObservationTimestamp(row)
-  if (timestamp) return formatTimestampLabel(timestamp)
+function getObservationTimeLabel(row: GeovisObservation, timeZone: string) {
+  const timestamp = getObservationTimestamp(row, timeZone)
+  if (timestamp) return formatTimestampLabel(timestamp, timeZone)
 
   const raw = row.observedAtLocal || row.createdAt
   const match = raw.match(/(?:T|\s|^)(\d{2}):(\d{2})(?::(\d{2}))?/)
@@ -638,8 +679,9 @@ function alignGeovisTickStart(timestamp: number, range: GeovisRange) {
   return date.getTime()
 }
 
-function formatTimestampLabel(timestamp: number) {
+function formatTimestampLabel(timestamp: number, timeZone = 'Asia/Shanghai') {
   return new Date(timestamp).toLocaleTimeString('zh-CN', {
+    timeZone,
     hour12: false,
     hour: '2-digit',
     minute: '2-digit',
@@ -677,11 +719,11 @@ function buildTimeTicksFromTimestamps(timestampsInput: number[], range: GeovisRa
   return [minTimestamp]
 }
 
-function getQWeatherChartDomain(localDate: string | null) {
+function getQWeatherChartDomain(localDate: string | null, timeZone: string) {
   if (!localDate) return null
-  const start = Date.parse(`${localDate}T07:00:00+08:00`)
-  const end = Date.parse(`${localDate}T19:00:00+08:00`)
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return null
+  const start = getZonedDateTimeMs(`${localDate}T07:00`, timeZone)
+  const end = getZonedDateTimeMs(`${localDate}T19:00`, timeZone)
+  if (start === null || end === null) return null
   return { start, end }
 }
 
@@ -707,6 +749,7 @@ function GeovisTemperatureChart({
   metarRows,
   range,
   localDate,
+  timeZone,
 }: {
   rows: GeovisObservation[]
   gNowRows?: GeovisObservation[]
@@ -715,6 +758,7 @@ function GeovisTemperatureChart({
   metarRows?: MetarRow[]
   range: GeovisRange
   localDate?: string | null
+  timeZone: string
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [hoveredForecastIndex, setHoveredForecastIndex] = useState<number | null>(null)
@@ -727,10 +771,10 @@ function GeovisTemperatureChart({
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
   }
   const ordered = [...rows]
-    .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
+    .sort((left, right) => getObservationTimestamp(left, timeZone) - getObservationTimestamp(right, timeZone))
     .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC))
   const orderedGNow = [...(gNowRows ?? [])]
-    .sort((left, right) => getObservationTimestamp(left) - getObservationTimestamp(right))
+    .sort((left, right) => getObservationTimestamp(left, timeZone) - getObservationTimestamp(right, timeZone))
     .filter((row) => typeof row.tempC === 'number' && Number.isFinite(row.tempC))
   const orderedForecast = (forecastRows ?? [])
     .sort((left, right) => getForecastTimestamp(left) - getForecastTimestamp(right))
@@ -746,9 +790,9 @@ function GeovisTemperatureChart({
   const orderedMetar = (metarRows ?? [])
     .sort((left, right) => getMetarTimestamp(left) - getMetarTimestamp(right))
     .filter((row) => typeof row.temp_c === 'number' && Number.isFinite(row.temp_c) && getMetarTimestamp(row) > 0)
-  const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null) : null
-  const visibleOrdered = isSeriesVisible('qweather-now') ? ordered.filter((row) => isWithinDomain(getObservationTimestamp(row), fixedDomain)) : []
-  const visibleOrderedGNow = isSeriesVisible('geovis-now') ? orderedGNow.filter((row) => isWithinDomain(getObservationTimestamp(row), fixedDomain)) : []
+  const fixedDomain = range === 'day' ? getQWeatherChartDomain(localDate ?? null, timeZone) : null
+  const visibleOrdered = isSeriesVisible('qweather-now') ? ordered.filter((row) => isWithinDomain(getObservationTimestamp(row, timeZone), fixedDomain)) : []
+  const visibleOrderedGNow = isSeriesVisible('geovis-now') ? orderedGNow.filter((row) => isWithinDomain(getObservationTimestamp(row, timeZone), fixedDomain)) : []
   const visibleOrderedForecast = isSeriesVisible('qweather-latest') ? orderedForecast.filter((row) => isWithinDomain(getForecastTimestamp(row), fixedDomain)) : []
   const visibleOrderedForecastOverlays = orderedForecastOverlays
     .filter((overlay) => isSeriesVisible(overlay.key))
@@ -834,13 +878,13 @@ function GeovisTemperatureChart({
   const yFor = (value: number) => padding.top + plotHeight - ((value - minValue) / tempRange) * plotHeight
   const positions = visibleOrdered.map((row, index) => ({
     row,
-    x: xForTimestamp(getObservationTimestamp(row)),
+    x: xForTimestamp(getObservationTimestamp(row, timeZone)),
     y: yFor(row.tempC as number),
     value: row.tempC as number,
   }))
   const gNowPositions = visibleOrderedGNow.map((row) => ({
     row,
-    x: xForTimestamp(getObservationTimestamp(row)),
+    x: xForTimestamp(getObservationTimestamp(row, timeZone)),
     y: yFor(row.tempC as number),
     value: row.tempC as number,
   }))
@@ -911,7 +955,7 @@ function GeovisTemperatureChart({
     const signature = getWeatherMarkerSignature(row)
     const previous = markers.at(-1)?.row
     if (previous && getWeatherMarkerSignature(previous) === signature) return markers
-    const timestamp = getObservationTimestamp(row)
+    const timestamp = getObservationTimestamp(row, timeZone)
     if (!timestamp || timestamp < minTimestamp || timestamp > maxTimestamp) return markers
     markers.push({
       row,
@@ -1094,7 +1138,7 @@ function GeovisTemperatureChart({
                 <g key={`x-${tick.timestamp}`}>
                   <line x1={tick.x} x2={tick.x} y1={height - padding.bottom + 6} y2={height - padding.bottom + 11} stroke="rgba(148,163,184,0.55)" />
                   <text x={tick.x} y={height - 12} textAnchor="middle" className="fill-slate-500 text-[10px]">
-                    {formatTimestampLabel(tick.timestamp)}
+                    {formatTimestampLabel(tick.timestamp, timeZone)}
                   </text>
                 </g>
               )
@@ -1127,7 +1171,7 @@ function GeovisTemperatureChart({
                 <line x1={padding.left} x2={width - padding.right} y1={activeTooltipPoint.y} y2={activeTooltipPoint.y} stroke="rgba(71,85,105,0.28)" strokeDasharray="4 4" />
                 <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height={tooltipHeight} rx="7" fill="white" stroke="rgba(148,163,184,0.55)" />
                 <text x={tooltipX + 12} y={tooltipY + 22} className="fill-slate-500 text-[12px] font-mono">
-                  {hoveredForecastPoint ? formatTimestampLabel(getForecastTimestamp(hoveredForecastPoint.row)) : hoveredPoint ? getObservationTimeLabel(hoveredPoint.row) : '--'}
+                  {hoveredForecastPoint ? formatTimestampLabel(getForecastTimestamp(hoveredForecastPoint.row), timeZone) : hoveredPoint ? getObservationTimeLabel(hoveredPoint.row, timeZone) : '--'}
                 </text>
                 <text x={tooltipX + 12} y={tooltipY + 44} className="fill-slate-950 text-[12px] font-semibold">
                   {hoveredForecastPoint ? '● 和风24H' : '● 和风实况'}
@@ -1182,6 +1226,7 @@ function GeovisObservationChart({
   metarRows,
   range,
   localDate,
+  timeZone,
 }: {
   rows: GeovisObservation[]
   gNowRows?: GeovisObservation[]
@@ -1190,6 +1235,7 @@ function GeovisObservationChart({
   metarRows?: MetarRow[]
   range: GeovisRange
   localDate?: string | null
+  timeZone: string
 }) {
   return (
     <GeovisTemperatureChart
@@ -1200,6 +1246,7 @@ function GeovisObservationChart({
       metarRows={metarRows}
       range={range}
       localDate={localDate}
+      timeZone={timeZone}
     />
   )
 }
@@ -1208,19 +1255,19 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const localDate = getLocalDateForCity(city)
   const marketDateSlug = getFormattedDateForCityUrl(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
-  const [metarResponse, marketResponse, remarkResponse, tomorrowResponse] = await Promise.all([
+  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     cityKey
       ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' })
       : Promise.resolve(null),
-    fetch(`/api/focus-weather/tomorrow-outlook?${new URLSearchParams({ cityId: String(city.id), date: localDate, limit: '1' }).toString()}`, { cache: 'no-store' }),
+    fetch(`/api/focus-weather/wu-forecast?cityId=${city.id}`, { cache: 'no-store' }),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
   const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
-  const tomorrowPayload = (await tomorrowResponse.json()) as TomorrowOutlookResponse
+  const wuForecastPayload = (await wuForecastResponse.json()) as WuForecastResponse
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1250,7 +1297,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     amscRunwaySummaries: [],
     amscSnapshot: null,
     marketCard,
-    tomorrowOutlook: tomorrowResponse.ok && tomorrowPayload.success ? tomorrowPayload.latest ?? null : null,
+    wuForecastHighF: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.highF ?? null : null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -2626,7 +2673,6 @@ function FocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
-  onOpenTomorrow,
   onOpenGeovis,
   onOpenAmscRunway,
   onRefresh,
@@ -2639,7 +2685,6 @@ function FocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
-  onOpenTomorrow: () => void
   onOpenGeovis: () => void
   onOpenAmscRunway: () => void
   onRefresh: () => void
@@ -2657,8 +2702,7 @@ function FocusWeatherCard({
   const [remarkError, setRemarkError] = useState<string | null>(null)
   const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
-  const tomorrowDirection = state.tomorrowOutlook?.status === 'complete' ? state.tomorrowOutlook.direction : null
-  const tomorrowMeta = tomorrowDirection ? tomorrowDirectionMeta(tomorrowDirection) : null
+  const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
 
   useEffect(() => {
     setLocalTime(getLocalTimeForCity(city))
@@ -2721,14 +2765,6 @@ function FocusWeatherCard({
           >
             <LineChart size={14} />
           </button>
-          <button
-            type="button"
-            onClick={onOpenTomorrow}
-            title="Tomorrow.io 下一报走势"
-            className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-          >
-            <Activity size={14} />
-          </button>
           {city.country === '中国' ? (
             <>
               <button
@@ -2782,32 +2818,10 @@ function FocusWeatherCard({
             </div>
           </div>
 
-          {tomorrowMeta && state.tomorrowOutlook ? (
-            <button
-              type="button"
-              onClick={onOpenTomorrow}
-              title={`Tomorrow.io 下一报${tomorrowMeta.label}`}
-              className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded border px-2 font-bold ${tomorrowMeta.className}`}
-            >
-              <span className="font-medium opacity-70">下一报</span>
-              <span className="font-mono opacity-80">{formatTime(state.tomorrowOutlook.nextReportAtLocal)}</span>
-              <span className="h-3 w-px bg-current opacity-20" />
-              <tomorrowMeta.Icon size={13} />
-              <span>{tomorrowMeta.label}</span>
-              <span className="font-mono">{state.tomorrowOutlook.modelDeltaC == null ? '--' : `${state.tomorrowOutlook.modelDeltaC >= 0 ? '+' : ''}${state.tomorrowOutlook.modelDeltaC.toFixed(2)}°`}</span>
-            </button>
-          ) : null}
-          {!tomorrowMeta && state.tomorrowOutlook ? (
-            <button
-              type="button"
-              onClick={onOpenTomorrow}
-              title={state.tomorrowOutlook.error || 'Tomorrow.io 数据不足'}
-              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 font-bold text-amber-700"
-            >
-              <AlertTriangle size={13} />
-              <span>下一报{state.tomorrowOutlook.status === 'error' ? '异常' : '数据不足'}</span>
-            </button>
-          ) : null}
+          <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-amber-50 px-2 py-1 font-semibold text-amber-800">
+            <span className="text-amber-600">WU 高</span>
+            <span className="font-mono text-sm font-bold">{wuForecastHigh}</span>
+          </div>
         </div>
       </div>
 
@@ -2907,6 +2921,7 @@ export default function FocusWeatherPage() {
           amscRunwaySummaries: [],
           amscSnapshot: null,
           marketCard: null,
+          wuForecastHighF: null,
           updatedAt: null,
         } satisfies FocusCityState,
       ]),
@@ -2917,7 +2932,6 @@ export default function FocusWeatherPage() {
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [showAmscRunway, setShowAmscRunway] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
-  const [tomorrowOutlookCity, setTomorrowOutlookCity] = useState<City | null>(null)
   const [amscRunwayCity, setAmscRunwayCity] = useState<FocusCityState | null>(null)
   const [amscRunwayLoading, setAmscRunwayLoading] = useState(false)
   const [amscRunwayError, setAmscRunwayError] = useState<string | null>(null)
@@ -3004,7 +3018,7 @@ export default function FocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -3029,7 +3043,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-            ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -3049,7 +3063,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -3074,6 +3088,7 @@ export default function FocusWeatherPage() {
             amscRunwaySummaries: [],
             amscSnapshot: null,
             marketCard: null,
+            wuForecastHighF: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
         }
@@ -3397,8 +3412,15 @@ export default function FocusWeatherPage() {
     ))
   }
 
-  const visibleGeovisRows = useMemo(() => filterGeovisRowsByDateWindow(geovisRows, geovisDate), [geovisDate, geovisRows])
-  const visibleGNowRows = useMemo(() => filterGeovisRowsByDateWindow(gNowRows, geovisDate), [geovisDate, gNowRows])
+  const geovisTimeZone = geovisCity?.timezone ?? 'Asia/Shanghai'
+  const visibleGeovisRows = useMemo(
+    () => filterGeovisRowsByDateWindow(geovisRows, geovisDate, geovisTimeZone),
+    [geovisDate, geovisRows, geovisTimeZone],
+  )
+  const visibleGNowRows = useMemo(
+    () => filterGeovisRowsByDateWindow(gNowRows, geovisDate, geovisTimeZone),
+    [gNowRows, geovisDate, geovisTimeZone],
+  )
   const visibleGeovisMetarRows = useMemo(() => filterMetarRowsByDateWindow(geovisMetarRows, geovisDate), [geovisDate, geovisMetarRows])
   const geovisForecastOverlays = useMemo(
     () => [
@@ -3475,7 +3497,6 @@ export default function FocusWeatherPage() {
                 onTogglePin={() => togglePin(state.city.id)}
                 onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
-                onOpenTomorrow={() => setTomorrowOutlookCity(state.city)}
                 onOpenGeovis={() => void openGeovis(state.city)}
                 onOpenAmscRunway={() => void openAmscRunway(state)}
                 onRefresh={() => void refreshCity(state.city)}
@@ -3489,7 +3510,6 @@ export default function FocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} onClose={() => setEvidenceCity(null)} />
-      {tomorrowOutlookCity ? <TomorrowOutlookDialog city={tomorrowOutlookCity} onClose={() => setTomorrowOutlookCity(null)} /> : null}
       <AmscRunwayDialog
         state={amscRunwayCity}
         loading={amscRunwayLoading}
@@ -3569,6 +3589,7 @@ export default function FocusWeatherPage() {
                     metarRows={visibleGeovisMetarRows}
                     range={geovisRange}
                     localDate={geovisDate}
+                    timeZone={geovisTimeZone}
                   />
                 </>
               ) : (

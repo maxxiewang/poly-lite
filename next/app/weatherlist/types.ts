@@ -11,6 +11,8 @@ export interface City {
   utcOffset: string
   airportName?: string
   airportCode?: string
+  /** Weather Underground / Weather.com airport location, formatted as "latitude,longitude". */
+  geocode?: string
   latitude?: number
   longitude?: number
   grade?: 'A' | 'B' | 'C' | string | null

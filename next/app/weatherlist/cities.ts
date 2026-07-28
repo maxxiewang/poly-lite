@@ -1,6 +1,58 @@
 import type { City } from './types'
 
-export const cities: City[] = [
+const WEATHER_COM_GEOCODE_BY_ICAO: Record<string, string> = {
+  NZWN: '-41.318,174.796',
+  RKSI: '37.4943,126.4905',
+  RJTT: '35.55,139.784',
+  RKPK: '35.1814,128.9544',
+  ZBAA: '40.047,116.593',
+  ZUUU: '30.573,103.958',
+  ZUCK: '29.722,106.626',
+  ZSPD: '31.15,121.803',
+  ZGSZ: '22.637,113.831',
+  ZGGG: '23.436,113.321',
+  RCSS: '25.058,121.551',
+  ZHHH: '30.804,114.22',
+  ZSQD: '36.362,120.111',
+  VHHH: '22.282,113.936',
+  WSSS: '1.347,103.998',
+  WMKK: '2.767,101.696',
+  WIHH: '-6.264,106.887',
+  VILK: '26.738,80.857',
+  UUWW: '55.612,37.287',
+  LTAC: '40.239,33.029',
+  LTFM: '41.258,28.653',
+  OEJN: '21.582,39.165',
+  LLBG: '31.928,34.862',
+  EFHK: '60.317,24.967',
+  FACT: '-33.97,18.595',
+  EPWA: '52.169,20.979',
+  LFPB: '48.986,2.449',
+  LIMC: '45.626,8.696',
+  EDDM: '48.354,11.792',
+  LEMD: '40.452,-3.584',
+  EHAM: '52.31,4.765',
+  DNMM: '6.454,3.39',
+  EGLC: '51.51,0.028',
+  SAEZ: '-34.788,-58.523',
+  SBGR: '-23.424,-46.478',
+  CYYZ: '43.712,-79.655',
+  KLGA: '40.761,-73.864',
+  KMIA: '25.848,-80.242',
+  MPMG: '8.954,-79.557',
+  KATL: '33.639,-84.405',
+  KORD: '41.977,-87.905',
+  KAUS: '30.162,-97.689',
+  KDAL: '32.846,-96.87',
+  KHOU: '29.634,-95.246',
+  MMMX: '19.437,-99.081',
+  KBKF: '39.705,-104.764',
+  KLAX: '33.96,-118.4',
+  KSFO: '37.616,-122.389',
+  KSEA: '47.441,-122.3',
+}
+
+const cityDefinitions: Array<Omit<City, 'geocode'>> = [
   { id: 1, nameEn: 'Wellington', nameCn: '惠灵顿', country: '新西兰', countryEn: 'New Zealand', timezone: 'Pacific/Auckland', utcOffset: 'UTC+12', airportName: 'Wellington International Airport', airportCode: 'NZWN', latitude: -41.3271, longitude: 174.808 },
   { id: 2, nameEn: 'Seoul', nameCn: '首尔', country: '韩国', countryEn: 'South Korea', timezone: 'Asia/Seoul', utcOffset: 'UTC+9', airportName: 'Incheon International Airport', airportCode: 'RKSI', latitude: 37.4691, longitude: 126.4505 },
   { id: 3, nameEn: 'Tokyo', nameCn: '东京', country: '日本', countryEn: 'Japan', timezone: 'Asia/Tokyo', utcOffset: 'UTC+9', airportName: 'Tokyo Haneda Airport', airportCode: 'RJTT', latitude: 35.5494, longitude: 139.7798 },
@@ -51,3 +103,14 @@ export const cities: City[] = [
   { id: 37, nameEn: 'San Francisco', nameCn: '旧金山', country: '美国', countryEn: 'USA', timezone: 'America/Los_Angeles', utcOffset: 'UTC-8', airportName: 'San Francisco International Airport', airportCode: 'KSFO', latitude: 37.6213, longitude: -122.379 },
   { id: 38, nameEn: 'Seattle', nameCn: '西雅图', country: '美国', countryEn: 'USA', timezone: 'America/Los_Angeles', utcOffset: 'UTC-8', airportName: 'Seattle-Tacoma Airport', airportCode: 'KSEA', latitude: 47.4502, longitude: -122.3088 },
 ]
+
+export const cities: City[] = cityDefinitions.map((city) => {
+  const airportCode = city.airportCode?.toUpperCase()
+  const geocode = airportCode ? WEATHER_COM_GEOCODE_BY_ICAO[airportCode] : undefined
+
+  if (!geocode) {
+    throw new Error(`Missing Weather.com geocode for ${city.nameEn} (${airportCode ?? 'no ICAO'})`)
+  }
+
+  return { ...city, geocode }
+})

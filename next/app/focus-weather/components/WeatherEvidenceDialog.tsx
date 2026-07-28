@@ -1,7 +1,7 @@
 'use client'
 
 import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Brain, CloudSun, ExternalLink, FileText, RefreshCw, X } from 'lucide-react'
+import { Brain, ExternalLink, FileText, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -43,42 +43,6 @@ type TafResponse = {
 type NwpResponse = {
   success: boolean
   data?: NwpPanelData
-  error?: string
-  detail?: string
-}
-
-type TomorrowHourlyRow = {
-  time: string
-  localTime: string
-  temperature: number | null
-  apparent: number | null
-}
-
-type TomorrowForecastData = {
-  cityId: number
-  date: string
-  todayHighTempC: number | null
-  peakTimeLocal: string | null
-  hourlyRows: TomorrowHourlyRow[]
-  peakHours: TomorrowHourlyRow[]
-}
-
-type TomorrowHourlyVersion = {
-  outlookId: number
-  tomorrowRunId: number
-  metarObservedAtUtc: string
-  metarObservedAtLocal: string
-  metarTempC: number | null
-  requestedAtLocal: string
-  apiKeySlot: string | null
-  todayHighTempC: number | null
-  peakTimeLocal: string | null
-  points: TomorrowHourlyRow[]
-}
-
-type TomorrowHourlyVersionsResponse = {
-  success: boolean
-  hourlyVersions?: TomorrowHourlyVersion[]
   error?: string
   detail?: string
 }
@@ -379,7 +343,6 @@ function buildSeries(
   metarRows: MetarRow[],
   nwpData: NwpPanelData | null,
   city: City,
-  tomorrowData: TomorrowForecastData | null,
 ): ChartSeries[] {
   const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
     ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.75 },
@@ -409,25 +372,6 @@ function buildSeries(
           return isChartHour(hour)
         }),
     },
-    ...(tomorrowData ? [{
-      key: 'tomorrow',
-      label: 'Tomorrow Hourly',
-      color: '#ca8a04',
-      strokeWidth: 2.5,
-      points: tomorrowData.hourlyRows
-        .map((point) => {
-          const local = formatLocalPartsInTimeZone(point.time, city.timezone)
-          return {
-            timeKey: local?.key ?? null,
-            label: local?.label ?? point.localTime,
-            value: point.temperature,
-          }
-        })
-        .filter((point) => {
-          if (!point.timeKey) return false
-          return isChartHour(Number(point.timeKey.slice(11, 13)))
-        }),
-    }] : []),
     ...(nwpData?.models ?? [])
       .filter((model) => model.modelKey === 'ecmwf_ifs' || model.modelKey === 'dwd_icon' || model.modelKey === 'gfs_global')
       .map((model) => {
@@ -565,10 +509,6 @@ export function WeatherEvidenceDialog({
   const [tafRows, setTafRows] = useState<TafRow[]>([])
   const [tafError, setTafError] = useState<string | null>(null)
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
-  const [tomorrowHourlyVersions, setTomorrowHourlyVersions] = useState<TomorrowHourlyVersion[]>([])
-  const [selectedTomorrowHourlyOutlookId, setSelectedTomorrowHourlyOutlookId] = useState<number | null>(null)
-  const [tomorrowHourlyLoading, setTomorrowHourlyLoading] = useState(false)
-  const [tomorrowHourlyError, setTomorrowHourlyError] = useState<string | null>(null)
   const [metarRowsOpen, setMetarRowsOpen] = useState(false)
   const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
   const [metarSummaryLoading, setMetarSummaryLoading] = useState(false)
@@ -621,7 +561,7 @@ export function WeatherEvidenceDialog({
     }
   }
 
-  async function loadTomorrowHourlyVersions() {
+  /* Removed Tomorrow.io hourly-history loader.
     if (!city || tomorrowHourlyLoading) return
     try {
       setTomorrowHourlyLoading(true)
@@ -652,43 +592,22 @@ export function WeatherEvidenceDialog({
     }
   }
 
+  */
+
   useEffect(() => {
     if (!city) return
     setMetarRows([])
     setNwpData(null)
-    setTomorrowHourlyVersions([])
-    setSelectedTomorrowHourlyOutlookId(null)
-    setTomorrowHourlyError(null)
     setMetarRowsOpen(false)
     setMetarSummary(null)
     setMetarSummaryError(null)
     setMetarSummaryOpen(false)
     setHiddenSeriesKeys([])
     void loadEvidence(true)
-    void loadTomorrowHourlyVersions()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
 
   const currentLocalTime = city ? getCurrentLocalTime(city.timezone) : null
-  const selectedTomorrowHourlyVersion = useMemo(
-    () => tomorrowHourlyVersions.find((version) => version.outlookId === selectedTomorrowHourlyOutlookId) ?? tomorrowHourlyVersions[0] ?? null,
-    [selectedTomorrowHourlyOutlookId, tomorrowHourlyVersions],
-  )
-  const tomorrowData = useMemo<TomorrowForecastData | null>(() => {
-    if (!selectedTomorrowHourlyVersion) return null
-    const peakHours = [...selectedTomorrowHourlyVersion.points]
-      .filter((point) => typeof point.temperature === 'number' && Number.isFinite(point.temperature))
-      .sort((left, right) => (right.temperature ?? -Infinity) - (left.temperature ?? -Infinity))
-      .slice(0, 3)
-    return {
-      cityId: city?.id ?? 0,
-      date: nwpData?.localDate ?? '',
-      todayHighTempC: selectedTomorrowHourlyVersion.todayHighTempC,
-      peakTimeLocal: selectedTomorrowHourlyVersion.peakTimeLocal,
-      hourlyRows: selectedTomorrowHourlyVersion.points,
-      peakHours,
-    }
-  }, [city?.id, nwpData?.localDate, selectedTomorrowHourlyVersion])
   const summaries = useMemo(() => {
     if (!nwpData || !city) return []
     return nwpData.models
@@ -711,7 +630,7 @@ export function WeatherEvidenceDialog({
       })
   }, [city, currentLocalTime, nwpData])
 
-  const series = city ? buildSeries(metarRows, nwpData, city, tomorrowData) : []
+  const series = city ? buildSeries(metarRows, nwpData, city) : []
   const availableSeries = series.filter((item) => item.points.some((point) => typeof point.value === 'number' && Number.isFinite(point.value)))
   const visibleSeries = availableSeries.filter((item) => !hiddenSeriesKeys.includes(item.key))
   const pointCount = new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
@@ -1082,6 +1001,7 @@ export function WeatherEvidenceDialog({
             </div>
           ) : null}
 
+          {/* Removed Tomorrow.io hourly history panel.
           <div className="mt-3 rounded-xl border border-sky-100 bg-sky-50/40 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1149,7 +1069,7 @@ export function WeatherEvidenceDialog({
                 {tomorrowHourlyLoading ? '正在加载已落表的 Tomorrow.io Hourly 历史...' : '暂无由下一报走势自动生成的 Tomorrow.io Hourly 版本。'}
               </div>
             )}
-          </div>
+          </div> */}
 
         </div>
       </div>
