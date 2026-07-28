@@ -4,11 +4,13 @@ import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { checkpoint } from '@/database/db'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
+import { collectAviationTafForecasts } from '@/services/aviation-taf-forecast-service'
 
 const WEATHER_COM_DAILY_FORECAST_URL = 'https://api.weather.com/v3/wx/forecast/daily/7day'
 const WEATHER_COM_CURRENT_OBSERVATION_URL = 'https://api.weather.com/v3/wx/observations/current'
 const WUNDERGROUND_KEY_SOURCE_URL = 'https://www.wunderground.com/weather/LEMD'
 const COLLECTION_INTERVAL_MS = 5 * 60_000
+const TAF_COLLECTION_INTERVAL_MS = 10 * 60_000
 const REQUEST_TIMEOUT_MS = 12_000
 const REQUEST_RETRIES = 2
 const DEFAULT_CONCURRENCY = 4
@@ -232,6 +234,7 @@ export async function collectWeatherComForecasts(options: { cityIds?: number[]; 
 export class WeatherComForecastWorker {
   private timer: ReturnType<typeof setInterval> | null = null
   private running = false
+  private lastTafCollectionAt = 0
 
   start() {
     if (this.timer) return
@@ -256,6 +259,20 @@ export class WeatherComForecastWorker {
       }
     } catch (error) {
       console.error('[WEATHER-COM-FORECAST] collection failed', error)
+    }
+
+    try {
+      const now = Date.now()
+      if (now - this.lastTafCollectionAt < TAF_COLLECTION_INTERVAL_MS) return
+      this.lastTafCollectionAt = now
+      const summary = await collectAviationTafForecasts()
+      console.log(`[AVIATION-TAF-FORECAST] total=${summary.total} success=${summary.success} failed=${summary.failed} inserted=${summary.inserted} skipped=${summary.skipped}`)
+      const firstFailure = summary.results.find((result) => !result.success)
+      if (firstFailure) {
+        console.error(`[AVIATION-TAF-FORECAST] sample failure city=${firstFailure.airportCode} error=${firstFailure.error ?? 'Unknown error'}`)
+      }
+    } catch (error) {
+      console.error('[AVIATION-TAF-FORECAST] collection failed', error)
     } finally {
       this.running = false
     }

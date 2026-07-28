@@ -89,6 +89,11 @@ type WuForecastResponse = {
   forecast?: { highF: number | null } | null
 }
 
+type TafForecastResponse = {
+  success: boolean
+  forecast?: { highC: number | null } | null
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
@@ -102,6 +107,7 @@ type FocusCityState = {
   amscSnapshot: AmscRunwaySnapshot | null
   marketCard: MarketCard | null
   wuForecastHighF: number | null
+  tafForecastHighC: number | null
   updatedAt: string | null
 }
 
@@ -350,6 +356,11 @@ function formatWuForecastHigh(city: City, highF: number | null) {
   if (typeof highF !== 'number' || !Number.isFinite(highF)) return '--'
   if (city.country === '美国') return `${Math.round(highF)}°F`
   return `${((highF - 32) * 5 / 9).toFixed(1)}°C`
+}
+
+function formatTafForecastHigh(highC: number | null) {
+  if (typeof highC !== 'number' || !Number.isFinite(highC)) return '--'
+  return `${highC.toFixed(0)}°C`
 }
 
 function formatPoints(value: number | null | undefined) {
@@ -1255,19 +1266,21 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const localDate = getLocalDateForCity(city)
   const marketDateSlug = getFormattedDateForCityUrl(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
-  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse] = await Promise.all([
+  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse, tafForecastResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     cityKey
       ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' })
       : Promise.resolve(null),
     fetch(`/api/focus-weather/wu-forecast?cityId=${city.id}`, { cache: 'no-store' }),
+    fetch(`/api/focus-weather/taf-forecast?cityId=${city.id}`, { cache: 'no-store' }),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
   const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
   const wuForecastPayload = (await wuForecastResponse.json()) as WuForecastResponse
+  const tafForecastPayload = (await tafForecastResponse.json()) as TafForecastResponse
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1298,6 +1311,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     amscSnapshot: null,
     marketCard,
     wuForecastHighF: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.highF ?? null : null,
+    tafForecastHighC: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.highC ?? null : null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -2703,6 +2717,7 @@ function FocusWeatherCard({
   const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
   const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
+  const tafForecastHigh = formatTafForecastHigh(state.tafForecastHighC)
 
   useEffect(() => {
     setLocalTime(getLocalTimeForCity(city))
@@ -2822,6 +2837,12 @@ function FocusWeatherCard({
             <span className="text-amber-700">WU 预测高</span>
             <span className="font-mono text-base font-bold tabular-nums">{wuForecastHigh}</span>
           </div>
+          {state.tafForecastHighC != null && (
+            <div className="inline-flex h-8 shrink-0 items-center gap-2 rounded border border-sky-200 bg-sky-50 px-3 font-semibold text-sky-800">
+              <span className="text-sky-700">TAF 预测高</span>
+              <span className="font-mono text-base font-bold tabular-nums">{tafForecastHigh}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -2922,6 +2943,7 @@ export default function FocusWeatherPage() {
           amscSnapshot: null,
           marketCard: null,
           wuForecastHighF: null,
+          tafForecastHighC: null,
           updatedAt: null,
         } satisfies FocusCityState,
       ]),
@@ -3018,7 +3040,7 @@ export default function FocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, tafForecastHighC: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -3043,7 +3065,7 @@ export default function FocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, tafForecastHighC: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -3063,7 +3085,7 @@ export default function FocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], amscRunwayRows: [], amscRunwaySeries: [], amscRunwayPositionSeries: [], amscRunwaySummaries: [], amscSnapshot: null, marketCard: null, wuForecastHighF: null, tafForecastHighC: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -3089,6 +3111,7 @@ export default function FocusWeatherPage() {
             amscSnapshot: null,
             marketCard: null,
             wuForecastHighF: null,
+            tafForecastHighC: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
         }

@@ -3,7 +3,7 @@ import { WeatherComForecastWorker } from '@/services/weather-com-forecast-servic
 const worker = new WeatherComForecastWorker()
 worker.start()
 
-console.log('[WEATHER-COM-FORECAST] worker started; interval=5m')
+console.log('[WEATHER-COM-FORECAST] worker started; WU interval=5m, TAF interval=10m')
 
 function shutdown() {
   worker.stop()

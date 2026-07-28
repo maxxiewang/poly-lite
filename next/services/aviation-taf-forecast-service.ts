@@ -1,0 +1,155 @@
+import { createHash } from 'node:crypto'
+
+import { cities } from '@/app/weatherlist/cities'
+import type { City } from '@/app/weatherlist/types'
+import { checkpoint } from '@/database/db'
+import { aviationTafForecastRepository } from '@/database/repositories/aviation-taf-forecast-repository'
+
+const AVIATION_TAF_URL = 'https://aviationweather.gov/api/data/taf'
+const REQUEST_TIMEOUT_MS = 8_000
+const REQUEST_RETRIES = 1
+const DEFAULT_CONCURRENCY = 6
+
+type AviationTafRecord = {
+  issueTime?: string
+  validTimeFrom?: number
+  validTimeTo?: number
+  rawTAF?: string
+}
+
+type TafReportType = 'normal' | 'amd' | 'cor' | 'cnl'
+
+export type AviationTafCollectionResult = {
+  cityId: number
+  airportCode: string
+  success: boolean
+  inserted?: boolean
+  error?: string
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function toIso(value: string | number | undefined) {
+  if (value == null) return null
+  const date = new Date(typeof value === 'number' ? value * 1000 : value)
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
+function getReportType(rawTaf: string): TafReportType {
+  const normalized = rawTaf.toUpperCase()
+  if (/\bCNL\b/.test(normalized)) return 'cnl'
+  if (/\bCOR\b/.test(normalized)) return 'cor'
+  if (/\bAMD\b/.test(normalized)) return 'amd'
+  return 'normal'
+}
+
+function resolveTxTime(issueTime: string | undefined, day: number, hour: number) {
+  const issue = issueTime ? new Date(issueTime) : new Date()
+  if (Number.isNaN(issue.getTime())) return null
+  let candidate = new Date(Date.UTC(issue.getUTCFullYear(), issue.getUTCMonth(), day, hour, 0, 0))
+  // TAFs normally span one day.  Adjust month at month boundaries without
+  // guessing a local timezone; TX groups are always expressed in UTC.
+  if (candidate.getTime() < issue.getTime() - 36 * 60 * 60_000) {
+    candidate = new Date(Date.UTC(issue.getUTCFullYear(), issue.getUTCMonth() + 1, day, hour, 0, 0))
+  } else if (candidate.getTime() > issue.getTime() + 20 * 24 * 60 * 60_000) {
+    candidate = new Date(Date.UTC(issue.getUTCFullYear(), issue.getUTCMonth() - 1, day, hour, 0, 0))
+  }
+  return candidate.toISOString()
+}
+
+function parseForecastHigh(rawTaf: string, issueTime: string | undefined) {
+  let maximum: { temperatureC: number; atUtc: string | null } | null = null
+  for (const match of rawTaf.matchAll(/\bTX(M?\d{2})\/(\d{2})(\d{2})Z\b/g)) {
+    const temperatureC = match[1].startsWith('M') ? -Number(match[1].slice(1)) : Number(match[1])
+    if (!Number.isFinite(temperatureC) || (maximum && temperatureC <= maximum.temperatureC)) continue
+    maximum = { temperatureC, atUtc: resolveTxTime(issueTime, Number(match[2]), Number(match[3])) }
+  }
+  return maximum
+}
+
+async function fetchTaf(airportCode: string) {
+  let lastError: unknown = null
+  const url = new URL(AVIATION_TAF_URL)
+  url.search = new URLSearchParams({ ids: airportCode, format: 'json' }).toString()
+  for (let attempt = 0; attempt <= REQUEST_RETRIES; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        cache: 'no-store',
+        headers: { 'User-Agent': 'poly-lite-weather-worker/1.0' },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      })
+      if (response.status === 204) return [] as AviationTafRecord[]
+      if (!response.ok) throw new Error(`AviationWeather returned HTTP ${response.status}`)
+      return (await response.json()) as AviationTafRecord[]
+    } catch (error) {
+      lastError = error
+      if (attempt < REQUEST_RETRIES) await wait(350 * (attempt + 1))
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError))
+}
+
+async function collectCity(city: City): Promise<AviationTafCollectionResult> {
+  const airportCode = city.airportCode?.trim().toUpperCase()
+  if (!airportCode) return { cityId: city.id, airportCode: '--', success: false, error: 'Missing ICAO code' }
+  try {
+    const records = await fetchTaf(airportCode)
+    const latest = records
+      .filter((record) => record.rawTAF)
+      .sort((left, right) => (toIso(right.issueTime) ?? '').localeCompare(toIso(left.issueTime) ?? ''))[0]
+    if (!latest?.rawTAF) throw new Error('No TAF report returned')
+
+    const reportType = getReportType(latest.rawTAF)
+    const high = reportType === 'cnl' ? null : parseForecastHigh(latest.rawTAF, latest.issueTime)
+    const contentHash = createHash('sha256').update(JSON.stringify({
+      issueTime: toIso(latest.issueTime), rawTaf: latest.rawTAF,
+    })).digest('hex')
+    const inserted = aviationTafForecastRepository.insertSnapshot({
+      cityId: city.id,
+      cityName: city.nameEn,
+      airportCode,
+      reportType,
+      issueTimeUtc: toIso(latest.issueTime),
+      validFromUtc: toIso(latest.validTimeFrom),
+      validToUtc: toIso(latest.validTimeTo),
+      forecastHighC: high?.temperatureC ?? null,
+      forecastHighAtUtc: high?.atUtc ?? null,
+      contentHash,
+      rawTaf: latest.rawTAF,
+      collectedAtUtc: new Date().toISOString(),
+    })
+    return { cityId: city.id, airportCode, success: true, inserted: inserted.inserted }
+  } catch (error) {
+    return { cityId: city.id, airportCode, success: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+async function mapWithConcurrency<T, R>(items: T[], concurrency: number, task: (item: T) => Promise<R>) {
+  const results = new Array<R>(items.length)
+  let cursor = 0
+  async function worker() {
+    while (cursor < items.length) {
+      const index = cursor++
+      results[index] = await task(items[index])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()))
+  return results
+}
+
+export async function collectAviationTafForecasts(options: { cityIds?: number[]; concurrency?: number } = {}) {
+  aviationTafForecastRepository.ensureTables()
+  const selectedCities = options.cityIds?.length ? cities.filter((city) => options.cityIds?.includes(city.id)) : cities
+  const results = await mapWithConcurrency(selectedCities, options.concurrency ?? DEFAULT_CONCURRENCY, collectCity)
+  checkpoint()
+  return {
+    collectedAtUtc: new Date().toISOString(), total: results.length,
+    success: results.filter((result) => result.success).length,
+    failed: results.filter((result) => !result.success).length,
+    inserted: results.filter((result) => result.inserted).length,
+    skipped: results.filter((result) => result.success && !result.inserted).length,
+    results,
+  }
+}
