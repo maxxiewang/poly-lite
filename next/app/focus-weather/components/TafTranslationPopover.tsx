@@ -80,15 +80,15 @@ export function TafTranslationPopover({
       <button
         type="button"
         onClick={() => void openTranslation()}
-        className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white px-2 text-left shadow-sm ring-1 ring-slate-200 transition hover:bg-sky-50 hover:ring-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300"
+        className="inline-flex h-7 min-w-0 items-center gap-1.5 rounded-md bg-white px-2 text-left shadow-sm ring-1 ring-slate-200 transition hover:bg-sky-50 hover:ring-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300"
         title={`${title}\n点击查看 TAF 解读`}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-sky-400" aria-hidden="true" />
-        <span className="text-[11px] font-bold tracking-wide text-slate-700">TAF</span>
-        <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{displayHigh}</span>
-        <span className={`border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${freshnessClassName}`}>
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" aria-hidden="true" />
+        <span className="shrink-0 text-[11px] font-bold tracking-wide text-slate-700">TAF</span>
+        <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-slate-900">{displayHigh}</span>
+        <span className={`truncate border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${freshnessClassName}`}>
           {freshnessLabel}
         </span>
       </button>

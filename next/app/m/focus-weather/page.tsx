@@ -5,6 +5,7 @@ import { AlertTriangle, EyeOff, FileText, LineChart, Pin, RefreshCw, Thermometer
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
+import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
@@ -83,6 +84,25 @@ type DailyRemarkResponse = {
   detail?: string
 }
 
+type WuForecastResponse = {
+  success: boolean
+  forecast?: {
+    highF: number | null
+    targetLocalDate: string | null
+    collectedAtUtc: string | null
+  } | null
+}
+
+type TafForecastResponse = {
+  success: boolean
+  forecast?: {
+    highC: number | null
+    highAtUtc: string | null
+    issueTimeUtc: string | null
+    validToUtc: string | null
+  } | null
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
@@ -90,6 +110,13 @@ type FocusCityState = {
   dailyRemark: DailyRemark | null
   metarRows: MetarRow[]
   marketCard: MarketCard | null
+  wuForecastHighF: number | null
+  wuForecastTargetLocalDate: string | null
+  wuForecastUpdatedAtUtc: string | null
+  tafForecastHighC: number | null
+  tafForecastHighAtUtc: string | null
+  tafForecastIssueTimeUtc: string | null
+  tafForecastValidToUtc: string | null
   updatedAt: string | null
 }
 
@@ -187,6 +214,56 @@ function formatTemp(value: number | null | undefined, digits = 0) {
   return `${value.toFixed(digits)}°C`
 }
 
+function formatWuForecastHigh(city: City, highF: number | null) {
+  if (typeof highF !== 'number' || !Number.isFinite(highF)) return '--'
+  if (city.country === '美国') return `${Math.round(highF)}°F`
+  return `${((highF - 32) * 5 / 9).toFixed(1)}°C`
+}
+
+function formatTafForecastHigh(city: City, highC: number | null) {
+  if (typeof highC !== 'number' || !Number.isFinite(highC)) return '--'
+  if (city.country === '美国') return `${Math.round(highC * 9 / 5 + 32)}°F`
+  return `${highC.toFixed(0)}°C`
+}
+
+function parseTimestampMs(value: string | number | null | undefined) {
+  if (value == null) return null
+  const timestamp = typeof value === 'number' ? value * 1000 : Date.parse(value)
+  return Number.isFinite(timestamp) ? timestamp : null
+}
+
+function formatRelativeAge(value: string | number | null | undefined, now = Date.now()) {
+  const timestamp = parseTimestampMs(value)
+  if (timestamp == null) return '时间未知'
+  const ageMinutes = Math.max(0, Math.floor((now - timestamp) / 60_000))
+  if (ageMinutes < 1) return '刚刚'
+  if (ageMinutes < 60) return `${ageMinutes}分钟前`
+  const ageHours = Math.floor(ageMinutes / 60)
+  if (ageHours < 24) return `${ageHours}小时前`
+  return `${Math.floor(ageHours / 24)}天前`
+}
+
+function formatUtcTimestamp(value: string | number | null | undefined) {
+  const timestamp = parseTimestampMs(value)
+  if (timestamp == null) return '未知'
+  return new Date(timestamp).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC')
+}
+
+function getForecastFreshness(source: 'wu' | 'taf', sourceTime: string | null, validToUtc?: string | null) {
+  const now = Date.now()
+  const sourceTimestamp = parseTimestampMs(sourceTime)
+  const validToTimestamp = parseTimestampMs(validToUtc)
+  if (validToTimestamp != null && validToTimestamp < now) return { label: '已过期', className: 'text-rose-600' }
+  if (sourceTimestamp == null) return { label: '时间未知', className: 'text-slate-400' }
+  const ageHours = Math.max(0, now - sourceTimestamp) / 3_600_000
+  const isWarning = source === 'wu' ? ageHours > 1 : ageHours > 3
+  const isStale = source === 'wu' ? ageHours > 3 : ageHours > 12
+  return {
+    label: formatRelativeAge(sourceTime, now),
+    className: isStale ? 'text-rose-600' : isWarning ? 'text-amber-600' : 'text-slate-400',
+  }
+}
+
 function formatPoints(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return String(Math.round(value * 100))
@@ -236,15 +313,19 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const localDate = getLocalDateForCity(city)
   const marketDateSlug = getFormattedDateForCityUrl(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
-  const [metarResponse, marketResponse, remarkResponse] = await Promise.all([
+  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse, tafForecastResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     cityKey ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' }) : Promise.resolve(null),
+    fetch(`/api/focus-weather/wu-forecast?cityId=${city.id}`, { cache: 'no-store' }),
+    fetch(`/api/focus-weather/taf-forecast?cityId=${city.id}`, { cache: 'no-store' }),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
   const marketPayload = (await marketResponse.json()) as MarketResponse
   const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
+  const wuForecastPayload = (await wuForecastResponse.json()) as WuForecastResponse
+  const tafForecastPayload = (await tafForecastResponse.json()) as TafForecastResponse
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -269,6 +350,13 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     dailyRemark: remarkPayload.dailyRemark ?? null,
     metarRows: metarPayload.rows ?? [],
     marketCard,
+    wuForecastHighF: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.highF ?? null : null,
+    wuForecastTargetLocalDate: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.targetLocalDate ?? null : null,
+    wuForecastUpdatedAtUtc: wuForecastResponse.ok && wuForecastPayload.success ? wuForecastPayload.forecast?.collectedAtUtc ?? null : null,
+    tafForecastHighC: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.highC ?? null : null,
+    tafForecastHighAtUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.highAtUtc ?? null : null,
+    tafForecastIssueTimeUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.issueTimeUtc ?? null : null,
+    tafForecastValidToUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validToUtc ?? null : null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -284,6 +372,13 @@ function createInitialStates() {
         dailyRemark: null,
         metarRows: [],
         marketCard: null,
+        wuForecastHighF: null,
+        wuForecastTargetLocalDate: null,
+        wuForecastUpdatedAtUtc: null,
+        tafForecastHighC: null,
+        tafForecastHighAtUtc: null,
+        tafForecastIssueTimeUtc: null,
+        tafForecastValidToUtc: null,
         updatedAt: null,
       } satisfies FocusCityState,
     ]),
@@ -325,11 +420,34 @@ function MobileFocusWeatherCard({
   const [remarkDraft, setRemarkDraft] = useState(state.dailyRemark?.remark ?? '')
   const [remarkSaving, setRemarkSaving] = useState(false)
   const [remarkError, setRemarkError] = useState<string | null>(null)
+  const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
   const dailyRemark = state.dailyRemark?.remark.trim() ?? ''
+  const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
+  const tafForecastHigh = formatTafForecastHigh(city, state.tafForecastHighC)
+  const wuFreshness = getForecastFreshness('wu', state.wuForecastUpdatedAtUtc)
+  const tafFreshness = getForecastFreshness('taf', state.tafForecastIssueTimeUtc, state.tafForecastValidToUtc)
+  const wuForecastTitle = [
+    `WU 当前预测：${wuForecastHigh}`,
+    `当前版本更新：${formatUtcTimestamp(state.wuForecastUpdatedAtUtc)}`,
+    `目标日期：${state.wuForecastTargetLocalDate ?? '未知'}`,
+    '更新时间为当前预测版本首次被 Worker 采集的时间',
+  ].join('\n')
+  const tafForecastTitle = [
+    `TAF 当前预测：${tafForecastHigh}`,
+    `报文签发：${formatUtcTimestamp(state.tafForecastIssueTimeUtc)}`,
+    `报文有效至：${formatUtcTimestamp(state.tafForecastValidToUtc)}`,
+    `最高温时刻：${formatUtcTimestamp(state.tafForecastHighAtUtc)}`,
+  ].join('\n')
 
   useEffect(() => {
     if (!remarkEditing) setRemarkDraft(state.dailyRemark?.remark ?? '')
   }, [remarkEditing, state.dailyRemark?.remark])
+
+  useEffect(() => {
+    setLocalTime(getLocalTimeForCity(city))
+    const timer = window.setInterval(() => setLocalTime(getLocalTimeForCity(city)), 30_000)
+    return () => window.clearInterval(timer)
+  }, [city])
 
   async function saveRemark() {
     setRemarkSaving(true)
@@ -354,7 +472,7 @@ function MobileFocusWeatherCard({
               <span className="shrink-0 font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</span>
             </a>
             <div className="mt-1 flex items-center gap-1.5 overflow-hidden text-[11px] font-semibold">
-              <span className="shrink-0 font-mono tabular-nums text-blue-600">{getLocalTimeForCity(city)}</span>
+              <span className="shrink-0 font-mono tabular-nums text-blue-600">{localTime}</span>
               <span className="shrink-0 font-mono text-slate-400">{formatReportWindowMinutes(city.airportCode)}</span>
               <span className="truncate text-slate-400">更新 {formatTime(state.updatedAt)}</span>
             </div>
@@ -388,6 +506,31 @@ function MobileFocusWeatherCard({
           <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">最新 </span><span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span></div>
           <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">高点 </span><span className="font-bold text-slate-950">{formatTemp(metar.high)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.highTime)}</span></div>
           <div className="rounded bg-slate-50 px-2 py-1.5 text-right"><span className="text-slate-400">M </span><span className="font-bold text-slate-950">{metar.count}</span><span className={metar.delta != null && metar.delta > 0 ? 'ml-1 font-bold text-rose-600' : 'ml-1 font-semibold text-slate-400'}>{metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}</span></div>
+        </div>
+
+        <div className="mt-1.5 flex items-center justify-end gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
+          <div
+            className="inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200"
+            title={wuForecastTitle}
+          >
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
+            <span className="text-[11px] font-bold tracking-wide text-slate-700">WU</span>
+            <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{wuForecastHigh}</span>
+            <span className={`truncate border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${wuFreshness.className}`}>
+              {wuFreshness.label}
+            </span>
+          </div>
+          {state.tafForecastHighC != null ? (
+            <div className="min-w-0 flex-1 [&>button]:w-full [&>button]:justify-center">
+              <TafTranslationPopover
+                city={city}
+                displayHigh={tafForecastHigh}
+                freshnessLabel={tafFreshness.label}
+                freshnessClassName={tafFreshness.className}
+                title={tafForecastTitle}
+              />
+            </div>
+          ) : null}
         </div>
 
       </div>
@@ -482,7 +625,7 @@ export default function MobileFocusWeatherPage() {
       setCityStates((current) => ({
         ...current,
         [city.id]: {
-          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, wuForecastHighF: null, wuForecastTargetLocalDate: null, wuForecastUpdatedAtUtc: null, tafForecastHighC: null, tafForecastHighAtUtc: null, tafForecastIssueTimeUtc: null, tafForecastValidToUtc: null, updatedAt: null }),
           loading: true,
         },
       }))
@@ -494,7 +637,7 @@ export default function MobileFocusWeatherPage() {
         setCityStates((current) => ({
           ...current,
           [city.id]: {
-          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], marketCard: null, updatedAt: null }),
+          ...(current[city.id] ?? { city, dailyRemark: null, metarRows: [], marketCard: null, wuForecastHighF: null, wuForecastTargetLocalDate: null, wuForecastUpdatedAtUtc: null, tafForecastHighC: null, tafForecastHighAtUtc: null, tafForecastIssueTimeUtc: null, tafForecastValidToUtc: null, updatedAt: null }),
             city,
             loading: false,
             error: error instanceof Error ? error.message : '加载失败',
@@ -514,7 +657,7 @@ export default function MobileFocusWeatherPage() {
         focusCities.map((city) => [
           city.id,
           {
-            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, updatedAt: null }),
+            ...(current[city.id] ?? { city, error: null, dailyRemark: null, metarRows: [], marketCard: null, wuForecastHighF: null, wuForecastTargetLocalDate: null, wuForecastUpdatedAtUtc: null, tafForecastHighC: null, tafForecastHighAtUtc: null, tafForecastIssueTimeUtc: null, tafForecastValidToUtc: null, updatedAt: null }),
             city,
             loading: true,
           } satisfies FocusCityState,
@@ -534,6 +677,13 @@ export default function MobileFocusWeatherPage() {
             dailyRemark: null,
             metarRows: [],
             marketCard: null,
+            wuForecastHighF: null,
+            wuForecastTargetLocalDate: null,
+            wuForecastUpdatedAtUtc: null,
+            tafForecastHighC: null,
+            tafForecastHighAtUtc: null,
+            tafForecastIssueTimeUtc: null,
+            tafForecastValidToUtc: null,
             updatedAt: new Date().toISOString(),
           } satisfies FocusCityState
         }
