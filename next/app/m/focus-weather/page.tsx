@@ -180,6 +180,8 @@ function formatReportWindowMinutes(airportCode: string | undefined) {
   return { label: '持平', Icon: Minus, className: 'border-slate-200 bg-slate-100 text-slate-700' }
 }
 
+*/
+
 function formatTemp(value: number | null | undefined, digits = 0) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
   return `${value.toFixed(digits)}°C`
@@ -199,8 +201,6 @@ function formatTime(value: string | null | undefined) {
   }
   const match = value.match(/(?:T|\s|^)(\d{2}):(\d{2})/)
   return match ? `${match[1]}:${match[2]}` : '--'
-*/
-
 function compactMarketLabel(label: string) {
   return label
     .replace(/^Will the highest temperature in .*? be /i, '')
