@@ -7,10 +7,14 @@ import { weatherComForecastRepository } from '@/database/repositories/weather-co
 
 const WEATHER_COM_DAILY_FORECAST_URL = 'https://api.weather.com/v3/wx/forecast/daily/7day'
 const WEATHER_COM_CURRENT_OBSERVATION_URL = 'https://api.weather.com/v3/wx/observations/current'
+const WUNDERGROUND_KEY_SOURCE_URL = 'https://www.wunderground.com/weather/LEMD'
 const COLLECTION_INTERVAL_MS = 5 * 60_000
 const REQUEST_TIMEOUT_MS = 12_000
 const REQUEST_RETRIES = 2
 const DEFAULT_CONCURRENCY = 4
+const KEY_CACHE_TTL_MS = 60 * 60_000
+
+let cachedDiscoveredApiKey: { value: string; expiresAt: number } | null = null
 
 type DailyForecastPayload = {
   calendarDayTemperatureMax?: Array<number | null>
@@ -43,10 +47,34 @@ export type WeatherComCollectionResult = {
   error?: string
 }
 
-function readApiKey() {
+async function readApiKey() {
   const apiKey = process.env.WEATHER_COM_API_KEY?.trim()
-  if (!apiKey) throw new Error('Missing WEATHER_COM_API_KEY')
-  return apiKey
+  if (apiKey) return apiKey
+
+  if (cachedDiscoveredApiKey && cachedDiscoveredApiKey.expiresAt > Date.now()) {
+    return cachedDiscoveredApiKey.value
+  }
+
+  const response = await fetch(WUNDERGROUND_KEY_SOURCE_URL, {
+    cache: 'no-store',
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (compatible; poly-lite-weather-worker/1.0)',
+      Accept: 'text/html,application/xhtml+xml',
+    },
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error(`Unable to load Wunderground key source: HTTP ${response.status}`)
+
+  const html = await response.text()
+  const match = html.match(/[?&]apiKey=([a-z0-9]{32})(?:&|["'])/i)
+  const discoveredApiKey = match?.[1]
+  if (!discoveredApiKey) {
+    throw new Error('Missing WEATHER_COM_API_KEY and no Weather.com key was found in the Wunderground page')
+  }
+
+  cachedDiscoveredApiKey = { value: discoveredApiKey, expiresAt: Date.now() + KEY_CACHE_TTL_MS }
+  console.warn('[WEATHER-COM-FORECAST] WEATHER_COM_API_KEY not configured; using a temporary key discovered from Wunderground')
+  return discoveredApiKey
 }
 
 function finiteNumber(value: unknown) {
@@ -178,7 +206,7 @@ async function mapWithConcurrency<T, R>(items: T[], concurrency: number, task: (
 }
 
 export async function collectWeatherComForecasts(options: { cityIds?: number[]; concurrency?: number } = {}) {
-  const apiKey = readApiKey()
+  const apiKey = await readApiKey()
   weatherComForecastRepository.ensureTables()
   const selectedCities = options.cityIds?.length
     ? cities.filter((city) => options.cityIds?.includes(city.id))

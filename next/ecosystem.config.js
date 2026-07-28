@@ -61,5 +61,20 @@ module.exports = {
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
       },
     },
+    {
+      name: 'weather-com-forecast',
+      script: 'npm',
+      args: 'run weather-com-forecast',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/weather-com-forecast.log',
+      error_file: '/var/log/poly-lite/weather-com-forecast-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+      },
+    },
   ],
 }
