@@ -2818,9 +2818,9 @@ function FocusWeatherCard({
             </div>
           </div>
 
-          <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-amber-50 px-2 py-1 font-semibold text-amber-800">
-            <span className="text-amber-600">WU 高</span>
-            <span className="font-mono text-sm font-bold">{wuForecastHigh}</span>
+          <div className="inline-flex h-8 shrink-0 items-center gap-2 rounded border border-amber-200 bg-amber-50 px-3 font-semibold text-amber-800">
+            <span className="text-amber-700">WU 预测高</span>
+            <span className="font-mono text-base font-bold tabular-nums">{wuForecastHigh}</span>
           </div>
         </div>
       </div>
