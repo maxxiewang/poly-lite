@@ -6,6 +6,7 @@ import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
+import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
@@ -2927,17 +2928,13 @@ function FocusWeatherCard({
               </span>
             </div>
             {state.tafForecastHighC != null && (
-              <div
-                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200"
+              <TafTranslationPopover
+                city={city}
+                displayHigh={tafForecastHigh}
+                freshnessLabel={tafFreshness.label}
+                freshnessClassName={tafFreshness.className}
                 title={tafForecastTitle}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" aria-hidden="true" />
-                <span className="text-[11px] font-bold tracking-wide text-slate-700">TAF</span>
-                <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{tafForecastHigh}</span>
-                <span className={`border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${tafFreshness.className}`}>
-                  {tafFreshness.label}
-                </span>
-              </div>
+              />
             )}
           </div>
         </div>

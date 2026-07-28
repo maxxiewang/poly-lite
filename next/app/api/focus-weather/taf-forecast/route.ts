@@ -19,6 +19,7 @@ export async function GET(request: Request) {
       reportType: snapshot.report_type,
       issueTimeUtc: snapshot.issue_time_utc,
       validToUtc: snapshot.valid_to_utc,
+      rawTaf: snapshot.raw_taf,
     } : null,
   })
 }
