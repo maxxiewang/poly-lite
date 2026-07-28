@@ -865,8 +865,8 @@ function GeovisTemperatureChart({
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
   const timestamps = [
-    ...visibleOrdered.map(getObservationTimestamp),
-    ...visibleOrderedGNow.map(getObservationTimestamp),
+      ...visibleOrdered.map((row) => getObservationTimestamp(row, timeZone)),
+      ...visibleOrderedGNow.map((row) => getObservationTimestamp(row, timeZone)),
     ...visibleOrderedForecast.map(getForecastTimestamp),
     ...visibleOrderedForecastOverlays.flatMap((overlay) => overlay.points.map(getForecastTimestamp)),
     ...visibleOrderedMetar.map(getMetarTimestamp),
