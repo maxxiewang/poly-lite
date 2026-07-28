@@ -2833,16 +2833,18 @@ function FocusWeatherCard({
             </div>
           </div>
 
-          <div className="inline-flex h-8 shrink-0 items-center gap-2 rounded border border-amber-200 bg-amber-50 px-3 font-semibold text-amber-800">
-            <span className="text-amber-700">WU 预测高</span>
-            <span className="font-mono text-base font-bold tabular-nums">{wuForecastHigh}</span>
-          </div>
-          {state.tafForecastHighC != null && (
-            <div className="inline-flex h-8 shrink-0 items-center gap-2 rounded border border-sky-200 bg-sky-50 px-3 font-semibold text-sky-800">
-              <span className="text-sky-700">TAF 预测高</span>
-              <span className="font-mono text-base font-bold tabular-nums">{tafForecastHigh}</span>
+          <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
+            <div className="inline-flex h-7 items-center gap-2 rounded-md border border-amber-200/80 bg-white px-2 shadow-sm">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-700">WU</span>
+              <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{wuForecastHigh}</span>
             </div>
-          )}
+            {state.tafForecastHighC != null && (
+              <div className="inline-flex h-7 items-center gap-2 rounded-md border border-sky-200/80 bg-white px-2 shadow-sm">
+                <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-sky-700">TAF</span>
+                <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{tafForecastHigh}</span>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
