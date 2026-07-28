@@ -201,6 +201,8 @@ function formatTime(value: string | null | undefined) {
   }
   const match = value.match(/(?:T|\s|^)(\d{2}):(\d{2})/)
   return match ? `${match[1]}:${match[2]}` : '--'
+}
+
 function compactMarketLabel(label: string) {
   return label
     .replace(/^Will the highest temperature in .*? be /i, '')
