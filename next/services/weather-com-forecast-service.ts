@@ -3,14 +3,20 @@ import { createHash } from 'node:crypto'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { checkpoint } from '@/database/db'
+import { aviationTafForecastRepository } from '@/database/repositories/aviation-taf-forecast-repository'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
 import { collectAviationTafForecasts } from '@/services/aviation-taf-forecast-service'
+import {
+  learnTafIssueMinutes,
+  tafPollIntervalMs,
+  TAF_WORKER_TICK_INTERVAL_MS,
+} from '@/services/aviation-taf-polling-schedule'
 
 const WEATHER_COM_DAILY_FORECAST_URL = 'https://api.weather.com/v3/wx/forecast/daily/7day'
 const WEATHER_COM_CURRENT_OBSERVATION_URL = 'https://api.weather.com/v3/wx/observations/current'
 const WUNDERGROUND_KEY_SOURCE_URL = 'https://www.wunderground.com/weather/LEMD'
 const COLLECTION_INTERVAL_MS = 5 * 60_000
-const TAF_COLLECTION_INTERVAL_MS = 10 * 60_000
+const TAF_SCHEDULE_CACHE_TTL_MS = 6 * 60 * 60_000
 const REQUEST_TIMEOUT_MS = 12_000
 const REQUEST_RETRIES = 2
 const DEFAULT_CONCURRENCY = 4
@@ -234,12 +240,14 @@ export async function collectWeatherComForecasts(options: { cityIds?: number[]; 
 export class WeatherComForecastWorker {
   private timer: ReturnType<typeof setInterval> | null = null
   private running = false
-  private lastTafCollectionAt = 0
+  private lastWeatherComCollectionAt = 0
+  private readonly lastTafCollectionAt = new Map<number, number>()
+  private tafScheduleCache: { expiresAt: number; issueMinutesByCity: Map<number, number[]> } | null = null
 
   start() {
     if (this.timer) return
     void this.run()
-    this.timer = setInterval(() => void this.run(), COLLECTION_INTERVAL_MS)
+    this.timer = setInterval(() => void this.run(), TAF_WORKER_TICK_INTERVAL_MS)
   }
 
   stop() {
@@ -250,31 +258,63 @@ export class WeatherComForecastWorker {
   private async run() {
     if (this.running) return
     this.running = true
+    const now = new Date()
     try {
-      const summary = await collectWeatherComForecasts()
-      console.log(`[WEATHER-COM-FORECAST] total=${summary.total} success=${summary.success} failed=${summary.failed} inserted=${summary.inserted} skipped=${summary.skipped} changed=${summary.changed}`)
-      const firstFailure = summary.results.find((result) => !result.success)
-      if (firstFailure) {
-        console.error(`[WEATHER-COM-FORECAST] sample failure city=${firstFailure.airportCode} error=${firstFailure.error ?? 'Unknown error'}`)
+      if (now.getTime() - this.lastWeatherComCollectionAt >= COLLECTION_INTERVAL_MS) {
+        this.lastWeatherComCollectionAt = now.getTime()
+        try {
+          const summary = await collectWeatherComForecasts()
+          console.log(`[WEATHER-COM-FORECAST] total=${summary.total} success=${summary.success} failed=${summary.failed} inserted=${summary.inserted} skipped=${summary.skipped} changed=${summary.changed}`)
+          const firstFailure = summary.results.find((result) => !result.success)
+          if (firstFailure) {
+            console.error(`[WEATHER-COM-FORECAST] sample failure city=${firstFailure.airportCode} error=${firstFailure.error ?? 'Unknown error'}`)
+          }
+        } catch (error) {
+          console.error('[WEATHER-COM-FORECAST] collection failed', error)
+        }
       }
-    } catch (error) {
-      console.error('[WEATHER-COM-FORECAST] collection failed', error)
-    }
 
-    try {
-      const now = Date.now()
-      if (now - this.lastTafCollectionAt < TAF_COLLECTION_INTERVAL_MS) return
-      this.lastTafCollectionAt = now
-      const summary = await collectAviationTafForecasts()
-      console.log(`[AVIATION-TAF-FORECAST] total=${summary.total} success=${summary.success} failed=${summary.failed} inserted=${summary.inserted} skipped=${summary.skipped}`)
-      const firstFailure = summary.results.find((result) => !result.success)
-      if (firstFailure) {
-        console.error(`[AVIATION-TAF-FORECAST] sample failure city=${firstFailure.airportCode} error=${firstFailure.error ?? 'Unknown error'}`)
+      try {
+        const issueMinutesByCity = this.getTafIssueMinutesByCity(now)
+        const dueCities = cities.filter((city) => {
+          const lastCollectedAt = this.lastTafCollectionAt.get(city.id) ?? 0
+          const intervalMs = tafPollIntervalMs(city, now, issueMinutesByCity.get(city.id) ?? [])
+          return now.getTime() - lastCollectedAt >= intervalMs
+        })
+        if (dueCities.length) {
+          for (const city of dueCities) this.lastTafCollectionAt.set(city.id, now.getTime())
+          const summary = await collectAviationTafForecasts({ cityIds: dueCities.map((city) => city.id) })
+          console.log(`[AVIATION-TAF-FORECAST] due=${dueCities.length} total=${summary.total} success=${summary.success} failed=${summary.failed} inserted=${summary.inserted} skipped=${summary.skipped}`)
+          const firstFailure = summary.results.find((result) => !result.success)
+          if (firstFailure) {
+            console.error(`[AVIATION-TAF-FORECAST] sample failure city=${firstFailure.airportCode} error=${firstFailure.error ?? 'Unknown error'}`)
+          }
+        }
+      } catch (error) {
+        console.error('[AVIATION-TAF-FORECAST] collection failed', error)
       }
-    } catch (error) {
-      console.error('[AVIATION-TAF-FORECAST] collection failed', error)
     } finally {
       this.running = false
     }
+  }
+
+  private getTafIssueMinutesByCity(now: Date) {
+    if (this.tafScheduleCache && this.tafScheduleCache.expiresAt > now.getTime()) {
+      return this.tafScheduleCache.issueMinutesByCity
+    }
+
+    const issueMinutesByCity = new Map<number, number[]>()
+    for (const city of cities) {
+      const history = aviationTafForecastRepository.getRecentForCity(city.id, 200)
+      issueMinutesByCity.set(
+        city.id,
+        learnTafIssueMinutes(
+          history.map((row) => ({ issueTimeUtc: row.issue_time_utc, reportType: row.report_type })),
+          now,
+        ),
+      )
+    }
+    this.tafScheduleCache = { expiresAt: now.getTime() + TAF_SCHEDULE_CACHE_TTL_MS, issueMinutesByCity }
+    return issueMinutesByCity
   }
 }

@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
 
 import { cities } from '@/app/weatherlist/cities'
+import { aviationTafForecastRepository } from '@/database/repositories/aviation-taf-forecast-repository'
+import { learnTafIssueMinutes, tafPollIntervalMs } from '@/services/aviation-taf-polling-schedule'
 
 export const dynamic = 'force-dynamic'
 
 const AVIATION_TAF_URL = 'https://aviationweather.gov/api/data/taf'
 const AVIATION_TAF_TIMEOUT_MS = 8_000
 const AVIATION_TAF_RETRIES = 1
-const TAF_CACHE_TTL_MS = 10 * 60_000
 const TAF_STALE_TTL_MS = 60 * 60_000
 
 type AviationTafRecord = {
@@ -105,7 +106,15 @@ export async function GET(request: Request) {
     }
 
     cacheKey = `${city.airportCode}:${city.timezone}`
-    const freshCached = getCachedTafRows(cacheKey, TAF_CACHE_TTL_MS)
+    const now = new Date()
+    const learnedIssueMinutes = learnTafIssueMinutes(
+      aviationTafForecastRepository.getRecentForCity(city.id, 200).map((row) => ({
+        issueTimeUtc: row.issue_time_utc,
+        reportType: row.report_type,
+      })),
+      now,
+    )
+    const freshCached = getCachedTafRows(cacheKey, tafPollIntervalMs(city, now, learnedIssueMinutes))
     if (freshCached) {
       return NextResponse.json({ success: true, cityId: city.id, airportCode: city.airportCode, rows: freshCached.rows, cached: true })
     }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, EyeOff, FileText, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
 
 import { cities } from '@/app/weatherlist/cities'
@@ -104,6 +104,12 @@ type TafForecastResponse = {
     validFromUtc: string | null
     validToUtc: string | null
   } | null
+}
+
+type TafForecastBatchResponse = {
+  success: boolean
+  forecasts?: Record<string, TafForecastResponse['forecast']>
+  error?: string
 }
 
 type FocusCityState = {
@@ -592,6 +598,7 @@ export default function MobileFocusWeatherPage() {
   const [wuHistory, setWuHistory] = useState<{ city: City; targetLocalDate: string | null } | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
+  const tafRefreshInFlightRef = useRef(false)
 
   useEffect(() => {
     try {
@@ -719,6 +726,64 @@ export default function MobileFocusWeatherPage() {
   useEffect(() => {
     void refreshAll()
   }, [refreshAll])
+
+  const refreshTafForecasts = useCallback(async () => {
+    if (tafRefreshInFlightRef.current) return
+    tafRefreshInFlightRef.current = true
+    try {
+      const cityIds = focusCities.map((city) => city.id).join(',')
+      const response = await fetch(
+        `/api/focus-weather/taf-forecast?${new URLSearchParams({ cityIds, _: String(Date.now()) }).toString()}`,
+        { cache: 'no-store' },
+      )
+      const payload = (await response.json()) as TafForecastBatchResponse
+      if (!response.ok || !payload.success) throw new Error(payload.error || 'TAF 自动刷新失败')
+      const forecasts = payload.forecasts ?? {}
+      setCityStates((current) => {
+        let changed = false
+        const next = { ...current }
+        for (const city of focusCities) {
+          const key = String(city.id)
+          if (!Object.prototype.hasOwnProperty.call(forecasts, key) || !current[city.id]) continue
+          const forecast = forecasts[key] ?? null
+          const state = current[city.id]
+          if (
+            state.tafForecastIssueTimeUtc === (forecast?.issueTimeUtc ?? null)
+            && state.tafForecastHighC === (forecast?.highC ?? null)
+            && state.tafForecastValidToUtc === (forecast?.validToUtc ?? null)
+          ) continue
+          next[city.id] = {
+            ...state,
+            tafForecastHighC: forecast?.highC ?? null,
+            tafForecastHighAtUtc: forecast?.highAtUtc ?? null,
+            tafForecastIssueTimeUtc: forecast?.issueTimeUtc ?? null,
+            tafForecastValidFromUtc: forecast?.validFromUtc ?? null,
+            tafForecastValidToUtc: forecast?.validToUtc ?? null,
+          }
+          changed = true
+        }
+        return changed ? next : current
+      })
+    } catch (error) {
+      console.warn('[focus-weather-mobile] TAF auto refresh failed', error)
+    } finally {
+      tafRefreshInFlightRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refreshTafForecasts()
+    }
+    const timer = window.setInterval(refreshWhenVisible, 60_000)
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [refreshTafForecasts])
 
   function togglePin(cityId: number) {
     setPinnedCityIds((current) => {
