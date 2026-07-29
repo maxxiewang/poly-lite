@@ -73,6 +73,16 @@ export class AviationTafForecastRepository {
     `).get(cityId) as AviationTafSnapshotRow | undefined
   }
 
+  getRecentForCity(cityId: number, limit = 200) {
+    this.ensureTables()
+    return getDatabase().prepare(`
+      SELECT * FROM aviation_taf_forecast_snapshots
+      WHERE city_id = ?
+      ORDER BY issue_time_utc DESC, collected_at_utc DESC, id DESC
+      LIMIT ?
+    `).all(cityId, limit) as AviationTafSnapshotRow[]
+  }
+
   insertSnapshot(input: AviationTafSnapshotInput) {
     this.ensureTables()
     const previous = this.getLatestForCity(input.cityId)

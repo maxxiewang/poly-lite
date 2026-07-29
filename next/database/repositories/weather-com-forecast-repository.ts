@@ -117,6 +117,18 @@ export class WeatherComForecastRepository {
       .get(cityId) as WeatherComForecastSnapshotRow | undefined
   }
 
+  getHistoryForCityDate(cityId: number, targetLocalDate: string) {
+    this.ensureTables()
+    return getDatabase()
+      .prepare(`
+        SELECT *
+        FROM weather_com_forecast_snapshots
+        WHERE city_id = ? AND target_local_date = ?
+        ORDER BY collected_at_utc ASC, id ASC
+      `)
+      .all(cityId, targetLocalDate) as WeatherComForecastSnapshotRow[]
+  }
+
   insertSnapshot(input: WeatherComForecastSnapshotInput) {
     this.ensureTables()
     const previous = this.getLatest(input.cityId, input.targetLocalDate)

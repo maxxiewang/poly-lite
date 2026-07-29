@@ -7,6 +7,7 @@ import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
 import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
+import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForecastHistoryDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 
@@ -99,6 +100,7 @@ type TafForecastResponse = {
     highC: number | null
     highAtUtc: string | null
     issueTimeUtc: string | null
+    validFromUtc: string | null
     validToUtc: string | null
   } | null
 }
@@ -116,6 +118,7 @@ type FocusCityState = {
   tafForecastHighC: number | null
   tafForecastHighAtUtc: string | null
   tafForecastIssueTimeUtc: string | null
+  tafForecastValidFromUtc?: string | null
   tafForecastValidToUtc: string | null
   updatedAt: string | null
 }
@@ -356,6 +359,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     tafForecastHighC: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.highC ?? null : null,
     tafForecastHighAtUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.highAtUtc ?? null : null,
     tafForecastIssueTimeUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.issueTimeUtc ?? null : null,
+    tafForecastValidFromUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validFromUtc ?? null : null,
     tafForecastValidToUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validToUtc ?? null : null,
     updatedAt: new Date().toISOString(),
   }
@@ -401,6 +405,7 @@ function MobileFocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
+  onOpenWuHistory,
   onRefresh,
   onSaveDailyRemark,
 }: {
@@ -409,6 +414,7 @@ function MobileFocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
+  onOpenWuHistory: () => void
   onRefresh: () => void
   onSaveDailyRemark: (remark: string) => Promise<void>
 }) {
@@ -431,12 +437,6 @@ function MobileFocusWeatherCard({
     `当前版本更新：${formatUtcTimestamp(state.wuForecastUpdatedAtUtc)}`,
     `目标日期：${state.wuForecastTargetLocalDate ?? '未知'}`,
     '更新时间为当前预测版本首次被 Worker 采集的时间',
-  ].join('\n')
-  const tafForecastTitle = [
-    `TAF 当前预测：${tafForecastHigh}`,
-    `报文签发：${formatUtcTimestamp(state.tafForecastIssueTimeUtc)}`,
-    `报文有效至：${formatUtcTimestamp(state.tafForecastValidToUtc)}`,
-    `最高温时刻：${formatUtcTimestamp(state.tafForecastHighAtUtc)}`,
   ].join('\n')
 
   useEffect(() => {
@@ -509,9 +509,12 @@ function MobileFocusWeatherCard({
         </div>
 
         <div className="mt-1.5 flex items-center justify-end gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
-          <div
-            className="inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200"
+          <button
+            type="button"
+            onClick={onOpenWuHistory}
+            className="inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200 transition active:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-400"
             title={wuForecastTitle}
+            aria-label={`查看${city.nameCn} WU 当日预测走势`}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
             <span className="text-[11px] font-bold tracking-wide text-slate-700">WU</span>
@@ -519,7 +522,7 @@ function MobileFocusWeatherCard({
             <span className={`truncate border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${wuFreshness.className}`}>
               {wuFreshness.label}
             </span>
-          </div>
+          </button>
           {state.tafForecastHighC != null ? (
             <div className="min-w-0 flex-1 [&>button]:w-full [&>button]:justify-center">
               <TafTranslationPopover
@@ -527,7 +530,9 @@ function MobileFocusWeatherCard({
                 displayHigh={tafForecastHigh}
                 freshnessLabel={tafFreshness.label}
                 freshnessClassName={tafFreshness.className}
-                title={tafForecastTitle}
+                issueTimeUtc={state.tafForecastIssueTimeUtc}
+                validFromUtc={state.tafForecastValidFromUtc ?? null}
+                validToUtc={state.tafForecastValidToUtc}
               />
             </div>
           ) : null}
@@ -568,6 +573,7 @@ export default function MobileFocusWeatherPage() {
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [wuHistory, setWuHistory] = useState<{ city: City; targetLocalDate: string | null } | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
 
@@ -831,6 +837,7 @@ export default function MobileFocusWeatherPage() {
             onTogglePin={() => togglePin(state.city.id)}
             onHide={() => hideCity(state.city.id)}
             onOpenEvidence={() => setEvidenceCity(state.city)}
+            onOpenWuHistory={() => setWuHistory({ city: state.city, targetLocalDate: state.wuForecastTargetLocalDate })}
             onRefresh={() => void refreshCity(state.city)}
             onSaveDailyRemark={(remark) => saveDailyRemark(state.city, remark)}
           />
@@ -838,6 +845,12 @@ export default function MobileFocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} decisionExperimentLayout="mobile" onClose={() => setEvidenceCity(null)} />
+      <WuForecastHistoryDialog
+        key={wuHistory ? `${wuHistory.city.id}:${wuHistory.targetLocalDate ?? 'latest'}` : 'closed'}
+        city={wuHistory?.city ?? null}
+        targetLocalDate={wuHistory?.targetLocalDate ?? null}
+        onClose={() => setWuHistory(null)}
+      />
     </div>
   )
 }
