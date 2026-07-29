@@ -325,7 +325,7 @@ const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
 const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44])
 
 const focusCities = cities
-const CN_FOCUS_CITY_ORDER = [4, 7, 48, 5, 6, 10, 49, 8, 11, 9]
+const CN_FOCUS_CITY_ORDER = [4, 7, 49, 48, 10, 5, 6, 8, 11, 9]
 const CN_FOCUS_CITY_IDS = new Set(CN_FOCUS_CITY_ORDER)
 const orderedFocusCities = focusCities.flatMap((city) => {
   if (city.id === CN_FOCUS_CITY_ORDER[0]) {
