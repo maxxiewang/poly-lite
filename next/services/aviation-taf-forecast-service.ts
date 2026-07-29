@@ -24,6 +24,9 @@ export type AviationTafCollectionResult = {
   airportCode: string
   success: boolean
   inserted?: boolean
+  issueTimeUtc?: string | null
+  snapshotId?: number
+  durationMs?: number
   error?: string
 }
 
@@ -74,17 +77,27 @@ async function fetchTaf(airportCode: string) {
   const url = new URL(AVIATION_TAF_URL)
   url.search = new URLSearchParams({ ids: airportCode, format: 'json' }).toString()
   for (let attempt = 0; attempt <= REQUEST_RETRIES; attempt += 1) {
+    const attemptStartedAt = Date.now()
     try {
       const response = await fetch(url, {
         cache: 'no-store',
         headers: { 'User-Agent': 'poly-lite-weather-worker/1.0' },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })
-      if (response.status === 204) return [] as AviationTafRecord[]
-      if (!response.ok) throw new Error(`AviationWeather returned HTTP ${response.status}`)
+      if (response.status === 204) {
+        console.warn(`[AVIATION-TAF-FETCH] airport=${airportCode} status=204 attempt=${attempt + 1}/${REQUEST_RETRIES + 1} duration_ms=${Date.now() - attemptStartedAt} url=${url.toString()}`)
+        return [] as AviationTafRecord[]
+      }
+      if (!response.ok) {
+        const responseBody = (await response.text()).replace(/\s+/g, ' ').slice(0, 300)
+        throw new Error(`AviationWeather returned HTTP ${response.status}${responseBody ? ` body=${responseBody}` : ''}`)
+      }
       return (await response.json()) as AviationTafRecord[]
     } catch (error) {
       lastError = error
+      console.error(
+        `[AVIATION-TAF-FETCH] airport=${airportCode} attempt=${attempt + 1}/${REQUEST_RETRIES + 1} duration_ms=${Date.now() - attemptStartedAt} url=${url.toString()} error=${error instanceof Error ? error.message : String(error)}`,
+      )
       if (attempt < REQUEST_RETRIES) await wait(350 * (attempt + 1))
     }
   }
@@ -92,8 +105,9 @@ async function fetchTaf(airportCode: string) {
 }
 
 async function collectCity(city: City): Promise<AviationTafCollectionResult> {
+  const startedAt = Date.now()
   const airportCode = city.airportCode?.trim().toUpperCase()
-  if (!airportCode) return { cityId: city.id, airportCode: '--', success: false, error: 'Missing ICAO code' }
+  if (!airportCode) return { cityId: city.id, airportCode: '--', success: false, durationMs: Date.now() - startedAt, error: 'Missing ICAO code' }
   try {
     const records = await fetchTaf(airportCode)
     const latest = records
@@ -102,16 +116,17 @@ async function collectCity(city: City): Promise<AviationTafCollectionResult> {
     if (!latest?.rawTAF) throw new Error('No TAF report returned')
 
     const reportType = getReportType(latest.rawTAF)
+    const issueTimeUtc = toIso(latest.issueTime)
     const high = reportType === 'cnl' ? null : parseForecastHigh(latest.rawTAF, latest.issueTime)
     const contentHash = createHash('sha256').update(JSON.stringify({
-      issueTime: toIso(latest.issueTime), rawTaf: latest.rawTAF,
+      issueTime: issueTimeUtc, rawTaf: latest.rawTAF,
     })).digest('hex')
     const inserted = aviationTafForecastRepository.insertSnapshot({
       cityId: city.id,
       cityName: city.nameEn,
       airportCode,
       reportType,
-      issueTimeUtc: toIso(latest.issueTime),
+      issueTimeUtc,
       validFromUtc: toIso(latest.validTimeFrom),
       validToUtc: toIso(latest.validTimeTo),
       forecastHighC: high?.temperatureC ?? null,
@@ -120,9 +135,28 @@ async function collectCity(city: City): Promise<AviationTafCollectionResult> {
       rawTaf: latest.rawTAF,
       collectedAtUtc: new Date().toISOString(),
     })
-    return { cityId: city.id, airportCode, success: true, inserted: inserted.inserted }
+    if (inserted.inserted) {
+      const persisted = aviationTafForecastRepository.getLatestForCity(city.id)
+      if (!persisted || persisted.id !== inserted.id || persisted.content_hash !== contentHash) {
+        throw new Error(`TAF write verification failed: expected snapshot=${inserted.id} hash=${contentHash.slice(0, 12)}`)
+      }
+      console.log(
+        `[AVIATION-TAF-DB] inserted airport=${airportCode} snapshot=${inserted.id} issue=${issueTimeUtc ?? 'unknown'} type=${reportType} records=${records.length} duration_ms=${Date.now() - startedAt} hash=${contentHash.slice(0, 12)}`,
+      )
+    }
+    return {
+      cityId: city.id,
+      airportCode,
+      success: true,
+      inserted: inserted.inserted,
+      issueTimeUtc,
+      snapshotId: inserted.id,
+      durationMs: Date.now() - startedAt,
+    }
   } catch (error) {
-    return { cityId: city.id, airportCode, success: false, error: error instanceof Error ? error.message : String(error) }
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`[AVIATION-TAF-COLLECT] airport=${airportCode} duration_ms=${Date.now() - startedAt} error=${message}`)
+    return { cityId: city.id, airportCode, success: false, durationMs: Date.now() - startedAt, error: message }
   }
 }
 

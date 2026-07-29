@@ -285,9 +285,10 @@ export class WeatherComForecastWorker {
           for (const city of dueCities) this.lastTafCollectionAt.set(city.id, now.getTime())
           const summary = await collectAviationTafForecasts({ cityIds: dueCities.map((city) => city.id) })
           console.log(`[AVIATION-TAF-FORECAST] due=${dueCities.length} total=${summary.total} success=${summary.success} failed=${summary.failed} inserted=${summary.inserted} skipped=${summary.skipped}`)
-          const firstFailure = summary.results.find((result) => !result.success)
-          if (firstFailure) {
-            console.error(`[AVIATION-TAF-FORECAST] sample failure city=${firstFailure.airportCode} error=${firstFailure.error ?? 'Unknown error'}`)
+          for (const failure of summary.results.filter((result) => !result.success)) {
+            console.error(
+              `[AVIATION-TAF-FORECAST] failure airport=${failure.airportCode} duration_ms=${failure.durationMs ?? 'unknown'} error=${failure.error ?? 'Unknown error'}`,
+            )
           }
         }
       } catch (error) {
