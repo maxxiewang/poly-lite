@@ -11,6 +11,8 @@ type TafReportPayload = {
   id?: number
   rawTaf: string | null
   reportType: string | null
+  highC: number | null
+  highAtUtc: string | null
   issueTimeUtc: string | null
   validFromUtc: string | null
   validToUtc: string | null
@@ -28,6 +30,8 @@ type TafReportView = {
   key: string
   rawTaf: string
   reportType: string | null
+  highC: number | null
+  highAtUtc: string | null
   translation: TafTranslation
 }
 
@@ -66,6 +70,58 @@ function formatLocalShort(value: string | null, timezone: string) {
   return `${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`
 }
 
+function displayTemperatureValue(highC: number | null, useFahrenheit: boolean) {
+  if (typeof highC !== 'number' || !Number.isFinite(highC)) return null
+  return useFahrenheit ? Math.round(highC * 9 / 5 + 32) : Math.round(highC)
+}
+
+function temperatureLabel(highC: number | null, useFahrenheit: boolean) {
+  const value = displayTemperatureValue(highC, useFahrenheit)
+  return value === null ? '--' : `${value}°${useFahrenheit ? 'F' : 'C'}`
+}
+
+function previousReportedHigh(reports: TafReportView[], currentIndex: number) {
+  return reports.slice(currentIndex + 1).find((report) => typeof report.highC === 'number')?.highC
+}
+
+function TafTrendBadge({
+  currentHighC,
+  previousHighC,
+  useFahrenheit,
+}: {
+  currentHighC: number | null
+  previousHighC: number | null | undefined
+  useFahrenheit: boolean
+}) {
+  const current = displayTemperatureValue(currentHighC, useFahrenheit)
+  const previous = displayTemperatureValue(previousHighC ?? null, useFahrenheit)
+  if (current === null) return null
+  if (previous === null) {
+    return (
+      <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500">
+        当日首份
+      </span>
+    )
+  }
+
+  const delta = current - previous
+  if (delta === 0) {
+    return (
+      <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold tabular-nums text-slate-600">
+        {previous} → {current}°{useFahrenheit ? 'F' : 'C'} · 持平
+      </span>
+    )
+  }
+
+  return (
+    <span className={`rounded-md px-2 py-1 text-[10px] font-bold tabular-nums ${
+      delta > 0 ? 'bg-rose-50 text-rose-600' : 'bg-sky-50 text-sky-700'
+    }`}>
+      {previous} → {current}°{useFahrenheit ? 'F' : 'C'} · {delta > 0 ? '↑' : '↓'}{Math.abs(delta)}°
+    </span>
+  )
+}
+
 export function TafTranslationPopover({
   city,
   displayHigh,
@@ -81,6 +137,7 @@ export function TafTranslationPopover({
   const [reports, setReports] = useState<TafReportView[]>([])
   const [targetLocalDate, setTargetLocalDate] = useState<string | null>(null)
   const [hoverPosition, setHoverPosition] = useState<{ left: number; top: number } | null>(null)
+  const useFahrenheit = city.country === '美国'
 
   useEffect(() => {
     if (!open) return
@@ -121,11 +178,13 @@ export function TafTranslationPopover({
           key: String(report.id ?? `${report.issueTimeUtc ?? 'unknown'}:${index}`),
           rawTaf,
           reportType: report.reportType,
+          highC: report.highC,
+          highAtUtc: report.highAtUtc,
           translation: translateTaf(
             rawTaf,
             report.issueTimeUtc,
             city.timezone,
-            city.country === '美国' ? 'F' : 'C',
+            useFahrenheit ? 'F' : 'C',
           ),
         }]
       })
@@ -147,6 +206,8 @@ export function TafTranslationPopover({
   const issuedLocal = formatLocalShort(issueTimeUtc, city.timezone)
   const validFromLocal = formatLocalShort(validFromUtc, city.timezone)
   const validToLocal = formatLocalShort(validToUtc, city.timezone)
+  const latestHighReportIndex = reports.findIndex((report) => typeof report.highC === 'number')
+  const latestHighReport = latestHighReportIndex >= 0 ? reports[latestHighReportIndex] : null
 
   function showHover(target: HTMLElement) {
     const rect = target.getBoundingClientRect()
@@ -234,6 +295,26 @@ export function TafTranslationPopover({
                   </button>
                 </header>
 
+                {!loading && !error && latestHighReport ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-sky-100 bg-sky-50/70 px-4 py-2">
+                    <span className="text-[11px] font-semibold text-slate-500">最新当日最高</span>
+                    <strong className="font-mono text-lg font-black tabular-nums text-slate-950">
+                      {temperatureLabel(latestHighReport.highC, useFahrenheit)}
+                    </strong>
+                    <span className="text-[11px] text-slate-500">
+                      预计出现（当地）
+                      <strong className="ml-1 font-semibold text-slate-700">
+                        {formatLocalShort(latestHighReport.highAtUtc, city.timezone)}
+                      </strong>
+                    </span>
+                    <TafTrendBadge
+                      currentHighC={latestHighReport.highC}
+                      previousHighC={previousReportedHigh(reports, latestHighReportIndex)}
+                      useFahrenheit={useFahrenheit}
+                    />
+                  </div>
+                ) : null}
+
                 <div className="overflow-y-auto p-3">
                   {loading ? (
                     <div className="flex h-28 items-center justify-center text-sm font-medium text-slate-500">正在读取当天 TAF…</div>
@@ -244,14 +325,36 @@ export function TafTranslationPopover({
                     </div>
                   ) : reports.length ? (
                     <div className="space-y-4">
-                      {reports.map((report) => (
+                      {reports.map((report, index) => (
                         <article key={report.key} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-                            <span className="rounded bg-sky-100 px-1.5 py-0.5 font-bold text-sky-700">
-                              {report.translation.reportType || report.reportType || 'TAF'}
-                            </span>
-                            <span>签发（当地） <strong className="font-semibold text-slate-700">{report.translation.issuedLabel}</strong></span>
-                            <span>有效期（当地） <strong className="font-semibold text-slate-700">{report.translation.validLabel}</strong></span>
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                              <span className="rounded bg-sky-100 px-1.5 py-0.5 font-bold text-sky-700">
+                                {report.translation.reportType || report.reportType || 'TAF'}
+                              </span>
+                              <span>签发（当地） <strong className="font-semibold text-slate-700">{report.translation.issuedLabel}</strong></span>
+                              <span>有效期（当地） <strong className="font-semibold text-slate-700">{report.translation.validLabel}</strong></span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[10px] font-semibold text-slate-500">
+                                当日最高
+                                <strong className="ml-1 font-mono text-sm font-black tabular-nums text-slate-950">
+                                  {temperatureLabel(report.highC, useFahrenheit)}
+                                </strong>
+                              </span>
+                              {report.highAtUtc ? (
+                                <span className="text-[10px] text-slate-500">
+                                  预计 <strong className="font-semibold text-slate-700">{formatLocalShort(report.highAtUtc, city.timezone)}</strong>
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-slate-400">未提供当天 TX</span>
+                              )}
+                              <TafTrendBadge
+                                currentHighC={report.highC}
+                                previousHighC={previousReportedHigh(reports, index)}
+                                useFahrenheit={useFahrenheit}
+                              />
+                            </div>
                           </div>
 
                           <div className="space-y-2 p-3">
