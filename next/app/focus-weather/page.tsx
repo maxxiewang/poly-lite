@@ -325,7 +325,18 @@ const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
 const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44])
 
 const focusCities = cities
-const FOCUS_CITY_ORDER = new Map(focusCities.map((city, index) => [city.id, index]))
+const CN_FOCUS_CITY_ORDER = [4, 7, 48, 5, 6, 10, 49, 8, 11, 9]
+const CN_FOCUS_CITY_IDS = new Set(CN_FOCUS_CITY_ORDER)
+const orderedFocusCities = focusCities.flatMap((city) => {
+  if (city.id === CN_FOCUS_CITY_ORDER[0]) {
+    return CN_FOCUS_CITY_ORDER.flatMap((cityId) => {
+      const orderedCity = focusCities.find((candidate) => candidate.id === cityId)
+      return orderedCity ? [orderedCity] : []
+    })
+  }
+  return CN_FOCUS_CITY_IDS.has(city.id) ? [] : [city]
+})
+const FOCUS_CITY_ORDER = new Map(orderedFocusCities.map((city, index) => [city.id, index]))
 
 function getFocusRegion(city: City): FocusRegionKey {
   if (EUROPE_LIKE_CITY_IDS.has(city.id) || city.timezone.startsWith('Europe/')) return 'europe'
