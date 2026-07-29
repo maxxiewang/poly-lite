@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { RefreshCw, TrendingUp, X } from 'lucide-react'
 import {
   CartesianGrid,
+  LabelList,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -38,6 +39,8 @@ type ChartPoint = {
   timestamp: number
   value: number
   collectedAtUtc: string
+  highLabel?: string
+  lowLabel?: string
 }
 
 function convertTemperature(city: City, highF: number) {
@@ -163,6 +166,13 @@ export function WuForecastHistoryDialog({
   const yDomain = minValue == null || maxValue == null
     ? ['auto', 'auto']
     : [Math.floor(minValue - padding), Math.ceil(maxValue + padding)]
+  const highIndex = maxValue == null ? -1 : values.indexOf(maxValue)
+  const lowIndex = minValue == null ? -1 : values.indexOf(minValue)
+  const chartPoints = points.map((point, index) => ({
+    ...point,
+    highLabel: index === highIndex ? formatTemperature(point.value, unit) : undefined,
+    lowLabel: index === lowIndex && index !== highIndex ? formatTemperature(point.value, unit) : undefined,
+  }))
 
   return (
     <div
@@ -234,7 +244,7 @@ export function WuForecastHistoryDialog({
 
               <div className="mt-4 h-[300px] w-full rounded-lg border border-slate-200 bg-white px-1 pb-2 pt-4 sm:px-3">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={points} margin={{ top: 8, right: 18, left: 4, bottom: 4 }}>
+                  <LineChart data={chartPoints} margin={{ top: 18, right: 18, left: 4, bottom: 14 }}>
                     <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 4" vertical={false} />
                     <XAxis
                       dataKey="time"
@@ -261,7 +271,22 @@ export function WuForecastHistoryDialog({
                       dot={{ r: 4, fill: '#ffffff', stroke: '#f59e0b', strokeWidth: 2 }}
                       activeDot={{ r: 6, fill: '#f59e0b', stroke: '#ffffff', strokeWidth: 2 }}
                       isAnimationActive={false}
-                    />
+                    >
+                      <LabelList
+                        dataKey="highLabel"
+                        position="top"
+                        fill="#b45309"
+                        fontSize={12}
+                        fontWeight={700}
+                      />
+                      <LabelList
+                        dataKey="lowLabel"
+                        position="bottom"
+                        fill="#475569"
+                        fontSize={12}
+                        fontWeight={700}
+                      />
+                    </Line>
                   </LineChart>
                 </ResponsiveContainer>
               </div>

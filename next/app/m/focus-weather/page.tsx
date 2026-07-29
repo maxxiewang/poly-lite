@@ -5,6 +5,7 @@ import { AlertTriangle, EyeOff, FileText, LineChart, Pin, RefreshCw, Thermometer
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
+import { MetarReportsDialog } from '@/app/focus-weather/components/MetarReportsDialog'
 import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForecastHistoryDialog'
@@ -405,6 +406,7 @@ function MobileFocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
+  onOpenMetarReports,
   onOpenWuHistory,
   onRefresh,
   onSaveDailyRemark,
@@ -414,6 +416,7 @@ function MobileFocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
+  onOpenMetarReports: () => void
   onOpenWuHistory: () => void
   onRefresh: () => void
   onSaveDailyRemark: (remark: string) => Promise<void>
@@ -505,7 +508,19 @@ function MobileFocusWeatherCard({
         <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs">
           <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">最新 </span><span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span></div>
           <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">高点 </span><span className="font-bold text-slate-950">{formatTemp(metar.high)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.highTime)}</span></div>
-          <div className="rounded bg-slate-50 px-2 py-1.5 text-right"><span className="text-slate-400">M </span><span className="font-bold text-slate-950">{metar.count}</span><span className={metar.delta != null && metar.delta > 0 ? 'ml-1 font-bold text-rose-600' : 'ml-1 font-semibold text-slate-400'}>{metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}</span></div>
+          <button
+            type="button"
+            onClick={onOpenMetarReports}
+            className="rounded bg-slate-50 px-2 py-1.5 text-right transition active:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            title="查看当天 METAR 原报文与中文解读"
+            aria-label={`查看${city.nameCn}当天 ${metar.count} 条 METAR`}
+          >
+            <span className="text-slate-400">M </span>
+            <span className="font-bold text-slate-950">{metar.count}</span>
+            <span className={metar.delta != null && metar.delta > 0 ? 'ml-1 font-bold text-rose-600' : 'ml-1 font-semibold text-slate-400'}>
+              {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
+            </span>
+          </button>
         </div>
 
         <div className="mt-1.5 flex items-center justify-end gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
@@ -573,6 +588,7 @@ export default function MobileFocusWeatherPage() {
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
   const [wuHistory, setWuHistory] = useState<{ city: City; targetLocalDate: string | null } | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
@@ -837,6 +853,7 @@ export default function MobileFocusWeatherPage() {
             onTogglePin={() => togglePin(state.city.id)}
             onHide={() => hideCity(state.city.id)}
             onOpenEvidence={() => setEvidenceCity(state.city)}
+            onOpenMetarReports={() => setMetarReports({ city: state.city, rows: state.metarRows })}
             onOpenWuHistory={() => setWuHistory({ city: state.city, targetLocalDate: state.wuForecastTargetLocalDate })}
             onRefresh={() => void refreshCity(state.city)}
             onSaveDailyRemark={(remark) => saveDailyRemark(state.city, remark)}
@@ -845,6 +862,11 @@ export default function MobileFocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} decisionExperimentLayout="mobile" onClose={() => setEvidenceCity(null)} />
+      <MetarReportsDialog
+        city={metarReports?.city ?? null}
+        rows={metarReports?.rows ?? []}
+        onClose={() => setMetarReports(null)}
+      />
       <WuForecastHistoryDialog
         key={wuHistory ? `${wuHistory.city.id}:${wuHistory.targetLocalDate ?? 'latest'}` : 'closed'}
         city={wuHistory?.city ?? null}

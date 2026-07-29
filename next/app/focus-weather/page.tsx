@@ -6,6 +6,7 @@ import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
+import { MetarReportsDialog } from '@/app/focus-weather/components/MetarReportsDialog'
 import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForecastHistoryDialog'
@@ -2759,6 +2760,7 @@ function FocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
+  onOpenMetarReports,
   onOpenWuHistory,
   onOpenGeovis,
   onOpenAmscRunway,
@@ -2772,6 +2774,7 @@ function FocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
+  onOpenMetarReports: () => void
   onOpenWuHistory: () => void
   onOpenGeovis: () => void
   onOpenAmscRunway: () => void
@@ -2909,10 +2912,16 @@ function FocusWeatherCard({
                 {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
               </span>
             </div>
-            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
+            <button
+              type="button"
+              onClick={onOpenMetarReports}
+              className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300"
+              title="查看当天 METAR 原报文与中文解读"
+              aria-label={`查看${city.nameCn}当天 ${metar.count} 条 METAR`}
+            >
               <span className="font-medium text-slate-400">M</span>
               <span className="font-bold tabular-nums text-slate-950">{metar.count}</span>
-            </div>
+            </button>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
@@ -3058,6 +3067,7 @@ export default function FocusWeatherPage() {
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [showAmscRunway, setShowAmscRunway] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
   const [wuHistory, setWuHistory] = useState<{ city: City; targetLocalDate: string | null } | null>(null)
   const [amscRunwayCity, setAmscRunwayCity] = useState<FocusCityState | null>(null)
   const [amscRunwayLoading, setAmscRunwayLoading] = useState(false)
@@ -3630,6 +3640,7 @@ export default function FocusWeatherPage() {
                 onTogglePin={() => togglePin(state.city.id)}
                 onHide={() => hideCity(state.city.id)}
                 onOpenEvidence={() => setEvidenceCity(state.city)}
+                onOpenMetarReports={() => setMetarReports({ city: state.city, rows: state.metarRows })}
                 onOpenWuHistory={() => setWuHistory({ city: state.city, targetLocalDate: state.wuForecastTargetLocalDate })}
                 onOpenGeovis={() => void openGeovis(state.city)}
                 onOpenAmscRunway={() => void openAmscRunway(state)}
@@ -3644,6 +3655,11 @@ export default function FocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} onClose={() => setEvidenceCity(null)} />
+      <MetarReportsDialog
+        city={metarReports?.city ?? null}
+        rows={metarReports?.rows ?? []}
+        onClose={() => setMetarReports(null)}
+      />
       <WuForecastHistoryDialog
         key={wuHistory ? `${wuHistory.city.id}:${wuHistory.targetLocalDate ?? 'latest'}` : 'closed'}
         city={wuHistory?.city ?? null}

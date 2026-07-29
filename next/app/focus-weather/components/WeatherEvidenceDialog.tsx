@@ -5,6 +5,7 @@ import { Brain, ExternalLink, FileText, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
+import { MetarReportsDialog } from '@/app/focus-weather/components/MetarReportsDialog'
 import { WeatherDecisionExperimentFeature } from '@/app/focus-weather/components/WeatherDecisionExperimentFeature'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
@@ -507,7 +508,6 @@ export function WeatherEvidenceDialog({
 }) {
   const [metarRows, setMetarRows] = useState<MetarRow[]>([])
   const [tafRows, setTafRows] = useState<TafRow[]>([])
-  const [tafError, setTafError] = useState<string | null>(null)
   const [nwpData, setNwpData] = useState<NwpPanelData | null>(null)
   const [metarRowsOpen, setMetarRowsOpen] = useState(false)
   const [metarSummary, setMetarSummary] = useState<MetarSummaryResult | null>(null)
@@ -523,7 +523,6 @@ export function WeatherEvidenceDialog({
     try {
       setLoading(true)
       setError(null)
-      setTafError(null)
       const date = new Intl.DateTimeFormat('en-CA', {
         timeZone: city.timezone,
         year: 'numeric',
@@ -549,7 +548,6 @@ export function WeatherEvidenceDialog({
         setTafRows(tafPayload.rows ?? [])
       } else {
         setTafRows([])
-        setTafError(tafPayload.detail || tafPayload.error || '无法获取机场 TAF 报文')
       }
       setNwpData(nwpPayload.data)
       setMetarSummary(null)
@@ -740,96 +738,11 @@ export function WeatherEvidenceDialog({
           </div>
         </div>
 
-        {metarRowsOpen ? (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/35 px-4 py-6 backdrop-blur-sm">
-            <div className="max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
-                    <FileText size={15} />
-                    当天 METAR 原报文
-                  </div>
-                  <div className="mt-1 text-lg font-semibold text-slate-950">
-                    {city.nameEn} · {city.airportCode || '--'} · {nwpData?.localDate || '--'}
-                  </div>
-                  <div className="mt-0.5 text-xs text-slate-500">METAR {metarRows.length} 条 · 当前有效 TAF {tafRows.length} 条</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMetarRowsOpen(false)}
-                  className="rounded-md border border-slate-200 p-2 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                  title="关闭"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <div className="max-h-[calc(88vh-92px)] overflow-auto p-4">
-                <section className="mb-5 overflow-hidden rounded-lg border border-slate-200">
-                  <div className="border-b border-slate-200 bg-slate-50 px-3 py-2.5">
-                    <div className="text-sm font-semibold text-slate-800">当天有效 TAF 原报文</div>
-                    <div className="mt-0.5 text-xs text-slate-500">TAF 为机场终端预报；展示当前有效版本及其签发、有效时段。</div>
-                  </div>
-                  {tafRows.length ? (
-                    <table className="w-full border-collapse text-sm">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
-                          <th className="px-3 py-2">签发时间</th>
-                          <th className="px-3 py-2">有效时段</th>
-                          <th className="px-3 py-2">原报文</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tafRows.map((row) => (
-                          <tr key={`${row.issue_at_utc}-${row.raw_text}`} className="border-b border-slate-100 text-slate-700 last:border-0">
-                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">{row.issue_at_local}</td>
-                            <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
-                              {row.valid_from_local && row.valid_to_local ? `${row.valid_from_local} - ${row.valid_to_local}` : '--'}
-                            </td>
-                            <td className="px-3 py-2 font-mono text-xs leading-5 text-slate-700">{row.raw_text}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className={`px-3 py-6 text-center text-sm ${tafError ? 'text-rose-600' : 'text-slate-500'}`}>
-                      {tafError || '当前没有可用的机场 TAF 报文。'}
-                    </div>
-                  )}
-                </section>
-                {metarRows.length ? (
-                  <table className="w-full border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold text-slate-500">
-                        <th className="px-3 py-2">观测时间</th>
-                        <th className="px-3 py-2 text-right">温度</th>
-                        <th className="px-3 py-2 text-right">露点</th>
-                        <th className="px-3 py-2 text-right">温差</th>
-                        <th className="px-3 py-2">原报文</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {metarRows.map((row) => (
-                        <tr key={`${row.observed_at_utc}-${row.raw_text}`} className="border-b border-slate-100 text-slate-700 last:border-0">
-                          <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600">
-                            {row.observed_at_local || row.observed_at_utc || '-'}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-rose-600">
-                            {formatTemp(row.temp_c, 0)}
-                          </td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right">{formatTemp(row.dewpoint_c, 0)}</td>
-                          <td className="whitespace-nowrap px-3 py-2 text-right">{formatTemp(row.spread_c, 0)}</td>
-                          <td className="px-3 py-2 font-mono text-xs leading-5 text-slate-700">{row.raw_text || '--'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                ) : (
-                  <div className="py-12 text-center text-sm text-slate-500">当天暂无 METAR 原报文。</div>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : null}
+        <MetarReportsDialog
+          city={metarRowsOpen ? city : null}
+          rows={metarRows}
+          onClose={() => setMetarRowsOpen(false)}
+        />
 
         {metarSummaryOpen ? (
           <MovableDialog
