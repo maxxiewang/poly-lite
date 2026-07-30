@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
 import io
+import json
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -34,6 +37,24 @@ def annual_intervals(
     while cursor < end:
         next_year = datetime(cursor.year + 1, 1, 1, tzinfo=timezone.utc)
         boundary = min(next_year, end)
+        yield cursor, boundary
+        cursor = boundary
+
+
+def request_intervals(
+    start: datetime, end: datetime, chunk_months: int
+) -> Iterable[tuple[datetime, datetime]]:
+    """Split a range at month boundaries to keep IEM responses manageable."""
+    cursor = start
+    while cursor < end:
+        month_index = cursor.year * 12 + cursor.month - 1 + chunk_months
+        boundary = datetime(
+            month_index // 12,
+            month_index % 12 + 1,
+            1,
+            tzinfo=timezone.utc,
+        )
+        boundary = min(boundary, end)
         yield cursor, boundary
         cursor = boundary
 
@@ -85,11 +106,37 @@ def fetch_rows(
                 text = response.read().decode("utf-8-sig")
             break
         except urllib.error.HTTPError as error:
-            if error.code not in {429, 503} or attempt == max_attempts - 1:
+            if error.code not in {429, 500, 502, 503, 504} or attempt == max_attempts - 1:
                 raise
             retry_after = error.headers.get("Retry-After")
             delay = float(retry_after) if retry_after else 2 ** (attempt + 1)
+            print(
+                f"IEM HTTP {error.code}; retrying in {delay:.1f}s "
+                f"(attempt {attempt + 2}/{max_attempts})",
+                flush=True,
+            )
             time.sleep(max(delay, config.data.request_interval_seconds))
+        except (
+            http.client.IncompleteRead,
+            http.client.RemoteDisconnected,
+            urllib.error.URLError,
+            ConnectionResetError,
+            TimeoutError,
+            socket.timeout,
+        ) as error:
+            if attempt == max_attempts - 1:
+                raise
+            delay = max(
+                float(2 ** (attempt + 1)),
+                config.data.request_interval_seconds,
+            )
+            print(
+                f"IEM connection interrupted ({type(error).__name__}); "
+                f"retrying in {delay:.1f}s "
+                f"(attempt {attempt + 2}/{max_attempts})",
+                flush=True,
+            )
+            time.sleep(delay)
     else:
         raise RuntimeError("IEM request retry loop ended unexpectedly")
 
@@ -121,6 +168,39 @@ def fetch_rows(
     return normalized
 
 
+def part_path(
+    output_path: Path,
+    start: datetime,
+    end: datetime,
+    report_type: int,
+) -> Path:
+    directory = output_path.parent / f".{output_path.stem}.parts"
+    name = (
+        f"{utc_text(start).replace(':', '')}-"
+        f"{utc_text(end).replace(':', '')}-"
+        f"{REPORT_TYPES[report_type]}.jsonl"
+    )
+    return directory / name
+
+
+def save_part(path: Path, rows: list[dict[str, str]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    with temporary.open("w", encoding="utf-8") as stream:
+        for row in rows:
+            stream.write(json.dumps(row, ensure_ascii=True, sort_keys=True) + "\n")
+    temporary.replace(path)
+
+
+def load_part(path: Path) -> list[dict[str, str]]:
+    rows: list[dict[str, str]] = []
+    with path.open("r", encoding="utf-8") as stream:
+        for line in stream:
+            if line.strip():
+                rows.append(json.loads(line))
+    return rows
+
+
 def download(
     config: ProjectConfig,
     start: datetime,
@@ -129,8 +209,29 @@ def download(
 ) -> Path:
     rows: list[dict[str, str]] = []
     calls = 0
-    for interval_start, interval_end in annual_intervals(start, end):
+    intervals = request_intervals(
+        start,
+        end,
+        config.data.request_chunk_months,
+    )
+    for interval_start, interval_end in intervals:
         for report_type, label in REPORT_TYPES.items():
+            cache_path = part_path(
+                output_path,
+                interval_start,
+                interval_end,
+                report_type,
+            )
+            if cache_path.exists():
+                cached_rows = load_part(cache_path)
+                print(
+                    f"Using cached {label}: "
+                    f"{utc_text(interval_start)} -> {utc_text(interval_end)} "
+                    f"({len(cached_rows)} rows)",
+                    flush=True,
+                )
+                rows.extend(cached_rows)
+                continue
             if calls:
                 time.sleep(config.data.request_interval_seconds)
             print(
@@ -138,14 +239,14 @@ def download(
                 f"{utc_text(interval_start)} -> {utc_text(interval_end)}",
                 flush=True,
             )
-            rows.extend(
-                fetch_rows(
-                    config,
-                    interval_start,
-                    interval_end,
-                    report_type,
-                )
+            downloaded_rows = fetch_rows(
+                config,
+                interval_start,
+                interval_end,
+                report_type,
             )
+            save_part(cache_path, downloaded_rows)
+            rows.extend(downloaded_rows)
             calls += 1
 
     if not rows:

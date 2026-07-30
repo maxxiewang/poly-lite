@@ -12,19 +12,53 @@
     "start_utc": "2016-01-01T00:00:00Z",
     "end_utc": "2026-01-01T00:00:00Z",
     "raw_csv": "data/raw/zbaa_iem_reports_2016_2025.csv",
+    "raw_sha256": "4b9fd6860e886f74abc4bc6c88887b26e26dd0bc13655c86c9183091dff9dfc0",
+    "audit_json": "artifacts/reports/zbaa_raw_audit.json",
+    "audit_markdown": "artifacts/reports/zbaa_raw_audit.md",
+    "processed_csv": "data/processed/zbaa_hourly_training_2016_2025.csv",
+    "processed_manifest": "artifacts/reports/zbaa_hourly_training_manifest.json",
+    "processed_report_markdown": "artifacts/reports/zbaa_hourly_training_report.md",
     "request_interval_seconds": 1.1,
+    "request_chunk_months": 3,
     "scheduled_report_minutes": [0, 30]
   },
   "task": {
     "lookback_hours": 24,
     "curve_horizons_hours": [1, 2, 3, 4, 5, 6],
     "primary_target": "daily_max_reported_temperature_c",
-    "local_day_timezone": "Asia/Shanghai"
+    "local_day_timezone": "Asia/Shanghai",
+    "maximum_report_age_minutes": 90
   },
   "model": {
     "encoder": "lstm",
     "hidden_size": 64,
     "num_layers": 1,
     "dropout": 0.1
+  },
+  "training": {
+    "train_start_date": "2016-01-02",
+    "train_end_date": "2023-12-31",
+    "validation_start_date": "2024-01-01",
+    "validation_end_date": "2024-12-31",
+    "test_start_date": "2025-01-01",
+    "test_end_date": "2025-12-31",
+    "decision_hours": [
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+      12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
+    ],
+    "seed": 42,
+    "batch_size": 256,
+    "epochs": 30,
+    "early_stopping_patience": 5,
+    "learning_rate": 0.001,
+    "weight_decay": 0.00001,
+    "gradient_clip_norm": 1.0,
+    "rise_loss_weight": 1.0,
+    "curve_loss_weight": 0.3,
+    "new_high_loss_weight": 0.2,
+    "checkpoint": "artifacts/checkpoints/zbaa_multitask_lstm.pt",
+    "preprocessor": "artifacts/checkpoints/zbaa_preprocessor.json",
+    "report_json": "artifacts/reports/zbaa_training_report.json",
+    "predictions_csv": "artifacts/reports/zbaa_test_predictions.csv"
   }
 }

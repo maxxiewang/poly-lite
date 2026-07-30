@@ -14,8 +14,8 @@ METAR/SPECI 序列，预测北京时间当日最高报告温度，并可增加�
 - 主要目标：北京时间当日最高报告温度
 - 辅助目标：未来 1-6 小时温度
 
-目前只提供项目结构、配置和原始数据下载器，不包含正式的数据聚合、
-特征工程和模型训练实现。
+目前已经包含原始数据审计、小时化清洗、多任务 LSTM 训练、时间切分、
+基线比较和训练审计报告。
 
 ## 为什么首选 IEM
 
@@ -49,9 +49,11 @@ ml/
 ├── src/zbaa_tmax/
 │   ├── config.py              # 配置读取与校验
 │   ├── download_iem.py        # IEM Routine/Special 下载器
-│   ├── prepare.py             # 后续数据处理入口
-│   ├── model.py               # 后续 PyTorch 模型入口
-│   └── train.py               # 后续训练入口
+│   ├── audit.py               # 原始数据完整性审计
+│   ├── prepare.py             # 小时化、特征与标签生成
+│   ├── dataset.py             # 无泄漏切分、预处理与序列数据集
+│   ├── model.py               # 多任务 PyTorch LSTM
+│   └── train.py               # 训练、早停、评估与报告
 └── tests/
 ```
 
@@ -91,9 +93,10 @@ cd ml
 data/raw/zbaa_iem_reports_2016_2025.csv
 ```
 
-下载器按年份分别请求 Routine 和 Specials，遵守 IEM 的请求节流要求，
-然后添加明确的 `iem_report_type` 字段、去除完全重复报文并按 UTC
-排序。
+下载器默认按三个月分别请求 Routine 和 Specials，遵守 IEM 的请求节流
+要求，然后添加明确的 `iem_report_type` 字段、去除完全重复报文并按
+UTC 排序。每个成功数据块都会立即缓存在 `data/raw/` 下的隐藏 parts
+目录；网络中断后重新运行同一命令，会跳过已经完成的块。
 
 只验证一个短时间段时可以覆盖配置日期：
 
@@ -130,3 +133,33 @@ IEM 的 `report_type=4` 是其档案内部的 Specials 分类，不保证原始�
 3. 非定时时刻报文视为 SPECI 候选；
 4. 原始文本明确包含 `SPECI` 时才建立强 SPECI 标记；
 5. 最终在数据质量报告中分别统计来源分类和推断分类。
+
+## 训练
+
+先用 smoke 模式验证环境和完整流程。它只抽样训练数据并运行两轮，
+输出文件名带 `_smoke`，不能作为正式精度结论：
+
+```bash
+cd ml
+.venv/bin/zbaa-train --config configs/zbaa.json --smoke
+```
+
+正式训练：
+
+```bash
+.venv/bin/zbaa-train --config configs/zbaa.json
+```
+
+默认按北京时间日期切分：2016-01-02 至 2023-12-31 训练，2024 年验证，
+2025 年测试。缺失值填充和标准化参数只在训练集拟合；验证集只用于早停，
+测试集只在最佳权重选定后评估。输入窗口止于预测小时，标签字段和未来
+1-6 小时温度不会进入模型特征。
+
+主要输出位于：
+
+```text
+artifacts/checkpoints/zbaa_multitask_lstm.pt
+artifacts/checkpoints/zbaa_preprocessor.json
+artifacts/reports/zbaa_training_report.json
+artifacts/reports/zbaa_test_predictions.csv
+```

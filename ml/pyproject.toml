@@ -22,6 +22,9 @@ train = [
 
 [project.scripts]
 zbaa-download = "zbaa_tmax.download_iem:main"
+zbaa-audit = "zbaa_tmax.audit:main"
+zbaa-prepare = "zbaa_tmax.prepare:main"
+zbaa-train = "zbaa_tmax.train:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

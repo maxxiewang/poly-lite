@@ -32,7 +32,14 @@ class DataConfig:
     start_utc: datetime
     end_utc: datetime
     raw_csv: Path
+    raw_sha256: str
+    audit_json: Path
+    audit_markdown: Path
+    processed_csv: Path
+    processed_manifest: Path
+    processed_report_markdown: Path
     request_interval_seconds: float
+    request_chunk_months: int
     scheduled_report_minutes: tuple[int, ...]
 
 
@@ -43,6 +50,7 @@ class ProjectConfig:
     data: DataConfig
     task: dict[str, Any]
     model: dict[str, Any]
+    training: dict[str, Any]
 
 
 def load_config(path: Union[str, Path]) -> ProjectConfig:
@@ -65,15 +73,26 @@ def load_config(path: Union[str, Path]) -> ProjectConfig:
     if not raw_csv.is_absolute():
         raw_csv = project_root / raw_csv
 
+    def project_path(key: str) -> Path:
+        value = Path(data_payload[key])
+        return value if value.is_absolute() else project_root / value
+
     data = DataConfig(
         source=data_payload["source"],
         network=data_payload["network"],
         start_utc=start,
         end_utc=end,
         raw_csv=raw_csv,
+        raw_sha256=str(data_payload["raw_sha256"]),
+        audit_json=project_path("audit_json"),
+        audit_markdown=project_path("audit_markdown"),
+        processed_csv=project_path("processed_csv"),
+        processed_manifest=project_path("processed_manifest"),
+        processed_report_markdown=project_path("processed_report_markdown"),
         request_interval_seconds=float(
             data_payload.get("request_interval_seconds", 1.1)
         ),
+        request_chunk_months=int(data_payload.get("request_chunk_months", 3)),
         scheduled_report_minutes=tuple(
             int(value)
             for value in data_payload.get("scheduled_report_minutes", [0, 30])
@@ -81,10 +100,13 @@ def load_config(path: Union[str, Path]) -> ProjectConfig:
     )
     if any(value < 0 or value > 59 for value in data.scheduled_report_minutes):
         raise ValueError("scheduled_report_minutes must be between 0 and 59")
+    if data.request_chunk_months < 1 or data.request_chunk_months > 12:
+        raise ValueError("request_chunk_months must be between 1 and 12")
     return ProjectConfig(
         root=project_root,
         station=station,
         data=data,
         task=dict(payload["task"]),
         model=dict(payload["model"]),
+        training=dict(payload["training"]),
     )
