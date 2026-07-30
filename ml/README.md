@@ -165,6 +165,31 @@ V3 另外编码预测时刻过去 24 小时的因果上下文，包括温度变�
 和报文新鲜度。这些摘要只在预测时刻加入一次，不会通过序列节点读取
 24 小时窗口之前的数据。
 
+可选的异构集成使用24个按本地发布时间训练的 LightGBM，并与V3 LSTM
+融合。树模型比较剩余升幅/直接最高温和 L1/Huber/L2 目标，模型变体及
+融合权重只由2024验证集选择：
+
+```bash
+.venv/bin/pip install -e ".[train,boost,dev]"
+.venv/bin/zbaa-train-boost --config configs/zbaa.json
+```
+
+该集成在2025测试集的总体 MAE 为约 `0.954°C`。它保留雨天样本并将
+降水过程作为特征；删除全天雨天只能把V3降至约 `0.933°C`，同时损失
+约24%的测试日期，因此不作为正式方案。
+
+12时业务诊断和专用 CatBoost 实验：
+
+```bash
+.venv/bin/pip install -e ".[train,boost,catboost,dev]"
+.venv/bin/zbaa-diagnose-12h --config configs/zbaa.json
+.venv/bin/zbaa-train-catboost-12h --config configs/zbaa.json
+```
+
+当前 LightGBM+LSTM 在12时的测试 MAE 为 `0.855°C`；专用
+CatBoost+LSTM 为 `0.857°C`，没有形成有效提升。诊断报告分别统计
+预测前24小时无雨、最高温首次出现前无雨、全天无雨，以及月份和季度。
+
 主要输出位于：
 
 ```text

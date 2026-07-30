@@ -22,6 +22,9 @@ train = [
 boost = [
   "lightgbm>=4.5,<5",
 ]
+catboost = [
+  "catboost>=1.2,<2",
+]
 
 [project.scripts]
 zbaa-download = "zbaa_tmax.download_iem:main"
@@ -29,6 +32,8 @@ zbaa-audit = "zbaa_tmax.audit:main"
 zbaa-prepare = "zbaa_tmax.prepare:main"
 zbaa-train = "zbaa_tmax.train:main"
 zbaa-train-boost = "zbaa_tmax.train_boost:main"
+zbaa-diagnose-12h = "zbaa_tmax.diagnose_12h:main"
+zbaa-train-catboost-12h = "zbaa_tmax.train_catboost_12h:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
