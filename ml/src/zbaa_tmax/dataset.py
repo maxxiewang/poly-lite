@@ -59,6 +59,52 @@ FEATURE_COLUMNS = [
     "max_temperature_so_far_c",
 ]
 
+CONTEXT_COLUMNS = [
+    "temperature_change_1h_c",
+    "temperature_change_3h_c",
+    "temperature_change_6h_c",
+    "temperature_change_12h_c",
+    "temperature_change_23h_c",
+    "temperature_mean_3h_c",
+    "temperature_mean_6h_c",
+    "temperature_mean_12h_c",
+    "temperature_mean_24h_c",
+    "temperature_range_6h_c",
+    "temperature_range_12h_c",
+    "temperature_range_24h_c",
+    "temperature_valid_hours_24h",
+    "local_day_min_so_far_c",
+    "rise_from_local_day_min_c",
+    "dewpoint_change_3h_c",
+    "dewpoint_change_6h_c",
+    "qnh_change_3h_hpa",
+    "qnh_change_6h_hpa",
+    "cloud_cover_change_3h_oktas",
+    "cloud_cover_change_6h_oktas",
+    "precipitation_hours_3h",
+    "precipitation_hours_6h",
+    "precipitation_hours_12h",
+    "precipitation_hours_24h",
+    "thunderstorm_hours_24h",
+    "fog_mist_haze_hours_6h",
+    "off_schedule_reports_6h",
+    "off_schedule_reports_24h",
+    "fresh_source_fraction_6h",
+    "fresh_source_fraction_24h",
+]
+
+MODEL_FEATURE_COLUMNS = FEATURE_COLUMNS + CONTEXT_COLUMNS
+
+BOOST_LAG_COLUMNS = [
+    "temperature_c",
+    "dewpoint_c",
+    "relative_humidity_pct",
+    "qnh_hpa",
+    "cloud_cover_oktas",
+    "wind_speed_mps",
+    "visibility_m",
+]
+
 FORBIDDEN_FEATURE_COLUMNS = {
     "daily_max_reported_temperature_c",
     "remaining_rise_c",
@@ -101,6 +147,97 @@ def feature_frame(frame: pd.DataFrame) -> pd.DataFrame:
     if overlap:
         raise RuntimeError(f"Target leakage in feature list: {sorted(overlap)}")
     return features[FEATURE_COLUMNS].astype(float)
+
+
+def context_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    """Build summaries using only the current and previous 23 hourly rows."""
+    context = pd.DataFrame(index=frame.index)
+    temperature = frame["temperature_c"].astype(float)
+
+    for hours in (1, 3, 6, 12, 23):
+        context[f"temperature_change_{hours}h_c"] = (
+            temperature - temperature.shift(hours)
+        )
+    for hours in (3, 6, 12, 24):
+        rolling = temperature.rolling(hours, min_periods=1)
+        context[f"temperature_mean_{hours}h_c"] = rolling.mean()
+    for hours in (6, 12, 24):
+        rolling = temperature.rolling(hours, min_periods=1)
+        context[f"temperature_range_{hours}h_c"] = (
+            rolling.max() - rolling.min()
+        )
+    context["temperature_valid_hours_24h"] = temperature.rolling(
+        24, min_periods=1
+    ).count()
+
+    local_day_min = temperature.groupby(frame["local_date"]).cummin()
+    context["local_day_min_so_far_c"] = local_day_min
+    context["rise_from_local_day_min_c"] = temperature - local_day_min
+
+    for column, prefix, unit in (
+        ("dewpoint_c", "dewpoint", "c"),
+        ("qnh_hpa", "qnh", "hpa"),
+        ("cloud_cover_oktas", "cloud_cover", "oktas"),
+    ):
+        values = frame[column].astype(float)
+        for hours in (3, 6):
+            context[f"{prefix}_change_{hours}h_{unit}"] = (
+                values - values.shift(hours)
+            )
+
+    for hours in (3, 6, 12, 24):
+        context[f"precipitation_hours_{hours}h"] = (
+            frame["has_precipitation"]
+            .astype(float)
+            .rolling(hours, min_periods=1)
+            .sum()
+        )
+    context["thunderstorm_hours_24h"] = (
+        frame["has_thunderstorm"]
+        .astype(float)
+        .rolling(24, min_periods=1)
+        .sum()
+    )
+    context["fog_mist_haze_hours_6h"] = (
+        frame["has_fog_mist_haze"]
+        .astype(float)
+        .rolling(6, min_periods=1)
+        .sum()
+    )
+    for hours in (6, 24):
+        context[f"off_schedule_reports_{hours}h"] = (
+            frame["off_schedule_reports_last_hour"]
+            .astype(float)
+            .rolling(hours, min_periods=1)
+            .sum()
+        )
+    for hours in (6, 24):
+        context[f"fresh_source_fraction_{hours}h"] = (
+            frame["source_report_fresh"]
+            .astype(float)
+            .rolling(hours, min_periods=1)
+            .mean()
+        )
+
+    if list(context.columns) != CONTEXT_COLUMNS:
+        raise RuntimeError("Context feature construction order changed")
+    return context.astype(float)
+
+
+def model_feature_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    return pd.concat([feature_frame(frame), context_frame(frame)], axis=1)
+
+
+def boost_feature_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    """Build a tree-model matrix whose oldest input is exactly t-23."""
+    features = model_feature_frame(frame)
+    lagged: dict[str, pd.Series] = {}
+    for lag in range(1, 24):
+        lagged[f"temperature_c_lag_{lag}h"] = frame["temperature_c"].shift(lag)
+    for column in BOOST_LAG_COLUMNS[1:]:
+        for lag in (1, 3, 6, 12, 23):
+            lagged[f"{column}_lag_{lag}h"] = frame[column].shift(lag)
+    return pd.concat([features, pd.DataFrame(lagged, index=frame.index)], axis=1)
 
 
 def split_masks(
@@ -227,13 +364,15 @@ class AirportSequenceDataset(Dataset):
     def __init__(
         self,
         frame: pd.DataFrame,
-        standardized_features: np.ndarray,
+        standardized_sequence_features: np.ndarray,
+        standardized_context_features: np.ndarray,
         sample_indices: np.ndarray,
         lookback_hours: int,
         horizons: list[int],
     ) -> None:
         self.frame = frame
-        self.features = standardized_features
+        self.features = standardized_sequence_features
+        self.context = standardized_context_features
         self.indices = sample_indices
         self.lookback = lookback_hours
         self.horizons = horizons
@@ -259,6 +398,7 @@ class AirportSequenceDataset(Dataset):
         remaining_rise = float(row["remaining_rise_c"])
         return {
             "x": torch.from_numpy(self.features[start : index + 1]),
+            "context": torch.from_numpy(self.context[index]),
             "current_temperature": torch.tensor(
                 current_temperature, dtype=torch.float32
             ),
@@ -285,4 +425,3 @@ class AirportSequenceDataset(Dataset):
             ),
             "row_index": torch.tensor(index, dtype=torch.int64),
         }
-

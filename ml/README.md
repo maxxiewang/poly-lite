@@ -155,11 +155,21 @@ cd ml
 测试集只在最佳权重选定后评估。输入窗口止于预测小时，标签字段和未来
 1-6 小时温度不会进入模型特征。
 
+最高温升幅采用 hurdle 门控：模型分别预测“之后是否还会创新高”和
+“若创新高会再升多少”。硬门控阈值只根据 2024 年验证集选择，然后
+原样应用到 2025 年测试集。报告还会重点列出 00、06、08、10、12、
+14 时的模型、气候基线和持久性基线，避免全天混合 MAE 被傍晚时次主导。
+
+V3 另外编码预测时刻过去 24 小时的因果上下文，包括温度变化与区间、
+当日截至当前的最低温、露点/气压/云量变化、近期降水/雷暴/雾霾小时数
+和报文新鲜度。这些摘要只在预测时刻加入一次，不会通过序列节点读取
+24 小时窗口之前的数据。
+
 主要输出位于：
 
 ```text
-artifacts/checkpoints/zbaa_multitask_lstm.pt
-artifacts/checkpoints/zbaa_preprocessor.json
-artifacts/reports/zbaa_training_report.json
-artifacts/reports/zbaa_test_predictions.csv
+artifacts/checkpoints/zbaa_multitask_lstm_v3.pt
+artifacts/checkpoints/zbaa_preprocessor_v3.json
+artifacts/reports/zbaa_training_report_v3.json
+artifacts/reports/zbaa_test_predictions_v3.csv
 ```

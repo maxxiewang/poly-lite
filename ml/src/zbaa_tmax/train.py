@@ -20,13 +20,15 @@ from torch.utils.data import DataLoader
 
 from .config import ProjectConfig, load_config
 from .dataset import (
+    CONTEXT_COLUMNS,
     FEATURE_COLUMNS,
+    MODEL_FEATURE_COLUMNS,
     AirportSequenceDataset,
     TrainOnlyStandardizer,
     eligible_indices,
     evenly_spaced_subset,
-    feature_frame,
     load_hourly_frame,
+    model_feature_frame,
     split_masks,
 )
 from .model import MultiTaskTemperatureLSTM
@@ -78,12 +80,31 @@ def batch_loss(
     weights: dict[str, float],
 ) -> tuple[torch.Tensor, dict[str, float]]:
     inputs = batch["x"].to(device)
+    context = batch["context"].to(device)
     remaining = batch["remaining_rise"].to(device)
     curve = batch["curve_delta"].to(device)
     curve_mask = batch["curve_mask"].to(device)
     new_high = batch["new_high"].to(device)
-    predicted_rise, predicted_curve, new_high_logit = model(inputs)
-    rise_loss = nn.functional.smooth_l1_loss(predicted_rise, remaining)
+    conditional_rise, predicted_curve, new_high_logit = model(
+        inputs, context
+    )
+    new_high_probability = torch.sigmoid(new_high_logit)
+    soft_gated_rise = new_high_probability * conditional_rise
+    expected_rise_loss = nn.functional.smooth_l1_loss(
+        soft_gated_rise, remaining
+    )
+    positive_mask = (new_high > 0.5).to(remaining.dtype)
+    conditional_values = nn.functional.smooth_l1_loss(
+        conditional_rise, remaining, reduction="none"
+    )
+    conditional_rise_loss = (
+        (conditional_values * positive_mask).sum()
+        / positive_mask.sum().clamp_min(1.0)
+    )
+    rise_loss = (
+        expected_rise_loss
+        + weights["conditional_rise"] * conditional_rise_loss
+    )
     curve_loss = smooth_l1_masked(
         predicted_curve, curve, curve_mask
     )
@@ -95,6 +116,8 @@ def batch_loss(
     )
     return total, {
         "rise": float(rise_loss.detach().cpu()),
+        "expected_rise": float(expected_rise_loss.detach().cpu()),
+        "conditional_rise": float(conditional_rise_loss.detach().cpu()),
         "curve": float(curve_loss.detach().cpu()),
         "new_high": float(new_high_loss.detach().cpu()),
         "total": float(total.detach().cpu()),
@@ -111,7 +134,14 @@ def train_epoch(
     gradient_clip_norm: float,
 ) -> dict[str, float]:
     model.train()
-    totals = {"rise": 0.0, "curve": 0.0, "new_high": 0.0, "total": 0.0}
+    totals = {
+        "rise": 0.0,
+        "expected_rise": 0.0,
+        "conditional_rise": 0.0,
+        "curve": 0.0,
+        "new_high": 0.0,
+        "total": 0.0,
+    }
     batches = 0
     for batch in loader:
         optimizer.zero_grad(set_to_none=True)
@@ -139,6 +169,7 @@ def collect_predictions(
         "max_so_far": [],
         "daily_max": [],
         "remaining_rise": [],
+        "predicted_conditional_rise": [],
         "predicted_rise": [],
         "curve_delta": [],
         "curve_mask": [],
@@ -150,21 +181,24 @@ def collect_predictions(
     }
     with torch.no_grad():
         for batch in loader:
-            predicted_rise, predicted_curve, logit = model(
-                batch["x"].to(device)
+            conditional_rise, predicted_curve, logit = model(
+                batch["x"].to(device),
+                batch["context"].to(device),
             )
+            probability = torch.sigmoid(logit).cpu()
             values = {
                 "row_index": batch["row_index"],
                 "current_temperature": batch["current_temperature"],
                 "max_so_far": batch["max_so_far"],
                 "daily_max": batch["daily_max"],
                 "remaining_rise": batch["remaining_rise"],
-                "predicted_rise": predicted_rise.cpu(),
+                "predicted_conditional_rise": conditional_rise.cpu(),
+                "predicted_rise": probability * conditional_rise.cpu(),
                 "curve_delta": batch["curve_delta"],
                 "curve_mask": batch["curve_mask"],
                 "predicted_curve_delta": predicted_curve.cpu(),
                 "new_high": batch["new_high"],
-                "new_high_probability": torch.sigmoid(logit).cpu(),
+                "new_high_probability": probability,
                 "local_hour": batch["local_hour"],
                 "has_precipitation": batch["has_precipitation"],
             }
@@ -174,6 +208,42 @@ def collect_predictions(
         key: np.concatenate(parts, axis=0)
         for key, parts in collected.items()
     }
+
+
+def apply_hurdle_threshold(
+    predictions: dict[str, np.ndarray],
+    threshold: float,
+) -> dict[str, np.ndarray]:
+    """Apply a hard new-high gate without mutating collected predictions."""
+    gated = dict(predictions)
+    gate = predictions["new_high_probability"] >= threshold
+    gated["predicted_rise"] = np.where(
+        gate,
+        predictions["predicted_conditional_rise"],
+        0.0,
+    ).astype(np.float32)
+    gated["new_high_gate"] = gate.astype(np.int8)
+    return gated
+
+
+def select_hurdle_threshold(
+    validation_predictions: dict[str, np.ndarray],
+) -> tuple[float, float]:
+    """Choose the hard-gate threshold on validation labels only."""
+    best_threshold = 0.5
+    best_mae = math.inf
+    for threshold in np.linspace(0.05, 0.95, 19):
+        gated = apply_hurdle_threshold(
+            validation_predictions, float(threshold)
+        )
+        predicted_max = gated["max_so_far"] + gated["predicted_rise"]
+        mae = float(
+            np.mean(np.abs(predicted_max - gated["daily_max"]))
+        )
+        if mae < best_mae:
+            best_mae = mae
+            best_threshold = float(threshold)
+    return best_threshold, best_mae
 
 
 def regression_metrics(
@@ -324,12 +394,37 @@ def baseline_metrics(
     }
 
 
+def hourly_method_comparison(
+    predictions: dict[str, np.ndarray],
+    climate_prediction: np.ndarray,
+) -> dict[str, dict[str, Any]]:
+    model_prediction = (
+        predictions["max_so_far"] + predictions["predicted_rise"]
+    )
+    methods = {
+        "model": model_prediction,
+        "train_only_month_hour_climatology": climate_prediction,
+        "persistence_max_so_far": predictions["max_so_far"],
+    }
+    comparison: dict[str, dict[str, Any]] = {}
+    for hour in sorted(np.unique(predictions["local_hour"])):
+        mask = predictions["local_hour"] == hour
+        comparison[str(int(hour))] = {
+            name: regression_metrics(
+                predictions["daily_max"][mask], values[mask]
+            )
+            for name, values in methods.items()
+        }
+    return comparison
+
+
 def write_predictions(
     path: Path,
     frame: pd.DataFrame,
     predictions: dict[str, np.ndarray],
     climate_prediction: np.ndarray,
     horizons: list[int],
+    hurdle_threshold: float,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
@@ -342,9 +437,13 @@ def write_predictions(
         "climatology_prediction_c",
         "model_prediction_c",
         "actual_remaining_rise_c",
+        "predicted_conditional_rise_c",
+        "predicted_soft_gated_rise_c",
         "predicted_remaining_rise_c",
         "actual_new_high",
         "predicted_new_high_probability",
+        "new_high_gate",
+        "hurdle_threshold",
         "has_precipitation",
     ]
     for horizon in horizons:
@@ -378,6 +477,13 @@ def write_predictions(
                 "actual_remaining_rise_c": float(
                     predictions["remaining_rise"][position]
                 ),
+                "predicted_conditional_rise_c": float(
+                    predictions["predicted_conditional_rise"][position]
+                ),
+                "predicted_soft_gated_rise_c": float(
+                    predictions["new_high_probability"][position]
+                    * predictions["predicted_conditional_rise"][position]
+                ),
                 "predicted_remaining_rise_c": float(
                     predictions["predicted_rise"][position]
                 ),
@@ -385,6 +491,8 @@ def write_predictions(
                 "predicted_new_high_probability": float(
                     predictions["new_high_probability"][position]
                 ),
+                "new_high_gate": int(predictions["new_high_gate"][position]),
+                "hurdle_threshold": hurdle_threshold,
                 "has_precipitation": int(
                     predictions["has_precipitation"][position]
                 ),
@@ -431,10 +539,12 @@ def run_training(
     set_seed(seed)
     device = select_device(requested_device)
     frame = load_hourly_frame(config.data.processed_csv)
-    features = feature_frame(frame)
+    features = model_feature_frame(frame)
     masks = split_masks(frame, config)
     preprocessor = TrainOnlyStandardizer.fit(features, frame, masks["train"])
     standardized = preprocessor.transform(features)
+    sequence_features = standardized[:, : len(FEATURE_COLUMNS)]
+    context_features = standardized[:, len(FEATURE_COLUMNS) :]
     lookback = int(config.task["lookback_hours"])
     horizons = [int(value) for value in config.task["curve_horizons_hours"]]
     decision_hours = [int(value) for value in training["decision_hours"]]
@@ -453,7 +563,12 @@ def run_training(
 
     datasets = {
         name: AirportSequenceDataset(
-            frame, standardized, split_indices, lookback, horizons
+            frame,
+            sequence_features,
+            context_features,
+            split_indices,
+            lookback,
+            horizons,
         )
         for name, split_indices in indices.items()
     }
@@ -483,6 +598,7 @@ def run_training(
 
     model = MultiTaskTemperatureLSTM(
         input_size=len(FEATURE_COLUMNS),
+        context_size=len(CONTEXT_COLUMNS),
         hidden_size=int(config.model["hidden_size"]),
         num_layers=int(config.model["num_layers"]),
         dropout=float(config.model["dropout"]),
@@ -499,6 +615,9 @@ def run_training(
     )
     weights = {
         "rise": float(training["rise_loss_weight"]),
+        "conditional_rise": float(
+            training["conditional_rise_loss_weight"]
+        ),
         "curve": float(training["curve_loss_weight"]),
         "new_high": float(training["new_high_loss_weight"]),
     }
@@ -527,18 +646,21 @@ def run_training(
         validation_predictions = collect_predictions(
             model, loaders["validation"], device
         )
-        validation_metrics = model_metrics(validation_predictions)
-        validation_mae = validation_metrics["overall"]["mae_c"]
+        epoch_threshold, validation_mae = select_hurdle_threshold(
+            validation_predictions
+        )
         history.append(
             {
                 "epoch": epoch,
                 "train_loss": losses,
                 "validation_daily_max_mae_c": validation_mae,
+                "validation_hurdle_threshold": epoch_threshold,
             }
         )
         print(
             f"epoch={epoch:02d} loss={losses['total']:.4f} "
-            f"val_mae={validation_mae:.4f}C",
+            f"val_mae={validation_mae:.4f}C "
+            f"gate={epoch_threshold:.2f}",
             flush=True,
         )
         if validation_mae < best_validation_mae - 1e-6:
@@ -564,7 +686,17 @@ def run_training(
     validation_predictions = collect_predictions(
         model, loaders["validation"], device
     )
-    test_predictions = collect_predictions(model, loaders["test"], device)
+    hurdle_threshold, _ = select_hurdle_threshold(validation_predictions)
+    validation_soft_predictions = validation_predictions
+    validation_predictions = apply_hurdle_threshold(
+        validation_predictions, hurdle_threshold
+    )
+    test_soft_predictions = collect_predictions(
+        model, loaders["test"], device
+    )
+    test_predictions = apply_hurdle_threshold(
+        test_soft_predictions, hurdle_threshold
+    )
     climatology = climatology_tables(frame, indices["train"])
     validation_model_metrics = model_metrics(validation_predictions)
     test_model_metrics = model_metrics(test_predictions)
@@ -572,6 +704,21 @@ def run_training(
         frame, validation_predictions, climatology
     )
     test_baselines = baseline_metrics(frame, test_predictions, climatology)
+    validation_climate_prediction = climatology_prediction(
+        frame, validation_predictions["row_index"], climatology
+    )
+    test_climate_prediction = climatology_prediction(
+        frame, test_predictions["row_index"], climatology
+    )
+    validation_hourly_comparison = hourly_method_comparison(
+        validation_predictions, validation_climate_prediction
+    )
+    test_hourly_comparison = hourly_method_comparison(
+        test_predictions, test_climate_prediction
+    )
+    reporting_hours = [
+        str(int(value)) for value in training["reporting_hours"]
+    ]
 
     suffix = "_smoke" if smoke else ""
     checkpoint_path = variant_path(
@@ -590,25 +737,25 @@ def run_training(
     torch.save(
         {
             "model_state_dict": best_state,
-            "feature_columns": FEATURE_COLUMNS,
+            "sequence_feature_columns": FEATURE_COLUMNS,
+            "context_feature_columns": CONTEXT_COLUMNS,
             "lookback_hours": lookback,
             "horizons": horizons,
             "model_config": config.model,
             "best_epoch": best_epoch,
+            "hurdle_threshold": hurdle_threshold,
             "seed": seed,
         },
         checkpoint_path,
     )
     preprocessor.save(preprocessor_path)
-    climate_test_prediction = climatology_prediction(
-        frame, test_predictions["row_index"], climatology
-    )
     write_predictions(
         predictions_path,
         frame,
         test_predictions,
-        climate_test_prediction,
+        test_climate_prediction,
         horizons,
+        hurdle_threshold,
     )
     report = {
         "schema_version": 1,
@@ -637,7 +784,9 @@ def run_training(
             },
             "decision_hours": decision_hours,
             "lookback_hours": lookback,
-            "feature_columns": FEATURE_COLUMNS,
+            "sequence_feature_columns": FEATURE_COLUMNS,
+            "context_feature_columns": CONTEXT_COLUMNS,
+            "all_preprocessor_columns": MODEL_FEATURE_COLUMNS,
             "target_columns_excluded_from_features": True,
         },
         "leakage_controls": {
@@ -650,22 +799,37 @@ def run_training(
             "sequence_inputs_end_at_prediction_hour": True,
             "future_labels_excluded_from_features": True,
             "climatology_baseline_fit_on_training_split_only": True,
+            "hurdle_threshold_selected_on_validation_only": True,
+            "test_labels_not_used_for_hurdle_threshold": True,
         },
         "training": {
             "epochs_requested": epochs,
             "epochs_completed": len(history),
             "best_epoch": best_epoch,
+            "selected_hurdle_threshold": hurdle_threshold,
             "positive_class_weight": pos_weight,
             "loss_weights": weights,
             "history": history,
         },
         "validation": {
             "model": validation_model_metrics,
+            "soft_gate_model": model_metrics(validation_soft_predictions),
             "baselines": validation_baselines,
+            "hourly_method_comparison": validation_hourly_comparison,
+            "fixed_reporting_hours": {
+                hour: validation_hourly_comparison[hour]
+                for hour in reporting_hours
+            },
         },
         "test": {
             "model": test_model_metrics,
+            "soft_gate_model": model_metrics(test_soft_predictions),
             "baselines": test_baselines,
+            "hourly_method_comparison": test_hourly_comparison,
+            "fixed_reporting_hours": {
+                hour: test_hourly_comparison[hour]
+                for hour in reporting_hours
+            },
         },
         "artifacts": {
             "checkpoint": str(checkpoint_path),

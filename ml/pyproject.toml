@@ -19,12 +19,16 @@ train = [
   "pandas>=2.2,<3",
   "torch>=2.3,<3",
 ]
+boost = [
+  "lightgbm>=4.5,<5",
+]
 
 [project.scripts]
 zbaa-download = "zbaa_tmax.download_iem:main"
 zbaa-audit = "zbaa_tmax.audit:main"
 zbaa-prepare = "zbaa_tmax.prepare:main"
 zbaa-train = "zbaa_tmax.train:main"
+zbaa-train-boost = "zbaa_tmax.train_boost:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

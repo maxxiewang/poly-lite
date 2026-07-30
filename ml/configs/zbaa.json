@@ -46,6 +46,7 @@
       0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
       12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
     ],
+    "reporting_hours": [0, 6, 8, 10, 12, 14],
     "seed": 42,
     "batch_size": 256,
     "epochs": 30,
@@ -54,11 +55,20 @@
     "weight_decay": 0.00001,
     "gradient_clip_norm": 1.0,
     "rise_loss_weight": 1.0,
+    "conditional_rise_loss_weight": 0.5,
     "curve_loss_weight": 0.3,
     "new_high_loss_weight": 0.2,
-    "checkpoint": "artifacts/checkpoints/zbaa_multitask_lstm.pt",
-    "preprocessor": "artifacts/checkpoints/zbaa_preprocessor.json",
-    "report_json": "artifacts/reports/zbaa_training_report.json",
-    "predictions_csv": "artifacts/reports/zbaa_test_predictions.csv"
+    "checkpoint": "artifacts/checkpoints/zbaa_multitask_lstm_v3.pt",
+    "preprocessor": "artifacts/checkpoints/zbaa_preprocessor_v3.json",
+    "report_json": "artifacts/reports/zbaa_training_report_v3.json",
+    "predictions_csv": "artifacts/reports/zbaa_test_predictions_v3.csv"
+    ,
+    "boost": {
+      "lstm_validation_predictions_npz": "artifacts/reports/zbaa_validation_predictions_v3_internal.npz",
+      "lstm_test_predictions_npz": "artifacts/reports/zbaa_test_predictions_v3_internal.npz",
+      "model_directory": "artifacts/checkpoints/zbaa_boost_ensemble_v1",
+      "report_json": "artifacts/reports/zbaa_boost_ensemble_v1.json",
+      "predictions_csv": "artifacts/reports/zbaa_boost_ensemble_predictions_v1.csv"
+    }
   }
 }
