@@ -38,6 +38,9 @@ class DataConfig:
     processed_csv: Path
     processed_manifest: Path
     processed_report_markdown: Path
+    taf_raw_csv: Path
+    taf_daily_12h_csv: Path
+    taf_daily_12h_audit_json: Path
     request_interval_seconds: float
     request_chunk_months: int
     scheduled_report_minutes: tuple[int, ...]
@@ -89,6 +92,11 @@ def load_config(path: Union[str, Path]) -> ProjectConfig:
         processed_csv=project_path("processed_csv"),
         processed_manifest=project_path("processed_manifest"),
         processed_report_markdown=project_path("processed_report_markdown"),
+        taf_raw_csv=project_path("taf_raw_csv"),
+        taf_daily_12h_csv=project_path("taf_daily_12h_csv"),
+        taf_daily_12h_audit_json=project_path(
+            "taf_daily_12h_audit_json"
+        ),
         request_interval_seconds=float(
             data_payload.get("request_interval_seconds", 1.1)
         ),

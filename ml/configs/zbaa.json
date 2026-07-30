@@ -18,6 +18,9 @@
     "processed_csv": "data/processed/zbaa_hourly_training_2016_2025.csv",
     "processed_manifest": "artifacts/reports/zbaa_hourly_training_manifest.json",
     "processed_report_markdown": "artifacts/reports/zbaa_hourly_training_report.md",
+    "taf_raw_csv": "data/raw/zbaa_taf_ogimet_2016_2025/ZBAA_TAF_2016-01_to_2025-12.csv",
+    "taf_daily_12h_csv": "data/processed/zbaa_taf_12h_daily_2016_2025.csv",
+    "taf_daily_12h_audit_json": "artifacts/reports/zbaa_taf_12h_daily_audit.json",
     "request_interval_seconds": 1.1,
     "request_chunk_months": 3,
     "scheduled_report_minutes": [0, 30]

@@ -34,6 +34,11 @@ zbaa-train = "zbaa_tmax.train:main"
 zbaa-train-boost = "zbaa_tmax.train_boost:main"
 zbaa-diagnose-12h = "zbaa_tmax.diagnose_12h:main"
 zbaa-train-catboost-12h = "zbaa_tmax.train_catboost_12h:main"
+zbaa-prepare-taf = "zbaa_tmax.prepare_taf:main"
+zbaa-train-taf-fusion = "zbaa_tmax.train_taf_fusion:main"
+zbaa-train-compact = "zbaa_tmax.train_compact:main"
+zbaa-train-physical = "zbaa_tmax.train_physical:main"
+zbaa-compare-integer-hits = "zbaa_tmax.compare_integer_hits:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

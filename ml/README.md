@@ -4,6 +4,11 @@
 METAR/SPECI 序列，预测北京时间当日最高报告温度，并可增加未来 1-6
 小时温度曲线作为辅助任务。
 
+> 当前推荐的跨站迁移方案是 **Wind-11 单一 LightGBM TAF 残差模型**。
+> 模型选择、完整架构、实验结论和迁移检查清单见
+> [MODEL_AND_MIGRATION.md](MODEL_AND_MIGRATION.md)。早期 LSTM 和
+> 143 字段融合模型保留为研究对照，不作为其他机场的默认起点。
+
 ## 当前范围
 
 - 机场：北京首都国际机场（ZBAA）
@@ -15,7 +20,7 @@ METAR/SPECI 序列，预测北京时间当日最高报告温度，并可增加�
 - 辅助目标：未来 1-6 小时温度
 
 目前已经包含原始数据审计、小时化清洗、多任务 LSTM 训练、时间切分、
-基线比较和训练审计报告。
+TAF 历史清洗、紧凑残差模型、基线比较和训练审计报告。
 
 ## 为什么首选 IEM
 
@@ -37,6 +42,7 @@ NOAA NCEI Global Hourly/ISD 可用于记录覆盖率和温度值的交叉核验�
 
 ```text
 ml/
+├── MODEL_AND_MIGRATION.md     # 最终模型选择、架构和跨站迁移规范
 ├── configs/
 │   └── zbaa.json              # 机场、日期范围和任务配置
 ├── data/
@@ -51,9 +57,14 @@ ml/
 │   ├── download_iem.py        # IEM Routine/Special 下载器
 │   ├── audit.py               # 原始数据完整性审计
 │   ├── prepare.py             # 小时化、特征与标签生成
+│   ├── taf.py                 # TAF 解析与决策时点版本选择
+│   ├── prepare_taf.py         # 日级因果 TAF 特征
 │   ├── dataset.py             # 无泄漏切分、预处理与序列数据集
 │   ├── model.py               # 多任务 PyTorch LSTM
-│   └── train.py               # 训练、早停、评估与报告
+│   ├── train.py               # 早期多任务 LSTM
+│   ├── train_taf_fusion.py    # ZBAA 最高精度研究融合
+│   ├── train_compact.py       # 8/12/16/20 字段滚动筛选
+│   └── train_physical.py      # Wind-11 与物理字段消融
 └── tests/
 ```
 
