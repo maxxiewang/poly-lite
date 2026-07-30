@@ -1408,7 +1408,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
 
 function MarketRow({ market }: { market: MarketRank }) {
   return (
-    <div className="grid grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-3 py-2 sm:px-4">
+    <div className="grid grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-6 py-2 sm:px-8">
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>

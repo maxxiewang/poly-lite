@@ -27,8 +27,7 @@ https://aviationweather.gov/api/data/metar?ids=FACT&format=json
 
 
 土耳其安卡拉埃森博阿国际机场，土尔耳政府的观测网站
-https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=Ankara&ilce=Esenbo%C4%9Fa%20Havaliman%C4%B1
-伊斯坦布尔观测
+s伊斯坦布尔观测
 https://www.mgm.gov.tr/tahmin/il-ve-ilceler.aspx?il=%C4%B0stanbul&ilce=%C4%B0stanbul%20Havaliman%C4%B1
 
 意大利空军气象，米兰。整数，无观测
