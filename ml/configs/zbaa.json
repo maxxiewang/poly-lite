@@ -1,0 +1,30 @@
+{
+  "station": {
+    "icao": "ZBAA",
+    "name": "Beijing Capital International Airport",
+    "timezone": "Asia/Shanghai",
+    "latitude": 40.08,
+    "longitude": 116.60
+  },
+  "data": {
+    "source": "iem_asos",
+    "network": "CN__ASOS",
+    "start_utc": "2016-01-01T00:00:00Z",
+    "end_utc": "2026-01-01T00:00:00Z",
+    "raw_csv": "data/raw/zbaa_iem_reports_2016_2025.csv",
+    "request_interval_seconds": 1.1,
+    "scheduled_report_minutes": [0, 30]
+  },
+  "task": {
+    "lookback_hours": 24,
+    "curve_horizons_hours": [1, 2, 3, 4, 5, 6],
+    "primary_target": "daily_max_reported_temperature_c",
+    "local_day_timezone": "Asia/Shanghai"
+  },
+  "model": {
+    "encoder": "lstm",
+    "hidden_size": 64,
+    "num_layers": 1,
+    "dropout": 0.1
+  }
+}

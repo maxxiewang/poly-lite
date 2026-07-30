@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zbaa-tmax"
+version = "0.1.0"
+description = "ZBAA METAR/SPECI sequence model for daily maximum temperature prediction."
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+train = [
+  "numpy>=1.26,<2; python_version < '3.11'",
+  "numpy>=1.26,<3; python_version >= '3.11'",
+  "pandas>=2.2,<3",
+  "torch>=2.3,<3",
+]
+
+[project.scripts]
+zbaa-download = "zbaa_tmax.download_iem:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
