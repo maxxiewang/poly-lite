@@ -33,6 +33,23 @@ function forecastPayload(snapshot: AviationTafSnapshotRow, city: City, targetLoc
   }
 }
 
+function forecastForLocalDate(
+  snapshots: AviationTafSnapshotRow[],
+  city: City,
+  targetLocalDate: string,
+  includeRawTaf = false,
+) {
+  // A current cancellation must not revive an older forecast. For a normal
+  // report that has already rolled over to tomorrow, retain today's latest
+  // known TX by walking backwards through the preceding reports.
+  if (snapshots[0]?.report_type === 'cnl') return null
+  const snapshot = snapshots.find((candidate) => (
+    candidate.report_type !== 'cnl'
+    && tafHighForLocalDate(candidate.raw_taf, candidate.issue_time_utc, city.timezone, targetLocalDate) !== null
+  ))
+  return snapshot ? forecastPayload(snapshot, city, targetLocalDate, includeRawTaf) : null
+}
+
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams
   const requestedCityIds = searchParams.get('cityIds')
@@ -46,17 +63,23 @@ export async function GET(request: Request) {
     if (!cityIds.length || cityIds.length > 100) {
       return NextResponse.json({ success: false, error: 'Invalid cityIds' }, { status: 400 })
     }
-    const snapshots = aviationTafForecastRepository.getLatestForCities(cityIds)
+    const snapshots = aviationTafForecastRepository.getRecentForCities(cityIds)
+    const snapshotsByCity = new Map<number, AviationTafSnapshotRow[]>()
+    for (const snapshot of snapshots) {
+      const citySnapshots = snapshotsByCity.get(snapshot.city_id) ?? []
+      citySnapshots.push(snapshot)
+      snapshotsByCity.set(snapshot.city_id, citySnapshots)
+    }
     const now = new Date()
     return NextResponse.json({
       success: true,
-      forecasts: Object.fromEntries(snapshots.flatMap((snapshot) => {
-        const city = cities.find((item) => item.id === snapshot.city_id)
+      forecasts: Object.fromEntries(cityIds.flatMap((cityId) => {
+        const city = cities.find((item) => item.id === cityId)
         const targetLocalDate = city ? localDate(now, city.timezone) : null
         if (!city || !targetLocalDate) return []
         return [[
-          snapshot.city_id,
-          snapshot.report_type !== 'cnl' ? forecastPayload(snapshot, city, targetLocalDate) : null,
+          cityId,
+          forecastForLocalDate(snapshotsByCity.get(cityId) ?? [], city, targetLocalDate),
         ]]
       })),
     })
@@ -72,10 +95,9 @@ export async function GET(request: Request) {
   }
   const includeHistory = searchParams.get('history') === '1'
   const targetLocalDate = requestedDate ?? localDate(new Date(), city.timezone)
-  const snapshot = aviationTafForecastRepository.getLatestForCity(city.id)
+  const recentSnapshots = aviationTafForecastRepository.getRecentForCity(city.id)
   const reports = includeHistory && targetLocalDate
-    ? aviationTafForecastRepository
-        .getRecentForCity(city.id)
+    ? recentSnapshots
         .filter((row) => row.issue_time_utc && localDate(row.issue_time_utc, city.timezone) === targetLocalDate)
         .map((row) => ({
           id: row.id,
@@ -85,8 +107,8 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     success: true,
-    forecast: snapshot && snapshot.report_type !== 'cnl' && targetLocalDate
-      ? forecastPayload(snapshot, city, targetLocalDate, true)
+    forecast: targetLocalDate
+      ? forecastForLocalDate(recentSnapshots, city, targetLocalDate, true)
       : null,
     ...(includeHistory ? { targetLocalDate, reports: reports ?? [] } : {}),
   })

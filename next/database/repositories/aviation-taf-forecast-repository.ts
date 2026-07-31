@@ -100,6 +100,28 @@ export class AviationTafForecastRepository {
     `).all(cityId, limit) as AviationTafSnapshotRow[]
   }
 
+  getRecentForCities(cityIds: number[], limitPerCity = 24) {
+    this.ensureTables()
+    const uniqueCityIds = Array.from(new Set(cityIds.filter(Number.isInteger)))
+    if (!uniqueCityIds.length) return [] as AviationTafSnapshotRow[]
+    const placeholders = uniqueCityIds.map(() => '?').join(', ')
+    return getDatabase().prepare(`
+      SELECT *
+      FROM (
+        SELECT
+          snapshot.*,
+          ROW_NUMBER() OVER (
+            PARTITION BY snapshot.city_id
+            ORDER BY snapshot.issue_time_utc DESC, snapshot.collected_at_utc DESC, snapshot.id DESC
+          ) AS row_rank
+        FROM aviation_taf_forecast_snapshots snapshot
+        WHERE snapshot.city_id IN (${placeholders})
+      ) ranked
+      WHERE row_rank <= ?
+      ORDER BY city_id ASC, row_rank ASC
+    `).all(...uniqueCityIds, limitPerCity) as AviationTafSnapshotRow[]
+  }
+
   insertSnapshot(input: AviationTafSnapshotInput) {
     this.ensureTables()
     const previous = this.getLatestForCity(input.cityId)
