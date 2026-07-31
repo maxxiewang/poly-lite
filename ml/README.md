@@ -4,8 +4,10 @@
 [`ZSPD_DATA_PREPARATION.md`](ZSPD_DATA_PREPARATION.md)。
 完整的独立融合训练结果见
 [`ZSPD_FUSION_RESULTS.md`](ZSPD_FUSION_RESULTS.md)。
-北京10–15点的逐时次对比见
+北京8–15点的逐时次对比见
 [`ZBAA_DECISION_HOUR_COMPARISON.md`](ZBAA_DECISION_HOUR_COMPARISON.md)。
+北京分时次、统一时次与季节方案的A–D实验见
+[`ZBAA_UNIFIED_SEASON_EXPERIMENT.md`](ZBAA_UNIFIED_SEASON_EXPERIMENT.md)。
 
 这是一个单机场机器学习工程骨架。第一阶段使用 ZBAA 过去 24 小时的
 METAR/SPECI 序列，预测北京时间当日最高报告温度，并可增加未来 1-6
