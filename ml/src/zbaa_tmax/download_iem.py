@@ -1,4 +1,4 @@
-"""Download ZBAA Routine METAR and Special reports from the IEM archive."""
+"""Download one airport's Routine METAR and Special reports from IEM."""
 
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ def fetch_rows(
     url = build_url(config, start, end, report_type)
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "zbaa-tmax-research/0.1"},
+        headers={"User-Agent": "airport-tmax-research/0.1"},
     )
     for attempt in range(max_attempts):
         try:
@@ -250,7 +250,9 @@ def download(
             calls += 1
 
     if not rows:
-        raise RuntimeError("IEM returned no ZBAA observations")
+        raise RuntimeError(
+            f"IEM returned no {config.station.icao} observations"
+        )
 
     unique: dict[tuple[str, str, str], dict[str, str]] = {}
     for row in rows:
@@ -295,7 +297,7 @@ def download(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Download raw ZBAA Routine METAR and Special reports."
+        description="Download raw Routine METAR and Special reports."
     )
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--start", help="UTC inclusive ISO timestamp")

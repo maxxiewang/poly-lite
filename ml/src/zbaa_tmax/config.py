@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -67,8 +68,8 @@ def load_config(path: Union[str, Path]) -> ProjectConfig:
     end = parse_utc(data_payload["end_utc"])
     if end <= start:
         raise ValueError("data.end_utc must be later than data.start_utc")
-    if station.icao != "ZBAA":
-        raise ValueError("This initial project configuration is scoped to ZBAA")
+    if not re.fullmatch(r"[A-Z]{4}", station.icao):
+        raise ValueError("station.icao must be a four-letter uppercase ICAO code")
     if data_payload["source"] != "iem_asos":
         raise ValueError("The initial downloader supports source=iem_asos only")
 

@@ -1,4 +1,4 @@
-"""Strict, reproducible audit of the immutable ZBAA IEM source CSV."""
+"""Strict, reproducible audit of an immutable airport IEM source CSV."""
 
 from __future__ import annotations
 
@@ -234,7 +234,12 @@ def audit_raw(config: ProjectConfig) -> dict[str, Any]:
             digest == config.data.raw_sha256,
         ),
         gate("schema", missing_schema_columns, "no required columns missing", not missing_schema_columns),
-        gate("station_identity", sorted(station_values), "only ZBAA", station_values == {"ZBAA"}),
+        gate(
+            "station_identity",
+            sorted(station_values),
+            f"only {config.station.icao}",
+            station_values == {config.station.icao},
+        ),
         gate("source_identity", sorted(source_values), "only iem_asos", source_values == {"iem_asos"}),
         gate("chronological_sort", sorted_violations, "0 violations", sorted_violations == 0),
         gate("exact_duplicates", duplicate_exact_rows, "0 duplicates", duplicate_exact_rows == 0),
@@ -269,7 +274,10 @@ def audit_raw(config: ProjectConfig) -> dict[str, Any]:
             f"{len(implausible_temperature_rows)} raw or parsed temperature values are implausible."
         )
     if not missing_schema_columns and missing["mslp"] == row_count:
-        warnings.append("IEM mslp is entirely absent for ZBAA; QNH/alti is retained instead.")
+        warnings.append(
+            f"IEM mslp is entirely absent for {config.station.icao}; "
+            "QNH/alti is retained instead."
+        )
     failed_gates = [item["name"] for item in gates if not item["passed"]]
 
     return {
@@ -352,19 +360,21 @@ def audit_raw(config: ProjectConfig) -> dict[str, Any]:
         "quality_gates": gates,
         "warnings": warnings,
         "interpretation": (
-            "Completeness is measured against the expected ZBAA :00/:30 schedule "
+            f"Completeness is measured against the configured "
+            f"{config.station.icao} scheduled minutes "
+            f"{list(config.data.scheduled_report_minutes)} "
             "inside the IEM archive. It cannot prove that every transmission made "
             "by the airport was received by IEM."
         ),
     }
 
 
-def render_markdown(report: dict[str, Any]) -> str:
+def render_markdown(report: dict[str, Any], station: str) -> str:
     coverage = report["coverage"]
     continuity = report["continuity"]
     temperature = report["temperature_validation"]
     lines = [
-        "# ZBAA IEM raw-data audit",
+        f"# {station} IEM raw-data audit",
         "",
         f"- Status: **{report['overall_status']}**",
         f"- SHA-256: `{report['source']['sha256']}`",
@@ -416,12 +426,16 @@ def write_audit(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    markdown_path.write_text(render_markdown(report), encoding="utf-8")
+    markdown_path.write_text(
+        render_markdown(report, config.station.icao), encoding="utf-8"
+    )
     return report
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Audit the immutable ZBAA raw CSV.")
+    parser = argparse.ArgumentParser(
+        description="Audit an immutable airport raw CSV."
+    )
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--json", type=Path)
     parser.add_argument("--markdown", type=Path)

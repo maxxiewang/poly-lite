@@ -1,4 +1,4 @@
-"""Parse archived ZBAA TAF reports and build point-in-time daily features."""
+"""Parse archived airport TAF reports and build point-in-time daily features."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import pandas as pd
 
 
 HEADER_RE = re.compile(
-    r"^TAF(?:\s+(?P<status>AMD|COR))?\s+ZBAA"
+    r"^TAF(?:\s+(?P<status>AMD|COR))?\s+(?P<station>[A-Z]{4})"
     r"(?:\s+(?P<issue>\d{6})Z)?"
     r"\s+(?P<validity>\d{4}/\d{4}|\d{6})\b"
 )
@@ -158,13 +158,24 @@ def _parse_tx(
     return tuple(values)
 
 
-def parse_taf(raw: str, ogimet_issued_utc: datetime, status: str) -> ParsedTaf:
+def parse_taf(
+    raw: str,
+    ogimet_issued_utc: datetime,
+    status: str,
+    expected_station: str | None = None,
+) -> ParsedTaf:
     if ogimet_issued_utc.tzinfo is None:
         raise ValueError("ogimet_issued_utc must be timezone-aware")
     anchor = ogimet_issued_utc.astimezone(timezone.utc)
     normalized = normalize_taf(raw)
     header = HEADER_RE.match(normalized)
-    if header is None:
+    if (
+        header is None
+        or (
+            expected_station is not None
+            and header.group("station") != expected_station
+        )
+    ):
         return ParsedTaf(
             raw=raw,
             normalized=normalized,

@@ -710,6 +710,43 @@ def run_training(
     test_climate_prediction = climatology_prediction(
         frame, test_predictions["row_index"], climatology
     )
+    boost_config = training.get("boost")
+    if boost_config:
+        for split_name, split_predictions, climate_prediction in (
+            (
+                "validation",
+                validation_predictions,
+                validation_climate_prediction,
+            ),
+            ("test", test_predictions, test_climate_prediction),
+        ):
+            internal_path = project_path(
+                config,
+                boost_config[
+                    f"lstm_{split_name}_predictions_npz"
+                ],
+            )
+            internal_path.parent.mkdir(parents=True, exist_ok=True)
+            temporary_path = internal_path.with_suffix(
+                internal_path.suffix + ".tmp"
+            )
+            with temporary_path.open("wb") as stream:
+                np.savez_compressed(
+                    stream,
+                    row_index=split_predictions["row_index"],
+                    daily_max=split_predictions["daily_max"],
+                    max_so_far=split_predictions["max_so_far"],
+                    predicted_rise=split_predictions["predicted_rise"],
+                    new_high_probability=split_predictions[
+                        "new_high_probability"
+                    ],
+                    predicted_conditional_rise=split_predictions[
+                        "predicted_conditional_rise"
+                    ],
+                    local_hour=split_predictions["local_hour"],
+                    climate=climate_prediction,
+                )
+            temporary_path.replace(internal_path)
     validation_hourly_comparison = hourly_method_comparison(
         validation_predictions, validation_climate_prediction
     )

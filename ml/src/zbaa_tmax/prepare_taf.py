@@ -23,12 +23,22 @@ def main() -> None:
     parser.add_argument("--timezone", default="Asia/Shanghai")
     parser.add_argument("--decision-hour", type=int, default=12)
     parser.add_argument("--availability-delay-minutes", type=int, default=10)
+    parser.add_argument(
+        "--station",
+        default="ZBAA",
+        help="Expected four-letter ICAO station in each TAF",
+    )
     args = parser.parse_args()
 
     source = pd.read_csv(args.input, low_memory=False)
     issued = pd.to_datetime(source["issued_utc"], utc=True)
     reports = [
-        parse_taf(row.taf_raw, timestamp.to_pydatetime(), row.taf_status)
+        parse_taf(
+            row.taf_raw,
+            timestamp.to_pydatetime(),
+            row.taf_status,
+            expected_station=args.station.upper(),
+        )
         for row, timestamp in zip(source.itertuples(index=False), issued)
     ]
     daily = build_daily_taf_features(
@@ -70,6 +80,7 @@ def main() -> None:
     audit = {
         "source_csv": str(args.input.resolve()),
         "output_csv": str(args.output.resolve()),
+        "station": args.station.upper(),
         "raw_record_count": len(reports),
         "usable_raw_record_count": usable,
         "raw_status_counts": dict(sorted(status_counts.items())),
@@ -148,7 +159,7 @@ def main() -> None:
             "36 hours, and whose validity overlaps the remaining local day."
         ),
         "target_mapping": (
-            "Use TX occurrences whose Asia/Shanghai local date equals the "
+            f"Use TX occurrences whose {args.timezone} local date equals the "
             "sample local_date; if multiple exist, use the maximum TX."
         ),
         "availability_assumption": (

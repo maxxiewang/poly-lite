@@ -1,4 +1,4 @@
-"""Create a causal, fixed-hour ZBAA training table from immutable raw reports."""
+"""Create a causal, fixed-hour airport table from immutable raw reports."""
 
 from __future__ import annotations
 
@@ -530,11 +530,13 @@ def validate_rows(
     }
 
 
-def render_processed_markdown(manifest: dict[str, Any]) -> str:
+def render_processed_markdown(
+    manifest: dict[str, Any], station: str
+) -> str:
     validation = manifest["validation"]
     counts = validation["counts"]
     lines = [
-        "# ZBAA hourly training-data report",
+        f"# {station} hourly training-data report",
         "",
         f"- Validation: **{'PASS' if validation['passed'] else 'FAIL'}**",
         f"- Source SHA-256: `{manifest['source_sha256']}`",
@@ -604,8 +606,8 @@ def prepare(config: ProjectConfig) -> dict[str, Any]:
             "Reports older than maximum_report_age_minutes are not used as state features.",
             "No future interpolation or backward filling is performed.",
             "IEM Fahrenheit, knots, miles and inHg are converted to SI units.",
-            "Non-:00/:30 observations are retained as SPECI candidates.",
-            "The malformed 65/22 report is excluded because IEM temperature is missing.",
+            "Reports outside the configured scheduled minutes are retained as SPECI candidates.",
+            "Rows with missing or implausible IEM temperatures are excluded from temperature-derived values.",
             "Daily maximum labels use every valid report in the local civil day.",
         ],
     }
@@ -616,7 +618,7 @@ def prepare(config: ProjectConfig) -> dict[str, Any]:
     )
     config.data.processed_report_markdown.parent.mkdir(parents=True, exist_ok=True)
     config.data.processed_report_markdown.write_text(
-        render_processed_markdown(manifest),
+        render_processed_markdown(manifest, config.station.icao),
         encoding="utf-8",
     )
     return manifest
@@ -624,7 +626,7 @@ def prepare(config: ProjectConfig) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Create causal hourly ZBAA training data."
+        description="Create causal hourly airport training data."
     )
     parser.add_argument("--config", required=True, type=Path)
     args = parser.parse_args()

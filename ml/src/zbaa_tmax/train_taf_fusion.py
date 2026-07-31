@@ -87,6 +87,7 @@ def load_metar_baseline(
     features: pd.DataFrame,
     indices: np.ndarray,
     split_name: str,
+    decision_hour: int = 12,
 ) -> np.ndarray:
     boost_config = config.training["boost"]
     expected = eligible_indices(
@@ -114,16 +115,19 @@ def load_metar_baseline(
         raise ValueError(
             f"LSTM prediction rows do not match split: {prediction_path}"
         )
-    positions = np.flatnonzero(reference["local_hour"] == 12)
+    positions = np.flatnonzero(
+        reference["local_hour"] == decision_hour
+    )
     if not np.array_equal(reference["row_index"][positions], indices):
         raise ValueError(f"METAR baseline rows do not match {split_name}")
     report = json.loads(
         resolve(config, boost_config["report_json"]).read_text(encoding="utf-8")
     )
-    choice = report["hourly_choices"]["12"]
+    choice = report["hourly_choices"][str(decision_hour)]
     model = lgb.Booster(
         model_file=str(
-            resolve(config, boost_config["model_directory"]) / "hour_12.txt"
+            resolve(config, boost_config["model_directory"])
+            / f"hour_{decision_hour:02d}.txt"
         )
     )
     raw = model.predict(features.iloc[indices])
@@ -164,10 +168,16 @@ def train_candidates(
     validation_actual = frame.iloc[validation_indices][
         "daily_max_reported_temperature_c"
     ].to_numpy()
-    train_taf = taf.iloc[train_indices]["taf_last_target_tx_c"].to_numpy()
-    validation_taf = taf.iloc[validation_indices][
-        "taf_last_target_tx_c"
-    ].to_numpy()
+    train_taf = (
+        taf.iloc[train_indices]["taf_last_target_tx_c"]
+        .fillna(pd.Series(train_max_so_far, index=train_indices))
+        .to_numpy()
+    )
+    validation_taf = (
+        taf.iloc[validation_indices]["taf_last_target_tx_c"]
+        .fillna(pd.Series(validation_max_so_far, index=validation_indices))
+        .to_numpy()
+    )
     candidates: list[dict[str, Any]] = []
     models: list[lgb.Booster] = []
     for name, target_kind, objective, leaves in MODEL_VARIANTS:
@@ -283,10 +293,20 @@ def select_fusion(
     return min(choices, key=lambda value: value["validation_mae_c"])
 
 
-def run(config: ProjectConfig) -> dict[str, Any]:
+def run(
+    config: ProjectConfig,
+    artifact_prefix: str | None = None,
+    decision_hour: int = 12,
+    taf_daily_path: Path | None = None,
+) -> dict[str, Any]:
+    if decision_hour < 0 or decision_hour > 23:
+        raise ValueError("decision_hour must be between 0 and 23")
+    prefix = artifact_prefix or config.station.icao.lower()
     frame = load_hourly_frame(config.data.processed_csv)
     metar_features = boost_feature_frame(frame)
-    taf_daily = pd.read_csv(config.data.taf_daily_12h_csv)
+    taf_daily = pd.read_csv(
+        taf_daily_path or config.data.taf_daily_12h_csv
+    )
     taf_by_date = taf_daily.set_index("local_date")
     if not set(frame["local_date"].astype(str)).issubset(set(taf_by_date.index)):
         raise ValueError("TAF daily table does not cover the hourly frame")
@@ -302,7 +322,7 @@ def run(config: ProjectConfig) -> dict[str, Any]:
         name: eligible_indices(
             frame,
             mask,
-            [12],
+            [decision_hour],
             config.task["lookback_hours"],
         )
         for name, mask in masks.items()
@@ -311,10 +331,20 @@ def run(config: ProjectConfig) -> dict[str, Any]:
     validation_indices = split_indices["validation"]
     test_indices = split_indices["test"]
     validation_metar = load_metar_baseline(
-        config, frame, metar_features, validation_indices, "validation"
+        config,
+        frame,
+        metar_features,
+        validation_indices,
+        "validation",
+        decision_hour,
     )
     test_metar = load_metar_baseline(
-        config, frame, metar_features, test_indices, "test"
+        config,
+        frame,
+        metar_features,
+        test_indices,
+        "test",
+        decision_hour,
     )
     validation_actual = frame.iloc[validation_indices][
         "daily_max_reported_temperature_c"
@@ -322,9 +352,16 @@ def run(config: ProjectConfig) -> dict[str, Any]:
     validation_max_so_far = frame.iloc[validation_indices][
         "max_temperature_so_far_c"
     ].to_numpy()
-    validation_taf_raw = aligned_taf.iloc[validation_indices][
-        "taf_last_target_tx_c"
-    ].to_numpy()
+    validation_taf_raw = (
+        aligned_taf.iloc[validation_indices]["taf_last_target_tx_c"]
+        .fillna(
+            pd.Series(
+                validation_max_so_far,
+                index=validation_indices,
+            )
+        )
+        .to_numpy()
+    )
     validation_taf = np.maximum(validation_taf_raw, validation_max_so_far)
 
     candidates, models = train_candidates(
@@ -349,9 +386,16 @@ def run(config: ProjectConfig) -> dict[str, Any]:
     test_max_so_far = frame.iloc[test_indices][
         "max_temperature_so_far_c"
     ].to_numpy()
-    test_taf_raw = aligned_taf.iloc[test_indices][
-        "taf_last_target_tx_c"
-    ].to_numpy()
+    test_taf_raw = (
+        aligned_taf.iloc[test_indices]["taf_last_target_tx_c"]
+        .fillna(
+            pd.Series(
+                test_max_so_far,
+                index=test_indices,
+            )
+        )
+        .to_numpy()
+    )
     test_taf = np.maximum(test_taf_raw, test_max_so_far)
     if selected["kind"] == "simple_taf_metar_blend":
         validation_fusion = (
@@ -391,10 +435,20 @@ def run(config: ProjectConfig) -> dict[str, Any]:
     model_dir = config.root / "artifacts" / "checkpoints"
     output_dir.mkdir(parents=True, exist_ok=True)
     model_dir.mkdir(parents=True, exist_ok=True)
+    hour_suffix = "" if decision_hour == 12 else f"_{decision_hour:02d}h"
+    model_path = (
+        model_dir / f"{prefix}_taf_fusion_{decision_hour:02d}h_v1.txt"
+    )
+    predictions_path = (
+        output_dir
+        / f"{prefix}_taf_three_way_predictions{hour_suffix}_v1.csv"
+    )
+    report_path = (
+        output_dir
+        / f"{prefix}_taf_three_way_report{hour_suffix}_v1.json"
+    )
     if selected_model is not None:
-        selected_model.save_model(
-            str(model_dir / "zbaa_taf_fusion_12h_v1.txt")
-        )
+        selected_model.save_model(str(model_path))
     predictions = pd.DataFrame(
         {
             "local_date": frame.iloc[test_indices]["local_date"].astype(str),
@@ -406,12 +460,14 @@ def run(config: ProjectConfig) -> dict[str, Any]:
             "fusion_prediction_c": test_fusion,
         }
     )
-    predictions_path = output_dir / "zbaa_taf_three_way_predictions_v1.csv"
     predictions.to_csv(predictions_path, index=False)
     report = {
         "schema_version": 1,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "decision_time": "12:00 Asia/Shanghai",
+        "station": config.station.icao,
+        "decision_time": (
+            f"{decision_hour:02d}:00 {config.station.timezone}"
+        ),
         "splits": {
             "train": "2016-01-02..2023-12-31",
             "validation": "2024-01-01..2024-12-31",
@@ -428,6 +484,7 @@ def run(config: ProjectConfig) -> dict[str, Any]:
             "training_fit_uses_train_only": True,
             "early_stopping_and_candidate_selection_use_validation_only": True,
             "fusion_choice_frozen_before_test_labels_are_accessed": True,
+            "missing_taf_tx_fallback_is_causal_max_so_far": True,
         },
         "feature_count": int(combined_features.shape[1]),
         "taf_feature_columns": TAF_FEATURE_COLUMNS,
@@ -447,13 +504,12 @@ def run(config: ProjectConfig) -> dict[str, Any]:
         "artifacts": {
             "predictions_csv": str(predictions_path),
             "model": (
-                str(model_dir / "zbaa_taf_fusion_12h_v1.txt")
+                str(model_path)
                 if selected_model is not None
                 else None
             ),
         },
     }
-    report_path = output_dir / "zbaa_taf_three_way_report_v1.json"
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -471,8 +527,18 @@ def run(config: ProjectConfig) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--decision-hour", type=int, default=12)
+    parser.add_argument("--taf-daily", type=Path)
+    parser.add_argument("--artifact-prefix")
     args = parser.parse_args()
-    run(load_config(args.config))
+    run(
+        load_config(args.config),
+        artifact_prefix=args.artifact_prefix,
+        decision_hour=args.decision_hour,
+        taf_daily_path=(
+            args.taf_daily.resolve() if args.taf_daily else None
+        ),
+    )
 
 
 if __name__ == "__main__":

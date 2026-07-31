@@ -33,6 +33,26 @@ def test_modern_and_legacy_tx_formats_resolve_to_the_forecast_day():
     )
 
 
+def test_zspd_taf_is_supported_and_station_mismatch_is_rejected():
+    raw = "TAF ZSPD 010330Z 0106/0206 CAVOK TX30/0107Z="
+    report = parse_taf(
+        raw,
+        utc("2024-07-01T03:30:00Z"),
+        "ROUTINE",
+        expected_station="ZSPD",
+    )
+    mismatch = parse_taf(
+        raw,
+        utc("2024-07-01T03:30:00Z"),
+        "ROUTINE",
+        expected_station="ZBAA",
+    )
+
+    assert report.usable
+    assert mismatch.parse_error == "header_unrecognized"
+    assert not mismatch.usable
+
+
 def test_post_cutoff_amendment_is_never_selected():
     routine = parse_taf(
         "TAF ZBAA 010330Z 0106/0206 CAVOK TX30/0107Z=",

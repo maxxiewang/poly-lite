@@ -36,6 +36,16 @@ def test_zbaa_config_has_ten_complete_years() -> None:
     )
 
 
+def test_zspd_config_uses_separate_station_paths() -> None:
+    config = load_config(ROOT / "configs" / "zspd.json")
+    assert config.station.icao == "ZSPD"
+    assert config.data.network == "CN__ASOS"
+    assert config.data.raw_csv.name == "zspd_iem_reports_2016_2025.csv"
+    assert config.data.processed_csv.name == (
+        "zspd_hourly_training_2016_2025.csv"
+    )
+
+
 def test_iem_url_requests_routine_or_special_explicitly() -> None:
     config = load_config(ROOT / "configs" / "zbaa.json")
     for report_type in REPORT_TYPES:
@@ -48,3 +58,14 @@ def test_iem_url_requests_routine_or_special_explicitly() -> None:
         assert "station=ZBAA" in url
         assert "network=CN__ASOS" in url
         assert f"report_type={report_type}" in url
+
+
+def test_iem_url_uses_configured_station() -> None:
+    config = load_config(ROOT / "configs" / "zspd.json")
+    url = build_url(
+        config,
+        datetime(2025, 1, 1, tzinfo=timezone.utc),
+        datetime(2025, 1, 2, tzinfo=timezone.utc),
+        3,
+    )
+    assert "station=ZSPD" in url
