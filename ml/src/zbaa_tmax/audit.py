@@ -265,7 +265,8 @@ def audit_raw(config: ProjectConfig) -> dict[str, Any]:
     warnings: list[str] = []
     if missing_scheduled:
         warnings.append(
-            f"{len(missing_scheduled)} of {len(expected)} scheduled :00/:30 timestamps are absent."
+            f"{len(missing_scheduled)} of {len(expected)} scheduled timestamps "
+            f"at minutes {list(config.data.scheduled_report_minutes)} are absent."
         )
     if missing["tmpf"]:
         warnings.append(f"{missing['tmpf']} row has no usable IEM temperature.")

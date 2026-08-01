@@ -64,6 +64,18 @@ def inches_hg_to_hpa(value: Optional[float]) -> Optional[float]:
     return value * 33.8638866667
 
 
+def raw_qnh_hpa(raw: str) -> Optional[float]:
+    """Parse QNH, including malformed whitespace inserted inside Qdddd."""
+    match = re.search(
+        r"(?:^|\s)Q\s*(\d)\s*(\d)\s*(\d)\s*(\d)(?=\s|$)",
+        (raw or "").upper(),
+    )
+    if match is None:
+        return None
+    value = float("".join(match.groups()))
+    return value if 950.0 <= value <= 1050.0 else None
+
+
 def miles_to_metres(value: Optional[float]) -> Optional[float]:
     if value is None:
         return None
@@ -119,4 +131,3 @@ def rounded(value: Optional[float], digits: int = 3) -> str:
     if value is None:
         return ""
     return f"{value:.{digits}f}"
-

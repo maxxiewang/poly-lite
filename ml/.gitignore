@@ -14,3 +14,9 @@ artifacts/checkpoints/*
 !artifacts/checkpoints/.gitkeep
 artifacts/reports/*
 !artifacts/reports/.gitkeep
+
+# Per-station downloads, resumable caches, processed tables and model outputs.
+# Station configuration stays tracked under configs/; all generated payloads
+# remain local because they can be recreated from that config.
+data/stations/
+artifacts/stations/

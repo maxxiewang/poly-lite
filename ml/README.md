@@ -8,15 +8,38 @@
 [`ZBAA_DECISION_HOUR_COMPARISON.md`](ZBAA_DECISION_HOUR_COMPARISON.md)。
 北京分时次、统一时次与季节方案的A–D实验见
 [`ZBAA_UNIFIED_SEASON_EXPERIMENT.md`](ZBAA_UNIFIED_SEASON_EXPERIMENT.md)。
+圣保罗瓜鲁柳斯 SBGR 的数据审计、8–15 点独立训练和结果解释见
+[`SBGR_FUSION_RESULTS.md`](SBGR_FUSION_RESULTS.md)。
 
 这是一个单机场机器学习工程骨架。第一阶段使用 ZBAA 过去 24 小时的
 METAR/SPECI 序列，预测北京时间当日最高报告温度，并可增加未来 1-6
 小时温度曲线作为辅助任务。
 
-> 当前推荐的跨站迁移方案是 **Wind-11 单一 LightGBM TAF 残差模型**。
+> 当前采用的跨站迁移方案是 **方案 A：分时次 TAF + METAR 复杂融合**。
 > 模型选择、完整架构、实验结论和迁移检查清单见
-> [MODEL_AND_MIGRATION.md](MODEL_AND_MIGRATION.md)。早期 LSTM 和
-> 143 字段融合模型保留为研究对照，不作为其他机场的默认起点。
+> [MODEL_AND_MIGRATION.md](MODEL_AND_MIGRATION.md)。
+
+## 一条命令下载完整机场档案
+
+统一下载器会自动创建隔离目录和配置，然后下载 IEM Routine
+METAR/SPECI 与 OGIMET TAF。当前内置 `ZBAA`、`ZSPD` 和 `SBGR` 元数据。
+
+```bash
+airport-download-station \
+  --station SBGR \
+  --start-year 2016 \
+  --end-year 2025 \
+  --taf-interval 10
+```
+
+SBGR 数据写入 `data/stations/sbgr/`，审计与后续模型产物写入
+`artifacts/stations/sbgr/`，自动配置写入 `configs/sbgr.json`。METAR按块、
+TAF按月保留缓存，因此下载中断后执行同一命令即可续传。
+
+- `--init-only`：只创建目录和配置；
+- `--skip-metar`：只下载 TAF；
+- `--skip-taf`：只下载 METAR/SPECI；
+- `--force-taf`：明确需要时覆盖已缓存的 OGIMET HTML。
 
 ## 当前范围
 

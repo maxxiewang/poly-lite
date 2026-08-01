@@ -6,7 +6,7 @@ import argparse
 import csv
 import json
 import math
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -21,6 +21,7 @@ from .data_utils import (
     miles_to_metres,
     optional_float,
     parse_timestamp,
+    raw_qnh_hpa,
     rounded,
     sha256_file,
     weather_flags,
@@ -165,7 +166,11 @@ def source_values(
     relative_humidity = optional_float(source.get("relh"))
     gust = knots_to_mps(optional_float(source.get("gust")))
     visibility = miles_to_metres(optional_float(source.get("vsby")))
-    qnh = inches_hg_to_hpa(optional_float(source.get("alti")))
+    parsed_raw_qnh = raw_qnh_hpa(source.get("metar", ""))
+    converted_qnh = inches_hg_to_hpa(optional_float(source.get("alti")))
+    if converted_qnh is not None and not 950.0 <= converted_qnh <= 1050.0:
+        converted_qnh = None
+    qnh = parsed_raw_qnh if parsed_raw_qnh is not None else converted_qnh
     cover, ceiling = cloud_features(source)
     flags = weather_flags(source.get("wxcodes", ""))
     raw_metar = source.get("metar", "").upper().split()
@@ -497,6 +502,12 @@ def validate_rows(
         ),
         "local_days": len(date_counts),
         "local_days_not_24_rows": sum(count != 24 for count in date_counts.values()),
+        "local_days_invalid_row_count": sum(
+            count not in {23, 24, 25} for count in date_counts.values()
+        ),
+        "local_day_row_count_distribution": dict(
+            sorted(Counter(date_counts.values()).items())
+        ),
     }
     checks = {
         "row_count_matches_full_local_days": len(rows) == expected_rows,
@@ -519,7 +530,7 @@ def validate_rows(
         and future_label_shift_violations == 0
         and lookback_count_violations == 0
         and eligibility_flag_violations == 0
-        and counts["local_days_not_24_rows"] == 0
+        and counts["local_days_invalid_row_count"] == 0
     )
     return {
         "passed": passed,
@@ -601,7 +612,8 @@ def prepare(config: ProjectConfig) -> dict[str, Any]:
         "validation": validation,
         "cleaning_rules": [
             "Original CSV is never modified.",
-            "Only complete Asia/Shanghai local days are emitted.",
+            f"Only complete {config.station.timezone} local days are emitted; "
+            "23/25-hour daylight-saving transition days are retained.",
             "Each hour uses the latest report at or before the hour anchor.",
             "Reports older than maximum_report_age_minutes are not used as state features.",
             "No future interpolation or backward filling is performed.",
