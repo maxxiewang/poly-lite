@@ -274,14 +274,21 @@ def run(config: ProjectConfig) -> dict[str, Any]:
         ),
         num_boost_round=BOOST_ROUNDS,
     )
-    report_dir = config.root / "artifacts" / "reports"
-    checkpoint_dir = config.root / "artifacts" / "checkpoints"
+    configured_report = Path(config.training["report_json"])
+    configured_checkpoint = Path(config.training["checkpoint"])
+    if not configured_report.is_absolute():
+        configured_report = config.root / configured_report
+    if not configured_checkpoint.is_absolute():
+        configured_checkpoint = config.root / configured_checkpoint
+    report_dir = configured_report.parent
+    checkpoint_dir = configured_checkpoint.parent
     report_dir.mkdir(parents=True, exist_ok=True)
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    model_path = checkpoint_dir / "zbaa_taf_physical_v1.txt"
+    prefix = config.station.icao.lower()
+    model_path = checkpoint_dir / f"{prefix}_taf_physical_v1.txt"
     final_model.save_model(str(model_path))
     prediction_path = (
-        report_dir / "zbaa_taf_physical_rolling_predictions_v1.csv"
+        report_dir / f"{prefix}_taf_physical_rolling_predictions_v1.csv"
     )
     prediction_frame.to_csv(prediction_path, index=False)
     report = {
@@ -315,7 +322,7 @@ def run(config: ProjectConfig) -> dict[str, Any]:
             "predictions_csv": str(prediction_path),
         },
     }
-    report_path = report_dir / "zbaa_taf_physical_report_v1.json"
+    report_path = report_dir / f"{prefix}_taf_physical_report_v1.json"
     report_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

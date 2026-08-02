@@ -8,22 +8,17 @@ from zbaa_tmax.train_compact import select_features
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+REPORT_DIR = PROJECT_ROOT / "artifacts" / "stations" / "zbaa" / "reports"
 
 
 def test_compact_report_uses_rolling_validation_without_2025():
     report = json.loads(
-        (
-            PROJECT_ROOT
-            / "artifacts"
-            / "reports"
-            / "zbaa_taf_compact_report_v1.json"
-        ).read_text(encoding="utf-8")
+        (REPORT_DIR / "zbaa_taf_compact_report_v1.json").read_text(
+            encoding="utf-8"
+        )
     )
     predictions = pd.read_csv(
-        PROJECT_ROOT
-        / "artifacts"
-        / "reports"
-        / "zbaa_taf_compact_rolling_predictions_v1.csv"
+        REPORT_DIR / "zbaa_taf_compact_rolling_predictions_v1.csv"
     )
 
     assert report["rolling_validation_years"] == [2021, 2022, 2023, 2024]

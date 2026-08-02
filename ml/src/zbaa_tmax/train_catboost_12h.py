@@ -147,10 +147,18 @@ def run(config: ProjectConfig) -> dict[str, Any]:
         + (1.0 - lstm_weight) * selected["predictions"]["test"]
     )
 
-    model_path = config.root / "artifacts/checkpoints/zbaa_catboost_12h_v1.cbm"
-    report_path = config.root / "artifacts/reports/zbaa_catboost_12h_v1.json"
+    prefix = config.station.icao.lower()
+    configured_checkpoint = Path(config.training["checkpoint"])
+    configured_report = Path(config.training["report_json"])
+    if not configured_checkpoint.is_absolute():
+        configured_checkpoint = config.root / configured_checkpoint
+    if not configured_report.is_absolute():
+        configured_report = config.root / configured_report
+    model_path = configured_checkpoint.parent / f"{prefix}_catboost_12h_v1.cbm"
+    report_path = configured_report.parent / f"{prefix}_catboost_12h_v1.json"
     predictions_path = (
-        config.root / "artifacts/reports/zbaa_catboost_12h_predictions_v1.csv"
+        configured_report.parent
+        / f"{prefix}_catboost_12h_predictions_v1.csv"
     )
     model_path.parent.mkdir(parents=True, exist_ok=True)
     selected["model"].save_model(model_path)

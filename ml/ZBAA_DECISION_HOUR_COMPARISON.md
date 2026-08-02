@@ -105,14 +105,14 @@ days have already reached their maximum. For a late operational confirmation,
 
 ## Artifacts
 
-- `artifacts/reports/zbaa_decision_hour_comparison_v1.json`
-- `artifacts/reports/zbaa_decision_hour_comparison_v2.json`
-- `artifacts/reports/zbaa_decision_hour_monthly_v2.csv`
-- `artifacts/reports/zbaa_taf_three_way_report_08h_v1.json`
-- `artifacts/reports/zbaa_taf_three_way_report_09h_v1.json`
-- `artifacts/reports/zbaa_taf_three_way_report_10h_v1.json`
-- `artifacts/reports/zbaa_taf_three_way_report_11h_v1.json`
-- `artifacts/reports/zbaa_taf_three_way_report_v1.json`
-- `artifacts/reports/zbaa_taf_three_way_report_13h_v1.json`
-- `artifacts/reports/zbaa_taf_three_way_report_14h_v1.json`
-- `artifacts/reports/zbaa_taf_three_way_report_15h_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_decision_hour_comparison_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_decision_hour_comparison_v2.json`
+- `artifacts/stations/zbaa/reports/zbaa_decision_hour_monthly_v2.csv`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_08h_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_09h_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_10h_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_11h_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_13h_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_14h_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_taf_three_way_report_15h_v1.json`

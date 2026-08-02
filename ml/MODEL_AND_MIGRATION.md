@@ -231,19 +231,19 @@ ZBAA 紧凑模型选择使用：
 数据与审计：
 
 ```text
-data/raw/zbaa_iem_reports_2016_2025.csv
-data/raw/zbaa_taf_ogimet_2016_2025/
-data/processed/zbaa_hourly_training_2016_2025.csv
-data/processed/zbaa_taf_12h_daily_2016_2025.csv
-artifacts/reports/zbaa_taf_12h_daily_audit.json
+data/stations/zbaa/raw/metar/ZBAA_METAR_SPECI_2016_2025.csv
+data/stations/zbaa/raw/taf/ogimet_2016_2025/
+data/stations/zbaa/processed/zbaa_hourly_training_2016_2025.csv
+data/stations/zbaa/processed/zbaa_taf_12h_daily_2016_2025.csv
+artifacts/stations/zbaa/reports/zbaa_taf_12h_daily_audit.json
 ```
 
 主要模型：
 
 ```text
-artifacts/checkpoints/zbaa_taf_physical_v1.txt
-artifacts/checkpoints/zbaa_taf_compact_v1.txt
-artifacts/checkpoints/zbaa_taf_fusion_12h_v1.txt
+artifacts/stations/zbaa/checkpoints/zbaa_taf_physical_v1.txt
+artifacts/stations/zbaa/checkpoints/zbaa_taf_compact_v1.txt
+artifacts/stations/zbaa/checkpoints/zbaa_taf_fusion_12h_v1.txt
 ```
 
 重新生成 TAF 日级数据：
@@ -251,9 +251,9 @@ artifacts/checkpoints/zbaa_taf_fusion_12h_v1.txt
 ```bash
 cd ml
 PYTHONPATH=src .venv/bin/python -m zbaa_tmax.prepare_taf \
-  --input data/raw/zbaa_taf_ogimet_2016_2025/ZBAA_TAF_2016-01_to_2025-12.csv \
-  --output data/processed/zbaa_taf_12h_daily_2016_2025.csv \
-  --audit artifacts/reports/zbaa_taf_12h_daily_audit.json \
+  --input data/stations/zbaa/raw/taf/ogimet_2016_2025/ZBAA_TAF_2016-01_to_2025-12.csv \
+  --output data/stations/zbaa/processed/zbaa_taf_12h_daily_2016_2025.csv \
+  --audit artifacts/stations/zbaa/reports/zbaa_taf_12h_daily_audit.json \
   --start-date 2016-01-02 \
   --end-date 2025-12-31 \
   --decision-hour 12 \

@@ -11,16 +11,16 @@
     "network": "CN__ASOS",
     "start_utc": "2016-01-01T00:00:00Z",
     "end_utc": "2026-01-01T00:00:00Z",
-    "raw_csv": "data/raw/zbaa_iem_reports_2016_2025.csv",
+    "raw_csv": "data/stations/zbaa/raw/metar/ZBAA_METAR_SPECI_2016_2025.csv",
     "raw_sha256": "4b9fd6860e886f74abc4bc6c88887b26e26dd0bc13655c86c9183091dff9dfc0",
-    "audit_json": "artifacts/reports/zbaa_raw_audit.json",
-    "audit_markdown": "artifacts/reports/zbaa_raw_audit.md",
-    "processed_csv": "data/processed/zbaa_hourly_training_2016_2025.csv",
-    "processed_manifest": "artifacts/reports/zbaa_hourly_training_manifest.json",
-    "processed_report_markdown": "artifacts/reports/zbaa_hourly_training_report.md",
-    "taf_raw_csv": "data/raw/zbaa_taf_ogimet_2016_2025/ZBAA_TAF_2016-01_to_2025-12.csv",
-    "taf_daily_12h_csv": "data/processed/zbaa_taf_12h_daily_2016_2025.csv",
-    "taf_daily_12h_audit_json": "artifacts/reports/zbaa_taf_12h_daily_audit.json",
+    "audit_json": "artifacts/stations/zbaa/reports/zbaa_raw_audit.json",
+    "audit_markdown": "artifacts/stations/zbaa/reports/zbaa_raw_audit.md",
+    "processed_csv": "data/stations/zbaa/processed/zbaa_hourly_training_2016_2025.csv",
+    "processed_manifest": "artifacts/stations/zbaa/reports/zbaa_hourly_training_manifest.json",
+    "processed_report_markdown": "artifacts/stations/zbaa/reports/zbaa_hourly_training_report.md",
+    "taf_raw_csv": "data/stations/zbaa/raw/taf/ogimet_2016_2025/ZBAA_TAF_2016-01_to_2025-12.csv",
+    "taf_daily_12h_csv": "data/stations/zbaa/processed/zbaa_taf_12h_daily_2016_2025.csv",
+    "taf_daily_12h_audit_json": "artifacts/stations/zbaa/reports/zbaa_taf_12h_daily_audit.json",
     "request_interval_seconds": 1.1,
     "request_chunk_months": 3,
     "scheduled_report_minutes": [0, 30]
@@ -61,17 +61,17 @@
     "conditional_rise_loss_weight": 0.5,
     "curve_loss_weight": 0.3,
     "new_high_loss_weight": 0.2,
-    "checkpoint": "artifacts/checkpoints/zbaa_multitask_lstm_v3.pt",
-    "preprocessor": "artifacts/checkpoints/zbaa_preprocessor_v3.json",
-    "report_json": "artifacts/reports/zbaa_training_report_v3.json",
-    "predictions_csv": "artifacts/reports/zbaa_test_predictions_v3.csv"
+    "checkpoint": "artifacts/stations/zbaa/checkpoints/zbaa_multitask_lstm_v3.pt",
+    "preprocessor": "artifacts/stations/zbaa/checkpoints/zbaa_preprocessor_v3.json",
+    "report_json": "artifacts/stations/zbaa/reports/zbaa_training_report_v3.json",
+    "predictions_csv": "artifacts/stations/zbaa/reports/zbaa_test_predictions_v3.csv"
     ,
     "boost": {
-      "lstm_validation_predictions_npz": "artifacts/reports/zbaa_validation_predictions_v3_internal.npz",
-      "lstm_test_predictions_npz": "artifacts/reports/zbaa_test_predictions_v3_internal.npz",
-      "model_directory": "artifacts/checkpoints/zbaa_boost_ensemble_v1",
-      "report_json": "artifacts/reports/zbaa_boost_ensemble_v1.json",
-      "predictions_csv": "artifacts/reports/zbaa_boost_ensemble_predictions_v1.csv"
+      "lstm_validation_predictions_npz": "artifacts/stations/zbaa/reports/zbaa_validation_predictions_v3_internal.npz",
+      "lstm_test_predictions_npz": "artifacts/stations/zbaa/reports/zbaa_test_predictions_v3_internal.npz",
+      "model_directory": "artifacts/stations/zbaa/checkpoints/zbaa_boost_ensemble_v1",
+      "report_json": "artifacts/stations/zbaa/reports/zbaa_boost_ensemble_v1.json",
+      "predictions_csv": "artifacts/stations/zbaa/reports/zbaa_boost_ensemble_predictions_v1.csv"
     }
   }
 }

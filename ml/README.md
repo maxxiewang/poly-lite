@@ -138,7 +138,7 @@ cd ml
 默认输出：
 
 ```text
-data/raw/zbaa_iem_reports_2016_2025.csv
+data/stations/zbaa/raw/metar/ZBAA_METAR_SPECI_2016_2025.csv
 ```
 
 下载器默认按三个月分别请求 Routine 和 Specials，遵守 IEM 的请求节流
@@ -153,7 +153,7 @@ UTC 排序。每个成功数据块都会立即缓存在 `data/raw/` 下的隐藏
   --config configs/zbaa.json \
   --start 2025-01-01T00:00:00Z \
   --end 2025-02-01T00:00:00Z \
-  --output data/raw/zbaa_sample.csv
+  --output data/stations/zbaa/raw/metar/zbaa_sample.csv
 ```
 
 日期范围采用左闭右开区间，即包含 `start`，不包含 `end`。
@@ -241,8 +241,8 @@ CatBoost+LSTM 为 `0.857°C`，没有形成有效提升。诊断报告分别统�
 主要输出位于：
 
 ```text
-artifacts/checkpoints/zbaa_multitask_lstm_v3.pt
-artifacts/checkpoints/zbaa_preprocessor_v3.json
-artifacts/reports/zbaa_training_report_v3.json
-artifacts/reports/zbaa_test_predictions_v3.csv
+artifacts/stations/zbaa/checkpoints/zbaa_multitask_lstm_v3.pt
+artifacts/stations/zbaa/checkpoints/zbaa_preprocessor_v3.json
+artifacts/stations/zbaa/reports/zbaa_training_report_v3.json
+artifacts/stations/zbaa/reports/zbaa_test_predictions_v3.csv
 ```

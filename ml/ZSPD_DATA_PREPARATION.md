@@ -48,11 +48,11 @@ raw CSV. Then run:
 
 Expected outputs:
 
-- `data/raw/zspd_iem_reports_2016_2025.csv`
-- `artifacts/reports/zspd_raw_audit.json`
-- `artifacts/reports/zspd_raw_audit.md`
-- `data/processed/zspd_hourly_training_2016_2025.csv`
-- `artifacts/reports/zspd_hourly_training_manifest.json`
+- `data/stations/zspd/raw/metar/ZSPD_METAR_SPECI_2016_2025.csv`
+- `artifacts/stations/zspd/reports/zspd_raw_audit.json`
+- `artifacts/stations/zspd/reports/zspd_raw_audit.md`
+- `data/stations/zspd/processed/zspd_hourly_training_2016_2025.csv`
+- `artifacts/stations/zspd/reports/zspd_hourly_training_manifest.json`
 
 ## Download ten years of TAF
 
@@ -66,7 +66,7 @@ python docs/download_ogimet_taf.py \
   --start 2016-01 \
   --months 120 \
   --interval 10 \
-  --output-dir ml/data/raw/zspd_taf_ogimet_2016_2025
+  --output-dir ml/data/stations/zspd/raw/taf/ogimet_2016_2025
 ```
 
 The downloader retains monthly raw HTML and CSV files, so it is restartable.
@@ -75,9 +75,9 @@ After the combined CSV is complete, build the causal local-12:00 table:
 ```bash
 cd ml
 .venv/bin/airport-prepare-taf \
-  --input data/raw/zspd_taf_ogimet_2016_2025/ZSPD_TAF_2016-01_to_2025-12.csv \
-  --output data/processed/zspd_taf_12h_daily_2016_2025.csv \
-  --audit artifacts/reports/zspd_taf_12h_daily_audit.json \
+  --input data/stations/zspd/raw/taf/ogimet_2016_2025/ZSPD_TAF_2016-01_to_2025-12.csv \
+  --output data/stations/zspd/processed/zspd_taf_12h_daily_2016_2025.csv \
+  --audit artifacts/stations/zspd/reports/zspd_taf_12h_daily_audit.json \
   --start-date 2016-01-02 \
   --end-date 2025-12-31 \
   --timezone Asia/Shanghai \

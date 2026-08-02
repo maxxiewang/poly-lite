@@ -40,7 +40,9 @@ def test_zspd_config_uses_separate_station_paths() -> None:
     config = load_config(ROOT / "configs" / "zspd.json")
     assert config.station.icao == "ZSPD"
     assert config.data.network == "CN__ASOS"
-    assert config.data.raw_csv.name == "zspd_iem_reports_2016_2025.csv"
+    assert config.data.raw_csv.name == "ZSPD_METAR_SPECI_2016_2025.csv"
+    assert config.data.raw_csv.parent.name == "metar"
+    assert "data/stations/zspd" in config.data.raw_csv.as_posix()
     assert config.data.processed_csv.name == (
         "zspd_hourly_training_2016_2025.csv"
     )

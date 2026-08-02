@@ -70,13 +70,13 @@ checkpoints.
 
 ## Artifacts
 
-- `artifacts/checkpoints/zspd_multitask_lstm_v3.pt`
-- `artifacts/checkpoints/zspd_boost_ensemble_v1/`
-- `artifacts/checkpoints/zspd_taf_fusion_12h_v1.txt`
-- `artifacts/reports/zspd_fresh_fusion_pipeline_v1.json`
-- `artifacts/reports/zspd_taf_three_way_report_v1.json`
-- `artifacts/reports/zspd_taf_three_way_predictions_v1.csv`
-- `artifacts/reports/zspd_taf_vs_fusion_integer_hits_v1.json`
+- `artifacts/stations/zspd/checkpoints/zspd_multitask_lstm_v3.pt`
+- `artifacts/stations/zspd/checkpoints/zspd_boost_ensemble_v1/`
+- `artifacts/stations/zspd/checkpoints/zspd_taf_fusion_12h_v1.txt`
+- `artifacts/stations/zspd/reports/zspd_fresh_fusion_pipeline_v1.json`
+- `artifacts/stations/zspd/reports/zspd_taf_three_way_report_v1.json`
+- `artifacts/stations/zspd/reports/zspd_taf_three_way_predictions_v1.csv`
+- `artifacts/stations/zspd/reports/zspd_taf_vs_fusion_integer_hits_v1.json`
 
 ## Decision-hour comparison
 

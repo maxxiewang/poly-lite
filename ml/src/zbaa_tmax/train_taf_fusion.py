@@ -431,8 +431,14 @@ def run(
             + selected["metar_weight"] * test_metar
         )
 
-    output_dir = config.root / "artifacts" / "reports"
-    model_dir = config.root / "artifacts" / "checkpoints"
+    configured_report = Path(config.training["report_json"])
+    configured_checkpoint = Path(config.training["checkpoint"])
+    if not configured_report.is_absolute():
+        configured_report = config.root / configured_report
+    if not configured_checkpoint.is_absolute():
+        configured_checkpoint = config.root / configured_checkpoint
+    output_dir = configured_report.parent
+    model_dir = configured_checkpoint.parent
     output_dir.mkdir(parents=True, exist_ok=True)
     model_dir.mkdir(parents=True, exist_ok=True)
     hour_suffix = "" if decision_hour == 12 else f"_{decision_hour:02d}h"

@@ -7,6 +7,7 @@ from zbaa_tmax.train_physical import FEATURE_SETS
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+REPORT_DIR = PROJECT_ROOT / "artifacts" / "stations" / "zbaa" / "reports"
 
 
 def test_physical_feature_sets_stay_within_budget_and_are_target_free():
@@ -22,18 +23,12 @@ def test_physical_feature_sets_stay_within_budget_and_are_target_free():
 
 def test_physical_report_is_rolling_and_excludes_2025():
     report = json.loads(
-        (
-            PROJECT_ROOT
-            / "artifacts"
-            / "reports"
-            / "zbaa_taf_physical_report_v1.json"
-        ).read_text(encoding="utf-8")
+        (REPORT_DIR / "zbaa_taf_physical_report_v1.json").read_text(
+            encoding="utf-8"
+        )
     )
     predictions = pd.read_csv(
-        PROJECT_ROOT
-        / "artifacts"
-        / "reports"
-        / "zbaa_taf_physical_rolling_predictions_v1.csv"
+        REPORT_DIR / "zbaa_taf_physical_rolling_predictions_v1.csv"
     )
 
     assert report["rolling_validation_years"] == [2021, 2022, 2023, 2024]

@@ -143,15 +143,24 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument(
         "--predictions",
-        default="artifacts/reports/zbaa_boost_ensemble_predictions_v1.csv",
+        default=(
+            "artifacts/stations/zbaa/reports/"
+            "zbaa_boost_ensemble_predictions_v1.csv"
+        ),
     )
     parser.add_argument(
         "--output-json",
-        default="artifacts/reports/zbaa_12h_diagnostics_v1.json",
+        default=(
+            "artifacts/stations/zbaa/reports/"
+            "zbaa_12h_diagnostics_v1.json"
+        ),
     )
     parser.add_argument(
         "--output-csv",
-        default="artifacts/reports/zbaa_12h_diagnostics_v1.csv",
+        default=(
+            "artifacts/stations/zbaa/reports/"
+            "zbaa_12h_diagnostics_v1.csv"
+        ),
     )
     args = parser.parse_args()
     config = load_config(args.config)

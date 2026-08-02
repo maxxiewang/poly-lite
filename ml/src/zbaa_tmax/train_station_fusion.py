@@ -154,10 +154,11 @@ def run(
         "selected_fusion": fusion_report["selected_fusion"],
         "artifacts": fusion_report["artifacts"],
     }
+    configured_report = Path(config.training["report_json"])
+    if not configured_report.is_absolute():
+        configured_report = config.root / configured_report
     report_path = (
-        config.root
-        / "artifacts"
-        / "reports"
+        configured_report.parent
         / f"{prefix}_fresh_fusion_pipeline_v1.json"
     )
     report_path.write_text(

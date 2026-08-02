@@ -418,8 +418,14 @@ def run(config: ProjectConfig) -> dict[str, Any]:
             "month",
         )
 
-    report_dir = config.root / "artifacts" / "reports"
-    model_dir = config.root / "artifacts" / "checkpoints"
+    configured_report = Path(config.training["report_json"])
+    configured_checkpoint = Path(config.training["checkpoint"])
+    if not configured_report.is_absolute():
+        configured_report = config.root / configured_report
+    if not configured_checkpoint.is_absolute():
+        configured_checkpoint = config.root / configured_checkpoint
+    report_dir = configured_report.parent
+    model_dir = configured_checkpoint.parent
     report_dir.mkdir(parents=True, exist_ok=True)
     model_dir.mkdir(parents=True, exist_ok=True)
     prefix = config.station.icao.lower()

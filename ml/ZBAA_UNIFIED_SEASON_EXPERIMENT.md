@@ -100,7 +100,7 @@ benefit of one event-driven model.
 
 ## Artifacts
 
-- `artifacts/reports/zbaa_unified_season_report_v1.json`
-- `artifacts/reports/zbaa_unified_season_predictions_v1.csv`
-- `artifacts/checkpoints/zbaa_unified_scheme_b_v1.txt`
-- `artifacts/checkpoints/zbaa_unified_scheme_c_v1.txt`
+- `artifacts/stations/zbaa/reports/zbaa_unified_season_report_v1.json`
+- `artifacts/stations/zbaa/reports/zbaa_unified_season_predictions_v1.csv`
+- `artifacts/stations/zbaa/checkpoints/zbaa_unified_scheme_b_v1.txt`
+- `artifacts/stations/zbaa/checkpoints/zbaa_unified_scheme_c_v1.txt`
