@@ -53,6 +53,14 @@ STATION_PRESETS = {
         -46.4695,
         (0,),
     ),
+    "LEMD": StationPreset(
+        "Adolfo Suarez Madrid-Barajas Airport",
+        "ES__ASOS",
+        "Europe/Madrid",
+        40.46667,
+        -3.55556,
+        (0, 30),
+    ),
 }
 
 
@@ -355,8 +363,9 @@ def main() -> None:
         )
 
     if not args.skip_taf:
-        start_year = config.data.start_utc.year
-        end_year = config.data.end_utc.year - 1
+        local_zone = ZoneInfo(config.station.timezone)
+        start_year = config.data.start_utc.astimezone(local_zone).year
+        end_year = config.data.end_utc.astimezone(local_zone).year - 1
         paths = station_paths(args.station, start_year, end_year)
         combined, _ = download_taf_range(
             args.station,

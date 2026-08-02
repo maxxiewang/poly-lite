@@ -47,6 +47,26 @@ def test_generated_sbgr_config_has_strict_temporal_splits():
     assert payload["training"]["test_start_date"] == "2025-01-01"
 
 
+def test_lemd_preset_and_positive_timezone_year_boundaries():
+    preset = STATION_PRESETS["LEMD"]
+    template = json.loads(
+        (ROOT / "configs" / "zbaa.json").read_text(encoding="utf-8")
+    )
+    payload = build_config_payload(template, "LEMD", preset, 2016, 2025)
+
+    assert preset.network == "ES__ASOS"
+    assert preset.timezone == "Europe/Madrid"
+    assert preset.scheduled_report_minutes == (0, 30)
+    assert payload["data"]["start_utc"] == "2015-12-31T23:00:00Z"
+    assert payload["data"]["end_utc"] == "2025-12-31T23:00:00Z"
+    assert payload["training"]["train_end_date"] == "2023-12-31"
+    assert payload["training"]["validation_start_date"] == "2024-01-01"
+    assert payload["training"]["test_start_date"] == "2025-01-01"
+    assert station_paths("LEMD", 2016, 2025)["taf_raw_csv"].endswith(
+        "LEMD_TAF_2016-01_to_2025-12.csv"
+    )
+
+
 def test_ogimet_parser_accepts_sbgr_taf():
     source = b"""
     <html><body><table>

@@ -10,6 +10,10 @@
 [`ZBAA_UNIFIED_SEASON_EXPERIMENT.md`](ZBAA_UNIFIED_SEASON_EXPERIMENT.md)。
 圣保罗瓜鲁柳斯 SBGR 的数据审计、8–15 点独立训练和结果解释见
 [`SBGR_FUSION_RESULTS.md`](SBGR_FUSION_RESULTS.md)。
+马德里 LEMD 的站点参数、完整下载命令和预期目录见
+[`LEMD_DATA_PREPARATION.md`](LEMD_DATA_PREPARATION.md)。
+LEMD 的数据审计、8–18点独立训练和融合结果见
+[`LEMD_FUSION_RESULTS.md`](LEMD_FUSION_RESULTS.md)。
 
 这是一个单机场机器学习工程骨架。第一阶段使用 ZBAA 过去 24 小时的
 METAR/SPECI 序列，预测北京时间当日最高报告温度，并可增加未来 1-6
@@ -22,7 +26,8 @@ METAR/SPECI 序列，预测北京时间当日最高报告温度，并可增加�
 ## 一条命令下载完整机场档案
 
 统一下载器会自动创建隔离目录和配置，然后下载 IEM Routine
-METAR/SPECI 与 OGIMET TAF。当前内置 `ZBAA`、`ZSPD` 和 `SBGR` 元数据。
+METAR/SPECI 与 OGIMET TAF。当前内置 `ZBAA`、`ZSPD`、`SBGR` 和
+`LEMD` 元数据。
 
 ```bash
 airport-download-station \
