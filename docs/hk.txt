@@ -323,3 +323,5 @@ T4: 极低置信度(概率噪音区),MMMX - 墨西哥城FACT - 开普敦SAEZ - �
 如果 11:30 改低，就不要买原 10点桶，目标改为 新AMSC 或 新AMSC-1。
 如果不变，再看 WU 和已知最高温，不单独触发。
 
+
+首尔RKSI，釜山RKPK，青岛ZSQD，广州ZGGG，武汉ZHHH，成都ZUUU，重庆ZUCK，深圳ZGSZ，马尼拉RPLL，莫斯科UUWW，特拉维夫LLBG，开普敦FACT，马德里LEMD，布宜诺斯艾利斯SAEZ，圣保罗SBGR，墨西哥城MMMX

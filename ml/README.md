@@ -46,6 +46,32 @@ TAF按月保留缓存，因此下载中断后执行同一命令即可续传。
 - `--skip-taf`：只下载 METAR/SPECI；
 - `--force-taf`：明确需要时覆盖已缓存的 OGIMET HTML。
 
+## 批量下载机场
+
+对多个机场建议将 METAR 和 TAF 分成两个阶段，均按机场串行执行。批量
+下载器遇到单站失败时会继续下一个机场；再次运行相同命令会复用 METAR
+分块和 TAF 月度缓存。
+
+```bash
+# 第一阶段：METAR/SPECI
+airport-download-batch --phase metar --start-year 2016 --end-year 2025
+
+# 第二阶段：OGIMET TAF；不要并行启动多个进程
+airport-download-batch \
+  --phase taf \
+  --start-year 2016 \
+  --end-year 2025 \
+  --taf-interval 10
+```
+
+默认机场集合为 `RKSI RKPK ZSQD ZGGG ZHHH ZUUU ZUCK ZGSZ RPLL UUWW
+LLBG FACT LEMD SAEZ SBGR MMMX`。日志写入 `artifacts/download_logs/`。
+LEMD 和 SBGR 已存在的月份会直接使用缓存。
+
+> ZSQD 的 ICAO 代码跨越了青岛机场迁场阶段。下载和审计可以统一完成，
+> 但训练前必须按 2021 年迁场时间检查温度分布漂移，不能直接假定十年数据
+> 来自完全相同的观测环境。
+
 ## 当前范围
 
 - 机场：北京首都国际机场（ZBAA）

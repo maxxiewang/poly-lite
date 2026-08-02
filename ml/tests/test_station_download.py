@@ -8,9 +8,44 @@ from zbaa_tmax.download_station import (
     build_config_payload,
     station_paths,
 )
+from zbaa_tmax.download_batch import DEFAULT_STATIONS, command_for_station
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_requested_city_batch_has_complete_presets():
+    assert set(DEFAULT_STATIONS) == {
+        "RKSI",
+        "RKPK",
+        "ZSQD",
+        "ZGGG",
+        "ZHHH",
+        "ZUUU",
+        "ZUCK",
+        "ZGSZ",
+        "RPLL",
+        "UUWW",
+        "LLBG",
+        "FACT",
+        "LEMD",
+        "SAEZ",
+        "SBGR",
+        "MMMX",
+    }
+    assert set(DEFAULT_STATIONS).issubset(STATION_PRESETS)
+    assert STATION_PRESETS["LLBG"].scheduled_report_minutes == (50,)
+    assert STATION_PRESETS["MMMX"].scheduled_report_minutes == (45,)
+
+
+def test_batch_phase_builds_resumable_station_commands():
+    metar = command_for_station("RKSI", "metar", 2016, 2025, 10.0)
+    taf = command_for_station("RKSI", "taf", 2016, 2025, 10.0)
+
+    assert metar[-1] == "--skip-taf"
+    assert taf[-1] == "--skip-metar"
+    assert "zbaa_tmax.download_station" in metar
+    assert "10.0" in taf
 
 
 def test_sbgr_preset_and_paths_are_station_isolated():
