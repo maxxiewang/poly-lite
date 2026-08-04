@@ -39,6 +39,21 @@
     },
     "RKPK": {
       "bundle": "../artifacts/stations/rkpk/deployment/rkpk_standard_07_20_v1"
+    },
+    "ZGSZ": {
+      "bundle": "../artifacts/stations/zgsz/deployment/zgsz_standard_07_18_v1"
+    },
+    "RPLL": {
+      "bundle": "../artifacts/stations/rpll/deployment/rpll_standard_07_18_v1"
+    },
+    "UUWW": {
+      "bundle": "../artifacts/stations/uuww/deployment/uuww_standard_07_23_v1"
+    },
+    "LLBG": {
+      "bundle": "../artifacts/stations/llbg/deployment/llbg_standard_07_18_v1"
+    },
+    "MMMX": {
+      "bundle": "../artifacts/stations/mmmx/deployment/mmmx_standard_07_18_v1"
     }
   }
 }

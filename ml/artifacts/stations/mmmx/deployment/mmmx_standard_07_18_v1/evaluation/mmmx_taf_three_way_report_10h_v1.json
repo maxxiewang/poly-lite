@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-08-04T15:32:51.011616+00:00",
+  "station": "MMMX",
+  "decision_time": "10:00 America/Mexico_City",
+  "splits": {
+    "train": "2016-01-02..2023-12-31",
+    "validation": "2024-01-01..2024-12-31",
+    "test": "2025-01-01..2025-12-31"
+  },
+  "counts": {
+    "train": 2830,
+    "validation": 366,
+    "test": 364
+  },
+  "leakage_controls": {
+    "taf_issue_at_or_before_decision": true,
+    "metar_features_end_at_decision": true,
+    "training_fit_uses_train_only": true,
+    "early_stopping_and_candidate_selection_use_validation_only": true,
+    "fusion_choice_frozen_before_test_labels_are_accessed": true,
+    "missing_taf_tx_fallback_is_causal_max_so_far": true,
+    "production_primary_requires_learned_taf": true
+  },
+  "feature_count": 143,
+  "taf_feature_columns": [
+    "taf_available",
+    "selected_taf_age_minutes",
+    "taf_tx_c",
+    "taf_tx_lead_hours",
+    "taf_target_day_tx_count",
+    "taf_last_target_tx_c",
+    "taf_last_target_tx_age_minutes",
+    "taf_last_target_tx_is_current",
+    "taf_selected_next_tx_c",
+    "taf_has_precipitation",
+    "taf_has_thunderstorm",
+    "taf_has_fog_mist_haze",
+    "taf_is_cavok",
+    "taf_revision_count_before_cutoff",
+    "taf_current_minus_last_c",
+    "taf_status_routine",
+    "taf_status_amd",
+    "taf_status_cor"
+  ],
+  "validation": {
+    "taf_direct": {
+      "count": 366,
+      "mae_c": 1.2185792349726776,
+      "rmse_c": 1.7367767394293807,
+      "bias_c": -0.19672131147540983,
+      "within_0_5c": 0.2978142076502732,
+      "within_1_0c": 0.6912568306010929,
+      "within_2_0c": 0.8879781420765027,
+      "over_2_0c": 41,
+      "over_3_0c": 20,
+      "max_abs_error_c": 9.0
+    },
+    "metar_v3_lightgbm": {
+      "count": 366,
+      "mae_c": 1.042863068835232,
+      "rmse_c": 1.4002423492572935,
+      "bias_c": -0.15057947137206498,
+      "within_0_5c": 0.35792349726775957,
+      "within_1_0c": 0.5737704918032787,
+      "within_2_0c": 0.860655737704918,
+      "over_2_0c": 51,
+      "over_3_0c": 12,
+      "max_abs_error_c": 6.679426049053717
+    },
+    "fusion": {
+      "count": 366,
+      "mae_c": 1.0088248163241238,
+      "rmse_c": 1.358731297344974,
+      "bias_c": -0.17008881664753114,
+      "within_0_5c": 0.34153005464480873,
+      "within_1_0c": 0.6229508196721312,
+      "within_2_0c": 0.8633879781420765,
+      "over_2_0c": 50,
+      "over_3_0c": 17,
+      "max_abs_error_c": 6.463877292429881
+    }
+  },
+  "selected_fusion": {
+    "kind": "learned_model_metar_blend",
+    "candidate_index": 3,
+    "candidate_name": "residual_huber_leaves15",
+    "metar_weight": 0.5,
+    "model_weight": 0.5,
+    "taf_weight": 0.0,
+    "validation_mae_c": 1.0088248163241238
+  },
+  "test": {
+    "taf_direct": {
+      "count": 364,
+      "mae_c": 1.14010989010989,
+      "rmse_c": 1.6416622506030116,
+      "bias_c": -0.057692307692307696,
+      "within_0_5c": 0.3241758241758242,
+      "within_1_0c": 0.717032967032967,
+      "within_2_0c": 0.8928571428571429,
+      "over_2_0c": 39,
+      "over_3_0c": 15,
+      "max_abs_error_c": 8.0
+    },
+    "metar_v3_lightgbm": {
+      "count": 364,
+      "mae_c": 0.9573493855020715,
+      "rmse_c": 1.2616195953335765,
+      "bias_c": 0.21043235778370542,
+      "within_0_5c": 0.3269230769230769,
+      "within_1_0c": 0.6373626373626373,
+      "within_2_0c": 0.8983516483516484,
+      "over_2_0c": 37,
+      "over_3_0c": 9,
+      "max_abs_error_c": 6.041196667575612
+    },
+    "fusion": {
+      "count": 364,
+      "mae_c": 0.9245315265873066,
+      "rmse_c": 1.212479827223321,
+      "bias_c": 0.0902236057417857,
+      "within_0_5c": 0.3241758241758242,
+      "within_1_0c": 0.6538461538461539,
+      "within_2_0c": 0.9010989010989011,
+      "over_2_0c": 36,
+      "over_3_0c": 7,
+      "max_abs_error_c": 5.5971363901249624
+    }
+  },
+  "artifacts": {
+    "predictions_csv": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/ml/artifacts/stations/mmmx/experiments/standard_07_18_v1/reports/mmmx_taf_three_way_predictions_10h_v1.csv",
+    "model": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/ml/artifacts/stations/mmmx/experiments/standard_07_18_v1/checkpoints/mmmx_taf_fusion_10h_v1.txt"
+  }
+}

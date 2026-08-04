@@ -63,6 +63,7 @@ def train_variants(
     validation_reference: dict[str, np.ndarray],
     test_reference: dict[str, np.ndarray],
     seed: int,
+    active_hours: list[int],
 ) -> tuple[np.ndarray, np.ndarray, dict[tuple[int, int], lgb.Booster]]:
     validation_outputs = np.empty(
         (len(VARIANTS), len(indices["validation"])), dtype=np.float32
@@ -86,7 +87,7 @@ def train_variants(
     }
 
     for variant_index, (name, target, objective) in enumerate(VARIANTS):
-        for hour in range(24):
+        for hour in active_hours:
             train_rows = indices["train"][
                 frame.iloc[indices["train"]]["local_hour"].to_numpy() == hour
             ]
@@ -147,6 +148,7 @@ def select_hourly_ensemble(
     test_reference: dict[str, np.ndarray],
     validation_boost: np.ndarray,
     test_boost: np.ndarray,
+    active_hours: list[int],
 ) -> tuple[np.ndarray, np.ndarray, dict[int, dict[str, Any]]]:
     validation_lstm = (
         validation_reference["max_so_far"]
@@ -159,7 +161,7 @@ def select_hourly_ensemble(
     test_final = np.empty_like(test_lstm)
     choices: dict[int, dict[str, Any]] = {}
 
-    for hour in range(24):
+    for hour in active_hours:
         validation_mask = validation_reference["local_hour"] == hour
         test_mask = test_reference["local_hour"] == hour
         best = (float("inf"), 0, 1.0)
@@ -212,7 +214,7 @@ def per_hour_metrics(
         str(hour): regression_metrics(
             actual[hours == hour], predicted[hours == hour]
         )
-        for hour in range(24)
+        for hour in sorted(set(int(value) for value in hours))
     }
 
 
@@ -238,6 +240,16 @@ def run(config: ProjectConfig) -> dict[str, Any]:
         resolve(config, boost["lstm_test_predictions_npz"]),
         indices["test"],
     )
+    validation_hours = set(
+        int(value) for value in validation_reference["local_hour"]
+    )
+    test_hours = set(int(value) for value in test_reference["local_hour"])
+    if validation_hours != test_hours:
+        raise ValueError(
+            "validation and test splits must contain the same decision hours: "
+            f"validation={sorted(validation_hours)} test={sorted(test_hours)}"
+        )
+    active_hours = sorted(validation_hours)
     validation_boost, test_boost, models = train_variants(
         frame,
         features,
@@ -245,12 +257,14 @@ def run(config: ProjectConfig) -> dict[str, Any]:
         validation_reference,
         test_reference,
         int(config.training["seed"]),
+        active_hours,
     )
     validation_final, test_final, choices = select_hourly_ensemble(
         validation_reference,
         test_reference,
         validation_boost,
         test_boost,
+        active_hours,
     )
 
     model_dir = resolve(config, boost["model_directory"])

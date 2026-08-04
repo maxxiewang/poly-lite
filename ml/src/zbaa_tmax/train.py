@@ -856,6 +856,7 @@ def run_training(
             "fixed_reporting_hours": {
                 hour: validation_hourly_comparison[hour]
                 for hour in reporting_hours
+                if hour in validation_hourly_comparison
             },
         },
         "test": {
@@ -866,6 +867,7 @@ def run_training(
             "fixed_reporting_hours": {
                 hour: test_hourly_comparison[hour]
                 for hour in reporting_hours
+                if hour in test_hourly_comparison
             },
         },
         "artifacts": {
