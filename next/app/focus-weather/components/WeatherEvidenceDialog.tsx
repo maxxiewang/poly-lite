@@ -48,6 +48,35 @@ type NwpResponse = {
   detail?: string
 }
 
+type WeatherModelInferenceView = {
+  id: number
+  stationIcao: string
+  localDate: string
+  localHour: number
+  triggerType: string
+  triggerAtUtc: string
+  triggerAtLocal: string | null
+  modelVersion: string
+  featureSchemaVersion: string | null
+  predictedTmaxC: number | null
+  roundedTmax: number | null
+  maxTemperatureSoFarC: number | null
+  status: 'pending' | 'succeeded' | 'failed' | 'skipped'
+  latencyMs: number | null
+  error: string | null
+  createdAt: string
+}
+
+type WeatherModelInferenceResponse = {
+  success: boolean
+  configured?: boolean
+  station?: string
+  localDate?: string
+  rows?: WeatherModelInferenceView[]
+  error?: string
+  detail?: string
+}
+
 type MetarSummaryResult = {
   summary: string
   details?: string[]
@@ -344,6 +373,7 @@ function buildSeries(
   metarRows: MetarRow[],
   nwpData: NwpPanelData | null,
   city: City,
+  modelInferenceRows: WeatherModelInferenceView[],
 ): ChartSeries[] {
   const nwpStyles: Record<string, Pick<ChartSeries, 'color' | 'strokeWidth' | 'strokeDasharray'>> = {
     ecmwf_ifs: { color: '#0f766e', strokeWidth: 2.75 },
@@ -391,6 +421,28 @@ function buildSeries(
           }),
         }
       }),
+    {
+      key: 'fusion_tmax',
+      label: '融合 Tmax（当日最高）',
+      color: '#db2777',
+      strokeWidth: 3,
+      strokeDasharray: '7 5',
+      points: [...modelInferenceRows]
+        .filter((row) => row.status === 'succeeded' && typeof row.predictedTmaxC === 'number')
+        .sort((left, right) => (left.triggerAtLocal ?? left.triggerAtUtc).localeCompare(right.triggerAtLocal ?? right.triggerAtUtc))
+        .map((row) => {
+          const local = row.triggerAtLocal ? normalizeLocalTimeKey(row.triggerAtLocal) : formatLocalPartsInTimeZone(row.triggerAtUtc, city.timezone)
+          return {
+            timeKey: local?.key ?? null,
+            label: local?.label ?? '--',
+            value: row.predictedTmaxC,
+          }
+        })
+        .filter((point) => {
+          if (!point.timeKey) return false
+          return isChartHour(Number(point.timeKey.slice(11, 13)))
+        }),
+    },
   ]
 }
 
@@ -517,6 +569,29 @@ export function WeatherEvidenceDialog({
   const [hiddenSeriesKeys, setHiddenSeriesKeys] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [modelInferenceRows, setModelInferenceRows] = useState<WeatherModelInferenceView[]>([])
+  const [modelInferenceConfigured, setModelInferenceConfigured] = useState(false)
+  const [modelInferenceLoading, setModelInferenceLoading] = useState(false)
+  const [modelInferenceError, setModelInferenceError] = useState<string | null>(null)
+
+  async function loadModelInferences() {
+    if (!city) return
+    try {
+      setModelInferenceLoading(true)
+      setModelInferenceError(null)
+      const response = await fetch(`/api/weather-analysis/model-inferences?cityId=${city.id}`, { cache: 'no-store' })
+      const payload = (await response.json()) as WeatherModelInferenceResponse
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.error || '无法获取融合模型推理记录')
+      }
+      setModelInferenceConfigured(payload.configured === true)
+      setModelInferenceRows(payload.rows ?? [])
+    } catch (modelError) {
+      setModelInferenceError(modelError instanceof Error ? modelError.message : '无法获取融合模型推理记录')
+    } finally {
+      setModelInferenceLoading(false)
+    }
+  }
 
   async function loadEvidence(force = false) {
     if (!city || (loading && !force)) return
@@ -601,7 +676,18 @@ export function WeatherEvidenceDialog({
     setMetarSummaryError(null)
     setMetarSummaryOpen(false)
     setHiddenSeriesKeys([])
+    setModelInferenceRows([])
+    setModelInferenceConfigured(false)
+    setModelInferenceError(null)
     void loadEvidence(true)
+    void loadModelInferences()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city?.id])
+
+  useEffect(() => {
+    if (!city) return
+    const timer = window.setInterval(() => void loadModelInferences(), 30_000)
+    return () => window.clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
 
@@ -628,12 +714,17 @@ export function WeatherEvidenceDialog({
       })
   }, [city, currentLocalTime, nwpData])
 
-  const series = city ? buildSeries(metarRows, nwpData, city) : []
+  const series = city ? buildSeries(metarRows, nwpData, city, modelInferenceRows) : []
   const availableSeries = series.filter((item) => item.points.some((point) => typeof point.value === 'number' && Number.isFinite(point.value)))
   const visibleSeries = availableSeries.filter((item) => !hiddenSeriesKeys.includes(item.key))
   const pointCount = new Set(visibleSeries.flatMap((item) => item.points.map((point) => point.timeKey).filter(Boolean))).size
   const chartWidth = getChartWidth(pointCount)
   const chart = buildChart(visibleSeries, chartWidth, CHART_HEIGHT)
+  const successfulModelInferences = modelInferenceRows.filter(
+    (row): row is WeatherModelInferenceView & { predictedTmaxC: number } =>
+      row.status === 'succeeded' && typeof row.predictedTmaxC === 'number' && Number.isFinite(row.predictedTmaxC),
+  )
+  const latestModelInference = successfulModelInferences[0] ?? null
   const metarAnalysisRows = useMemo(() => getMetarAnalysisRows(metarRows), [metarRows])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
@@ -721,11 +812,14 @@ export function WeatherEvidenceDialog({
             </button>
             <button
               type="button"
-              onClick={() => void loadEvidence(true)}
+              onClick={() => {
+                void loadEvidence(true)
+                void loadModelInferences()
+              }}
               className="inline-flex h-8 w-8 items-center justify-center rounded border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
               title="刷新"
             >
-              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+              <RefreshCw size={15} className={loading || modelInferenceLoading ? 'animate-spin' : ''} />
             </button>
             <button
               type="button"
@@ -783,6 +877,44 @@ export function WeatherEvidenceDialog({
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
               正在加载机场实况、ECMWF 与 DWD...
             </div>
+          ) : null}
+
+          {modelInferenceConfigured ? (
+            <div className="mb-3 rounded-xl border border-pink-200 bg-gradient-to-r from-pink-50 to-white px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-pink-600">TAF + METAR 融合模型</div>
+                    <div className="mt-0.5 flex items-baseline gap-2">
+                      <span className="font-mono text-2xl font-black text-slate-950">{formatTemp(latestModelInference?.predictedTmaxC)}</span>
+                      {latestModelInference?.roundedTmax != null ? (
+                        <span className="rounded bg-pink-100 px-1.5 py-0.5 text-xs font-bold text-pink-700">取整 {latestModelInference.roundedTmax}°C</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  {latestModelInference ? (
+                    <div className="border-l border-pink-200 pl-3 text-xs text-slate-500">
+                      <div><span className="font-semibold text-slate-700">最新触发：</span>{latestModelInference.triggerType}</div>
+                      <div className="mt-1 font-mono">{formatModelTime(latestModelInference.triggerAtLocal)} · 已观测最高 {formatTemp(latestModelInference.maxTemperatureSoFarC)}</div>
+                    </div>
+                  ) : null}
+                </div>
+                <div className="flex max-w-full flex-wrap justify-end gap-1.5">
+                  {successfulModelInferences.slice(0, 6).map((row) => (
+                    <div key={row.id} className="rounded border border-pink-100 bg-white px-2 py-1 text-[11px] shadow-sm" title={`${row.triggerType} · ${row.modelVersion}`}>
+                      <span className="font-mono text-slate-500">{formatModelTime(row.triggerAtLocal)}</span>
+                      <span className="mx-1 text-slate-300">·</span>
+                      <span className="font-bold text-pink-700">{row.predictedTmaxC.toFixed(1)}°</span>
+                      <span className="ml-1 text-[10px] text-slate-400">{row.triggerType}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {modelInferenceError ? <div className="mt-2 text-xs text-rose-600">推理记录刷新失败：{modelInferenceError}</div> : null}
+              {!modelInferenceLoading && !latestModelInference ? <div className="mt-1 text-xs text-slate-500">模型已启用，等待 07:00 后的新 METAR、SPECI 或 TAF 触发首条推理。</div> : null}
+            </div>
+          ) : modelInferenceError ? (
+            <div className="mb-3 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">融合模型记录加载失败：{modelInferenceError}</div>
           ) : null}
 
           {!loading && !error && !availableSeries.length ? (
@@ -878,7 +1010,7 @@ export function WeatherEvidenceDialog({
                       {chart.series.map((item, seriesIndex) =>
                         item.positions.map((position, index) => (
                           <g key={`${item.key}-${position.label}-${index}`}>
-                            <circle cx={position.x} cy={position.y} r={item.key === 'metar' ? 4.5 : 3.25} fill={item.color} />
+                            <circle cx={position.x} cy={position.y} r={item.key === 'metar' || item.key === 'fusion_tmax' ? 4.5 : 3.25} fill={item.color} />
                             {shouldShowChartValueLabel(item, position, index) ? (
                               <text
                                 x={position.x}
