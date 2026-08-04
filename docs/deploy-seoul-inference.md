@@ -37,6 +37,14 @@ bash ops/install-seoul-runtime.sh
 bash ops/check-seoul-runtime.sh
 ```
 
+如果此前曾用root创建Python环境，使用一次性干净重建模式：
+
+```bash
+sudo bash ops/install-seoul-runtime.sh --clean
+```
+
+该选项只删除可重建的 `ml/.venv-production`、`ml/build`、`ml/dist` 和Python打包元数据，不会删除代码、生产模型、历史数据、SQLite或Next.js环境。新环境中的所有pip操作仍以ubuntu身份执行。
+
 该安装不会运行 `npm ci`、不会重新编译 `better-sqlite3`、不会构建或重启现有 Next.js 网页服务。它只验证现有 Node 运行环境可用，然后增加 Python 推理 API 和 `weather-model-inference` PM2 Worker。
 
 安装脚本本身通过 `sudo` 执行，以便写入systemd；但Python虚拟环境、推理进程、PM2 Worker和日志均归属于 `ubuntu`。正式部署脚本必须由ubuntu直接执行：

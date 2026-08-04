@@ -5,6 +5,14 @@ APP_ROOT="${POLY_LITE_APP_ROOT:-/var/www/next-app/poly-lite}"
 ML_ROOT="${APP_ROOT}/ml"
 NEXT_ROOT="${APP_ROOT}/next"
 VENV="${ML_ROOT}/.venv-production"
+CLEAN_INSTALL=false
+
+if [[ "${1:-}" == "--clean" ]]; then
+  CLEAN_INSTALL=true
+elif [[ -n "${1:-}" ]]; then
+  echo "Usage: sudo bash $0 [--clean]"
+  exit 1
+fi
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Please run as root: sudo bash $0"
@@ -30,6 +38,20 @@ run_as_app() {
     runuser -u "${APP_USER}" -- env HOME="${APP_HOME}" "$@"
   fi
 }
+
+if [[ "${CLEAN_INSTALL}" == "true" ]]; then
+  echo "Cleaning only generated Python runtime/build directories..."
+  systemctl stop poly-lite-weather-model-api.service >/dev/null 2>&1 || true
+  pm2 delete weather-model-inference >/dev/null 2>&1 || true
+  run_as_app pm2 delete weather-model-inference >/dev/null 2>&1 || true
+  rm -rf -- \
+    "${VENV}" \
+    "${ML_ROOT}/build" \
+    "${ML_ROOT}/dist" \
+    "${ML_ROOT}/.eggs" \
+    "${ML_ROOT}/zbaa_tmax.egg-info" \
+    "${ML_ROOT}/src/zbaa_tmax.egg-info"
+fi
 
 mkdir -p "${ML_ROOT}"
 if [[ -d "${VENV}" ]]; then
