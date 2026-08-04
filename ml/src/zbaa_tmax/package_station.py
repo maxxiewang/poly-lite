@@ -41,12 +41,20 @@ def report_paths(report_dir: Path, prefix: str, hour: int) -> Path:
     return report_dir / f"{prefix}_taf_three_way_report{suffix}_v1.json"
 
 
+def hour_range_tag(hours: list[int]) -> str:
+    ordered = sorted(set(hours))
+    if not ordered or ordered != list(range(ordered[0], ordered[-1] + 1)):
+        raise ValueError("decision hours must be a non-empty consecutive range")
+    return f"{ordered[0]:02d}_{ordered[-1]:02d}"
+
+
 def run(
     config_path: Path,
     experiment_root: Path,
     output_root: Path,
     version: str,
     hours: list[int],
+    minimum_fusion_gain_c: float = 0.02,
 ) -> dict:
     config = load_config(config_path)
     prefix = config.station.icao.lower()
@@ -123,13 +131,26 @@ def run(
             "test": report["test"],
         }
 
+        validation_fusion = float(report["validation"]["fusion"]["mae_c"])
+        validation_metar = float(
+            report["validation"]["metar_v3_lightgbm"]["mae_c"]
+        )
+        validation_gain = validation_metar - validation_fusion
+        hour_metadata[str(hour)]["production_route"] = (
+            "taf_metar_fusion"
+            if validation_gain >= minimum_fusion_gain_c
+            else "metar"
+        )
+        hour_metadata[str(hour)]["validation_fusion_gain_c"] = validation_gain
+
+    range_tag = hour_range_tag(hours)
     comparison_source = (
         experiment_root
         / "reports"
-        / f"{prefix}_standard_07_15_comparison_v1.json"
+        / f"{prefix}_standard_{range_tag}_comparison_v1.json"
     )
     summary_source = (
-        experiment_root / "reports" / f"{prefix}_standard_07_15_summary_v1.json"
+        experiment_root / "reports" / f"{prefix}_standard_{range_tag}_summary_v1.json"
     )
     artifacts["comparison"] = copy_artifact(
         comparison_source, bundle / "evaluation" / comparison_source.name, bundle
@@ -146,13 +167,17 @@ def run(
         "timezone": config.station.timezone,
         "decision_hours_local": hours,
         "splits": {
-            "train": "2016-01-02..2023-12-31",
-            "validation_model_selection_only": "2024-01-01..2024-12-31",
-            "frozen_test_only": "2025-01-01..2025-12-31",
+            "train": f"{config.training['train_start_date']}..{config.training['train_end_date']}",
+            "validation_model_selection_only": f"{config.training['validation_start_date']}..{config.training['validation_end_date']}",
+            "frozen_test_only": f"{config.training['test_start_date']}..{config.training['test_end_date']}",
         },
         "prediction": {
-            "primary": "learned_taf_metar_fusion",
-            "fallback": "metar_lstm_lightgbm_ensemble",
+            "primary": "validation_selected_hour_route",
+            "available_routes": [
+                "learned_taf_metar_fusion",
+                "metar_lstm_lightgbm_ensemble",
+            ],
+            "minimum_fusion_validation_gain_c": minimum_fusion_gain_c,
             "output_unit": "degrees_celsius_float",
             "taf_feature_columns": TAF_FEATURE_COLUMNS,
         },
@@ -180,6 +205,7 @@ def main() -> None:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--hours", type=int, nargs="+", required=True)
+    parser.add_argument("--minimum-fusion-gain-c", type=float, default=0.02)
     args = parser.parse_args()
     run(
         args.config.resolve(),
@@ -187,6 +213,7 @@ def main() -> None:
         args.output_root.resolve(),
         args.version,
         args.hours,
+        args.minimum_fusion_gain_c,
     )
 
 

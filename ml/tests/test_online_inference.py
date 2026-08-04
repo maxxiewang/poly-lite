@@ -53,3 +53,6 @@ def test_zspd_production_route_switches_to_metar_after_noon():
     assert production_prediction_route("ZSPD", 13) == "metar"
     assert production_prediction_route("ZSPD", 15) == "metar"
     assert production_prediction_route("ZBAA", 13) == "taf_metar_fusion"
+    assert production_prediction_route(
+        "LEMD", 18, {"production_route": "metar"}
+    ) == "metar"

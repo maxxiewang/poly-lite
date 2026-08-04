@@ -1,4 +1,4 @@
-"""Summarize a frozen 07-15 station experiment for review and deployment."""
+"""Summarize a frozen station-specific decision-hour experiment."""
 
 from __future__ import annotations
 
@@ -13,7 +13,12 @@ import pandas as pd
 from .compare_decision_hours import round_half_up
 
 
-def run(comparison_path: Path, output_json: Path, output_md: Path) -> dict:
+def run(
+    comparison_path: Path,
+    output_json: Path,
+    output_md: Path,
+    minimum_fusion_gain_c: float = 0.02,
+) -> dict:
     comparison = json.loads(comparison_path.read_text(encoding="utf-8"))
     hourly = []
     frames = []
@@ -23,6 +28,20 @@ def run(comparison_path: Path, output_json: Path, output_md: Path) -> dict:
         prediction_path = Path(value["artifacts"]["predictions"])
         frame = pd.read_csv(prediction_path)
         frame["decision_hour"] = int(hour_text)
+        validation_gain = (
+            value["validation"]["metar_v3_lightgbm"]["mae_c"]
+            - value["validation"]["fusion"]["mae_c"]
+        )
+        production_route = (
+            "taf_metar_fusion"
+            if validation_gain >= minimum_fusion_gain_c
+            else "metar"
+        )
+        frame["production_prediction_c"] = (
+            frame["fusion_prediction_c"]
+            if production_route == "taf_metar_fusion"
+            else frame["metar_prediction_c"]
+        )
         frames.append(frame)
         hourly.append(
             {
@@ -50,15 +69,22 @@ def run(comparison_path: Path, output_json: Path, output_md: Path) -> dict:
                     value["test"]["fusion"]["mae_c"]
                     < value["test"]["metar_v3_lightgbm"]["mae_c"]
                 ),
+                "production_route": production_route,
+                "validation_fusion_gain_c": validation_gain,
+                "production_mae_c": float(
+                    (frame["production_prediction_c"] - frame["actual_daily_max_c"])
+                    .abs()
+                    .mean()
+                ),
             }
         )
 
     pooled = pd.concat(frames, ignore_index=True)
     actual = pooled["actual_daily_max_c"].to_numpy(dtype=float)
-    predicted = pooled["fusion_prediction_c"].to_numpy(dtype=float)
+    predicted = pooled["production_prediction_c"].to_numpy(dtype=float)
     error = predicted - actual
     integer_error = np.abs(
-        pooled["fusion_prediction_c"].map(round_half_up).to_numpy()
+        pooled["production_prediction_c"].map(round_half_up).to_numpy()
         - pooled["actual_daily_max_c"].map(round_half_up).to_numpy()
     )
     summary = {
@@ -70,10 +96,15 @@ def run(comparison_path: Path, output_json: Path, output_md: Path) -> dict:
             "train": "2016-01-02..2023-12-31",
             "validation_model_selection_only": "2024-01-01..2024-12-31",
             "frozen_test_only": "2025-01-01..2025-12-31",
-            "primary_requires_learned_taf_metar_fusion": True,
+            "both_routes_trained_for_every_hour": True,
+            "route_selection_validation_only": True,
+            "minimum_fusion_validation_gain_c": minimum_fusion_gain_c,
         },
         "hourly": hourly,
         "macro_average_across_hours": {
+            "production_mae_c": float(
+                np.mean([item["production_mae_c"] for item in hourly])
+            ),
             "fusion_mae_c": float(
                 np.mean([item["fusion_mae_c"] for item in hourly])
             ),
@@ -112,29 +143,30 @@ def run(comparison_path: Path, output_json: Path, output_md: Path) -> dict:
         encoding="utf-8",
     )
     lines = [
-        f"# {summary['station']} 07–15 标准实验",
+        f"# {summary['station']} {hourly[0]['decision_hour']:02d}–{hourly[-1]['decision_hour']:02d} 标准实验",
         "",
         "数据隔离：2016–2023 训练，2024 仅选择候选与权重，2025 仅作冻结测试。",
-        "生产主模型强制为读取 TAF＋METAR 特征的学习模型；METAR 单路仅作对照/回退。",
+        "每个时次同时训练TAF＋METAR和METAR模型；生产路线只由2024验证集选择。",
         "",
-        "| 当地时次 | 融合 MAE | METAR MAE | TAF MAE | 取整命中 | 融合优于 METAR |",
-        "|---:|---:|---:|---:|---:|:---:|",
+        "| 当地时次 | 生产路线 | 生产 MAE | 融合 MAE | METAR MAE | TAF MAE |",
+        "|---:|:---:|---:|---:|---:|---:|",
     ]
     for item in hourly:
         lines.append(
             f"| {item['decision_hour']:02d}:00 | "
+            f"{'融合' if item['production_route'] == 'taf_metar_fusion' else 'METAR'} | "
+            f"{item['production_mae_c']:.3f}°C | "
             f"{item['fusion_mae_c']:.3f}°C | "
             f"{item['metar_mae_c']:.3f}°C | "
-            f"{item['taf_mae_c']:.3f}°C | "
-            f"{item['fusion_exact_integer_ratio']:.1%} | "
-            f"{'是' if item['fusion_beats_metar'] else '否'} |"
+            f"{item['taf_mae_c']:.3f}°C |"
         )
     macro = summary["macro_average_across_hours"]
     pooled_metrics = summary["pooled_hour_day_predictions"]
     lines.extend(
         [
             "",
-            f"九个时次宏平均 MAE：融合 {macro['fusion_mae_c']:.3f}°C，"
+            f"{len(hourly)}个时次宏平均 MAE：生产 {macro['production_mae_c']:.3f}°C，"
+            f"融合 {macro['fusion_mae_c']:.3f}°C，"
             f"METAR {macro['metar_mae_c']:.3f}°C，TAF {macro['taf_mae_c']:.3f}°C。",
             f"全部 {pooled_metrics['count']} 条时次×日期预测的 P95 绝对误差为 "
             f"{pooled_metrics['p95_abs_error_c']:.3f}°C，最大绝对误差为 "
@@ -151,8 +183,14 @@ def main() -> None:
     parser.add_argument("--comparison", type=Path, required=True)
     parser.add_argument("--output-json", type=Path, required=True)
     parser.add_argument("--output-md", type=Path, required=True)
+    parser.add_argument("--minimum-fusion-gain-c", type=float, default=0.02)
     args = parser.parse_args()
-    run(args.comparison, args.output_json, args.output_md)
+    run(
+        args.comparison,
+        args.output_json,
+        args.output_md,
+        args.minimum_fusion_gain_c,
+    )
 
 
 if __name__ == "__main__":

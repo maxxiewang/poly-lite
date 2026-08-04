@@ -55,8 +55,15 @@ def round_half_up(value: float) -> int:
     )
 
 
-def production_prediction_route(station: str, local_hour: int) -> str:
+def production_prediction_route(
+    station: str,
+    local_hour: int,
+    hour_metadata: dict[str, Any] | None = None,
+) -> str:
     """Choose the frozen production output without consulting test labels live."""
+    configured = (hour_metadata or {}).get("production_route")
+    if configured in {"metar", "taf_metar_fusion"}:
+        return str(configured)
     if station.upper() == "ZSPD" and local_hour >= 13:
         return "metar"
     return "taf_metar_fusion"
@@ -433,7 +440,9 @@ class StationModelRuntime:
         learned = baseline + fusion_raw if candidate.startswith("residual_") else fusion_raw
         learned = max(learned, max_so_far)
         fusion_prediction = float(selected["model_weight"]) * learned + float(selected["metar_weight"]) * metar_prediction
-        route = production_prediction_route(self.station, hour)
+        route = production_prediction_route(
+            self.station, hour, self.manifest["hours"].get(str(hour))
+        )
         prediction = metar_prediction if route == "metar" else fusion_prediction
         return {
             "success": True, "status": "succeeded", "station": self.station,

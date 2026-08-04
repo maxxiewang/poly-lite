@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-08-04T07:24:31.557691+00:00",
+  "station": "LEMD",
+  "decision_time": "18:00 Europe/Madrid",
+  "splits": {
+    "train": "2016-01-02..2023-12-31",
+    "validation": "2024-01-01..2024-12-31",
+    "test": "2025-01-01..2025-12-31"
+  },
+  "counts": {
+    "train": 2886,
+    "validation": 366,
+    "test": 365
+  },
+  "leakage_controls": {
+    "taf_issue_at_or_before_decision": true,
+    "metar_features_end_at_decision": true,
+    "training_fit_uses_train_only": true,
+    "early_stopping_and_candidate_selection_use_validation_only": true,
+    "fusion_choice_frozen_before_test_labels_are_accessed": true,
+    "missing_taf_tx_fallback_is_causal_max_so_far": true,
+    "production_primary_requires_learned_taf": true
+  },
+  "feature_count": 143,
+  "taf_feature_columns": [
+    "taf_available",
+    "selected_taf_age_minutes",
+    "taf_tx_c",
+    "taf_tx_lead_hours",
+    "taf_target_day_tx_count",
+    "taf_last_target_tx_c",
+    "taf_last_target_tx_age_minutes",
+    "taf_last_target_tx_is_current",
+    "taf_selected_next_tx_c",
+    "taf_has_precipitation",
+    "taf_has_thunderstorm",
+    "taf_has_fog_mist_haze",
+    "taf_is_cavok",
+    "taf_revision_count_before_cutoff",
+    "taf_current_minus_last_c",
+    "taf_status_routine",
+    "taf_status_amd",
+    "taf_status_cor"
+  ],
+  "validation": {
+    "taf_direct": {
+      "count": 366,
+      "mae_c": 0.726775956284153,
+      "rmse_c": 1.2191549523396146,
+      "bias_c": 0.6721311475409836,
+      "within_0_5c": 0.5355191256830601,
+      "within_1_0c": 0.8278688524590164,
+      "within_2_0c": 0.9262295081967213,
+      "over_2_0c": 27,
+      "over_3_0c": 3,
+      "max_abs_error_c": 6.0
+    },
+    "metar_v3_lightgbm": {
+      "count": 366,
+      "mae_c": 0.07377049180327869,
+      "rmse_c": 0.2716072381275556,
+      "bias_c": -0.07377049180327869,
+      "within_0_5c": 0.9262295081967213,
+      "within_1_0c": 1.0,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.0
+    },
+    "fusion": {
+      "count": 366,
+      "mae_c": 0.07994526813285989,
+      "rmse_c": 0.2694810487148986,
+      "bias_c": -0.06607454028392028,
+      "within_0_5c": 0.9262295081967213,
+      "within_1_0c": 1.0,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.0
+    }
+  },
+  "selected_fusion": {
+    "kind": "learned_model_metar_blend",
+    "candidate_index": 4,
+    "candidate_name": "direct_l1_leaves15",
+    "metar_weight": 0.5,
+    "model_weight": 0.5,
+    "taf_weight": 0.0,
+    "validation_mae_c": 0.07994526813285989
+  },
+  "test": {
+    "taf_direct": {
+      "count": 365,
+      "mae_c": 0.6657534246575343,
+      "rmse_c": 1.111582852672784,
+      "bias_c": 0.6438356164383562,
+      "within_0_5c": 0.5452054794520548,
+      "within_1_0c": 0.8465753424657534,
+      "within_2_0c": 0.9561643835616438,
+      "over_2_0c": 16,
+      "over_3_0c": 4,
+      "max_abs_error_c": 5.0
+    },
+    "metar_v3_lightgbm": {
+      "count": 365,
+      "mae_c": 0.06301369863013699,
+      "rmse_c": 0.2510252948014144,
+      "bias_c": -0.06301369863013699,
+      "within_0_5c": 0.936986301369863,
+      "within_1_0c": 1.0,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.0
+    },
+    "fusion": {
+      "count": 365,
+      "mae_c": 0.07199590306042726,
+      "rmse_c": 0.2512628884432541,
+      "bias_c": -0.05329106904850193,
+      "within_0_5c": 0.936986301369863,
+      "within_1_0c": 1.0,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.0
+    }
+  },
+  "artifacts": {
+    "predictions_csv": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/ml/artifacts/stations/lemd/experiments/standard_07_19_v1/reports/lemd_taf_three_way_predictions_18h_v1.csv",
+    "model": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/ml/artifacts/stations/lemd/experiments/standard_07_19_v1/checkpoints/lemd_taf_fusion_18h_v1.txt"
+  }
+}

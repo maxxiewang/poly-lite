@@ -6,6 +6,9 @@
     },
     "ZSPD": {
       "bundle": "../artifacts/stations/zspd/deployment/zspd_standard_07_15_v1"
+    },
+    "LEMD": {
+      "bundle": "../artifacts/stations/lemd/deployment/lemd_standard_07_19_v1"
     }
   }
 }
