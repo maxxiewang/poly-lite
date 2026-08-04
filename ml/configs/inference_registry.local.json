@@ -3,6 +3,9 @@
   "stations": {
     "ZBAA": {
       "bundle": "../artifacts/stations/zbaa/deployment/zbaa_standard_07_15_v1"
+    },
+    "ZSPD": {
+      "bundle": "../artifacts/stations/zspd/deployment/zspd_standard_07_15_v1"
     }
   }
 }

@@ -1,0 +1,172 @@
+tree
+version=v4
+num_class=1
+num_tree_per_iteration=1
+label_index=0
+max_feature_idx=124
+objective=regression_l1
+feature_names=temperature_c temperature_missing temperature_hour_min_c temperature_hour_max_c temperature_hour_mean_c dewpoint_c dewpoint_missing relative_humidity_pct relative_humidity_missing wind_direction_sin wind_direction_cos wind_direction_missing wind_speed_mps wind_gust_mps wind_gust_reported visibility_m visibility_missing qnh_hpa qnh_missing cloud_cover_oktas cloud_cover_missing ceiling_ft ceiling_reported has_precipitation has_thunderstorm has_fog_mist_haze has_snow has_dust_sand is_cavok reports_last_hour off_schedule_reports_last_hour source_is_iem_special source_is_off_schedule_candidate report_age_minutes source_report_fresh local_hour_sin local_hour_cos day_of_year_sin day_of_year_cos hours_remaining_in_local_day max_temperature_so_far_c temperature_change_1h_c temperature_change_3h_c temperature_change_6h_c temperature_change_12h_c temperature_change_23h_c temperature_mean_3h_c temperature_mean_6h_c temperature_mean_12h_c temperature_mean_24h_c temperature_range_6h_c temperature_range_12h_c temperature_range_24h_c temperature_valid_hours_24h local_day_min_so_far_c rise_from_local_day_min_c dewpoint_change_3h_c dewpoint_change_6h_c qnh_change_3h_hpa qnh_change_6h_hpa cloud_cover_change_3h_oktas cloud_cover_change_6h_oktas precipitation_hours_3h precipitation_hours_6h precipitation_hours_12h precipitation_hours_24h thunderstorm_hours_24h fog_mist_haze_hours_6h off_schedule_reports_6h off_schedule_reports_24h fresh_source_fraction_6h fresh_source_fraction_24h temperature_c_lag_1h temperature_c_lag_2h temperature_c_lag_3h temperature_c_lag_4h temperature_c_lag_5h temperature_c_lag_6h temperature_c_lag_7h temperature_c_lag_8h temperature_c_lag_9h temperature_c_lag_10h temperature_c_lag_11h temperature_c_lag_12h temperature_c_lag_13h temperature_c_lag_14h temperature_c_lag_15h temperature_c_lag_16h temperature_c_lag_17h temperature_c_lag_18h temperature_c_lag_19h temperature_c_lag_20h temperature_c_lag_21h temperature_c_lag_22h temperature_c_lag_23h dewpoint_c_lag_1h dewpoint_c_lag_3h dewpoint_c_lag_6h dewpoint_c_lag_12h dewpoint_c_lag_23h relative_humidity_pct_lag_1h relative_humidity_pct_lag_3h relative_humidity_pct_lag_6h relative_humidity_pct_lag_12h relative_humidity_pct_lag_23h qnh_hpa_lag_1h qnh_hpa_lag_3h qnh_hpa_lag_6h qnh_hpa_lag_12h qnh_hpa_lag_23h cloud_cover_oktas_lag_1h cloud_cover_oktas_lag_3h cloud_cover_oktas_lag_6h cloud_cover_oktas_lag_12h cloud_cover_oktas_lag_23h wind_speed_mps_lag_1h wind_speed_mps_lag_3h wind_speed_mps_lag_6h wind_speed_mps_lag_12h wind_speed_mps_lag_23h visibility_m_lag_1h visibility_m_lag_3h visibility_m_lag_6h visibility_m_lag_12h visibility_m_lag_23h
+feature_infos=[-4:38] none [-4:38] [-4:38] [-4:38] [-20:29] none [14.57:100] none [-1:1] [-1:1] [0:1] [0:21] [7.0019999999999998:28.998999999999999] [0:1] [1303.5999999999999:9994] none [985.10000000000002:1041] none [0:8] [0:1] [200:4600] [0:1] [0:1] none [0:1] none none [0:1] none none none none none none none none [-0.99999899999999997:0.99998600000000004] [-0.99997899999999995:1] none [-4:40] [-11:5] [-11:4] [-8:10] [-9:17] [-15:10] [-4.333333333333333:38.333333333333336] [-5:38.333333333333336] [-5.583333333333333:34.916666666666664] [-5.041666666666667:33.375] [0:11] [0:19] [1:19] none [-7:30] [0:19] [-10:10] [-13:11] [-4.1000000000001364:3] [-8.2000000000000455:7.1000000000000227] [-8:6] [-8:8] [0:3] [0:6] [0:12] [0:24] [0:6] [0:6] none none none none [-4:39] [-5:40] [-5:39] [-6:39] [-6:38] [-6:36] [-7:35] [-7:33] [-7:32] [-7:30] [-7:31] [-7:31] [-7:31] [-7:31] [-6:31] [-6:32] [-6:33] [-6:34] [-6:35] [-6:35] [-6:37] [-5:37] [-5:38] [-20:29] [-20:28] [-20:29] [-19:28] [-21:29] [14.57:100] [13.68:100] [25.129999999999999:100] [28.93:100] [16.699999999999999:100] [986.10000000000002:1040] [987.10000000000002:1041] [986.10000000000002:1042] [984.10000000000002:1041] [985.10000000000002:1041] [0:8] [0:8] [0:8] [0:8] [0:8] [0:21] [0:21] [0:17.001999999999999] [0:18] [0:21] [997.79999999999995:9994] [901.20000000000005:9994] [96.599999999999994:9994] [144.80000000000001:9994] [901.20000000000005:9994]
+tree_sizes=1163
+
+Tree=0
+num_leaves=15
+num_cat=0
+split_feature=101 42 7 21 9 93 110 12 52 55 9 119 0 88
+split_gain=2.19744 1.16543 1.3023 0.786713 0.647338 0.725806 0.328467 0.48963 0.250207 0.37296 0.21544 0.353745 0.0939445 0.0779209
+threshold=83.825000000000003 1.0000000180025095e-35 93.575000000000003 2400.0000000000005 0.90285901228517373 21.500000000000004 7.0000000000000009 5.4990000000000014 2.5000000000000004 1.0000000180025095e-35 -0.7660444431189779 7.5010000000000003 12.500000000000002 8.5000000000000018
+decision_type=10 2 10 8 8 2 10 2 2 2 8 2 2 2
+left_child=6 4 3 -3 8 -6 10 -8 9 -2 11 12 -1 -12
+right_child=1 2 -4 -5 5 -7 7 -9 -10 -11 13 -13 -14 -15
+leaf_value=0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+leaf_weight=30 32 36 30 51 31 30 50 53 121 32 417 38 83 1584
+leaf_count=30 32 36 30 51 31 30 50 53 121 32 417 38 83 1584
+internal_value=0.000601375 0.00240385 0.00444915 0.00284091 0.001417 0.00362903 0.000310284 0.00168269 0.000672043 0.00192308 0.000243846 0.00115132 0.000438596 0.000174825
+internal_weight=2618 363 117 87 246 61 2255 103 185 64 2152 151 113 2001
+internal_count=2618 363 117 87 246 61 2255 103 185 64 2152 151 113 2001
+is_linear=0
+shrinkage=0.025
+
+
+end of trees
+
+feature_importances:
+wind_direction_sin=2
+temperature_c=1
+relative_humidity_pct=1
+wind_speed_mps=1
+ceiling_ft=1
+temperature_change_3h_c=1
+temperature_range_24h_c=1
+rise_from_local_day_min_c=1
+temperature_c_lag_17h=1
+temperature_c_lag_22h=1
+relative_humidity_pct_lag_3h=1
+cloud_cover_oktas_lag_1h=1
+wind_speed_mps_lag_23h=1
+
+parameters:
+[boosting: gbdt]
+[objective: regression_l1]
+[metric: l1]
+[tree_learner: serial]
+[device_type: cpu]
+[data_sample_strategy: bagging]
+[data: ]
+[valid: ]
+[num_iterations: 1500]
+[learning_rate: 0.025]
+[num_leaves: 15]
+[num_threads: 4]
+[seed: 42]
+[deterministic: 0]
+[force_col_wise: 0]
+[force_row_wise: 0]
+[histogram_pool_size: -1]
+[max_depth: -1]
+[min_data_in_leaf: 30]
+[min_sum_hessian_in_leaf: 0.001]
+[bagging_fraction: 0.9]
+[pos_bagging_fraction: 1]
+[neg_bagging_fraction: 1]
+[bagging_freq: 1]
+[bagging_seed: 400]
+[bagging_by_query: 0]
+[feature_fraction: 0.85]
+[feature_fraction_bynode: 1]
+[feature_fraction_seed: 30056]
+[extra_trees: 0]
+[extra_seed: 12879]
+[early_stopping_round: 0]
+[early_stopping_min_delta: 0]
+[first_metric_only: 0]
+[max_delta_step: 0]
+[lambda_l1: 0]
+[lambda_l2: 1]
+[linear_lambda: 0]
+[min_gain_to_split: 0]
+[drop_rate: 0.1]
+[max_drop: 50]
+[skip_drop: 0.5]
+[xgboost_dart_mode: 0]
+[uniform_drop: 0]
+[drop_seed: 17869]
+[top_rate: 0.2]
+[other_rate: 0.1]
+[min_data_per_group: 100]
+[max_cat_threshold: 32]
+[cat_l2: 10]
+[cat_smooth: 10]
+[max_cat_to_onehot: 4]
+[top_k: 20]
+[monotone_constraints: ]
+[monotone_constraints_method: basic]
+[monotone_penalty: 0]
+[feature_contri: ]
+[forcedsplits_filename: ]
+[refit_decay_rate: 0.9]
+[cegb_tradeoff: 1]
+[cegb_penalty_split: 0]
+[cegb_penalty_feature_lazy: ]
+[cegb_penalty_feature_coupled: ]
+[path_smooth: 0]
+[interaction_constraints: ]
+[verbosity: -1]
+[saved_feature_importance_type: 0]
+[use_quantized_grad: 0]
+[num_grad_quant_bins: 4]
+[quant_train_renew_leaf: 0]
+[stochastic_rounding: 1]
+[linear_tree: 0]
+[max_bin: 255]
+[max_bin_by_feature: ]
+[min_data_in_bin: 3]
+[bin_construct_sample_cnt: 200000]
+[data_random_seed: 175]
+[is_enable_sparse: 1]
+[enable_bundle: 1]
+[use_missing: 1]
+[zero_as_missing: 0]
+[feature_pre_filter: 1]
+[pre_partition: 0]
+[two_round: 0]
+[header: 0]
+[label_column: ]
+[weight_column: ]
+[group_column: ]
+[ignore_column: ]
+[categorical_feature: ]
+[forcedbins_filename: ]
+[precise_float_parser: 0]
+[parser_config_file: ]
+[objective_seed: 16083]
+[num_class: 1]
+[is_unbalance: 0]
+[scale_pos_weight: 1]
+[sigmoid: 1]
+[boost_from_average: 1]
+[reg_sqrt: 0]
+[alpha: 0.9]
+[fair_c: 1]
+[poisson_max_delta_step: 0.7]
+[tweedie_variance_power: 1.5]
+[lambdarank_truncation_level: 30]
+[lambdarank_norm: 1]
+[label_gain: ]
+[lambdarank_position_bias_regularization: 0]
+[eval_at: ]
+[multi_error_top_k: 1]
+[auc_mu_weights: ]
+[num_machines: 1]
+[local_listen_port: 12400]
+[time_out: 120]
+[machine_list_filename: ]
+[machines: ]
+[gpu_platform_id: -1]
+[gpu_device_id: -1]
+[gpu_use_dp: 0]
+[num_gpu: 1]
+
+end of parameters
+
+pandas_categorical:[]
