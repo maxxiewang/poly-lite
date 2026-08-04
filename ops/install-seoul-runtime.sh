@@ -44,6 +44,12 @@ run_as_app "${VENV}/bin/pip" install \
   --extra-index-url https://pypi.org/simple \
   "torch==2.8.0"
 run_as_app "${VENV}/bin/pip" install -r "${ML_ROOT}/requirements-production.txt"
+
+# A previous root-owned install may have created setuptools metadata inside
+# the source tree. Hand it back to the application user before packaging.
+while IFS= read -r -d '' metadata_dir; do
+  chown -R "${APP_USER}:${APP_USER}" "${metadata_dir}"
+done < <(find "${ML_ROOT}/src" -maxdepth 1 -type d -name '*.egg-info' -print0)
 run_as_app "${VENV}/bin/pip" install --no-deps "${ML_ROOT}"
 
 cd "${NEXT_ROOT}"
