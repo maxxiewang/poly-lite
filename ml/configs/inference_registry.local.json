@@ -12,6 +12,9 @@
     },
     "SBGR": {
       "bundle": "../artifacts/stations/sbgr/deployment/sbgr_standard_07_17_v1"
+    },
+    "ZGGG": {
+      "bundle": "../artifacts/stations/zggg/deployment/zggg_standard_07_18_v1"
     }
   }
 }
