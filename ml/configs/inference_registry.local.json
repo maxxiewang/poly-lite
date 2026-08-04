@@ -9,6 +9,9 @@
     },
     "LEMD": {
       "bundle": "../artifacts/stations/lemd/deployment/lemd_standard_07_19_v1"
+    },
+    "SBGR": {
+      "bundle": "../artifacts/stations/sbgr/deployment/sbgr_standard_07_17_v1"
     }
   }
 }
