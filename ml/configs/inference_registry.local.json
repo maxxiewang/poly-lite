@@ -30,6 +30,9 @@
     },
     "ZUUU": {
       "bundle": "../artifacts/stations/zuuu/deployment/zuuu_standard_07_18_v1"
+    },
+    "ZUCK": {
+      "bundle": "../artifacts/stations/zuck/deployment/zuck_standard_07_18_v1"
     }
   }
 }
