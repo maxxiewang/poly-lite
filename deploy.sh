@@ -8,9 +8,9 @@ if [ "$(id -un)" != "ubuntu" ]; then
 fi
 
 # --- 配置区域 ---
-# 1. 设置应用所在的子目录 (相对于当前脚本的位置)
-# 或者直接写绝对路径: /var/www/next-app/poly-lite/next
-APP_DIR="/var/www/next-app/poly-lite/next"
+# deploy.sh 位于仓库根目录，因此不依赖调用命令时所在的目录。
+REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+APP_DIR="$REPO_DIR/next"
 
 # 2. PM2 进程名称
 APP_NAME="next-app"
@@ -26,17 +26,35 @@ if [ ! -d "/var/log/poly-lite" ]; then
   sudo chmod -R 755 /var/log/poly-lite
 fi
 
-# 拉取最新代码
-cd /var/www/next-app/poly-lite
+# 拉取最新代码。只接受 main 的快进更新，不覆盖服务器本地修改。
+cd "$REPO_DIR"
 echo "📥 拉取最新代码..."
-git fetch origin
-git reset --hard origin/main
+if [ "$(git branch --show-current)" != "main" ]; then
+  echo "❌ 当前分支不是 main，请切换到 main 后重试"
+  exit 1
+fi
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  echo "❌ 检测到服务器存在尚未提交的代码修改，已停止部署"
+  echo "请先执行 git status 检查，不会自动覆盖这些修改"
+  exit 1
+fi
+
+OLD_REV="$(git rev-parse HEAD)"
+git pull --ff-only origin main
+NEW_REV="$(git rev-parse HEAD)"
+
+NEXT_DEPS_CHANGED=false
+if [ "$OLD_REV" != "$NEW_REV" ] && \
+  git diff --name-only "$OLD_REV" "$NEW_REV" -- \
+    next/package.json next/package-lock.json next/npm-shrinkwrap.json | grep -q .; then
+  NEXT_DEPS_CHANGED=true
+fi
 
 # 进入 Next.js 代码目录
-cd $APP_DIR
+cd "$APP_DIR"
 
 # 检查是否需要安装依赖（如果 package.json 有变化）
-if git diff --name-only HEAD~1 HEAD | grep -q 'package.json'; then
+if [ "$NEXT_DEPS_CHANGED" = true ]; then
   echo "📦 检测到依赖变更，安装依赖..."
   npm install
 else
