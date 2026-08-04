@@ -24,6 +24,9 @@
     },
     "ZSQD": {
       "bundle": "../artifacts/stations/zsqd/deployment/zsqd_standard_07_17_v1"
+    },
+    "ZHHH": {
+      "bundle": "../artifacts/stations/zhhh/deployment/zhhh_standard_07_18_v1"
     }
   }
 }
