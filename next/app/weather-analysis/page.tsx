@@ -8,7 +8,7 @@ import { formatLocalDate, formatLocalTime, getFormattedDateForUrl } from '@/app/
 import type { City } from '@/app/weatherlist/types'
 
 import type { NwpPanelData } from './components/NwpAnalysisPanel'
-import { WeatherMarketRankingCard } from './components/WeatherMarketRankingCard'
+import { WeatherMarketRankingCard, type WeatherModelInferenceView } from './components/WeatherMarketRankingCard'
 import { useWeatherCities } from './useWeatherCities'
 
 type MarketCard = {
@@ -149,6 +149,16 @@ type MetarResponse = {
   detail?: string
 }
 
+type ModelInferenceResponse = {
+  success: boolean
+  configured?: boolean
+  station?: string
+  localDate?: string
+  rows?: WeatherModelInferenceView[]
+  error?: string
+  detail?: string
+}
+
 type NwpAnalysisResponse = {
   success: boolean
   data?: NwpPanelData
@@ -237,6 +247,10 @@ export default function WeatherAnalysisPage() {
   const [metarLoadingMap, setMetarLoadingMap] = useState<Record<number, boolean>>({})
   const [metarErrorMap, setMetarErrorMap] = useState<Record<number, string | null>>({})
   const [metarRowsMap, setMetarRowsMap] = useState<Record<number, NonNullable<MetarResponse['rows']> | null>>({})
+  const [modelInferenceConfiguredMap, setModelInferenceConfiguredMap] = useState<Record<number, boolean>>({})
+  const [modelInferenceLoadingMap, setModelInferenceLoadingMap] = useState<Record<number, boolean>>({})
+  const [modelInferenceErrorMap, setModelInferenceErrorMap] = useState<Record<number, string | null>>({})
+  const [modelInferenceRowsMap, setModelInferenceRowsMap] = useState<Record<number, WeatherModelInferenceView[]>>({})
   const [nwpLoadingMap, setNwpLoadingMap] = useState<Record<number, boolean>>({})
   const [nwpErrorMap, setNwpErrorMap] = useState<Record<number, string | null>>({})
   const [nwpDataMap, setNwpDataMap] = useState<Record<number, NwpPanelData | null>>({})
@@ -331,6 +345,29 @@ export default function WeatherAnalysisPage() {
       setMetarLoadingMap((current) => ({ ...current, [cityId]: false }))
     }
   }
+
+  const loadModelInferences = useCallback(async (cityId: number) => {
+    try {
+      setModelInferenceLoadingMap((current) => ({ ...current, [cityId]: true }))
+      setModelInferenceErrorMap((current) => ({ ...current, [cityId]: null }))
+      const query = new URLSearchParams({ cityId: String(cityId) })
+      const response = await fetch(`/api/weather-analysis/model-inferences?${query.toString()}`, { cache: 'no-store' })
+      const payload = await readJsonResponse<ModelInferenceResponse>(response)
+      if (!response.ok || !payload.success || !payload.rows) {
+        throw new Error(payload.detail || payload.error || '无法获取最高温模型推理记录')
+      }
+      setModelInferenceConfiguredMap((current) => ({ ...current, [cityId]: Boolean(payload.configured) }))
+      setModelInferenceRowsMap((current) => ({ ...current, [cityId]: payload.rows! }))
+    } catch (modelError) {
+      console.error('[weather-analysis] failed to load model inferences', cityId, modelError)
+      setModelInferenceErrorMap((current) => ({
+        ...current,
+        [cityId]: modelError instanceof Error ? modelError.message : '无法获取最高温模型推理记录',
+      }))
+    } finally {
+      setModelInferenceLoadingMap((current) => ({ ...current, [cityId]: false }))
+    }
+  }, [])
 
   const loadTomorrowHistory = useCallback(async (cityId: number) => {
     try {
@@ -528,6 +565,17 @@ export default function WeatherAnalysisPage() {
   }, [expandedMap, fallbackCities, nwpDataMap, nwpLoadingMap, loadNwpAnalysis])
 
   useEffect(() => {
+    const refreshExpandedModels = () => {
+      fallbackCities.forEach((city) => {
+        if (expandedMap[city.id] ?? false) void loadModelInferences(city.id)
+      })
+    }
+    refreshExpandedModels()
+    const interval = setInterval(refreshExpandedModels, 60_000)
+    return () => clearInterval(interval)
+  }, [expandedMap, fallbackCities, loadModelInferences])
+
+  useEffect(() => {
     void loadTomorrowTrackedCities()
   }, [loadTomorrowTrackedCities])
 
@@ -624,6 +672,11 @@ export default function WeatherAnalysisPage() {
                 nwpLoading={nwpLoading}
                 nwpError={nwpError}
                 onRefreshNwp={() => void loadNwpAnalysis(cityId, true)}
+                modelInferenceConfigured={Boolean(modelInferenceConfiguredMap[cityId])}
+                modelInferenceLoading={Boolean(modelInferenceLoadingMap[cityId])}
+                modelInferenceError={modelInferenceErrorMap[cityId] ?? null}
+                modelInferenceRows={modelInferenceRowsMap[cityId] ?? []}
+                onRefreshModelInference={() => void loadModelInferences(cityId)}
                 trendLoading={Boolean(trendLoadingMap[cityId])}
                 trendError={trendErrorMap[cityId] ?? null}
                 trendData={trendDataMap[cityId] ?? null}

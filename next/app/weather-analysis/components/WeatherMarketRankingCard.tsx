@@ -100,6 +100,11 @@ type WeatherMarketRankingCardProps = {
   nwpLoading?: boolean
   nwpError?: string | null
   onRefreshNwp?: () => void
+  modelInferenceConfigured?: boolean
+  modelInferenceLoading?: boolean
+  modelInferenceError?: string | null
+  modelInferenceRows?: WeatherModelInferenceView[]
+  onRefreshModelInference?: () => void
   trendLoading?: boolean
   trendError?: string | null
   trendData?: {
@@ -168,6 +173,25 @@ type NwpChartPoint = {
   temperature_2m: number | null
 }
 
+export type WeatherModelInferenceView = {
+  id: number
+  stationIcao: string
+  localDate: string
+  localHour: number
+  triggerType: string
+  triggerAtUtc: string
+  triggerAtLocal: string | null
+  modelVersion: string
+  featureSchemaVersion: string | null
+  predictedTmaxC: number | null
+  roundedTmax: number | null
+  maxTemperatureSoFarC: number | null
+  status: 'pending' | 'succeeded' | 'failed' | 'skipped'
+  latencyMs: number | null
+  error: string | null
+  createdAt: string
+}
+
 type TemperatureSeriesInput = {
   key: string
   label: string
@@ -212,6 +236,7 @@ function normalizeLocalTimeKey(value: string) {
 
 function buildTemperatureSeries(
   metarPoints: MetarChartPoint[],
+  modelInferencePoints: WeatherModelInferenceView[],
   tomorrowPoints: TomorrowChartPoint[],
   nwpModels: Array<{ modelKey: string; modelLabel: string; hourly: NwpChartPoint[] }>,
   timeZone: string,
@@ -251,6 +276,24 @@ function buildTemperatureSeries(
           value: point.temperature,
         }
       }),
+    },
+    {
+      key: 'tmax_model',
+      label: '融合 Tmax',
+      color: '#db2777',
+      strokeDasharray: '5 4',
+      strokeWidth: 3,
+      points: [...modelInferencePoints]
+        .reverse()
+        .filter((point) => point.status === 'succeeded')
+        .map((point) => {
+          const local = formatLocalPartsInTimeZone(point.triggerAtUtc, timeZone)
+          return {
+            timeKey: local?.key ?? null,
+            label: local?.label ?? '--',
+            value: point.predictedTmaxC,
+          }
+        }),
     },
     ...nwpModels.map((model) => {
       const style = nwpStyleByKey[model.modelKey] ?? { color: '#64748b', strokeDasharray: '4 4', strokeWidth: 2 }
@@ -354,7 +397,9 @@ function getForecastLabelPosition(
 }
 
 function getSeriesDotRadius(seriesKey: string) {
-  return seriesKey === 'metar' ? 4.5 : 3.25
+  if (seriesKey === 'metar') return 4.5
+  if (seriesKey === 'tmax_model') return 4
+  return 3.25
 }
 
 function getSeriesLabelDigits(seriesKey: string) {
@@ -362,7 +407,7 @@ function getSeriesLabelDigits(seriesKey: string) {
 }
 
 function shouldShowSeriesLabel(seriesKey: string, position: { isPeak: boolean }, index: number, total: number) {
-  if (seriesKey === 'metar') return true
+  if (seriesKey === 'metar' || seriesKey === 'tmax_model') return true
   if (!total) return false
   return position.isPeak || index === 0 || index === total - 1
 }
@@ -372,6 +417,12 @@ const METAR_CHART_HEIGHT = 260
 function formatLocalModelTime(value: string | null | undefined) {
   if (!value) return '--'
   const match = value.match(/T(\d{2}):(\d{2})/)
+  return match ? `${match[1]}:${match[2]}` : value
+}
+
+function formatInferenceTime(value: string | null | undefined) {
+  if (!value) return '--'
+  const match = value.match(/(\d{2}):(\d{2})(?::\d{2})?$/)
   return match ? `${match[1]}:${match[2]}` : value
 }
 
@@ -816,6 +867,11 @@ export function WeatherMarketRankingCard({
   nwpLoading = false,
   nwpError,
   onRefreshNwp,
+  modelInferenceConfigured = false,
+  modelInferenceLoading = false,
+  modelInferenceError,
+  modelInferenceRows = [],
+  onRefreshModelInference,
   trendLoading = false,
   trendError,
   trendData,
@@ -863,7 +919,14 @@ export function WeatherMarketRankingCard({
             : null,
       }
     })
-  const temperatureSeries = buildTemperatureSeries(metarChartRows, tomorrowChartRows, nwpChartModels, city.timezone)
+  const latestModelInference = modelInferenceRows.find((row) => row.status === 'succeeded') ?? null
+  const temperatureSeries = buildTemperatureSeries(
+    metarChartRows,
+    modelInferenceRows,
+    tomorrowChartRows,
+    nwpChartModels,
+    city.timezone,
+  )
   const blendedPointCount = new Set([
     ...temperatureSeries.flatMap((series) => series.points.map((point) => point.timeKey).filter(Boolean)),
   ]).size
@@ -940,12 +1003,13 @@ export function WeatherMarketRankingCard({
         <div className="rounded-3xl border border-slate-200 bg-[linear-gradient(135deg,#f8fafc,#eef6ff)] px-5 py-8 text-sm text-slate-500">
           正在刷新这座城市的盘口数据...
         </div>
-      ) : error ? (
-        <div className="rounded-3xl border border-rose-200 bg-rose-50 px-5 py-7 text-sm text-rose-700">
-          {error}
-        </div>
       ) : (
         <>
+          {error ? (
+            <div className="rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+              盘口数据暂不可用：{error}
+            </div>
+          ) : null}
           <TradingNotesBox
             logs={city.tradingLogs}
             onAppendTradingNote={onAppendTradingNote}
@@ -1219,6 +1283,33 @@ export function WeatherMarketRankingCard({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                {modelInferenceConfigured && latestModelInference ? (
+                  <div className="inline-flex items-center gap-2 rounded-full border border-pink-200 bg-pink-50/90 px-2.5 py-1.5 text-[12px] text-pink-800">
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-pink-600" />
+                    <span className="font-semibold">融合 Tmax</span>
+                    <span className="font-mono text-sm font-bold text-pink-950">
+                      {formatTemp(latestModelInference.predictedTmaxC)}
+                    </span>
+                    <span className="rounded-full bg-white/80 px-2 py-0.5 font-mono font-semibold">
+                      取整 {latestModelInference.roundedTmax ?? '--'}°C
+                    </span>
+                    <span className="font-mono text-[11px]">{latestModelInference.triggerType}</span>
+                    <span className="font-mono text-[11px]">{formatInferenceTime(latestModelInference.triggerAtLocal)}</span>
+                  </div>
+                ) : null}
+
+                {modelInferenceConfigured && modelInferenceLoading ? (
+                  <span className="rounded-full border border-pink-200 bg-pink-50 px-2.5 py-1.5 text-[12px] text-pink-700">
+                    预测刷新中
+                  </span>
+                ) : null}
+
+                {modelInferenceConfigured && modelInferenceError ? (
+                  <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[12px] text-rose-700">
+                    预测读取失败
+                  </span>
+                ) : null}
+
                 {nwpPeakSummaries.map((summary) => (
                   <div
                     key={`nwp-peak-summary-${summary.key}`}
@@ -1256,6 +1347,19 @@ export function WeatherMarketRankingCard({
                   <RefreshCw className={`h-3.5 w-3.5 ${nwpLoading ? 'animate-spin' : ''}`} />
                   {nwpLoading ? '模型刷新中' : '刷新模型'}
                 </button>
+
+                {modelInferenceConfigured ? (
+                  <button
+                    type="button"
+                    onClick={onRefreshModelInference}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-pink-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-pink-700 transition-colors hover:bg-pink-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={modelInferenceLoading || !onRefreshModelInference}
+                    title={modelInferenceError || '刷新最高温融合模型记录'}
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${modelInferenceLoading ? 'animate-spin' : ''}`} />
+                    刷新预测
+                  </button>
+                ) : null}
 
               </div>
             </div>
@@ -1364,6 +1468,45 @@ export function WeatherMarketRankingCard({
 
                   </div>
                 ) : null}
+              </div>
+            ) : null}
+
+            {modelInferenceConfigured && !modelInferenceLoading && !modelInferenceError && !modelInferenceRows.length ? (
+              <div className="mt-3 rounded-2xl border border-dashed border-pink-200 bg-pink-50/40 px-3 py-3 text-[13px] text-pink-700">
+                今天还没有最高温模型推理记录；下一份 METAR、SPECI 或 TAF 到达后会自动生成。
+              </div>
+            ) : null}
+
+            {modelInferenceConfigured && modelInferenceRows.length ? (
+              <div className="mt-3 rounded-2xl border border-pink-100 bg-white/90 px-3 py-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-pink-700">
+                    融合 Tmax 推理轨迹
+                  </div>
+                  <div className="text-[11px] text-slate-400">最近 {Math.min(modelInferenceRows.length, 8)} 次</div>
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+                  {modelInferenceRows.slice(0, 8).map((row) => (
+                    <div key={row.id} className="rounded-xl border border-slate-100 bg-slate-50/70 px-2.5 py-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {formatInferenceTime(row.triggerAtLocal)}
+                        </span>
+                        <span className="rounded-full bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+                          {row.triggerType}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-end justify-between gap-2">
+                        <span className={`font-mono text-base font-bold ${row.status === 'succeeded' ? 'text-pink-700' : 'text-slate-400'}`}>
+                          {row.status === 'succeeded' ? formatTemp(row.predictedTmaxC) : row.status}
+                        </span>
+                        <span className="text-[10px] text-slate-400">
+                          实况高 {formatTemp(row.maxTemperatureSoFarC)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
 

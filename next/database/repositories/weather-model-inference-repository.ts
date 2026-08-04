@@ -240,6 +240,14 @@ class WeatherModelInferenceRepository {
     return getDatabase().prepare(`SELECT * FROM weather_model_inferences WHERE station_icao=? ORDER BY id DESC LIMIT ?`)
       .all(stationIcao, Math.max(1, Math.min(1000, limit))) as WeatherModelInferenceRow[]
   }
+
+  listInferencesForDate(stationIcao: string, localDate: string, limit = 200) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_model_inferences
+      WHERE station_icao=? AND local_date=?
+      ORDER BY id DESC LIMIT ?`)
+      .all(stationIcao, localDate, Math.max(1, Math.min(1000, limit))) as WeatherModelInferenceRow[]
+  }
 }
 
 export const weatherModelInferenceRepository = new WeatherModelInferenceRepository()
