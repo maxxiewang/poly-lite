@@ -4,7 +4,7 @@
 
 Python 使用项目独立的标准 `venv`，不使用 Conda。推理进程加载 CPU 版 PyTorch、LightGBM、NumPy 和 Pandas；虚拟环境本身不进入 Git，由部署脚本从锁定依赖重新创建。
 
-## 1. 上传初始化脚本
+## 1. 新服务器基础环境（已有服务时跳过）
 
 从本机执行，把 `SERVER_IP` 替换为首尔服务器公网 IP：
 
@@ -14,6 +14,8 @@ ssh root@SERVER_IP 'bash /root/bootstrap-seoul-inference.sh'
 ```
 
 该脚本安装 Node.js 22、Python venv、PM2、SQLite、编译工具和 LightGBM 所需的 OpenMP。
+
+如果首尔服务器已经运行现有 Next.js、PM2 和 SQLite，不要执行本步骤，也不要重新安装 Node 依赖。
 
 ## 2. 获取代码和生产模型
 
@@ -34,6 +36,15 @@ cd /var/www/next-app/poly-lite
 bash ops/install-seoul-runtime.sh
 bash ops/check-seoul-runtime.sh
 ```
+
+该安装不会运行 `npm ci`、不会重新编译 `better-sqlite3`、不会构建或重启现有 Next.js 网页服务。它只验证现有 Node 运行环境可用，然后增加 Python 推理 API 和 `weather-model-inference` PM2 Worker。
+
+安装脚本还会自动启用两项常驻服务：
+
+- systemd：`poly-lite-weather-model-api.service`，监听 `127.0.0.1:8081`；
+- PM2：`weather-model-inference`，读取新 METAR/SPECI/TAF、调用 Python 并落表。
+
+`check-seoul-runtime.sh` 会依次检查 Python 依赖、模型注册表、HTTP 健康状态、systemd、PM2、SQLite 推理表和最新推理记录。第一次执行最多等待180秒，让 Worker 完成首次在线报文抓取和落表。
 
 Python 环境位于 `ml/.venv-production`。PyTorch 固定为2.8.0官方CPU wheel，不安装CUDA；其余生产依赖记录在 `ml/requirements-production.txt`。
 

@@ -36,22 +36,52 @@ assert not torch.cuda.is_available(), "CPU inference host unexpectedly sees CUDA
 print("Python inference imports: OK")
 PY
 
-"${PYTHON}" -m zbaa_tmax.inference_server \
-  --registry "${REGISTRY}" \
-  --host 127.0.0.1 \
-  --port 18081 >/tmp/poly-lite-inference-check.log 2>&1 &
-server_pid=$!
-trap 'kill "${server_pid}" >/dev/null 2>&1 || true' EXIT
-
 for _ in $(seq 1 30); do
-  if curl -fsS http://127.0.0.1:18081/healthz >/dev/null; then
+  if curl -fsS http://127.0.0.1:8081/healthz >/dev/null; then
     echo "Inference HTTP health check: OK"
-    echo "Runtime check passed"
-    exit 0
+    break
   fi
   sleep 1
 done
 
-echo "Inference HTTP health check failed"
-cat /tmp/poly-lite-inference-check.log
+if ! curl -fsS http://127.0.0.1:8081/healthz >/dev/null; then
+  echo "Inference HTTP health check failed"
+  systemctl status poly-lite-weather-model-api.service --no-pager || true
+  exit 1
+fi
+
+if ! systemctl is-active --quiet poly-lite-weather-model-api.service; then
+  echo "Python inference systemd service is not active"
+  exit 1
+fi
+echo "Python systemd service: OK"
+
+if ! pm2 describe weather-model-inference 2>/dev/null | grep -q 'online'; then
+  echo "Next inference worker is not online"
+  pm2 describe weather-model-inference || true
+  exit 1
+fi
+echo "Next inference worker: OK"
+
+DB_PATH="${APP_ROOT}/poly_data.db"
+for _ in $(seq 1 180); do
+  if [[ -f "${DB_PATH}" ]] && sqlite3 "${DB_PATH}" \
+    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='weather_model_inferences';" \
+    | grep -q 1; then
+    echo "SQLite inference tables: OK"
+    row_count="$(sqlite3 "${DB_PATH}" 'SELECT COUNT(*) FROM weather_model_inferences;')"
+    echo "Persisted inference rows: ${row_count}"
+    if [[ "${row_count}" -gt 0 ]]; then
+      sqlite3 -header -column "${DB_PATH}" \
+        "SELECT station_icao, trigger_type, status, ROUND(predicted_tmax_c, 3) AS predicted_tmax_c, created_at_utc FROM weather_model_inferences ORDER BY id DESC LIMIT 1;"
+      echo "End-to-end runtime check passed"
+      exit 0
+    fi
+  fi
+  sleep 1
+done
+
+echo "Worker is running, but no inference row was persisted within 180 seconds."
+echo "Recent worker logs:"
+pm2 logs weather-model-inference --lines 50 --nostream || true
 exit 1
