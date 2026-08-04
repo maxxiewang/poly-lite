@@ -131,6 +131,21 @@ function formatModelTime(value: string | null | undefined) {
   return match ? `${match[1]}:${match[2]}` : value
 }
 
+function formatTriggerLabel(value: string | null | undefined) {
+  const labels: Record<string, string> = {
+    METAR_NEW: 'METAR',
+    SPECI_NEW: 'SPECI',
+    METAR_COR: 'METAR 修正',
+    SPECI_COR: 'SPECI 修正',
+    TAF_NEW: 'TAF',
+    TAF_AMD: 'TAF AMD',
+    TAF_COR: 'TAF COR',
+    TAF_CNL: 'TAF CNL',
+    MANUAL: '手动',
+  }
+  return value ? labels[value] ?? value : '--'
+}
+
 function formatLocalPartsInTimeZone(isoString: string, timeZone: string) {
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) return null
@@ -541,6 +556,7 @@ function shouldShowChartValueLabel(
   position: ReturnType<typeof buildChart>['series'][number]['positions'][number],
   index: number,
 ) {
+  if (item.key === 'fusion_tmax') return index === item.positions.length - 1
   const digits = item.key === 'metar' ? 0 : 1
   const previous = item.positions[index - 1]
   if (previous && previous.value.toFixed(digits) === position.value.toFixed(digits)) return false
@@ -725,6 +741,11 @@ export function WeatherEvidenceDialog({
       row.status === 'succeeded' && typeof row.predictedTmaxC === 'number' && Number.isFinite(row.predictedTmaxC),
   )
   const latestModelInference = successfulModelInferences[0] ?? null
+  const recentModelInferences = successfulModelInferences.slice(0, 6).reverse()
+  const previousModelInference = successfulModelInferences[1] ?? null
+  const latestModelDelta = latestModelInference && previousModelInference
+    ? latestModelInference.predictedTmaxC - previousModelInference.predictedTmaxC
+    : null
   const metarAnalysisRows = useMemo(() => getMetarAnalysisRows(metarRows), [metarRows])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
@@ -880,36 +901,53 @@ export function WeatherEvidenceDialog({
           ) : null}
 
           {modelInferenceConfigured ? (
-            <div className="mb-3 rounded-xl border border-pink-200 bg-gradient-to-r from-pink-50 to-white px-3 py-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
+            <div className="mb-3 rounded-xl border border-pink-200 bg-gradient-to-r from-pink-50/90 via-white to-white px-3 py-2.5">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <div className="flex shrink-0 items-center gap-2.5">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wide text-pink-600">TAF + METAR 融合模型</div>
-                    <div className="mt-0.5 flex items-baseline gap-2">
-                      <span className="font-mono text-2xl font-black text-slate-950">{formatTemp(latestModelInference?.predictedTmaxC)}</span>
-                      {latestModelInference?.roundedTmax != null ? (
-                        <span className="rounded bg-pink-100 px-1.5 py-0.5 text-xs font-bold text-pink-700">取整 {latestModelInference.roundedTmax}°C</span>
-                      ) : null}
-                    </div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">融合模型预测 Tmax</div>
+                    <div className="mt-0.5 font-mono text-2xl font-black leading-none text-slate-950">{formatTemp(latestModelInference?.predictedTmaxC)}</div>
                   </div>
-                  {latestModelInference ? (
-                    <div className="border-l border-pink-200 pl-3 text-xs text-slate-500">
-                      <div><span className="font-semibold text-slate-700">最新触发：</span>{latestModelInference.triggerType}</div>
-                      <div className="mt-1 font-mono">{formatModelTime(latestModelInference.triggerAtLocal)} · 已观测最高 {formatTemp(latestModelInference.maxTemperatureSoFarC)}</div>
+                  {latestModelInference?.roundedTmax != null ? (
+                    <div className="rounded-lg border border-pink-200 bg-white px-2 py-1 text-center shadow-sm">
+                      <div className="text-[9px] font-semibold text-slate-400">市场取整</div>
+                      <div className="font-mono text-base font-black text-pink-700">{latestModelInference.roundedTmax}°</div>
                     </div>
                   ) : null}
                 </div>
-                <div className="flex max-w-full flex-wrap justify-end gap-1.5">
-                  {successfulModelInferences.slice(0, 6).map((row) => (
-                    <div key={row.id} className="rounded border border-pink-100 bg-white px-2 py-1 text-[11px] shadow-sm" title={`${row.triggerType} · ${row.modelVersion}`}>
-                      <span className="font-mono text-slate-500">{formatModelTime(row.triggerAtLocal)}</span>
-                      <span className="mx-1 text-slate-300">·</span>
-                      <span className="font-bold text-pink-700">{row.predictedTmaxC.toFixed(1)}°</span>
-                      <span className="ml-1 text-[10px] text-slate-400">{row.triggerType}</span>
-                    </div>
-                  ))}
-                </div>
+
+                {latestModelInference ? (
+                  <div className="flex flex-wrap items-center gap-1.5 border-l border-pink-200 pl-4 text-[11px]">
+                    <span className="rounded bg-slate-900 px-2 py-1 font-bold text-white">{String(latestModelInference.localHour).padStart(2, '0')}点模型</span>
+                    <span className="rounded bg-pink-100 px-2 py-1 font-bold text-pink-700">{formatTriggerLabel(latestModelInference.triggerType)} 触发</span>
+                    <span className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-600">{formatModelTime(latestModelInference.triggerAtLocal)}</span>
+                    <span className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-600">实况最高 <b className="font-mono text-slate-900">{formatTemp(latestModelInference.maxTemperatureSoFarC)}</b></span>
+                    {latestModelDelta !== null ? (
+                      <span className={`rounded border bg-white px-2 py-1 font-mono font-bold ${Math.abs(latestModelDelta) < 0.05 ? 'border-slate-200 text-slate-500' : latestModelDelta > 0 ? 'border-rose-200 text-rose-600' : 'border-sky-200 text-sky-600'}`}>
+                        较上次 {formatDeltaTemp(latestModelDelta)}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
+
+              {recentModelInferences.length ? (
+                <div className="mt-2 flex min-w-0 items-center gap-2 border-t border-pink-100 pt-2">
+                  <span className="shrink-0 text-[10px] font-bold text-slate-400">推理轨迹</span>
+                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5">
+                    {recentModelInferences.map((row, index) => {
+                      const isLatest = index === recentModelInferences.length - 1
+                      return (
+                        <div key={row.id} className={`flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[10px] ${isLatest ? 'border-pink-300 bg-pink-100/80' : 'border-slate-200 bg-white'}`} title={`${row.triggerType} · ${row.modelVersion}`}>
+                          <span className="font-mono text-slate-500">{formatModelTime(row.triggerAtLocal)}</span>
+                          <span className={`font-bold ${isLatest ? 'text-pink-700' : 'text-slate-900'}`}>{row.predictedTmaxC.toFixed(1)}°</span>
+                          <span className="text-slate-400">{formatTriggerLabel(row.triggerType)}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : null}
               {modelInferenceError ? <div className="mt-2 text-xs text-rose-600">推理记录刷新失败：{modelInferenceError}</div> : null}
               {!modelInferenceLoading && !latestModelInference ? <div className="mt-1 text-xs text-slate-500">模型已启用，等待 07:00 后的新 METAR、SPECI 或 TAF 触发首条推理。</div> : null}
             </div>
