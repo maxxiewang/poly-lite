@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, EyeOff, FileText, LineChart, Pin, RefreshCw, Star, Thermometer } from 'lucide-react'
+import { AlertTriangle, BrainCircuit, EyeOff, FileText, LineChart, Pin, RefreshCw, Star, Thermometer } from 'lucide-react'
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
@@ -9,6 +9,7 @@ import { MetarReportsDialog } from '@/app/focus-weather/components/MetarReportsD
 import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
 import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
 import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForecastHistoryDialog'
+import { MobileWeatherModelDialog } from '@/app/m/focus-weather/MobileWeatherModelDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
@@ -413,6 +414,7 @@ function MobileFocusWeatherCard({
   onTogglePin,
   onHide,
   onOpenEvidence,
+  onOpenModel,
   onOpenMetarReports,
   onOpenWuHistory,
   onRefresh,
@@ -423,6 +425,7 @@ function MobileFocusWeatherCard({
   onTogglePin: () => void
   onHide: () => void
   onOpenEvidence: () => void
+  onOpenModel: () => void
   onOpenMetarReports: () => void
   onOpenWuHistory: () => void
   onRefresh: () => void
@@ -490,13 +493,24 @@ function MobileFocusWeatherCard({
 
           <div className="flex shrink-0 items-center gap-1">
             {hasTrainedWeatherModel(city.airportCode) ? (
-              <span
-                title="已部署最高温预测模型"
-                aria-label="已部署最高温预测模型"
-                className="inline-flex h-7 w-7 items-center justify-center text-violet-600"
-              >
-                <Star size={17} fill="currentColor" aria-hidden="true" />
-              </span>
+              <>
+                <span
+                  title="已部署最高温预测模型"
+                  aria-label="已部署最高温预测模型"
+                  className="inline-flex h-7 w-7 items-center justify-center text-violet-600"
+                >
+                  <Star size={17} fill="currentColor" aria-hidden="true" />
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenModel}
+                  title="查看模型推理"
+                  aria-label={`查看${city.nameCn}模型推理`}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded border border-violet-200 bg-violet-50 text-violet-700 active:bg-violet-100"
+                >
+                  <BrainCircuit size={15} />
+                </button>
+              </>
             ) : null}
             <button
               type="button"
@@ -604,6 +618,7 @@ export default function MobileFocusWeatherPage() {
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
+  const [modelCity, setModelCity] = useState<City | null>(null)
   const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
   const [wuHistory, setWuHistory] = useState<{ city: City; targetLocalDate: string | null } | null>(null)
   const [loadingAll, setLoadingAll] = useState(false)
@@ -928,6 +943,7 @@ export default function MobileFocusWeatherPage() {
             onTogglePin={() => togglePin(state.city.id)}
             onHide={() => hideCity(state.city.id)}
             onOpenEvidence={() => setEvidenceCity(state.city)}
+            onOpenModel={() => setModelCity(state.city)}
             onOpenMetarReports={() => setMetarReports({ city: state.city, rows: state.metarRows })}
             onOpenWuHistory={() => setWuHistory({ city: state.city, targetLocalDate: state.wuForecastTargetLocalDate })}
             onRefresh={() => void refreshCity(state.city)}
@@ -937,6 +953,7 @@ export default function MobileFocusWeatherPage() {
       </div>
 
       <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} decisionExperimentLayout="mobile" onClose={() => setEvidenceCity(null)} />
+      <MobileWeatherModelDialog city={modelCity} onClose={() => setModelCity(null)} />
       <MetarReportsDialog
         city={metarReports?.city ?? null}
         rows={metarReports?.rows ?? []}
