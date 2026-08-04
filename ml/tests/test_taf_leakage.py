@@ -163,3 +163,29 @@ def test_fusion_features_are_target_free_and_selection_uses_validation_only():
     )
 
     assert first == second
+
+
+def test_required_learned_taf_excludes_simple_and_metar_only_choices():
+    actual = pd.Series([10.0, 20.0, 30.0]).to_numpy()
+    metar = actual.copy()
+    taf = pd.Series([12.0, 18.0, 29.0]).to_numpy()
+    candidates = [
+        {
+            "name": "taf_aware_candidate",
+            "validation_prediction": pd.Series(
+                [10.5, 20.5, 29.5]
+            ).to_numpy(),
+        }
+    ]
+
+    selected = select_fusion(
+        actual,
+        metar,
+        taf,
+        candidates,
+        require_learned_taf=True,
+    )
+
+    assert selected["kind"] == "learned_model_metar_blend"
+    assert selected["candidate_name"] == "taf_aware_candidate"
+    assert selected["model_weight"] >= 0.5

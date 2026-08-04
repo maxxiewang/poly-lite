@@ -1,4 +1,4 @@
-"""Leakage-safe 12:00 TAF, METAR, and TAF+METAR experiments."""
+"""Leakage-safe hourly TAF, METAR, and TAF+METAR experiments."""
 
 from __future__ import annotations
 
@@ -251,25 +251,27 @@ def select_fusion(
     validation_metar: np.ndarray,
     validation_taf: np.ndarray,
     candidates: list[dict[str, Any]],
+    require_learned_taf: bool = False,
 ) -> dict[str, Any]:
     choices: list[dict[str, Any]] = []
-    for metar_weight in np.linspace(0.0, 1.0, 21):
-        prediction = (
-            metar_weight * validation_metar
-            + (1.0 - metar_weight) * validation_taf
-        )
-        choices.append(
-            {
-                "kind": "simple_taf_metar_blend",
-                "candidate_index": None,
-                "metar_weight": float(metar_weight),
-                "model_weight": 0.0,
-                "taf_weight": float(1.0 - metar_weight),
-                "validation_mae_c": float(
-                    np.mean(np.abs(prediction - validation_actual))
-                ),
-            }
-        )
+    if not require_learned_taf:
+        for metar_weight in np.linspace(0.0, 1.0, 21):
+            prediction = (
+                metar_weight * validation_metar
+                + (1.0 - metar_weight) * validation_taf
+            )
+            choices.append(
+                {
+                    "kind": "simple_taf_metar_blend",
+                    "candidate_index": None,
+                    "metar_weight": float(metar_weight),
+                    "model_weight": 0.0,
+                    "taf_weight": float(1.0 - metar_weight),
+                    "validation_mae_c": float(
+                        np.mean(np.abs(prediction - validation_actual))
+                    ),
+                }
+            )
     for index, candidate in enumerate(candidates):
         model_prediction = candidate["validation_prediction"]
         for model_weight in np.linspace(0.5, 1.0, 11):
@@ -290,6 +292,8 @@ def select_fusion(
                     ),
                 }
             )
+    if not choices:
+        raise ValueError("no eligible fusion candidates")
     return min(choices, key=lambda value: value["validation_mae_c"])
 
 
@@ -298,6 +302,8 @@ def run(
     artifact_prefix: str | None = None,
     decision_hour: int = 12,
     taf_daily_path: Path | None = None,
+    output_root: Path | None = None,
+    require_learned_taf: bool = False,
 ) -> dict[str, Any]:
     if decision_hour < 0 or decision_hour > 23:
         raise ValueError("decision_hour must be between 0 and 23")
@@ -377,6 +383,7 @@ def run(
         validation_metar,
         validation_taf,
         candidates,
+        require_learned_taf=require_learned_taf,
     )
 
     # The selection is now frozen. Test labels are accessed only below.
@@ -437,8 +444,14 @@ def run(
         configured_report = config.root / configured_report
     if not configured_checkpoint.is_absolute():
         configured_checkpoint = config.root / configured_checkpoint
-    output_dir = configured_report.parent
-    model_dir = configured_checkpoint.parent
+    output_dir = (
+        output_root / "reports" if output_root else configured_report.parent
+    )
+    model_dir = (
+        output_root / "checkpoints"
+        if output_root
+        else configured_checkpoint.parent
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
     model_dir.mkdir(parents=True, exist_ok=True)
     hour_suffix = "" if decision_hour == 12 else f"_{decision_hour:02d}h"
@@ -491,6 +504,7 @@ def run(
             "early_stopping_and_candidate_selection_use_validation_only": True,
             "fusion_choice_frozen_before_test_labels_are_accessed": True,
             "missing_taf_tx_fallback_is_causal_max_so_far": True,
+            "production_primary_requires_learned_taf": require_learned_taf,
         },
         "feature_count": int(combined_features.shape[1]),
         "taf_feature_columns": TAF_FEATURE_COLUMNS,
@@ -536,6 +550,12 @@ def main() -> None:
     parser.add_argument("--decision-hour", type=int, default=12)
     parser.add_argument("--taf-daily", type=Path)
     parser.add_argument("--artifact-prefix")
+    parser.add_argument("--output-root", type=Path)
+    parser.add_argument(
+        "--require-learned-taf",
+        action="store_true",
+        help="Only allow learned candidates that consume TAF and METAR features.",
+    )
     args = parser.parse_args()
     run(
         load_config(args.config),
@@ -544,6 +564,10 @@ def main() -> None:
         taf_daily_path=(
             args.taf_daily.resolve() if args.taf_daily else None
         ),
+        output_root=(
+            args.output_root.resolve() if args.output_root else None
+        ),
+        require_learned_taf=args.require_learned_taf,
     )
 
 

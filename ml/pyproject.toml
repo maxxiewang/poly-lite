@@ -48,6 +48,8 @@ airport-compare-hours = "zbaa_tmax.compare_decision_hours:main"
 airport-run-unified-season = "zbaa_tmax.run_unified_season_experiment:main"
 airport-download-station = "zbaa_tmax.download_station:main"
 airport-download-batch = "zbaa_tmax.download_batch:main"
+airport-summarize-standard = "zbaa_tmax.summarize_standard:main"
+airport-package-station = "zbaa_tmax.package_station:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
