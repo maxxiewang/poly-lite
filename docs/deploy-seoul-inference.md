@@ -1,6 +1,6 @@
 # 首尔生产服务器：推理环境初始化
 
-目标环境为 Ubuntu/Debian、2核8GB。生产服务器只做实时推理，不训练模型，也不需要上传历史训练数据。
+目标环境为 Ubuntu/Debian、2核8GB，统一使用 `ubuntu` 作为应用用户。生产服务器只做实时推理，不训练模型，也不需要上传历史训练数据。
 
 Python 使用项目独立的标准 `venv`，不使用 Conda。推理进程加载 CPU 版 PyTorch、LightGBM、NumPy 和 Pandas；虚拟环境本身不进入 Git，由部署脚本从锁定依赖重新创建。
 
@@ -38,6 +38,14 @@ bash ops/check-seoul-runtime.sh
 ```
 
 该安装不会运行 `npm ci`、不会重新编译 `better-sqlite3`、不会构建或重启现有 Next.js 网页服务。它只验证现有 Node 运行环境可用，然后增加 Python 推理 API 和 `weather-model-inference` PM2 Worker。
+
+安装脚本本身通过 `sudo` 执行，以便写入systemd；但Python虚拟环境、推理进程、PM2 Worker和日志均归属于 `ubuntu`。正式部署脚本必须由ubuntu直接执行：
+
+```bash
+bash deploy.sh
+```
+
+不要使用 `sudo bash deploy.sh`。
 
 安装脚本还会自动启用两项常驻服务：
 

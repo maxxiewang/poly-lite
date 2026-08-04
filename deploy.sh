@@ -1,5 +1,12 @@
 #!/bin/bash
 
+set -e
+
+if [ "$(id -un)" != "ubuntu" ]; then
+  echo "❌ 请使用 ubuntu 用户执行部署，不要使用 root 或 sudo bash deploy.sh"
+  exit 1
+fi
+
 # --- 配置区域 ---
 # 1. 设置应用所在的子目录 (相对于当前脚本的位置)
 # 或者直接写绝对路径: /var/www/next-app/poly-lite/next

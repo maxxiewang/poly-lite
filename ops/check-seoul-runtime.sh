@@ -4,7 +4,7 @@ set -euo pipefail
 APP_ROOT="${POLY_LITE_APP_ROOT:-/var/www/next-app/poly-lite}"
 PYTHON="${APP_ROOT}/ml/.venv-production/bin/python"
 REGISTRY="${APP_ROOT}/ml/configs/inference_registry.local.json"
-APP_USER="${POLY_LITE_APP_USER:-$(stat -c '%U' "${APP_ROOT}")}"
+APP_USER="${POLY_LITE_APP_USER:-ubuntu}"
 APP_HOME="$(getent passwd "${APP_USER}" | cut -d: -f6)"
 
 run_as_app() {
@@ -36,7 +36,7 @@ if [[ "${fail}" -ne 0 ]]; then
   exit 1
 fi
 
-"${PYTHON}" - <<'PY'
+run_as_app "${PYTHON}" - <<'PY'
 import lightgbm
 import numpy
 import pandas
@@ -65,6 +65,22 @@ if ! systemctl is-active --quiet poly-lite-weather-model-api.service; then
   exit 1
 fi
 echo "Python systemd service: OK"
+
+service_user="$(systemctl show poly-lite-weather-model-api.service --property=User --value)"
+if [[ "${service_user}" != "${APP_USER}" ]]; then
+  echo "Python service user mismatch: expected=${APP_USER} actual=${service_user}"
+  exit 1
+fi
+if [[ "$(stat -c '%U' "${APP_ROOT}/ml/.venv-production")" != "${APP_USER}" ]]; then
+  echo "Python virtual environment is not owned by ${APP_USER}"
+  exit 1
+fi
+echo "Python ownership (${APP_USER}): OK"
+
+if [[ "${APP_USER}" != "root" ]] && pgrep -u root -af 'weather-model-inference-worker|npm run weather-model-inference' >/dev/null; then
+  echo "A duplicate root-owned weather-model-inference Worker still exists"
+  exit 1
+fi
 
 if ! run_as_app pm2 describe weather-model-inference 2>/dev/null | grep -q 'online'; then
   echo "Next inference worker is not online"
