@@ -93,10 +93,27 @@ export class WeatherModelInferenceWorker {
     if (this.running) return
     this.running = true
     try {
+      for (const station of this.stations) {
+        try {
+          await this.processMetar(station)
+        } catch (error) {
+          console.warn(
+            `[WEATHER-MODEL] station=${station.station} source=METAR unavailable; retrying next tick: ${error instanceof Error ? error.message : String(error)}`,
+          )
+        }
+      }
       if ((process.env.WEATHER_MODEL_COLLECT_TAF ?? 'true').toLowerCase() !== 'false') {
         await collectAviationTafForecasts({ cityIds: this.stations.map(({ city }) => city.id), concurrency: 3 })
       }
-      for (const station of this.stations) await this.processStation(station)
+      for (const station of this.stations) {
+        try {
+          await this.processTafUpdates(station)
+        } catch (error) {
+          console.warn(
+            `[WEATHER-MODEL] station=${station.station} source=TAF processing failed; retrying next tick: ${error instanceof Error ? error.message : String(error)}`,
+          )
+        }
+      }
     } catch (error) {
       console.error('[WEATHER-MODEL] tick failed', error)
     } finally {
@@ -104,7 +121,7 @@ export class WeatherModelInferenceWorker {
     }
   }
 
-  private async processStation(config: StationConfig) {
+  private async processMetar(config: StationConfig) {
     const before = weatherModelInferenceRepository.listRecentMetar(
       config.station, new Date(Date.now() - HISTORY_HOURS * 60 * 60_000).toISOString(),
     )
@@ -126,7 +143,9 @@ export class WeatherModelInferenceWorker {
         receivedAtUtc: item.parsed.receivedAt ?? new Date().toISOString(), metarObservationId: item.id,
       })
     }
+  }
 
+  private async processTafUpdates(config: StationConfig) {
     const recentTaf = aviationTafForecastRepository.getRecentForCity(config.city.id, 100).sort((a, b) => a.id - b.id)
     const state = weatherModelInferenceRepository.getWorkerState(config.station, 'TAF')
     const tafTriggers = state ? recentTaf.filter((row) => row.id > (state.last_source_id ?? 0)) : []

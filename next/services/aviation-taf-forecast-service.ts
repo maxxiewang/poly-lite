@@ -6,8 +6,8 @@ import { checkpoint } from '@/database/db'
 import { aviationTafForecastRepository } from '@/database/repositories/aviation-taf-forecast-repository'
 
 const AVIATION_TAF_URL = 'https://aviationweather.gov/api/data/taf'
-const REQUEST_TIMEOUT_MS = 8_000
-const REQUEST_RETRIES = 1
+const REQUEST_TIMEOUT_MS = 12_000
+const REQUEST_RETRIES = 2
 const DEFAULT_CONCURRENCY = 6
 
 type AviationTafRecord = {

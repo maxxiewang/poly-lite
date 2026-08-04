@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto'
 import { marketTemperatureUnit, type MarketTemperatureUnit } from './metar-polling-schedule'
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
-const DEFAULT_TIMEOUT_MS = 8_000
+const DEFAULT_TIMEOUT_MS = 12_000
+const DEFAULT_RETRIES = 2
 const DEFAULT_USER_AGENT = 'Polylite-METAR/1.0'
 
 export type ParsedMetarTemperatureSource = 'precision_group' | 'main_group'
@@ -31,6 +32,8 @@ export type FetchAviationMetarOptions = {
   signal?: AbortSignal
   fetchImpl?: typeof fetch
   hours?: number
+  retries?: number
+  retryDelayMs?: number
 }
 
 function normalizedIcao(value: unknown) {
@@ -133,6 +136,10 @@ function latestByIcao(rows: ParsedMetarObservation[]) {
   return Array.from(latest.values())
 }
 
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 export async function fetchAviationMetarHistory(
   icaos: ReadonlyArray<string>,
   options: FetchAviationMetarOptions = {},
@@ -140,43 +147,58 @@ export async function fetchAviationMetarHistory(
   const ids = uniqueIcaos(icaos)
   if (!ids.length) return []
 
-  const controller = new AbortController()
   const timeoutMs = Number.isFinite(options.timeoutMs) && options.timeoutMs! > 0 ? options.timeoutMs! : DEFAULT_TIMEOUT_MS
-  const timeout = setTimeout(() => controller.abort(new Error('AviationWeather METAR request timed out')), timeoutMs)
-  const abortFromCaller = () => controller.abort(options.signal?.reason)
-  options.signal?.addEventListener('abort', abortFromCaller, { once: true })
-
-  try {
-    const url = new URL(AVIATION_METAR_URL)
-    url.searchParams.set('ids', ids.join(','))
-    url.searchParams.set('format', 'raw')
-    if (Number.isFinite(options.hours) && options.hours != null && options.hours > 0) {
-      url.searchParams.set('hours', String(Math.min(Math.floor(options.hours), 24)))
-    }
-    const fetchImpl = options.fetchImpl ?? fetch
-    const response = await fetchImpl(url, {
-      headers: {
-        Accept: 'text/plain',
-        'User-Agent': options.userAgent?.trim() || DEFAULT_USER_AGENT,
-      },
-      cache: 'no-store',
-      signal: controller.signal,
-    })
-
-    if (response.status === 204) return []
-    if (!response.ok) throw new Error(`AviationWeather METAR request failed: HTTP ${response.status}`)
-
-    const receivedAt = new Date()
-    const payload = await response.text()
-    return payload
-      .split(/\r?\n/)
-      .map((line) => parseAviationRawMetarObservation(line, receivedAt))
-      .filter((item): item is ParsedMetarObservation => item != null)
-      .sort((left, right) => Date.parse(left.observedAt) - Date.parse(right.observedAt))
-  } finally {
-    clearTimeout(timeout)
-    options.signal?.removeEventListener('abort', abortFromCaller)
+  const retries = Number.isFinite(options.retries) ? Math.max(0, Math.min(5, Math.floor(options.retries!))) : DEFAULT_RETRIES
+  const retryDelayMs = Number.isFinite(options.retryDelayMs) ? Math.max(0, options.retryDelayMs!) : 500
+  const url = new URL(AVIATION_METAR_URL)
+  url.searchParams.set('ids', ids.join(','))
+  url.searchParams.set('format', 'raw')
+  if (Number.isFinite(options.hours) && options.hours != null && options.hours > 0) {
+    url.searchParams.set('hours', String(Math.min(Math.floor(options.hours), 24)))
   }
+  const fetchImpl = options.fetchImpl ?? fetch
+  let lastError: unknown = null
+
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    if (options.signal?.aborted) throw options.signal.reason
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(new Error('AviationWeather METAR request timed out')), timeoutMs)
+    const abortFromCaller = () => controller.abort(options.signal?.reason)
+    options.signal?.addEventListener('abort', abortFromCaller, { once: true })
+    const startedAt = Date.now()
+    try {
+      const response = await fetchImpl(url, {
+        headers: {
+          Accept: 'text/plain',
+          'User-Agent': options.userAgent?.trim() || DEFAULT_USER_AGENT,
+        },
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+      if (response.status === 204) return []
+      if (!response.ok) throw new Error(`AviationWeather METAR request failed: HTTP ${response.status}`)
+
+      const receivedAt = new Date()
+      const payload = await response.text()
+      return payload
+        .split(/\r?\n/)
+        .map((line) => parseAviationRawMetarObservation(line, receivedAt))
+        .filter((item): item is ParsedMetarObservation => item != null)
+        .sort((left, right) => Date.parse(left.observedAt) - Date.parse(right.observedAt))
+    } catch (error) {
+      if (options.signal?.aborted) throw options.signal.reason
+      lastError = error
+      console.warn(
+        `[AVIATION-METAR-FETCH] stations=${ids.join(',')} attempt=${attempt + 1}/${retries + 1} duration_ms=${Date.now() - startedAt} error=${error instanceof Error ? error.message : String(error)}`,
+      )
+    } finally {
+      clearTimeout(timeout)
+      options.signal?.removeEventListener('abort', abortFromCaller)
+    }
+    if (attempt < retries) await wait(retryDelayMs * (attempt + 1))
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(String(lastError))
 }
 
 export async function fetchLatestAviationMetars(
