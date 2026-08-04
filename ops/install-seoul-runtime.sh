@@ -2,7 +2,6 @@
 set -euo pipefail
 
 APP_ROOT="${POLY_LITE_APP_ROOT:-/var/www/next-app/poly-lite}"
-APP_USER="${POLY_LITE_APP_USER:-root}"
 ML_ROOT="${APP_ROOT}/ml"
 NEXT_ROOT="${APP_ROOT}/next"
 VENV="${ML_ROOT}/.venv-production"
@@ -16,6 +15,21 @@ if [[ ! -f "${ML_ROOT}/pyproject.toml" || ! -f "${NEXT_ROOT}/package.json" ]]; t
   echo "Repository is incomplete under ${APP_ROOT}. Upload it before running this script."
   exit 1
 fi
+
+APP_USER="${POLY_LITE_APP_USER:-$(stat -c '%U' "${APP_ROOT}")}"
+APP_HOME="$(getent passwd "${APP_USER}" | cut -d: -f6)"
+if [[ -z "${APP_HOME}" ]]; then
+  echo "Cannot determine home directory for ${APP_USER}"
+  exit 1
+fi
+
+run_as_app() {
+  if [[ "${APP_USER}" == "root" ]]; then
+    env HOME="${APP_HOME}" "$@"
+  else
+    runuser -u "${APP_USER}" -- env HOME="${APP_HOME}" "$@"
+  fi
+}
 
 python3 -m venv "${VENV}"
 "${VENV}/bin/python" -m pip install --upgrade pip setuptools wheel
@@ -79,10 +93,15 @@ systemctl daemon-reload
 systemctl enable --now poly-lite-weather-model-api.service
 
 cd "${NEXT_ROOT}"
-pm2 delete weather-model-inference >/dev/null 2>&1 || true
-pm2 start ecosystem.config.js --only weather-model-inference --update-env
-pm2 save
+# Clean up the legacy root-owned instance created by an earlier installer,
+# then keep the Worker in the same PM2 account as the existing Next.js app.
+if [[ "${APP_USER}" != "root" ]]; then
+  pm2 delete weather-model-inference >/dev/null 2>&1 || true
+fi
+run_as_app pm2 delete weather-model-inference >/dev/null 2>&1 || true
+run_as_app pm2 start ecosystem.config.js --only weather-model-inference --update-env
+run_as_app pm2 save
 
 echo "Production environment and services installed."
 echo "Python API: poly-lite-weather-model-api.service"
-echo "Next worker: weather-model-inference (PM2)"
+echo "Next worker: weather-model-inference (PM2 user=${APP_USER})"

@@ -57,10 +57,16 @@ pm2 delete copy-trade 2>/dev/null || true
 pm2 delete report-window-capture 2>/dev/null || true
 pm2 delete tomorrow-outlook 2>/dev/null || true
 pm2 delete weather-com-forecast 2>/dev/null || true
+pm2 delete weather-model-inference 2>/dev/null || true
 # 使用 ecosystem.config.js 启动仍在启用的 Web 与后台服务。
 # 设置 TZ 让 PM2 日志时间戳使用东八区
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --update-env
 pm2 save
+
+# Python推理服务由systemd管理；代码或模型更新后同步重启。
+if systemctl cat poly-lite-weather-model-api.service >/dev/null 2>&1; then
+  sudo systemctl restart poly-lite-weather-model-api.service
+fi
 
 echo "✅ 部署完成！"
 echo "📋 当前进程:"

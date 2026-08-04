@@ -4,6 +4,16 @@ set -euo pipefail
 APP_ROOT="${POLY_LITE_APP_ROOT:-/var/www/next-app/poly-lite}"
 PYTHON="${APP_ROOT}/ml/.venv-production/bin/python"
 REGISTRY="${APP_ROOT}/ml/configs/inference_registry.local.json"
+APP_USER="${POLY_LITE_APP_USER:-$(stat -c '%U' "${APP_ROOT}")}"
+APP_HOME="$(getent passwd "${APP_USER}" | cut -d: -f6)"
+
+run_as_app() {
+  if [[ "${APP_USER}" == "root" ]]; then
+    env HOME="${APP_HOME}" "$@"
+  else
+    runuser -u "${APP_USER}" -- env HOME="${APP_HOME}" "$@"
+  fi
+}
 
 fail=0
 for command in node npm pm2 sqlite3; do
@@ -56,9 +66,9 @@ if ! systemctl is-active --quiet poly-lite-weather-model-api.service; then
 fi
 echo "Python systemd service: OK"
 
-if ! pm2 describe weather-model-inference 2>/dev/null | grep -q 'online'; then
+if ! run_as_app pm2 describe weather-model-inference 2>/dev/null | grep -q 'online'; then
   echo "Next inference worker is not online"
-  pm2 describe weather-model-inference || true
+  run_as_app pm2 describe weather-model-inference || true
   exit 1
 fi
 echo "Next inference worker: OK"
@@ -83,5 +93,5 @@ done
 
 echo "Worker is running, but no inference row was persisted within 180 seconds."
 echo "Recent worker logs:"
-pm2 logs weather-model-inference --lines 50 --nostream || true
+run_as_app pm2 logs weather-model-inference --lines 50 --nostream || true
 exit 1
