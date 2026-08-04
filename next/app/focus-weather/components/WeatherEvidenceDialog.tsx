@@ -1,13 +1,14 @@
 'use client'
 
 import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Brain, ExternalLink, FileText, RefreshCw, X } from 'lucide-react'
+import { AlertTriangle, Brain, ExternalLink, FileText, RefreshCw, Star, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
 import { MetarReportsDialog } from '@/app/focus-weather/components/MetarReportsDialog'
 import { WeatherDecisionExperimentFeature } from '@/app/focus-weather/components/WeatherDecisionExperimentFeature'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
+import { getWeatherModelQuality, hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 
 type MetarRow = {
@@ -751,6 +752,25 @@ export function WeatherEvidenceDialog({
   const latestModelDelta = latestModelInference && previousModelInference
     ? latestModelInference.predictedTmaxC - previousModelInference.predictedTmaxC
     : null
+  const modelQuality = getWeatherModelQuality(city?.airportCode)
+  const currentHourMae = latestModelInference && modelQuality
+    ? modelQuality.hourlyMaeC[latestModelInference.localHour] ?? null
+    : null
+  const modelRiskMessages = modelQuality
+    ? [
+        currentHourMae != null && currentHourMae >= 1
+          ? `当前 ${String(latestModelInference?.localHour ?? '').padStart(2, '0')} 点模型历史 MAE 为 ${currentHourMae.toFixed(2)}°C，早盘误差仍偏大`
+          : null,
+        modelQuality.p95AbsErrorC >= 2
+          ? `冻结回测中约 5% 的预测误差超过 ${modelQuality.p95AbsErrorC.toFixed(2)}°C`
+          : null,
+        modelQuality.maxAbsErrorC >= 8
+          ? `出现过 ${modelQuality.maxAbsErrorC.toFixed(1)}°C 的极端误差，不能作为单一交易信号`
+          : null,
+        city?.airportCode === 'ZGSZ' ? '深圳 07 点融合路线在冻结测试年出现反转，需重点观察年度漂移' : null,
+        city?.airportCode === 'RKSI' ? '首尔 12 点融合路线在冻结测试年出现反转，需重点观察年度漂移' : null,
+      ].filter((message): message is string => Boolean(message))
+    : []
   const metarAnalysisRows = useMemo(() => getMetarAnalysisRows(metarRows), [metarRows])
   const toggleSeries = (key: string) => {
     setHiddenSeriesKeys((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]))
@@ -793,8 +813,14 @@ export function WeatherEvidenceDialog({
       <div className="max-h-[92vh] w-full max-w-6xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
           <div className="min-w-0">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-              <div className="truncate text-base font-bold text-slate-950">机场实况与模型温度曲线</div>
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                <div className="truncate text-base font-bold text-slate-950">机场实况与模型温度曲线</div>
+                {hasTrainedWeatherModel(city.airportCode) ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700" title="已部署最高温预测模型">
+                    <Star size={12} fill="currentColor" aria-hidden="true" />
+                    已部署模型
+                  </span>
+                ) : null}
               <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-500">
                 <span>{city.nameEn}</span>
                 <span>·</span>
@@ -906,40 +932,57 @@ export function WeatherEvidenceDialog({
           ) : null}
 
           {modelInferenceConfigured ? (
-            <div className="mb-3 rounded-xl border border-pink-200 bg-gradient-to-r from-pink-50/90 via-white to-white px-3 py-2.5">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <div className="flex shrink-0 items-center gap-2.5">
-                  <div>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">生产推荐 Tmax</div>
-                    <div className="mt-0.5 font-mono text-2xl font-black leading-none text-slate-950">{formatTemp(latestModelInference?.predictedTmaxC)}</div>
-                  </div>
-                  {latestModelInference?.roundedTmax != null ? (
-                    <div className="rounded-lg border border-pink-200 bg-white px-2 py-1 text-center shadow-sm">
-                      <div className="text-[9px] font-semibold text-slate-400">市场取整</div>
-                      <div className="font-mono text-base font-black text-pink-700">{latestModelInference.roundedTmax}°</div>
-                    </div>
-                  ) : null}
-                </div>
-
-                {latestModelInference ? (
-                  <div className="flex flex-wrap items-center gap-1.5 border-l border-pink-200 pl-4 text-[11px]">
-                    <span className="rounded bg-slate-900 px-2 py-1 font-bold text-white">{String(latestModelInference.localHour).padStart(2, '0')}点模型</span>
-                    <span className="rounded bg-emerald-100 px-2 py-1 font-bold text-emerald-700">{latestModelInference.predictionRoute === 'metar' ? 'METAR主路' : 'TAF＋METAR主路'}</span>
-                    <span className="rounded bg-pink-100 px-2 py-1 font-bold text-pink-700">{formatTriggerLabel(latestModelInference.triggerType)} 触发</span>
-                    <span className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-600">{formatModelTime(latestModelInference.triggerAtLocal)}</span>
-                    <span className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-600">实况最高 <b className="font-mono text-slate-900">{formatTemp(latestModelInference.maxTemperatureSoFarC)}</b></span>
+            <div className="mb-3 overflow-hidden rounded-xl border border-pink-200 bg-white shadow-sm">
+              <div className="grid gap-px bg-pink-100 sm:grid-cols-[1.25fr_repeat(3,minmax(0,0.8fr))]">
+                <div className="bg-gradient-to-br from-pink-50 to-white px-4 py-3">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">当前最高温预测</div>
+                  <div className="mt-1 flex items-end gap-2">
+                    <div className="font-mono text-3xl font-black leading-none text-slate-950">{formatTemp(latestModelInference?.predictedTmaxC)}</div>
                     {latestModelDelta !== null ? (
-                      <span className={`rounded border bg-white px-2 py-1 font-mono font-bold ${Math.abs(latestModelDelta) < 0.05 ? 'border-slate-200 text-slate-500' : latestModelDelta > 0 ? 'border-rose-200 text-rose-600' : 'border-sky-200 text-sky-600'}`}>
+                      <div className={`font-mono text-xs font-bold ${Math.abs(latestModelDelta) < 0.05 ? 'text-slate-400' : latestModelDelta > 0 ? 'text-rose-600' : 'text-sky-600'}`}>
                         较上次 {formatDeltaTemp(latestModelDelta)}
-                      </span>
+                      </div>
                     ) : null}
                   </div>
-                ) : null}
+                </div>
+                <div className="bg-white px-3 py-3">
+                  <div className="text-[10px] font-semibold text-slate-400">当前时次 MAE</div>
+                  <div className="mt-1 font-mono text-lg font-black text-slate-900">{currentHourMae == null ? '--' : `${currentHourMae.toFixed(2)}°C`}</div>
+                  <div className="text-[9px] text-slate-400">同一时次冻结回测</div>
+                </div>
+                <div className="bg-white px-3 py-3">
+                  <div className="text-[10px] font-semibold text-slate-400">全时次 MAE</div>
+                  <div className="mt-1 font-mono text-lg font-black text-slate-900">{modelQuality ? `${modelQuality.overallMaeC.toFixed(2)}°C` : '--'}</div>
+                  <div className="text-[9px] text-slate-400">各生产时次平均</div>
+                </div>
+                <div className="bg-white px-3 py-3">
+                  <div className="text-[10px] font-semibold text-slate-400">P95 绝对误差</div>
+                  <div className="mt-1 font-mono text-lg font-black text-slate-900">{modelQuality ? `${modelQuality.p95AbsErrorC.toFixed(2)}°C` : '--'}</div>
+                  <div className="text-[9px] text-slate-400">约 95% 误差不超过此值</div>
+                </div>
               </div>
 
+              {latestModelInference ? (
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 px-3 py-2 text-[11px]">
+                  <span className="rounded bg-slate-900 px-2 py-1 font-bold text-white">{String(latestModelInference.localHour).padStart(2, '0')}点模型</span>
+                  <span className="rounded bg-emerald-100 px-2 py-1 font-bold text-emerald-700">{latestModelInference.predictionRoute === 'metar' ? 'METAR 主路' : 'TAF＋METAR 主路'}</span>
+                  <span className="rounded bg-pink-100 px-2 py-1 font-bold text-pink-700">{formatTriggerLabel(latestModelInference.triggerType)} 触发</span>
+                  <span className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-600">{formatModelTime(latestModelInference.triggerAtLocal)}</span>
+                  <span className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-600">实况最高 <b className="font-mono text-slate-900">{formatTemp(latestModelInference.maxTemperatureSoFarC)}</b></span>
+                  <span className="ml-auto text-[9px] text-slate-400">指标：2025 冻结测试集</span>
+                </div>
+              ) : null}
+
+              {modelRiskMessages.length ? (
+                <div className="flex items-start gap-2 border-t border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                  <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+                  <div><b>误差提示：</b>{modelRiskMessages.join('；')}。</div>
+                </div>
+              ) : null}
+
               {recentModelInferences.length ? (
-                <div className="mt-2 flex min-w-0 items-center gap-2 border-t border-pink-100 pt-2">
-                  <span className="shrink-0 text-[10px] font-bold text-slate-400">推理轨迹</span>
+                <div className="flex min-w-0 items-center gap-2 border-t border-slate-100 px-3 py-2">
+                  <span className="shrink-0 text-[10px] font-bold text-slate-400">模型推理轨迹</span>
                   <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5">
                     {recentModelInferences.map((row, index) => {
                       const isLatest = index === recentModelInferences.length - 1

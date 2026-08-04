@@ -1,8 +1,9 @@
 'use client'
 
-import { Bell, BellOff, ChevronDown, ChevronRight, CloudSun, ExternalLink, RefreshCw, Sparkles } from 'lucide-react'
+import { Bell, BellOff, ChevronDown, ChevronRight, CloudSun, ExternalLink, RefreshCw, Sparkles, Star } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
+import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
 import type {
   MarketCard,
@@ -571,6 +572,9 @@ export function MobileWeatherAnalysisCard({
             <div className="min-w-0 truncate text-base font-semibold text-slate-950">
               {city.nameEn} | {city.nameCn}
             </div>
+            {hasTrainedWeatherModel(city.airportCode) ? (
+              <Star className="h-4 w-4 shrink-0 text-violet-600" fill="currentColor" aria-label="已部署最高温预测模型" />
+            ) : null}
             {grade ? (
               <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${gradeClassName(grade)}`}>
                 {grade}

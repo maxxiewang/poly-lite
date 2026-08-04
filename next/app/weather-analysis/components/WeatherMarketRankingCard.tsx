@@ -1,10 +1,11 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Bell, BellOff, CloudSun, ExternalLink, Loader2, MapPin, RefreshCw, Sparkles } from 'lucide-react'
+import { Bell, BellOff, CloudSun, ExternalLink, Loader2, MapPin, RefreshCw, Sparkles, Star } from 'lucide-react'
 
 import { WeatherCardShell } from '@/app/weatherlist/components/WeatherCardShell'
 import type { City } from '@/app/weatherlist/types'
+import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 import type { NwpPanelData } from './NwpAnalysisPanel'
 
 type RankedMarket = {
@@ -641,6 +642,9 @@ function renderTitle(city: City): ReactNode {
   return (
     <span className="inline-flex items-center gap-2">
       <span>{`${city.nameEn} | ${city.nameCn}`}</span>
+      {hasTrainedWeatherModel(city.airportCode) ? (
+        <Star className="h-4 w-4 shrink-0 text-violet-600" fill="currentColor" aria-label="已部署最高温预测模型" />
+      ) : null}
       {grade ? (
         <span
           className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full border px-1.5 text-[11px] font-semibold ${getGradeStyles(grade)}`}
