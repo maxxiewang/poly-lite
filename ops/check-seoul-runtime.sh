@@ -73,7 +73,7 @@ for _ in $(seq 1 180); do
     echo "Persisted inference rows: ${row_count}"
     if [[ "${row_count}" -gt 0 ]]; then
       sqlite3 -header -column "${DB_PATH}" \
-        "SELECT station_icao, trigger_type, status, ROUND(predicted_tmax_c, 3) AS predicted_tmax_c, created_at_utc FROM weather_model_inferences ORDER BY id DESC LIMIT 1;"
+        "SELECT station_icao, trigger_type, status, ROUND(predicted_tmax_c, 3) AS predicted_tmax_c, created_at FROM weather_model_inferences ORDER BY id DESC LIMIT 1;"
       echo "End-to-end runtime check passed"
       exit 0
     fi
