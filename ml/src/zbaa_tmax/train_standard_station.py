@@ -75,8 +75,7 @@ def ensure_taf_coverage(config, prefix: str, hour: int) -> Path:
         / "reports"
         / f"{prefix}_taf_{hour}h_daily_audit.json"
     )
-    subprocess.run(
-        [
+    command = [
             sys.executable,
             "-m",
             "zbaa_tmax.prepare_taf",
@@ -98,10 +97,21 @@ def ensure_taf_coverage(config, prefix: str, hour: int) -> Path:
             "10",
             "--station",
             config.station.icao,
-        ],
-        check=True,
+        ]
+    result = subprocess.run(
+        command,
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
     )
+    if result.returncode:
+        print(result.stdout, file=sys.stderr, flush=True)
+        raise subprocess.CalledProcessError(
+            result.returncode, command, output=result.stdout
+        )
     validate_taf_coverage(config.data.processed_csv, path)
+    print(f"rebuilt causal TAF table for hour {hour:02d}", flush=True)
     return path
 
 
