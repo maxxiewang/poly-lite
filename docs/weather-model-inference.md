@@ -2,7 +2,7 @@
 
 当前生产候选包括 ZBAA、ZSPD `standard_07_15_v1`、LEMD
 `standard_07_19_v1`、SBGR、FACT、ZSQD `standard_07_17_v1`，以及
-ZGGG、SAEZ、ZHHH `standard_07_18_v1`。计算由两个常驻进程完成：
+ZGGG、SAEZ、ZHHH、ZUUU `standard_07_18_v1`。计算由两个常驻进程完成：
 
 1. Python推理服务负责原始METAR/TAF清洗、24小时因果特征构造和模型推理。
 2. Next.js Worker负责轮询新报文、识别触发原因、调用推理服务并将每次结果写入SQLite。
@@ -54,8 +54,8 @@ curl http://127.0.0.1:8081/healthz
 ```bash
 WEATHER_MODEL_INFERENCE_URL=http://127.0.0.1:8081
 WEATHER_MODEL_INFERENCE_API_KEY=replace-with-a-long-random-secret
-WEATHER_MODEL_STATIONS=ZBAA,ZSPD,LEMD,SBGR,ZGGG,FACT,SAEZ,ZSQD,ZHHH
-WEATHER_MODEL_VERSIONS={"ZBAA":"standard_07_15_v1","ZSPD":"standard_07_15_v1","LEMD":"standard_07_19_v1","SBGR":"standard_07_17_v1","ZGGG":"standard_07_18_v1","FACT":"standard_07_17_v1","SAEZ":"standard_07_18_v1","ZSQD":"standard_07_17_v1","ZHHH":"standard_07_18_v1"}
+WEATHER_MODEL_STATIONS=ZBAA,ZSPD,LEMD,SBGR,ZGGG,FACT,SAEZ,ZSQD,ZHHH,ZUUU
+WEATHER_MODEL_VERSIONS={"ZBAA":"standard_07_15_v1","ZSPD":"standard_07_15_v1","LEMD":"standard_07_19_v1","SBGR":"standard_07_17_v1","ZGGG":"standard_07_18_v1","FACT":"standard_07_17_v1","SAEZ":"standard_07_18_v1","ZSQD":"standard_07_17_v1","ZHHH":"standard_07_18_v1","ZUUU":"standard_07_18_v1"}
 WEATHER_MODEL_POLL_INTERVAL_MS=60000
 WEATHER_MODEL_COLLECT_TAF=true
 ```
@@ -77,4 +77,4 @@ npm run weather-model-inference
 表中同时保存触发类型、源报文ID与哈希、模型版本、特征版本、TAF快照、METAR快照、
 浮点预测、市场取整值、当日实况最高温、耗时、错误和请求/响应JSON。
 
-当前模型支持当地07–15时。其他时次仍会被审计为 `skipped`，不会产生温度预测。
+每个机场的当地可用时次由其模型包 manifest 决定；超出该机场时次窗口的触发仍会被审计为 `skipped`，不会产生温度预测。
