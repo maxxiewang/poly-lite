@@ -1,0 +1,78 @@
+# 机场最高温模型实时推理
+
+当前第一套生产候选为 ZBAA `standard_07_15_v1`。计算由两个常驻进程完成：
+
+1. Python推理服务负责原始METAR/TAF清洗、24小时因果特征构造和模型推理。
+2. Next.js Worker负责轮询新报文、识别触发原因、调用推理服务并将每次结果写入SQLite。
+
+## 触发类型
+
+`weather_model_inferences.trigger_type` 取值：
+
+- `METAR_NEW`
+- `SPECI_NEW`
+- `METAR_COR`
+- `SPECI_COR`
+- `TAF_NEW`
+- `TAF_AMD`
+- `TAF_COR`
+- `TAF_CNL`
+- `MANUAL`
+
+完全相同的报文以内容SHA-256去重。相同观测身份但内容哈希变化时，保存为新版本，
+`weather_model_metar_observations.supersedes_id` 指向被修订的版本，并再次触发推理。
+
+## 启动Python服务
+
+在 `ml` 目录运行：
+
+```bash
+.venv/bin/python -m zbaa_tmax.inference_server \
+  --registry configs/inference_registry.local.json \
+  --host 127.0.0.1 \
+  --port 8081
+```
+
+跨服务器部署时应设置同一个密钥：
+
+```bash
+export WEATHER_MODEL_INFERENCE_API_KEY='replace-with-a-long-random-secret'
+```
+
+健康检查：
+
+```bash
+curl http://127.0.0.1:8081/healthz
+```
+
+## 启动Next.js Worker
+
+环境变量：
+
+```bash
+WEATHER_MODEL_INFERENCE_URL=http://127.0.0.1:8081
+WEATHER_MODEL_INFERENCE_API_KEY=replace-with-a-long-random-secret
+WEATHER_MODEL_STATIONS=ZBAA
+WEATHER_MODEL_VERSIONS={"ZBAA":"standard_07_15_v1"}
+WEATHER_MODEL_POLL_INTERVAL_MS=60000
+WEATHER_MODEL_COLLECT_TAF=true
+```
+
+在 `next` 目录运行：
+
+```bash
+npm run weather-model-inference
+```
+
+## 落表语义
+
+推理请求先以 `pending` 写入 `weather_model_inferences`，HTTP调用结束后更新为：
+
+- `succeeded`：成功得到最高温预测；
+- `skipped`：当地小时不受模型支持或24小时实况不足；
+- `failed`：解析、网络或模型服务异常。
+
+表中同时保存触发类型、源报文ID与哈希、模型版本、特征版本、TAF快照、METAR快照、
+浮点预测、市场取整值、当日实况最高温、耗时、错误和请求/响应JSON。
+
+当前模型支持当地07–15时。其他时次仍会被审计为 `skipped`，不会产生温度预测。

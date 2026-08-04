@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { marketTemperatureUnit, type MarketTemperatureUnit } from './metar-polling-schedule'
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
@@ -9,6 +11,7 @@ export type ParsedMetarTemperatureSource = 'precision_group' | 'main_group'
 export type ParsedMetarObservation = {
   icao: string
   metarType: 'METAR' | 'SPECI' | 'UNKNOWN'
+  isCorrection: boolean
   observedAt: string
   receivedAt: string | null
   raw: string
@@ -17,6 +20,8 @@ export type ParsedMetarObservation = {
   marketTemperatureUnit: MarketTemperatureUnit
   marketTemperature: number
   temperatureSource: ParsedMetarTemperatureSource
+  identityKey: string
+  contentHash: string
   dedupeKey: string
 }
 
@@ -78,10 +83,10 @@ function metarObservationTime(day: string, hour: string, minute: string, referen
 
 export function parseAviationRawMetarObservation(rawText: string, receivedAt = new Date()): ParsedMetarObservation | null {
   const raw = rawText.trim()
-  const header = raw.match(/^(METAR|SPECI)\s+([A-Z0-9]{4})\s+(\d{2})(\d{2})(\d{2})Z\b/)
+  const header = raw.match(/^(METAR|SPECI)(?:\s+(COR))?\s+([A-Z0-9]{4})\s+(\d{2})(\d{2})(\d{2})Z\b/)
   if (!header) return null
 
-  const [, rawMetarType, rawIcao, day, hour, minute] = header
+  const [, rawMetarType, correction, rawIcao, day, hour, minute] = header
   const metarType: ParsedMetarObservation['metarType'] = rawMetarType === 'SPECI' ? 'SPECI' : 'METAR'
   const icao = normalizedIcao(rawIcao)
   if (!icao) return null
@@ -94,10 +99,13 @@ export function parseAviationRawMetarObservation(rawText: string, receivedAt = n
   const temperatureSource: ParsedMetarTemperatureSource = precisionTemperature != null ? 'precision_group' : 'main_group'
   const temperatureF = celsiusToFahrenheit(temperatureC)
   const unit = marketTemperatureUnit(icao)
+  const identityKey = `${icao}:${observedAt}:${metarType}`
+  const contentHash = createHash('sha256').update(raw).digest('hex')
 
   return {
     icao,
     metarType,
+    isCorrection: correction === 'COR' || /\sCOR(?:\s|$)/.test(raw),
     observedAt,
     receivedAt: receivedAt.toISOString(),
     raw,
@@ -106,7 +114,9 @@ export function parseAviationRawMetarObservation(rawText: string, receivedAt = n
     marketTemperatureUnit: unit,
     marketTemperature: unit === 'F' ? temperatureF : temperatureC,
     temperatureSource,
-    dedupeKey: `${icao}:${observedAt}:${metarType}`,
+    identityKey,
+    contentHash,
+    dedupeKey: `${identityKey}:${contentHash}`,
   }
 }
 

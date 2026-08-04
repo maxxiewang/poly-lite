@@ -50,6 +50,8 @@ airport-download-station = "zbaa_tmax.download_station:main"
 airport-download-batch = "zbaa_tmax.download_batch:main"
 airport-summarize-standard = "zbaa_tmax.summarize_standard:main"
 airport-package-station = "zbaa_tmax.package_station:main"
+airport-backtest-events = "zbaa_tmax.event_backtest:main"
+airport-inference-server = "zbaa_tmax.inference_server:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
