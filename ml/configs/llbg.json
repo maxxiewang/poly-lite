@@ -24,6 +24,7 @@
     "request_interval_seconds": 1.1,
     "request_chunk_months": 3,
     "scheduled_report_minutes": [
+      20,
       50
     ]
   },

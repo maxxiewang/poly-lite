@@ -67,7 +67,7 @@ STATION_PRESETS = {
         "Asia/Seoul",
         37.4667,
         126.45,
-        (0,),
+        (0, 30),
     ),
     "RKPK": StationPreset(
         "Gimhae International Airport",
@@ -139,7 +139,7 @@ STATION_PRESETS = {
         "Europe/Moscow",
         55.5915,
         37.2615,
-        (0,),
+        (0, 30),
     ),
     "LLBG": StationPreset(
         "Ben Gurion International Airport",
@@ -147,7 +147,7 @@ STATION_PRESETS = {
         "Asia/Jerusalem",
         32.0114,
         34.8867,
-        (50,),
+        (20, 50),
     ),
     "FACT": StationPreset(
         "Cape Town International Airport",

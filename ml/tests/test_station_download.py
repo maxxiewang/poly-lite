@@ -34,7 +34,9 @@ def test_requested_city_batch_has_complete_presets():
         "MMMX",
     }
     assert set(DEFAULT_STATIONS).issubset(STATION_PRESETS)
-    assert STATION_PRESETS["LLBG"].scheduled_report_minutes == (50,)
+    assert STATION_PRESETS["RKSI"].scheduled_report_minutes == (0, 30)
+    assert STATION_PRESETS["LLBG"].scheduled_report_minutes == (20, 50)
+    assert STATION_PRESETS["UUWW"].scheduled_report_minutes == (0, 30)
     assert STATION_PRESETS["MMMX"].scheduled_report_minutes == (45,)
 
 

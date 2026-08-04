@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -238,6 +239,7 @@ def build_daily_taf_features(
     """Select only TAF information available at each local decision time."""
     local_zone = ZoneInfo(timezone_name)
     ordered = sorted(reports, key=lambda report: report.ogimet_issued_utc)
+    issued_times = [report.ogimet_issued_utc for report in ordered]
     rows: list[dict[str, object]] = []
     for target in pd.date_range(start_date, end_date, freq="D"):
         local_date = target.date()
@@ -261,13 +263,14 @@ def build_daily_taf_features(
             )
             + timedelta(days=1)
         ).astimezone(timezone.utc)
+        recent_start = bisect_left(
+            issued_times, decision_utc - timedelta(hours=36)
+        )
+        available_end = bisect_right(issued_times, availability_cutoff)
         candidates = [
             report
-            for report in ordered
+            for report in ordered[recent_start:available_end]
             if report.usable
-            and decision_utc - timedelta(hours=36)
-            <= report.ogimet_issued_utc
-            <= availability_cutoff
             and report.valid_end_utc > decision_utc
             and report.valid_start_utc < day_end_utc
         ]
