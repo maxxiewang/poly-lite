@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
+import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Search, Star, Thermometer, X } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
@@ -12,6 +12,7 @@ import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvi
 import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForecastHistoryDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
+import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 
 type MetarRow = {
   observed_at_utc: string
@@ -2864,6 +2865,15 @@ function FocusWeatherCard({
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
+          {hasTrainedWeatherModel(city.airportCode) ? (
+            <span
+              title="已部署最高温预测模型"
+              aria-label="已部署最高温预测模型"
+              className="inline-flex h-7 w-7 items-center justify-center text-violet-600"
+            >
+              <Star size={17} fill="currentColor" aria-hidden="true" />
+            </span>
+          ) : null}
           <button
             type="button"
             onClick={onTogglePin}
