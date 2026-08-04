@@ -15,6 +15,9 @@
     },
     "ZGGG": {
       "bundle": "../artifacts/stations/zggg/deployment/zggg_standard_07_18_v1"
+    },
+    "FACT": {
+      "bundle": "../artifacts/stations/fact/deployment/fact_standard_07_17_v1"
     }
   }
 }
