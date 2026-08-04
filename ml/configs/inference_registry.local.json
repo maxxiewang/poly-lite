@@ -33,6 +33,9 @@
     },
     "ZUCK": {
       "bundle": "../artifacts/stations/zuck/deployment/zuck_standard_07_18_v1"
+    },
+    "RKSI": {
+      "bundle": "../artifacts/stations/rksi/deployment/rksi_standard_07_20_v1"
     }
   }
 }
