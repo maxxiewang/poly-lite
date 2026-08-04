@@ -61,6 +61,11 @@ type WeatherModelInferenceView = {
   predictedTmaxC: number | null
   roundedTmax: number | null
   maxTemperatureSoFarC: number | null
+  predictionRoute: 'taf_metar_fusion' | 'metar' | null
+  fusionPredictionC: number | null
+  metarPredictionC: number | null
+  tafTxC: number | null
+  newHighProbability: number | null
   status: 'pending' | 'succeeded' | 'failed' | 'skipped'
   latencyMs: number | null
   error: string | null
@@ -905,7 +910,7 @@ export function WeatherEvidenceDialog({
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <div className="flex shrink-0 items-center gap-2.5">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">融合模型预测 Tmax</div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">生产推荐 Tmax</div>
                     <div className="mt-0.5 font-mono text-2xl font-black leading-none text-slate-950">{formatTemp(latestModelInference?.predictedTmaxC)}</div>
                   </div>
                   {latestModelInference?.roundedTmax != null ? (
@@ -919,6 +924,7 @@ export function WeatherEvidenceDialog({
                 {latestModelInference ? (
                   <div className="flex flex-wrap items-center gap-1.5 border-l border-pink-200 pl-4 text-[11px]">
                     <span className="rounded bg-slate-900 px-2 py-1 font-bold text-white">{String(latestModelInference.localHour).padStart(2, '0')}点模型</span>
+                    <span className="rounded bg-emerald-100 px-2 py-1 font-bold text-emerald-700">{latestModelInference.predictionRoute === 'metar' ? 'METAR主路' : 'TAF＋METAR主路'}</span>
                     <span className="rounded bg-pink-100 px-2 py-1 font-bold text-pink-700">{formatTriggerLabel(latestModelInference.triggerType)} 触发</span>
                     <span className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-600">{formatModelTime(latestModelInference.triggerAtLocal)}</span>
                     <span className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-600">实况最高 <b className="font-mono text-slate-900">{formatTemp(latestModelInference.maxTemperatureSoFarC)}</b></span>

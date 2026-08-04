@@ -1,6 +1,7 @@
 from zbaa_tmax.online_inference import (
     latest_revisions,
     parse_live_metar,
+    production_prediction_route,
     round_half_up,
 )
 
@@ -45,3 +46,10 @@ def test_latest_revision_replaces_same_observation_identity():
 def test_market_rounding_is_half_up():
     assert round_half_up(21.49) == 21
     assert round_half_up(21.5) == 22
+
+
+def test_zspd_production_route_switches_to_metar_after_noon():
+    assert production_prediction_route("ZSPD", 12) == "taf_metar_fusion"
+    assert production_prediction_route("ZSPD", 13) == "metar"
+    assert production_prediction_route("ZSPD", 15) == "metar"
+    assert production_prediction_route("ZBAA", 13) == "taf_metar_fusion"

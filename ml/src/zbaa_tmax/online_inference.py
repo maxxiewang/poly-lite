@@ -55,6 +55,13 @@ def round_half_up(value: float) -> int:
     )
 
 
+def production_prediction_route(station: str, local_hour: int) -> str:
+    """Choose the frozen production output without consulting test labels live."""
+    if station.upper() == "ZSPD" and local_hour >= 13:
+        return "metar"
+    return "taf_metar_fusion"
+
+
 def c_to_f(value: float) -> float:
     return value * 9.0 / 5.0 + 32.0
 
@@ -425,13 +432,20 @@ class StationModelRuntime:
         baseline = max_so_far if taf_raw is None else taf_raw
         learned = baseline + fusion_raw if candidate.startswith("residual_") else fusion_raw
         learned = max(learned, max_so_far)
-        prediction = float(selected["model_weight"]) * learned + float(selected["metar_weight"]) * metar_prediction
+        fusion_prediction = float(selected["model_weight"]) * learned + float(selected["metar_weight"]) * metar_prediction
+        route = production_prediction_route(self.station, hour)
+        prediction = metar_prediction if route == "metar" else fusion_prediction
         return {
             "success": True, "status": "succeeded", "station": self.station,
             "modelVersion": self.version, "featureSchemaVersion": FEATURE_SCHEMA_VERSION,
             "localDate": local.date().isoformat(), "localHour": hour,
             "predictedTmaxC": prediction, "roundedTmax": round_half_up(prediction),
             "maxTemperatureSoFarC": max_so_far, "tafIssuedAtUtc": taf_issued,
+            "predictionRoute": route,
+            "fusionPredictionC": fusion_prediction,
+            "metarPredictionC": metar_prediction,
+            "tafTxC": taf_raw,
+            "newHighProbability": probability,
         }
 
 

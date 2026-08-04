@@ -55,6 +55,8 @@ export async function GET(request: Request) {
 
     const rows = weatherModelInferenceRepository.listInferencesForDate(station, localDate, 200).map((row) => {
       const triggerAtUtc = row.trigger_observed_at_utc || row.trigger_received_at_utc || row.created_at
+      let response: Record<string, unknown> = {}
+      try { response = JSON.parse(row.response_json || '{}') as Record<string, unknown> } catch { response = {} }
       return {
         id: row.id,
         stationIcao: row.station_icao,
@@ -68,6 +70,11 @@ export async function GET(request: Request) {
         predictedTmaxC: row.predicted_tmax_c,
         roundedTmax: row.rounded_tmax,
         maxTemperatureSoFarC: row.max_temperature_so_far_c,
+        predictionRoute: response.predictionRoute ?? null,
+        fusionPredictionC: response.fusionPredictionC ?? null,
+        metarPredictionC: response.metarPredictionC ?? null,
+        tafTxC: response.tafTxC ?? null,
+        newHighProbability: response.newHighProbability ?? null,
         status: row.status,
         latencyMs: row.latency_ms,
         error: row.error,

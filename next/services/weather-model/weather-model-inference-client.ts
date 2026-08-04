@@ -37,6 +37,11 @@ export type WeatherModelInferenceResponse = {
   roundedTmax: number | null
   maxTemperatureSoFarC: number | null
   tafIssuedAtUtc: string | null
+  predictionRoute?: 'taf_metar_fusion' | 'metar'
+  fusionPredictionC?: number | null
+  metarPredictionC?: number | null
+  tafTxC?: number | null
+  newHighProbability?: number | null
   reason?: string
 }
 

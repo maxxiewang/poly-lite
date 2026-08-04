@@ -28,6 +28,14 @@ ZSPD 已按与 ZBAA 相同的 `standard_07_15_v1` 协议完成训练和打包：
 METAR单路略强。该结论来自冻结测试，仅用于评估，没有反向修改2024年选出的
 模型或权重。
 
+## 生产路由
+
+- 07–12点：输出TAF＋METAR融合结果；
+- 13–15点：输出METAR模型结果；
+- 两路预测始终同时计算并保存在响应JSON中，用于分歧检测和审计；
+- 响应同时返回 `predictionRoute`、`fusionPredictionC`、
+  `metarPredictionC`、`tafTxC` 和 `newHighProbability`。
+
 ## 生产产物
 
 - 部署目录：`artifacts/stations/zspd/deployment/zspd_standard_07_15_v1/`；
