@@ -36,6 +36,9 @@
     },
     "RKSI": {
       "bundle": "../artifacts/stations/rksi/deployment/rksi_standard_07_20_v1"
+    },
+    "RKPK": {
+      "bundle": "../artifacts/stations/rkpk/deployment/rkpk_standard_07_20_v1"
     }
   }
 }

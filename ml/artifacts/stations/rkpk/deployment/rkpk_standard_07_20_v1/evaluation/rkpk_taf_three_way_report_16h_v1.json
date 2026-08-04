@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-08-04T14:38:29.756733+00:00",
+  "station": "RKPK",
+  "decision_time": "16:00 Asia/Seoul",
+  "splits": {
+    "train": "2016-01-02..2023-12-31",
+    "validation": "2024-01-01..2024-12-31",
+    "test": "2025-01-01..2025-12-31"
+  },
+  "counts": {
+    "train": 2905,
+    "validation": 364,
+    "test": 361
+  },
+  "leakage_controls": {
+    "taf_issue_at_or_before_decision": true,
+    "metar_features_end_at_decision": true,
+    "training_fit_uses_train_only": true,
+    "early_stopping_and_candidate_selection_use_validation_only": true,
+    "fusion_choice_frozen_before_test_labels_are_accessed": true,
+    "missing_taf_tx_fallback_is_causal_max_so_far": true,
+    "production_primary_requires_learned_taf": true
+  },
+  "feature_count": 143,
+  "taf_feature_columns": [
+    "taf_available",
+    "selected_taf_age_minutes",
+    "taf_tx_c",
+    "taf_tx_lead_hours",
+    "taf_target_day_tx_count",
+    "taf_last_target_tx_c",
+    "taf_last_target_tx_age_minutes",
+    "taf_last_target_tx_is_current",
+    "taf_selected_next_tx_c",
+    "taf_has_precipitation",
+    "taf_has_thunderstorm",
+    "taf_has_fog_mist_haze",
+    "taf_is_cavok",
+    "taf_revision_count_before_cutoff",
+    "taf_current_minus_last_c",
+    "taf_status_routine",
+    "taf_status_amd",
+    "taf_status_cor"
+  ],
+  "validation": {
+    "taf_direct": {
+      "count": 364,
+      "mae_c": 0.5,
+      "rmse_c": 0.8925823753039809,
+      "bias_c": 0.5,
+      "within_0_5c": 0.6318681318681318,
+      "within_1_0c": 0.8846153846153846,
+      "within_2_0c": 0.9835164835164835,
+      "over_2_0c": 6,
+      "over_3_0c": 0,
+      "max_abs_error_c": 3.0
+    },
+    "metar_v3_lightgbm": {
+      "count": 364,
+      "mae_c": 0.016483516483516484,
+      "rmse_c": 0.12838814775327387,
+      "bias_c": -0.016483516483516484,
+      "within_0_5c": 0.9835164835164835,
+      "within_1_0c": 1.0,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.0
+    },
+    "fusion": {
+      "count": 364,
+      "mae_c": 0.028393909586636592,
+      "rmse_c": 0.13848806023015175,
+      "bias_c": -0.004113858543349954,
+      "within_0_5c": 0.9807692307692307,
+      "within_1_0c": 1.0,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.0
+    }
+  },
+  "selected_fusion": {
+    "kind": "learned_model_metar_blend",
+    "candidate_index": 4,
+    "candidate_name": "direct_l1_leaves15",
+    "metar_weight": 0.5,
+    "model_weight": 0.5,
+    "taf_weight": 0.0,
+    "validation_mae_c": 0.028393909586636592
+  },
+  "test": {
+    "taf_direct": {
+      "count": 361,
+      "mae_c": 0.5263157894736842,
+      "rmse_c": 0.9704783639255671,
+      "bias_c": 0.5207756232686981,
+      "within_0_5c": 0.631578947368421,
+      "within_1_0c": 0.8808864265927978,
+      "within_2_0c": 0.9695290858725761,
+      "over_2_0c": 11,
+      "over_3_0c": 2,
+      "max_abs_error_c": 5.0
+    },
+    "metar_v3_lightgbm": {
+      "count": 361,
+      "mae_c": 0.008310249307479225,
+      "rmse_c": 0.0911605688194146,
+      "bias_c": -0.008310249307479225,
+      "within_0_5c": 0.9916897506925207,
+      "within_1_0c": 1.0,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.0
+    },
+    "fusion": {
+      "count": 361,
+      "mae_c": 0.024405769438684825,
+      "rmse_c": 0.12261557146677418,
+      "bias_c": 0.008536431799377084,
+      "within_0_5c": 0.9861495844875346,
+      "within_1_0c": 0.997229916897507,
+      "within_2_0c": 1.0,
+      "over_2_0c": 0,
+      "over_3_0c": 0,
+      "max_abs_error_c": 1.029427853972579
+    }
+  },
+  "artifacts": {
+    "predictions_csv": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/ml/artifacts/stations/rkpk/experiments/standard_07_20_v1/reports/rkpk_taf_three_way_predictions_16h_v1.csv",
+    "model": "/Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/ml/artifacts/stations/rkpk/experiments/standard_07_20_v1/checkpoints/rkpk_taf_fusion_16h_v1.txt"
+  }
+}

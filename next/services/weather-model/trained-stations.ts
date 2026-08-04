@@ -15,6 +15,7 @@ export const TRAINED_WEATHER_MODEL_STATIONS = new Set([
   'ZUUU',
   'ZUCK',
   'RKSI',
+  'RKPK',
 ])
 
 export function hasTrainedWeatherModel(airportCode: string | null | undefined) {
