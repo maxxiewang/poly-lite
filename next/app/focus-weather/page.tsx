@@ -3003,7 +3003,6 @@ function FocusWeatherCard({
                   <span className={`inline-flex items-baseline gap-1 rounded border-l px-1.5 py-0.5 ${state.modelForecastRoute === 'taf_metar_fusion' ? 'border-violet-300 bg-violet-100 ring-1 ring-violet-300' : 'border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-violet-600">T+M</span>
                     <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelFusionHigh}</span>
-                    {state.modelForecastRoute === 'taf_metar_fusion' ? <span className="text-[9px] font-black text-violet-700">主</span> : null}
                   </span>
                 ) : (
                   <><span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelForecastHigh}</span><span className="text-[10px] font-bold text-slate-400">{modelRouteLabel}</span></>
@@ -3012,7 +3011,6 @@ function FocusWeatherCard({
                   <span className={`inline-flex items-baseline gap-1 rounded border-l px-1.5 py-0.5 ${state.modelForecastRoute === 'metar' ? 'border-emerald-300 bg-emerald-100 ring-1 ring-emerald-300' : 'border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-emerald-600">M</span>
                     <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelMetarHigh}</span>
-                    {state.modelForecastRoute === 'metar' ? <span className="text-[9px] font-black text-emerald-700">主</span> : null}
                   </span>
                 ) : null}
               </button>
