@@ -2994,23 +2994,25 @@ function FocusWeatherCard({
                 type="button"
                 onClick={onOpenEvidence}
                 className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200 transition hover:bg-violet-50 hover:ring-violet-300 focus:outline-none focus:ring-2 focus:ring-violet-400"
-                title={`T+M旁路：${modelFusionHigh}${state.modelForecastRoute === 'metar' ? `\nM生产路线：${modelMetarHigh}` : ''}\n推理触发：${formatUtcTimestamp(state.modelForecastTriggeredAtUtc)}`}
+                title={`T+M：${modelFusionHigh}\nM：${modelMetarHigh}\n当前主路：${modelRouteLabel}\n推理触发：${formatUtcTimestamp(state.modelForecastTriggeredAtUtc)}`}
                 aria-label={`查看${city.nameCn}自有模型最高温预测`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
                 <span className="text-[11px] font-bold tracking-wide text-slate-700">模型</span>
                 {state.modelFusionTmaxC != null || state.modelForecastRoute === 'taf_metar_fusion' ? (
-                  <span className="inline-flex items-baseline gap-1 border-l border-slate-200 pl-1.5">
+                  <span className={`inline-flex items-baseline gap-1 rounded border-l px-1.5 py-0.5 ${state.modelForecastRoute === 'taf_metar_fusion' ? 'border-violet-300 bg-violet-100 ring-1 ring-violet-300' : 'border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-violet-600">T+M</span>
                     <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelFusionHigh}</span>
+                    {state.modelForecastRoute === 'taf_metar_fusion' ? <span className="text-[9px] font-black text-violet-700">主</span> : null}
                   </span>
                 ) : (
                   <><span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelForecastHigh}</span><span className="text-[10px] font-bold text-slate-400">{modelRouteLabel}</span></>
                 )}
-                {state.modelForecastRoute === 'metar' ? (
-                  <span className="inline-flex items-baseline gap-1 border-l border-slate-200 pl-1.5">
+                {state.modelMetarTmaxC != null || state.modelForecastRoute === 'metar' ? (
+                  <span className={`inline-flex items-baseline gap-1 rounded border-l px-1.5 py-0.5 ${state.modelForecastRoute === 'metar' ? 'border-emerald-300 bg-emerald-100 ring-1 ring-emerald-300' : 'border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-emerald-600">M</span>
                     <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelMetarHigh}</span>
+                    {state.modelForecastRoute === 'metar' ? <span className="text-[9px] font-black text-emerald-700">主</span> : null}
                   </span>
                 ) : null}
               </button>
