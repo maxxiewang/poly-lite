@@ -1,8 +1,9 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
-if [ "$(id -un)" != "ubuntu" ]; then
+DEPLOY_USER="$(id -un)"
+if [ "$DEPLOY_USER" != "ubuntu" ]; then
   echo "❌ 请使用 ubuntu 用户执行部署，不要使用 root 或 sudo bash deploy.sh"
   exit 1
 fi
@@ -14,9 +15,6 @@ APP_DIR="$REPO_DIR/next"
 ML_DIR="$REPO_DIR/ml"
 ML_PYTHON="$ML_DIR/.venv-production/bin/python"
 
-# 2. PM2 进程名称
-APP_NAME="next-app"
-
 echo "🚀 开始部署..."
 
 # 初始化日志目录
@@ -24,7 +22,7 @@ echo "📁 初始化日志目录..."
 if [ ! -d "/var/log/poly-lite" ]; then
   echo "创建日志目录: /var/log/poly-lite"
   sudo mkdir -p /var/log/poly-lite
-  sudo chown -R $USER:$USER /var/log/poly-lite
+  sudo chown -R "$DEPLOY_USER:$DEPLOY_USER" /var/log/poly-lite
   sudo chmod -R 755 /var/log/poly-lite
 fi
 
@@ -55,12 +53,18 @@ if [ ! -x "$ML_PYTHON" ]; then
   exit 1
 fi
 echo "🐍 同步Python推理代码..."
-"$ML_PYTHON" -m pip install \
-  --no-deps \
-  --force-reinstall \
-  --no-build-isolation \
-  --editable \
-  "$ML_DIR"
+EXPECTED_ML_SOURCE="$ML_DIR/src/zbaa_tmax/online_inference.py"
+CURRENT_ML_SOURCE="$("$ML_PYTHON" -c 'import zbaa_tmax.online_inference as m; print(m.__file__)' 2>/dev/null || true)"
+if [ "$CURRENT_ML_SOURCE" != "$EXPECTED_ML_SOURCE" ]; then
+  echo "📦 首次切换或修复Python仓库直连..."
+  "$ML_PYTHON" -m pip install \
+    --no-deps \
+    --no-build-isolation \
+    --editable \
+    "$ML_DIR"
+else
+  echo "⏭️ Python已经直连仓库源码，跳过重复安装"
+fi
 "$ML_PYTHON" - "$ML_DIR" <<'PY'
 import inspect
 import json
@@ -139,6 +143,29 @@ export NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=${NODE_MAX_OLD_SPACE
 echo "🧠 NODE_OPTIONS=$NODE_OPTIONS"
 npm run build
 
+# Python推理服务由systemd管理。必须先完成重启和健康检查，再启动调用它的Worker。
+if systemctl cat poly-lite-weather-model-api.service >/dev/null 2>&1; then
+  echo "🐍 重启Python推理服务..."
+  sudo systemctl restart poly-lite-weather-model-api.service
+  INFERENCE_HEALTHY=false
+  for _ in {1..15}; do
+    if curl -fsS http://127.0.0.1:8081/healthz >/dev/null; then
+      INFERENCE_HEALTHY=true
+      break
+    fi
+    sleep 1
+  done
+  if [ "$INFERENCE_HEALTHY" != true ]; then
+    echo "❌ Python推理服务重启后未通过健康检查，停止启动PM2 Worker"
+    sudo systemctl status poly-lite-weather-model-api.service --no-pager || true
+    exit 1
+  fi
+  echo "✅ Python推理服务健康检查通过"
+else
+  echo "❌ 未安装Python推理systemd服务，请先执行: sudo bash ops/install-seoul-runtime.sh"
+  exit 1
+fi
+
 # 重启服务
 echo "♻️ 重启 PM2..."
 # 停止所有相关进程
@@ -157,11 +184,6 @@ pm2 delete weather-model-inference 2>/dev/null || true
 # 设置 TZ 让 PM2 日志时间戳使用东八区
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --update-env
 pm2 save
-
-# Python推理服务由systemd管理；代码或模型更新后同步重启。
-if systemctl cat poly-lite-weather-model-api.service >/dev/null 2>&1; then
-  sudo systemctl restart poly-lite-weather-model-api.service
-fi
 
 echo "✅ 部署完成！"
 echo "📋 当前进程:"
