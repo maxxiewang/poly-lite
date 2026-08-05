@@ -45,8 +45,8 @@ export type WeatherModelProductionRouteWindow = {
  * Update this alongside WEATHER_MODEL_QUALITY when a station bundle is promoted.
  */
 export const WEATHER_MODEL_PRODUCTION_ROUTE_WINDOWS: Record<string, WeatherModelProductionRouteWindow[]> = {
-  ZBAA: [{ startHour: 7, endHour: 15, route: 'metar' }],
-  ZSPD: [{ startHour: 7, endHour: 15, route: 'metar' }],
+  ZBAA: [{ startHour: 7, endHour: 13, route: 'taf_metar_fusion' }, { startHour: 14, endHour: 15, route: 'metar' }],
+  ZSPD: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 15, route: 'metar' }],
   LEMD: [{ startHour: 7, endHour: 15, route: 'taf_metar_fusion' }, { startHour: 16, endHour: 19, route: 'metar' }],
   SBGR: [{ startHour: 7, endHour: 13, route: 'taf_metar_fusion' }, { startHour: 14, endHour: 17, route: 'metar' }],
   ZGGG: [{ startHour: 7, endHour: 11, route: 'taf_metar_fusion' }, { startHour: 12, endHour: 18, route: 'metar' }],

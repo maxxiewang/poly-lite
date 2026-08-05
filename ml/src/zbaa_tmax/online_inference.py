@@ -64,7 +64,11 @@ def production_prediction_route(
     configured = (hour_metadata or {}).get("production_route")
     if configured in {"metar", "taf_metar_fusion"}:
         return str(configured)
-    if station.upper() == "ZSPD" and local_hour >= 13:
+    legacy_metar_switch_hour = {
+        "ZBAA": 14,
+        "ZSPD": 13,
+    }.get(station.upper())
+    if legacy_metar_switch_hour is not None and local_hour >= legacy_metar_switch_hour:
         return "metar"
     return "taf_metar_fusion"
 

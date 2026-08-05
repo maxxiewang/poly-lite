@@ -61,7 +61,57 @@ echo "🐍 同步Python推理代码..."
   --no-build-isolation \
   --editable \
   "$ML_DIR"
-"$ML_PYTHON" -c "from pathlib import Path; import zbaa_tmax.online_inference as m; expected=Path('$ML_DIR/src/zbaa_tmax/online_inference.py').resolve(); actual=Path(m.__file__).resolve(); assert actual == expected, f'loaded stale module: {actual}'; assert m.production_prediction_route('ZSQD', 14, {'production_route': 'metar'}) == 'metar'; assert 'fusionPredictionC' in __import__('inspect').getsource(m.StationModelRuntime.predict); print(f'✅ Python生产代码已直连仓库源码: {actual}')"
+"$ML_PYTHON" - "$ML_DIR" <<'PY'
+import inspect
+import json
+import sys
+from pathlib import Path
+
+import zbaa_tmax.online_inference as inference
+
+ml_root = Path(sys.argv[1]).resolve()
+expected_source = ml_root / "src/zbaa_tmax/online_inference.py"
+actual_source = Path(inference.__file__).resolve()
+assert actual_source == expected_source, f"loaded stale module: {actual_source}"
+assert "fusionPredictionC" in inspect.getsource(inference.StationModelRuntime.predict)
+
+registry_path = ml_root / "configs/inference_registry.local.json"
+registry = json.loads(registry_path.read_text(encoding="utf-8"))
+stations = registry.get("stations", {})
+assert stations, "production inference registry is empty"
+allowed_routes = {"metar", "taf_metar_fusion"}
+legacy_route_hours = 0
+
+for station, registration in stations.items():
+    bundle = (registry_path.parent / registration["bundle"]).resolve()
+    manifest_path = bundle / "manifest.json"
+    assert manifest_path.is_file(), f"{station}: missing manifest {manifest_path}"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert str(manifest.get("station", "")).upper() == station.upper(), (
+        f"{station}: manifest station mismatch: {manifest.get('station')}"
+    )
+    hours = manifest.get("hours", {})
+    for hour in manifest.get("decision_hours_local", []):
+        metadata = hours.get(str(hour))
+        assert metadata is not None, f"{station}: missing hour {hour} metadata"
+        configured_route = metadata.get("production_route")
+        resolved_route = inference.production_prediction_route(station, int(hour), metadata)
+        assert resolved_route in allowed_routes, (
+            f"{station} hour {hour}: invalid resolved route {resolved_route}"
+        )
+        if configured_route is None:
+            legacy_route_hours += 1
+        else:
+            assert configured_route in allowed_routes, (
+                f"{station} hour {hour}: invalid configured route {configured_route}"
+            )
+            assert resolved_route == configured_route
+
+print(f"✅ Python生产代码已直连仓库源码: {actual_source}")
+print(f"✅ 已校验全部 {len(stations)} 个生产机场: {','.join(stations)}")
+if legacy_route_hours:
+    print(f"ℹ️ 其中 {legacy_route_hours} 个旧版时次使用已冻结的兼容路线规则")
+PY
 
 NEXT_DEPS_CHANGED=false
 if [ "$OLD_REV" != "$NEW_REV" ] && \
