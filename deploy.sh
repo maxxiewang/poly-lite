@@ -11,6 +11,8 @@ fi
 # deploy.sh 位于仓库根目录，因此不依赖调用命令时所在的目录。
 REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$REPO_DIR/next"
+ML_DIR="$REPO_DIR/ml"
+ML_PYTHON="$ML_DIR/.venv-production/bin/python"
 
 # 2. PM2 进程名称
 APP_NAME="next-app"
@@ -42,6 +44,23 @@ fi
 OLD_REV="$(git rev-parse HEAD)"
 git pull --ff-only origin main
 NEW_REV="$(git rev-parse HEAD)"
+
+# The inference API imports zbaa_tmax from the production virtualenv. A plain
+# git pull only updates the repository, not the already installed site-package.
+# Reinstall the local package on every deploy (without dependencies/network)
+# so route selection and online feature code always match the checked-out code.
+if [ ! -x "$ML_PYTHON" ]; then
+  echo "❌ Python推理环境不存在: $ML_PYTHON"
+  echo "请先执行: sudo bash ops/install-seoul-runtime.sh"
+  exit 1
+fi
+echo "🐍 同步Python推理代码..."
+"$ML_PYTHON" -m pip install \
+  --no-deps \
+  --force-reinstall \
+  --no-build-isolation \
+  "$ML_DIR"
+"$ML_PYTHON" -c "from zbaa_tmax.online_inference import production_prediction_route as r; assert r('ZSQD', 14, {'production_route': 'metar'}) == 'metar'; print('✅ Python生产路线逻辑已同步')"
 
 NEXT_DEPS_CHANGED=false
 if [ "$OLD_REV" != "$NEW_REV" ] && \

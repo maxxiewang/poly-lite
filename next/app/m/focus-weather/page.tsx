@@ -469,7 +469,9 @@ function MobileFocusWeatherCard({
   const modelForecastHigh = formatTemp(state.modelForecastTmaxC, 1)
   const wuFreshness = getForecastFreshness('wu', state.wuForecastUpdatedAtUtc)
   const tafFreshness = getForecastFreshness('taf', state.tafForecastIssueTimeUtc, state.tafForecastValidToUtc)
-  const modelRouteLabel = state.modelForecastRoute === 'metar' ? 'M' : 'M+T'
+  const modelRouteLabel = state.modelForecastRoute === 'metar'
+    ? 'M'
+    : state.modelForecastRoute === 'taf_metar_fusion' ? 'T+M' : '--'
   const wuForecastTitle = [
     `WU 当前预测：${wuForecastHigh}`,
     `当前版本更新：${formatUtcTimestamp(state.wuForecastUpdatedAtUtc)}`,
