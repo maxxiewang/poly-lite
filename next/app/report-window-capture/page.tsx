@@ -1,5 +1,5 @@
-import { ReportWindowCapturePageClient } from './ReportWindowCapturePageClient'
+import { notFound } from 'next/navigation'
 
 export default function ReportWindowCapturePage() {
-  return <ReportWindowCapturePageClient />
+  notFound()
 }

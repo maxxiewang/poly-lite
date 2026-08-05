@@ -1,10 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { reportWindowCaptureRepository } from '@/database/repositories/report-window-capture-repository'
+import { NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-export async function GET(request: NextRequest) {
-  const limit = Number(request.nextUrl.searchParams.get('limit') ?? '100')
-  return NextResponse.json({ success: true, orders: reportWindowCaptureRepository.listTradeFollowOrders(limit) })
+export async function GET() {
+  return NextResponse.json({ success: false, error: 'Report window capture has been disabled' }, { status: 410 })
 }

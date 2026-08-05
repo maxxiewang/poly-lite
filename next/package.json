@@ -15,7 +15,6 @@
     "weather-model-inference": "tsx --env-file=.env.production scripts/weather-model-inference-worker.ts",
     "hko-temperature": "tsx --env-file=.env.production scripts/hko-temperature-worker.ts",
     "copy-trade": "tsx --env-file=.env.production scripts/copy-trade-worker.ts",
-    "report-window-capture": "tsx --env-file=.env.production scripts/report-window-capture-worker.ts",
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",
     "polymarket:setup": "node --env-file=.env.production scripts/polymarket-check.mjs --setup-approvals",
     "tomorrow-tracker": "tsx --env-file=.env.production scripts/tomorrow-tracker.ts",

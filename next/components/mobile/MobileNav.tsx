@@ -2,13 +2,12 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CloudSun, Copy, Thermometer, Zap } from 'lucide-react'
+import { CloudSun, Thermometer, Zap } from 'lucide-react'
 
 const navItems = [
   { href: '/m/focus-weather', label: '重点天气', icon: Thermometer },
   { href: '/m/weather-analysis', label: '天气分析', icon: CloudSun },
   { href: '/m/flash-crash', label: '闪崩信号', icon: Zap },
-  { href: '/m/copy-trade', label: '钱包跟单', icon: Copy },
 ]
 
 export function MobileNav() {
