@@ -119,6 +119,8 @@ type WeatherModelInferenceResponse = {
   configured?: boolean
   rows?: Array<{
     predictedTmaxC: number | null
+    fusionPredictionC: number | null
+    metarPredictionC: number | null
     predictionRoute: 'taf_metar_fusion' | 'metar' | null
     status: 'pending' | 'succeeded' | 'failed' | 'skipped'
   }>
@@ -140,6 +142,8 @@ type FocusCityState = {
   tafForecastValidFromUtc?: string | null
   tafForecastValidToUtc: string | null
   modelForecastTmaxC?: number | null
+  modelFusionTmaxC?: number | null
+  modelMetarTmaxC?: number | null
   modelForecastRoute?: 'taf_metar_fusion' | 'metar' | null
   updatedAt: string | null
 }
@@ -392,6 +396,8 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     tafForecastValidFromUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validFromUtc ?? null : null,
     tafForecastValidToUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validToUtc ?? null : null,
     modelForecastTmaxC: latestModelInference?.predictedTmaxC ?? null,
+    modelFusionTmaxC: latestModelInference?.fusionPredictionC ?? null,
+    modelMetarTmaxC: latestModelInference?.metarPredictionC ?? null,
     modelForecastRoute: latestModelInference?.predictionRoute ?? null,
     updatedAt: new Date().toISOString(),
   }
@@ -467,6 +473,14 @@ function MobileFocusWeatherCard({
   const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
   const tafForecastHigh = formatTafForecastHigh(city, state.tafForecastHighC)
   const modelForecastHigh = formatTemp(state.modelForecastTmaxC, 1)
+  const modelFusionHigh = formatTemp(
+    state.modelFusionTmaxC ?? (state.modelForecastRoute === 'taf_metar_fusion' ? state.modelForecastTmaxC : null),
+    1,
+  )
+  const modelMetarHigh = formatTemp(
+    state.modelMetarTmaxC ?? (state.modelForecastRoute === 'metar' ? state.modelForecastTmaxC : null),
+    1,
+  )
   const wuFreshness = getForecastFreshness('wu', state.wuForecastUpdatedAtUtc)
   const tafFreshness = getForecastFreshness('taf', state.tafForecastIssueTimeUtc, state.tafForecastValidToUtc)
   const modelRouteLabel = state.modelForecastRoute === 'metar'
@@ -579,13 +593,25 @@ function MobileFocusWeatherCard({
               type="button"
               onClick={onOpenModel}
               className="inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200 transition active:bg-violet-50 focus:outline-none focus:ring-2 focus:ring-violet-400"
-              title={`自有模型当前最高温预测：${modelForecastHigh}`}
+              title={`T+M旁路：${modelFusionHigh}${state.modelForecastRoute === 'metar' ? ` / M生产路线：${modelMetarHigh}` : ''}`}
               aria-label={`查看${city.nameCn}自有模型最高温预测`}
             >
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500" aria-hidden="true" />
               <span className="text-[11px] font-bold tracking-wide text-slate-700">模型</span>
-              <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelForecastHigh}</span>
-              <span className="border-l border-slate-200 pl-1.5 text-[10px] font-bold text-violet-600">{modelRouteLabel}</span>
+              {state.modelFusionTmaxC != null || state.modelForecastRoute === 'taf_metar_fusion' ? (
+                <span className="inline-flex items-baseline gap-0.5 border-l border-slate-200 pl-1">
+                  <span className="text-[9px] font-bold text-violet-600">T+M</span>
+                  <span className="font-mono text-xs font-bold tabular-nums text-slate-900">{modelFusionHigh}</span>
+                </span>
+              ) : (
+                <><span className="font-mono text-xs font-bold tabular-nums text-slate-900">{modelForecastHigh}</span><span className="text-[9px] font-bold text-slate-400">{modelRouteLabel}</span></>
+              )}
+              {state.modelForecastRoute === 'metar' ? (
+                <span className="inline-flex items-baseline gap-0.5 border-l border-slate-200 pl-1">
+                  <span className="text-[9px] font-bold text-emerald-600">M</span>
+                  <span className="font-mono text-xs font-bold tabular-nums text-slate-900">{modelMetarHigh}</span>
+                </span>
+              ) : null}
             </button>
           ) : null}
           <button

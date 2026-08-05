@@ -14,6 +14,8 @@ type ModelInferenceRow = {
   triggerAtLocal: string | null
   modelVersion: string
   predictedTmaxC: number | null
+  fusionPredictionC: number | null
+  metarPredictionC: number | null
   maxTemperatureSoFarC: number | null
   predictionRoute: 'taf_metar_fusion' | 'metar' | null
   status: 'pending' | 'succeeded' | 'failed' | 'skipped'
@@ -178,6 +180,16 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
                     <span className="rounded bg-pink-100 px-2 py-1 text-pink-700">{formatTrigger(latest.triggerType)} 触发</span>
                     <span className="rounded bg-slate-100 px-2 py-1 font-mono text-slate-600">{formatTime(latest.triggerAtLocal)}</span>
                   </div>
+                  <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+                    <span className="rounded-md border border-violet-200 bg-white px-2 py-1 text-violet-700">
+                      T+M旁路 <b className="font-mono text-slate-900">{temp(latest.fusionPredictionC ?? (latest.predictionRoute === 'taf_metar_fusion' ? latest.predictedTmaxC : null))}</b>
+                    </span>
+                    {latest.predictionRoute === 'metar' ? (
+                      <span className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-emerald-700">
+                        M生产 <b className="font-mono text-slate-900">{temp(latest.metarPredictionC ?? latest.predictedTmaxC)}</b>
+                      </span>
+                    ) : null}
+                  </div>
                   <div className="mt-2 text-[11px] text-slate-500">截至触发时实况最高：<b className="font-mono text-slate-800">{temp(latest.maxTemperatureSoFarC)}</b></div>
                 </div>
                 <div className="grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 text-center">
@@ -225,6 +237,14 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
                         <span>{routeLabel(row.predictionRoute)}</span>
                         {row.latencyMs != null ? <><span>·</span><span>{row.latencyMs}ms</span></> : null}
                       </div>
+                      {row.fusionPredictionC != null ? (
+                        <div className="mt-1.5 flex gap-1.5 text-[10px] font-bold">
+                          <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-700">T+M {temp(row.fusionPredictionC)}</span>
+                          {row.predictionRoute === 'metar' && row.metarPredictionC != null ? (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">M {temp(row.metarPredictionC)}</span>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
                 </div>
