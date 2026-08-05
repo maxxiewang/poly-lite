@@ -1,7 +1,7 @@
 'use client'
 
 import { type MouseEvent as ReactMouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Brain, ExternalLink, FileText, RefreshCw, Star, X } from 'lucide-react'
+import { AlertTriangle, Brain, ExternalLink, FileText, RefreshCw, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysisPanel'
@@ -817,10 +817,7 @@ export function WeatherEvidenceDialog({
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
                 <div className="truncate text-base font-bold text-slate-950">机场实况与模型温度曲线</div>
                 {hasTrainedWeatherModel(city.airportCode) ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700" title="已部署最高温预测模型">
-                    <Star size={12} fill="currentColor" aria-hidden="true" />
-                    已部署模型
-                  </span>
+                  <span className="inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700" title="已部署最高温预测模型">已部署模型</span>
                 ) : null}
               <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-slate-500">
                 <span>{city.nameEn}</span>

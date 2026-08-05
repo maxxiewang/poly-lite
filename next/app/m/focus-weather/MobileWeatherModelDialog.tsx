@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, BrainCircuit, CalendarDays, RefreshCw, Route, Star, X } from 'lucide-react'
+import { AlertTriangle, BrainCircuit, CalendarDays, RefreshCw, Route, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
 import { getWeatherModelProductionRouteWindows, getWeatherModelQuality } from '@/services/weather-model/trained-stations'
@@ -138,7 +138,6 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <h2 className="truncate text-sm font-black text-slate-950">{city.nameCn}模型推理</h2>
-              <Star size={13} className="shrink-0 text-violet-600" fill="currentColor" aria-label="已部署模型" />
               <span className="font-mono text-[11px] font-bold text-slate-500">{city.airportCode}</span>
             </div>
             <div className="text-[10px] text-slate-400">实时触发记录与 2025 冻结回测指标</div>

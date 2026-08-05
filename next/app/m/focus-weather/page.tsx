@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, BrainCircuit, EyeOff, FileText, LineChart, Pin, RefreshCw, Star, Thermometer } from 'lucide-react'
+import { AlertTriangle, BrainCircuit, EyeOff, FileText, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
@@ -519,13 +519,6 @@ function MobileFocusWeatherCard({
           <div className="flex shrink-0 items-center gap-1">
             {hasTrainedWeatherModel(city.airportCode) ? (
               <>
-                <span
-                  title="已部署最高温预测模型"
-                  aria-label="已部署最高温预测模型"
-                  className="inline-flex h-7 w-7 items-center justify-center text-violet-600"
-                >
-                  <Star size={17} fill="currentColor" aria-hidden="true" />
-                </span>
                 <button
                   type="button"
                   onClick={onOpenModel}
