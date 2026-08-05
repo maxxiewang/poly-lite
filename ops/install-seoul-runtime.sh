@@ -74,7 +74,7 @@ for generated_dir in "${ML_ROOT}/build" "${ML_ROOT}/zbaa_tmax.egg-info" "${ML_RO
     chown -R "${APP_USER}:${APP_USER}" "${generated_dir}"
   fi
 done
-run_as_app "${VENV}/bin/pip" install --no-deps "${ML_ROOT}"
+run_as_app "${VENV}/bin/pip" install --no-deps --no-build-isolation --editable "${ML_ROOT}"
 
 cd "${NEXT_ROOT}"
 

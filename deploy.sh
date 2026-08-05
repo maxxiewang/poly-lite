@@ -47,8 +47,8 @@ NEW_REV="$(git rev-parse HEAD)"
 
 # The inference API imports zbaa_tmax from the production virtualenv. A plain
 # git pull only updates the repository, not the already installed site-package.
-# Reinstall the local package on every deploy (without dependencies/network)
-# so route selection and online feature code always match the checked-out code.
+# Install the local package in editable mode (without dependencies/network), so
+# imports resolve directly to ml/src instead of a stale wheel copy in site-packages.
 if [ ! -x "$ML_PYTHON" ]; then
   echo "❌ Python推理环境不存在: $ML_PYTHON"
   echo "请先执行: sudo bash ops/install-seoul-runtime.sh"
@@ -59,8 +59,9 @@ echo "🐍 同步Python推理代码..."
   --no-deps \
   --force-reinstall \
   --no-build-isolation \
+  --editable \
   "$ML_DIR"
-"$ML_PYTHON" -c "from zbaa_tmax.online_inference import production_prediction_route as r; assert r('ZSQD', 14, {'production_route': 'metar'}) == 'metar'; print('✅ Python生产路线逻辑已同步')"
+"$ML_PYTHON" -c "from pathlib import Path; import zbaa_tmax.online_inference as m; expected=Path('$ML_DIR/src/zbaa_tmax/online_inference.py').resolve(); actual=Path(m.__file__).resolve(); assert actual == expected, f'loaded stale module: {actual}'; assert m.production_prediction_route('ZSQD', 14, {'production_route': 'metar'}) == 'metar'; assert 'fusionPredictionC' in __import__('inspect').getsource(m.StationModelRuntime.predict); print(f'✅ Python生产代码已直连仓库源码: {actual}')"
 
 NEXT_DEPS_CHANGED=false
 if [ "$OLD_REV" != "$NEW_REV" ] && \
