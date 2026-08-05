@@ -120,6 +120,7 @@ type WeatherModelInferenceResponse = {
   rows?: Array<{
     predictedTmaxC: number | null
     triggerAtUtc: string
+    predictionRoute: 'taf_metar_fusion' | 'metar' | null
     status: 'pending' | 'succeeded' | 'failed' | 'skipped'
   }>
 }
@@ -146,6 +147,7 @@ type FocusCityState = {
   tafForecastValidToUtc: string | null
   modelForecastTmaxC?: number | null
   modelForecastTriggeredAtUtc?: string | null
+  modelForecastRoute?: 'taf_metar_fusion' | 'metar' | null
   updatedAt: string | null
 }
 
@@ -1426,6 +1428,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     tafForecastValidToUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validToUtc ?? null : null,
     modelForecastTmaxC: latestModelInference?.predictedTmaxC ?? null,
     modelForecastTriggeredAtUtc: latestModelInference?.triggerAtUtc ?? null,
+    modelForecastRoute: latestModelInference?.predictionRoute ?? null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -2839,7 +2842,7 @@ function FocusWeatherCard({
   const modelForecastHigh = formatTemp(state.modelForecastTmaxC, 1)
   const wuFreshness = getForecastFreshness('wu', state.wuForecastUpdatedAtUtc)
   const tafFreshness = getForecastFreshness('taf', state.tafForecastIssueTimeUtc, state.tafForecastValidToUtc)
-  const modelFreshness = state.modelForecastTriggeredAtUtc ? formatRelativeAge(state.modelForecastTriggeredAtUtc) : '时间未知'
+  const modelRouteLabel = state.modelForecastRoute === 'metar' ? 'M' : 'M+T'
   const wuForecastTitle = [
     `WU 当前预测：${wuForecastHigh}`,
     `当前版本更新：${formatUtcTimestamp(state.wuForecastUpdatedAtUtc)}`,
@@ -2887,6 +2890,29 @@ function FocusWeatherCard({
             <div className="shrink-0 font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
             <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-blue-600">{localTime}</div>
             <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-slate-400">{formatReportWindowMinutes(city.airportCode)}</div>
+            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1 text-xs">
+              <span className="font-medium text-slate-400">新</span>
+              <span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
+              <span className="font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
+            </div>
+            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1 text-xs">
+              <span className="font-medium text-slate-400">高</span>
+              <span className="font-bold text-slate-950">{formatTemp(metar.high)}</span>
+              <span className="font-medium text-slate-500">{formatTime(metar.highTime)}</span>
+              <span className={metar.delta != null && metar.delta > 0 ? 'font-bold text-rose-600' : 'font-semibold text-slate-400'}>
+                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenMetarReports}
+              className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1 text-xs transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300"
+              title="查看当天 METAR 原报文与中文解读"
+              aria-label={`查看${city.nameCn}当天 ${metar.count} 条 METAR`}
+            >
+              <span className="font-medium text-slate-400">M</span>
+              <span className="font-bold tabular-nums text-slate-950">{metar.count}</span>
+            </button>
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -2949,33 +2975,7 @@ function FocusWeatherCard({
         </div>
         </div>
 
-        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 text-xs">
-          <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
-            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
-              <span className="font-medium text-slate-400">新</span>
-              <span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
-              <span className="font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
-            </div>
-            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1">
-              <span className="font-medium text-slate-400">高</span>
-              <span className="font-bold text-slate-950">{formatTemp(metar.high)}</span>
-              <span className="font-medium text-slate-500">{formatTime(metar.highTime)}</span>
-              <span className={metar.delta != null && metar.delta > 0 ? 'font-bold text-rose-600' : 'font-semibold text-slate-400'}>
-                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenMetarReports}
-              className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300"
-              title="查看当天 METAR 原报文与中文解读"
-              aria-label={`查看${city.nameCn}当天 ${metar.count} 条 METAR`}
-            >
-              <span className="font-medium text-slate-400">M</span>
-              <span className="font-bold tabular-nums text-slate-950">{metar.count}</span>
-            </button>
-          </div>
-
+        <div className="mt-1.5 flex min-w-0 items-center justify-end gap-2 text-xs">
           <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
             {state.modelForecastTmaxC != null ? (
               <button
@@ -2988,7 +2988,7 @@ function FocusWeatherCard({
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
                 <span className="text-[11px] font-bold tracking-wide text-slate-700">模型</span>
                 <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelForecastHigh}</span>
-                <span className="border-l border-slate-200 pl-1.5 text-[10px] font-semibold text-slate-400">{modelFreshness}</span>
+                <span className="border-l border-slate-200 pl-1.5 text-[10px] font-bold text-violet-600">{modelRouteLabel}</span>
               </button>
             ) : null}
             <button

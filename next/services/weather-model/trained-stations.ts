@@ -32,6 +32,39 @@ export type WeatherModelQuality = {
   hourlyMaeC: Record<number, number>
 }
 
+export type WeatherModelProductionRoute = 'taf_metar_fusion' | 'metar'
+
+export type WeatherModelProductionRouteWindow = {
+  startHour: number
+  endHour: number
+  route: WeatherModelProductionRoute
+}
+
+/**
+ * Frozen production-route selection from each deployed bundle's manifest.
+ * Update this alongside WEATHER_MODEL_QUALITY when a station bundle is promoted.
+ */
+export const WEATHER_MODEL_PRODUCTION_ROUTE_WINDOWS: Record<string, WeatherModelProductionRouteWindow[]> = {
+  ZBAA: [{ startHour: 7, endHour: 15, route: 'metar' }],
+  ZSPD: [{ startHour: 7, endHour: 15, route: 'metar' }],
+  LEMD: [{ startHour: 7, endHour: 15, route: 'taf_metar_fusion' }, { startHour: 16, endHour: 19, route: 'metar' }],
+  SBGR: [{ startHour: 7, endHour: 13, route: 'taf_metar_fusion' }, { startHour: 14, endHour: 17, route: 'metar' }],
+  ZGGG: [{ startHour: 7, endHour: 11, route: 'taf_metar_fusion' }, { startHour: 12, endHour: 18, route: 'metar' }],
+  FACT: [{ startHour: 7, endHour: 11, route: 'taf_metar_fusion' }, { startHour: 12, endHour: 17, route: 'metar' }],
+  SAEZ: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 18, route: 'metar' }],
+  ZSQD: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 17, route: 'metar' }],
+  ZHHH: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 18, route: 'metar' }],
+  ZUUU: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 18, route: 'metar' }],
+  ZUCK: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 18, route: 'metar' }],
+  RKSI: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 20, route: 'metar' }],
+  RKPK: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 20, route: 'metar' }],
+  ZGSZ: [{ startHour: 7, endHour: 10, route: 'taf_metar_fusion' }, { startHour: 11, endHour: 18, route: 'metar' }],
+  RPLL: [{ startHour: 7, endHour: 11, route: 'taf_metar_fusion' }, { startHour: 12, endHour: 18, route: 'metar' }],
+  UUWW: [{ startHour: 7, endHour: 14, route: 'taf_metar_fusion' }, { startHour: 15, endHour: 23, route: 'metar' }],
+  LLBG: [{ startHour: 7, endHour: 12, route: 'taf_metar_fusion' }, { startHour: 13, endHour: 18, route: 'metar' }],
+  MMMX: [{ startHour: 7, endHour: 10, route: 'taf_metar_fusion' }, { startHour: 11, endHour: 12, route: 'metar' }, { startHour: 13, endHour: 14, route: 'taf_metar_fusion' }, { startHour: 15, endHour: 18, route: 'metar' }],
+}
+
 /**
  * Frozen-test metrics exported with the production bundles.
  * Values are deliberately kept beside the UI station registry so the Dialog never
@@ -64,4 +97,8 @@ export function hasTrainedWeatherModel(airportCode: string | null | undefined) {
 
 export function getWeatherModelQuality(airportCode: string | null | undefined) {
   return airportCode ? WEATHER_MODEL_QUALITY[airportCode.toUpperCase()] ?? null : null
+}
+
+export function getWeatherModelProductionRouteWindows(airportCode: string | null | undefined) {
+  return airportCode ? WEATHER_MODEL_PRODUCTION_ROUTE_WINDOWS[airportCode.toUpperCase()] ?? [] : []
 }

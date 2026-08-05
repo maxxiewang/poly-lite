@@ -8,7 +8,7 @@ import type { NwpPanelData } from '@/app/weather-analysis/components/NwpAnalysis
 import { MetarReportsDialog } from '@/app/focus-weather/components/MetarReportsDialog'
 import { WeatherDecisionExperimentFeature } from '@/app/focus-weather/components/WeatherDecisionExperimentFeature'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
-import { getWeatherModelQuality, hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
+import { getWeatherModelProductionRouteWindows, getWeatherModelQuality, hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 
 type MetarRow = {
@@ -756,6 +756,7 @@ export function WeatherEvidenceDialog({
   const currentHourMae = latestModelInference && modelQuality
     ? modelQuality.hourlyMaeC[latestModelInference.localHour] ?? null
     : null
+  const modelRouteWindows = getWeatherModelProductionRouteWindows(city?.airportCode)
   const modelRiskMessages = modelQuality
     ? [
         currentHourMae != null && currentHourMae >= 1
@@ -970,6 +971,17 @@ export function WeatherEvidenceDialog({
                   <span className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-600">{formatModelTime(latestModelInference.triggerAtLocal)}</span>
                   <span className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-600">实况最高 <b className="font-mono text-slate-900">{formatTemp(latestModelInference.maxTemperatureSoFarC)}</b></span>
                   <span className="ml-auto text-[9px] text-slate-400">指标：2025 冻结测试集</span>
+                </div>
+              ) : null}
+
+              {modelRouteWindows.length ? (
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 bg-violet-50/40 px-3 py-2 text-[11px]">
+                  <span className="font-bold text-violet-700">生产主路时段（当地时间）</span>
+                  {modelRouteWindows.map((window) => (
+                    <span key={`${window.startHour}-${window.endHour}-${window.route}`} className={`rounded px-2 py-1 font-bold ${window.route === 'metar' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                      {String(window.startHour).padStart(2, '0')}:00–{String(window.endHour).padStart(2, '0')}:59 · {window.route === 'metar' ? 'METAR 主路' : 'TAF＋METAR 主路'}
+                    </span>
+                  ))}
                 </div>
               ) : null}
 

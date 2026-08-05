@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, BrainCircuit, CalendarDays, RefreshCw, Route, Star, X } from 'lucide-react'
 
 import type { City } from '@/app/weatherlist/types'
-import { getWeatherModelQuality } from '@/services/weather-model/trained-stations'
+import { getWeatherModelProductionRouteWindows, getWeatherModelQuality } from '@/services/weather-model/trained-stations'
 
 type ModelInferenceRow = {
   id: number
@@ -113,6 +113,7 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
   const previous = successfulRows[1] ?? null
   const delta = latest && previous ? latest.predictedTmaxC - previous.predictedTmaxC : null
   const quality = getWeatherModelQuality(city?.airportCode)
+  const routeWindows = getWeatherModelProductionRouteWindows(city?.airportCode)
   const currentHourMae = latest && quality ? quality.hourlyMaeC[latest.localHour] ?? null : null
   const riskMessages = quality
     ? [
@@ -185,6 +186,18 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
                   <div className="px-1 py-2.5"><div className="text-[9px] text-slate-400">全时次 MAE</div><div className="mt-0.5 font-mono text-sm font-black text-slate-900">{quality ? `${quality.overallMaeC.toFixed(2)}°` : '--'}</div></div>
                   <div className="px-1 py-2.5"><div className="text-[9px] text-slate-400">P95 误差</div><div className="mt-0.5 font-mono text-sm font-black text-slate-900">{quality ? `${quality.p95AbsErrorC.toFixed(2)}°` : '--'}</div></div>
                 </div>
+                {routeWindows.length ? (
+                  <div className="border-t border-violet-100 bg-violet-50/50 px-3 py-2">
+                    <div className="mb-1 text-[10px] font-bold text-violet-700">生产主路时段（当地时间）</div>
+                    <div className="flex flex-wrap gap-1 text-[10px] font-bold">
+                      {routeWindows.map((window) => (
+                        <span key={`${window.startHour}-${window.endHour}-${window.route}`} className={`rounded px-1.5 py-1 ${window.route === 'metar' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                          {String(window.startHour).padStart(2, '0')}:00–{String(window.endHour).padStart(2, '0')}:59 {window.route === 'metar' ? 'M' : 'M+T'}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </section>
 
               {riskMessages.length ? (
