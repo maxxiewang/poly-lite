@@ -127,6 +127,11 @@ type WeatherModelInferenceResponse = {
   }>
 }
 
+type WeatherModelLatestBatchResponse = {
+  success: boolean
+  latestByCityId?: Record<string, NonNullable<WeatherModelInferenceResponse['rows']>[number] | null>
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
@@ -3174,6 +3179,7 @@ export default function FocusWeatherPage() {
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
   const amscRunwayRefreshInFlightRef = useRef(false)
   const tafRefreshInFlightRef = useRef(false)
+  const modelRefreshInFlightRef = useRef(false)
 
   useEffect(() => {
     try {
@@ -3406,6 +3412,64 @@ export default function FocusWeatherPage() {
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
   }, [refreshTafForecasts])
+
+  const refreshModelForecasts = useCallback(async () => {
+    if (modelRefreshInFlightRef.current) return
+    modelRefreshInFlightRef.current = true
+    try {
+      const cityIds = focusCities.filter((city) => hasTrainedWeatherModel(city.airportCode)).map((city) => city.id).join(',')
+      const response = await fetch(
+        `/api/weather-analysis/model-inferences?${new URLSearchParams({ cityIds, _: String(Date.now()) }).toString()}`,
+        { cache: 'no-store' },
+      )
+      const payload = (await response.json()) as WeatherModelLatestBatchResponse
+      if (!response.ok || !payload.success) throw new Error('模型结果自动刷新失败')
+      const latestByCityId = payload.latestByCityId ?? {}
+      setCityStates((current) => {
+        let changed = false
+        const next = { ...current }
+        for (const [cityIdText, latest] of Object.entries(latestByCityId)) {
+          const cityId = Number(cityIdText)
+          const state = current[cityId]
+          if (!state || !latest) continue
+          if (
+            state.modelForecastTriggeredAtUtc === latest.triggerAtUtc
+            && state.modelForecastRoute === latest.predictionRoute
+            && state.modelFusionTmaxC === latest.fusionPredictionC
+            && state.modelMetarTmaxC === latest.metarPredictionC
+          ) continue
+          next[cityId] = {
+            ...state,
+            modelForecastTmaxC: latest.predictedTmaxC,
+            modelFusionTmaxC: latest.fusionPredictionC,
+            modelMetarTmaxC: latest.metarPredictionC,
+            modelForecastTriggeredAtUtc: latest.triggerAtUtc,
+            modelForecastRoute: latest.predictionRoute,
+          }
+          changed = true
+        }
+        return changed ? next : current
+      })
+    } catch (error) {
+      console.warn('[focus-weather] model inference auto refresh failed', error)
+    } finally {
+      modelRefreshInFlightRef.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refreshModelForecasts()
+    }
+    const timer = window.setInterval(refreshWhenVisible, 30_000)
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [refreshModelForecasts])
 
   const refreshAmscRunwaySnapshots = useCallback(async () => {
     if (amscRunwayRefreshInFlightRef.current) return

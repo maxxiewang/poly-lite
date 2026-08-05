@@ -248,6 +248,14 @@ class WeatherModelInferenceRepository {
       ORDER BY id DESC LIMIT ?`)
       .all(stationIcao, localDate, Math.max(1, Math.min(1000, limit))) as WeatherModelInferenceRow[]
   }
+
+  getLatestSuccessfulForDate(stationIcao: string, localDate: string) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_model_inferences
+      WHERE station_icao=? AND local_date=? AND status='succeeded' AND predicted_tmax_c IS NOT NULL
+      ORDER BY id DESC LIMIT 1`)
+      .get(stationIcao, localDate) as WeatherModelInferenceRow | undefined
+  }
 }
 
 export const weatherModelInferenceRepository = new WeatherModelInferenceRepository()
