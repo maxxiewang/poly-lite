@@ -180,15 +180,15 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
                     <span className="rounded bg-pink-100 px-2 py-1 text-pink-700">{formatTrigger(latest.triggerType)} 触发</span>
                     <span className="rounded bg-slate-100 px-2 py-1 font-mono text-slate-600">{formatTime(latest.triggerAtLocal)}</span>
                   </div>
-                  <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
-                    <span className="rounded-md border border-violet-200 bg-white px-2 py-1 text-violet-700">
-                      T+M旁路 <b className="font-mono text-slate-900">{temp(latest.fusionPredictionC ?? (latest.predictionRoute === 'taf_metar_fusion' ? latest.predictedTmaxC : null))}</b>
+                  <div className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+                    <span className={`rounded-lg border-2 px-2 py-1.5 text-violet-700 ${latest.predictionRoute === 'taf_metar_fusion' ? 'border-violet-500 bg-violet-50 shadow-sm' : 'border-slate-200 bg-white'}`}>
+                      <span className="block text-[9px] font-bold">T+M · {latest.predictionRoute === 'taf_metar_fusion' ? '当前采用' : '旁路观察'}</span>
+                      <b className="font-mono text-base text-slate-900">{temp(latest.fusionPredictionC ?? (latest.predictionRoute === 'taf_metar_fusion' ? latest.predictedTmaxC : null))}</b>
                     </span>
-                    {latest.predictionRoute === 'metar' ? (
-                      <span className="rounded-md border border-emerald-200 bg-white px-2 py-1 text-emerald-700">
-                        M生产 <b className="font-mono text-slate-900">{temp(latest.metarPredictionC ?? latest.predictedTmaxC)}</b>
-                      </span>
-                    ) : null}
+                    <span className={`rounded-lg border-2 px-2 py-1.5 text-emerald-700 ${latest.predictionRoute === 'metar' ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white'}`}>
+                      <span className="block text-[9px] font-bold">M · {latest.predictionRoute === 'metar' ? '当前采用' : '旁路观察'}</span>
+                      <b className="font-mono text-base text-slate-900">{temp(latest.metarPredictionC ?? (latest.predictionRoute === 'metar' ? latest.predictedTmaxC : null))}</b>
+                    </span>
                   </div>
                   <div className="mt-2 text-[11px] text-slate-500">截至触发时实况最高：<b className="font-mono text-slate-800">{temp(latest.maxTemperatureSoFarC)}</b></div>
                 </div>
@@ -203,7 +203,7 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
                     <div className="flex flex-wrap gap-1 text-[10px] font-bold">
                       {routeWindows.map((window) => (
                         <span key={`${window.startHour}-${window.endHour}-${window.route}`} className={`rounded px-1.5 py-1 ${window.route === 'metar' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                          {String(window.startHour).padStart(2, '0')}:00–{String(window.endHour).padStart(2, '0')}:59 {window.route === 'metar' ? 'M' : 'M+T'}
+                          {String(window.startHour).padStart(2, '0')}:00–{String(window.endHour).padStart(2, '0')}:59 {window.route === 'metar' ? 'M' : 'T+M'}
                         </span>
                       ))}
                     </div>
@@ -237,12 +237,10 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
                         <span>{routeLabel(row.predictionRoute)}</span>
                         {row.latencyMs != null ? <><span>·</span><span>{row.latencyMs}ms</span></> : null}
                       </div>
-                      {row.fusionPredictionC != null ? (
+                      {row.fusionPredictionC != null || row.metarPredictionC != null ? (
                         <div className="mt-1.5 flex gap-1.5 text-[10px] font-bold">
-                          <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-700">T+M {temp(row.fusionPredictionC)}</span>
-                          {row.predictionRoute === 'metar' && row.metarPredictionC != null ? (
-                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-700">M {temp(row.metarPredictionC)}</span>
-                          ) : null}
+                          <span className={`rounded border px-1.5 py-0.5 text-violet-700 ${row.predictionRoute === 'taf_metar_fusion' ? 'border-violet-400 bg-violet-50' : 'border-transparent bg-slate-50'}`}>T+M {temp(row.fusionPredictionC)}{row.predictionRoute === 'taf_metar_fusion' ? ' ✓' : ''}</span>
+                          <span className={`rounded border px-1.5 py-0.5 text-emerald-700 ${row.predictionRoute === 'metar' ? 'border-emerald-400 bg-emerald-50' : 'border-transparent bg-slate-50'}`}>M {temp(row.metarPredictionC)}{row.predictionRoute === 'metar' ? ' ✓' : ''}</span>
                         </div>
                       ) : null}
                     </div>
