@@ -114,6 +114,16 @@ type TafForecastBatchResponse = {
   error?: string
 }
 
+type WeatherModelInferenceResponse = {
+  success: boolean
+  configured?: boolean
+  rows?: Array<{
+    predictedTmaxC: number | null
+    triggerAtUtc: string
+    status: 'pending' | 'succeeded' | 'failed' | 'skipped'
+  }>
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
@@ -134,6 +144,8 @@ type FocusCityState = {
   tafForecastIssueTimeUtc: string | null
   tafForecastValidFromUtc?: string | null
   tafForecastValidToUtc: string | null
+  modelForecastTmaxC?: number | null
+  modelForecastTriggeredAtUtc?: string | null
   updatedAt: string | null
 }
 
@@ -1351,7 +1363,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const localDate = getLocalDateForCity(city)
   const marketDateSlug = getFormattedDateForCityUrl(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
-  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse, tafForecastResponse] = await Promise.all([
+  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse, tafForecastResponse, modelInferenceResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     cityKey
@@ -1359,6 +1371,9 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
       : Promise.resolve(null),
     fetch(`/api/focus-weather/wu-forecast?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/focus-weather/taf-forecast?cityId=${city.id}`, { cache: 'no-store' }),
+    hasTrainedWeatherModel(city.airportCode)
+      ? fetch(`/api/weather-analysis/model-inferences?cityId=${city.id}`, { cache: 'no-store' })
+      : Promise.resolve(null),
   ])
 
   const metarPayload = (await metarResponse.json()) as MetarResponse
@@ -1366,6 +1381,12 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
   const wuForecastPayload = (await wuForecastResponse.json()) as WuForecastResponse
   const tafForecastPayload = (await tafForecastResponse.json()) as TafForecastResponse
+  const modelInferencePayload = modelInferenceResponse?.ok
+    ? (await modelInferenceResponse.json()) as WeatherModelInferenceResponse
+    : null
+  const latestModelInference = modelInferencePayload?.configured
+    ? (modelInferencePayload.rows ?? []).find((row) => row.status === 'succeeded' && typeof row.predictedTmaxC === 'number' && Number.isFinite(row.predictedTmaxC)) ?? null
+    : null
 
   const errors: string[] = []
   if (!metarResponse.ok || !metarPayload.success) {
@@ -1403,6 +1424,8 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     tafForecastIssueTimeUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.issueTimeUtc ?? null : null,
     tafForecastValidFromUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validFromUtc ?? null : null,
     tafForecastValidToUtc: tafForecastResponse.ok && tafForecastPayload.success ? tafForecastPayload.forecast?.validToUtc ?? null : null,
+    modelForecastTmaxC: latestModelInference?.predictedTmaxC ?? null,
+    modelForecastTriggeredAtUtc: latestModelInference?.triggerAtUtc ?? null,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -2813,8 +2836,10 @@ function FocusWeatherCard({
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
   const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
   const tafForecastHigh = formatTafForecastHigh(city, state.tafForecastHighC)
+  const modelForecastHigh = formatTemp(state.modelForecastTmaxC, 1)
   const wuFreshness = getForecastFreshness('wu', state.wuForecastUpdatedAtUtc)
   const tafFreshness = getForecastFreshness('taf', state.tafForecastIssueTimeUtc, state.tafForecastValidToUtc)
+  const modelFreshness = state.modelForecastTriggeredAtUtc ? formatRelativeAge(state.modelForecastTriggeredAtUtc) : '时间未知'
   const wuForecastTitle = [
     `WU 当前预测：${wuForecastHigh}`,
     `当前版本更新：${formatUtcTimestamp(state.wuForecastUpdatedAtUtc)}`,
@@ -2952,6 +2977,20 @@ function FocusWeatherCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
+            {state.modelForecastTmaxC != null ? (
+              <button
+                type="button"
+                onClick={onOpenEvidence}
+                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200 transition hover:bg-violet-50 hover:ring-violet-300 focus:outline-none focus:ring-2 focus:ring-violet-400"
+                title={`自有模型当前最高温预测：${modelForecastHigh}\n推理触发：${formatUtcTimestamp(state.modelForecastTriggeredAtUtc)}`}
+                aria-label={`查看${city.nameCn}自有模型最高温预测`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-violet-500" aria-hidden="true" />
+                <span className="text-[11px] font-bold tracking-wide text-slate-700">模型</span>
+                <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{modelForecastHigh}</span>
+                <span className="border-l border-slate-200 pl-1.5 text-[10px] font-semibold text-slate-400">{modelFreshness}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={onOpenWuHistory}
