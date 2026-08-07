@@ -45,6 +45,22 @@ STATION_PRESETS = {
         121.8083,
         (0, 30),
     ),
+    "ZSJN": StationPreset(
+        "Jinan Yaoqiang International Airport",
+        "CN__ASOS",
+        "Asia/Shanghai",
+        36.856,
+        117.206,
+        (0,),
+    ),
+    "ZHCC": StationPreset(
+        "Zhengzhou Xinzheng International Airport",
+        "CN__ASOS",
+        "Asia/Shanghai",
+        34.52,
+        113.834,
+        (0,),
+    ),
     "SBGR": StationPreset(
         "Sao Paulo-Guarulhos International Airport",
         "BR__ASOS",

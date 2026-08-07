@@ -18,6 +18,8 @@ def test_requested_city_batch_has_complete_presets():
     assert set(DEFAULT_STATIONS) == {
         "RKSI",
         "RKPK",
+        "ZSJN",
+        "ZHCC",
         "ZSQD",
         "ZGGG",
         "ZHHH",

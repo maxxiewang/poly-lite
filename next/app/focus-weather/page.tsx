@@ -12,6 +12,7 @@ import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvi
 import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForecastHistoryDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
+import { readJsonResponse } from '@/utils/read-json-response'
 import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 
 type MetarRow = {
@@ -1387,19 +1388,37 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
       : Promise.resolve(null),
   ])
 
-  const metarPayload = (await metarResponse.json()) as MetarResponse
-  const marketPayload = (await marketResponse.json()) as MarketResponse
-  const remarkPayload = remarkResponse ? ((await remarkResponse.json()) as DailyRemarkResponse) : { success: true, dailyRemark: null }
-  const wuForecastPayload = (await wuForecastResponse.json()) as WuForecastResponse
-  const tafForecastPayload = (await tafForecastResponse.json()) as TafForecastResponse
-  const modelInferencePayload = modelInferenceResponse?.ok
-    ? (await modelInferenceResponse.json()) as WeatherModelInferenceResponse
-    : null
+  const [metarResult, marketResult, remarkResult, wuForecastResult, tafForecastResult, modelInferenceResult] = await Promise.all([
+    readJsonResponse<MetarResponse>(metarResponse, 'METAR', { success: false, rows: [] }),
+    readJsonResponse<MarketResponse>(marketResponse, 'Polymarket', { success: false, dateSlug, cards: [] }),
+    remarkResponse
+      ? readJsonResponse<DailyRemarkResponse>(remarkResponse, 'Remark', { success: false, dailyRemark: null })
+      : Promise.resolve({ payload: { success: true, dailyRemark: null } as DailyRemarkResponse, error: null }),
+    readJsonResponse<WuForecastResponse>(wuForecastResponse, 'WU预报', { success: false, forecast: null }),
+    readJsonResponse<TafForecastResponse>(tafForecastResponse, 'TAF预报', { success: false, forecast: null }),
+    modelInferenceResponse?.ok
+      ? readJsonResponse<WeatherModelInferenceResponse>(modelInferenceResponse, '模型推理', { success: false, rows: [] })
+      : Promise.resolve({ payload: null, error: null }),
+  ])
+  const metarPayload = metarResult.payload
+  const marketPayload = marketResult.payload
+  const remarkPayload = remarkResult.payload
+  const wuForecastPayload = wuForecastResult.payload
+  const tafForecastPayload = tafForecastResult.payload
+  const modelInferencePayload = modelInferenceResult.payload
   const latestModelInference = modelInferencePayload?.configured
     ? (modelInferencePayload.rows ?? []).find((row) => row.status === 'succeeded' && typeof row.predictedTmaxC === 'number' && Number.isFinite(row.predictedTmaxC)) ?? null
     : null
 
   const errors: string[] = []
+  errors.push(...[
+    metarResult.error,
+    marketResult.error,
+    remarkResult.error,
+    wuForecastResult.error,
+    tafForecastResult.error,
+    modelInferenceResult.error,
+  ].filter((error): error is string => Boolean(error)))
   if (!metarResponse.ok || !metarPayload.success) {
     errors.push(metarPayload.detail || metarPayload.error || 'METAR 加载失败')
   }

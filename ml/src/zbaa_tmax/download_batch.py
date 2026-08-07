@@ -11,6 +11,8 @@ from pathlib import Path
 DEFAULT_STATIONS = (
     "RKSI",
     "RKPK",
+    "ZSJN",
+    "ZHCC",
     "ZSQD",
     "ZGGG",
     "ZHHH",
