@@ -592,12 +592,12 @@ function MobileFocusWeatherCard({
           </button>
         </div>
 
-        <div className="mt-1.5 flex items-center justify-end gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
+        <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
           {state.modelForecastTmaxC != null ? (
             <button
               type="button"
               onClick={onOpenModel}
-              className="inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200 transition active:bg-violet-50 focus:outline-none focus:ring-2 focus:ring-violet-400"
+              className="col-span-2 inline-flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200 transition active:bg-violet-50 focus:outline-none focus:ring-2 focus:ring-violet-400"
               title={`T+M：${modelFusionHigh} / M：${modelMetarHigh} / 当前主路：${modelRouteLabel}`}
               aria-label={`查看${city.nameCn}自有模型最高温预测`}
             >
@@ -619,22 +619,22 @@ function MobileFocusWeatherCard({
               ) : null}
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={onOpenWuHistory}
-            className="inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-white px-2 shadow-sm ring-1 ring-slate-200 transition active:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            <button
+              type="button"
+              onClick={onOpenWuHistory}
+            className="inline-flex h-7 min-w-0 items-center justify-center gap-1 rounded-md bg-white px-1.5 shadow-sm ring-1 ring-slate-200 transition active:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-400"
             title={wuForecastTitle}
             aria-label={`查看${city.nameCn} WU 当日预测走势`}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
-            <span className="text-[11px] font-bold tracking-wide text-slate-700">WU</span>
-            <span className="font-mono text-sm font-bold tabular-nums text-slate-900">{wuForecastHigh}</span>
-            <span className={`truncate border-l border-slate-200 pl-1.5 text-[10px] font-semibold ${wuFreshness.className}`}>
+            <span className="shrink-0 text-[11px] font-bold tracking-wide text-slate-700">WU</span>
+            <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-slate-900">{wuForecastHigh}</span>
+            <span className={`min-w-0 truncate border-l border-slate-200 pl-1 text-[10px] font-semibold ${wuFreshness.className}`}>
               {wuFreshness.label}
             </span>
           </button>
           {state.tafForecastHighC != null ? (
-            <div className="min-w-0 flex-1 [&>button]:w-full [&>button]:justify-center">
+            <div className="min-w-0 [&>button]:w-full [&>button]:justify-center [&>button]:gap-1 [&>button]:px-1.5">
               <TafTranslationPopover
                 city={city}
                 displayHigh={tafForecastHigh}

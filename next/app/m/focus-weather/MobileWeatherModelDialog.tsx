@@ -130,7 +130,15 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
   if (!city) return null
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-end bg-slate-950/45 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label={`${city.nameCn}模型推理`}>
+    <div
+      className="fixed inset-0 z-[120] flex items-end bg-slate-950/45 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${city.nameCn}模型推理`}
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
       <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-slate-50 shadow-2xl">
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300" />
         <header className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-3">
@@ -223,29 +231,29 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
                   <h3 className="text-xs font-black text-slate-800">当日推理历史</h3>
                   <span className="text-[10px] text-slate-400">{successfulRows.length} 次成功推理</span>
                 </div>
-                <div className="space-y-2">
-                  {successfulRows.map((row, index) => (
-                    <div key={row.id} className={`rounded-xl border bg-white px-3 py-2.5 ${index === 0 ? 'border-violet-300 ring-1 ring-violet-100' : 'border-slate-200'}`}>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-slate-500">{formatTime(row.triggerAtLocal)}</span>
-                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">{formatTrigger(row.triggerType)}</span>
-                        <span className="ml-auto font-mono text-lg font-black text-slate-950">{temp(row.predictedTmaxC)}</span>
-                      </div>
-                      <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
-                        <span>{String(row.localHour).padStart(2, '0')}点模型</span>
-                        <span>·</span>
-                        <span>{routeLabel(row.predictionRoute)}</span>
-                        {row.latencyMs != null ? <><span>·</span><span>{row.latencyMs}ms</span></> : null}
-                      </div>
-                      {row.fusionPredictionC != null || row.metarPredictionC != null ? (
-                        <div className="mt-1.5 flex gap-1.5 text-[10px] font-bold">
-                          <span className={`rounded border px-1.5 py-0.5 text-violet-700 ${row.predictionRoute === 'taf_metar_fusion' ? 'border-violet-400 bg-violet-50' : 'border-transparent bg-slate-50'}`}>T+M {temp(row.fusionPredictionC)}{row.predictionRoute === 'taf_metar_fusion' ? ' ✓' : ''}</span>
-                          <span className={`rounded border px-1.5 py-0.5 text-emerald-700 ${row.predictionRoute === 'metar' ? 'border-emerald-400 bg-emerald-50' : 'border-transparent bg-slate-50'}`}>M {temp(row.metarPredictionC)}{row.predictionRoute === 'metar' ? ' ✓' : ''}</span>
+                  <div className="space-y-2">
+                    {successfulRows.map((row, index) => (
+                      <div key={row.id} className={`grid grid-cols-[58px_minmax(0,1fr)] items-stretch overflow-hidden rounded-xl border bg-white ${index === 0 ? 'border-violet-300 ring-1 ring-violet-100' : 'border-slate-200'}`}>
+                        <div className="flex items-center justify-center border-r border-slate-100 bg-slate-50 px-2 font-mono text-sm font-black text-slate-600">
+                          {formatTime(row.triggerAtLocal)}
                         </div>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
+                        <div className="grid grid-cols-2 divide-x divide-slate-100">
+                          <div className={`px-2.5 py-2 ${row.predictionRoute === 'taf_metar_fusion' ? 'bg-violet-50' : 'bg-white'}`}>
+                            <div className="flex items-center gap-1 text-[9px] font-bold text-violet-700">
+                              <span>T+M</span>{row.predictionRoute === 'taf_metar_fusion' ? <span className="rounded bg-violet-600 px-1 py-0.5 text-[8px] text-white">主路</span> : null}
+                            </div>
+                            <div className="mt-0.5 font-mono text-base font-black text-slate-950">{temp(row.fusionPredictionC ?? (row.predictionRoute === 'taf_metar_fusion' ? row.predictedTmaxC : null))}</div>
+                          </div>
+                          <div className={`px-2.5 py-2 ${row.predictionRoute === 'metar' ? 'bg-emerald-50' : 'bg-white'}`}>
+                            <div className="flex items-center gap-1 text-[9px] font-bold text-emerald-700">
+                              <span>M</span>{row.predictionRoute === 'metar' ? <span className="rounded bg-emerald-600 px-1 py-0.5 text-[8px] text-white">主路</span> : null}
+                            </div>
+                            <div className="mt-0.5 font-mono text-base font-black text-slate-950">{temp(row.metarPredictionC ?? (row.predictionRoute === 'metar' ? row.predictedTmaxC : null))}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
               </section>
             </>
           ) : (
