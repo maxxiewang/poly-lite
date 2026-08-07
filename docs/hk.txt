@@ -40,6 +40,18 @@ https://en.ilmatieteenlaitos.fi/weather/Vantaa?forecast=short&station=100968
 荷兰观测大盘，史基浦机场
 https://www.knmi.nl/nederland-nu/weer/waarnemingen
 
+
+
+查TAF
+https://aviationweather.gov/api/data/taf?ids=ZSQD&format=json
+
+查Metar 最近24H
+https://aviationweather.gov/api/data/metar?ids=ZSQD&format=raw&hours=24
+
+
+
+
+
 mgm_ankara_scraper.py 是土耳其的爬虫脚本
 
 如果真的是落后于Metar，那就是没办法。
