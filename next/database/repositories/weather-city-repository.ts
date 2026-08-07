@@ -1,3 +1,5 @@
+import { cities as configuredCities } from '@/app/weatherlist/cities'
+
 import getDatabase from '../db'
 
 export type WeatherCityRow = {
@@ -53,7 +55,6 @@ let tablesInitialized = false
 export class WeatherCityRepository {
   ensureTables() {
     if (tablesInitialized) return
-    tablesInitialized = true
 
     const db = getDatabase()
     db.exec(`
@@ -185,6 +186,107 @@ export class WeatherCityRepository {
       WHERE name_en = 'Paris'
         AND airport_code = 'LFPG'
     `).run('Paris-Le Bourget Airport', 'LFPB', 48.9694, 2.4414)
+
+    this.syncConfiguredCities()
+    tablesInitialized = true
+  }
+
+  private syncConfiguredCities() {
+    const db = getDatabase()
+    const findByLegacyId = db.prepare(`
+      SELECT
+        name_en,
+        name_cn,
+        country,
+        country_en,
+        timezone,
+        utc_offset,
+        airport_name,
+        airport_code,
+        latitude,
+        longitude
+      FROM weather_cities
+      WHERE legacy_id = ?
+      LIMIT 1
+    `)
+    const update = db.prepare(`
+      UPDATE weather_cities
+      SET name_en = ?,
+          name_cn = ?,
+          country = ?,
+          country_en = ?,
+          timezone = ?,
+          utc_offset = ?,
+          airport_name = ?,
+          airport_code = ?,
+          latitude = ?,
+          longitude = ?,
+          updated_at = datetime('now')
+      WHERE legacy_id = ?
+    `)
+    const insert = db.prepare(`
+      INSERT INTO weather_cities (
+        legacy_id,
+        name_en,
+        name_cn,
+        country,
+        country_en,
+        timezone,
+        utc_offset,
+        airport_name,
+        airport_code,
+        latitude,
+        longitude,
+        sort_order
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `)
+
+    const sync = db.transaction(() => {
+      let nextSortOrder = Number(
+        (db.prepare(`SELECT COALESCE(MAX(sort_order), 0) AS value FROM weather_cities`).get() as { value: number }).value,
+      )
+
+      for (const city of configuredCities) {
+        const configured = {
+          name_en: city.nameEn,
+          name_cn: city.nameCn,
+          country: city.country,
+          country_en: city.countryEn,
+          timezone: city.timezone,
+          utc_offset: city.utcOffset,
+          airport_name: city.airportName ?? null,
+          airport_code: city.airportCode?.toUpperCase() ?? null,
+          latitude: city.latitude ?? null,
+          longitude: city.longitude ?? null,
+        }
+        const values = [
+          configured.name_en,
+          configured.name_cn,
+          configured.country,
+          configured.country_en,
+          configured.timezone,
+          configured.utc_offset,
+          configured.airport_name,
+          configured.airport_code,
+          configured.latitude,
+          configured.longitude,
+        ] as const
+        const existing = findByLegacyId.get(city.id) as typeof configured | undefined
+
+        if (existing) {
+          const changed = Object.entries(configured).some(
+            ([key, value]) => existing[key as keyof typeof configured] !== value,
+          )
+          if (changed) update.run(...values, city.id)
+          continue
+        }
+
+        nextSortOrder += 1
+        insert.run(city.id, ...values, nextSortOrder)
+      }
+    })
+
+    sync()
   }
 
   private findActiveCityByLegacyId(legacyId: number) {
