@@ -83,5 +83,5 @@ maxTemperatureSoFarC=35.0
 ```
 
 这证明正式包可加载LSTM、分时LightGBM和融合模型，并能同时输出双路数值。
-当前仅完成本地训练和打包，尚未加入生产推理注册表。
-
+模型现已加入生产推理注册表，Worker启用站点与版本为
+`ZSJN=standard_07_18_v1`。
