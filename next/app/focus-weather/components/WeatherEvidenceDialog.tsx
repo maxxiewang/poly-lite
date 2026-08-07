@@ -126,11 +126,6 @@ function formatTemp(value: number | null | undefined, digits = 1) {
   return `${value.toFixed(digits)}°C`
 }
 
-function formatDeltaTemp(value: number | null | undefined) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
-  return `${value >= 0 ? '+' : ''}${value.toFixed(1)}°C`
-}
-
 function formatModelTime(value: string | null | undefined) {
   if (!value) return '--'
   const match = value.match(/T(\d{2}):(\d{2})/)
@@ -748,11 +743,6 @@ export function WeatherEvidenceDialog({
       row.status === 'succeeded' && typeof row.predictedTmaxC === 'number' && Number.isFinite(row.predictedTmaxC),
   )
   const latestModelInference = successfulModelInferences[0] ?? null
-  const recentModelInferences = successfulModelInferences.slice(0, 6).reverse()
-  const previousModelInference = successfulModelInferences[1] ?? null
-  const latestModelDelta = latestModelInference && previousModelInference
-    ? latestModelInference.predictedTmaxC - previousModelInference.predictedTmaxC
-    : null
   const latestFusionPrediction = latestModelInference?.fusionPredictionC
     ?? (latestModelInference?.predictionRoute === 'taf_metar_fusion' ? latestModelInference.predictedTmaxC : null)
   const latestMetarPrediction = latestModelInference?.metarPredictionC
@@ -936,64 +926,29 @@ export function WeatherEvidenceDialog({
 
           {modelInferenceConfigured ? (
             <div className="mb-3 overflow-hidden rounded-xl border border-pink-200 bg-white shadow-sm">
-              <div className="grid gap-px bg-pink-100 sm:grid-cols-[2fr_repeat(3,minmax(0,0.8fr))]">
-                <div className="bg-gradient-to-br from-pink-50 to-white px-3 py-3">
-                  <div className="mb-1.5 flex items-center justify-between gap-2">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">双路最高温预测</div>
-                    {latestModelDelta !== null ? (
-                      <div className={`font-mono text-[10px] font-bold ${Math.abs(latestModelDelta) < 0.05 ? 'text-slate-400' : latestModelDelta > 0 ? 'text-rose-600' : 'text-sky-600'}`}>
-                        主路较上次 {formatDeltaTemp(latestModelDelta)}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className={`relative rounded-lg border-2 px-2.5 py-2 ${latestModelInference?.predictionRoute === 'taf_metar_fusion' ? 'border-violet-500 bg-violet-50 shadow-sm' : 'border-slate-200 bg-white'}`}>
-                      <div className="flex items-center justify-between gap-1 text-[9px] font-bold">
-                        <span className="text-violet-700">T+M 融合</span>
-                        <span className={latestModelInference?.predictionRoute === 'taf_metar_fusion' ? 'rounded bg-violet-600 px-1.5 py-0.5 text-white' : 'text-slate-400'}>
-                          {latestModelInference?.predictionRoute === 'taf_metar_fusion' ? '当前采用' : '旁路观察'}
-                        </span>
-                      </div>
-                      <div className="mt-1 font-mono text-xl font-black leading-none text-slate-950">{formatTemp(latestFusionPrediction)}</div>
+              <div className="bg-gradient-to-br from-pink-50 to-white px-3 py-3">
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">双路最高温预测</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className={`relative rounded-lg border-2 px-2.5 py-2 ${latestModelInference?.predictionRoute === 'taf_metar_fusion' ? 'border-violet-500 bg-violet-50 shadow-sm' : 'border-slate-200 bg-white'}`}>
+                    <div className="flex items-center justify-between gap-1 text-[9px] font-bold">
+                      <span className="text-violet-700">T+M 融合</span>
+                      <span className={latestModelInference?.predictionRoute === 'taf_metar_fusion' ? 'rounded bg-violet-600 px-1.5 py-0.5 text-white' : 'text-slate-400'}>
+                        {latestModelInference?.predictionRoute === 'taf_metar_fusion' ? '当前采用' : '旁路观察'}
+                      </span>
                     </div>
-                    <div className={`relative rounded-lg border-2 px-2.5 py-2 ${latestModelInference?.predictionRoute === 'metar' ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white'}`}>
-                      <div className="flex items-center justify-between gap-1 text-[9px] font-bold">
-                        <span className="text-emerald-700">M 实况</span>
-                        <span className={latestModelInference?.predictionRoute === 'metar' ? 'rounded bg-emerald-600 px-1.5 py-0.5 text-white' : 'text-slate-400'}>
-                          {latestModelInference?.predictionRoute === 'metar' ? '当前采用' : '旁路观察'}
-                        </span>
-                      </div>
-                      <div className="mt-1 font-mono text-xl font-black leading-none text-slate-950">{formatTemp(latestMetarPrediction)}</div>
-                    </div>
+                    <div className="mt-1 font-mono text-xl font-black leading-none text-slate-950">{formatTemp(latestFusionPrediction)}</div>
                   </div>
-                </div>
-                <div className="bg-white px-3 py-3">
-                  <div className="text-[10px] font-semibold text-slate-400">当前时次 MAE</div>
-                  <div className="mt-1 font-mono text-lg font-black text-slate-900">{currentHourMae == null ? '--' : `${currentHourMae.toFixed(2)}°C`}</div>
-                  <div className="text-[9px] text-slate-400">同一时次冻结回测</div>
-                </div>
-                <div className="bg-white px-3 py-3">
-                  <div className="text-[10px] font-semibold text-slate-400">全时次 MAE</div>
-                  <div className="mt-1 font-mono text-lg font-black text-slate-900">{modelQuality ? `${modelQuality.overallMaeC.toFixed(2)}°C` : '--'}</div>
-                  <div className="text-[9px] text-slate-400">各生产时次平均</div>
-                </div>
-                <div className="bg-white px-3 py-3">
-                  <div className="text-[10px] font-semibold text-slate-400">P95 绝对误差</div>
-                  <div className="mt-1 font-mono text-lg font-black text-slate-900">{modelQuality ? `${modelQuality.p95AbsErrorC.toFixed(2)}°C` : '--'}</div>
-                  <div className="text-[9px] text-slate-400">约 95% 误差不超过此值</div>
+                  <div className={`relative rounded-lg border-2 px-2.5 py-2 ${latestModelInference?.predictionRoute === 'metar' ? 'border-emerald-500 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white'}`}>
+                    <div className="flex items-center justify-between gap-1 text-[9px] font-bold">
+                      <span className="text-emerald-700">M 实况</span>
+                      <span className={latestModelInference?.predictionRoute === 'metar' ? 'rounded bg-emerald-600 px-1.5 py-0.5 text-white' : 'text-slate-400'}>
+                        {latestModelInference?.predictionRoute === 'metar' ? '当前采用' : '旁路观察'}
+                      </span>
+                    </div>
+                    <div className="mt-1 font-mono text-xl font-black leading-none text-slate-950">{formatTemp(latestMetarPrediction)}</div>
+                  </div>
                 </div>
               </div>
-
-              {latestModelInference ? (
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 px-3 py-2 text-[11px]">
-                  <span className="rounded bg-slate-900 px-2 py-1 font-bold text-white">{String(latestModelInference.localHour).padStart(2, '0')}点模型</span>
-                  <span className="rounded bg-emerald-100 px-2 py-1 font-bold text-emerald-700">{latestModelInference.predictionRoute === 'metar' ? 'METAR 主路' : latestModelInference.predictionRoute === 'taf_metar_fusion' ? 'TAF＋METAR 主路' : '主路待确认'}</span>
-                  <span className="rounded bg-pink-100 px-2 py-1 font-bold text-pink-700">{formatTriggerLabel(latestModelInference.triggerType)} 触发</span>
-                  <span className="rounded border border-slate-200 bg-white px-2 py-1 font-mono text-slate-600">{formatModelTime(latestModelInference.triggerAtLocal)}</span>
-                  <span className="rounded border border-slate-200 bg-white px-2 py-1 text-slate-600">实况最高 <b className="font-mono text-slate-900">{formatTemp(latestModelInference.maxTemperatureSoFarC)}</b></span>
-                  <span className="ml-auto text-[9px] text-slate-400">指标：2025 冻结测试集</span>
-                </div>
-              ) : null}
 
               {modelRouteWindows.length ? (
                 <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 bg-violet-50/40 px-3 py-2 text-[11px]">
@@ -1013,27 +968,51 @@ export function WeatherEvidenceDialog({
                 </div>
               ) : null}
 
-              {recentModelInferences.length ? (
-                <div className="flex min-w-0 items-center gap-2 border-t border-slate-100 px-3 py-2">
-                  <span className="shrink-0 text-[10px] font-bold text-slate-400">模型推理轨迹</span>
-                  <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5">
-                    {recentModelInferences.map((row, index) => {
-                      const isLatest = index === recentModelInferences.length - 1
-                      return (
-                        <div key={row.id} className={`flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[10px] ${isLatest ? 'border-pink-300 bg-pink-100/80' : 'border-slate-200 bg-white'}`} title={`${row.triggerType} · ${row.modelVersion}`}>
-                          <span className="font-mono text-slate-500">{formatModelTime(row.triggerAtLocal)}</span>
-                          <span className={`font-bold ${isLatest ? 'text-pink-700' : 'text-slate-900'}`}>
-                            T+M {(row.fusionPredictionC ?? (row.predictionRoute === 'taf_metar_fusion' ? row.predictedTmaxC : null))?.toFixed(1) ?? '--'}°
-                          </span>
-                          {row.predictionRoute === 'metar' ? (
-                            <span className="border-l border-slate-200 pl-1 font-bold text-emerald-700">M {(row.metarPredictionC ?? row.predictedTmaxC).toFixed(1)}°</span>
-                          ) : null}
-                          <span className="text-slate-400">{formatTriggerLabel(row.triggerType)}</span>
-                        </div>
-                      )
-                    })}
+              {successfulModelInferences.length ? (
+                <section className="border-t border-slate-100 bg-slate-50/70 px-3 py-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="text-xs font-black text-slate-800">当日推理历史</h3>
+                    <span className="text-[10px] text-slate-400">{successfulModelInferences.length} 次成功推理</span>
                   </div>
-                </div>
+                  <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                    <table className="w-full min-w-[760px] text-left text-[11px]">
+                      <thead className="bg-slate-100 text-[10px] font-bold text-slate-500">
+                        <tr>
+                          <th className="whitespace-nowrap px-3 py-2">触发时间</th>
+                          <th className="whitespace-nowrap px-3 py-2">来源</th>
+                          <th className="whitespace-nowrap px-3 py-2">模型时次</th>
+                          <th className="whitespace-nowrap px-3 py-2">实况最高</th>
+                          <th className="whitespace-nowrap bg-violet-50 px-3 py-2 text-violet-700">T+M 融合</th>
+                          <th className="whitespace-nowrap bg-emerald-50 px-3 py-2 text-emerald-700">M 实况</th>
+                          <th className="whitespace-nowrap px-3 py-2">当时主路</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {successfulModelInferences.map((row, index) => {
+                          const fusionPrediction = row.fusionPredictionC
+                            ?? (row.predictionRoute === 'taf_metar_fusion' ? row.predictedTmaxC : null)
+                          const metarPrediction = row.metarPredictionC
+                            ?? (row.predictionRoute === 'metar' ? row.predictedTmaxC : null)
+                          return (
+                            <tr key={row.id} className={index === 0 ? 'bg-violet-50/40' : 'bg-white'}>
+                              <td className="whitespace-nowrap px-3 py-2 font-mono font-bold text-slate-700">{formatModelTime(row.triggerAtLocal)}</td>
+                              <td className="whitespace-nowrap px-3 py-2"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">{formatTriggerLabel(row.triggerType)}</span></td>
+                              <td className="whitespace-nowrap px-3 py-2 text-slate-500">{String(row.localHour).padStart(2, '0')} 点</td>
+                              <td className="whitespace-nowrap px-3 py-2 font-mono font-bold text-slate-700">{formatTemp(row.maxTemperatureSoFarC)}</td>
+                              <td className={`whitespace-nowrap px-3 py-2 font-mono text-sm font-black ${row.predictionRoute === 'taf_metar_fusion' ? 'bg-violet-100/70 text-violet-800' : 'bg-violet-50/50 text-violet-700'}`}>
+                                {formatTemp(fusionPrediction)}{row.predictionRoute === 'taf_metar_fusion' ? <span className="ml-1 font-sans text-[9px] font-bold">主路</span> : null}
+                              </td>
+                              <td className={`whitespace-nowrap px-3 py-2 font-mono text-sm font-black ${row.predictionRoute === 'metar' ? 'bg-emerald-100/70 text-emerald-800' : 'bg-emerald-50/50 text-emerald-700'}`}>
+                                {formatTemp(metarPrediction)}{row.predictionRoute === 'metar' ? <span className="ml-1 font-sans text-[9px] font-bold">主路</span> : null}
+                              </td>
+                              <td className="whitespace-nowrap px-3 py-2 font-bold text-slate-600">{row.predictionRoute === 'metar' ? 'M 实况' : row.predictionRoute === 'taf_metar_fusion' ? 'T+M 融合' : '--'}</td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
               ) : null}
               {modelInferenceError ? <div className="mt-2 text-xs text-rose-600">推理记录刷新失败：{modelInferenceError}</div> : null}
               {!modelInferenceLoading && !latestModelInference ? <div className="mt-1 text-xs text-slate-500">模型已启用，等待 07:00 后的新 METAR、SPECI 或 TAF 触发首条推理。</div> : null}
