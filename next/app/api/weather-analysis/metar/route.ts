@@ -9,10 +9,25 @@ const AVIATION_METAR_TIMEOUT_MS = 8_000
 const AVIATION_METAR_RETRIES = 1
 const METAR_CACHE_TTL_MS = 60_000
 const METAR_STALE_TTL_MS = 20 * 60_000
+const SKYVIEWER_ZSJN_CACHE_TTL_MS = 30 * 60_000
+const SKYVIEWER_ZSJN_STALE_TTL_MS = 2 * 60 * 60_000
+const SKYVIEWER_STANDARD_METAR_URL = 'https://standard.data-api.skyviewor.host/v1/metar/observation'
+const SKYVIEWER_FALLBACK_STATION = 'ZSJN'
 
 type AviationMetarRecord = {
   reportTime?: string
   rawOb?: string
+}
+
+type SkyviewerMetarResponse = {
+  code?: number
+  message?: string
+  data?: {
+    records?: Array<{
+      observation_time?: string
+      raw_metar?: string
+    }>
+  }
 }
 
 type MetarRow = {
@@ -136,6 +151,37 @@ async function fetchAviationMetar(airportCode: string) {
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
 }
 
+/**
+ * ZSJN is not currently published by AviationWeather. Skyviewer is a paid,
+ * China-only fallback and must never be used for any other airport.
+ */
+async function fetchSkyviewerJinanMetar() {
+  const apiKey = process.env.SKYVIEWER_API_KEY?.trim()
+  if (!apiKey) throw new Error('ZSJN Skyviewer fallback is not configured')
+  const endAt = new Date()
+  const startAt = new Date(endAt.getTime() - 26 * 60 * 60_000)
+  const url = new URL(SKYVIEWER_STANDARD_METAR_URL)
+  url.searchParams.set('stations', SKYVIEWER_FALLBACK_STATION)
+  url.searchParams.set('start_time', startAt.toISOString())
+  url.searchParams.set('end_time', endAt.toISOString())
+  url.searchParams.set('elements', 'all')
+  url.searchParams.set('include_speci', 'true')
+
+  const response = await fetch(url, {
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(12_000),
+  })
+  const payload = await response.json() as SkyviewerMetarResponse
+  if (!response.ok || payload.code !== 0) {
+    throw new Error(`Skyviewer ZSJN METAR request failed: ${payload.message || `HTTP ${response.status}`}`)
+  }
+  return (payload.data?.records ?? []).map((record) => ({
+    reportTime: record.observation_time,
+    rawOb: record.raw_metar,
+  }))
+}
+
 export async function GET(request: Request) {
   let cacheKey: string | null = null
   try {
@@ -154,7 +200,10 @@ export async function GET(request: Request) {
     }
 
     cacheKey = `${city.airportCode}:${city.timezone}`
-    const freshCached = getCachedMetarRows(cacheKey, METAR_CACHE_TTL_MS)
+    const freshCached = getCachedMetarRows(
+      cacheKey,
+      city.airportCode === SKYVIEWER_FALLBACK_STATION ? SKYVIEWER_ZSJN_CACHE_TTL_MS : METAR_CACHE_TTL_MS,
+    )
     if (freshCached) {
       return NextResponse.json({
         success: true,
@@ -166,7 +215,20 @@ export async function GET(request: Request) {
       })
     }
 
-    const payload = await fetchAviationMetar(city.airportCode)
+    let payload: AviationMetarRecord[]
+    let usedSkyviewerFallback = false
+    try {
+      payload = await fetchAviationMetar(city.airportCode)
+    } catch (error) {
+      if (city.airportCode !== SKYVIEWER_FALLBACK_STATION) throw error
+      console.warn('[weather-analysis][metar] AviationWeather ZSJN unavailable; using Skyviewer fallback', error)
+      payload = await fetchSkyviewerJinanMetar()
+      usedSkyviewerFallback = true
+    }
+    if (city.airportCode === SKYVIEWER_FALLBACK_STATION && !payload.length) {
+      payload = await fetchSkyviewerJinanMetar()
+      usedSkyviewerFallback = true
+    }
     const nowParts = getLocalDateParts(new Date(), city.timezone)
     const todayKey = `${nowParts.year}-${nowParts.month}-${nowParts.day}`
 
@@ -197,9 +259,13 @@ export async function GET(request: Request) {
       cityName: city.nameEn,
       airportCode: city.airportCode,
       rows,
+      source: usedSkyviewerFallback ? 'skyviewer' : 'aviationweather',
     })
   } catch (error) {
-    const staleCached = cacheKey ? getCachedMetarRows(cacheKey, METAR_STALE_TTL_MS) : null
+    const isZsjn = cacheKey?.startsWith(`${SKYVIEWER_FALLBACK_STATION}:`) ?? false
+    const staleCached = cacheKey
+      ? getCachedMetarRows(cacheKey, isZsjn ? SKYVIEWER_ZSJN_STALE_TTL_MS : METAR_STALE_TTL_MS)
+      : null
     if (staleCached) {
       console.warn('[weather-analysis][metar] upstream failed, serving stale cache', error instanceof Error ? error.message : String(error))
       return NextResponse.json({
