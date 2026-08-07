@@ -9,7 +9,11 @@ import {
   type WeatherModelTriggerType,
 } from '@/database/repositories/weather-model-inference-repository'
 import { collectAviationTafForecasts } from '@/services/aviation-taf-forecast-service'
-import { fetchAviationMetarHistory, type ParsedMetarObservation } from '@/services/metar-trader/aviation-metar-client'
+import {
+  fetchAviationMetarHistory,
+  fetchIemMetarHistory,
+  type ParsedMetarObservation,
+} from '@/services/metar-trader/aviation-metar-client'
 import { requestWeatherModelInference, type WeatherModelInferenceRequest } from './weather-model-inference-client'
 
 type StationConfig = {
@@ -20,6 +24,31 @@ type StationConfig = {
 
 const DEFAULT_INTERVAL_MS = 60_000
 const HISTORY_HOURS = 26
+const MODEL_LOOKBACK_HOURS = 24
+const MAXIMUM_METAR_AGE_MINUTES = 90
+const IEM_FALLBACK_COOLDOWN_MS = 15 * 60_000
+
+function metarHistoryGaps(rows: WeatherModelMetarRow[], asOf: Date) {
+  const ordered = rows
+    .map((row) => ({ row, time: Date.parse(row.observed_at_utc) }))
+    .filter((item) => Number.isFinite(item.time) && item.time <= asOf.getTime())
+    .sort((left, right) => left.time - right.time)
+  const currentAnchor = new Date(asOf)
+  currentAnchor.setUTCMinutes(0, 0, 0)
+  const gaps: string[] = []
+  for (let offset = MODEL_LOOKBACK_HOURS - 1; offset >= 0; offset -= 1) {
+    const anchor = new Date(currentAnchor.getTime() - offset * 60 * 60_000)
+    const cutoff = offset === 0 ? asOf.getTime() : anchor.getTime()
+    let latest: (typeof ordered)[number] | undefined
+    for (const item of ordered) {
+      if (item.time > cutoff) break
+      latest = item
+    }
+    const ageMinutes = latest ? (cutoff - latest.time) / 60_000 : Number.POSITIVE_INFINITY
+    if (ageMinutes > MAXIMUM_METAR_AGE_MINUTES) gaps.push(anchor.toISOString())
+  }
+  return gaps
+}
 
 function enabledStations(): StationConfig[] {
   const requested = (process.env.WEATHER_MODEL_STATIONS ?? 'ZBAA')
@@ -76,6 +105,7 @@ export class WeatherModelInferenceWorker {
   private readonly intervalMs = Math.max(15_000, Number(process.env.WEATHER_MODEL_POLL_INTERVAL_MS ?? DEFAULT_INTERVAL_MS))
   private timer: ReturnType<typeof setInterval> | null = null
   private running = false
+  private readonly iemFallbackAttemptAt = new Map<string, number>()
 
   start() {
     weatherModelInferenceRepository.ensureTables()
@@ -125,7 +155,16 @@ export class WeatherModelInferenceWorker {
     const before = weatherModelInferenceRepository.listRecentMetar(
       config.station, new Date(Date.now() - HISTORY_HOURS * 60 * 60_000).toISOString(),
     )
-    const fetched = await fetchAviationMetarHistory([config.station], { hours: 24 })
+    let fetched: ParsedMetarObservation[] = []
+    let primaryError: unknown = null
+    try {
+      fetched = await fetchAviationMetarHistory([config.station], { hours: 24 })
+    } catch (error) {
+      primaryError = error
+      console.warn(
+        `[WEATHER-MODEL] station=${config.station} source=AVIATION_WEATHER unavailable; checking IEM fallback: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    }
     const inserted: Array<{ parsed: ParsedMetarObservation; id: number }> = []
     for (const row of fetched) {
       const result = weatherModelInferenceRepository.insertMetar({
@@ -135,6 +174,43 @@ export class WeatherModelInferenceWorker {
       })
       if (result.inserted) inserted.push({ parsed: row, id: result.id })
     }
+
+    const latestPrimary = fetched.at(-1)
+    const referenceAt = latestPrimary ? new Date(latestPrimary.observedAt) : new Date()
+    let recent = weatherModelInferenceRepository.listRecentMetar(
+      config.station, new Date(referenceAt.getTime() - HISTORY_HOURS * 60 * 60_000).toISOString(),
+    )
+    let gaps = metarHistoryGaps(recent, referenceAt)
+    const fallbackDue = primaryError != null || !fetched.length || gaps.length > 0
+    const lastFallbackAttempt = this.iemFallbackAttemptAt.get(config.station) ?? 0
+    let fallbackInserted: Array<{ parsed: ParsedMetarObservation; id: number }> = []
+    if (fallbackDue && Date.now() - lastFallbackAttempt >= IEM_FALLBACK_COOLDOWN_MS) {
+      this.iemFallbackAttemptAt.set(config.station, Date.now())
+      try {
+        const fallback = await fetchIemMetarHistory(config.station, { hours: HISTORY_HOURS, endAt: referenceAt })
+        for (const row of fallback) {
+          const result = weatherModelInferenceRepository.insertMetar({
+            stationIcao: row.icao, reportType: row.metarType, isCorrection: row.isCorrection,
+            observedAtUtc: row.observedAt, receivedAtUtc: row.receivedAt, identityKey: row.identityKey,
+            contentHash: row.contentHash, rawMetar: row.raw, temperatureC: row.temperatureC,
+          })
+          if (result.inserted) fallbackInserted.push({ parsed: row, id: result.id })
+        }
+        recent = weatherModelInferenceRepository.listRecentMetar(
+          config.station, new Date(referenceAt.getTime() - HISTORY_HOURS * 60 * 60_000).toISOString(),
+        )
+        gaps = metarHistoryGaps(recent, referenceAt)
+        console.log(
+          `[WEATHER-MODEL] station=${config.station} source=IEM_HISTORY_REPAIR inserted=${fallbackInserted.length} remaining_gaps=${gaps.length}`,
+        )
+      } catch (error) {
+        console.warn(
+          `[WEATHER-MODEL] station=${config.station} source=IEM_HISTORY_REPAIR failed: ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    }
+
+    if (primaryError && !fetched.length && gaps.length > 0 && !fallbackInserted.length) throw primaryError
     const metarTriggers = before.length ? inserted : inserted.slice(-1)
     for (const item of metarTriggers) {
       await this.infer(config, {
@@ -142,6 +218,20 @@ export class WeatherModelInferenceWorker {
         contentHash: item.parsed.contentHash, observedAtUtc: item.parsed.observedAt,
         receivedAtUtc: item.parsed.receivedAt ?? new Date().toISOString(), metarObservationId: item.id,
       })
+    }
+    if (!metarTriggers.length && fallbackInserted.length && gaps.length === 0) {
+      const latest = recent.filter((row) => Date.parse(row.observed_at_utc) <= referenceAt.getTime()).at(-1)
+      if (latest) {
+        const repairHash = createHash('sha256').update([
+          latest.content_hash,
+          ...fallbackInserted.map((item) => item.parsed.contentHash).sort(),
+        ].join(':')).digest('hex')
+        await this.infer(config, {
+          triggerType: 'METAR_HISTORY_REPAIRED', sourceId: latest.id,
+          contentHash: repairHash, observedAtUtc: latest.observed_at_utc,
+          receivedAtUtc: new Date().toISOString(), metarObservationId: latest.id,
+        })
+      }
     }
   }
 

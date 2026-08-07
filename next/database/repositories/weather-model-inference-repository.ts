@@ -5,6 +5,7 @@ export type WeatherModelTriggerType =
   | 'SPECI_NEW'
   | 'METAR_COR'
   | 'SPECI_COR'
+  | 'METAR_HISTORY_REPAIRED'
   | 'TAF_NEW'
   | 'TAF_AMD'
   | 'TAF_COR'

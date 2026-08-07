@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { marketTemperatureUnit, type MarketTemperatureUnit } from './metar-polling-schedule'
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
+const IEM_METAR_URL = 'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py'
 const DEFAULT_TIMEOUT_MS = 12_000
 const DEFAULT_RETRIES = 2
 const DEFAULT_USER_AGENT = 'Polylite-METAR/1.0'
@@ -199,6 +200,76 @@ export async function fetchAviationMetarHistory(
   }
 
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
+}
+
+function iemUtcDateParameters(prefix: '1' | '2', value: Date) {
+  return {
+    [`year${prefix}`]: String(value.getUTCFullYear()),
+    [`month${prefix}`]: String(value.getUTCMonth() + 1),
+    [`day${prefix}`]: String(value.getUTCDate()),
+  }
+}
+
+export function parseIemMetarCsv(payload: string, receivedAt = new Date()) {
+  const rows: ParsedMetarObservation[] = []
+  for (const line of payload.split(/\r?\n/).slice(1)) {
+    const firstComma = line.indexOf(',')
+    const secondComma = firstComma < 0 ? -1 : line.indexOf(',', firstComma + 1)
+    if (secondComma < 0) continue
+    const validText = line.slice(firstComma + 1, secondComma).trim()
+    const rawText = line.slice(secondComma + 1).trim()
+    if (!rawText) continue
+    const validAt = new Date(`${validText.replace(' ', 'T')}:00Z`)
+    const referenceAt = Number.isNaN(validAt.getTime()) ? receivedAt : validAt
+    const normalizedRaw = /^(?:METAR|SPECI)\s/.test(rawText) ? rawText : `METAR ${rawText}`
+    const parsed = parseAviationRawMetarObservation(normalizedRaw, referenceAt)
+    if (parsed) rows.push({ ...parsed, receivedAt: receivedAt.toISOString() })
+  }
+  return rows.sort((left, right) => Date.parse(left.observedAt) - Date.parse(right.observedAt))
+}
+
+export async function fetchIemMetarHistory(
+  icao: string,
+  options: { hours?: number; endAt?: Date; timeoutMs?: number } = {},
+) {
+  const station = normalizedIcao(icao)
+  if (!station) return []
+  const endAt = options.endAt ?? new Date()
+  const hours = Math.max(24, Math.min(72, Math.floor(options.hours ?? 27)))
+  const startAt = new Date(endAt.getTime() - hours * 60 * 60_000)
+  // IEM's second date is exclusive at 00Z, so include the following UTC day.
+  const exclusiveEnd = new Date(Date.UTC(
+    endAt.getUTCFullYear(), endAt.getUTCMonth(), endAt.getUTCDate() + 1,
+  ))
+  const url = new URL(IEM_METAR_URL)
+  const parameters: Record<string, string> = {
+    station,
+    data: 'metar',
+    tz: 'Etc/UTC',
+    format: 'onlycomma',
+    latlon: 'no',
+    elev: 'no',
+    missing: 'empty',
+    trace: 'empty',
+    direct: 'no',
+    ...iemUtcDateParameters('1', startAt),
+    ...iemUtcDateParameters('2', exclusiveEnd),
+  }
+  for (const [key, value] of Object.entries(parameters)) url.searchParams.set(key, value)
+  url.searchParams.append('report_type', '1')
+  url.searchParams.append('report_type', '2')
+  const response = await fetch(url, {
+    cache: 'no-store',
+    headers: { Accept: 'text/plain', 'User-Agent': DEFAULT_USER_AGENT },
+    signal: AbortSignal.timeout(options.timeoutMs ?? 20_000),
+  })
+  if (!response.ok) throw new Error(`IEM METAR request failed: HTTP ${response.status}`)
+  const payload = await response.text()
+  if (!payload.startsWith('station,valid,metar')) {
+    throw new Error(`IEM METAR returned unexpected payload: ${payload.replace(/\s+/g, ' ').slice(0, 160)}`)
+  }
+  return parseIemMetarCsv(payload, new Date())
+    .filter((row) => Date.parse(row.observedAt) >= startAt.getTime() && Date.parse(row.observedAt) <= endAt.getTime())
 }
 
 export async function fetchLatestAviationMetars(

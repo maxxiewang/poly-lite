@@ -17,6 +17,7 @@ ZGGG、SAEZ、ZHHH、ZUUU、ZUCK `standard_07_18_v1`，以及 RKSI
 - `SPECI_NEW`
 - `METAR_COR`
 - `SPECI_COR`
+- `METAR_HISTORY_REPAIRED`
 - `TAF_NEW`
 - `TAF_AMD`
 - `TAF_COR`
@@ -25,6 +26,17 @@ ZGGG、SAEZ、ZHHH、ZUUU、ZUCK `standard_07_18_v1`，以及 RKSI
 
 完全相同的报文以内容SHA-256去重。相同观测身份但内容哈希变化时，保存为新版本，
 `weather_model_metar_observations.supersedes_id` 指向被修订的版本，并再次触发推理。
+
+## METAR缺报自动修复
+
+实时METAR以 AviationWeather 为主源。Worker在推理前按照与模型一致的规则检查最近
+24个小时：每个整点都必须能找到不超过90分钟的有效温度报文。发现缺口、主源返回空，
+或者主源请求失败时，才按需查询 IEM ASOS 备用源，并将真实历史报文补入同一张
+`weather_model_metar_observations` 表。
+
+补齐成功后立即以 `METAR_HISTORY_REPAIRED` 再推理一次；补齐后仍不完整则继续记为
+`skipped`，不会用插值或中位数伪造温度输入。每个机场的IEM失败重试有15分钟冷却，
+避免备用源异常时被每分钟轮询。
 
 ## 启动Python服务
 

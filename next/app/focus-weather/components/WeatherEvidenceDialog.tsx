@@ -143,6 +143,7 @@ function formatTriggerLabel(value: string | null | undefined) {
     SPECI_NEW: 'SPECI',
     METAR_COR: 'METAR 修正',
     SPECI_COR: 'SPECI 修正',
+    METAR_HISTORY_REPAIRED: 'METAR 补缺',
     TAF_NEW: 'TAF',
     TAF_AMD: 'TAF AMD',
     TAF_COR: 'TAF COR',
