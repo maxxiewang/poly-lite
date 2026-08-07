@@ -128,7 +128,7 @@ function formatTemp(value: number | null | undefined, digits = 1) {
 
 function formatModelTime(value: string | null | undefined) {
   if (!value) return '--'
-  const match = value.match(/T(\d{2}):(\d{2})/)
+  const match = value.match(/(?:T|\s)(\d{2}):(\d{2})/)
   return match ? `${match[1]}:${match[2]}` : value
 }
 
@@ -969,22 +969,20 @@ export function WeatherEvidenceDialog({
               ) : null}
 
               {successfulModelInferences.length ? (
-                <section className="border-t border-slate-100 bg-slate-50/70 px-3 py-3">
-                  <div className="mb-2 flex items-center justify-between">
+                <section className="border-t border-slate-100 bg-slate-50/70 px-3 py-2">
+                  <div className="mb-1.5 flex items-center justify-between">
                     <h3 className="text-xs font-black text-slate-800">当日推理历史</h3>
-                    <span className="text-[10px] text-slate-400">{successfulModelInferences.length} 次成功推理</span>
+                    <span className="text-[10px] text-slate-400">{successfulModelInferences.length} 次 · 主路已高亮</span>
                   </div>
-                  <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                    <table className="w-full min-w-[760px] text-left text-[11px]">
-                      <thead className="bg-slate-100 text-[10px] font-bold text-slate-500">
+                  <div className="max-h-60 overflow-auto rounded-lg border border-slate-200 bg-white">
+                    <table className="w-full min-w-[580px] text-left text-[11px]">
+                      <thead className="sticky top-0 z-10 bg-slate-100 text-[10px] font-bold text-slate-500 shadow-[0_1px_0_rgba(148,163,184,0.25)]">
                         <tr>
-                          <th className="whitespace-nowrap px-3 py-2">触发时间</th>
-                          <th className="whitespace-nowrap px-3 py-2">来源</th>
-                          <th className="whitespace-nowrap px-3 py-2">模型时次</th>
-                          <th className="whitespace-nowrap px-3 py-2">实况最高</th>
-                          <th className="whitespace-nowrap bg-violet-50 px-3 py-2 text-violet-700">T+M 融合</th>
-                          <th className="whitespace-nowrap bg-emerald-50 px-3 py-2 text-emerald-700">M 实况</th>
-                          <th className="whitespace-nowrap px-3 py-2">当时主路</th>
+                          <th className="whitespace-nowrap px-2.5 py-1.5">时间</th>
+                          <th className="whitespace-nowrap px-2.5 py-1.5">来源</th>
+                          <th className="whitespace-nowrap px-2.5 py-1.5">实况高</th>
+                          <th className="whitespace-nowrap bg-violet-50 px-2.5 py-1.5 text-violet-700">T+M 融合</th>
+                          <th className="whitespace-nowrap bg-emerald-50 px-2.5 py-1.5 text-emerald-700">M 实况</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -995,17 +993,15 @@ export function WeatherEvidenceDialog({
                             ?? (row.predictionRoute === 'metar' ? row.predictedTmaxC : null)
                           return (
                             <tr key={row.id} className={index === 0 ? 'bg-violet-50/40' : 'bg-white'}>
-                              <td className="whitespace-nowrap px-3 py-2 font-mono font-bold text-slate-700">{formatModelTime(row.triggerAtLocal)}</td>
-                              <td className="whitespace-nowrap px-3 py-2"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">{formatTriggerLabel(row.triggerType)}</span></td>
-                              <td className="whitespace-nowrap px-3 py-2 text-slate-500">{String(row.localHour).padStart(2, '0')} 点</td>
-                              <td className="whitespace-nowrap px-3 py-2 font-mono font-bold text-slate-700">{formatTemp(row.maxTemperatureSoFarC)}</td>
-                              <td className={`whitespace-nowrap px-3 py-2 font-mono text-sm font-black ${row.predictionRoute === 'taf_metar_fusion' ? 'bg-violet-100/70 text-violet-800' : 'bg-violet-50/50 text-violet-700'}`}>
+                              <td className="whitespace-nowrap px-2.5 py-1.5 font-mono font-bold text-slate-700">{formatModelTime(row.triggerAtLocal)}</td>
+                              <td className="whitespace-nowrap px-2.5 py-1.5"><span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">{formatTriggerLabel(row.triggerType)}</span></td>
+                              <td className="whitespace-nowrap px-2.5 py-1.5 font-mono font-bold text-slate-700">{formatTemp(row.maxTemperatureSoFarC)}</td>
+                              <td className={`whitespace-nowrap px-2.5 py-1.5 font-mono text-xs font-black ${row.predictionRoute === 'taf_metar_fusion' ? 'bg-violet-100/70 text-violet-800' : 'bg-violet-50/50 text-violet-700'}`}>
                                 {formatTemp(fusionPrediction)}{row.predictionRoute === 'taf_metar_fusion' ? <span className="ml-1 font-sans text-[9px] font-bold">主路</span> : null}
                               </td>
-                              <td className={`whitespace-nowrap px-3 py-2 font-mono text-sm font-black ${row.predictionRoute === 'metar' ? 'bg-emerald-100/70 text-emerald-800' : 'bg-emerald-50/50 text-emerald-700'}`}>
+                              <td className={`whitespace-nowrap px-2.5 py-1.5 font-mono text-xs font-black ${row.predictionRoute === 'metar' ? 'bg-emerald-100/70 text-emerald-800' : 'bg-emerald-50/50 text-emerald-700'}`}>
                                 {formatTemp(metarPrediction)}{row.predictionRoute === 'metar' ? <span className="ml-1 font-sans text-[9px] font-bold">主路</span> : null}
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2 font-bold text-slate-600">{row.predictionRoute === 'metar' ? 'M 实况' : row.predictionRoute === 'taf_metar_fusion' ? 'T+M 融合' : '--'}</td>
                             </tr>
                           )
                         })}
