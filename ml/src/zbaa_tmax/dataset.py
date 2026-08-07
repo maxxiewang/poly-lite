@@ -259,6 +259,15 @@ def split_masks(
         ),
         "test": between("test_start_date", "test_end_date"),
     }
+    excluded = np.zeros(len(frame), dtype=bool)
+    for interval in training.get("data_quality_exclusions", []):
+        start = pd.Timestamp(interval["start_date"]).date()
+        end = pd.Timestamp(interval["end_date"]).date()
+        if end < start:
+            raise ValueError("data-quality exclusion ends before it starts")
+        excluded |= ((dates >= start) & (dates <= end)).to_numpy()
+    if excluded.any():
+        masks = {name: mask & ~excluded for name, mask in masks.items()}
     if any(np.logical_and(masks[left], masks[right]).any() for left, right in (
         ("train", "validation"),
         ("train", "test"),

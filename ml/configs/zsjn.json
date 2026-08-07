@@ -7,14 +7,14 @@
     "longitude": 117.206
   },
   "data": {
-    "source": "iem_asos",
+    "source": "ncei_isd",
     "network": "CN__ASOS",
     "start_utc": "2015-12-31T16:00:00Z",
     "end_utc": "2025-12-31T16:00:00Z",
-    "raw_csv": "data/stations/zsjn/raw/metar/ZSJN_METAR_SPECI_2016_2025.csv",
-    "raw_sha256": "62623e9b7bb26743cc6b5eb3386e8d88918cae13161c71e429a00682230ee016",
-    "audit_json": "artifacts/stations/zsjn/reports/zsjn_raw_audit.json",
-    "audit_markdown": "artifacts/stations/zsjn/reports/zsjn_raw_audit.md",
+    "raw_csv": "data/stations/zsjn/raw/metar/ncei_isd_2016_2025/ZSJN_METAR_SPECI_NCEI_2016_2025.csv",
+    "raw_sha256": "eeac44362a1ea762db29e1e4e013900d68a62fc1f70f17f40af89dc5a0c9e1c8",
+    "audit_json": "artifacts/stations/zsjn/reports/zsjn_ncei_isd_2016_2025_raw_audit.json",
+    "audit_markdown": "artifacts/stations/zsjn/reports/zsjn_ncei_isd_2016_2025_raw_audit.md",
     "processed_csv": "data/stations/zsjn/processed/zsjn_hourly_training_2016_2025.csv",
     "processed_manifest": "artifacts/stations/zsjn/reports/zsjn_hourly_training_manifest.json",
     "processed_report_markdown": "artifacts/stations/zsjn/reports/zsjn_hourly_training_report.md",
@@ -48,12 +48,19 @@
     "dropout": 0.1
   },
   "training": {
-    "train_start_date": "2016-01-02",
+    "train_start_date": "2019-01-02",
     "train_end_date": "2023-12-31",
     "validation_start_date": "2024-01-01",
     "validation_end_date": "2024-12-31",
     "test_start_date": "2025-01-01",
-    "test_end_date": "2025-12-31",
+    "test_end_date": "2025-08-24",
+    "data_quality_exclusions": [
+      {
+        "start_date": "2024-04-01",
+        "end_date": "2024-08-31",
+        "reason": "NCEI METAR and OGIMET TAF public archives both have a structural multi-month outage; incomplete 24-hour windows are excluded by primary_training_eligible."
+      }
+    ],
     "decision_hours": [
       0,
       1,

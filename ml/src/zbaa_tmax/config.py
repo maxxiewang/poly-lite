@@ -70,8 +70,8 @@ def load_config(path: Union[str, Path]) -> ProjectConfig:
         raise ValueError("data.end_utc must be later than data.start_utc")
     if not re.fullmatch(r"[A-Z]{4}", station.icao):
         raise ValueError("station.icao must be a four-letter uppercase ICAO code")
-    if data_payload["source"] != "iem_asos":
-        raise ValueError("The initial downloader supports source=iem_asos only")
+    if data_payload["source"] not in {"iem_asos", "ncei_isd"}:
+        raise ValueError("data.source must be iem_asos or ncei_isd")
 
     raw_csv = Path(data_payload["raw_csv"])
     if not raw_csv.is_absolute():

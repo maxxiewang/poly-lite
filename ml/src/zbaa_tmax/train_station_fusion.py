@@ -84,6 +84,9 @@ def preflight(config: ProjectConfig) -> dict[str, Any]:
             }
             for name, value in periods.items()
         },
+        "data_quality_exclusions": config.training.get(
+            "data_quality_exclusions", []
+        ),
         "taf_rows": int(len(taf)),
         "taf_missing_fallback_tx_rows": int(
             taf["taf_last_target_tx_c"].isna().sum()

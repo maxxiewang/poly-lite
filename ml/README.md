@@ -4,6 +4,10 @@
 [`ZSPD_DATA_PREPARATION.md`](ZSPD_DATA_PREPARATION.md)。
 完整的独立融合训练结果见
 [`ZSPD_FUSION_RESULTS.md`](ZSPD_FUSION_RESULTS.md)。
+IEM 历史覆盖不足时使用 NOAA/NCEI ISD 的备用下载、审计与启用规范见
+[`NCEI_ISD_FALLBACK.md`](NCEI_ISD_FALLBACK.md)。
+济南ZSJN使用NCEI数据完成清洗、特殊时间切分和07–18时训练的结果见
+[`ZSJN_FUSION_RESULTS.md`](ZSJN_FUSION_RESULTS.md)。
 北京8–15点的逐时次对比见
 [`ZBAA_DECISION_HOUR_COMPARISON.md`](ZBAA_DECISION_HOUR_COMPARISON.md)。
 北京分时次、统一时次与季节方案的A–D实验见
@@ -98,8 +102,10 @@ IEM 的历史 ASOS/METAR 接口：
 
 IEM 明确说明该档案只做有限质量控制。因此，原始 CSV 不直接作为训练
 表；后续必须执行去重、修订报文处理、单位转换、缺失检查和小时化。
-NOAA NCEI Global Hourly/ISD 可用于记录覆盖率和温度值的交叉核验，但
-不作为第一版 SPECI 分类的主要来源。
+NOAA NCEI Global Hourly/ISD 默认用于覆盖率和温度值交叉核验；当 IEM
+出现结构性历史缺失且 NCEI `REM` 保留原始 METAR/SPECI 时，可通过
+`airport-download-ncei` 作为经过审计的备用主源。具体门禁和命令见
+[`NCEI_ISD_FALLBACK.md`](NCEI_ISD_FALLBACK.md)。
 
 ## 目录
 
@@ -118,6 +124,7 @@ ml/
 ├── src/zbaa_tmax/
 │   ├── config.py              # 配置读取与校验
 │   ├── download_iem.py        # IEM Routine/Special 下载器
+│   ├── download_ncei.py       # NCEI ISD 备用下载、转换与来源审计
 │   ├── audit.py               # 原始数据完整性审计
 │   ├── prepare.py             # 小时化、特征与标签生成
 │   ├── taf.py                 # TAF 解析与决策时点版本选择

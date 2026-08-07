@@ -1,4 +1,4 @@
-"""Strict, reproducible audit of an immutable airport IEM source CSV."""
+"""Strict, reproducible audit of an immutable airport observation CSV."""
 
 from __future__ import annotations
 
@@ -240,7 +240,12 @@ def audit_raw(config: ProjectConfig) -> dict[str, Any]:
             f"only {config.station.icao}",
             station_values == {config.station.icao},
         ),
-        gate("source_identity", sorted(source_values), "only iem_asos", source_values == {"iem_asos"}),
+        gate(
+            "source_identity",
+            sorted(source_values),
+            f"only {config.data.source}",
+            source_values == {config.data.source},
+        ),
         gate("chronological_sort", sorted_violations, "0 violations", sorted_violations == 0),
         gate("exact_duplicates", duplicate_exact_rows, "0 duplicates", duplicate_exact_rows == 0),
         gate(
@@ -269,14 +274,16 @@ def audit_raw(config: ProjectConfig) -> dict[str, Any]:
             f"at minutes {list(config.data.scheduled_report_minutes)} are absent."
         )
     if missing["tmpf"]:
-        warnings.append(f"{missing['tmpf']} row has no usable IEM temperature.")
+        warnings.append(
+            f"{missing['tmpf']} row has no usable {config.data.source} temperature."
+        )
     if implausible_temperature_rows:
         warnings.append(
             f"{len(implausible_temperature_rows)} raw or parsed temperature values are implausible."
         )
     if not missing_schema_columns and missing["mslp"] == row_count:
         warnings.append(
-            f"IEM mslp is entirely absent for {config.station.icao}; "
+            f"{config.data.source} mslp is entirely absent for {config.station.icao}; "
             "QNH/alti is retained instead."
         )
     failed_gates = [item["name"] for item in gates if not item["passed"]]
@@ -364,8 +371,8 @@ def audit_raw(config: ProjectConfig) -> dict[str, Any]:
             f"Completeness is measured against the configured "
             f"{config.station.icao} scheduled minutes "
             f"{list(config.data.scheduled_report_minutes)} "
-            "inside the IEM archive. It cannot prove that every transmission made "
-            "by the airport was received by IEM."
+            f"inside the configured {config.data.source} archive. It cannot prove "
+            "that every transmission made by the airport was received upstream."
         ),
     }
 
@@ -375,7 +382,7 @@ def render_markdown(report: dict[str, Any], station: str) -> str:
     continuity = report["continuity"]
     temperature = report["temperature_validation"]
     lines = [
-        f"# {station} IEM raw-data audit",
+        f"# {station} raw-data audit",
         "",
         f"- Status: **{report['overall_status']}**",
         f"- SHA-256: `{report['source']['sha256']}`",
@@ -386,8 +393,8 @@ def render_markdown(report: dict[str, Any], station: str) -> str:
         f"- Off-schedule reports (SPECI candidates): {coverage['off_schedule_reports']:,}",
         f"- Exact duplicate rows: {continuity['exact_duplicate_rows']:,}",
         f"- Maximum observation gap: {continuity['maximum_gap_minutes']:.0f} minutes",
-        f"- IEM temperature non-missing: {temperature['iem_temperature_nonmissing_rate']:.5%}",
-        f"- Raw/IEM temperature agreement: {temperature['raw_temperature_match_rate']:.5%}",
+        f"- Parsed temperature non-missing: {temperature['iem_temperature_nonmissing_rate']:.5%}",
+        f"- Raw/parsed temperature agreement: {temperature['raw_temperature_match_rate']:.5%}",
         "",
         "## Quality gates",
         "",

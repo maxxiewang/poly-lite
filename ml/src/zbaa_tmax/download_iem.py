@@ -207,6 +207,11 @@ def download(
     end: datetime,
     output_path: Path,
 ) -> Path:
+    if config.data.source != "iem_asos":
+        raise RuntimeError(
+            f"Refusing to write IEM data into a {config.data.source} config; "
+            "switch data.source explicitly or use the matching downloader"
+        )
     rows: list[dict[str, str]] = []
     calls = 0
     intervals = request_intervals(

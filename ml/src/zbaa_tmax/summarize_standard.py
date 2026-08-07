@@ -80,6 +80,9 @@ def run(
         )
 
     pooled = pd.concat(frames, ignore_index=True)
+    protocol_splits = comparison["hours"][
+        str(hourly[0]["decision_hour"])
+    ]["splits"]
     actual = pooled["actual_daily_max_c"].to_numpy(dtype=float)
     predicted = pooled["production_prediction_c"].to_numpy(dtype=float)
     error = predicted - actual
@@ -93,9 +96,9 @@ def run(
         "station": None,
         "protocol": {
             "local_decision_hours": [item["decision_hour"] for item in hourly],
-            "train": "2016-01-02..2023-12-31",
-            "validation_model_selection_only": "2024-01-01..2024-12-31",
-            "frozen_test_only": "2025-01-01..2025-12-31",
+            "train": protocol_splits["train"],
+            "validation_model_selection_only": protocol_splits["validation"],
+            "frozen_test_only": protocol_splits["test"],
             "both_routes_trained_for_every_hour": True,
             "route_selection_validation_only": True,
             "minimum_fusion_validation_gain_c": minimum_fusion_gain_c,
@@ -145,7 +148,11 @@ def run(
     lines = [
         f"# {summary['station']} {hourly[0]['decision_hour']:02d}–{hourly[-1]['decision_hour']:02d} 标准实验",
         "",
-        "数据隔离：2016–2023 训练，2024 仅选择候选与权重，2025 仅作冻结测试。",
+        (
+            f"数据隔离：{protocol_splits['train']} 训练，"
+            f"{protocol_splits['validation']} 仅选择候选与权重，"
+            f"{protocol_splits['test']} 仅作冻结测试。"
+        ),
         "每个时次同时训练TAF＋METAR和METAR模型；生产路线只由2024验证集选择。",
         "",
         "| 当地时次 | 生产路线 | 生产 MAE | 融合 MAE | METAR MAE | TAF MAE |",

@@ -488,9 +488,18 @@ def run(
             f"{decision_hour:02d}:00 {config.station.timezone}"
         ),
         "splits": {
-            "train": "2016-01-02..2023-12-31",
-            "validation": "2024-01-01..2024-12-31",
-            "test": "2025-01-01..2025-12-31",
+            "train": (
+                f"{config.training['train_start_date']}.."
+                f"{config.training['train_end_date']}"
+            ),
+            "validation": (
+                f"{config.training['validation_start_date']}.."
+                f"{config.training['validation_end_date']}"
+            ),
+            "test": (
+                f"{config.training['test_start_date']}.."
+                f"{config.training['test_end_date']}"
+            ),
         },
         "counts": {
             "train": int(len(train_indices)),

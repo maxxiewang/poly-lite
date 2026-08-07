@@ -97,6 +97,7 @@ def summarize(report_path: Path, predictions_path: Path) -> dict[str, object]:
         }
     return {
         "decision_time": report["decision_time"],
+        "splits": report["splits"],
         "selected_fusion": report["selected_fusion"],
         "validation": report["validation"],
         "test": report["test"],

@@ -1,11 +1,17 @@
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+import pandas as pd
+
 from zbaa_tmax.config import load_config
+from zbaa_tmax.dataset import split_masks
 from zbaa_tmax.download_iem import (
     REPORT_TYPES,
     annual_intervals,
     build_url,
+    download,
     request_intervals,
 )
 
@@ -71,3 +77,38 @@ def test_iem_url_uses_configured_station() -> None:
         3,
     )
     assert "station=ZSPD" in url
+
+
+def test_iem_downloader_refuses_ncei_config_before_writing(tmp_path) -> None:
+    config = load_config(ROOT / "configs" / "zbaa.json")
+    ncei_config = replace(config, data=replace(config.data, source="ncei_isd"))
+
+    with pytest.raises(RuntimeError, match="Refusing to write IEM data"):
+        download(
+            ncei_config,
+            config.data.start_utc,
+            config.data.end_utc,
+            tmp_path / "must_not_exist.csv",
+        )
+
+    assert not (tmp_path / "must_not_exist.csv").exists()
+
+
+def test_zsjn_structural_2024_gap_is_excluded_from_all_splits() -> None:
+    config = load_config(ROOT / "configs" / "zsjn.json")
+    frame = pd.DataFrame(
+        {
+            "local_date": [
+                pd.Timestamp("2024-03-31").date(),
+                pd.Timestamp("2024-04-01").date(),
+                pd.Timestamp("2024-08-31").date(),
+                pd.Timestamp("2024-09-01").date(),
+            ]
+        }
+    )
+
+    masks = split_masks(frame, config)
+
+    assert masks["validation"].tolist() == [True, False, False, True]
+    assert not masks["train"].any()
+    assert not masks["test"].any()
