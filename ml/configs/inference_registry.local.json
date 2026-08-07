@@ -28,6 +28,9 @@
     "ZHHH": {
       "bundle": "../artifacts/stations/zhhh/deployment/zhhh_standard_07_18_v1"
     },
+    "ZHCC": {
+      "bundle": "../artifacts/stations/zhcc/deployment/zhcc_standard_07_18_v1"
+    },
     "ZUUU": {
       "bundle": "../artifacts/stations/zuuu/deployment/zuuu_standard_07_18_v1"
     },
