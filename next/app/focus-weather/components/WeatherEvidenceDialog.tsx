@@ -926,9 +926,11 @@ export function WeatherEvidenceDialog({
 
           {modelInferenceConfigured ? (
             <div className="mb-3 overflow-hidden rounded-xl border border-pink-200 bg-white shadow-sm">
-              <div className="bg-gradient-to-br from-pink-50 to-white px-3 py-3">
-                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">双路最高温预测</div>
-                <div className="grid grid-cols-2 gap-2">
+              <div className="grid lg:grid-cols-[minmax(300px,0.36fr)_minmax(0,1fr)]">
+                <div className="min-w-0">
+                  <div className="bg-gradient-to-br from-pink-50 to-white px-3 py-3">
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-pink-600">双路最高温预测</div>
+                    <div className="grid grid-cols-2 gap-2">
                   <div className={`relative rounded-lg border-2 px-2.5 py-2 ${latestModelInference?.predictionRoute === 'taf_metar_fusion' ? 'border-violet-500 bg-violet-50 shadow-sm' : 'border-slate-200 bg-white'}`}>
                     <div className="flex items-center justify-between gap-1 text-[9px] font-bold">
                       <span className="text-violet-700">T+M 融合</span>
@@ -948,28 +950,29 @@ export function WeatherEvidenceDialog({
                     <div className="mt-1 font-mono text-xl font-black leading-none text-slate-950">{formatTemp(latestMetarPrediction)}</div>
                   </div>
                 </div>
-              </div>
+                  </div>
 
-              {modelRouteWindows.length ? (
-                <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 bg-violet-50/40 px-3 py-2 text-[11px]">
-                  <span className="font-bold text-violet-700">生产主路时段（当地时间）</span>
-                  {modelRouteWindows.map((window) => (
-                    <span key={`${window.startHour}-${window.endHour}-${window.route}`} className={`rounded px-2 py-1 font-bold ${window.route === 'metar' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                      {String(window.startHour).padStart(2, '0')}:00–{String(window.endHour).padStart(2, '0')}:59 · {window.route === 'metar' ? 'METAR 主路' : 'TAF＋METAR 主路'}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
+                  {modelRouteWindows.length ? (
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 bg-violet-50/40 px-3 py-2 text-[11px]">
+                      <span className="font-bold text-violet-700">生产主路时段（当地时间）</span>
+                      {modelRouteWindows.map((window) => (
+                        <span key={`${window.startHour}-${window.endHour}-${window.route}`} className={`rounded px-2 py-1 font-bold ${window.route === 'metar' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                          {String(window.startHour).padStart(2, '0')}:00–{String(window.endHour).padStart(2, '0')}:59 · {window.route === 'metar' ? 'METAR 主路' : 'TAF＋METAR 主路'}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
 
-              {modelRiskMessages.length ? (
-                <div className="flex items-start gap-2 border-t border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
-                  <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
-                  <div><b>误差提示：</b>{modelRiskMessages.join('；')}。</div>
+                  {modelRiskMessages.length ? (
+                    <div className="flex items-start gap-2 border-t border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                      <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
+                      <div><b>误差提示：</b>{modelRiskMessages.join('；')}。</div>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
 
               {successfulModelInferences.length ? (
-                <section className="border-t border-slate-100 bg-slate-50/70 px-3 py-2">
+                <section className="min-w-0 border-t border-slate-100 bg-slate-50/70 px-3 py-2 lg:border-l lg:border-t-0">
                   <div className="mb-1.5 flex items-center justify-between">
                     <h3 className="text-xs font-black text-slate-800">当日推理历史</h3>
                     <span className="text-[10px] text-slate-400">{successfulModelInferences.length} 次 · 主路已高亮</span>
@@ -1010,6 +1013,7 @@ export function WeatherEvidenceDialog({
                   </div>
                 </section>
               ) : null}
+              </div>
               {modelInferenceError ? <div className="mt-2 text-xs text-rose-600">推理记录刷新失败：{modelInferenceError}</div> : null}
               {!modelInferenceLoading && !latestModelInference ? <div className="mt-1 text-xs text-slate-500">模型已启用，等待 07:00 后的新 METAR、SPECI 或 TAF 触发首条推理。</div> : null}
             </div>
