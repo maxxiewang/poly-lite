@@ -35,7 +35,7 @@ import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForeca
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 import { readJsonResponse } from '@/utils/read-json-response'
-import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
+import { getWeatherModelProductionRouteWindows, hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 
 // Temporarily hide only the Remark entry UI. Keep its state, save handler, and API live.
 const SHOW_DAILY_REMARK_UI = false
@@ -554,6 +554,13 @@ function formatReportWindowMinutes(airportCode: string | null | undefined) {
   const rule = normalizedCode ? REPORT_WINDOW_BY_ICAO[normalizedCode] : undefined
   if (!rule) return '--'
   return rule.reportMinutes.map((minute) => String(minute).padStart(2, '0')).join('/')
+}
+
+// Static production configuration: update the route windows manually whenever a model is promoted.
+function getModelRouteSwitchLabel(airportCode: string | null | undefined) {
+  const switchWindow = getWeatherModelProductionRouteWindows(airportCode).slice(1)[0]
+  if (!switchWindow) return null
+  return `${switchWindow.route === 'metar' ? 'M' : 'T+M'} ${String(switchWindow.startHour).padStart(2, '0')}:00`
 }
 
 /* Removed Tomorrow.io next-report display mapping.
@@ -2965,6 +2972,7 @@ function FocusWeatherCard({
   const [remarkSaving, setRemarkSaving] = useState(false)
   const [remarkError, setRemarkError] = useState<string | null>(null)
   const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
+  const modelRouteSwitchLabel = getModelRouteSwitchLabel(city.airportCode)
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
   const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
   const tafForecastHigh = formatTafForecastHigh(city, state.tafForecastHighC)
@@ -3028,6 +3036,7 @@ function FocusWeatherCard({
             </a>
             <div className="shrink-0 font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
             <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-blue-600">{localTime}</div>
+            {modelRouteSwitchLabel ? <div className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-violet-600" title="生产主路切换时间（当地时间）">{modelRouteSwitchLabel}</div> : null}
             <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-slate-400">{formatReportWindowMinutes(city.airportCode)}</div>
             <button
               type="button"

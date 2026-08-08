@@ -31,7 +31,7 @@ import { MobileWeatherModelDialog } from '@/app/m/focus-weather/MobileWeatherMod
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 import { readJsonResponse } from '@/utils/read-json-response'
-import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
+import { getWeatherModelProductionRouteWindows, hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 
 // Temporarily hide only the Remark entry UI. Keep its state, save handler, and API live.
 const SHOW_DAILY_REMARK_UI = false
@@ -266,6 +266,13 @@ function getLocalTimeForCity(city: City) {
 function formatReportWindowMinutes(airportCode: string | undefined) {
   const rule = airportCode ? REPORT_WINDOW_BY_ICAO[airportCode.toUpperCase()] : undefined
   return rule ? rule.reportMinutes.map((minute) => String(minute).padStart(2, '0')).join('/') : '--'
+}
+
+// Static production configuration: update the route windows manually whenever a model is promoted.
+function getModelRouteSwitchLabel(airportCode: string | null | undefined) {
+  const switchWindow = getWeatherModelProductionRouteWindows(airportCode).slice(1)[0]
+  if (!switchWindow) return null
+  return `${switchWindow.route === 'metar' ? 'M' : 'T+M'} ${String(switchWindow.startHour).padStart(2, '0')}:00`
 }
 
 /* Removed Tomorrow.io next-report display mapping.
@@ -530,7 +537,7 @@ function MobileLatestMetarPanel({ rows }: { rows: MetarRow[] }) {
 
 function MobileMarketRow({ market }: { market: MarketRank }) {
   return (
-    <div className="grid min-h-[46px] grid-cols-[minmax(0,1fr)_34px_34px] items-center gap-1 px-2 py-1">
+    <div className="grid min-h-[46px] grid-cols-[minmax(0,1fr)_34px_34px] items-center gap-1 px-4 py-1">
       <div className="min-w-0 truncate text-[13px] font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       <div className="text-right text-[13px] font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
       <div className="text-right text-[13px] font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
@@ -570,6 +577,7 @@ function MobileFocusWeatherCard({
   const [remarkSaving, setRemarkSaving] = useState(false)
   const [remarkError, setRemarkError] = useState<string | null>(null)
   const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
+  const modelRouteSwitchLabel = getModelRouteSwitchLabel(city.airportCode)
   const dailyRemark = state.dailyRemark?.remark.trim() ?? ''
   const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
   const tafForecastHigh = formatTafForecastHigh(city, state.tafForecastHighC)
@@ -628,6 +636,7 @@ function MobileFocusWeatherCard({
             </a>
             <div className="mt-1 flex items-center gap-1.5 overflow-hidden text-[11px] font-semibold">
               <span className="shrink-0 font-mono tabular-nums text-blue-600">{localTime}</span>
+              {modelRouteSwitchLabel ? <span className="shrink-0 font-mono text-[10px] font-bold tabular-nums text-violet-600" title="生产主路切换时间（当地时间）">{modelRouteSwitchLabel}</span> : null}
               <span className="shrink-0 font-mono text-slate-400">{formatReportWindowMinutes(city.airportCode)}</span>
               <span className="truncate text-slate-400">更新 {formatTime(state.updatedAt)}</span>
               <button
