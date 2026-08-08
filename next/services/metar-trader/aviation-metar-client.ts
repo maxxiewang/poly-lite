@@ -4,6 +4,8 @@ import { marketTemperatureUnit, type MarketTemperatureUnit } from './metar-polli
 
 const AVIATION_METAR_URL = 'https://aviationweather.gov/api/data/metar'
 const IEM_METAR_URL = 'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py'
+const SKYVIEWER_STANDARD_METAR_URL = 'https://standard.data-api.skyviewor.host/v1/metar/observation'
+const SKYVIEWER_ZSJN_STATION = 'ZSJN'
 const DEFAULT_TIMEOUT_MS = 12_000
 const DEFAULT_RETRIES = 2
 const DEFAULT_USER_AGENT = 'Polylite-METAR/1.0'
@@ -35,6 +37,17 @@ export type FetchAviationMetarOptions = {
   hours?: number
   retries?: number
   retryDelayMs?: number
+}
+
+type SkyviewerMetarResponse = {
+  code?: number
+  message?: string
+  data?: {
+    records?: Array<{
+      observation_time?: string
+      raw_metar?: string
+    }>
+  }
 }
 
 function normalizedIcao(value: unknown) {
@@ -200,6 +213,41 @@ export async function fetchAviationMetarHistory(
   }
 
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
+}
+
+/**
+ * Paid China-only production fallback. This is intentionally limited to ZSJN:
+ * call it only after AviationWeather has returned no usable observations.
+ */
+export async function fetchSkyviewerZsjnMetarHistory(options: { hours?: number; timeoutMs?: number } = {}) {
+  const apiKey = process.env.SKYVIEWER_API_KEY?.trim()
+  if (!apiKey) throw new Error('Skyviewer ZSJN fallback is not configured')
+  const endAt = new Date()
+  const hours = Math.max(24, Math.min(72, Math.floor(options.hours ?? 26)))
+  const startAt = new Date(endAt.getTime() - hours * 60 * 60_000)
+  const url = new URL(SKYVIEWER_STANDARD_METAR_URL)
+  url.searchParams.set('stations', SKYVIEWER_ZSJN_STATION)
+  url.searchParams.set('start_time', startAt.toISOString())
+  url.searchParams.set('end_time', endAt.toISOString())
+  url.searchParams.set('elements', 'all')
+  url.searchParams.set('include_speci', 'true')
+
+  const response = await fetch(url, {
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(options.timeoutMs ?? 12_000),
+  })
+  const payload = await response.json() as SkyviewerMetarResponse
+  if (!response.ok || payload.code !== 0) {
+    throw new Error(`Skyviewer ZSJN METAR request failed: ${payload.message || `HTTP ${response.status}`}`)
+  }
+  const receivedAt = new Date()
+  return (payload.data?.records ?? [])
+    .map((record) => typeof record.raw_metar === 'string'
+      ? parseAviationRawMetarObservation(record.raw_metar, record.observation_time ? new Date(record.observation_time) : receivedAt)
+      : null)
+    .filter((row): row is ParsedMetarObservation => row != null)
+    .sort((left, right) => Date.parse(left.observedAt) - Date.parse(right.observedAt))
 }
 
 function iemUtcDateParameters(prefix: '1' | '2', value: Date) {

@@ -12,6 +12,7 @@ import { collectAviationTafForecasts } from '@/services/aviation-taf-forecast-se
 import {
   fetchAviationMetarHistory,
   fetchIemMetarHistory,
+  fetchSkyviewerZsjnMetarHistory,
   type ParsedMetarObservation,
 } from '@/services/metar-trader/aviation-metar-client'
 import { requestWeatherModelInference, type WeatherModelInferenceRequest } from './weather-model-inference-client'
@@ -27,6 +28,8 @@ const HISTORY_HOURS = 26
 const MODEL_LOOKBACK_HOURS = 24
 const MAXIMUM_METAR_AGE_MINUTES = 90
 const IEM_FALLBACK_COOLDOWN_MS = 15 * 60_000
+const SKYVIEWER_ZSJN_STATION = 'ZSJN'
+const SKYVIEWER_RETRY_DELAY_MS = 5 * 60_000
 
 function metarHistoryGaps(rows: WeatherModelMetarRow[], asOf: Date) {
   const ordered = rows
@@ -106,6 +109,9 @@ export class WeatherModelInferenceWorker {
   private timer: ReturnType<typeof setInterval> | null = null
   private running = false
   private readonly iemFallbackAttemptAt = new Map<string, number>()
+  private skyviewerZsjnRows: ParsedMetarObservation[] | null = null
+  private skyviewerZsjnRefreshAt = 0
+  private skyviewerZsjnRetryAt = 0
 
   start() {
     weatherModelInferenceRepository.ensureTables()
@@ -164,6 +170,16 @@ export class WeatherModelInferenceWorker {
       console.warn(
         `[WEATHER-MODEL] station=${config.station} source=AVIATION_WEATHER unavailable; checking IEM fallback: ${error instanceof Error ? error.message : String(error)}`,
       )
+    }
+    if (config.station === SKYVIEWER_ZSJN_STATION && !fetched.length) {
+      try {
+        fetched = await this.fetchSkyviewerZsjnHistory()
+        if (fetched.length) console.log(`[WEATHER-MODEL] station=${config.station} source=SKYVIEWER_ZSJN rows=${fetched.length}`)
+      } catch (error) {
+        console.warn(
+          `[WEATHER-MODEL] station=${config.station} source=SKYVIEWER_ZSJN unavailable; preserving primary/IEM path: ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
     }
     const inserted: Array<{ parsed: ParsedMetarObservation; id: number }> = []
     for (const row of fetched) {
@@ -232,6 +248,25 @@ export class WeatherModelInferenceWorker {
           receivedAtUtc: new Date().toISOString(), metarObservationId: latest.id,
         })
       }
+    }
+  }
+
+  private async fetchSkyviewerZsjnHistory() {
+    const now = Date.now()
+    if (this.skyviewerZsjnRows && now < this.skyviewerZsjnRefreshAt) return this.skyviewerZsjnRows
+    if (now < this.skyviewerZsjnRetryAt) return this.skyviewerZsjnRows ?? []
+    try {
+      const rows = await fetchSkyviewerZsjnMetarHistory({ hours: HISTORY_HOURS })
+      this.skyviewerZsjnRows = rows
+      const nextRefresh = new Date()
+      nextRefresh.setUTCMinutes(3, 0, 0)
+      if (nextRefresh.getTime() <= now) nextRefresh.setUTCHours(nextRefresh.getUTCHours() + 1)
+      this.skyviewerZsjnRefreshAt = nextRefresh.getTime()
+      this.skyviewerZsjnRetryAt = 0
+      return rows
+    } catch (error) {
+      this.skyviewerZsjnRetryAt = now + SKYVIEWER_RETRY_DELAY_MS
+      throw error
     }
   }
 
