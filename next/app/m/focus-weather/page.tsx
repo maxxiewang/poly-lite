@@ -1,7 +1,25 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, BrainCircuit, EyeOff, FileText, LineChart, Pin, RefreshCw, Thermometer } from 'lucide-react'
+import {
+  AlertTriangle,
+  BrainCircuit,
+  Cloud,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  EyeOff,
+  FileText,
+  LineChart,
+  Pin,
+  RefreshCw,
+  Sun,
+  Thermometer,
+  Wind,
+  type LucideIcon,
+} from 'lucide-react'
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
@@ -169,7 +187,19 @@ const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
 ]
 const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44])
 const focusCities = cities
-const FOCUS_CITY_ORDER = new Map(focusCities.map((city, index) => [city.id, index]))
+// 济南、郑州只紧邻排在深圳之前，使手机端与桌面端卡片顺序一致。
+const CN_FOCUS_CITY_ORDER = [4, 49, 7, 10, 48, 5, 6, 52, 53, 8, 11, 9]
+const CN_FOCUS_CITY_IDS = new Set(CN_FOCUS_CITY_ORDER)
+const orderedFocusCities = focusCities.flatMap((city) => {
+  if (city.id === CN_FOCUS_CITY_ORDER[0]) {
+    return CN_FOCUS_CITY_ORDER.flatMap((cityId) => {
+      const orderedCity = focusCities.find((candidate) => candidate.id === cityId)
+      return orderedCity ? [orderedCity] : []
+    })
+  }
+  return CN_FOCUS_CITY_IDS.has(city.id) ? [] : [city]
+})
+const FOCUS_CITY_ORDER = new Map(orderedFocusCities.map((city, index) => [city.id, index]))
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
@@ -235,7 +265,7 @@ function getLocalTimeForCity(city: City) {
 
 function formatReportWindowMinutes(airportCode: string | undefined) {
   const rule = airportCode ? REPORT_WINDOW_BY_ICAO[airportCode.toUpperCase()] : undefined
-  return rule ? rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/') : '--'
+  return rule ? rule.reportMinutes.map((minute) => String(minute).padStart(2, '0')).join('/') : '--'
 }
 
 /* Removed Tomorrow.io next-report display mapping.
@@ -346,6 +376,27 @@ function summarizeMetar(rows: MetarRow[]) {
   }
 }
 
+type MetarWeatherPresentation = {
+  label: string
+  Icon: LucideIcon
+  className: string
+}
+
+function getMetarWeatherPresentation(rawText: string | null | undefined): MetarWeatherPresentation {
+  const raw = String(rawText ?? '').toUpperCase()
+  if (/(?:^|\s)(?:[+-]?|VC)TS(?:RA|SN|GR|GS|PL)?(?:\s|=|$)/.test(raw)) return { label: '雷暴', Icon: CloudLightning, className: 'text-violet-600' }
+  if (/(?:^|\s)(?:[+-]?)(?:FZRA|GR|GS|PL|IC)(?:\s|=|$)/.test(raw)) return { label: '冰雹/冻雨', Icon: CloudSnow, className: 'text-sky-600' }
+  if (/(?:^|\s)(?:[+-]?)(?:SN|SG)(?:\s|=|$)/.test(raw)) return { label: '降雪', Icon: CloudSnow, className: 'text-sky-600' }
+  if (/(?:^|\s)(?:[+-]?)(?:SH)?(?:RA|DZ)(?:\s|=|$)/.test(raw)) return { label: /(?:^|\s)\+/.test(raw) ? '强降雨' : '降雨', Icon: CloudRain, className: 'text-blue-600' }
+  if (/(?:^|\s)(?:MI|BC|PR|VC)?FG(?:\s|=|$)/.test(raw)) return { label: '雾', Icon: CloudFog, className: 'text-slate-500' }
+  if (/(?:^|\s)(?:BR|HZ|FU|VA|DU|SA|SS|DS)(?:\s|=|$)/.test(raw)) return { label: '能见度受限', Icon: Wind, className: 'text-amber-600' }
+  if (/(?:^|\s)(?:OVC|VV)\d{3}|(?:^|\s)(?:OVC|VV)(?:\s|=|$)/.test(raw)) return { label: '阴天', Icon: Cloud, className: 'text-slate-600' }
+  if (/(?:^|\s)BKN\d{3}(?:\s|=|$)/.test(raw)) return { label: '多云', Icon: Cloud, className: 'text-slate-500' }
+  if (/(?:^|\s)(?:SCT|FEW)\d{3}(?:\s|=|$)/.test(raw)) return { label: '晴间多云', Icon: CloudSun, className: 'text-amber-500' }
+  if (/(?:^|\s)(?:CAVOK|SKC|NSC|NCD)(?:\s|=|$)/.test(raw)) return { label: '晴朗', Icon: Sun, className: 'text-amber-500' }
+  return { label: '天气未解析', Icon: Cloud, className: 'text-slate-400' }
+}
+
 async function loadCityState(city: City, dateSlug: string): Promise<FocusCityState> {
   const localDate = getLocalDateForCity(city)
   const marketDateSlug = getFormattedDateForCityUrl(city)
@@ -454,12 +505,35 @@ function createInitialStates() {
   )
 }
 
+function MobileLatestMetarPanel({ rows }: { rows: MetarRow[] }) {
+  const latestRows = Array.from({ length: 3 }, (_, index) => rows[index] ?? null)
+
+  return (
+    <aside className="grid h-full grid-rows-3 divide-y divide-slate-100 border-r border-slate-100 bg-slate-50/70">
+      {latestRows.map((metar, index) => {
+        const weather = getMetarWeatherPresentation(metar?.raw_text)
+        const WeatherIcon = weather.Icon
+        return (
+          <div key={metar ? `${metar.observed_at_utc}:${metar.raw_text}` : `empty-${index}`} className="flex min-w-0 items-center gap-1.5 px-2 py-1" title={metar?.raw_text || '暂无对应的 METAR 报文'}>
+            <WeatherIcon size={17} strokeWidth={2.1} className={`shrink-0 ${weather.className}`} aria-hidden="true" />
+            <div className="min-w-0 leading-tight">
+              <div className="font-mono text-[11px] font-bold tabular-nums text-slate-700">{formatTime(metar?.observed_at_local)}</div>
+              <div className="truncate text-[10px] font-semibold text-slate-400">{metar ? weather.label : '暂无 METAR'}</div>
+            </div>
+            <div className="ml-auto shrink-0 font-mono text-xs font-bold tabular-nums text-slate-900">{formatTemp(metar?.temp_c)}</div>
+          </div>
+        )
+      })}
+    </aside>
+  )
+}
+
 function MobileMarketRow({ market }: { market: MarketRank }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_52px_52px] items-center gap-2 px-3 py-2.5">
-      <div className="min-w-0 truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
-      <div className="text-right text-sm font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
-      <div className="text-right text-sm font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
+    <div className="grid min-h-[46px] grid-cols-[minmax(0,1fr)_34px_34px] items-center gap-1 px-2 py-1">
+      <div className="min-w-0 truncate text-[13px] font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
+      <div className="text-right text-[13px] font-semibold text-emerald-700">{formatPoints(market.yesPrice)}</div>
+      <div className="text-right text-[13px] font-semibold text-rose-600">{formatPoints(market.noPrice)}</div>
     </div>
   )
 }
@@ -556,6 +630,15 @@ function MobileFocusWeatherCard({
               <span className="shrink-0 font-mono tabular-nums text-blue-600">{localTime}</span>
               <span className="shrink-0 font-mono text-slate-400">{formatReportWindowMinutes(city.airportCode)}</span>
               <span className="truncate text-slate-400">更新 {formatTime(state.updatedAt)}</span>
+              <button
+                type="button"
+                onClick={onOpenMetarReports}
+                className="ml-auto shrink-0 rounded bg-slate-50 px-1.5 py-0.5 font-mono text-slate-600 transition active:bg-blue-50"
+                title="查看当天 METAR 原报文与中文解读"
+                aria-label={`查看${city.nameCn}当天 ${metar.count} 条 METAR`}
+              >
+                M{metar.count}
+              </button>
             </div>
           </div>
 
@@ -594,24 +677,6 @@ function MobileFocusWeatherCard({
             <button type="button" onClick={onHide} title="隐藏" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500"><EyeOff size={14} /></button>
             <button type="button" onClick={onRefresh} disabled={state.loading} title="刷新" className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 bg-white text-slate-500 disabled:opacity-50"><RefreshCw size={14} className={state.loading ? 'animate-spin' : ''} /></button>
           </div>
-        </div>
-
-        <div className="mt-2 grid grid-cols-3 gap-1.5 text-xs">
-          <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">最新 </span><span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span></div>
-          <div className="rounded bg-slate-50 px-2 py-1.5"><span className="text-slate-400">高点 </span><span className="font-bold text-slate-950">{formatTemp(metar.high)}</span><span className="ml-1 font-mono text-slate-500">{formatTime(metar.highTime)}</span></div>
-          <button
-            type="button"
-            onClick={onOpenMetarReports}
-            className="rounded bg-slate-50 px-2 py-1.5 text-right transition active:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300"
-            title="查看当天 METAR 原报文与中文解读"
-            aria-label={`查看${city.nameCn}当天 ${metar.count} 条 METAR`}
-          >
-            <span className="text-slate-400">M </span>
-            <span className="font-bold text-slate-950">{metar.count}</span>
-            <span className={metar.delta != null && metar.delta > 0 ? 'ml-1 font-bold text-rose-600' : 'ml-1 font-semibold text-slate-400'}>
-              {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
-            </span>
-          </button>
         </div>
 
         <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50/80 p-1">
@@ -686,16 +751,23 @@ function MobileFocusWeatherCard({
         </div>
       ) : null}
 
-      <div className="divide-y divide-slate-100">
+      <div>
         {state.loading && !markets.length ? (
           <div className="flex h-24 items-center justify-center text-sm text-slate-500">正在加载...</div>
         ) : null}
         {!state.loading && !markets.length ? (
           <div className="flex h-24 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
         ) : null}
-        {markets.map((market) => (
-          <MobileMarketRow key={market.id} market={market} />
-        ))}
+        {markets.length ? (
+          <div className="grid grid-cols-[126px_minmax(0,1fr)] border-t border-slate-100">
+            <MobileLatestMetarPanel rows={state.metarRows} />
+            <div className="grid grid-rows-3 divide-y divide-slate-100">
+              {markets.slice(0, 3).map((market) => (
+                <MobileMarketRow key={market.id} market={market} />
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
     </article>
   )
@@ -706,6 +778,7 @@ export default function MobileFocusWeatherPage() {
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
+  const [modelCitiesOnly, setModelCitiesOnly] = useState(false)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [modelCity, setModelCity] = useState<City | null>(null)
   const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
@@ -996,6 +1069,7 @@ export default function MobileFocusWeatherPage() {
       .filter((state): state is FocusCityState => Boolean(state))
       .filter((state) => !hiddenCityIds.includes(state.city.id))
       .filter((state) => !hiddenRegionKeys.includes(getFocusRegion(state.city)))
+      .filter((state) => !modelCitiesOnly || hasTrainedWeatherModel(state.city.airportCode))
       .sort((left, right) => {
         const leftPinned = pinRank.has(left.city.id)
         const rightPinned = pinRank.has(right.city.id)
@@ -1004,10 +1078,8 @@ export default function MobileFocusWeatherPage() {
         if (rightPinned) return 1
         return (FOCUS_CITY_ORDER.get(left.city.id) ?? 0) - (FOCUS_CITY_ORDER.get(right.city.id) ?? 0)
       })
-  }, [cityStates, hiddenCityIds, hiddenRegionKeys, pinnedCityIds])
+  }, [cityStates, hiddenCityIds, hiddenRegionKeys, modelCitiesOnly, pinnedCityIds])
 
-  const totalMetarRows = orderedStates.reduce((sum, state) => sum + state.metarRows.length, 0)
-  const totalMarkets = orderedStates.reduce((sum, state) => sum + (state.marketCard?.data?.topMarkets.length ?? 0), 0)
   const evidenceMarketLines = useMemo<WeatherMarketLine[]>(() => {
     if (!evidenceCity) return []
     const marketData = cityStates[evidenceCity.id]?.marketCard?.data
@@ -1033,6 +1105,10 @@ export default function MobileFocusWeatherPage() {
     for (const city of focusCities) counts[getFocusRegion(city)] += 1
     return counts
   }, [])
+  const modelCityCount = useMemo(
+    () => focusCities.filter((city) => hasTrainedWeatherModel(city.airportCode)).length,
+    [],
+  )
 
   return (
     <div className="min-h-full bg-slate-100">
@@ -1041,18 +1117,15 @@ export default function MobileFocusWeatherPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Thermometer className="h-5 w-5 text-rose-600" />
-              <h1 className="text-base font-semibold text-slate-950">重点天气</h1>
+              <h1 className="text-base font-semibold text-slate-950">focus-weather</h1>
             </div>
-            <p className="mt-0.5 truncate text-xs text-slate-500">
-              {dateSlug} / METAR {totalMetarRows} / 盘口 {totalMarkets}
-            </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {hiddenCityIds.length || hiddenRegionKeys.length ? (
+            {hiddenCityIds.length || hiddenRegionKeys.length || modelCitiesOnly ? (
               <button
                 type="button"
-                onClick={() => { setHiddenCityIds([]); setHiddenRegionKeys([]) }}
+                onClick={() => { setHiddenCityIds([]); setHiddenRegionKeys([]); setModelCitiesOnly(false) }}
                 className="rounded border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
               >
                 全部展示
@@ -1069,15 +1142,31 @@ export default function MobileFocusWeatherPage() {
             </button>
           </div>
         </div>
-        <div className="mt-2 flex items-center gap-1 rounded border border-slate-200 bg-slate-50 p-1">
-          {FOCUS_REGION_OPTIONS.map((region) => {
-            const hidden = hiddenRegionKeys.includes(region.key)
-            return (
-              <button key={region.key} type="button" onClick={() => toggleRegion(region.key)} className={`flex h-7 flex-1 items-center justify-center gap-1 rounded text-xs font-bold ${hidden ? 'text-slate-400 line-through' : 'bg-white text-slate-700 shadow-sm'}`}>
-                {region.label}<span className="font-mono text-[10px] text-slate-400">{regionCounts[region.key]}</span>
-              </button>
-            )
-          })}
+        <div className="mt-2 flex items-center gap-1">
+          <div className="flex flex-1 items-center gap-1 rounded border border-slate-200 bg-slate-50 p-1">
+            {FOCUS_REGION_OPTIONS.map((region) => {
+              const hidden = hiddenRegionKeys.includes(region.key)
+              return (
+                <button key={region.key} type="button" onClick={() => toggleRegion(region.key)} className={`flex h-7 flex-1 items-center justify-center gap-1 rounded text-xs font-bold ${hidden ? 'text-slate-400 line-through' : 'bg-white text-slate-700 shadow-sm'}`}>
+                  {region.label}<span className="font-mono text-[10px] text-slate-400">{regionCounts[region.key]}</span>
+                </button>
+              )
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={() => setModelCitiesOnly((current) => !current)}
+            className={`inline-flex h-9 shrink-0 items-center gap-1 rounded border px-2 text-xs font-bold transition ${
+              modelCitiesOnly
+                ? 'border-violet-300 bg-violet-50 text-violet-700'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+            title={modelCitiesOnly ? '恢复展示全部城市' : '仅展示已配置训练模型的城市'}
+            aria-pressed={modelCitiesOnly}
+          >
+            <BrainCircuit size={14} />
+            模型城市{modelCityCount}
+          </button>
         </div>
       </div>
 

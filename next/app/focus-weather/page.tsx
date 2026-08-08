@@ -375,7 +375,8 @@ const FOCUS_REGION_OPTIONS: Array<{ key: FocusRegionKey; label: string }> = [
 const EUROPE_LIKE_CITY_IDS = new Set([13, 14, 15, 16, 17, 42, 44])
 
 const focusCities = cities
-const CN_FOCUS_CITY_ORDER = [4, 52, 49, 53, 7, 10, 48, 5, 6, 8, 11, 9]
+// 济南、郑州只紧邻排在深圳之前，其余中国城市维持既有前端顺序。
+const CN_FOCUS_CITY_ORDER = [4, 49, 7, 10, 48, 5, 6, 52, 53, 8, 11, 9]
 const CN_FOCUS_CITY_IDS = new Set(CN_FOCUS_CITY_ORDER)
 const orderedFocusCities = focusCities.flatMap((city) => {
   if (city.id === CN_FOCUS_CITY_ORDER[0]) {
@@ -552,7 +553,7 @@ function formatReportWindowMinutes(airportCode: string | null | undefined) {
   const normalizedCode = airportCode?.toUpperCase()
   const rule = normalizedCode ? REPORT_WINDOW_BY_ICAO[normalizedCode] : undefined
   if (!rule) return '--'
-  return rule.reportMinutes.map((minute) => `HH:${String(minute).padStart(2, '0')}`).join('/')
+  return rule.reportMinutes.map((minute) => String(minute).padStart(2, '0')).join('/')
 }
 
 /* Removed Tomorrow.io next-report display mapping.
@@ -3028,19 +3029,6 @@ function FocusWeatherCard({
             <div className="shrink-0 font-mono text-xs font-bold text-slate-500">{city.airportCode || '--'}</div>
             <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-blue-600">{localTime}</div>
             <div className="shrink-0 font-mono text-xs font-bold tabular-nums text-slate-400">{formatReportWindowMinutes(city.airportCode)}</div>
-            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1 text-xs">
-              <span className="font-medium text-slate-400">新</span>
-              <span className="font-bold text-slate-950">{formatTemp(metar.latest?.temp_c)}</span>
-              <span className="font-medium text-slate-500">{formatTime(metar.latest?.observed_at_local)}</span>
-            </div>
-            <div className="inline-flex shrink-0 items-baseline gap-1 rounded bg-slate-50 px-1.5 py-1 text-xs">
-              <span className="font-medium text-slate-400">高</span>
-              <span className="font-bold text-slate-950">{formatTemp(metar.high)}</span>
-              <span className="font-medium text-slate-500">{formatTime(metar.highTime)}</span>
-              <span className={metar.delta != null && metar.delta > 0 ? 'font-bold text-rose-600' : 'font-semibold text-slate-400'}>
-                {metar.delta == null ? '--' : `${metar.delta >= 0 ? '+' : ''}${metar.delta.toFixed(0)}°`}
-              </span>
-            </div>
             <button
               type="button"
               onClick={onOpenMetarReports}
