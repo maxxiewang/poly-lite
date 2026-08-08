@@ -787,7 +787,7 @@ export default function MobileFocusWeatherPage() {
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
-  const [modelCitiesOnly, setModelCitiesOnly] = useState(false)
+  const [modelCitiesOnly, setModelCitiesOnly] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [modelCity, setModelCity] = useState<City | null>(null)
   const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
