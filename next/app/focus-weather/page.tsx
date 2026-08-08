@@ -37,6 +37,9 @@ import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-conf
 import { readJsonResponse } from '@/utils/read-json-response'
 import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 
+// Temporarily hide only the Remark entry UI. Keep its state, save handler, and API live.
+const SHOW_DAILY_REMARK_UI = false
+
 type MetarRow = {
   observed_at_utc: string
   observed_at_local: string
@@ -1535,22 +1538,41 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   }
 }
 
-function MarketRow({ market, metar }: { market: MarketRank; metar: MetarRow | null }) {
-  const weather = getMetarWeatherPresentation(metar?.raw_text)
-  const WeatherIcon = weather.Icon
+function LatestMetarPanel({ rows }: { rows: MetarRow[] }) {
+  const latestRows = rows.slice(0, 3)
 
   return (
-    <div className="grid grid-cols-[172px_minmax(96px,1fr)_58px_58px] items-center gap-3 px-6 py-2 sm:px-8">
-      <div
-        className="flex min-w-0 items-center gap-2"
-        title={metar?.raw_text || '暂无对应的 METAR 报文'}
-      >
-        <WeatherIcon size={20} strokeWidth={2.1} className={`shrink-0 ${weather.className}`} aria-hidden="true" />
-        <div className="min-w-0 leading-tight">
-          <div className="font-mono text-xs font-bold tabular-nums text-slate-700">{formatTime(metar?.observed_at_local)}</div>
-          <div className="truncate text-[11px] font-semibold text-slate-400">{metar ? weather.label : '暂无 METAR'}</div>
-        </div>
+    <aside className="border-r border-slate-100 bg-slate-50/70 px-5 py-3">
+      <div className="text-[11px] font-bold tracking-wide text-slate-400">最新三报 METAR</div>
+      <div className="mt-2 space-y-1.5">
+        {latestRows.map((metar) => {
+          const weather = getMetarWeatherPresentation(metar.raw_text)
+          const WeatherIcon = weather.Icon
+          return (
+            <div key={`${metar.observed_at_utc}:${metar.raw_text}`} className="flex min-w-0 items-center gap-2 rounded-md bg-white px-2 py-1.5 shadow-sm ring-1 ring-slate-100" title={metar.raw_text}>
+              <WeatherIcon size={19} strokeWidth={2.1} className={`shrink-0 ${weather.className}`} aria-hidden="true" />
+              <div className="min-w-0 leading-tight">
+                <div className="font-mono text-xs font-bold tabular-nums text-slate-700">{formatTime(metar.observed_at_local)}</div>
+                <div className="truncate text-[11px] font-semibold text-slate-400">{weather.label}</div>
+              </div>
+              <div className="ml-auto shrink-0 font-mono text-sm font-bold tabular-nums text-slate-900">{formatTemp(metar.temp_c)}</div>
+            </div>
+          )
+        })}
+        {!latestRows.length ? (
+          <div className="flex items-center gap-2 rounded-md bg-white px-2 py-3 text-xs font-medium text-slate-400 ring-1 ring-slate-100">
+            <Cloud size={18} className="shrink-0" aria-hidden="true" />
+            暂无 METAR
+          </div>
+        ) : null}
       </div>
+    </aside>
+  )
+}
+
+function MarketRow({ market }: { market: MarketRank }) {
+  return (
+    <div className="grid grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-6 py-2 sm:px-8">
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
@@ -3155,7 +3177,8 @@ function FocusWeatherCard({
         </div>
       ) : null}
 
-      <div className="border-b border-slate-100 bg-slate-50/70 px-3 py-2">
+      {SHOW_DAILY_REMARK_UI ? (
+        <div className="border-b border-slate-100 bg-slate-50/70 px-3 py-2">
         {remarkEditing ? (
           <div className="space-y-2">
             <textarea
@@ -3202,20 +3225,26 @@ function FocusWeatherCard({
             )}
           </button>
         )}
-      </div>
+        </div>
+      ) : null}
 
       <div>
-        <div className="divide-y divide-slate-100">
-          {state.loading && !markets.length ? (
-            <div className="flex h-20 items-center justify-center text-sm text-slate-500">正在加载...</div>
-          ) : null}
-          {!state.loading && !markets.length ? (
-            <div className="flex h-20 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
-          ) : null}
-          {markets.slice(0, 3).map((market, index) => (
-            <MarketRow key={market.id} market={market} metar={state.metarRows[index] ?? null} />
-          ))}
-        </div>
+        {state.loading && !markets.length ? (
+          <div className="flex h-20 items-center justify-center text-sm text-slate-500">正在加载...</div>
+        ) : null}
+        {!state.loading && !markets.length ? (
+          <div className="flex h-20 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
+        ) : null}
+        {markets.length ? (
+          <div className="grid grid-cols-[210px_minmax(0,1fr)] border-t border-slate-100">
+            <LatestMetarPanel rows={state.metarRows} />
+            <div className="divide-y divide-slate-100">
+              {markets.slice(0, 3).map((market) => (
+                <MarketRow key={market.id} market={market} />
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
       <AmscRunwayStrip
         state={state}

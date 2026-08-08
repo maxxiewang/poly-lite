@@ -15,6 +15,9 @@ import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-conf
 import { readJsonResponse } from '@/utils/read-json-response'
 import { hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
 
+// Temporarily hide only the Remark entry UI. Keep its state, save handler, and API live.
+const SHOW_DAILY_REMARK_UI = false
+
 type MetarRow = {
   observed_at_utc: string
   observed_at_local: string
@@ -673,13 +676,15 @@ function MobileFocusWeatherCard({
         <div className="flex items-start gap-2 border-b border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800"><AlertTriangle size={14} className="mt-0.5 shrink-0" /><span>{state.error}</span></div>
       ) : null}
 
-      <div className="border-b border-slate-100 bg-slate-50/70 px-3 py-2">
+      {SHOW_DAILY_REMARK_UI ? (
+        <div className="border-b border-slate-100 bg-slate-50/70 px-3 py-2">
         {remarkEditing ? (
           <div className="space-y-2"><textarea value={remarkDraft} onChange={(event) => setRemarkDraft(event.target.value)} rows={2} className="block w-full resize-none rounded border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-blue-300" placeholder="添加今日 Remark" /><div className="flex items-center justify-end gap-2">{remarkError ? <span className="mr-auto text-xs font-semibold text-rose-600">{remarkError}</span> : null}<button type="button" onClick={() => { setRemarkDraft(state.dailyRemark?.remark ?? ''); setRemarkEditing(false) }} className="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-500">取消</button><button type="button" onClick={() => void saveRemark()} disabled={remarkSaving} className="rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700 disabled:opacity-60">{remarkSaving ? '保存中' : '保存'}</button></div></div>
         ) : (
           <button type="button" onClick={() => setRemarkEditing(true)} className="flex w-full items-start gap-2 text-left text-xs"><FileText size={14} className={dailyRemark ? 'mt-0.5 shrink-0 text-blue-600' : 'mt-0.5 shrink-0 text-slate-400'} /><span className={dailyRemark ? 'line-clamp-2 font-medium leading-relaxed text-slate-700' : 'font-semibold text-slate-400'}>{dailyRemark || '添加今日 Remark'}</span></button>
         )}
-      </div>
+        </div>
+      ) : null}
 
       <div className="divide-y divide-slate-100">
         {state.loading && !markets.length ? (
