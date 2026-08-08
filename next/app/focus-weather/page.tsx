@@ -1,7 +1,29 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Brain, Calendar, EyeOff, FileText, LineChart, Pin, Power, RefreshCw, Search, Thermometer, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  Brain,
+  Calendar,
+  Cloud,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  EyeOff,
+  FileText,
+  LineChart,
+  Pin,
+  Power,
+  RefreshCw,
+  Search,
+  Sun,
+  Thermometer,
+  Wind,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 import { cities } from '@/app/weatherlist/cities'
@@ -563,6 +585,56 @@ function summarizeMetar(rows: MetarRow[]) {
     highTime: highRow?.observed_at_local ?? null,
     delta,
   }
+}
+
+type MetarWeatherPresentation = {
+  label: string
+  Icon: LucideIcon
+  className: string
+}
+
+/**
+ * Choose one primary condition from a METAR. Significant weather always wins
+ * over cloud cover, so TSRA is rendered as a thunderstorm rather than BKN.
+ */
+function getMetarWeatherPresentation(rawText: string | null | undefined): MetarWeatherPresentation {
+  const raw = String(rawText ?? '').toUpperCase()
+
+  if (/(?:^|\s)(?:[+-]?|VC)TS(?:RA|SN|GR|GS|PL)?(?:\s|=|$)/.test(raw)) {
+    return { label: '雷暴', Icon: CloudLightning, className: 'text-violet-600' }
+  }
+  if (/(?:^|\s)(?:[+-]?)(?:FZRA|GR|GS|PL|IC)(?:\s|=|$)/.test(raw)) {
+    return { label: '冰雹/冻雨', Icon: CloudSnow, className: 'text-sky-600' }
+  }
+  if (/(?:^|\s)(?:[+-]?)(?:SN|SG)(?:\s|=|$)/.test(raw)) {
+    return { label: '降雪', Icon: CloudSnow, className: 'text-sky-600' }
+  }
+  if (/(?:^|\s)(?:[+-]?)(?:SH)?(?:RA|DZ)(?:\s|=|$)/.test(raw)) {
+    return { label: /(?:^|\s)\+/.test(raw) ? '强降雨' : '降雨', Icon: CloudRain, className: 'text-blue-600' }
+  }
+  if (/(?:^|\s)(?:MI|BC|PR|VC)?FG(?:\s|=|$)/.test(raw)) {
+    return { label: '雾', Icon: CloudFog, className: 'text-slate-500' }
+  }
+  if (/(?:^|\s)(?:BR|HZ|FU|VA|DU|SA|SS|DS)(?:\s|=|$)/.test(raw)) {
+    return { label: '能见度受限', Icon: Wind, className: 'text-amber-600' }
+  }
+  if (/(?:^|\s)(?:OVC|VV)\d{3}|(?:^|\s)(?:OVC|VV)(?:\s|=|$)/.test(raw)) {
+    return { label: '阴天', Icon: Cloud, className: 'text-slate-600' }
+  }
+  if (/(?:^|\s)BKN\d{3}(?:\s|=|$)/.test(raw)) {
+    return { label: '多云', Icon: Cloud, className: 'text-slate-500' }
+  }
+  if (/(?:^|\s)SCT\d{3}(?:\s|=|$)/.test(raw)) {
+    return { label: '晴间多云', Icon: CloudSun, className: 'text-amber-500' }
+  }
+  if (/(?:^|\s)FEW\d{3}(?:\s|=|$)/.test(raw)) {
+    return { label: '少云', Icon: CloudSun, className: 'text-amber-500' }
+  }
+  if (/(?:^|\s)(?:CAVOK|SKC|NSC|NCD)(?:\s|=|$)/.test(raw)) {
+    return { label: '晴朗', Icon: Sun, className: 'text-amber-500' }
+  }
+
+  return { label: '天气未解析', Icon: Cloud, className: 'text-slate-400' }
 }
 
 function getZonedDateTimeMs(localDateTime: string, timeZone: string) {
@@ -1463,9 +1535,22 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   }
 }
 
-function MarketRow({ market }: { market: MarketRank }) {
+function MarketRow({ market, metar }: { market: MarketRank; metar: MetarRow | null }) {
+  const weather = getMetarWeatherPresentation(metar?.raw_text)
+  const WeatherIcon = weather.Icon
+
   return (
-    <div className="grid grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-6 py-2 sm:px-8">
+    <div className="grid grid-cols-[172px_minmax(96px,1fr)_58px_58px] items-center gap-3 px-6 py-2 sm:px-8">
+      <div
+        className="flex min-w-0 items-center gap-2"
+        title={metar?.raw_text || '暂无对应的 METAR 报文'}
+      >
+        <WeatherIcon size={20} strokeWidth={2.1} className={`shrink-0 ${weather.className}`} aria-hidden="true" />
+        <div className="min-w-0 leading-tight">
+          <div className="font-mono text-xs font-bold tabular-nums text-slate-700">{formatTime(metar?.observed_at_local)}</div>
+          <div className="truncate text-[11px] font-semibold text-slate-400">{metar ? weather.label : '暂无 METAR'}</div>
+        </div>
+      </div>
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
@@ -3127,8 +3212,8 @@ function FocusWeatherCard({
           {!state.loading && !markets.length ? (
             <div className="flex h-20 items-center justify-center text-sm text-slate-500">暂无可展示盘口</div>
           ) : null}
-          {markets.map((market) => (
-            <MarketRow key={market.id} market={market} />
+          {markets.slice(0, 3).map((market, index) => (
+            <MarketRow key={market.id} market={market} metar={state.metarRows[index] ?? null} />
           ))}
         </div>
       </div>
