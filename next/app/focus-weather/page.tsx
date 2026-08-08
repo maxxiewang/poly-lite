@@ -1547,7 +1547,7 @@ function LatestMetarPanel({ rows }: { rows: MetarRow[] }) {
           const weather = getMetarWeatherPresentation(metar?.raw_text)
           const WeatherIcon = weather.Icon
           return (
-            <div key={metar ? `${metar.observed_at_utc}:${metar.raw_text}` : `empty-${index}`} className="flex min-w-0 items-center gap-2 px-5 py-2" title={metar?.raw_text || '暂无对应的 METAR 报文'}>
+            <div key={metar ? `${metar.observed_at_utc}:${metar.raw_text}` : `empty-${index}`} className="flex min-w-0 items-center gap-2 px-5 py-1" title={metar?.raw_text || '暂无对应的 METAR 报文'}>
               <WeatherIcon size={19} strokeWidth={2.1} className={`shrink-0 ${weather.className}`} aria-hidden="true" />
               <div className="min-w-0 leading-tight">
                 <div className="font-mono text-xs font-bold tabular-nums text-slate-700">{formatTime(metar?.observed_at_local)}</div>
@@ -1563,7 +1563,7 @@ function LatestMetarPanel({ rows }: { rows: MetarRow[] }) {
 
 function MarketRow({ market }: { market: MarketRank }) {
   return (
-    <div className="grid min-h-[64px] grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-6 py-2 sm:px-8">
+    <div className="grid min-h-[48px] grid-cols-[minmax(96px,1fr)_58px_58px] items-center gap-3 px-6 py-1 sm:px-8">
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-slate-950">{compactMarketLabel(market.label)}</div>
       </div>
@@ -3279,6 +3279,7 @@ export default function FocusWeatherPage() {
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
+  const [modelCitiesOnly, setModelCitiesOnly] = useState(false)
   const [showAmscRunway, setShowAmscRunway] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
@@ -3842,6 +3843,7 @@ export default function FocusWeatherPage() {
       .filter((state): state is FocusCityState => Boolean(state))
       .filter((state) => !hiddenCityIds.includes(state.city.id))
       .filter((state) => !hiddenRegionKeys.includes(getFocusRegion(state.city)))
+      .filter((state) => !modelCitiesOnly || hasTrainedWeatherModel(state.city.airportCode))
       .sort((left, right) => {
         const leftPinned = pinRank.has(left.city.id)
         const rightPinned = pinRank.has(right.city.id)
@@ -3850,7 +3852,7 @@ export default function FocusWeatherPage() {
         if (rightPinned) return 1
         return (FOCUS_CITY_ORDER.get(left.city.id) ?? 0) - (FOCUS_CITY_ORDER.get(right.city.id) ?? 0)
       })
-  }, [cityStates, hiddenCityIds, hiddenRegionKeys, pinnedCityIds])
+  }, [cityStates, hiddenCityIds, hiddenRegionKeys, modelCitiesOnly, pinnedCityIds])
 
   const evidenceMarketLines = useMemo<WeatherMarketLine[]>(() => {
     if (!evidenceCity) return []
@@ -3878,6 +3880,11 @@ export default function FocusWeatherPage() {
     for (const city of focusCities) counts[getFocusRegion(city)] += 1
     return counts
   }, [])
+
+  const modelCityCount = useMemo(
+    () => focusCities.filter((city) => hasTrainedWeatherModel(city.airportCode)).length,
+    [],
+  )
 
   function toggleRegion(regionKey: FocusRegionKey) {
     setHiddenRegionKeys((current) => (
@@ -3939,12 +3946,28 @@ export default function FocusWeatherPage() {
                   )
                 })}
               </div>
-              {hiddenCityIds.length || hiddenRegionKeys.length ? (
+              <button
+                type="button"
+                onClick={() => setModelCitiesOnly((current) => !current)}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium shadow-sm transition ${
+                  modelCitiesOnly
+                    ? 'border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+                title={modelCitiesOnly ? '恢复展示全部城市' : '仅展示已配置训练模型的城市'}
+                aria-pressed={modelCitiesOnly}
+              >
+                <Brain size={16} />
+                模型城市
+                <span className={modelCitiesOnly ? 'font-mono text-xs text-violet-500' : 'font-mono text-xs text-slate-400'}>{modelCityCount}</span>
+              </button>
+              {hiddenCityIds.length || hiddenRegionKeys.length || modelCitiesOnly ? (
                 <button
                   type="button"
                   onClick={() => {
                     setHiddenCityIds([])
                     setHiddenRegionKeys([])
+                    setModelCitiesOnly(false)
                   }}
                   className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
