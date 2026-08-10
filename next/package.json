@@ -9,7 +9,6 @@
     "start": "next start",
     "lint": "next lint",
     "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
-    "weather-shadow": "tsx --env-file=.env.production scripts/weather-shadow-worker.ts",
     "weather-com-forecast": "tsx --env-file=.env.production scripts/weather-com-forecast-worker.ts",
     "metar-trader": "tsx --env-file=.env.production scripts/metar-trader-worker.ts",
     "weather-model-inference": "tsx --env-file=.env.production scripts/weather-model-inference-worker.ts",
