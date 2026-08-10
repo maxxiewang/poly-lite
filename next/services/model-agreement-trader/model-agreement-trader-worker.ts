@@ -9,6 +9,7 @@ import { weatherModelInferenceRepository, type WeatherModelInferenceRow } from '
 import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketFakOrder, placePolymarketGtdOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
+import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 
 const EPSILON = 1e-9
 const DEFAULT_POLL_INTERVAL_MS = 1_000
@@ -118,6 +119,10 @@ function signalExpiry(localDayEnd: string, marketEndAt: string | null | undefine
   return Number.isFinite(marketEnd) && marketEnd > Date.now() && marketEnd < dayEnd ? new Date(marketEnd).toISOString() : localDayEnd
 }
 
+function price(value: number | null) {
+  return value == null || !Number.isFinite(value) ? '--' : value.toFixed(2)
+}
+
 export class ModelAgreementTraderWorker {
   private readonly intervalMs = Math.max(500, numberEnv('MODEL_AGREEMENT_TRADER_POLL_INTERVAL_MS', DEFAULT_POLL_INTERVAL_MS))
   private readonly minYesBid = numberEnv('MODEL_AGREEMENT_TRADER_MIN_YES_BID', DEFAULT_MIN_YES_BID)
@@ -154,6 +159,14 @@ export class ModelAgreementTraderWorker {
 
   private schedule() {
     if (this.running && boolEnv('MODEL_AGREEMENT_TRADER_ENABLED')) this.timer = setTimeout(() => void this.tick(), this.intervalMs)
+  }
+
+  private notify(title: string, body: string) {
+    void sendBarkNotification({ title, body, group: 'model-agreement-trader' })
+  }
+
+  private signalSummary(signal: ModelAgreementSignalRow) {
+    return `${signal.city_name} · ${signal.station_icao}\n融合/M 实况：${signal.fusion_prediction_c.toFixed(1)}°C / ${signal.metar_prediction_c.toFixed(1)}°C\n目标：${signal.bucket_label}`
   }
 
   private keepDisabledWorkerAlive() {
@@ -200,6 +213,7 @@ export class ModelAgreementTraderWorker {
     if (!line) return
     const station = city.airportCode!.trim().toUpperCase()
     const key = `${station}:${row.local_date}:${predictions.target}`
+    const existing = modelAgreementTraderRepository.getSignalByKey(key)
     const signal = modelAgreementTraderRepository.createSignal({
       signal_key: key, station_icao: station, city_id: city.id, city_name: city.nameEn, local_date: row.local_date,
       inference_id: row.id, fusion_prediction_c: predictions.fusion, metar_prediction_c: predictions.metar,
@@ -207,6 +221,9 @@ export class ModelAgreementTraderWorker {
       bucket_label: line.label, yes_asset_id: line.yesAssetId,
       expires_at: signalExpiry(localDateEndUtc(row.local_date, city.timezone), line.marketEndAt),
     })
+    if (signal && !existing) {
+      this.notify('模型一致信号已监控', `${this.signalSummary(signal)}\n等待 YES bid 进入 0.60–0.95 区间。`)
+    }
     if (signal) await this.evaluateSignal(signal)
   }
 
@@ -275,10 +292,12 @@ export class ModelAgreementTraderWorker {
       const response = await placePolymarketFakOrder({ tokenId: signal.yes_asset_id, amount: this.fakNotionalUsd, maxSpend: this.fakNotionalUsd })
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'submitted', response })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
+      this.notify('FAK 下单已提交', `${this.signalSummary(signal)}\nYES bid/ask：${price(bid)} / ${price(ask)} · 价差 ${(spread * 100).toFixed(0)}¢\nFAK BUY YES：$${this.fakNotionalUsd}`)
       console.log(`[MODEL-AGREEMENT] FAK submitted station=${signal.station_icao} bucket=${signal.bucket_label} bid=${bid.toFixed(2)} ask=${ask.toFixed(2)}`)
     } catch (error) {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: errorMessage(error) })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'fak_submission_failed' })
+      this.notify('FAK 下单失败', `${this.signalSummary(signal)}\n${errorMessage(error)}`)
     }
   }
 
@@ -305,10 +324,12 @@ export class ModelAgreementTraderWorker {
       modelAgreementTraderRepository.updateSignal(signal.id, status === 'filled'
         ? { status: 'executed', executedAt: new Date().toISOString() }
         : { status: 'gtd_live' })
+      this.notify(status === 'filled' ? 'GTD 已全部成交' : 'GTD 挂单已提交', `${this.signalSummary(signal)}\n限价 ${price(limitPrice)} · ${this.gtdShares} shares\nYES bid/ask：${price(bid)} / ${price(ask)}`)
       console.log(`[MODEL-AGREEMENT] GTD live station=${signal.station_icao} bucket=${signal.bucket_label} limit=${limitPrice.toFixed(2)} shares=${this.gtdShares}`)
     } catch (error) {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: errorMessage(error) })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'gtd_submission_failed' })
+      this.notify('GTD 下单失败', `${this.signalSummary(signal)}\n${errorMessage(error)}`)
     }
   }
 
@@ -324,6 +345,7 @@ export class ModelAgreementTraderWorker {
       if (filled >= order.requested_shares - EPSILON || state.status?.includes('filled') || state.status?.includes('matched')) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', filledShares: filled || order.requested_shares, averageFillPrice: state.price, response })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
+        this.notify('GTD 已成交', `${this.signalSummary(signal)}\n成交 ${price(filled || order.requested_shares)} shares · 均价 ${price(state.price ?? order.limit_price)}`)
       } else if (state.status?.includes('cancel')) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', filledShares: filled, averageFillPrice: state.price, response })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed' })
@@ -345,6 +367,7 @@ export class ModelAgreementTraderWorker {
       const response = await cancelPolymarketOrder({ orderId: order.exchange_order_id })
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', cancelRequestedAt: new Date().toISOString(), response, error: reason })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed' })
+      if (reason !== 'bid_moved_up_reprice') this.notify('GTD 已撤单', `${this.signalSummary(signal)}\n原因：${reason}`)
       return true
     } catch (error) {
       modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: ${errorMessage(error)}` })
@@ -356,8 +379,11 @@ export class ModelAgreementTraderWorker {
     const order = modelAgreementTraderRepository.getLatestOrder(signal.id)
     if (signal.status === 'gtd_live' && order?.status === 'live' && !(await this.cancelGtd(signal, order, reason))) {
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: gtd_cancel_failed` })
+      this.notify('GTD 撤单失败', `${this.signalSummary(signal)}\n原因：${reason}`)
       return
     }
     modelAgreementTraderRepository.updateSignal(signal.id, { status, invalidReason: status === 'armed' ? null : reason })
+    if (status === 'invalidated') this.notify('模型一致信号失效', `${this.signalSummary(signal)}\n原因：${reason}`)
+    if (status === 'expired') this.notify('模型一致信号到期', `${this.signalSummary(signal)}\n当日市场已结束。`)
   }
 }
