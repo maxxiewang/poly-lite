@@ -23,11 +23,18 @@ const ORDER_STATUS_REFRESH_MS = 5_000
 const DEFAULT_MAX_INFERENCE_AGE_MS = 10 * 60_000
 const DEFAULT_MAX_QUOTE_AGE_MS = 10_000
 const DEFAULT_NOTIFICATION_DEDUP_MS = 60_000
+const DEFAULT_SUBMISSION_RECOVERY_MS = 30_000
 const DEFAULT_OPEN_START_LOCAL_HOUR = 9
 const DEFAULT_OPEN_END_LOCAL_HOUR = 19
 
 type ModelPredictions = { fusion: number; metar: number; display: string; target: number }
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
+type LatestStationInference = {
+  city: City
+  row: WeatherModelInferenceRow | null
+  predictions: ModelPredictions | null
+  fresh: boolean
+}
 
 function boolEnv(name: string, fallback = false) {
   const value = process.env[name]?.trim().toLowerCase()
@@ -45,6 +52,10 @@ function errorMessage(error: unknown) {
 
 function cents(value: number) {
   return Math.round(value * 100) / 100
+}
+
+export function roundHalfUp(value: number) {
+  return Math.sign(value) * Math.floor(Math.abs(value) + 0.5)
 }
 
 function localDate(date: Date, timezone: string) {
@@ -70,7 +81,7 @@ function numberFromResponse(response: Record<string, unknown>, name: string) {
   return Number.isFinite(value) ? value : null
 }
 
-function modelPredictions(row: WeatherModelInferenceRow): ModelPredictions | null {
+export function modelPredictions(row: WeatherModelInferenceRow): ModelPredictions | null {
   if (row.status !== 'succeeded') return null
   try {
     const response = JSON.parse(row.response_json || '{}') as Record<string, unknown>
@@ -115,6 +126,10 @@ function targetValueForBucket(targetC: number, unit: 'C' | 'F') {
   return unit === 'F' ? targetC * 9 / 5 + 32 : targetC
 }
 
+export function roundedTargetForBucket(targetC: number, unit: 'C' | 'F') {
+  return roundHalfUp(targetValueForBucket(targetC, unit))
+}
+
 function stationSetEnv(name: string) {
   return new Set((process.env[name] ?? '')
     .split(',')
@@ -150,6 +165,10 @@ function isFreshTimestamp(value: string, maxAgeMs: number) {
   return Number.isFinite(timestamp) && timestamp <= Date.now() && Date.now() - timestamp <= maxAgeMs
 }
 
+function databaseTimestampMs(value: string) {
+  return Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? `${value.replace(' ', 'T')}Z` : value)
+}
+
 export class ModelAgreementTraderWorker {
   private readonly intervalMs = Math.max(500, numberEnv('MODEL_AGREEMENT_TRADER_POLL_INTERVAL_MS', DEFAULT_POLL_INTERVAL_MS))
   private readonly minYesBid = numberEnv('MODEL_AGREEMENT_TRADER_MIN_YES_BID', DEFAULT_MIN_YES_BID)
@@ -161,12 +180,14 @@ export class ModelAgreementTraderWorker {
   private readonly maxInferenceAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_INFERENCE_AGE_MS', DEFAULT_MAX_INFERENCE_AGE_MS))
   private readonly maxQuoteAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_QUOTE_AGE_MS', DEFAULT_MAX_QUOTE_AGE_MS))
   private readonly notificationDedupMs = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_NOTIFICATION_DEDUP_MS', DEFAULT_NOTIFICATION_DEDUP_MS))
+  private readonly submissionRecoveryMs = Math.max(5_000, numberEnv('MODEL_AGREEMENT_TRADER_SUBMISSION_RECOVERY_MS', DEFAULT_SUBMISSION_RECOVERY_MS))
   private readonly openStartLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_START_LOCAL_HOUR', DEFAULT_OPEN_START_LOCAL_HOUR)
   private readonly openEndLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_END_LOCAL_HOUR', DEFAULT_OPEN_END_LOCAL_HOUR)
   private readonly blockedStations = stationSetEnv('MODEL_AGREEMENT_TRADER_BLOCKED_STATIONS')
   private readonly feed = new MetarMarketFeed((error) => { if (error) console.warn(`[MODEL-AGREEMENT] market feed: ${error}`) })
   private readonly lastOrderRefreshAt = new Map<number, number>()
   private readonly recentNotifications = new Map<string, number>()
+  private readonly notificationsInFlight = new Set<string>()
   private timer: ReturnType<typeof setTimeout> | null = null
   private running = false
   private tickInFlight = false
@@ -198,12 +219,14 @@ export class ModelAgreementTraderWorker {
     const key = `${title}\n${body}`
     const now = Date.now()
     const lastAt = this.recentNotifications.get(key)
-    if (lastAt != null && now - lastAt < this.notificationDedupMs) return
-    this.recentNotifications.set(key, now)
-    for (const [previousKey, previousAt] of this.recentNotifications) {
+    if ((lastAt != null && now - lastAt < this.notificationDedupMs) || this.notificationsInFlight.has(key)) return
+    this.recentNotifications.forEach((previousAt, previousKey) => {
       if (now - previousAt > this.notificationDedupMs * 2) this.recentNotifications.delete(previousKey)
-    }
-    void sendBarkNotification({ title, body, group: 'model-agreement-trader' })
+    })
+    this.notificationsInFlight.add(key)
+    void sendBarkNotification({ title, body, group: 'model-agreement-trader' }).then((result) => {
+      if (result.sent) this.recentNotifications.set(key, Date.now())
+    }).finally(() => this.notificationsInFlight.delete(key))
   }
 
   private signalSummary(signal: ModelAgreementSignalRow) {
@@ -219,18 +242,22 @@ export class ModelAgreementTraderWorker {
     if (!this.running || this.tickInFlight || !boolEnv('MODEL_AGREEMENT_TRADER_ENABLED')) return
     this.tickInFlight = true
     try {
-      const latestByStation = new Map<string, { city: City; row: WeatherModelInferenceRow; predictions: ModelPredictions }>()
+      const latestByStation = new Map<string, LatestStationInference>()
       for (const city of cities) {
         const station = city.airportCode?.trim().toUpperCase()
         if (!station || this.blockedStations.has(station)) continue
         const row = weatherModelInferenceRepository.getLatestForDate(station, localDate(new Date(), city.timezone))
-        if (!row || row.status !== 'succeeded' || !isFreshTimestamp(row.updated_at, this.maxInferenceAgeMs)) continue
-        const predictions = modelPredictions(row)
-        if (predictions) latestByStation.set(station, { city, row, predictions })
+        const fresh = Boolean(row && isFreshTimestamp(row.updated_at, this.maxInferenceAgeMs))
+        const predictions = row?.status === 'succeeded' && fresh ? modelPredictions(row) : null
+        latestByStation.set(station, { city, row: row ?? null, predictions, fresh })
       }
 
       await this.reconcileOpenSignals(latestByStation)
-      for (const entry of Array.from(latestByStation.values())) await this.ensureAndEvaluate(entry.city, entry.row, entry.predictions)
+      for (const entry of Array.from(latestByStation.values())) {
+        if (entry.row?.status === 'succeeded' && entry.fresh && entry.predictions) {
+          await this.ensureAndEvaluate(entry.city, entry.row, entry.predictions)
+        }
+      }
     } catch (error) {
       console.error('[MODEL-AGREEMENT] tick failed', error)
     } finally {
@@ -244,7 +271,9 @@ export class ModelAgreementTraderWorker {
     return snapshot?.lines.find((line) => {
       const bucket = parseTemperatureBucket(line.label)
       if (!bucket) return false
-      const value = targetValueForBucket(targetC, bucket.unit)
+      // Markets settle to an integer temperature. Use half-up rounding in the
+      // market's own unit instead of flooring a decimal prediction into a bucket.
+      const value = roundedTargetForBucket(targetC, bucket.unit)
       return value >= bucket.lowerInclusive - EPSILON && value < bucket.upperExclusive - EPSILON
     }) ?? null
   }
@@ -253,10 +282,9 @@ export class ModelAgreementTraderWorker {
     const line = this.findLine(city, predictions.target)
     if (!line) return
     const station = city.airportCode!.trim().toUpperCase()
-    // Keep integer keys compatible with signals created before display-level
-    // precision was introduced, while fractional display values get their own
-    // distinct daily signal.
-    const key = `${station}:${row.local_date}:${predictions.target}`
+    // The asset, not the raw decimal prediction, is the exposure boundary.
+    // Multiple decimal predictions can resolve to the same market outcome.
+    const key = `${station}:${row.local_date}:${line.yesAssetId}`
     const input = {
       signal_key: key, station_icao: station, city_id: city.id, city_name: city.nameEn, local_date: row.local_date,
       inference_id: row.id, fusion_prediction_c: predictions.fusion, metar_prediction_c: predictions.metar,
@@ -265,34 +293,55 @@ export class ModelAgreementTraderWorker {
       expires_at: signalExpiry(localDateEndUtc(row.local_date, city.timezone), line.marketEndAt),
     }
     const existing = modelAgreementTraderRepository.getSignalByKey(key)
+      ?? modelAgreementTraderRepository.getSignalByAssetForDate(station, row.local_date, line.yesAssetId)
     if (existing?.status === 'invalidated') {
       const rearmed = modelAgreementTraderRepository.rearmInvalidatedSignal(existing.id, input)
       if (rearmed) {
+        this.notify('模型一致信号已恢复', `${this.signalSummary(rearmed)}\n等待符合条件的 YES 盘口。`)
         await this.evaluateSignal(rearmed)
       }
       return
     }
     if (existing) {
-      await this.evaluateSignal(existing)
+      const refreshed = modelAgreementTraderRepository.refreshSignalInput(existing.id, input) ?? existing
+      await this.evaluateSignal(refreshed)
       return
     }
     const signal = modelAgreementTraderRepository.createSignal(input)
-    if (signal) await this.evaluateSignal(signal)
+    if (signal) {
+      this.notify('模型一致信号已监控', `${this.signalSummary(signal)}\n等待符合条件的 YES 盘口。`)
+      await this.evaluateSignal(signal)
+    }
   }
 
-  private async reconcileOpenSignals(latestByStation: Map<string, { city: City; row: WeatherModelInferenceRow; predictions: ModelPredictions }>) {
+  private async reconcileOpenSignals(latestByStation: Map<string, LatestStationInference>) {
     for (const signal of modelAgreementTraderRepository.listOpenSignals()) {
       if (this.blockedStations.has(signal.station_icao)) {
         await this.closeSignal(signal, 'station_blacklisted', 'invalidated')
         continue
       }
+      if (Date.now() >= Date.parse(signal.expires_at)) {
+        await this.closeSignal(signal, 'market_day_expired', 'expired')
+        continue
+      }
       const latest = latestByStation.get(signal.station_icao)
-      if (!latest || latest.row.local_date !== signal.local_date || latest.predictions.target !== signal.target_temperature_c) {
+      // Missing, pending, failed, skipped, or stale inference is uncertainty,
+      // not evidence that the models disagree. Preserve current state and wait.
+      if (!latest?.row || latest.row.status !== 'succeeded' || !latest.fresh) {
+        if (signal.status !== 'armed') await this.evaluateSignal(signal, false)
+        continue
+      }
+      if (!latest.predictions) {
         await this.closeSignal(signal, 'newer_model_prediction_no_longer_agrees', 'invalidated')
         continue
       }
-      if (Date.now() >= Date.parse(signal.expires_at)) {
-        await this.closeSignal(signal, 'market_day_expired', 'expired')
+      const latestLine = this.findLine(latest.city, latest.predictions.target)
+      if (!latestLine) {
+        if (signal.status !== 'armed') await this.evaluateSignal(signal, false)
+        continue
+      }
+      if (latest.row.local_date !== signal.local_date || latestLine.yesAssetId !== signal.yes_asset_id) {
+        await this.closeSignal(signal, 'newer_model_prediction_changed_bucket', 'invalidated')
         continue
       }
       await this.evaluateSignal(signal)
@@ -324,7 +373,7 @@ export class ModelAgreementTraderWorker {
       : hour >= this.openStartLocalHour || hour < this.openEndLocalHour
   }
 
-  private async evaluateSignal(signal: ModelAgreementSignalRow) {
+  private async evaluateSignal(signal: ModelAgreementSignalRow, allowNewOrders = true) {
     if (Date.now() >= Date.parse(signal.expires_at)) return this.closeSignal(signal, 'market_day_expired', 'expired')
     // A terminal signal is immutable. In particular, never turn an already
     // submitted/executed order into a second order on the next poll.
@@ -334,10 +383,10 @@ export class ModelAgreementTraderWorker {
     // A process can die between persisting the intent and receiving the
     // exchange response. Fail closed: a pending submission is never retried.
     if (signal.status === 'submitting' || latestOrder?.status === 'pending') {
-      if (signal.status !== 'submitting') {
-        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'pending_order_submission_needs_manual_review' })
-        this.notify('订单状态待人工确认', `${this.signalSummary(signal)}\n发现未确认的下单请求，已停止自动重试。`)
-      }
+      const createdAt = latestOrder ? databaseTimestampMs(latestOrder.created_at) : Number.NaN
+      if (Number.isFinite(createdAt) && Date.now() - createdAt < this.submissionRecoveryMs) return
+      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'pending_order_submission_needs_manual_review' })
+      this.notify('订单状态待人工确认', `${this.signalSummary(signal)}\n发现进程重启前遗留的未确认下单请求，已停止自动重试。`)
       return
     }
 
@@ -353,7 +402,11 @@ export class ModelAgreementTraderWorker {
         const { bid, ask, spread } = this.quote(signal)
         modelAgreementTraderRepository.updateSignal(signal.id, { yesBid: bid, yesAsk: ask })
         if (bid != null && bid >= this.maxYesPrice) return this.closeSignal(signal, 'yes_bid_reached_max_price', 'armed')
-        if (!this.canOpenNewPosition(signal)) return
+        if (!this.canOpenNewPosition(signal)) {
+          await this.cancelGtd(signal, refreshed, 'outside_opening_hours')
+          return
+        }
+        if (!allowNewOrders) return
         const desiredLimit = this.eligibleBid(bid) ? cents(bid! + this.repriceStep) : null
         if (refreshed.filled_shares <= EPSILON && desiredLimit != null && desiredLimit < this.maxYesPrice && refreshed.limit_price != null && desiredLimit >= refreshed.limit_price + this.repriceStep - EPSILON) {
           if ((await this.cancelGtd(signal, refreshed, 'bid_moved_up_reprice')) === 'cancelled_zero') return this.submitGtd(signal, bid!, ask, spread)
@@ -362,6 +415,8 @@ export class ModelAgreementTraderWorker {
       }
     }
 
+    if (!allowNewOrders) return
+
     const { bid, ask, spread } = this.quote(signal)
     modelAgreementTraderRepository.updateSignal(signal.id, { yesBid: bid, yesAsk: ask })
     if (!this.eligibleBid(bid) || ask == null || spread == null || !Number.isFinite(ask) || !Number.isFinite(spread) || spread < 0) return
@@ -369,17 +424,33 @@ export class ModelAgreementTraderWorker {
     // this model strategy must not silently reactivate legacy shadow strategies.
     if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return
     if (!this.canOpenNewPosition(signal)) return
-    if (spread < this.maxSpread && ask < this.maxYesPrice) return this.submitFak(signal, bid!, ask, spread)
+    if (modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.yes_asset_id)) {
+      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'existing_position_or_order_for_asset' })
+      this.notify('模型一致信号已阻止重复下单', `${this.signalSummary(signal)}\n同一 YES 资产已经存在成交或活动订单。`)
+      return
+    }
+    if (spread <= this.maxSpread + EPSILON && ask < this.maxYesPrice) return this.submitFak(signal, bid!, ask, spread)
     const limitPrice = cents(bid! + this.repriceStep)
     if (limitPrice < this.maxYesPrice) return this.submitGtd(signal, bid!, ask, spread)
   }
 
   private async submitFak(signal: ModelAgreementSignalRow, bid: number, ask: number, spread: number) {
-    const order = modelAgreementTraderRepository.createOrder({ signalId: signal.id, orderType: 'FAK', yesBid: bid, yesAsk: ask, spread, requestedNotionalUsd: this.fakNotionalUsd })
-    modelAgreementTraderRepository.updateSignal(signal.id, { status: 'submitting' })
+    const order = modelAgreementTraderRepository.claimOrder({ signalId: signal.id, orderType: 'FAK', yesBid: bid, yesAsk: ask, spread, requestedNotionalUsd: this.fakNotionalUsd })
+    if (!order) return
     try {
       const response = await placePolymarketFakOrder({ tokenId: signal.yes_asset_id, amount: this.fakNotionalUsd, maxSpend: this.fakNotionalUsd })
-      modelAgreementTraderRepository.updateOrder(order.id, { status: 'submitted', exchangeOrderId: extractOrderId(response), response })
+      const exchangeOrderId = extractOrderId(response)
+      const responseStatus = String((response as Record<string, unknown> | null)?.status ?? '').toLowerCase()
+      if (!exchangeOrderId) {
+        const filled = responseStatus.includes('fill') || responseStatus.includes('match')
+        modelAgreementTraderRepository.updateOrder(order.id, { status: filled ? 'filled' : 'failed', response, error: filled ? null : 'exchange response missing order id' })
+        modelAgreementTraderRepository.updateSignal(signal.id, filled
+          ? { status: 'executed', executedAt: new Date().toISOString() }
+          : { status: 'failed', invalidReason: 'fak_submission_missing_order_id' })
+        this.notify(filled ? 'FAK 已成交' : 'FAK 下单状态未确认', `${this.signalSummary(signal)}\n${filled ? '交易所已确认成交。' : '交易所响应缺少订单号，已停止自动重试。'}`)
+        return
+      }
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'submitted', exchangeOrderId, response })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'fak_submitted' })
       this.notify('FAK 下单已提交（待确认）', `${this.signalSummary(signal)}\nYES bid/ask：${price(bid)} / ${price(ask)} · 价差 ${(spread * 100).toFixed(0)}¢\nFAK BUY YES：$${this.fakNotionalUsd}`)
       console.log(`[MODEL-AGREEMENT] FAK submitted station=${signal.station_icao} bucket=${signal.bucket_label} bid=${bid.toFixed(2)} ask=${ask.toFixed(2)}`)
@@ -394,11 +465,11 @@ export class ModelAgreementTraderWorker {
     const limitPrice = cents(bid + this.repriceStep)
     if (limitPrice >= this.maxYesPrice) return
     if (Date.parse(signal.expires_at) <= Date.now() + 65_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
-    const order = modelAgreementTraderRepository.createOrder({
+    const order = modelAgreementTraderRepository.claimOrder({
       signalId: signal.id, orderType: 'GTD', yesBid: bid, yesAsk: ask, spread,
       limitPrice, requestedShares: this.gtdShares,
     })
-    modelAgreementTraderRepository.updateSignal(signal.id, { status: 'submitting' })
+    if (!order) return
     try {
       const response = await placePolymarketGtdOrder({
         tokenId: signal.yes_asset_id, price: limitPrice, size: this.gtdShares,
@@ -529,5 +600,7 @@ export class ModelAgreementTraderWorker {
       if (result !== 'cancelled_zero') return
     }
     modelAgreementTraderRepository.updateSignal(signal.id, { status, invalidReason: status === 'armed' ? null : reason })
+    if (status === 'invalidated') this.notify('模型一致信号失效', `${this.signalSummary(signal)}\n原因：${reason}`)
+    if (status === 'expired') this.notify('模型一致信号到期', `${this.signalSummary(signal)}\n当日市场已结束。`)
   }
 }

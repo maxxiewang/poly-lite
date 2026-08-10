@@ -137,10 +137,37 @@ class ModelAgreementTraderRepository {
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals WHERE signal_key=?`).get(signalKey) as ModelAgreementSignalRow | undefined
   }
 
+  getSignalByAssetForDate(stationIcao: string, localDate: string, yesAssetId: string) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
+      WHERE station_icao=? AND local_date=? AND yes_asset_id=?
+      ORDER BY id DESC LIMIT 1`).get(stationIcao, localDate, yesAssetId) as ModelAgreementSignalRow | undefined
+  }
+
+  getSignal(id: number) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals WHERE id=?`).get(id) as ModelAgreementSignalRow | undefined
+  }
+
   listOpenSignals() {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
-      WHERE status IN ('armed', 'fak_submitted', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
+      WHERE status IN ('armed', 'submitting', 'fak_submitted', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
+  }
+
+  refreshSignalInput(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'created_at' | 'updated_at'>) {
+    this.ensureTables()
+    getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
+      city_id=?, city_name=?, inference_id=?, fusion_prediction_c=?, metar_prediction_c=?,
+      target_temperature_c=?, event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?,
+      expires_at=?, updated_at=datetime('now')
+      WHERE id=? AND status IN ('armed', 'fak_submitted', 'gtd_live')`).run(
+      input.city_id, input.city_name, input.inference_id, input.fusion_prediction_c,
+      input.metar_prediction_c, input.target_temperature_c, input.event_slug,
+      input.event_title, input.bucket_label, input.yes_asset_id, input.expires_at, id,
+    )
+    checkpoint()
+    return this.getSignal(id)
   }
 
   rearmInvalidatedSignal(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'created_at' | 'updated_at'>) {
@@ -161,7 +188,54 @@ class ModelAgreementTraderRepository {
     )
     if (!result.changes) return undefined
     checkpoint()
-    return this.getSignalByKey(input.signal_key)
+    return this.getSignal(id)
+  }
+
+  hasOtherAssetExposure(signalId: number, stationIcao: string, localDate: string, yesAssetId: string) {
+    this.ensureTables()
+    const row = getDatabase().prepare(`SELECT 1 AS found
+      FROM model_agreement_trade_signals signal
+      LEFT JOIN model_agreement_trade_orders orders ON orders.signal_id=signal.id
+      WHERE signal.id<>? AND signal.station_icao=? AND signal.local_date=? AND signal.yes_asset_id=?
+        AND (
+          signal.status IN ('submitting', 'fak_submitted', 'gtd_live', 'executed')
+          OR COALESCE(orders.filled_shares, 0)>0
+          OR orders.status IN ('pending', 'submitted', 'live', 'filled')
+        )
+      LIMIT 1`).get(signalId, stationIcao, localDate, yesAssetId) as { found: number } | undefined
+    return Boolean(row)
+  }
+
+  claimOrder(input: {
+    signalId: number
+    orderType: 'FAK' | 'GTD'
+    yesBid: number | null
+    yesAsk: number | null
+    spread: number | null
+    limitPrice?: number | null
+    requestedNotionalUsd?: number | null
+    requestedShares?: number | null
+  }) {
+    this.ensureTables()
+    const db = getDatabase()
+    const claim = db.transaction(() => {
+      const claimed = db.prepare(`UPDATE model_agreement_trade_signals
+        SET status='submitting', updated_at=datetime('now') WHERE id=? AND status='armed'`).run(input.signalId)
+      if (!claimed.changes) return undefined
+      const next = db.prepare(`SELECT COALESCE(MAX(sequence), 0) + 1 AS sequence
+        FROM model_agreement_trade_orders WHERE signal_id=?`).get(input.signalId) as { sequence: number }
+      const result = db.prepare(`INSERT INTO model_agreement_trade_orders (
+        signal_id, sequence, order_type, status, yes_bid, yes_ask, spread,
+        limit_price, requested_notional_usd, requested_shares
+      ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`).run(
+        input.signalId, next.sequence, input.orderType, input.yesBid, input.yesAsk,
+        input.spread, input.limitPrice ?? null, input.requestedNotionalUsd ?? null,
+        input.requestedShares ?? null,
+      )
+      return this.getOrder(Number(result.lastInsertRowid))
+    })()
+    checkpoint()
+    return claim
   }
 
   updateSignal(id: number, input: {

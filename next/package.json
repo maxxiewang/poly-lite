@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "start": "next start",
     "lint": "next lint",
+    "test": "tsx --test tests/*.test.ts",
     "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
     "weather-com-forecast": "tsx --env-file=.env.production scripts/weather-com-forecast-worker.ts",
     "metar-trader": "tsx --env-file=.env.production scripts/metar-trader-worker.ts",
