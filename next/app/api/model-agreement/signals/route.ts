@@ -1,0 +1,31 @@
+import { NextRequest, NextResponse } from 'next/server'
+
+import { modelAgreementTraderRepository } from '@/database/repositories/model-agreement-trader-repository'
+
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
+export async function GET(request: NextRequest) {
+  try {
+    const limit = Number(request.nextUrl.searchParams.get('limit') ?? '200')
+    const signals = modelAgreementTraderRepository.listRecentSignals(limit)
+    const orders = modelAgreementTraderRepository.listOrdersForSignals(signals.map((signal) => signal.id))
+    const ordersBySignal = new Map<number, typeof orders>()
+    orders.forEach((order) => {
+      const current = ordersBySignal.get(order.signal_id) ?? []
+      current.push(order)
+      ordersBySignal.set(order.signal_id, current)
+    })
+    return NextResponse.json({
+      success: true,
+      summary: modelAgreementTraderRepository.getDashboardSummary(),
+      signals: signals.map((signal) => ({ ...signal, orders: ordersBySignal.get(signal.id) ?? [] })),
+    })
+  } catch (error) {
+    console.error('[MODEL-AGREEMENT][API] failed to load signals', error)
+    return NextResponse.json({
+      success: false,
+      error: error instanceof Error ? error.message : '无法加载模型一致交易记录',
+    }, { status: 500 })
+  }
+}

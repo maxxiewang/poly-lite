@@ -219,14 +219,48 @@ export class ModelAgreementTraderWorker {
     const key = `${title}\n${body}`
     const now = Date.now()
     const lastAt = this.recentNotifications.get(key)
-    if ((lastAt != null && now - lastAt < this.notificationDedupMs) || this.notificationsInFlight.has(key)) return
+    if ((lastAt != null && now - lastAt < this.notificationDedupMs) || this.notificationsInFlight.has(key)) return null
     this.recentNotifications.forEach((previousAt, previousKey) => {
       if (now - previousAt > this.notificationDedupMs * 2) this.recentNotifications.delete(previousKey)
     })
     this.notificationsInFlight.add(key)
-    void sendBarkNotification({ title, body, group: 'model-agreement-trader' }).then((result) => {
+    const delivery = sendBarkNotification({ title, body, group: 'model-agreement-trader' }).then((result) => {
       if (result.sent) this.recentNotifications.set(key, Date.now())
+      return result
     }).finally(() => this.notificationsInFlight.delete(key))
+    void delivery
+    return delivery
+  }
+
+  private recordMonitorNotificationReason(signal: ModelAgreementSignalRow, reason: string) {
+    if (signal.monitor_notification_status === 'sent' || signal.monitor_notification_status === 'sending') return
+    modelAgreementTraderRepository.updateSignal(signal.id, {
+      monitorNotificationStatus: 'pending',
+      monitorNotificationReason: reason,
+    })
+  }
+
+  private notifyEligibleMonitorSignal(signal: ModelAgreementSignalRow, bid: number, ask: number, spread: number) {
+    if (signal.monitor_notification_status === 'sent' || signal.monitor_notification_status === 'sending') return
+    const lastAttemptAt = signal.monitor_notified_at ? databaseTimestampMs(signal.monitor_notified_at) : Number.NaN
+    if (signal.monitor_notification_status === 'failed' && Number.isFinite(lastAttemptAt) && Date.now() - lastAttemptAt < this.notificationDedupMs) return
+    modelAgreementTraderRepository.updateSignal(signal.id, {
+      monitorNotificationStatus: 'sending',
+      monitorNotificationReason: null,
+    })
+    const delivery = this.notify('模型一致信号已监控', `${this.signalSummary(signal)}\nYES bid/ask：${price(bid)} / ${price(ask)} · 价差 ${(spread * 100).toFixed(0)}¢\n交易前置条件已满足。`)
+    if (!delivery) {
+      modelAgreementTraderRepository.updateSignal(signal.id, {
+        monitorNotificationStatus: 'pending',
+        monitorNotificationReason: 'Bark 通知正在发送或处于去重窗口',
+      })
+      return
+    }
+    void delivery.then((result) => {
+      modelAgreementTraderRepository.updateSignal(signal.id, result.sent
+        ? { monitorNotificationStatus: 'sent', monitorNotificationReason: null, monitorNotifiedAt: new Date().toISOString() }
+        : { monitorNotificationStatus: 'failed', monitorNotificationReason: `Bark 推送失败：${result.reason}`, monitorNotifiedAt: new Date().toISOString() })
+    })
   }
 
   private signalSummary(signal: ModelAgreementSignalRow) {
@@ -297,7 +331,6 @@ export class ModelAgreementTraderWorker {
     if (existing?.status === 'invalidated') {
       const rearmed = modelAgreementTraderRepository.rearmInvalidatedSignal(existing.id, input)
       if (rearmed) {
-        this.notify('模型一致信号已恢复', `${this.signalSummary(rearmed)}\n等待符合条件的 YES 盘口。`)
         await this.evaluateSignal(rearmed)
       }
       return
@@ -309,7 +342,6 @@ export class ModelAgreementTraderWorker {
     }
     const signal = modelAgreementTraderRepository.createSignal(input)
     if (signal) {
-      this.notify('模型一致信号已监控', `${this.signalSummary(signal)}\n等待符合条件的 YES 盘口。`)
       await this.evaluateSignal(signal)
     }
   }
@@ -419,19 +451,31 @@ export class ModelAgreementTraderWorker {
 
     const { bid, ask, spread } = this.quote(signal)
     modelAgreementTraderRepository.updateSignal(signal.id, { yesBid: bid, yesAsk: ask })
-    if (!this.eligibleBid(bid) || ask == null || spread == null || !Number.isFinite(ask) || !Number.isFinite(spread) || spread < 0) return
+    if (bid == null || !Number.isFinite(bid)) return this.recordMonitorNotificationReason(signal, 'YES bid 不可用或盘口已过期')
+    if (bid < this.minYesBid) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 低于最低阈值 ${price(this.minYesBid)}`)
+    if (bid >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 已达到最高价格 ${price(this.maxYesPrice)}`)
+    if (ask == null || !Number.isFinite(ask)) return this.recordMonitorNotificationReason(signal, 'YES ask 不可用或盘口已过期')
+    if (spread == null || !Number.isFinite(spread) || spread < 0) return this.recordMonitorNotificationReason(signal, 'YES 价差不可用或盘口异常')
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling
     // this model strategy must not silently reactivate legacy shadow strategies.
-    if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return
-    if (!this.canOpenNewPosition(signal)) return
+    if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '模型一致策略实盘开关未开启')
+    if (!this.canOpenNewPosition(signal)) return this.recordMonitorNotificationReason(signal, '当前不在城市当地允许开仓时段')
     if (modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.yes_asset_id)) {
-      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'existing_position_or_order_for_asset' })
+      modelAgreementTraderRepository.updateSignal(signal.id, {
+        status: 'failed',
+        invalidReason: 'existing_position_or_order_for_asset',
+        monitorNotificationStatus: 'pending',
+        monitorNotificationReason: '同一 YES 资产已经存在成交或活动订单',
+      })
       this.notify('模型一致信号已阻止重复下单', `${this.signalSummary(signal)}\n同一 YES 资产已经存在成交或活动订单。`)
       return
     }
-    if (spread <= this.maxSpread + EPSILON && ask < this.maxYesPrice) return this.submitFak(signal, bid!, ask, spread)
-    const limitPrice = cents(bid! + this.repriceStep)
-    if (limitPrice < this.maxYesPrice) return this.submitGtd(signal, bid!, ask, spread)
+    const useFak = spread <= this.maxSpread + EPSILON && ask < this.maxYesPrice
+    const limitPrice = cents(bid + this.repriceStep)
+    if (!useFak && limitPrice >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, 'FAK/GTD 均没有满足最高价格限制')
+    this.notifyEligibleMonitorSignal(signal, bid, ask, spread)
+    if (useFak) return this.submitFak(signal, bid, ask, spread)
+    return this.submitGtd(signal, bid, ask, spread)
   }
 
   private async submitFak(signal: ModelAgreementSignalRow, bid: number, ask: number, spread: number) {
@@ -599,7 +643,18 @@ export class ModelAgreementTraderWorker {
       const result = await this.cancelGtd(signal, order, reason)
       if (result !== 'cancelled_zero') return
     }
-    modelAgreementTraderRepository.updateSignal(signal.id, { status, invalidReason: status === 'armed' ? null : reason })
+    modelAgreementTraderRepository.updateSignal(signal.id, {
+      status,
+      invalidReason: status === 'armed' ? null : reason,
+      ...(signal.monitor_notification_status === 'sent'
+        ? {}
+        : {
+            monitorNotificationStatus: 'pending' as const,
+            monitorNotificationReason: status === 'expired'
+              ? '信号到期前未满足 Bark 推送条件'
+              : `信号失效前未满足 Bark 推送条件：${reason}`,
+          }),
+    })
     if (status === 'invalidated') this.notify('模型一致信号失效', `${this.signalSummary(signal)}\n原因：${reason}`)
     if (status === 'expired') this.notify('模型一致信号到期', `${this.signalSummary(signal)}\n当日市场已结束。`)
   }

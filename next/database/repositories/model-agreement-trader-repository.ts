@@ -24,6 +24,9 @@ export type ModelAgreementSignalRow = {
   last_yes_ask: number | null
   expires_at: string
   executed_at: string | null
+  monitor_notification_status: 'pending' | 'sending' | 'sent' | 'failed'
+  monitor_notification_reason: string | null
+  monitor_notified_at: string | null
   created_at: string
   updated_at: string
 }
@@ -56,6 +59,12 @@ function json(value: unknown) {
   return JSON.stringify(value ?? null)
 }
 
+function ensureColumn(table: string, column: string, definition: string) {
+  const db = getDatabase()
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+  if (!columns.some((item) => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+}
+
 class ModelAgreementTraderRepository {
   ensureTables() {
     if (initialized) return
@@ -82,6 +91,9 @@ class ModelAgreementTraderRepository {
         last_yes_ask REAL,
         expires_at TEXT NOT NULL,
         executed_at TEXT,
+        monitor_notification_status TEXT NOT NULL DEFAULT 'pending',
+        monitor_notification_reason TEXT,
+        monitor_notified_at TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
@@ -116,9 +128,12 @@ class ModelAgreementTraderRepository {
       CREATE INDEX IF NOT EXISTS idx_model_agreement_trade_orders_active
         ON model_agreement_trade_orders(status, updated_at DESC);
     `)
+    ensureColumn('model_agreement_trade_signals', 'monitor_notification_status', "TEXT NOT NULL DEFAULT 'pending'")
+    ensureColumn('model_agreement_trade_signals', 'monitor_notification_reason', 'TEXT')
+    ensureColumn('model_agreement_trade_signals', 'monitor_notified_at', 'TEXT')
   }
 
-  createSignal(input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'created_at' | 'updated_at'>) {
+  createSignal(input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
     this.ensureTables()
     getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_trade_signals (
       signal_key, station_icao, city_id, city_name, local_date, inference_id,
@@ -155,7 +170,45 @@ class ModelAgreementTraderRepository {
       WHERE status IN ('armed', 'submitting', 'fak_submitted', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
   }
 
-  refreshSignalInput(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'created_at' | 'updated_at'>) {
+  listRecentSignals(limit = 200) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
+      ORDER BY updated_at DESC, id DESC LIMIT ?`)
+      .all(Math.max(1, Math.min(500, limit))) as ModelAgreementSignalRow[]
+  }
+
+  listOrdersForSignals(signalIds: number[]) {
+    this.ensureTables()
+    if (!signalIds.length) return [] as ModelAgreementOrderRow[]
+    const placeholders = signalIds.map(() => '?').join(',')
+    return getDatabase().prepare(`SELECT * FROM model_agreement_trade_orders
+      WHERE signal_id IN (${placeholders}) ORDER BY signal_id DESC, sequence DESC`).all(...signalIds) as ModelAgreementOrderRow[]
+  }
+
+  getDashboardSummary() {
+    this.ensureTables()
+    const signals = getDatabase().prepare(`SELECT
+      COUNT(*) AS total,
+      SUM(CASE WHEN status IN ('armed', 'submitting', 'fak_submitted', 'gtd_live') THEN 1 ELSE 0 END) AS active,
+      SUM(CASE WHEN status='executed' THEN 1 ELSE 0 END) AS executed,
+      SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed,
+      SUM(CASE WHEN monitor_notification_status='sent' THEN 1 ELSE 0 END) AS notified,
+      SUM(CASE WHEN monitor_notification_status IN ('pending', 'failed') THEN 1 ELSE 0 END) AS notification_pending
+      FROM model_agreement_trade_signals`).get() as Record<string, number | null>
+    const orders = getDatabase().prepare(`SELECT
+      COUNT(*) AS total,
+      SUM(CASE WHEN status IN ('pending', 'submitted', 'live') THEN 1 ELSE 0 END) AS active,
+      SUM(CASE WHEN status='filled' THEN 1 ELSE 0 END) AS filled,
+      SUM(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled,
+      SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed
+      FROM model_agreement_trade_orders`).get() as Record<string, number | null>
+    const normalized = (row: Record<string, number | null>) => Object.fromEntries(
+      Object.entries(row).map(([key, value]) => [key, Number(value ?? 0)]),
+    )
+    return { signals: normalized(signals), orders: normalized(orders) }
+  }
+
+  refreshSignalInput(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
     this.ensureTables()
     getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
       city_id=?, city_name=?, inference_id=?, fusion_prediction_c=?, metar_prediction_c=?,
@@ -170,7 +223,7 @@ class ModelAgreementTraderRepository {
     return this.getSignal(id)
   }
 
-  rearmInvalidatedSignal(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'created_at' | 'updated_at'>) {
+  rearmInvalidatedSignal(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
     this.ensureTables()
     const filled = getDatabase().prepare(`SELECT COALESCE(MAX(filled_shares), 0) AS filled
       FROM model_agreement_trade_orders WHERE signal_id=?`).get(id) as { filled: number }
@@ -180,6 +233,7 @@ class ModelAgreementTraderRepository {
       fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?,
       event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, expires_at=?,
       status='armed', invalid_reason=NULL, last_yes_bid=NULL, last_yes_ask=NULL,
+      monitor_notification_status='pending', monitor_notification_reason=NULL, monitor_notified_at=NULL,
       updated_at=datetime('now')
       WHERE id=? AND status='invalidated'`).run(
       input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
@@ -244,6 +298,9 @@ class ModelAgreementTraderRepository {
     yesBid?: number | null
     yesAsk?: number | null
     executedAt?: string | null
+    monitorNotificationStatus?: ModelAgreementSignalRow['monitor_notification_status']
+    monitorNotificationReason?: string | null
+    monitorNotifiedAt?: string | null
   }) {
     this.ensureTables()
     const updates: string[] = []
@@ -253,6 +310,9 @@ class ModelAgreementTraderRepository {
     if (input.yesBid !== undefined) { updates.push('last_yes_bid=?'); values.push(input.yesBid) }
     if (input.yesAsk !== undefined) { updates.push('last_yes_ask=?'); values.push(input.yesAsk) }
     if (input.executedAt !== undefined) { updates.push('executed_at=?'); values.push(input.executedAt) }
+    if (input.monitorNotificationStatus !== undefined) { updates.push('monitor_notification_status=?'); values.push(input.monitorNotificationStatus) }
+    if (input.monitorNotificationReason !== undefined) { updates.push('monitor_notification_reason=?'); values.push(input.monitorNotificationReason) }
+    if (input.monitorNotifiedAt !== undefined) { updates.push('monitor_notified_at=?'); values.push(input.monitorNotifiedAt) }
     if (!updates.length) return
     updates.push("updated_at=datetime('now')")
     getDatabase().prepare(`UPDATE model_agreement_trade_signals SET ${updates.join(', ')} WHERE id=?`).run(...values, id)

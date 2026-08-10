@@ -1,0 +1,225 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Bell, ChevronDown, ExternalLink, RefreshCw } from 'lucide-react'
+
+import { PCLayout } from '@/components/layout/PCLayout'
+
+type SignalStatus = 'armed' | 'submitting' | 'fak_submitted' | 'gtd_live' | 'executed' | 'invalidated' | 'expired' | 'failed'
+type NotificationStatus = 'pending' | 'sending' | 'sent' | 'failed'
+type OrderStatus = 'pending' | 'live' | 'filled' | 'cancelled' | 'failed' | 'submitted'
+
+type Order = {
+  id: number
+  signal_id: number
+  sequence: number
+  order_type: 'FAK' | 'GTD'
+  status: OrderStatus
+  exchange_order_id: string | null
+  yes_bid: number | null
+  yes_ask: number | null
+  spread: number | null
+  limit_price: number | null
+  requested_notional_usd: number | null
+  requested_shares: number | null
+  filled_shares: number
+  average_fill_price: number | null
+  response_json: string
+  error: string | null
+  cancel_requested_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+type Signal = {
+  id: number
+  station_icao: string
+  city_name: string
+  local_date: string
+  inference_id: number
+  fusion_prediction_c: number
+  metar_prediction_c: number
+  target_temperature_c: number
+  event_slug: string
+  event_title: string
+  bucket_label: string
+  yes_asset_id: string
+  status: SignalStatus
+  invalid_reason: string | null
+  last_yes_bid: number | null
+  last_yes_ask: number | null
+  expires_at: string
+  executed_at: string | null
+  monitor_notification_status: NotificationStatus
+  monitor_notification_reason: string | null
+  monitor_notified_at: string | null
+  created_at: string
+  updated_at: string
+  orders: Order[]
+}
+
+type Summary = {
+  signals: { total: number; active: number; executed: number; failed: number; notified: number; notification_pending: number }
+  orders: { total: number; active: number; filled: number; cancelled: number; failed: number }
+}
+
+type Payload = { success: boolean; summary?: Summary; signals?: Signal[]; error?: string }
+
+const signalLabels: Record<SignalStatus, string> = {
+  armed: '等待条件', submitting: '提交中', fak_submitted: 'FAK 待确认', gtd_live: 'GTD 挂单中',
+  executed: '已成交', invalidated: '已失效', expired: '已到期', failed: '失败',
+}
+const signalStyles: Record<SignalStatus, string> = {
+  armed: 'bg-sky-100 text-sky-800', submitting: 'bg-amber-100 text-amber-800', fak_submitted: 'bg-amber-100 text-amber-800',
+  gtd_live: 'bg-indigo-100 text-indigo-800', executed: 'bg-emerald-100 text-emerald-800', invalidated: 'bg-gray-100 text-gray-700',
+  expired: 'bg-gray-100 text-gray-600', failed: 'bg-rose-100 text-rose-800',
+}
+const orderLabels: Record<OrderStatus, string> = {
+  pending: '请求已登记', submitted: '已提交', live: '挂单中', filled: '已成交', cancelled: '已撤单', failed: '失败',
+}
+const orderStyles: Record<OrderStatus, string> = {
+  pending: 'bg-amber-100 text-amber-800', submitted: 'bg-sky-100 text-sky-800', live: 'bg-indigo-100 text-indigo-800',
+  filled: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-gray-100 text-gray-700', failed: 'bg-rose-100 text-rose-800',
+}
+const notificationLabels: Record<NotificationStatus, string> = {
+  pending: '未推送', sending: '发送中', sent: '已推送', failed: '推送失败',
+}
+
+function timestamp(value: string | null | undefined) {
+  if (!value) return '--'
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? `${value.replace(' ', 'T')}Z` : value
+  const date = new Date(normalized)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
+}
+function price(value: number | null | undefined) { return value == null || !Number.isFinite(value) ? '--' : `${(value * 100).toFixed(1)}¢` }
+function temp(value: number) { return `${value.toFixed(1)}°C` }
+function truncate(value: string | null, head = 8) { return value ? `${value.slice(0, head)}…${value.slice(-4)}` : '--' }
+
+export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean }) {
+  const [signals, setSignals] = useState<Signal[]>([])
+  const [summary, setSummary] = useState<Summary | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState('')
+  const [stationFilter, setStationFilter] = useState('')
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set())
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const response = await fetch('/api/model-agreement/signals?limit=300', { cache: 'no-store' })
+      const payload = await response.json() as Payload
+      if (!response.ok || !payload.success) throw new Error(payload.error || '无法加载模型一致交易记录')
+      setSignals(payload.signals ?? [])
+      setSummary(payload.summary ?? null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '加载失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+    const timer = window.setInterval(() => void load(), 15_000)
+    return () => window.clearInterval(timer)
+  }, [load])
+
+  const stations = useMemo(() => Array.from(new Set(signals.map((signal) => signal.station_icao))).sort(), [signals])
+  const filtered = useMemo(() => signals.filter((signal) => {
+    if (statusFilter && signal.status !== statusFilter) return false
+    if (stationFilter && signal.station_icao !== stationFilter) return false
+    return true
+  }), [signals, stationFilter, statusFilter])
+
+  const toggle = (id: number) => setExpanded((current) => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+
+  const content = <div className={`mx-auto w-full max-w-7xl ${mobile ? 'px-3 py-3' : 'px-5 py-4'}`}>
+    <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>模型一致交易</h1>
+        <p className="mt-1 max-w-3xl text-sm text-gray-500">展示融合模型与 M 实况一致后产生的信号、Bark 推送判断、FAK/GTD 下单、成交、撤单和失败结果。</p>
+      </div>
+      <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
+        <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新
+      </button>
+    </header>
+
+    {error ? <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
+
+    <section className={`grid gap-3 ${mobile ? 'grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-5'}`}>
+      <Stat label="全部信号" value={summary?.signals.total ?? 0} hint={`当前活跃 ${summary?.signals.active ?? 0}`} />
+      <Stat label="已成交信号" value={summary?.signals.executed ?? 0} hint={`失败 ${summary?.signals.failed ?? 0}`} tone="green" />
+      <Stat label="Bark 已推送" value={summary?.signals.notified ?? 0} hint={`待条件/失败 ${summary?.signals.notification_pending ?? 0}`} tone="sky" />
+      <Stat label="全部订单动作" value={summary?.orders.total ?? 0} hint={`活动订单 ${summary?.orders.active ?? 0}`} />
+      <Stat label="订单结果" value={summary?.orders.filled ?? 0} hint={`撤单 ${summary?.orders.cancelled ?? 0} · 失败 ${summary?.orders.failed ?? 0}`} tone="green" wide={mobile} />
+    </section>
+
+    <section className="mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+        <div><h2 className="text-sm font-semibold text-gray-900">信号与执行记录</h2><p className="mt-1 text-xs text-gray-500">展开一条信号可查看每次 FAK/GTD、重挂、成交和撤单动作。</p></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={stationFilter} onChange={(event) => setStationFilter(event.target.value)} className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-700 outline-none focus:border-teal-500">
+            <option value="">全部站点</option>{stations.map((station) => <option key={station} value={station}>{station}</option>)}
+          </select>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-700 outline-none focus:border-teal-500">
+            <option value="">全部状态</option>{Object.entries(signalLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <span className="text-xs text-gray-500">{filtered.length}/{signals.length} 条</span>
+        </div>
+      </div>
+
+      <div className="divide-y divide-gray-100">
+        {filtered.map((signal) => {
+          const isExpanded = expanded.has(signal.id)
+          const notificationTone = signal.monitor_notification_status === 'sent' ? 'text-emerald-700' : signal.monitor_notification_status === 'failed' ? 'text-rose-700' : 'text-amber-700'
+          return <article key={signal.id} className="bg-white">
+            <div role="button" tabIndex={0} onClick={() => toggle(signal.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') toggle(signal.id) }} className="grid w-full cursor-pointer gap-3 px-4 py-3 text-left hover:bg-gray-50 lg:grid-cols-[160px_1.25fr_1fr_1.35fr_36px] lg:items-center">
+              <div><div className="text-xs text-gray-500">{timestamp(signal.created_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">#{signal.id} · {signal.station_icao}</div></div>
+              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold text-gray-950">{signal.city_name}</span><span className={`rounded px-2 py-0.5 text-xs font-medium ${signalStyles[signal.status]}`}>{signalLabels[signal.status]}</span></div><a href={`https://polymarket.com/event/${signal.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{signal.bucket_label}<ExternalLink className="h-3 w-3 shrink-0" /></a></div>
+              <div className="text-xs text-gray-600"><div>融合 / M：<b className="text-gray-900">{temp(signal.fusion_prediction_c)} / {temp(signal.metar_prediction_c)}</b></div><div className="mt-1">YES：<b>{price(signal.last_yes_bid)} / {price(signal.last_yes_ask)}</b></div></div>
+              <div className="min-w-0 text-xs"><div className={`flex items-center gap-1 font-medium ${notificationTone}`}><Bell className="h-3.5 w-3.5" />{notificationLabels[signal.monitor_notification_status]}</div><div className="mt-1 truncate text-gray-500" title={signal.monitor_notification_reason || signal.invalid_reason || ''}>{signal.monitor_notification_reason || signal.invalid_reason || `订单动作 ${signal.orders.length} 条`}</div></div>
+              <button type="button" aria-label={isExpanded ? '收起订单动作' : '展开订单动作'} onClick={(event) => { event.stopPropagation(); toggle(signal.id) }} className="inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100"><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
+            </div>
+            {isExpanded ? <SignalDetails signal={signal} /> : null}
+          </article>
+        })}
+        {!filtered.length ? <div className="px-4 py-14 text-center text-sm text-gray-400">{loading ? '正在加载…' : '没有符合筛选条件的模型一致信号'}</div> : null}
+      </div>
+    </section>
+  </div>
+
+  return mobile ? content : <PCLayout>{content}</PCLayout>
+}
+
+function SignalDetails({ signal }: { signal: Signal }) {
+  return <div className="border-t border-gray-100 bg-slate-50/70 px-4 py-4">
+    <div className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+      <Info label="目标市场" value={`${signal.local_date} · ${signal.bucket_label}`} />
+      <Info label="YES Asset" value={truncate(signal.yes_asset_id, 12)} title={signal.yes_asset_id} mono />
+      <Info label="Bark" value={`${notificationLabels[signal.monitor_notification_status]} · ${timestamp(signal.monitor_notified_at)}`} hint={signal.monitor_notification_reason} />
+      <Info label="信号结果" value={signalLabels[signal.status]} hint={signal.invalid_reason || `到期 ${timestamp(signal.expires_at)}`} />
+    </div>
+    <div className="mt-4 overflow-x-auto rounded-md border border-gray-200 bg-white">
+      <table className="w-full min-w-[980px] text-left text-xs">
+        <thead className="bg-gray-50 text-gray-500"><tr><th className="px-3 py-2 font-medium">动作时间</th><th className="px-3 py-2 font-medium">序号 / 类型</th><th className="px-3 py-2 font-medium">动作结果</th><th className="px-3 py-2 font-medium">下单盘口</th><th className="px-3 py-2 font-medium">请求</th><th className="px-3 py-2 font-medium">成交</th><th className="px-3 py-2 font-medium">交易所订单</th><th className="px-3 py-2 font-medium">错误 / 撤单</th></tr></thead>
+        <tbody className="divide-y divide-gray-100">{signal.orders.map((order) => <tr key={order.id} className="text-gray-700"><td className="whitespace-nowrap px-3 py-2.5">{timestamp(order.created_at)}</td><td className="whitespace-nowrap px-3 py-2.5 font-medium">#{order.sequence} · {order.order_type}</td><td className="px-3 py-2.5"><span className={`rounded px-2 py-1 font-medium ${orderStyles[order.status]}`}>{orderLabels[order.status]}</span></td><td className="whitespace-nowrap px-3 py-2.5">{price(order.yes_bid)} / {price(order.yes_ask)}<div className="mt-1 text-gray-400">spread {price(order.spread)}</div></td><td className="whitespace-nowrap px-3 py-2.5">{order.order_type === 'FAK' ? `$${order.requested_notional_usd?.toFixed(2) ?? '--'}` : `${order.requested_shares?.toFixed(2) ?? '--'} shares @ ${price(order.limit_price)}`}</td><td className="whitespace-nowrap px-3 py-2.5">{order.filled_shares.toFixed(2)} shares<div className="mt-1 text-gray-400">均价 {price(order.average_fill_price)}</div></td><td className="px-3 py-2.5 font-mono text-[11px]" title={order.exchange_order_id || ''}>{truncate(order.exchange_order_id)}</td><td className="max-w-[260px] px-3 py-2.5"><div className="break-words text-rose-700">{order.error || '--'}</div>{order.cancel_requested_at ? <div className="mt-1 text-gray-500">撤单 {timestamp(order.cancel_requested_at)}</div> : null}{order.response_json && order.response_json !== '{}' ? <details className="mt-1"><summary className="cursor-pointer text-gray-500">交易所响应</summary><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-gray-100 p-2 text-[10px]">{order.response_json}</pre></details> : null}</td></tr>)}{!signal.orders.length ? <tr><td colSpan={8} className="px-3 py-8 text-center text-gray-400">尚未执行下单动作；当前原因：{signal.monitor_notification_reason || signal.invalid_reason || '等待交易条件'}</td></tr> : null}</tbody>
+      </table>
+    </div>
+  </div>
+}
+
+function Stat({ label, value, hint, tone = 'gray', wide = false }: { label: string; value: number; hint: string; tone?: 'gray' | 'green' | 'sky'; wide?: boolean }) {
+  const colors = tone === 'green' ? 'border-emerald-200 bg-emerald-50' : tone === 'sky' ? 'border-sky-200 bg-sky-50' : 'border-gray-200 bg-white'
+  return <div className={`rounded-lg border px-4 py-3 ${colors} ${wide ? 'col-span-2' : ''}`}><div className="text-xs text-gray-500">{label}</div><div className="mt-1 text-xl font-semibold text-gray-950">{value}</div><div className="mt-1 text-xs text-gray-500">{hint}</div></div>
+}
+
+function Info({ label, value, hint, title, mono = false }: { label: string; value: string; hint?: string | null; title?: string; mono?: boolean }) {
+  return <div className="rounded-md border border-gray-200 bg-white px-3 py-2"><div className="text-[11px] text-gray-500">{label}</div><div title={title} className={`mt-1 truncate font-medium text-gray-900 ${mono ? 'font-mono text-[11px]' : ''}`}>{value}</div>{hint ? <div className="mt-1 break-words text-[11px] text-gray-500">{hint}</div> : null}</div>
+}
