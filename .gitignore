@@ -1,4 +1,5 @@
 markets.csv
+stocks/data/
 processed/
 goldsky/
 /temp/weather/node_modules/*

@@ -1,0 +1,2 @@
+# Qlib 0.9.7 provides a Python 3.9 Apple Silicon-compatible wheel.
+pyqlib==0.9.7

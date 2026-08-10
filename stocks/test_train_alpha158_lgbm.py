@@ -1,0 +1,46 @@
+import argparse
+import unittest
+
+import pandas as pd
+
+from train_alpha158_lgbm import calculate_signal_metrics, make_label, validate_args
+
+
+class Alpha158TrainingTests(unittest.TestCase):
+    def test_label_respects_execution_delay_and_horizon(self):
+        expressions, names = make_label(5)
+        self.assertEqual(expressions, ["Ref($close, -6)/Ref($close, -1) - 1"])
+        self.assertEqual(names, ["LABEL5D"])
+
+    def test_signal_metrics_are_daily_cross_sectional(self):
+        index = pd.MultiIndex.from_product(
+            [["SH600001", "SH600002", "SH600003"], pd.to_datetime(["2026-01-05", "2026-01-06"])],
+            names=["instrument", "datetime"],
+        )
+        label = pd.Series([1, 1, 2, 2, 3, 3], index=index, dtype=float)
+        pred = label.copy()
+        metrics, daily = calculate_signal_metrics(pred, label)
+        self.assertEqual(metrics["evaluation_days"], 2)
+        self.assertTrue((daily["ic"] == 1.0).all())
+        self.assertTrue((daily["rank_ic"] == 1.0).all())
+
+    def test_segments_must_not_overlap(self):
+        args = argparse.Namespace(
+            horizon=1,
+            num_boost_round=10,
+            early_stopping_rounds=2,
+            threads=1,
+            limit_symbols=None,
+            train_start="2020-01-01",
+            train_end="2022-01-01",
+            valid_start="2021-01-01",
+            valid_end="2023-01-01",
+            test_start="2024-01-01",
+            test_end="2025-01-01",
+        )
+        with self.assertRaises(SystemExit):
+            validate_args(args)
+
+
+if __name__ == "__main__":
+    unittest.main()

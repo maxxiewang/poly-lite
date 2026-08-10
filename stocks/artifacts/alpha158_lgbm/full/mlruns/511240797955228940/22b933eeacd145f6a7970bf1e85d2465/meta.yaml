@@ -1,0 +1,14 @@
+artifact_uri: /Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/stocks/artifacts/alpha158_lgbm/full/mlruns/511240797955228940/22b933eeacd145f6a7970bf1e85d2465/artifacts
+end_time: 1786343748358
+entry_point_name: ''
+experiment_id: '511240797955228940'
+lifecycle_stage: active
+run_id: 22b933eeacd145f6a7970bf1e85d2465
+run_name: full
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1786343722043
+status: 3
+tags: []
+user_id: maxxie

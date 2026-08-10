@@ -1,0 +1,1 @@
+train_alpha158_lgbm.py --limit-symbols 30 --num-boost-round 100 --early-stopping-rounds 15 --threads 4 --output artifacts/alpha158_lgbm/smoke30
