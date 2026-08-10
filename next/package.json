@@ -13,6 +13,7 @@
     "weather-com-forecast": "tsx --env-file=.env.production scripts/weather-com-forecast-worker.ts",
     "metar-trader": "tsx --env-file=.env.production scripts/metar-trader-worker.ts",
     "weather-model-inference": "tsx --env-file=.env.production scripts/weather-model-inference-worker.ts",
+    "model-agreement-trader": "tsx --env-file=.env.production scripts/model-agreement-trader-worker.ts",
     "hko-temperature": "tsx --env-file=.env.production scripts/hko-temperature-worker.ts",
     "copy-trade": "tsx --env-file=.env.production scripts/copy-trade-worker.ts",
     "polymarket:check": "node --env-file=.env.production scripts/polymarket-check.mjs",

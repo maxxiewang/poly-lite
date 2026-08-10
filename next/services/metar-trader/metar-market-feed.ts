@@ -17,6 +17,8 @@ type GammaMarket = {
   closed?: boolean
   archived?: boolean
   acceptingOrders?: boolean
+  endDate?: string
+  endDateIso?: string
 }
 
 type GammaEvent = { id?: string; slug?: string; title?: string; markets?: GammaMarket[] }
@@ -91,19 +93,27 @@ function labelFor(market: GammaMarket) {
     .replace(/\s+on\s+[A-Za-z]+\s+\d{1,2}(?:,\s*\d{4})?$/i, '')
 }
 
+function marketEndAt(market: GammaMarket) {
+  const value = market.endDateIso ?? market.endDate
+  if (!value) return null
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null
+}
+
 function lineFor(market: GammaMarket, group: Pick<MarketGroup, 'eventSlug' | 'eventTitle'>): Omit<MetarMarketLine, 'noBestAsk'> | null {
   if (!market.id || !market.active || market.archived || market.closed || market.acceptingOrders === false) return null
   const outcomes = parseArray(market.outcomes).map((value) => String(value).toLowerCase())
   const tokens = parseArray(market.clobTokenIds).map(String)
+  const yesIndex = outcomes.findIndex((value) => value === 'yes')
   const noIndex = outcomes.findIndex((value) => value === 'no')
-  if (noIndex < 0 || !tokens[noIndex]) return null
+  if (yesIndex < 0 || noIndex < 0 || !tokens[yesIndex] || !tokens[noIndex]) return null
   const label = labelFor(market)
   if (!label) return null
-  return { label, marketId: market.id, eventSlug: group.eventSlug, eventTitle: group.eventTitle, noAssetId: tokens[noIndex] }
+  return { label, marketId: market.id, eventSlug: group.eventSlug, eventTitle: group.eventTitle, marketEndAt: marketEndAt(market), yesAssetId: tokens[yesIndex], noAssetId: tokens[noIndex] }
 }
 
 function assetIds(groups: MarketGroup[]) {
-  return Array.from(new Set(groups.flatMap((group) => group.lines.map((line) => line.noAssetId)))).sort()
+  return Array.from(new Set(groups.flatMap((group) => group.lines.flatMap((line) => [line.yesAssetId, line.noAssetId])))).sort()
 }
 
 export class MetarMarketFeed {
@@ -156,6 +166,11 @@ export class MetarMarketFeed {
 
   getNoBestAsk(assetId: string) {
     return this.quotes.get(assetId)?.bestAsk ?? null
+  }
+
+  getQuote(assetId: string) {
+    const quote = this.quotes.get(assetId)
+    return quote ? { ...quote } : { bestBid: null, bestAsk: null }
   }
 
   private scheduleDiscovery() {

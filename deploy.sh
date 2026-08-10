@@ -180,6 +180,7 @@ pm2 delete report-window-capture 2>/dev/null || true
 pm2 delete tomorrow-outlook 2>/dev/null || true
 pm2 delete weather-com-forecast 2>/dev/null || true
 pm2 delete weather-model-inference 2>/dev/null || true
+pm2 delete model-agreement-trader 2>/dev/null || true
 # 使用 ecosystem.config.js 启动仍在启用的 Web 与后台服务。
 # 设置 TZ 让 PM2 日志时间戳使用东八区
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --update-env

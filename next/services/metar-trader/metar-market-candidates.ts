@@ -13,6 +13,8 @@ export type MetarMarketLine = {
   marketId: string
   eventSlug: string
   eventTitle: string
+  marketEndAt?: string | null
+  yesAssetId: string
   noAssetId: string
   noBestAsk: number | null
 }

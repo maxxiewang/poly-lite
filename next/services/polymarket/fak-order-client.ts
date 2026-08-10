@@ -4,7 +4,8 @@ import path from 'node:path'
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; tokenId: string; price: number; size: number; expiration: number }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
-type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest
+type FetchOrderRequest = { action: 'fetch'; orderId: string }
+type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest | FetchOrderRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -28,6 +29,10 @@ class PolymarketFakOrderClient {
   }
 
   cancel(input: CancelOrderRequest) {
+    return this.enqueue(input)
+  }
+
+  fetch(input: FetchOrderRequest) {
     return this.enqueue(input)
   }
 
@@ -118,4 +123,8 @@ export function placePolymarketGtdOrder(input: { tokenId: string; price: number;
 
 export function cancelPolymarketOrder(input: { orderId: string }) {
   return fakOrderClient.cancel({ action: 'cancel', ...input })
+}
+
+export function fetchPolymarketOrder(input: { orderId: string }) {
+  return fakOrderClient.fetch({ action: 'fetch', ...input })
 }

@@ -85,5 +85,20 @@ module.exports = {
         WEATHER_MODEL_COLLECT_TAF: 'true',
       },
     },
+    {
+      name: 'model-agreement-trader',
+      script: 'npm',
+      args: 'run model-agreement-trader',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/model-agreement-trader.log',
+      error_file: '/var/log/poly-lite/model-agreement-trader-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+      },
+    },
   ],
 }
