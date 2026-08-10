@@ -23,6 +23,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--start")
     parser.add_argument("--end")
     parser.add_argument("--benchmark-market", default="trainable")
+    parser.add_argument("--rebalance", choices=("daily", "weekly"), default="daily")
     parser.add_argument("--topk", type=int, default=50)
     parser.add_argument("--n-drop", type=int, default=5)
     parser.add_argument("--hold-thresh", type=int, default=1)
@@ -126,8 +127,8 @@ def main() -> None:
         D.list_instruments(D.instruments(args.benchmark_market), start_time=start, end_time=end, as_list=True)
     )
     strategy = {
-        "class": "TopkDropoutStrategy",
-        "module_path": "qlib.contrib.strategy",
+        "class": "WeeklyTopkDropoutStrategy" if args.rebalance == "weekly" else "TopkDropoutStrategy",
+        "module_path": "weekly_topk_strategy" if args.rebalance == "weekly" else "qlib.contrib.strategy",
         "kwargs": {
             "signal": signal,
             "topk": args.topk,
@@ -176,6 +177,7 @@ def main() -> None:
             "close_cost": args.close_cost,
             "min_cost": args.min_cost,
             "limit_threshold": args.limit_threshold,
+            "rebalance": args.rebalance,
         }
     )
     enriched_report.to_parquet(output / "portfolio_daily.parquet", compression="zstd")

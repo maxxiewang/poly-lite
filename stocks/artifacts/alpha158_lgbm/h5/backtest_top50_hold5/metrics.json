@@ -1,0 +1,35 @@
+{
+  "days": 511,
+  "total_return_after_cost": 2.6560486802623737,
+  "benchmark_total_return": 2.0869784355163574,
+  "excess_total_return_after_cost": 0.1769354331844275,
+  "total_cost_rate": 0.0722896300049892,
+  "average_daily_turnover_rate": 0.14236604152461177,
+  "absolute": {
+    "mean": 0.0027254867511824895,
+    "std": 0.019299508867627366,
+    "annualized_return": 0.6486658467814325,
+    "information_ratio": 2.178644130836546,
+    "max_drawdown": -0.2387512362451456
+  },
+  "excess": {
+    "mean": 0.0003529506938203713,
+    "std": 0.008271594911664982,
+    "annualized_return": 0.08400226512924837,
+    "information_ratio": 0.6582839419131398,
+    "max_drawdown": -0.19687981220928696
+  },
+  "start": "2024-07-01",
+  "end": "2026-08-06",
+  "signal_symbols": 495,
+  "benchmark_symbols": 495,
+  "topk": 50,
+  "n_drop": 5,
+  "hold_thresh": 5,
+  "initial_account": 10000000,
+  "risk_degree": 0.95,
+  "open_cost": 0.0005,
+  "close_cost": 0.0015,
+  "min_cost": 5.0,
+  "limit_threshold": 0.095
+}

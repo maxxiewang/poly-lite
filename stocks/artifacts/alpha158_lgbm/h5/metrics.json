@@ -1,0 +1,17 @@
+{
+  "prediction_rows": 253232,
+  "evaluated_rows": 249613,
+  "evaluation_days": 506,
+  "ic": 0.02321137649126987,
+  "ic_std": 0.12102739592691311,
+  "icir": 0.19178613497795924,
+  "rank_ic": 0.03744258329662842,
+  "rank_ic_std": 0.11721821885966503,
+  "rank_icir": 0.3194263115485068,
+  "best_iteration": 9,
+  "train_rows": 601167,
+  "valid_rows": 171410,
+  "feature_count": 158,
+  "latest_score_date": "2026-08-07",
+  "elapsed_seconds": 110.154
+}
