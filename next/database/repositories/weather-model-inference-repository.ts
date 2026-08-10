@@ -255,6 +255,14 @@ class WeatherModelInferenceRepository {
     return getDatabase().prepare(`SELECT * FROM weather_model_inferences
       WHERE station_icao=? AND local_date=? AND status='succeeded' AND predicted_tmax_c IS NOT NULL
       ORDER BY id DESC LIMIT 1`)
+       .get(stationIcao, localDate) as WeatherModelInferenceRow | undefined
+  }
+
+  getLatestForDate(stationIcao: string, localDate: string) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_model_inferences
+      WHERE station_icao=? AND local_date=?
+      ORDER BY id DESC LIMIT 1`)
       .get(stationIcao, localDate) as WeatherModelInferenceRow | undefined
   }
 }

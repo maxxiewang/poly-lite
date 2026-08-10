@@ -1,6 +1,6 @@
 import getDatabase, { checkpoint } from '../db'
 
-export type ModelAgreementSignalStatus = 'armed' | 'gtd_live' | 'executed' | 'invalidated' | 'expired' | 'failed'
+export type ModelAgreementSignalStatus = 'armed' | 'submitting' | 'fak_submitted' | 'gtd_live' | 'executed' | 'invalidated' | 'expired' | 'failed'
 export type ModelAgreementOrderStatus = 'pending' | 'live' | 'filled' | 'cancelled' | 'failed' | 'submitted'
 
 export type ModelAgreementSignalRow = {
@@ -140,7 +140,28 @@ class ModelAgreementTraderRepository {
   listOpenSignals() {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
-      WHERE status IN ('armed', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
+      WHERE status IN ('armed', 'fak_submitted', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
+  }
+
+  rearmInvalidatedSignal(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'created_at' | 'updated_at'>) {
+    this.ensureTables()
+    const filled = getDatabase().prepare(`SELECT COALESCE(MAX(filled_shares), 0) AS filled
+      FROM model_agreement_trade_orders WHERE signal_id=?`).get(id) as { filled: number }
+    if (filled.filled > 0) return undefined
+    const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
+      station_icao=?, city_id=?, city_name=?, local_date=?, inference_id=?,
+      fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?,
+      event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, expires_at=?,
+      status='armed', invalid_reason=NULL, last_yes_bid=NULL, last_yes_ask=NULL,
+      updated_at=datetime('now')
+      WHERE id=? AND status='invalidated'`).run(
+      input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
+      input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
+      input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.expires_at, id,
+    )
+    if (!result.changes) return undefined
+    checkpoint()
+    return this.getSignalByKey(input.signal_key)
   }
 
   updateSignal(id: number, input: {

@@ -23,7 +23,7 @@ type GammaMarket = {
 
 type GammaEvent = { id?: string; slug?: string; title?: string; markets?: GammaMarket[] }
 type MarketGroup = { city: City; eventSlug: string; eventTitle: string; lines: Array<Omit<MetarMarketLine, 'noBestAsk'>> }
-type Quote = { bestBid: number | null; bestAsk: number | null }
+type Quote = { bestBid: number | null; bestAsk: number | null; updatedAt: number | null }
 export type MetarMarketFeedStatus = {
   connected: boolean
   subscribedAssetCount: number
@@ -170,7 +170,7 @@ export class MetarMarketFeed {
 
   getQuote(assetId: string) {
     const quote = this.quotes.get(assetId)
-    return quote ? { ...quote } : { bestBid: null, bestAsk: null }
+    return quote ? { ...quote, connected: this.status.connected } : { bestBid: null, bestAsk: null, updatedAt: null, connected: this.status.connected }
   }
 
   private scheduleDiscovery() {
@@ -209,6 +209,9 @@ export class MetarMarketFeed {
 
   private connect(ids: string[]) {
     this.ws?.close()
+    // A new connection has no guarantee that the old book remains valid. Do not
+    // let a reconnect (or a changed subscription) trade on an old quote.
+    this.quotes.clear()
     const socket = new WebSocket(CLOB_MARKET_WS)
     this.ws = socket
     this.status.connected = false
@@ -252,7 +255,7 @@ export class MetarMarketFeed {
   }
 
   private quote(assetId: string) {
-    const current = this.quotes.get(assetId) ?? { bestBid: null, bestAsk: null }
+    const current = this.quotes.get(assetId) ?? { bestBid: null, bestAsk: null, updatedAt: null }
     this.quotes.set(assetId, current)
     return current
   }
@@ -270,8 +273,10 @@ export class MetarMarketFeed {
         const quote = this.quote(assetId)
         const bid = bestPrice(record.bids, 'bid')
         const ask = bestPrice(record.asks, 'ask')
-        if (bid != null) quote.bestBid = bid
-        if (ask != null) quote.bestAsk = ask
+        // A book event is a snapshot. Empty sides must clear the prior value.
+        quote.bestBid = bid
+        quote.bestAsk = ask
+        quote.updatedAt = Date.now()
       } else if (type === 'price_change') {
         const changes = Array.isArray(record.price_changes) ? record.price_changes : []
         for (const change of changes) {
@@ -282,8 +287,9 @@ export class MetarMarketFeed {
           const quote = this.quote(assetId)
           const ask = parseNumber(item.best_ask)
           const bid = parseNumber(item.best_bid)
-          if (ask != null) quote.bestAsk = ask
-          if (bid != null) quote.bestBid = bid
+          if (Object.hasOwn(item, 'best_ask')) quote.bestAsk = ask
+          if (Object.hasOwn(item, 'best_bid')) quote.bestBid = bid
+          quote.updatedAt = Date.now()
         }
       } else if (type === 'best_bid_ask') {
         const assetId = String(record.asset_id || record.assetId || '')
@@ -291,8 +297,9 @@ export class MetarMarketFeed {
         const quote = this.quote(assetId)
         const ask = parseNumber(record.best_ask)
         const bid = parseNumber(record.best_bid)
-        if (ask != null) quote.bestAsk = ask
-        if (bid != null) quote.bestBid = bid
+        if (Object.hasOwn(record, 'best_ask')) quote.bestAsk = ask
+        if (Object.hasOwn(record, 'best_bid')) quote.bestBid = bid
+        quote.updatedAt = Date.now()
       }
     }
   }
