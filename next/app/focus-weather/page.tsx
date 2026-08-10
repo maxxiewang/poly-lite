@@ -3583,7 +3583,7 @@ export default function FocusWeatherPage() {
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void refreshModelForecasts()
     }
-    const timer = window.setInterval(refreshWhenVisible, 30_000)
+    const timer = window.setInterval(refreshWhenVisible, 10_000)
     window.addEventListener('focus', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {

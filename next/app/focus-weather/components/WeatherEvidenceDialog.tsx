@@ -704,7 +704,7 @@ export function WeatherEvidenceDialog({
 
   useEffect(() => {
     if (!city) return
-    const timer = window.setInterval(() => void loadModelInferences(), 30_000)
+    const timer = window.setInterval(() => void loadModelInferences(), 10_000)
     return () => window.clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])

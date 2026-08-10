@@ -24,6 +24,8 @@ type StationConfig = {
 }
 
 const DEFAULT_INTERVAL_MS = 60_000
+const DEFAULT_STATION_CONCURRENCY = 6
+const DEFAULT_TAF_POLL_INTERVAL_MS = 60_000
 const HISTORY_HOURS = 26
 const MODEL_LOOKBACK_HOURS = 24
 const MAXIMUM_METAR_AGE_MINUTES = 90
@@ -103,11 +105,26 @@ function asTafRequest(rows: AviationTafSnapshotRow[]): WeatherModelInferenceRequ
   }))
 }
 
+async function mapWithConcurrency<T>(items: T[], concurrency: number, task: (item: T) => Promise<void>) {
+  let cursor = 0
+  async function worker() {
+    while (cursor < items.length) {
+      const item = items[cursor++]
+      await task(item)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()))
+}
+
 export class WeatherModelInferenceWorker {
   private readonly stations = enabledStations()
   private readonly intervalMs = Math.max(15_000, Number(process.env.WEATHER_MODEL_POLL_INTERVAL_MS ?? DEFAULT_INTERVAL_MS))
+  private readonly stationConcurrency = Math.max(1, Math.min(12, Number(process.env.WEATHER_MODEL_STATION_CONCURRENCY ?? DEFAULT_STATION_CONCURRENCY)))
+  private readonly tafPollIntervalMs = Math.max(60_000, Number(process.env.WEATHER_MODEL_TAF_POLL_INTERVAL_MS ?? DEFAULT_TAF_POLL_INTERVAL_MS))
   private timer: ReturnType<typeof setInterval> | null = null
   private running = false
+  private tafRefreshInFlight = false
+  private nextTafRefreshAt = 0
   private readonly iemFallbackAttemptAt = new Map<string, number>()
   private skyviewerZsjnRows: ParsedMetarObservation[] | null = null
   private skyviewerZsjnRefreshAt = 0
@@ -129,7 +146,10 @@ export class WeatherModelInferenceWorker {
     if (this.running) return
     this.running = true
     try {
-      for (const station of this.stations) {
+      // METAR/SPECI is the latency-sensitive trigger.  Fetch stations in a
+      // bounded parallel pool so a slow upstream request for one airport does
+      // not make newer reports at later stations wait in a serial queue.
+      await mapWithConcurrency(this.stations, this.stationConcurrency, async (station) => {
         try {
           await this.processMetar(station)
         } catch (error) {
@@ -137,11 +157,27 @@ export class WeatherModelInferenceWorker {
             `[WEATHER-MODEL] station=${station.station} source=METAR unavailable; retrying next tick: ${error instanceof Error ? error.message : String(error)}`,
           )
         }
-      }
-      if ((process.env.WEATHER_MODEL_COLLECT_TAF ?? 'true').toLowerCase() !== 'false') {
-        await collectAviationTafForecasts({ cityIds: this.stations.map(({ city }) => city.id), concurrency: 3 })
-      }
-      for (const station of this.stations) {
+      })
+      this.scheduleTafRefresh()
+    } catch (error) {
+      console.error('[WEATHER-MODEL] tick failed', error)
+    } finally {
+      this.running = false
+    }
+  }
+
+  private scheduleTafRefresh() {
+    if ((process.env.WEATHER_MODEL_COLLECT_TAF ?? 'true').toLowerCase() === 'false') return
+    if (this.tafRefreshInFlight || Date.now() < this.nextTafRefreshAt) return
+    this.nextTafRefreshAt = Date.now() + this.tafPollIntervalMs
+    void this.refreshTaf()
+  }
+
+  private async refreshTaf() {
+    this.tafRefreshInFlight = true
+    try {
+      await collectAviationTafForecasts({ cityIds: this.stations.map(({ city }) => city.id), concurrency: 3 })
+      await mapWithConcurrency(this.stations, this.stationConcurrency, async (station) => {
         try {
           await this.processTafUpdates(station)
         } catch (error) {
@@ -149,11 +185,11 @@ export class WeatherModelInferenceWorker {
             `[WEATHER-MODEL] station=${station.station} source=TAF processing failed; retrying next tick: ${error instanceof Error ? error.message : String(error)}`,
           )
         }
-      }
+      })
     } catch (error) {
-      console.error('[WEATHER-MODEL] tick failed', error)
+      console.error('[WEATHER-MODEL] TAF refresh failed', error)
     } finally {
-      this.running = false
+      this.tafRefreshInFlight = false
     }
   }
 

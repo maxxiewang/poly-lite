@@ -77,7 +77,11 @@ module.exports = {
         WEATHER_MODEL_INFERENCE_URL: 'http://127.0.0.1:8081',
         WEATHER_MODEL_STATIONS: 'ZBAA,ZSPD,LEMD,SBGR,ZGGG,FACT,SAEZ,ZSQD,ZHHH,ZHCC,ZSJN,ZUUU,ZUCK,RKSI,RKPK,ZGSZ,RPLL,UUWW,LLBG,MMMX',
         WEATHER_MODEL_VERSIONS: '{"ZBAA":"standard_07_15_v1","ZSPD":"standard_07_15_v1","LEMD":"standard_07_19_v1","SBGR":"standard_07_17_v1","ZGGG":"standard_07_18_v1","FACT":"standard_07_17_v1","SAEZ":"standard_07_18_v1","ZSQD":"standard_07_17_v1","ZHHH":"standard_07_18_v1","ZHCC":"standard_07_18_v1","ZSJN":"standard_07_18_v1","ZUUU":"standard_07_18_v1","ZUCK":"standard_07_18_v1","RKSI":"standard_07_20_v1","RKPK":"standard_07_20_v1","ZGSZ":"standard_07_18_v1","RPLL":"standard_07_18_v1","UUWW":"standard_07_23_v1","LLBG":"standard_07_18_v1","MMMX":"standard_07_18_v1"}',
-        WEATHER_MODEL_POLL_INTERVAL_MS: '60000',
+        // METAR/SPECI is checked every 15 seconds. TAF remains independent at
+        // one minute so its slower external collection never delays METAR inference.
+        WEATHER_MODEL_POLL_INTERVAL_MS: '15000',
+        WEATHER_MODEL_STATION_CONCURRENCY: '6',
+        WEATHER_MODEL_TAF_POLL_INTERVAL_MS: '60000',
         WEATHER_MODEL_COLLECT_TAF: 'true',
       },
     },
