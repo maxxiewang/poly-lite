@@ -33,6 +33,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--close-cost", type=float, default=0.0015)
     parser.add_argument("--min-cost", type=float, default=5.0)
     parser.add_argument("--limit-threshold", type=float, default=0.095)
+    parser.add_argument("--limit-mode", choices=("uniform", "board"), default="uniform")
     return parser.parse_args()
 
 
@@ -144,6 +145,11 @@ def main() -> None:
         "module_path": "qlib.backtest.executor",
         "kwargs": {"time_per_step": "day", "generate_portfolio_metrics": True, "verbose": False},
     }
+    limit_rule = (
+        ("$change >= $limit_rate", "$change <= (0-$limit_rate)")
+        if args.limit_mode == "board"
+        else args.limit_threshold
+    )
     portfolio, indicators = backtest(
         start_time=start,
         end_time=end,
@@ -154,7 +160,7 @@ def main() -> None:
         exchange_kwargs={
             "freq": "day",
             "deal_price": "close",
-            "limit_threshold": args.limit_threshold,
+            "limit_threshold": limit_rule,
             "open_cost": args.open_cost,
             "close_cost": args.close_cost,
             "min_cost": args.min_cost,
@@ -177,6 +183,7 @@ def main() -> None:
             "close_cost": args.close_cost,
             "min_cost": args.min_cost,
             "limit_threshold": args.limit_threshold,
+            "limit_mode": args.limit_mode,
             "rebalance": args.rebalance,
         }
     )

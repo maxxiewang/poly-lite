@@ -33,6 +33,7 @@ FEATURE_FIELDS = (
     "turnover_rate",
     "paused",
 )
+CHINEXT_REFORM_DATE = pd.Timestamp("2020-08-24")
 
 
 def parse_args() -> argparse.Namespace:
@@ -107,6 +108,10 @@ def prepare_instrument(
     feature_dir.mkdir(parents=True, exist_ok=True)
     for field in FEATURE_FIELDS:
         write_feature_bin(frame[field], start_index, feature_dir / f"{field}.day.bin")
+    limit_rate = pd.Series(0.095, index=frame.index, dtype="float32")
+    if symbol.startswith(("SZ300", "SZ301")):
+        limit_rate.loc[frame.index >= CHINEXT_REFORM_DATE] = 0.195
+    write_feature_bin(limit_rate, start_index, feature_dir / "limit_rate.day.bin")
 
     return {
         "symbol": symbol,
@@ -119,7 +124,7 @@ def prepare_instrument(
 
 def validate_bin_layout(output_root: Path, instrument_count: int, calendar_count: int) -> dict:
     bin_files = sorted((output_root / "features").glob("*/*.day.bin"))
-    expected_files = instrument_count * len(FEATURE_FIELDS)
+    expected_files = instrument_count * (len(FEATURE_FIELDS) + 1)
     if len(bin_files) != expected_files:
         raise ValueError(f"expected {expected_files} BIN files, found {len(bin_files)}")
     invalid_sizes = [str(path) for path in bin_files if path.stat().st_size < 8 or path.stat().st_size % 4]
@@ -176,6 +181,7 @@ def main() -> None:
         "instruments": len(instruments),
         "trainable_instruments": len(trainable_symbols),
         "fields": list(FEATURE_FIELDS),
+        "derived_fields": ["limit_rate"],
         **validation,
     }
     (staging_root / "build_summary.json").write_text(
