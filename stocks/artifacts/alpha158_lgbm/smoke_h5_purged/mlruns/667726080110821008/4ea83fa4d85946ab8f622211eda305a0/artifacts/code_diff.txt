@@ -1,0 +1,92 @@
+diff --git a/stocks/test_train_alpha158_lgbm.py b/stocks/test_train_alpha158_lgbm.py
+index 7561465..1e5a19d 100644
+--- a/stocks/test_train_alpha158_lgbm.py
++++ b/stocks/test_train_alpha158_lgbm.py
+@@ -3,7 +3,12 @@ import unittest
+ 
+ import pandas as pd
+ 
+-from train_alpha158_lgbm import calculate_signal_metrics, make_label, validate_args
++from train_alpha158_lgbm import (
++    calculate_signal_metrics,
++    make_label,
++    purge_segment_boundaries,
++    validate_args,
++)
+ 
+ 
+ class Alpha158TrainingTests(unittest.TestCase):
+@@ -41,6 +46,18 @@ class Alpha158TrainingTests(unittest.TestCase):
+         with self.assertRaises(SystemExit):
+             validate_args(args)
+ 
++    def test_purge_prevents_label_from_entering_next_segment(self):
++        calendar = pd.bdate_range("2022-12-01", "2023-03-31")
++        segments = {
++            "train": ("2022-12-01", "2022-12-30"),
++            "valid": ("2023-01-02", "2023-02-28"),
++            "test": ("2023-03-01", "2023-03-31"),
++        }
++        result = purge_segment_boundaries(segments, calendar, horizon=5)
++        train_end = pd.Timestamp(result["train"][1])
++        exit_index = calendar.get_loc(train_end) + 6
++        self.assertLess(calendar[exit_index], pd.Timestamp(segments["valid"][0]))
++
+ 
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/stocks/train_alpha158_lgbm.py b/stocks/train_alpha158_lgbm.py
+index 22b2a16..9a59a67 100644
+--- a/stocks/train_alpha158_lgbm.py
++++ b/stocks/train_alpha158_lgbm.py
+@@ -68,6 +68,30 @@ def make_label(horizon: int) -> tuple[list[str], list[str]]:
+     return [f"Ref($close, -{horizon + 1})/Ref($close, -1) - 1"], [f"LABEL{horizon}D"]
+ 
+ 
++def purge_segment_boundaries(
++    segments: dict[str, tuple[str, str]], calendar: pd.DatetimeIndex, horizon: int
++) -> dict[str, tuple[str, str]]:
++    """Keep train/valid labels from reaching into the following segment.
++
++    A score at T enters at T+1 and exits at T+horizon+1, so the final
++    ``horizon + 1`` feature dates before the next segment are excluded.
++    """
++    result = {key: tuple(values) for key, values in segments.items()}
++    for current, following in (("train", "valid"), ("valid", "test")):
++        following_start = pd.Timestamp(segments[following][0])
++        prior_dates = calendar[calendar < following_start]
++        offset = horizon + 2
++        if len(prior_dates) < offset:
++            raise ValueError(f"not enough calendar history to purge {current}/{following}")
++        safe_end = prior_dates[-offset]
++        requested_end = pd.Timestamp(segments[current][1])
++        effective_end = min(requested_end, safe_end)
++        if effective_end < pd.Timestamp(segments[current][0]):
++            raise ValueError(f"purging makes the {current} segment empty")
++        result[current] = (segments[current][0], effective_end.strftime("%Y-%m-%d"))
++    return result
++
++
+ def calculate_signal_metrics(prediction: pd.Series, label: pd.Series) -> tuple[dict, pd.DataFrame]:
+     from qlib.contrib.eva.alpha import calc_ic
+ 
+@@ -128,6 +152,10 @@ def main() -> None:
+ 
+     started = time.time()
+     qlib.init(provider_uri=str(args.qlib_dir.resolve()), region=REG_CN, kernels=1)
++    calendar = pd.DatetimeIndex(D.calendar(freq="day"))
++    requested_segments = segments
++    segments = purge_segment_boundaries(requested_segments, calendar, args.horizon)
++    print(f"Purged segments: {segments}", flush=True)
+     market_config = D.instruments(args.market)
+     market_symbols = sorted(D.list_instruments(market_config, as_list=True))
+     if args.limit_symbols is not None:
+@@ -202,6 +230,8 @@ def main() -> None:
+     model.to_pickle(output / "qlib_model.pkl")
+ 
+     config = serialise_config(args, segments, instruments, len(market_symbols))
++    config["requested_segments"] = requested_segments
++    config["boundary_purge_trading_days"] = args.horizon + 1
+     config.update({"qlib_version": qlib.__version__, "lightgbm_version": lightgbm.__version__})
+     (output / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+     (output / "training_curve.json").write_text(

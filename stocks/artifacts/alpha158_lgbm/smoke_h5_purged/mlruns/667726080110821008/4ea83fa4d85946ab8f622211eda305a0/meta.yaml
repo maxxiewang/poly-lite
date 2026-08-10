@@ -1,0 +1,14 @@
+artifact_uri: /Users/maxxie/Documents/Projects/Python/poly-lite/poly_data/stocks/artifacts/alpha158_lgbm/smoke_h5_purged/mlruns/667726080110821008/4ea83fa4d85946ab8f622211eda305a0/artifacts
+end_time: 1786344734774
+entry_point_name: ''
+experiment_id: '667726080110821008'
+lifecycle_stage: active
+run_id: 4ea83fa4d85946ab8f622211eda305a0
+run_name: smoke_h5_purged
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1786344733780
+status: 3
+tags: []
+user_id: maxxie

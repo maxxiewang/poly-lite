@@ -3,7 +3,12 @@ import unittest
 
 import pandas as pd
 
-from train_alpha158_lgbm import calculate_signal_metrics, make_label, validate_args
+from train_alpha158_lgbm import (
+    calculate_signal_metrics,
+    make_label,
+    purge_segment_boundaries,
+    validate_args,
+)
 
 
 class Alpha158TrainingTests(unittest.TestCase):
@@ -40,6 +45,18 @@ class Alpha158TrainingTests(unittest.TestCase):
         )
         with self.assertRaises(SystemExit):
             validate_args(args)
+
+    def test_purge_prevents_label_from_entering_next_segment(self):
+        calendar = pd.bdate_range("2022-12-01", "2023-03-31")
+        segments = {
+            "train": ("2022-12-01", "2022-12-30"),
+            "valid": ("2023-01-02", "2023-02-28"),
+            "test": ("2023-03-01", "2023-03-31"),
+        }
+        result = purge_segment_boundaries(segments, calendar, horizon=5)
+        train_end = pd.Timestamp(result["train"][1])
+        exit_index = calendar.get_loc(train_end) + 6
+        self.assertLess(calendar[exit_index], pd.Timestamp(segments["valid"][0]))
 
 
 if __name__ == "__main__":
