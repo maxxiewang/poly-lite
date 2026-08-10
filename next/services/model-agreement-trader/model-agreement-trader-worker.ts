@@ -23,6 +23,8 @@ const ORDER_STATUS_REFRESH_MS = 5_000
 const DEFAULT_MAX_INFERENCE_AGE_MS = 10 * 60_000
 const DEFAULT_MAX_QUOTE_AGE_MS = 10_000
 const DEFAULT_NOTIFICATION_DEDUP_MS = 60_000
+const DEFAULT_OPEN_START_LOCAL_HOUR = 9
+const DEFAULT_OPEN_END_LOCAL_HOUR = 19
 
 type ModelPredictions = { fusion: number; metar: number; display: string; target: number }
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
@@ -130,6 +132,19 @@ function price(value: number | null) {
   return value == null || !Number.isFinite(value) ? '--' : value.toFixed(2)
 }
 
+function localHour(date: Date, timezone: string) {
+  const hour = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone, hour: '2-digit', hourCycle: 'h23',
+  }).format(date)
+  const value = Number(hour)
+  return Number.isInteger(value) && value >= 0 && value <= 23 ? value : null
+}
+
+function hourEnv(name: string, fallback: number) {
+  const value = numberEnv(name, fallback)
+  return Number.isInteger(value) && value >= 0 && value <= 23 ? value : fallback
+}
+
 function isFreshTimestamp(value: string, maxAgeMs: number) {
   const timestamp = Date.parse(value)
   return Number.isFinite(timestamp) && timestamp <= Date.now() && Date.now() - timestamp <= maxAgeMs
@@ -146,6 +161,8 @@ export class ModelAgreementTraderWorker {
   private readonly maxInferenceAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_INFERENCE_AGE_MS', DEFAULT_MAX_INFERENCE_AGE_MS))
   private readonly maxQuoteAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_QUOTE_AGE_MS', DEFAULT_MAX_QUOTE_AGE_MS))
   private readonly notificationDedupMs = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_NOTIFICATION_DEDUP_MS', DEFAULT_NOTIFICATION_DEDUP_MS))
+  private readonly openStartLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_START_LOCAL_HOUR', DEFAULT_OPEN_START_LOCAL_HOUR)
+  private readonly openEndLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_END_LOCAL_HOUR', DEFAULT_OPEN_END_LOCAL_HOUR)
   private readonly blockedStations = stationSetEnv('MODEL_AGREEMENT_TRADER_BLOCKED_STATIONS')
   private readonly feed = new MetarMarketFeed((error) => { if (error) console.warn(`[MODEL-AGREEMENT] market feed: ${error}`) })
   private readonly lastOrderRefreshAt = new Map<number, number>()
@@ -297,6 +314,16 @@ export class ModelAgreementTraderWorker {
     return bid != null && Number.isFinite(bid) && bid >= this.minYesBid && bid < this.maxYesPrice
   }
 
+  private canOpenNewPosition(signal: ModelAgreementSignalRow) {
+    const city = cities.find((item) => item.id === signal.city_id)
+    const hour = city ? localHour(new Date(), city.timezone) : null
+    if (hour == null) return false
+    if (this.openStartLocalHour === this.openEndLocalHour) return true
+    return this.openStartLocalHour < this.openEndLocalHour
+      ? hour >= this.openStartLocalHour && hour < this.openEndLocalHour
+      : hour >= this.openStartLocalHour || hour < this.openEndLocalHour
+  }
+
   private async evaluateSignal(signal: ModelAgreementSignalRow) {
     if (Date.now() >= Date.parse(signal.expires_at)) return this.closeSignal(signal, 'market_day_expired', 'expired')
     // A terminal signal is immutable. In particular, never turn an already
@@ -326,6 +353,7 @@ export class ModelAgreementTraderWorker {
         const { bid, ask, spread } = this.quote(signal)
         modelAgreementTraderRepository.updateSignal(signal.id, { yesBid: bid, yesAsk: ask })
         if (bid != null && bid >= this.maxYesPrice) return this.closeSignal(signal, 'yes_bid_reached_max_price', 'armed')
+        if (!this.canOpenNewPosition(signal)) return
         const desiredLimit = this.eligibleBid(bid) ? cents(bid! + this.repriceStep) : null
         if (refreshed.filled_shares <= EPSILON && desiredLimit != null && desiredLimit < this.maxYesPrice && refreshed.limit_price != null && desiredLimit >= refreshed.limit_price + this.repriceStep - EPSILON) {
           if ((await this.cancelGtd(signal, refreshed, 'bid_moved_up_reprice')) === 'cancelled_zero') return this.submitGtd(signal, bid!, ask, spread)
@@ -340,6 +368,7 @@ export class ModelAgreementTraderWorker {
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling
     // this model strategy must not silently reactivate legacy shadow strategies.
     if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return
+    if (!this.canOpenNewPosition(signal)) return
     if (spread < this.maxSpread && ask < this.maxYesPrice) return this.submitFak(signal, bid!, ask, spread)
     const limitPrice = cents(bid! + this.repriceStep)
     if (limitPrice < this.maxYesPrice) return this.submitGtd(signal, bid!, ask, spread)
