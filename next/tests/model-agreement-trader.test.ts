@@ -41,6 +41,7 @@ function inference(response: unknown): WeatherModelInferenceRow {
 test('agreement follows the one-decimal UI representation', () => {
   assert.equal(modelPredictions(inference({ fusionPredictionC: 32.04, metarPredictionC: 32.03 }))?.target, 32)
   assert.equal(modelPredictions(inference({ fusionPredictionC: 32.04, metarPredictionC: 32.06 })), null)
+  assert.equal(modelPredictions(inference({ fusionPredictionC: 36.1, metarPredictionC: 36.1 })), null)
 })
 
 test('market targets use half-up rounding in the market unit', () => {

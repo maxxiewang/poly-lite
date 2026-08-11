@@ -28,11 +28,16 @@ const DEFAULT_OPEN_START_LOCAL_HOUR = 9
 const DEFAULT_OPEN_END_LOCAL_HOUR = 19
 
 type ModelPredictions = { fusion: number; metar: number; display: string; target: number }
+type ModelPredictionAssessment =
+  | { kind: 'signal'; predictions: ModelPredictions }
+  | { kind: 'disagreed' }
+  | { kind: 'ignored' }
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
 type LatestStationInference = {
   city: City
   row: WeatherModelInferenceRow | null
   predictions: ModelPredictions | null
+  invalidatesAgreement: boolean
   fresh: boolean
 }
 
@@ -81,21 +86,29 @@ function numberFromResponse(response: Record<string, unknown>, name: string) {
   return Number.isFinite(value) ? value : null
 }
 
-export function modelPredictions(row: WeatherModelInferenceRow): ModelPredictions | null {
-  if (row.status !== 'succeeded') return null
+function assessModelPredictions(row: WeatherModelInferenceRow): ModelPredictionAssessment {
+  if (row.status !== 'succeeded') return { kind: 'ignored' }
   try {
     const response = JSON.parse(row.response_json || '{}') as Record<string, unknown>
     const fusion = numberFromResponse(response, 'fusionPredictionC')
     const metar = numberFromResponse(response, 'metarPredictionC')
-    if (fusion == null || metar == null) return null
-    // Keep the trigger definition exactly aligned with the UI: both values are
-    // rendered with toFixed(1), so equal visible values are an agreement.
+    if (fusion == null || metar == null) return { kind: 'ignored' }
     const fusionDisplay = fusion.toFixed(1)
-    if (fusionDisplay !== metar.toFixed(1)) return null
-    return { fusion, metar, display: fusionDisplay, target: Number(fusionDisplay) }
+    if (fusionDisplay !== metar.toFixed(1)) return { kind: 'disagreed' }
+    const target = Number(fusionDisplay)
+    // Only matching whole-degree display values (for example 36.0/36.0) are
+    // strategy signals. Matching fractional values such as 36.1/36.1 are
+    // ignored completely: no market mapping, database row, or invalidation.
+    if (!Number.isInteger(target)) return { kind: 'ignored' }
+    return { kind: 'signal', predictions: { fusion, metar, display: fusionDisplay, target } }
   } catch {
-    return null
+    return { kind: 'ignored' }
   }
+}
+
+export function modelPredictions(row: WeatherModelInferenceRow): ModelPredictions | null {
+  const assessment = assessModelPredictions(row)
+  return assessment.kind === 'signal' ? assessment.predictions : null
 }
 
 function extractOrderId(response: unknown) {
@@ -282,8 +295,14 @@ export class ModelAgreementTraderWorker {
         if (!station || this.blockedStations.has(station)) continue
         const row = weatherModelInferenceRepository.getLatestForDate(station, localDate(new Date(), city.timezone))
         const fresh = Boolean(row && isFreshTimestamp(row.updated_at, this.maxInferenceAgeMs))
-        const predictions = row?.status === 'succeeded' && fresh ? modelPredictions(row) : null
-        latestByStation.set(station, { city, row: row ?? null, predictions, fresh })
+        const assessment = row?.status === 'succeeded' && fresh ? assessModelPredictions(row) : { kind: 'ignored' } as const
+        latestByStation.set(station, {
+          city,
+          row: row ?? null,
+          predictions: assessment.kind === 'signal' ? assessment.predictions : null,
+          invalidatesAgreement: assessment.kind === 'disagreed',
+          fresh,
+        })
       }
 
       await this.reconcileOpenSignals(latestByStation)
@@ -364,7 +383,11 @@ export class ModelAgreementTraderWorker {
         continue
       }
       if (!latest.predictions) {
-        await this.closeSignal(signal, 'newer_model_prediction_no_longer_agrees', 'invalidated')
+        if (latest.invalidatesAgreement) {
+          await this.closeSignal(signal, 'newer_model_prediction_no_longer_agrees', 'invalidated')
+        } else if (signal.status !== 'armed') {
+          await this.evaluateSignal(signal, false)
+        }
         continue
       }
       const latestLine = this.findLine(latest.city, latest.predictions.target)
@@ -655,7 +678,11 @@ export class ModelAgreementTraderWorker {
               : `信号失效前未满足 Bark 推送条件：${reason}`,
           }),
     })
-    if (status === 'invalidated') this.notify('模型一致信号失效', `${this.signalSummary(signal)}\n原因：${reason}`)
-    if (status === 'expired') this.notify('模型一致信号到期', `${this.signalSummary(signal)}\n当日市场已结束。`)
+    // A signal that never passed the trading prerequisites was never announced
+    // as monitored, so its later invalidation/expiry must stay database-only.
+    if (signal.monitor_notification_status === 'sent') {
+      if (status === 'invalidated') this.notify('模型一致信号失效', `${this.signalSummary(signal)}\n原因：${reason}`)
+      if (status === 'expired') this.notify('模型一致信号到期', `${this.signalSummary(signal)}\n当日市场已结束。`)
+    }
   }
 }
