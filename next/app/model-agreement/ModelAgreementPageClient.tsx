@@ -144,7 +144,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>模型一致交易</h1>
-        <p className="mt-1 max-w-3xl text-sm text-gray-500">展示融合模型与 M 实况一致后产生的信号、Bark 推送判断、FAK/GTD 下单、成交、撤单和失败结果。</p>
+        <p className="mt-1 max-w-3xl text-sm text-gray-500">展示整度模型一致信号、Bark 推送判断，以及 bid + 1¢、5 shares GTD 的挂单、成交、撤单和失败结果；历史 FAK 记录仍会保留展示。</p>
       </div>
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
         <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新
@@ -163,7 +163,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
 
     <section className="mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-        <div><h2 className="text-sm font-semibold text-gray-900">信号与执行记录</h2><p className="mt-1 text-xs text-gray-500">展开一条信号可查看每次 FAK/GTD、重挂、成交和撤单动作。</p></div>
+        <div><h2 className="text-sm font-semibold text-gray-900">信号与执行记录</h2><p className="mt-1 text-xs text-gray-500">展开一条信号可查看每次 GTD 下单、加价重挂、成交和撤单动作。</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={stationFilter} onChange={(event) => setStationFilter(event.target.value)} className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-700 outline-none focus:border-teal-500">
             <option value="">全部站点</option>{stations.map((station) => <option key={station} value={station}>{station}</option>)}

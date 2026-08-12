@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from research_protocol import PRODUCTION, enforce_protocol, protocol_deviations, protocol_record
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_RUN = SCRIPT_DIR / "artifacts" / "alpha158_lgbm" / "full"
@@ -19,21 +21,25 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run a Qlib Top-K backtest")
     parser.add_argument("--qlib-dir", type=Path, default=SCRIPT_DIR / "data" / "qlib_bin")
     parser.add_argument("--predictions", type=Path, default=DEFAULT_RUN / "predictions.parquet")
-    parser.add_argument("--output", type=Path, default=DEFAULT_RUN / "backtest_top50")
+    parser.add_argument("--output", type=Path, default=DEFAULT_RUN / "backtest_top10_weekly_1m")
     parser.add_argument("--start")
     parser.add_argument("--end")
-    parser.add_argument("--benchmark-market", default="trainable")
-    parser.add_argument("--rebalance", choices=("daily", "weekly"), default="daily")
-    parser.add_argument("--topk", type=int, default=50)
-    parser.add_argument("--n-drop", type=int, default=5)
-    parser.add_argument("--hold-thresh", type=int, default=1)
-    parser.add_argument("--account", type=float, default=10_000_000)
-    parser.add_argument("--risk-degree", type=float, default=0.95)
-    parser.add_argument("--open-cost", type=float, default=0.0005)
-    parser.add_argument("--close-cost", type=float, default=0.0015)
-    parser.add_argument("--min-cost", type=float, default=5.0)
+    parser.add_argument("--benchmark-market", default=PRODUCTION["benchmark_market"])
+    parser.add_argument("--rebalance", choices=("daily", "weekly"), default=PRODUCTION["rebalance"])
+    parser.add_argument("--topk", type=int, default=PRODUCTION["topk"])
+    parser.add_argument("--n-drop", type=int, default=PRODUCTION["max_replacements_per_rebalance"])
+    parser.add_argument("--hold-thresh", type=int, default=PRODUCTION["hold_threshold_trading_days"])
+    parser.add_argument("--account", type=float, default=PRODUCTION["initial_account"])
+    parser.add_argument("--risk-degree", type=float, default=PRODUCTION["risk_degree"])
+    parser.add_argument("--open-cost", type=float, default=PRODUCTION["open_cost"])
+    parser.add_argument("--close-cost", type=float, default=PRODUCTION["close_cost"])
+    parser.add_argument("--min-cost", type=float, default=PRODUCTION["minimum_commission"])
     parser.add_argument("--limit-threshold", type=float, default=0.095)
-    parser.add_argument("--limit-mode", choices=("uniform", "board"), default="uniform")
+    parser.add_argument("--limit-mode", choices=("uniform", "board"), default=PRODUCTION["price_limit_mode"])
+    parser.add_argument(
+        "--allow-protocol-deviation", action="store_true",
+        help="Allow a diagnostic run (for example Top20) that cannot promote the baseline",
+    )
     return parser.parse_args()
 
 
@@ -46,6 +52,23 @@ def validate_args(args: argparse.Namespace) -> None:
         raise SystemExit("risk-degree must be in (0, 1]")
     if min(args.open_cost, args.close_cost, args.min_cost, args.limit_threshold) < 0:
         raise SystemExit("costs and limit-threshold must be non-negative")
+    actual = {
+        "benchmark_market": args.benchmark_market,
+        "initial_account": float(args.account),
+        "topk": args.topk,
+        "rebalance": args.rebalance,
+        "max_replacements_per_rebalance": args.n_drop,
+        "hold_threshold_trading_days": args.hold_thresh,
+        "risk_degree": float(args.risk_degree),
+        "open_cost": float(args.open_cost),
+        "close_cost": float(args.close_cost),
+        "minimum_commission": float(args.min_cost),
+        "price_limit_mode": args.limit_mode,
+    }
+    expected = {key: PRODUCTION[key] for key in actual}
+    deviations = protocol_deviations(actual, expected)
+    enforce_protocol(deviations, args.allow_protocol_deviation, "backtest")
+    args.protocol_deviations = deviations
 
 
 def load_signal(path: Path) -> pd.Series:
@@ -185,6 +208,7 @@ def main() -> None:
             "limit_threshold": args.limit_threshold,
             "limit_mode": args.limit_mode,
             "rebalance": args.rebalance,
+            "research_protocol": protocol_record(args.protocol_deviations, "backtest"),
         }
     )
     enriched_report.to_parquet(output / "portfolio_daily.parquet", compression="zstd")

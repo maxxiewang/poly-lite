@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from research_protocol import BASELINE, PROTOCOL, enforce_protocol, protocol_deviations, protocol_record
+
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_QLIB_DIR = SCRIPT_DIR / "data" / "qlib_bin"
@@ -27,7 +29,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train Qlib Alpha158 with LightGBM")
     parser.add_argument("--qlib-dir", type=Path, default=DEFAULT_QLIB_DIR)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--market", default="trainable", help="Qlib instrument universe")
+    parser.add_argument("--market", default=PROTOCOL["universe"]["market"], help="Qlib instrument universe")
     parser.add_argument("--limit-symbols", type=int, help="Use the first N symbols for a smoke test")
     parser.add_argument("--train-start", default=DEFAULT_SEGMENTS["train"][0])
     parser.add_argument("--train-end", default=DEFAULT_SEGMENTS["train"][1])
@@ -35,11 +37,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--valid-end", default=DEFAULT_SEGMENTS["valid"][1])
     parser.add_argument("--test-start", default=DEFAULT_SEGMENTS["test"][0])
     parser.add_argument("--test-end", default=DEFAULT_SEGMENTS["test"][1])
-    parser.add_argument("--horizon", type=int, default=1, help="Forward return horizon in trading days")
+    parser.add_argument(
+        "--horizon", type=int, default=BASELINE["horizon_trading_days"],
+        help="Forward return horizon in trading days",
+    )
     parser.add_argument("--num-boost-round", type=int, default=1000)
     parser.add_argument("--early-stopping-rounds", type=int, default=50)
     parser.add_argument("--threads", type=int, default=min(6, os.cpu_count() or 1))
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, default=BASELINE["seed"])
+    parser.add_argument(
+        "--allow-protocol-deviation", action="store_true",
+        help="Allow a diagnostic run that cannot promote the production baseline",
+    )
     return parser.parse_args()
 
 
@@ -60,6 +69,16 @@ def validate_args(args: argparse.Namespace) -> dict[str, tuple[str, str]]:
         raise SystemExit("each segment start must be on or before its end")
     if not (parsed["train"][1] < parsed["valid"][0] <= parsed["valid"][1] < parsed["test"][0]):
         raise SystemExit("train, valid, and test segments must be chronological and non-overlapping")
+    deviations = protocol_deviations(
+        {"market": args.market, "horizon_trading_days": args.horizon, "seed": args.seed},
+        {
+            "market": PROTOCOL["universe"]["market"],
+            "horizon_trading_days": BASELINE["horizon_trading_days"],
+            "seed": BASELINE["seed"],
+        },
+    )
+    enforce_protocol(deviations, args.allow_protocol_deviation, "training")
+    args.protocol_deviations = deviations
     return segments
 
 
@@ -129,6 +148,7 @@ def serialise_config(args: argparse.Namespace, segments: dict, instruments, symb
         "early_stopping_rounds": args.early_stopping_rounds,
         "threads": args.threads,
         "seed": args.seed,
+        "research_protocol": protocol_record(args.protocol_deviations, "training"),
     }
 
 
@@ -245,6 +265,7 @@ def main() -> None:
             "feature_count": int(train_shape[1] - 1),
             "latest_score_date": latest_date.strftime("%Y-%m-%d"),
             "elapsed_seconds": round(time.time() - started, 3),
+            "research_protocol": protocol_record(args.protocol_deviations, "training"),
         }
     )
     (output / "metrics.json").write_text(

@@ -6,7 +6,7 @@ import {
   type ModelAgreementSignalRow,
 } from '@/database/repositories/model-agreement-trader-repository'
 import { weatherModelInferenceRepository, type WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
-import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketFakOrder, placePolymarketGtdOrder } from '@/services/polymarket/fak-order-client'
+import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketGtdOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
@@ -15,10 +15,8 @@ const EPSILON = 1e-9
 const DEFAULT_POLL_INTERVAL_MS = 1_000
 const DEFAULT_MIN_YES_BID = 0.60
 const DEFAULT_MAX_YES_PRICE = 0.95
-const DEFAULT_MAX_SPREAD = 0.10
-const DEFAULT_FAK_NOTIONAL_USD = 3
 const DEFAULT_GTD_SHARES = 5
-const DEFAULT_REPRICE_STEP = 0.02
+const DEFAULT_REPRICE_STEP = 0.01
 const ORDER_STATUS_REFRESH_MS = 5_000
 const DEFAULT_MAX_INFERENCE_AGE_MS = 10 * 60_000
 const DEFAULT_MAX_QUOTE_AGE_MS = 10_000
@@ -186,8 +184,6 @@ export class ModelAgreementTraderWorker {
   private readonly intervalMs = Math.max(500, numberEnv('MODEL_AGREEMENT_TRADER_POLL_INTERVAL_MS', DEFAULT_POLL_INTERVAL_MS))
   private readonly minYesBid = numberEnv('MODEL_AGREEMENT_TRADER_MIN_YES_BID', DEFAULT_MIN_YES_BID)
   private readonly maxYesPrice = numberEnv('MODEL_AGREEMENT_TRADER_MAX_YES_PRICE', DEFAULT_MAX_YES_PRICE)
-  private readonly maxSpread = numberEnv('MODEL_AGREEMENT_TRADER_MAX_SPREAD', DEFAULT_MAX_SPREAD)
-  private readonly fakNotionalUsd = numberEnv('MODEL_AGREEMENT_TRADER_FAK_NOTIONAL_USD', DEFAULT_FAK_NOTIONAL_USD)
   private readonly gtdShares = numberEnv('MODEL_AGREEMENT_TRADER_GTD_SHARES', DEFAULT_GTD_SHARES)
   private readonly repriceStep = numberEnv('MODEL_AGREEMENT_TRADER_REPRICE_STEP', DEFAULT_REPRICE_STEP)
   private readonly maxInferenceAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_INFERENCE_AGE_MS', DEFAULT_MAX_INFERENCE_AGE_MS))
@@ -253,7 +249,7 @@ export class ModelAgreementTraderWorker {
     })
   }
 
-  private notifyEligibleMonitorSignal(signal: ModelAgreementSignalRow, bid: number, ask: number, spread: number) {
+  private notifyEligibleMonitorSignal(signal: ModelAgreementSignalRow, bid: number, ask: number | null, spread: number | null) {
     if (signal.monitor_notification_status === 'sent' || signal.monitor_notification_status === 'sending') return
     const lastAttemptAt = signal.monitor_notified_at ? databaseTimestampMs(signal.monitor_notified_at) : Number.NaN
     if (signal.monitor_notification_status === 'failed' && Number.isFinite(lastAttemptAt) && Date.now() - lastAttemptAt < this.notificationDedupMs) return
@@ -261,7 +257,7 @@ export class ModelAgreementTraderWorker {
       monitorNotificationStatus: 'sending',
       monitorNotificationReason: null,
     })
-    const delivery = this.notify('模型一致信号已监控', `${this.signalSummary(signal)}\nYES bid/ask：${price(bid)} / ${price(ask)} · 价差 ${(spread * 100).toFixed(0)}¢\n交易前置条件已满足。`)
+    const delivery = this.notify('模型一致信号已监控', `${this.signalSummary(signal)}\nYES bid/ask：${price(bid)} / ${price(ask)} · 价差 ${spread == null ? '--' : `${(spread * 100).toFixed(0)}¢`}\n交易前置条件已满足，将以 bid + 1¢ 挂 GTD。`)
     if (!delivery) {
       modelAgreementTraderRepository.updateSignal(signal.id, {
         monitorNotificationStatus: 'pending',
@@ -477,8 +473,6 @@ export class ModelAgreementTraderWorker {
     if (bid == null || !Number.isFinite(bid)) return this.recordMonitorNotificationReason(signal, 'YES bid 不可用或盘口已过期')
     if (bid < this.minYesBid) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 低于最低阈值 ${price(this.minYesBid)}`)
     if (bid >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 已达到最高价格 ${price(this.maxYesPrice)}`)
-    if (ask == null || !Number.isFinite(ask)) return this.recordMonitorNotificationReason(signal, 'YES ask 不可用或盘口已过期')
-    if (spread == null || !Number.isFinite(spread) || spread < 0) return this.recordMonitorNotificationReason(signal, 'YES 价差不可用或盘口异常')
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling
     // this model strategy must not silently reactivate legacy shadow strategies.
     if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '模型一致策略实盘开关未开启')
@@ -493,39 +487,10 @@ export class ModelAgreementTraderWorker {
       this.notify('模型一致信号已阻止重复下单', `${this.signalSummary(signal)}\n同一 YES 资产已经存在成交或活动订单。`)
       return
     }
-    const useFak = spread <= this.maxSpread + EPSILON && ask < this.maxYesPrice
     const limitPrice = cents(bid + this.repriceStep)
-    if (!useFak && limitPrice >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, 'FAK/GTD 均没有满足最高价格限制')
+    if (limitPrice >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, 'GTD 限价已达到最高价格限制')
     this.notifyEligibleMonitorSignal(signal, bid, ask, spread)
-    if (useFak) return this.submitFak(signal, bid, ask, spread)
     return this.submitGtd(signal, bid, ask, spread)
-  }
-
-  private async submitFak(signal: ModelAgreementSignalRow, bid: number, ask: number, spread: number) {
-    const order = modelAgreementTraderRepository.claimOrder({ signalId: signal.id, orderType: 'FAK', yesBid: bid, yesAsk: ask, spread, requestedNotionalUsd: this.fakNotionalUsd })
-    if (!order) return
-    try {
-      const response = await placePolymarketFakOrder({ tokenId: signal.yes_asset_id, amount: this.fakNotionalUsd, maxSpend: this.fakNotionalUsd })
-      const exchangeOrderId = extractOrderId(response)
-      const responseStatus = String((response as Record<string, unknown> | null)?.status ?? '').toLowerCase()
-      if (!exchangeOrderId) {
-        const filled = responseStatus.includes('fill') || responseStatus.includes('match')
-        modelAgreementTraderRepository.updateOrder(order.id, { status: filled ? 'filled' : 'failed', response, error: filled ? null : 'exchange response missing order id' })
-        modelAgreementTraderRepository.updateSignal(signal.id, filled
-          ? { status: 'executed', executedAt: new Date().toISOString() }
-          : { status: 'failed', invalidReason: 'fak_submission_missing_order_id' })
-        this.notify(filled ? 'FAK 已成交' : 'FAK 下单状态未确认', `${this.signalSummary(signal)}\n${filled ? '交易所已确认成交。' : '交易所响应缺少订单号，已停止自动重试。'}`)
-        return
-      }
-      modelAgreementTraderRepository.updateOrder(order.id, { status: 'submitted', exchangeOrderId, response })
-      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'fak_submitted' })
-      this.notify('FAK 下单已提交（待确认）', `${this.signalSummary(signal)}\nYES bid/ask：${price(bid)} / ${price(ask)} · 价差 ${(spread * 100).toFixed(0)}¢\nFAK BUY YES：$${this.fakNotionalUsd}`)
-      console.log(`[MODEL-AGREEMENT] FAK submitted station=${signal.station_icao} bucket=${signal.bucket_label} bid=${bid.toFixed(2)} ask=${ask.toFixed(2)}`)
-    } catch (error) {
-      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: errorMessage(error) })
-      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'fak_submission_failed' })
-      this.notify('FAK 下单失败', `${this.signalSummary(signal)}\n${errorMessage(error)}`)
-    }
   }
 
   private async submitGtd(signal: ModelAgreementSignalRow, bid: number, ask: number | null, spread: number | null) {
