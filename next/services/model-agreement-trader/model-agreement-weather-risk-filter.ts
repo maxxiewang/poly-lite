@@ -61,9 +61,23 @@ function percentage(value: number) {
 export function evaluateModelAgreementWeatherRisk(
   station: string,
   regimes: Record<string, unknown> | null | undefined,
+  context: { triggerType?: string | null } = {},
 ): WeatherRiskDecision {
+  const normalizedStation = station.trim().toUpperCase()
+  const normalizedTrigger = context.triggerType?.trim().toUpperCase() ?? ''
+  // SBGR often emits off-schedule reports. Polymarket can reprice immediately
+  // after a SPECI, so prediction accuracy alone does not establish a tradable
+  // edge. Preserve the signal in SQLite but never submit/carry an order from a
+  // SPECI-triggered inference.
+  if (normalizedStation === 'SBGR' && ['SPECI_NEW', 'SPECI_COR'].includes(normalizedTrigger)) {
+    return {
+      blocked: true,
+      matches: [],
+      reason: `speci_market_repricing_filter: SBGR ${normalizedTrigger}触发，盘口可能已随SPECI调整`,
+    }
+  }
   const stationRules = MODEL_AGREEMENT_WEATHER_RISK_RULES.filter(
-    (rule) => rule.station === station.trim().toUpperCase(),
+    (rule) => rule.station === normalizedStation,
   )
   const matches = stationRules.filter((rule) => regimes?.[rule.regime] === true)
   if (!matches.length) return { blocked: false, matches: [], reason: null }

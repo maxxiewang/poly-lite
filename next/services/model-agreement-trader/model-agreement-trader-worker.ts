@@ -438,6 +438,7 @@ export class ModelAgreementTraderWorker {
         regimes && typeof regimes === 'object' && !Array.isArray(regimes)
           ? regimes as Record<string, unknown>
           : null,
+        { triggerType: inference.trigger_type },
       )
     } catch {
       // Missing/malformed evidence must never be interpreted as bad weather.

@@ -80,3 +80,26 @@ test('each audited station has one independently evaluated correction', () => {
   assert.equal(result.matches.length, 1)
   assert.match(result.reason ?? '', /TAF预报雷暴/)
 })
+
+test('SBGR is tradable on routine reports but SPECI is database-only', () => {
+  assert.equal(evaluateModelAgreementWeatherRisk('SBGR', {
+    low_cloud_2000ft: false,
+  }, { triggerType: 'METAR_NEW' }).blocked, false)
+
+  for (const triggerType of ['SPECI_NEW', 'SPECI_COR']) {
+    const result = evaluateModelAgreementWeatherRisk('SBGR', {
+      low_cloud_2000ft: false,
+    }, { triggerType })
+    assert.equal(result.blocked, true)
+    assert.match(result.reason ?? '', /speci_market_repricing_filter/)
+    assert.match(result.reason ?? '', new RegExp(triggerType))
+  }
+})
+
+test('SBGR low cloud remains blocked even on routine METAR', () => {
+  const result = evaluateModelAgreementWeatherRisk('SBGR', {
+    low_cloud_2000ft: true,
+  }, { triggerType: 'METAR_NEW' })
+  assert.equal(result.blocked, true)
+  assert.match(result.reason ?? '', /云底≤2000英尺/)
+})
