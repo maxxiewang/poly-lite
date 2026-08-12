@@ -85,5 +85,20 @@ module.exports = {
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
       },
     },
+    {
+      name: 'amsc-strategy-signals',
+      script: 'npm',
+      args: 'run amsc-strategy-signals',
+      cwd: '/var/www/next-app/poly-lite/next',
+      out_file: '/var/log/poly-lite/amsc-strategy-signals.log',
+      error_file: '/var/log/poly-lite/amsc-strategy-signals-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      env: {
+        NODE_ENV: 'production',
+        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+      },
+    },
   ],
 }

@@ -10,8 +10,8 @@ export function Navigation() {
   const links = [
     { href: '/focus-weather', label: '重点天气' },
     { href: '/model-agreement', label: '模型交易' },
+    { href: '/amsc-strategy-signals', label: '策略信号' },
     { href: '/weather-analysis', label: '气象分析' },
-    { href: '/flash-crash', label: '闪崩信号' },
     { href: '/sql', label: 'SQL' },
     { href: '/logs', label: '日志' },
   ]
