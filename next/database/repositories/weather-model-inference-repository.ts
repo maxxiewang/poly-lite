@@ -183,6 +183,11 @@ class WeatherModelInferenceRepository {
     return getDatabase().prepare(`SELECT * FROM weather_model_metar_observations WHERE id=?`).get(id) as WeatherModelMetarRow | undefined
   }
 
+  getInference(id: number) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_model_inferences WHERE id=?`).get(id) as WeatherModelInferenceRow | undefined
+  }
+
   claimInference(input: ClaimWeatherModelInferenceInput) {
     this.ensureTables()
     const now = new Date().toISOString()

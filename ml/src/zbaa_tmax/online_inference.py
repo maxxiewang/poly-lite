@@ -276,7 +276,7 @@ def build_online_taf_features(
     station: str,
     as_of: datetime,
     timezone_name: str,
-) -> tuple[pd.DataFrame, float | None, str | None]:
+) -> tuple[pd.DataFrame, float | None, str | None, dict[str, Any]]:
     local_zone = ZoneInfo(timezone_name)
     local_date = as_of.astimezone(local_zone).date()
     day_end = (datetime.combine(local_date, datetime.min.time(), tzinfo=local_zone) + timedelta(days=1)).astimezone(timezone.utc)
@@ -308,7 +308,7 @@ def build_online_taf_features(
     row = empty_taf_row()
     row["taf_revision_count_before_cutoff"] = sum(report.status in {"AMD", "COR"} for report in candidates)
     if not candidates:
-        return prepare_taf_features(pd.DataFrame([row])), None, None
+        return prepare_taf_features(pd.DataFrame([row])), None, None, row
     selected = candidates[-1]
 
     def target_temperatures(report: ParsedTaf):
@@ -343,7 +343,66 @@ def build_online_taf_features(
         prepare_taf_features(pd.DataFrame([row])),
         None if last_target is None else float(last_target.temperature_c),
         str(row["selected_taf_issued_utc"]),
+        row,
     )
+
+
+def online_weather_regimes(
+    frame: pd.DataFrame,
+    taf_row: dict[str, Any],
+) -> dict[str, bool]:
+    """Expose the causal weather flags used by the frozen strategy audit."""
+
+    trailing_6h = frame.tail(6)
+    trailing_24h = frame.tail(24)
+    current = frame.iloc[-1]
+
+    def recent_flag(column: str, source: pd.DataFrame) -> bool:
+        values = pd.to_numeric(source[column], errors="coerce").fillna(0)
+        return bool(values.gt(0).any())
+
+    def finite_number(value: Any) -> float | None:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return None
+        return number if math.isfinite(number) else None
+
+    humidity = finite_number(current.get("relative_humidity_pct"))
+    ceiling = finite_number(current.get("ceiling_ft"))
+    cloud = finite_number(current.get("cloud_cover_oktas"))
+    observed_precipitation_6h = recent_flag(
+        "has_precipitation", trailing_6h
+    )
+    observed_thunderstorm_24h = recent_flag(
+        "has_thunderstorm", trailing_24h
+    )
+    taf_precipitation = bool(taf_row.get("taf_has_precipitation", 0))
+    taf_status = str(taf_row.get("selected_taf_status") or "").upper()
+    revision_count = finite_number(
+        taf_row.get("taf_revision_count_before_cutoff")
+    ) or 0.0
+    return {
+        "observed_precipitation_6h": observed_precipitation_6h,
+        "observed_thunderstorm_24h": observed_thunderstorm_24h,
+        "humid_80pct": humidity is not None and humidity >= 80.0,
+        "low_cloud_2000ft": (
+            ceiling is not None and 0.0 <= ceiling <= 2000.0
+        ),
+        "snow_6h": recent_flag("has_snow", trailing_6h),
+        "taf_precipitation": taf_precipitation,
+        "taf_thunderstorm": bool(taf_row.get("taf_has_thunderstorm", 0)),
+        "taf_amended_or_corrected": (
+            taf_status in {"AMD", "COR"} or revision_count > 0.0
+        ),
+        "clear_dry": (
+            not observed_precipitation_6h
+            and not taf_precipitation
+            and humidity is not None
+            and humidity < 70.0
+            and (cloud is None or cloud <= 2.0)
+        ),
+    }
 
 
 class StationModelRuntime:
@@ -433,7 +492,7 @@ class StationModelRuntime:
         target = "remaining_rise_c" if choice["boost_variant"].startswith("rise_") else "daily_max_reported_temperature_c"
         boost_prediction = float(convert_prediction(boost_raw, target, np.asarray([max_so_far]))[0])
         metar_prediction = float(choice["lstm_weight"]) * lstm_prediction + float(choice["boost_weight"]) * boost_prediction
-        taf_features, taf_raw, taf_issued = build_online_taf_features(
+        taf_features, taf_raw, taf_issued, taf_row = build_online_taf_features(
             list(payload.get("tafReports", [])), self.station, as_of, timezone_name
         )
         combined = pd.concat([boost_features.reset_index(drop=True), taf_features], axis=1)
@@ -459,6 +518,7 @@ class StationModelRuntime:
             "metarPredictionC": metar_prediction,
             "tafTxC": taf_raw,
             "newHighProbability": probability,
+            "weatherRegimes": online_weather_regimes(frame, taf_row),
         }
 
 

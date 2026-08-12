@@ -42,6 +42,7 @@ export type WeatherModelInferenceResponse = {
   metarPredictionC?: number | null
   tafTxC?: number | null
   newHighProbability?: number | null
+  weatherRegimes?: Record<string, boolean>
   reason?: string
 }
 

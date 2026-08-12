@@ -10,6 +10,7 @@ import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketGtdOrder } 
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
+import { evaluateModelAgreementWeatherRisk } from './model-agreement-weather-risk-filter'
 
 const EPSILON = 1e-9
 const DEFAULT_POLL_INTERVAL_MS = 1_000
@@ -193,6 +194,7 @@ export class ModelAgreementTraderWorker {
   private readonly openStartLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_START_LOCAL_HOUR', DEFAULT_OPEN_START_LOCAL_HOUR)
   private readonly openEndLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_END_LOCAL_HOUR', DEFAULT_OPEN_END_LOCAL_HOUR)
   private readonly blockedStations = stationSetEnv('MODEL_AGREEMENT_TRADER_BLOCKED_STATIONS')
+  private readonly weatherRiskFilterEnabled = boolEnv('MODEL_AGREEMENT_TRADER_WEATHER_RISK_FILTER_ENABLED', true)
   private readonly feed = new MetarMarketFeed((error) => { if (error) console.warn(`[MODEL-AGREEMENT] market feed: ${error}`) })
   private readonly lastOrderRefreshAt = new Map<number, number>()
   private readonly recentNotifications = new Map<string, number>()
@@ -424,6 +426,25 @@ export class ModelAgreementTraderWorker {
       : hour >= this.openStartLocalHour || hour < this.openEndLocalHour
   }
 
+  private weatherRiskDecision(signal: ModelAgreementSignalRow) {
+    if (!this.weatherRiskFilterEnabled) return { blocked: false, matches: [], reason: null }
+    const inference = weatherModelInferenceRepository.getInference(signal.inference_id)
+    if (!inference || inference.status !== 'succeeded') return { blocked: false, matches: [], reason: null }
+    try {
+      const response = JSON.parse(inference.response_json || '{}') as Record<string, unknown>
+      const regimes = response.weatherRegimes
+      return evaluateModelAgreementWeatherRisk(
+        signal.station_icao,
+        regimes && typeof regimes === 'object' && !Array.isArray(regimes)
+          ? regimes as Record<string, unknown>
+          : null,
+      )
+    } catch {
+      // Missing/malformed evidence must never be interpreted as bad weather.
+      return { blocked: false, matches: [], reason: null }
+    }
+  }
+
   private async evaluateSignal(signal: ModelAgreementSignalRow, allowNewOrders = true) {
     if (Date.now() >= Date.parse(signal.expires_at)) return this.closeSignal(signal, 'market_day_expired', 'expired')
     // A terminal signal is immutable. In particular, never turn an already
@@ -438,6 +459,13 @@ export class ModelAgreementTraderWorker {
       if (Number.isFinite(createdAt) && Date.now() - createdAt < this.submissionRecoveryMs) return
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'pending_order_submission_needs_manual_review' })
       this.notify('订单状态待人工确认', `${this.signalSummary(signal)}\n发现进程重启前遗留的未确认下单请求，已停止自动重试。`)
+      return
+    }
+
+    const weatherRisk = this.weatherRiskDecision(signal)
+    if (weatherRisk.blocked && weatherRisk.reason) {
+      await this.closeSignal(signal, weatherRisk.reason, 'weather_blocked')
+      console.log(`[MODEL-AGREEMENT] weather blocked station=${signal.station_icao} signal=${signal.id} reason=${weatherRisk.reason}`)
       return
     }
 
@@ -620,7 +648,7 @@ export class ModelAgreementTraderWorker {
     }
   }
 
-  private async closeSignal(signal: ModelAgreementSignalRow, reason: string, status: 'armed' | 'invalidated' | 'expired') {
+  private async closeSignal(signal: ModelAgreementSignalRow, reason: string, status: 'armed' | 'weather_blocked' | 'invalidated' | 'expired') {
     const order = modelAgreementTraderRepository.getLatestOrder(signal.id)
     if (signal.status === 'fak_submitted') {
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: fak_confirmation_pending` })
@@ -640,6 +668,8 @@ export class ModelAgreementTraderWorker {
             monitorNotificationStatus: 'pending' as const,
             monitorNotificationReason: status === 'expired'
               ? '信号到期前未满足 Bark 推送条件'
+              : status === 'weather_blocked'
+                ? `下单前天气风险过滤：${reason}`
               : `信号失效前未满足 Bark 推送条件：${reason}`,
           }),
     })

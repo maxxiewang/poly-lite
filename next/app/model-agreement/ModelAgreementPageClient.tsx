@@ -5,7 +5,7 @@ import { Bell, ChevronDown, ExternalLink, RefreshCw } from 'lucide-react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
-type SignalStatus = 'armed' | 'submitting' | 'fak_submitted' | 'gtd_live' | 'executed' | 'invalidated' | 'expired' | 'failed'
+type SignalStatus = 'armed' | 'submitting' | 'fak_submitted' | 'gtd_live' | 'executed' | 'weather_blocked' | 'invalidated' | 'expired' | 'failed'
 type NotificationStatus = 'pending' | 'sending' | 'sent' | 'failed'
 type OrderStatus = 'pending' | 'live' | 'filled' | 'cancelled' | 'failed' | 'submitted'
 
@@ -59,7 +59,7 @@ type Signal = {
 }
 
 type Summary = {
-  signals: { total: number; active: number; executed: number; failed: number; notified: number; notification_pending: number }
+  signals: { total: number; active: number; executed: number; weather_blocked: number; failed: number; notified: number; notification_pending: number }
   orders: { total: number; active: number; filled: number; cancelled: number; failed: number }
 }
 
@@ -67,12 +67,12 @@ type Payload = { success: boolean; summary?: Summary; signals?: Signal[]; error?
 
 const signalLabels: Record<SignalStatus, string> = {
   armed: '等待条件', submitting: '提交中', fak_submitted: 'FAK 待确认', gtd_live: 'GTD 挂单中',
-  executed: '已成交', invalidated: '已失效', expired: '已到期', failed: '失败',
+  executed: '已成交', weather_blocked: '天气拦截', invalidated: '已失效', expired: '已到期', failed: '失败',
 }
 const signalStyles: Record<SignalStatus, string> = {
   armed: 'bg-sky-100 text-sky-800', submitting: 'bg-amber-100 text-amber-800', fak_submitted: 'bg-amber-100 text-amber-800',
   gtd_live: 'bg-indigo-100 text-indigo-800', executed: 'bg-emerald-100 text-emerald-800', invalidated: 'bg-gray-100 text-gray-700',
-  expired: 'bg-gray-100 text-gray-600', failed: 'bg-rose-100 text-rose-800',
+  weather_blocked: 'bg-amber-100 text-amber-800', expired: 'bg-gray-100 text-gray-600', failed: 'bg-rose-100 text-rose-800',
 }
 const orderLabels: Record<OrderStatus, string> = {
   pending: '请求已登记', submitted: '已提交', live: '挂单中', filled: '已成交', cancelled: '已撤单', failed: '失败',
@@ -155,7 +155,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
 
     <section className={`grid gap-3 ${mobile ? 'grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-5'}`}>
       <Stat label="全部信号" value={summary?.signals.total ?? 0} hint={`当前活跃 ${summary?.signals.active ?? 0}`} />
-      <Stat label="已成交信号" value={summary?.signals.executed ?? 0} hint={`失败 ${summary?.signals.failed ?? 0}`} tone="green" />
+      <Stat label="已成交信号" value={summary?.signals.executed ?? 0} hint={`天气拦截 ${summary?.signals.weather_blocked ?? 0} · 失败 ${summary?.signals.failed ?? 0}`} tone="green" />
       <Stat label="Bark 已推送" value={summary?.signals.notified ?? 0} hint={`待条件/失败 ${summary?.signals.notification_pending ?? 0}`} tone="sky" />
       <Stat label="全部订单动作" value={summary?.orders.total ?? 0} hint={`活动订单 ${summary?.orders.active ?? 0}`} />
       <Stat label="订单结果" value={summary?.orders.filled ?? 0} hint={`撤单 ${summary?.orders.cancelled ?? 0} · 失败 ${summary?.orders.failed ?? 0}`} tone="green" wide={mobile} />

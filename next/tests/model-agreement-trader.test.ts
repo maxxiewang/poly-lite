@@ -7,6 +7,7 @@ import {
   roundHalfUp,
   roundedTargetForBucket,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
+import { evaluateModelAgreementWeatherRisk } from '@/services/model-agreement-trader/model-agreement-weather-risk-filter'
 
 function inference(response: unknown): WeatherModelInferenceRow {
   return {
@@ -51,4 +52,31 @@ test('market targets use half-up rounding in the market unit', () => {
   assert.equal(roundedTargetForBucket(32, 'F'), 90)
   assert.equal(roundedTargetForBucket(32.49, 'C'), 32)
   assert.equal(roundedTargetForBucket(32.5, 'C'), 33)
+})
+
+test('station-specific weather risk blocks only matching audited regimes', () => {
+  const blocked = evaluateModelAgreementWeatherRisk('ZSQD', {
+    observed_precipitation_6h: true,
+  })
+  assert.equal(blocked.blocked, true)
+  assert.equal(blocked.matches[0]?.label, '过去6小时实况降水')
+  assert.match(blocked.reason ?? '', /历史样本37/)
+
+  assert.equal(evaluateModelAgreementWeatherRisk('ZSQD', {
+    humid_80pct: true,
+  }).blocked, false)
+  const weakerEvidence = evaluateModelAgreementWeatherRisk('LEMD', {
+    taf_amended_or_corrected: true,
+  })
+  assert.equal(weakerEvidence.blocked, true)
+  assert.match(weakerEvidence.reason ?? '', /无明显证据/)
+})
+
+test('each audited station has one independently evaluated correction', () => {
+  const result = evaluateModelAgreementWeatherRisk('ZGGG', {
+    taf_precipitation: true,
+    taf_thunderstorm: true,
+  })
+  assert.equal(result.matches.length, 1)
+  assert.match(result.reason ?? '', /TAF预报雷暴/)
 })

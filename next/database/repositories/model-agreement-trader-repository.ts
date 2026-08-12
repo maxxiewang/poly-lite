@@ -1,6 +1,6 @@
 import getDatabase, { checkpoint } from '../db'
 
-export type ModelAgreementSignalStatus = 'armed' | 'submitting' | 'fak_submitted' | 'gtd_live' | 'executed' | 'invalidated' | 'expired' | 'failed'
+export type ModelAgreementSignalStatus = 'armed' | 'submitting' | 'fak_submitted' | 'gtd_live' | 'executed' | 'weather_blocked' | 'invalidated' | 'expired' | 'failed'
 export type ModelAgreementOrderStatus = 'pending' | 'live' | 'filled' | 'cancelled' | 'failed' | 'submitted'
 
 export type ModelAgreementSignalRow = {
@@ -191,6 +191,7 @@ class ModelAgreementTraderRepository {
       COUNT(*) AS total,
       SUM(CASE WHEN status IN ('armed', 'submitting', 'fak_submitted', 'gtd_live') THEN 1 ELSE 0 END) AS active,
       SUM(CASE WHEN status='executed' THEN 1 ELSE 0 END) AS executed,
+      SUM(CASE WHEN status='weather_blocked' THEN 1 ELSE 0 END) AS weather_blocked,
       SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed,
       SUM(CASE WHEN monitor_notification_status='sent' THEN 1 ELSE 0 END) AS notified,
       SUM(CASE WHEN monitor_notification_status IN ('pending', 'failed') THEN 1 ELSE 0 END) AS notification_pending
