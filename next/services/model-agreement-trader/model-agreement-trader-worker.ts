@@ -5,6 +5,7 @@ import {
   type ModelAgreementOrderRow,
   type ModelAgreementSignalRow,
 } from '@/database/repositories/model-agreement-trader-repository'
+import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
 import { weatherModelInferenceRepository, type WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
 import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketGtdOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
@@ -32,6 +33,10 @@ type ModelPredictionAssessment =
   | { kind: 'disagreed' }
   | { kind: 'ignored' }
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
+type WuTradeDecision =
+  | { kind: 'allowed'; targetRounded: number; wuRounded: number; wuForecast: number }
+  | { kind: 'waiting'; reason: string }
+  | { kind: 'blocked'; reason: string; targetRounded: number; wuRounded: number; wuForecast: number }
 type LatestStationInference = {
   city: City
   row: WeatherModelInferenceRow | null
@@ -446,6 +451,40 @@ export class ModelAgreementTraderWorker {
     }
   }
 
+  private wuTradeDecision(signal: ModelAgreementSignalRow): WuTradeDecision {
+    const city = cities.find((item) => item.id === signal.city_id)
+    const bucket = parseTemperatureBucket(signal.bucket_label)
+    if (!city || !bucket) return { kind: 'waiting', reason: '无法识别城市或市场温度单位，等待 WU 校验' }
+    const snapshot = weatherComForecastRepository.getLatest(city.id, signal.local_date)
+    if (snapshot?.forecast_high_f == null || !Number.isFinite(snapshot.forecast_high_f)) {
+      return { kind: 'waiting', reason: `WU 当日最高温预测尚不可用（${signal.local_date}）` }
+    }
+    const wuForecast = bucket.unit === 'F'
+      ? snapshot.forecast_high_f
+      : (snapshot.forecast_high_f - 32) * 5 / 9
+    const targetRounded = roundedTargetForBucket(signal.target_temperature_c, bucket.unit)
+    const wuRounded = roundHalfUp(wuForecast)
+    if (targetRounded >= wuRounded) return { kind: 'allowed', targetRounded, wuRounded, wuForecast }
+
+    const reason = `wu_forecast_higher_than_target: 目标 ${targetRounded}°${bucket.unit} < WU ${wuRounded}°${bucket.unit}（原始 ${wuForecast.toFixed(1)}°${bucket.unit}）`
+    modelAgreementTraderRepository.recordWuBlock({
+      signal_id: signal.id,
+      weather_com_snapshot_id: snapshot.id,
+      station_icao: signal.station_icao,
+      city_id: signal.city_id,
+      local_date: signal.local_date,
+      market_unit: bucket.unit,
+      target_temperature: targetValueForBucket(signal.target_temperature_c, bucket.unit),
+      target_rounded_temperature: targetRounded,
+      wu_forecast_high_f: snapshot.forecast_high_f,
+      wu_forecast_temperature: wuForecast,
+      wu_rounded_temperature: wuRounded,
+      forecast_collected_at_utc: snapshot.collected_at_utc,
+      reason,
+    })
+    return { kind: 'blocked', reason, targetRounded, wuRounded, wuForecast }
+  }
+
   private async evaluateSignal(signal: ModelAgreementSignalRow, allowNewOrders = true) {
     if (Date.now() >= Date.parse(signal.expires_at)) return this.closeSignal(signal, 'market_day_expired', 'expired')
     // A terminal signal is immutable. In particular, never turn an already
@@ -467,6 +506,20 @@ export class ModelAgreementTraderWorker {
     if (weatherRisk.blocked && weatherRisk.reason) {
       await this.closeSignal(signal, weatherRisk.reason, 'weather_blocked')
       console.log(`[MODEL-AGREEMENT] weather blocked station=${signal.station_icao} signal=${signal.id} reason=${weatherRisk.reason}`)
+      return
+    }
+
+    const wuDecision = this.wuTradeDecision(signal)
+    if (wuDecision.kind === 'blocked') {
+      // WU is a changing forecast rather than a permanent invalidation. Keep
+      // this signal armed so a later WU version can release it automatically.
+      // A live, unfilled GTD has to be removed while the forecast is adverse.
+      if (signal.status === 'gtd_live' && latestOrder?.status === 'live') {
+        const result = await this.cancelGtd(signal, latestOrder, wuDecision.reason)
+        if (result !== 'cancelled_zero') return
+      }
+      this.recordMonitorNotificationReason(signal, wuDecision.reason)
+      console.log(`[MODEL-AGREEMENT] WU waiting station=${signal.station_icao} signal=${signal.id} reason=${wuDecision.reason}`)
       return
     }
 
@@ -506,6 +559,7 @@ export class ModelAgreementTraderWorker {
     // this model strategy must not silently reactivate legacy shadow strategies.
     if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '模型一致策略实盘开关未开启')
     if (!this.canOpenNewPosition(signal)) return this.recordMonitorNotificationReason(signal, '当前不在城市当地允许开仓时段')
+    if (wuDecision.kind === 'waiting') return this.recordMonitorNotificationReason(signal, wuDecision.reason)
     if (modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.yes_asset_id)) {
       modelAgreementTraderRepository.updateSignal(signal.id, {
         status: 'failed',

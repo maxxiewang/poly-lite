@@ -53,6 +53,24 @@ export type ModelAgreementOrderRow = {
   updated_at: string
 }
 
+export type ModelAgreementWuBlockRow = {
+  id: number
+  signal_id: number
+  weather_com_snapshot_id: number
+  station_icao: string
+  city_id: number
+  local_date: string
+  market_unit: 'C' | 'F'
+  target_temperature: number
+  target_rounded_temperature: number
+  wu_forecast_high_f: number
+  wu_forecast_temperature: number
+  wu_rounded_temperature: number
+  forecast_collected_at_utc: string
+  reason: string
+  created_at: string
+}
+
 let initialized = false
 
 function json(value: unknown) {
@@ -127,6 +145,30 @@ class ModelAgreementTraderRepository {
         ON model_agreement_trade_orders(signal_id, id DESC);
       CREATE INDEX IF NOT EXISTS idx_model_agreement_trade_orders_active
         ON model_agreement_trade_orders(status, updated_at DESC);
+
+      CREATE TABLE IF NOT EXISTS model_agreement_wu_blocks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL,
+        weather_com_snapshot_id INTEGER NOT NULL,
+        station_icao TEXT NOT NULL,
+        city_id INTEGER NOT NULL,
+        local_date TEXT NOT NULL,
+        market_unit TEXT NOT NULL,
+        target_temperature REAL NOT NULL,
+        target_rounded_temperature REAL NOT NULL,
+        wu_forecast_high_f REAL NOT NULL,
+        wu_forecast_temperature REAL NOT NULL,
+        wu_rounded_temperature REAL NOT NULL,
+        forecast_collected_at_utc TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(signal_id, weather_com_snapshot_id),
+        FOREIGN KEY(signal_id) REFERENCES model_agreement_trade_signals(id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_model_agreement_wu_blocks_signal
+        ON model_agreement_wu_blocks(signal_id, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_model_agreement_wu_blocks_station_date
+        ON model_agreement_wu_blocks(station_icao, local_date, id DESC);
     `)
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_status', "TEXT NOT NULL DEFAULT 'pending'")
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_reason', 'TEXT')
@@ -196,6 +238,7 @@ class ModelAgreementTraderRepository {
       SUM(CASE WHEN monitor_notification_status='sent' THEN 1 ELSE 0 END) AS notified,
       SUM(CASE WHEN monitor_notification_status IN ('pending', 'failed') THEN 1 ELSE 0 END) AS notification_pending
       FROM model_agreement_trade_signals`).get() as Record<string, number | null>
+    const wuBlocks = getDatabase().prepare(`SELECT COUNT(*) AS total FROM model_agreement_wu_blocks`).get() as { total: number }
     const orders = getDatabase().prepare(`SELECT
       COUNT(*) AS total,
       SUM(CASE WHEN status IN ('pending', 'submitted', 'live') THEN 1 ELSE 0 END) AS active,
@@ -206,7 +249,7 @@ class ModelAgreementTraderRepository {
     const normalized = (row: Record<string, number | null>) => Object.fromEntries(
       Object.entries(row).map(([key, value]) => [key, Number(value ?? 0)]),
     )
-    return { signals: normalized(signals), orders: normalized(orders) }
+    return { signals: normalized(signals), orders: normalized(orders), wuBlocks: Number(wuBlocks.total ?? 0) }
   }
 
   refreshSignalInput(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
@@ -351,6 +394,30 @@ class ModelAgreementTraderRepository {
   getLatestOrder(signalId: number) {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_orders WHERE signal_id=? ORDER BY sequence DESC LIMIT 1`).get(signalId) as ModelAgreementOrderRow | undefined
+  }
+
+  recordWuBlock(input: Omit<ModelAgreementWuBlockRow, 'id' | 'created_at'>) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_wu_blocks (
+      signal_id, weather_com_snapshot_id, station_icao, city_id, local_date, market_unit,
+      target_temperature, target_rounded_temperature, wu_forecast_high_f,
+      wu_forecast_temperature, wu_rounded_temperature, forecast_collected_at_utc, reason
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      input.signal_id, input.weather_com_snapshot_id, input.station_icao, input.city_id,
+      input.local_date, input.market_unit, input.target_temperature,
+      input.target_rounded_temperature, input.wu_forecast_high_f,
+      input.wu_forecast_temperature, input.wu_rounded_temperature,
+      input.forecast_collected_at_utc, input.reason,
+    )
+    checkpoint()
+  }
+
+  listWuBlocksForSignals(signalIds: number[]) {
+    this.ensureTables()
+    if (!signalIds.length) return [] as ModelAgreementWuBlockRow[]
+    const placeholders = signalIds.map(() => '?').join(',')
+    return getDatabase().prepare(`SELECT * FROM model_agreement_wu_blocks
+      WHERE signal_id IN (${placeholders}) ORDER BY signal_id DESC, id DESC`).all(...signalIds) as ModelAgreementWuBlockRow[]
   }
 
   updateOrder(id: number, input: {
