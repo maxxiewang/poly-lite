@@ -197,6 +197,10 @@ export class AmscStrategySignalWorker {
     this.lastMessageAt = new Date().toISOString()
     let envelope: StrategySignalEnvelope | null = null
     try { envelope = JSON.parse(raw) as StrategySignalEnvelope } catch { /* raw frame is intentionally archived below */ }
+    if (stringValue(envelope?.type)?.toLowerCase() === 'heartbeat') {
+      this.publishStatus()
+      return
+    }
     if (this.buffered.length >= MAX_BUFFERED_EVENTS) {
       this.lastError = `event buffer limit reached (${MAX_BUFFERED_EVENTS}); closing socket to protect process memory`
       this.socket?.close()
