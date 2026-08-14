@@ -1,6 +1,9 @@
 import WebSocket from 'ws'
 
 import { amscStrategySignalRepository, type AmscStrategySignalEventInput } from '@/database/repositories/amsc-strategy-signal-repository'
+import { aviationTafForecastRepository } from '@/database/repositories/aviation-taf-forecast-repository'
+import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
+import { cities } from '@/app/weatherlist/cities'
 
 const DEFAULT_CODES = ['STRATEGY_80', 'STRATEGY_81', 'STRATEGY_82', 'STRATEGY_83', 'STRATEGY_84']
 const DEFAULT_API_BASE_URL = 'https://us-alpha.com'
@@ -11,9 +14,12 @@ const MAX_BUFFERED_EVENTS = 50_000
 const MAX_RECONNECT_MS = 60_000
 
 type StrategySignalEnvelope = {
+  apiVersion?: unknown
+  eventId?: unknown
   type?: unknown
   topic?: unknown
   cursor?: unknown
+  producedAt?: unknown
   data?: unknown
 }
 
@@ -55,6 +61,39 @@ function strategyCode(data: unknown) {
     if (typeof value === 'string' && value) return value
   }
   return null
+}
+
+function numberValue(value: unknown) {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function signalField(data: unknown, field: string) {
+  if (!data || typeof data !== 'object') return null
+  return stringValue((data as Record<string, unknown>)[field])
+}
+
+function strategySignalSnapshot(envelope: StrategySignalEnvelope): Omit<AmscStrategySignalEventInput, 'connectionId' | 'eventType' | 'topic' | 'cursor' | 'strategyCode' | 'dataJson' | 'rawJson' | 'receivedAt'> {
+  const eventType = stringValue(envelope.type)?.toLowerCase()
+  if (eventType !== 'strategy_signal') return {}
+  const cityCode = signalField(envelope.data, 'cityCode')?.toUpperCase() ?? null
+  const marketDate = signalField(envelope.data, 'marketDate')
+  const city = cityCode ? cities.find((item) => item.airportCode?.toUpperCase() === cityCode) : undefined
+  const wu = city && marketDate ? weatherComForecastRepository.getLatest(city.id, marketDate) : undefined
+  const taf = city ? aviationTafForecastRepository.getLatestForCity(city.id) : undefined
+  const data = envelope.data && typeof envelope.data === 'object' ? envelope.data as Record<string, unknown> : {}
+  return {
+    apiVersion: stringValue(envelope.apiVersion), eventId: stringValue(envelope.eventId), producedAt: stringValue(envelope.producedAt),
+    signalId: signalField(data, 'signalId'), cityCode, cityId: city?.id ?? null, cityName: city?.nameEn ?? null,
+    marketDate, bucketLabel: signalField(data, 'bucketLabel'), side: signalField(data, 'side'),
+    signalPrice: numberValue(data.price), orderStatus: signalField(data, 'orderStatus'),
+    signalTime: signalField(data, 'signalTime'), orderCreatedAt: signalField(data, 'orderCreatedAt'),
+    availableAt: signalField(data, 'availableAt'), publishedAt: signalField(data, 'publishedAt'),
+    delaySeconds: numberValue(data.delaySeconds), wuSnapshotId: wu?.id ?? null,
+    wuForecastHighF: wu?.forecast_high_f ?? null, wuCollectedAtUtc: wu?.collected_at_utc ?? null,
+    tafSnapshotId: taf?.id ?? null, tafForecastHighC: taf?.forecast_high_c ?? null,
+    tafIssueTimeUtc: taf?.issue_time_utc ?? null, tafCollectedAtUtc: taf?.collected_at_utc ?? null,
+  }
 }
 
 export class AmscStrategySignalWorker {
@@ -207,15 +246,17 @@ export class AmscStrategySignalWorker {
       this.publishStatus(false)
       return
     }
+    const eventType = envelope ? stringValue(envelope.type) : null
     this.buffered.push({
       connectionId,
-      eventType: envelope ? stringValue(envelope.type) : null,
+      eventType,
       topic: envelope ? stringValue(envelope.topic) : null,
       cursor: envelope ? stringValue(envelope.cursor) : null,
       strategyCode: envelope ? strategyCode(envelope.data) : null,
       dataJson: envelope && envelope.data !== undefined ? JSON.stringify(envelope.data) : null,
       rawJson: raw,
       receivedAt: this.lastMessageAt,
+      ...(envelope ? strategySignalSnapshot(envelope) : {}),
     })
     if (this.buffered.length >= FLUSH_BATCH_SIZE) this.flush()
     this.publishStatus()

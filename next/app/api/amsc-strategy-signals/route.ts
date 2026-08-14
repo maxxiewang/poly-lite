@@ -13,16 +13,14 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const strategyCode = searchParams.get('strategyCode')?.trim() || null
-    const eventType = searchParams.get('eventType')?.trim() || null
 
     return NextResponse.json({
       success: true,
       runtime: amscStrategySignalRepository.getRuntimeStatus(),
       connections: amscStrategySignalRepository.listConnections(10),
-      events: amscStrategySignalRepository.listEvents({
+      events: amscStrategySignalRepository.listStrategySignals({
         limit: parseLimit(searchParams.get('limit')),
         strategyCode,
-        eventType,
       }),
     })
   } catch (error) {

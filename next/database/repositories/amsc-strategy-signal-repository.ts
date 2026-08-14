@@ -9,6 +9,30 @@ export type AmscStrategySignalEventInput = {
   dataJson: string | null
   rawJson: string
   receivedAt: string
+  apiVersion?: string | null
+  eventId?: string | null
+  producedAt?: string | null
+  signalId?: string | null
+  cityCode?: string | null
+  cityId?: number | null
+  cityName?: string | null
+  marketDate?: string | null
+  bucketLabel?: string | null
+  side?: string | null
+  signalPrice?: number | null
+  orderStatus?: string | null
+  signalTime?: string | null
+  orderCreatedAt?: string | null
+  availableAt?: string | null
+  publishedAt?: string | null
+  delaySeconds?: number | null
+  wuSnapshotId?: number | null
+  wuForecastHighF?: number | null
+  wuCollectedAtUtc?: string | null
+  tafSnapshotId?: number | null
+  tafForecastHighC?: number | null
+  tafIssueTimeUtc?: string | null
+  tafCollectedAtUtc?: string | null
 }
 
 export type AmscStrategySignalRuntimeStatus = {
@@ -50,6 +74,30 @@ export type AmscStrategySignalEvent = {
   dataJson: string | null
   rawJson: string
   receivedAt: string
+  apiVersion: string | null
+  eventId: string | null
+  producedAt: string | null
+  signalId: string | null
+  cityCode: string | null
+  cityId: number | null
+  cityName: string | null
+  marketDate: string | null
+  bucketLabel: string | null
+  side: string | null
+  signalPrice: number | null
+  orderStatus: string | null
+  signalTime: string | null
+  orderCreatedAt: string | null
+  availableAt: string | null
+  publishedAt: string | null
+  delaySeconds: number | null
+  wuSnapshotId: number | null
+  wuForecastHighF: number | null
+  wuCollectedAtUtc: string | null
+  tafSnapshotId: number | null
+  tafForecastHighC: number | null
+  tafIssueTimeUtc: string | null
+  tafCollectedAtUtc: string | null
 }
 
 let initialized = false
@@ -102,6 +150,30 @@ class AmscStrategySignalRepository {
         data_json TEXT,
         raw_json TEXT NOT NULL,
         received_at TEXT NOT NULL,
+        api_version TEXT,
+        event_id TEXT,
+        produced_at TEXT,
+        signal_id TEXT,
+        city_code TEXT,
+        city_id INTEGER,
+        city_name TEXT,
+        market_date TEXT,
+        bucket_label TEXT,
+        side TEXT,
+        signal_price REAL,
+        order_status TEXT,
+        signal_time TEXT,
+        order_created_at TEXT,
+        available_at TEXT,
+        published_at TEXT,
+        delay_seconds INTEGER,
+        wu_snapshot_id INTEGER,
+        wu_forecast_high_f REAL,
+        wu_collected_at_utc TEXT,
+        taf_snapshot_id INTEGER,
+        taf_forecast_high_c REAL,
+        taf_issue_time_utc TEXT,
+        taf_collected_at_utc TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY(connection_id) REFERENCES amsc_strategy_signal_connections(id)
       );
@@ -111,7 +183,20 @@ class AmscStrategySignalRepository {
         ON amsc_strategy_signal_events(topic, cursor, id DESC);
       CREATE INDEX IF NOT EXISTS idx_amsc_strategy_signal_events_strategy_time
         ON amsc_strategy_signal_events(strategy_code, received_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_amsc_strategy_signal_events_display
+        ON amsc_strategy_signal_events(event_type, strategy_code, received_at DESC);
     `)
+    const columns = new Set((getDatabase().prepare(`PRAGMA table_info(amsc_strategy_signal_events)`).all() as Array<{ name: string }>).map((column) => column.name))
+    const additions: Array<[string, string]> = [
+      ['api_version', 'TEXT'], ['event_id', 'TEXT'], ['produced_at', 'TEXT'], ['signal_id', 'TEXT'],
+      ['city_code', 'TEXT'], ['city_id', 'INTEGER'], ['city_name', 'TEXT'], ['market_date', 'TEXT'],
+      ['bucket_label', 'TEXT'], ['side', 'TEXT'], ['signal_price', 'REAL'], ['order_status', 'TEXT'],
+      ['signal_time', 'TEXT'], ['order_created_at', 'TEXT'], ['available_at', 'TEXT'], ['published_at', 'TEXT'],
+      ['delay_seconds', 'INTEGER'], ['wu_snapshot_id', 'INTEGER'], ['wu_forecast_high_f', 'REAL'],
+      ['wu_collected_at_utc', 'TEXT'], ['taf_snapshot_id', 'INTEGER'], ['taf_forecast_high_c', 'REAL'],
+      ['taf_issue_time_utc', 'TEXT'], ['taf_collected_at_utc', 'TEXT'],
+    ]
+    for (const [column, definition] of additions) if (!columns.has(column)) getDatabase().exec(`ALTER TABLE amsc_strategy_signal_events ADD COLUMN ${column} ${definition}`)
   }
 
   createConnection(strategyCodes: string[]) {
@@ -152,15 +237,27 @@ class AmscStrategySignalRepository {
     if (!events.length) return
     const db = getDatabase()
     const insert = db.prepare(`INSERT INTO amsc_strategy_signal_events (
-      connection_id, event_type, topic, cursor, strategy_code, data_json, raw_json, received_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+      connection_id, event_type, topic, cursor, strategy_code, data_json, raw_json, received_at,
+      api_version, event_id, produced_at, signal_id, city_code, city_id, city_name, market_date,
+      bucket_label, side, signal_price, order_status, signal_time, order_created_at, available_at,
+      published_at, delay_seconds, wu_snapshot_id, wu_forecast_high_f, wu_collected_at_utc,
+      taf_snapshot_id, taf_forecast_high_c, taf_issue_time_utc, taf_collected_at_utc
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     const increment = db.prepare(`UPDATE amsc_strategy_signal_connections SET
       received_count=received_count + ?, saved_count=saved_count + ?, invalid_json_count=invalid_json_count + ?,
       updated_at=datetime('now') WHERE id=?`)
     const byConnection = new Map<number, { total: number; invalid: number }>()
     db.transaction(() => {
       for (const event of events) {
-        insert.run(event.connectionId, event.eventType, event.topic, event.cursor, event.strategyCode, event.dataJson, event.rawJson, event.receivedAt)
+        insert.run(
+          event.connectionId, event.eventType, event.topic, event.cursor, event.strategyCode, event.dataJson, event.rawJson, event.receivedAt,
+          event.apiVersion ?? null, event.eventId ?? null, event.producedAt ?? null, event.signalId ?? null,
+          event.cityCode ?? null, event.cityId ?? null, event.cityName ?? null, event.marketDate ?? null,
+          event.bucketLabel ?? null, event.side ?? null, event.signalPrice ?? null, event.orderStatus ?? null,
+          event.signalTime ?? null, event.orderCreatedAt ?? null, event.availableAt ?? null, event.publishedAt ?? null,
+          event.delaySeconds ?? null, event.wuSnapshotId ?? null, event.wuForecastHighF ?? null, event.wuCollectedAtUtc ?? null,
+          event.tafSnapshotId ?? null, event.tafForecastHighC ?? null, event.tafIssueTimeUtc ?? null, event.tafCollectedAtUtc ?? null,
+        )
         const counts = byConnection.get(event.connectionId) ?? { total: 0, invalid: 0 }
         counts.total += 1
         if (event.eventType === null) counts.invalid += 1
@@ -225,7 +322,7 @@ class AmscStrategySignalRepository {
       ORDER BY id DESC LIMIT ?`).all(safeLimit) as AmscStrategySignalConnection[]
   }
 
-  listEvents(input: { limit?: number; strategyCode?: string | null; eventType?: string | null } = {}): AmscStrategySignalEvent[] {
+  listStrategySignals(input: { limit?: number; strategyCode?: string | null } = {}): AmscStrategySignalEvent[] {
     this.ensureTables()
     const safeLimit = Math.min(Math.max(Math.floor(input.limit ?? 100), 1), 500)
     const conditions: string[] = []
@@ -234,15 +331,19 @@ class AmscStrategySignalRepository {
       conditions.push('strategy_code = ?')
       values.push(input.strategyCode)
     }
-    if (input.eventType) {
-      conditions.push('event_type = ?')
-      values.push(input.eventType)
-    }
+    conditions.push("event_type = 'strategy_signal'")
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
     return getDatabase().prepare(`SELECT
       id, connection_id AS connectionId, event_type AS eventType, topic, cursor,
-      strategy_code AS strategyCode, data_json AS dataJson, raw_json AS rawJson,
-      received_at AS receivedAt
+      strategy_code AS strategyCode, data_json AS dataJson, raw_json AS rawJson, received_at AS receivedAt,
+      api_version AS apiVersion, event_id AS eventId, produced_at AS producedAt, signal_id AS signalId,
+      city_code AS cityCode, city_id AS cityId, city_name AS cityName, market_date AS marketDate,
+      bucket_label AS bucketLabel, side, signal_price AS signalPrice, order_status AS orderStatus,
+      signal_time AS signalTime, order_created_at AS orderCreatedAt, available_at AS availableAt,
+      published_at AS publishedAt, delay_seconds AS delaySeconds, wu_snapshot_id AS wuSnapshotId,
+      wu_forecast_high_f AS wuForecastHighF, wu_collected_at_utc AS wuCollectedAtUtc,
+      taf_snapshot_id AS tafSnapshotId, taf_forecast_high_c AS tafForecastHighC,
+      taf_issue_time_utc AS tafIssueTimeUtc, taf_collected_at_utc AS tafCollectedAtUtc
       FROM amsc_strategy_signal_events ${where}
       ORDER BY received_at DESC, id DESC LIMIT ?`).all(...values, safeLimit) as AmscStrategySignalEvent[]
   }
