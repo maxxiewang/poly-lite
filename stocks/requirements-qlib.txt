@@ -1,2 +1,6 @@
 # Qlib 0.9.7 provides a Python 3.9 Apple Silicon-compatible wheel.
 pyqlib==0.9.7
+lightgbm==4.6.0
+numpy==1.26.4
+pandas==2.2.3
+pyarrow==20.0.0

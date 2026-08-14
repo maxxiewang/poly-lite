@@ -1,11 +1,13 @@
 {
-  "protocol_version": "1.0.0",
+  "protocol_version": "1.1.0",
   "status": "frozen",
   "purpose": "Personal A-share long-only strategy research for an initial CNY 1,000,000 account",
   "universe": {
     "market": "trainable",
     "point_in_time_membership": true,
     "exclude_st_always": true,
+    "exclude_delisting_period_always": true,
+    "announcement_prefilter_requires_point_in_time_timestamp": true,
     "exclude_suspended_on_trade_day": true,
     "respect_price_limits": true,
     "survivorship_bias_forbidden": true
@@ -35,12 +37,23 @@
     "close_cost": 0.0015,
     "minimum_commission": 5.0,
     "deal_price": "close",
-    "price_limit_mode": "board"
+    "price_limit_mode": "board",
+    "st_policy": "dynamic_exclude_and_force_exit_first_legal_trade_day",
+    "st_detection": "is_st_flag_or_name_contains_st",
+    "st_mark_to_market": "retain_real_prices_until_exit",
+    "label_future_st_path": "retain_future_prices_and_outcomes"
   },
   "diagnostics": {
     "topk_values": [20],
     "may_replace_production_result": false,
     "purpose": "Diagnose ranking breadth and concentration only"
+  },
+  "liquidity_evaluation": {
+    "signal_baseline": "all_point_in_time_eligible_stocks",
+    "execution_stress_universe": "trailing_20_market_session_mean_amount_ge_cny_20000000",
+    "stress_universe_may_replace_signal_baseline": false,
+    "cny_50000000_hard_floor_rejected": true,
+    "future_requirement": "add_order_participation_limit_or_slippage_using_only_pre_trade_information"
   },
   "time_validation": {
     "method": "purged_walk_forward",

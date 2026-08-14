@@ -10,7 +10,7 @@ import pandas as pd
 
 
 PYTHON = Path(r"D:\CODE\stockdb\.venv\Scripts\python.exe")
-BACKTEST = Path(r"D:\CODE\stockdb\scripts\backtest_alpha158_topk.py")
+BACKTEST = Path(__file__).resolve().parent / "scripts" / "backtest_alpha158_topk.py"
 QLIB = Path(r"D:\CODE\stockdb\export\qlib_bin")
 MODEL = Path(r"D:\CODE\stockdb\artifacts\alpha158_walkforward\h20_oos_2022_2026")
 MASK = Path(

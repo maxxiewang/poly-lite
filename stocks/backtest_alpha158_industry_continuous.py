@@ -8,8 +8,8 @@ from pathlib import Path
 import pandas as pd
 
 
-WORKSPACE = Path(r"D:\CODE\poly-lite\stocks")
-STOCKDB_SCRIPTS = Path(r"D:\CODE\stockdb\scripts")
+WORKSPACE = Path(__file__).resolve().parent
+STOCKDB_SCRIPTS = WORKSPACE / "scripts"
 if str(STOCKDB_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(STOCKDB_SCRIPTS))
 
@@ -23,7 +23,7 @@ MODEL_RUN = Path(
     r"D:\CODE\stockdb\artifacts\alpha158_rank_label_audit\h5_v1\seasoned_model_run"
 )
 INDUSTRY = Path(
-    r"D:\CODE\stockdb\reference_data\sw_industry\sw_l1_membership_intervals_research_symbols.parquet"
+    WORKSPACE / "reference_data" / "sw_industry" / "sw_l1_membership_intervals_research_symbols.parquet"
 )
 OUTPUT = Path(
     r"D:\CODE\stockdb\artifacts\alpha158_industry_constraint\continuous_baseline_vs_cap2"

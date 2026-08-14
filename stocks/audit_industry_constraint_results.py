@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 
-STOCKDB_SCRIPTS = Path(r"D:\CODE\stockdb\scripts")
+STOCKDB_SCRIPTS = Path(__file__).resolve().parent / "scripts"
 if str(STOCKDB_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(STOCKDB_SCRIPTS))
 
