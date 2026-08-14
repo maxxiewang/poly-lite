@@ -2,7 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
-type GtdOrderRequest = { mode: 'limit'; tokenId: string; price: number; size: number; expiration: number }
+type GtdOrderRequest = { mode: 'limit'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
 type FetchOrderRequest = { action: 'fetch'; orderId: string }
 type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest | FetchOrderRequest
@@ -117,7 +117,7 @@ export function placePolymarketFakOrder(input: { tokenId: string; amount: number
   return fakOrderClient.place(input)
 }
 
-export function placePolymarketGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number }) {
+export function placePolymarketGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {
   return fakOrderClient.placeGtd({ mode: 'limit', ...input })
 }
 

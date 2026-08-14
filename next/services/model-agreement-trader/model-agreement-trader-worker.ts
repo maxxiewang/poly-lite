@@ -26,6 +26,8 @@ const DEFAULT_NOTIFICATION_DEDUP_MS = 60_000
 const DEFAULT_SUBMISSION_RECOVERY_MS = 30_000
 const DEFAULT_OPEN_START_LOCAL_HOUR = 9
 const DEFAULT_OPEN_END_LOCAL_HOUR = 19
+const RETRYABLE_REJECTION_INITIAL_DELAY_MS = 5_000
+const RETRYABLE_REJECTION_MAX_DELAY_MS = 60_000
 
 type ModelPredictions = { fusion: number; metar: number; display: string; target: number }
 type ModelPredictionAssessment =
@@ -37,6 +39,13 @@ type WuTradeDecision =
   | { kind: 'allowed'; targetRounded: number; wuRounded: number; wuForecast: number }
   | { kind: 'waiting'; reason: string }
   | { kind: 'blocked'; reason: string; targetRounded: number; wuRounded: number; wuForecast: number }
+type Quote = { bid: number | null; ask: number | null; spread: number | null }
+type FactorSnapshotContext = {
+  quote?: Quote
+  limitPrice?: number | null
+  actionKey?: string
+  order?: Pick<ModelAgreementOrderRow, 'id' | 'yes_bid' | 'yes_ask' | 'spread' | 'limit_price' | 'sequence' | 'status' | 'filled_shares'>
+}
 type LatestStationInference = {
   city: City
   row: WeatherModelInferenceRow | null
@@ -61,6 +70,10 @@ function errorMessage(error: unknown) {
 
 function cents(value: number) {
   return Math.round(value * 100) / 100
+}
+
+function isDefinitiveOrderRejection(error: unknown) {
+  return /requestrejectederror/i.test(errorMessage(error))
 }
 
 export function roundHalfUp(value: number) {
@@ -204,6 +217,7 @@ export class ModelAgreementTraderWorker {
   private readonly lastOrderRefreshAt = new Map<number, number>()
   private readonly recentNotifications = new Map<string, number>()
   private readonly notificationsInFlight = new Set<string>()
+  private readonly retryableSubmissionAttempts = new Map<number, { count: number; retryAt: number }>()
   private timer: ReturnType<typeof setTimeout> | null = null
   private running = false
   private tickInFlight = false
@@ -248,7 +262,8 @@ export class ModelAgreementTraderWorker {
     return delivery
   }
 
-  private recordMonitorNotificationReason(signal: ModelAgreementSignalRow, reason: string) {
+  private recordMonitorNotificationReason(signal: ModelAgreementSignalRow, reason: string, context?: FactorSnapshotContext) {
+    this.captureFactorSnapshot(signal, 'waiting', reason, context)
     if (signal.monitor_notification_status === 'sent' || signal.monitor_notification_status === 'sending') return
     modelAgreementTraderRepository.updateSignal(signal.id, {
       monitorNotificationStatus: 'pending',
@@ -357,6 +372,11 @@ export class ModelAgreementTraderWorker {
       }
       return
     }
+    if (existing?.status === 'failed') {
+      const rearmed = modelAgreementTraderRepository.rearmPostOnlyRejectedSignal(existing.id, input)
+      if (rearmed) await this.evaluateSignal(rearmed)
+      return
+    }
     if (existing) {
       const refreshed = modelAgreementTraderRepository.refreshSignalInput(existing.id, input) ?? existing
       await this.evaluateSignal(refreshed)
@@ -364,6 +384,7 @@ export class ModelAgreementTraderWorker {
     }
     const signal = modelAgreementTraderRepository.createSignal(input)
     if (signal) {
+      this.captureFactorSnapshot(signal, 'signal_created', '模型融合与 M 实况一致，已生成交易信号', { actionKey: `inference:${row.id}` })
       await this.evaluateSignal(signal)
     }
   }
@@ -417,8 +438,81 @@ export class ModelAgreementTraderWorker {
     return { bid, ask, spread }
   }
 
+  /**
+   * Immutable audit snapshot for human review.  The semantic key deliberately
+   * deduplicates repeated poll iterations, while a new inference, WU version,
+   * price level, or order action produces a fresh row.
+   */
+  private captureFactorSnapshot(signal: ModelAgreementSignalRow, eventType: string, reason: string | null, context: FactorSnapshotContext = {}) {
+    const city = cities.find((item) => item.id === signal.city_id)
+    const quote = context.quote ?? (context.order
+      ? { bid: context.order.yes_bid, ask: context.order.yes_ask, spread: context.order.spread }
+      : this.quote(signal))
+    const bucket = parseTemperatureBucket(signal.bucket_label)
+    const inference = weatherModelInferenceRepository.getInference(signal.inference_id)
+    let response: Record<string, unknown> = {}
+    try { response = JSON.parse(inference?.response_json || '{}') as Record<string, unknown> } catch { /* retain a minimal snapshot */ }
+    const tafTemperatureC = numberFromResponse(response, 'tafTxC')
+    const wu = city ? weatherComForecastRepository.getLatest(city.id, signal.local_date) : undefined
+    const marketUnit = bucket?.unit ?? 'C'
+    const wuForecast = wu?.forecast_high_f == null ? null : marketUnit === 'F'
+      ? wu.forecast_high_f
+      : (wu.forecast_high_f - 32) * 5 / 9
+    const wuRounded = wuForecast == null ? null : roundHalfUp(wuForecast)
+    const limitPrice = context.limitPrice ?? context.order?.limit_price ?? null
+    const anchor = context.actionKey
+      ?? `${reason ?? ''}|${signal.inference_id}|${wu?.id ?? 'no-wu'}|${quote.bid ?? 'no-bid'}|${quote.ask ?? 'no-ask'}|${limitPrice ?? 'no-limit'}`
+    const payload = {
+      signal: {
+        id: signal.id, stationIcao: signal.station_icao, cityId: signal.city_id, cityName: signal.city_name,
+        localDate: signal.local_date, targetTemperatureC: signal.target_temperature_c, bucketLabel: signal.bucket_label,
+        marketUnit, marketTargetTemperature: targetValueForBucket(signal.target_temperature_c, marketUnit),
+        marketTargetRounded: roundedTargetForBucket(signal.target_temperature_c, marketUnit),
+        eventSlug: signal.event_slug, yesAssetId: signal.yes_asset_id,
+      },
+      action: { eventType, reason, limitPrice, order: context.order ?? null },
+      market: { yesBid: quote.bid, yesAsk: quote.ask, spread: quote.spread },
+      model: {
+        inferenceId: inference?.id ?? signal.inference_id, triggerType: inference?.trigger_type ?? null,
+        triggerObservedAtUtc: inference?.trigger_observed_at_utc ?? null, tafSnapshotId: inference?.taf_snapshot_id ?? null,
+        fusionPredictionC: signal.fusion_prediction_c, metarPredictionC: signal.metar_prediction_c,
+        tafTemperatureC, response,
+      },
+      wu: wu ? {
+        snapshotId: wu.id, forecastHighF: wu.forecast_high_f, forecastTemperature: wuForecast,
+        roundedTemperature: wuRounded, collectedAtUtc: wu.collected_at_utc,
+      } : null,
+    }
+    modelAgreementTraderRepository.recordFactorSnapshot({
+      signal_id: signal.id, event_type: eventType, reason,
+      snapshot_key: `${signal.id}|${eventType}|${anchor}`,
+      yes_bid: quote.bid, yes_ask: quote.ask, spread: quote.spread, limit_price: limitPrice,
+      fusion_prediction_c: signal.fusion_prediction_c, metar_prediction_c: signal.metar_prediction_c,
+      taf_temperature_c: tafTemperatureC, wu_snapshot_id: wu?.id ?? null,
+      wu_forecast_high_f: wu?.forecast_high_f ?? null, wu_forecast_temperature: wuForecast,
+      wu_rounded_temperature: wuRounded, payload_json: JSON.stringify(payload),
+    })
+  }
+
   private eligibleBid(bid: number | null) {
     return bid != null && Number.isFinite(bid) && bid >= this.minYesBid && bid < this.maxYesPrice
+  }
+
+  private postOnlyLimit(bid: number, ask: number | null) {
+    const requested = cents(bid + this.repriceStep)
+    if (ask == null || !Number.isFinite(ask)) return requested
+    // With a 1¢ spread, bid + 1¢ would take the offer and violate post-only.
+    // Rest at the bid instead; a later bid move will reprice the order.
+    const restingCeiling = cents(ask - this.repriceStep)
+    return restingCeiling < bid - EPSILON ? null : Math.min(requested, restingCeiling)
+  }
+
+  private retryableSubmissionDelay(signalId: number) {
+    const previous = this.retryableSubmissionAttempts.get(signalId)
+    const count = (previous?.count ?? 0) + 1
+    const delay = Math.min(RETRYABLE_REJECTION_MAX_DELAY_MS, RETRYABLE_REJECTION_INITIAL_DELAY_MS * 2 ** Math.min(count - 1, 4))
+    this.retryableSubmissionAttempts.set(signalId, { count, retryAt: Date.now() + delay })
+    return delay
   }
 
   private canOpenNewPosition(signal: ModelAgreementSignalRow) {
@@ -490,6 +584,8 @@ export class ModelAgreementTraderWorker {
     // A terminal signal is immutable. In particular, never turn an already
     // submitted/executed order into a second order on the next poll.
     if (!['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(signal.status)) return
+    const retry = this.retryableSubmissionAttempts.get(signal.id)
+    if (signal.status === 'armed' && retry && Date.now() < retry.retryAt) return
     const latestOrder = modelAgreementTraderRepository.getLatestOrder(signal.id)
 
     // A process can die between persisting the intent and receiving the
@@ -504,6 +600,7 @@ export class ModelAgreementTraderWorker {
 
     const weatherRisk = this.weatherRiskDecision(signal)
     if (weatherRisk.blocked && weatherRisk.reason) {
+      this.captureFactorSnapshot(signal, 'weather_blocked', weatherRisk.reason, { actionKey: `weather:${signal.inference_id}:${weatherRisk.reason}` })
       await this.closeSignal(signal, weatherRisk.reason, 'weather_blocked')
       console.log(`[MODEL-AGREEMENT] weather blocked station=${signal.station_icao} signal=${signal.id} reason=${weatherRisk.reason}`)
       return
@@ -518,7 +615,7 @@ export class ModelAgreementTraderWorker {
         const result = await this.cancelGtd(signal, latestOrder, wuDecision.reason)
         if (result !== 'cancelled_zero') return
       }
-      this.recordMonitorNotificationReason(signal, wuDecision.reason)
+      this.recordMonitorNotificationReason(signal, wuDecision.reason, { actionKey: `wu:${signal.inference_id}:${wuDecision.wuRounded}` })
       console.log(`[MODEL-AGREEMENT] WU waiting station=${signal.station_icao} signal=${signal.id} reason=${wuDecision.reason}`)
       return
     }
@@ -540,7 +637,7 @@ export class ModelAgreementTraderWorker {
           return
         }
         if (!allowNewOrders) return
-        const desiredLimit = this.eligibleBid(bid) ? cents(bid! + this.repriceStep) : null
+        const desiredLimit = this.eligibleBid(bid) ? this.postOnlyLimit(bid!, ask) : null
         if (refreshed.filled_shares <= EPSILON && desiredLimit != null && desiredLimit < this.maxYesPrice && refreshed.limit_price != null && desiredLimit >= refreshed.limit_price + this.repriceStep - EPSILON) {
           if ((await this.cancelGtd(signal, refreshed, 'bid_moved_up_reprice')) === 'cancelled_zero') return this.submitGtd(signal, bid!, ask, spread)
         }
@@ -552,14 +649,15 @@ export class ModelAgreementTraderWorker {
 
     const { bid, ask, spread } = this.quote(signal)
     modelAgreementTraderRepository.updateSignal(signal.id, { yesBid: bid, yesAsk: ask })
-    if (bid == null || !Number.isFinite(bid)) return this.recordMonitorNotificationReason(signal, 'YES bid 不可用或盘口已过期')
-    if (bid < this.minYesBid) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 低于最低阈值 ${price(this.minYesBid)}`)
-    if (bid >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 已达到最高价格 ${price(this.maxYesPrice)}`)
+    const quote = { bid, ask, spread }
+    if (bid == null || !Number.isFinite(bid)) return this.recordMonitorNotificationReason(signal, 'YES bid 不可用或盘口已过期', { quote })
+    if (bid < this.minYesBid) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 低于最低阈值 ${price(this.minYesBid)}`, { quote })
+    if (bid >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, `YES bid ${price(bid)} 已达到最高价格 ${price(this.maxYesPrice)}`, { quote })
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling
     // this model strategy must not silently reactivate legacy shadow strategies.
-    if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '模型一致策略实盘开关未开启')
-    if (!this.canOpenNewPosition(signal)) return this.recordMonitorNotificationReason(signal, '当前不在城市当地允许开仓时段')
-    if (wuDecision.kind === 'waiting') return this.recordMonitorNotificationReason(signal, wuDecision.reason)
+    if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '模型一致策略实盘开关未开启', { quote })
+    if (!this.canOpenNewPosition(signal)) return this.recordMonitorNotificationReason(signal, '当前不在城市当地允许开仓时段', { quote })
+    if (wuDecision.kind === 'waiting') return this.recordMonitorNotificationReason(signal, wuDecision.reason, { quote })
     if (modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.yes_asset_id)) {
       modelAgreementTraderRepository.updateSignal(signal.id, {
         status: 'failed',
@@ -567,28 +665,33 @@ export class ModelAgreementTraderWorker {
         monitorNotificationStatus: 'pending',
         monitorNotificationReason: '同一 YES 资产已经存在成交或活动订单',
       })
+      this.captureFactorSnapshot(signal, 'duplicate_exposure_blocked', '同一 YES 资产已经存在成交或活动订单', { quote, actionKey: `duplicate:${signal.yes_asset_id}` })
       this.notify('模型一致信号已阻止重复下单', `${this.signalSummary(signal)}\n同一 YES 资产已经存在成交或活动订单。`)
       return
     }
-    const limitPrice = cents(bid + this.repriceStep)
-    if (limitPrice >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, 'GTD 限价已达到最高价格限制')
+    const limitPrice = this.postOnlyLimit(bid, ask)
+    if (limitPrice == null) return this.recordMonitorNotificationReason(signal, '盘口倒挂，无法生成 post-only GTD 限价', { quote })
+    if (limitPrice >= this.maxYesPrice) return this.recordMonitorNotificationReason(signal, 'GTD 限价已达到最高价格限制', { quote, limitPrice })
     this.notifyEligibleMonitorSignal(signal, bid, ask, spread)
     return this.submitGtd(signal, bid, ask, spread)
   }
 
   private async submitGtd(signal: ModelAgreementSignalRow, bid: number, ask: number | null, spread: number | null) {
-    const limitPrice = cents(bid + this.repriceStep)
-    if (limitPrice >= this.maxYesPrice) return
+    const limitPrice = this.postOnlyLimit(bid, ask)
+    if (limitPrice == null || limitPrice >= this.maxYesPrice) return
     if (Date.parse(signal.expires_at) <= Date.now() + 65_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
     const order = modelAgreementTraderRepository.claimOrder({
       signalId: signal.id, orderType: 'GTD', yesBid: bid, yesAsk: ask, spread,
       limitPrice, requestedShares: this.gtdShares,
     })
     if (!order) return
+    this.captureFactorSnapshot(signal, 'gtd_submission_requested', '已请求提交 post-only GTD', {
+      quote: { bid, ask, spread }, limitPrice, actionKey: `order:${order.id}:requested`, order,
+    })
     try {
       const response = await placePolymarketGtdOrder({
         tokenId: signal.yes_asset_id, price: limitPrice, size: this.gtdShares,
-        expiration: Math.floor(Date.parse(signal.expires_at) / 1_000),
+        expiration: Math.floor(Date.parse(signal.expires_at) / 1_000), postOnly: true,
       })
       const exchangeOrderId = extractOrderId(response)
       const submitted = exchangeState(response, this.gtdShares)
@@ -596,22 +699,46 @@ export class ModelAgreementTraderWorker {
       if (!exchangeOrderId) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: filled, averageFillPrice: submitted.price, response, error: 'exchange response missing order id' })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'gtd_submission_missing_order_id' })
+        this.captureFactorSnapshot(signal, 'gtd_submission_unconfirmed', '交易所响应缺少订单号', {
+          quote: { bid, ask, spread }, limitPrice, actionKey: `order:${order.id}:unconfirmed`, order,
+        })
         this.notify('GTD 下单状态未确认', `${this.signalSummary(signal)}\n交易所响应缺少订单号，已停止自动重试。`)
         return
       }
       const status = filled >= this.gtdShares - EPSILON || submitted.status?.includes('filled') || submitted.status?.includes('matched')
         ? 'filled'
         : 'live'
+      this.retryableSubmissionAttempts.delete(signal.id)
       modelAgreementTraderRepository.updateOrder(order.id, { status, exchangeOrderId, filledShares: status === 'filled' && filled <= EPSILON ? this.gtdShares : filled, averageFillPrice: submitted.price, response })
       modelAgreementTraderRepository.updateSignal(signal.id, status === 'filled'
         ? { status: 'executed', executedAt: new Date().toISOString() }
         : { status: 'gtd_live' })
+      this.captureFactorSnapshot(signal, status === 'filled' ? 'gtd_filled' : 'gtd_live', status === 'filled' ? 'GTD 已全部成交' : 'GTD 挂单已提交', {
+        quote: { bid, ask, spread }, limitPrice, actionKey: `order:${order.id}:${status}`, order: { ...order, status, filled_shares: status === 'filled' && filled <= EPSILON ? this.gtdShares : filled },
+      })
       this.notify(status === 'filled' ? 'GTD 已全部成交' : 'GTD 挂单已提交', `${this.signalSummary(signal)}\n限价 ${price(limitPrice)} · ${this.gtdShares} shares\nYES bid/ask：${price(bid)} / ${price(ask)}`)
       console.log(`[MODEL-AGREEMENT] GTD live station=${signal.station_icao} bucket=${signal.bucket_label} limit=${limitPrice.toFixed(2)} shares=${this.gtdShares}`)
     } catch (error) {
-      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: errorMessage(error) })
+      const message = errorMessage(error)
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: message })
+      if (isDefinitiveOrderRejection(error)) {
+        const delay = this.retryableSubmissionDelay(signal.id)
+        modelAgreementTraderRepository.updateSignal(signal.id, {
+          status: 'armed',
+          invalidReason: null,
+          monitorNotificationReason: `交易所明确拒绝且未创建订单；${Math.ceil(delay / 1_000)} 秒后自动重试`,
+        })
+        this.captureFactorSnapshot(signal, 'gtd_rejected_retrying', `交易所明确拒绝且未创建订单；${Math.ceil(delay / 1_000)} 秒后自动重试`, {
+          quote: { bid, ask, spread }, limitPrice, actionKey: `order:${order.id}:rejected`, order,
+        })
+        console.warn(`[MODEL-AGREEMENT] GTD rejected before creation; retrying signal=${signal.id} in ${delay}ms: ${message}`)
+        return
+      }
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'gtd_submission_failed' })
-      this.notify('GTD 下单失败', `${this.signalSummary(signal)}\n${errorMessage(error)}`)
+      this.captureFactorSnapshot(signal, 'gtd_submission_failed', message, {
+        quote: { bid, ask, spread }, limitPrice, actionKey: `order:${order.id}:failed`, order,
+      })
+      this.notify('GTD 下单失败', `${this.signalSummary(signal)}\n${message}`)
     }
   }
 
@@ -628,14 +755,17 @@ export class ModelAgreementTraderWorker {
         const finalFilled = filled || order.requested_shares
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', filledShares: finalFilled, averageFillPrice: state.price, response })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
+        this.captureFactorSnapshot(signal, 'gtd_filled', '交易所确认 GTD 已成交', { actionKey: `order:${order.id}:filled`, order })
         this.notify('GTD 已成交', `${this.signalSummary(signal)}\n成交 ${price(finalFilled)} shares · 均价 ${price(state.price ?? order.limit_price)}`)
       } else if (state.status?.includes('cancel')) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', filledShares: filled, averageFillPrice: state.price, response })
         if (filled > EPSILON) {
           modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
+          this.captureFactorSnapshot(signal, 'gtd_partially_filled_cancelled', '交易所已撤销剩余部分，保留已成交仓位', { actionKey: `order:${order.id}:partial-cancelled`, order })
           this.notify('GTD 部分成交后已撤单', `${this.signalSummary(signal)}\n已成交 ${price(filled)} shares；为避免加仓，信号不再重开。`)
         } else {
           modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed' })
+          this.captureFactorSnapshot(signal, 'gtd_cancelled', '交易所撤销未成交 GTD，信号重新等待条件', { actionKey: `order:${order.id}:cancelled`, order })
         }
       } else if (filled > order.filled_shares) {
         modelAgreementTraderRepository.updateOrder(order.id, { filledShares: filled, averageFillPrice: state.price, response })
@@ -671,6 +801,7 @@ export class ModelAgreementTraderWorker {
     if (!order.exchange_order_id) {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: `${reason}: missing exchange order id` })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: missing_exchange_order_id` })
+      this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', `${reason}: 缺少交易所订单号`, { actionKey: `order:${order.id}:cancel-missing-id`, order })
       this.notify('GTD 撤单状态未确认', `${this.signalSummary(signal)}\n订单缺少交易所编号，已停止自动操作。`)
       return 'unconfirmed'
     }
@@ -682,22 +813,26 @@ export class ModelAgreementTraderWorker {
       if (!state.status?.includes('cancel') && !state.status?.includes('fill') && !state.status?.includes('match')) {
         modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: cancellation state not confirmed`, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse } })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: cancellation_state_unconfirmed` })
+        this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', `${reason}: 交易所未确认撤单终态`, { actionKey: `order:${order.id}:cancel-unconfirmed`, order })
         this.notify('GTD 撤单状态未确认', `${this.signalSummary(signal)}\n交易所未返回终态，已停止自动操作。`)
         return 'unconfirmed'
       }
       if (filled > EPSILON || state.status?.includes('fill') || state.status?.includes('match')) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', filledShares: filled, averageFillPrice: state.price, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse }, error: reason })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
+        this.captureFactorSnapshot(signal, 'gtd_filled', `撤单前已有 ${price(filled)} shares 成交`, { actionKey: `order:${order.id}:cancel-filled`, order })
         this.notify('GTD 撤单前已有成交', `${this.signalSummary(signal)}\n已成交 ${price(filled)} shares；为避免加仓，信号不再重开。`)
         return 'filled_or_partial'
       }
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', filledShares: 0, averageFillPrice: state.price, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse }, error: reason })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed' })
+      this.captureFactorSnapshot(signal, 'gtd_cancelled', `GTD 已撤单：${reason}`, { actionKey: `order:${order.id}:cancelled:${reason}`, order })
       if (reason !== 'bid_moved_up_reprice') this.notify('GTD 已撤单', `${this.signalSummary(signal)}\n原因：${reason}`)
       return 'cancelled_zero'
     } catch (error) {
       modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: ${errorMessage(error)}` })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: gtd_cancel_failed` })
+      this.captureFactorSnapshot(signal, 'gtd_cancel_failed', `${reason}: ${errorMessage(error)}`, { actionKey: `order:${order.id}:cancel-failed`, order })
       this.notify('GTD 撤单失败', `${this.signalSummary(signal)}\n已停止自动操作，需人工确认订单状态。`)
       return 'unconfirmed'
     }
@@ -727,6 +862,9 @@ export class ModelAgreementTraderWorker {
                 ? `下单前天气风险过滤：${reason}`
               : `信号失效前未满足 Bark 推送条件：${reason}`,
           }),
+    })
+    this.captureFactorSnapshot(signal, status === 'weather_blocked' ? 'weather_blocked' : `signal_${status}`, reason, {
+      actionKey: `close:${status}:${signal.inference_id}:${reason}`,
     })
     // A signal that never passed the trading prerequisites was never announced
     // as monitored, so its later invalidation/expiry must stay database-only.

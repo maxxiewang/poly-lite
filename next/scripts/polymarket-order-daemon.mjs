@@ -69,6 +69,7 @@ async function placeOrder(payload) {
       price: String(price),
       size: String(size),
       expiration,
+      postOnly: payload.postOnly === true,
     })
   }
 

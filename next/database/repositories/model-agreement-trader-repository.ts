@@ -71,6 +71,27 @@ export type ModelAgreementWuBlockRow = {
   created_at: string
 }
 
+export type ModelAgreementFactorSnapshotRow = {
+  id: number
+  signal_id: number
+  event_type: string
+  reason: string | null
+  snapshot_key: string
+  yes_bid: number | null
+  yes_ask: number | null
+  spread: number | null
+  limit_price: number | null
+  fusion_prediction_c: number | null
+  metar_prediction_c: number | null
+  taf_temperature_c: number | null
+  wu_snapshot_id: number | null
+  wu_forecast_high_f: number | null
+  wu_forecast_temperature: number | null
+  wu_rounded_temperature: number | null
+  payload_json: string
+  created_at: string
+}
+
 let initialized = false
 
 function json(value: unknown) {
@@ -169,6 +190,30 @@ class ModelAgreementTraderRepository {
         ON model_agreement_wu_blocks(signal_id, id DESC);
       CREATE INDEX IF NOT EXISTS idx_model_agreement_wu_blocks_station_date
         ON model_agreement_wu_blocks(station_icao, local_date, id DESC);
+
+      CREATE TABLE IF NOT EXISTS model_agreement_factor_snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL,
+        event_type TEXT NOT NULL,
+        reason TEXT,
+        snapshot_key TEXT NOT NULL UNIQUE,
+        yes_bid REAL,
+        yes_ask REAL,
+        spread REAL,
+        limit_price REAL,
+        fusion_prediction_c REAL,
+        metar_prediction_c REAL,
+        taf_temperature_c REAL,
+        wu_snapshot_id INTEGER,
+        wu_forecast_high_f REAL,
+        wu_forecast_temperature REAL,
+        wu_rounded_temperature REAL,
+        payload_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY(signal_id) REFERENCES model_agreement_trade_signals(id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_model_agreement_factor_snapshots_signal
+        ON model_agreement_factor_snapshots(signal_id, id DESC);
     `)
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_status', "TEXT NOT NULL DEFAULT 'pending'")
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_reason', 'TEXT')
@@ -283,6 +328,32 @@ class ModelAgreementTraderRepository {
       input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
       input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
       input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.expires_at, id,
+    )
+    if (!result.changes) return undefined
+    checkpoint()
+    return this.getSignal(id)
+  }
+
+  rearmPostOnlyRejectedSignal(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
+    this.ensureTables()
+    const latestOrder = this.getLatestOrder(id)
+    const isSafeToRetry = latestOrder
+      && latestOrder.status === 'failed'
+      && !latestOrder.exchange_order_id
+      && /post-only mode/i.test(latestOrder.error ?? '')
+    if (!isSafeToRetry) return undefined
+    const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
+      station_icao=?, city_id=?, city_name=?, local_date=?, inference_id=?,
+      fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?,
+      event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, expires_at=?,
+      status='armed', invalid_reason=NULL,
+      monitor_notification_reason='已启用 post-only GTD，等待重新提交',
+      updated_at=datetime('now')
+      WHERE id=? AND status='failed' AND invalid_reason='gtd_submission_failed'`).run(
+      input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
+      input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
+      input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id,
+      input.expires_at, id,
     )
     if (!result.changes) return undefined
     checkpoint()
@@ -418,6 +489,31 @@ class ModelAgreementTraderRepository {
     const placeholders = signalIds.map(() => '?').join(',')
     return getDatabase().prepare(`SELECT * FROM model_agreement_wu_blocks
       WHERE signal_id IN (${placeholders}) ORDER BY signal_id DESC, id DESC`).all(...signalIds) as ModelAgreementWuBlockRow[]
+  }
+
+  recordFactorSnapshot(input: Omit<ModelAgreementFactorSnapshotRow, 'id' | 'created_at'>) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_factor_snapshots (
+      signal_id, event_type, reason, snapshot_key, yes_bid, yes_ask, spread,
+      limit_price, fusion_prediction_c, metar_prediction_c, taf_temperature_c,
+      wu_snapshot_id, wu_forecast_high_f, wu_forecast_temperature,
+      wu_rounded_temperature, payload_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      input.signal_id, input.event_type, input.reason, input.snapshot_key,
+      input.yes_bid, input.yes_ask, input.spread, input.limit_price,
+      input.fusion_prediction_c, input.metar_prediction_c, input.taf_temperature_c,
+      input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_forecast_temperature,
+      input.wu_rounded_temperature, input.payload_json,
+    )
+    checkpoint()
+  }
+
+  listFactorSnapshotsForSignals(signalIds: number[]) {
+    this.ensureTables()
+    if (!signalIds.length) return [] as ModelAgreementFactorSnapshotRow[]
+    const placeholders = signalIds.map(() => '?').join(',')
+    return getDatabase().prepare(`SELECT * FROM model_agreement_factor_snapshots
+      WHERE signal_id IN (${placeholders}) ORDER BY signal_id DESC, id DESC`).all(...signalIds) as ModelAgreementFactorSnapshotRow[]
   }
 
   updateOrder(id: number, input: {

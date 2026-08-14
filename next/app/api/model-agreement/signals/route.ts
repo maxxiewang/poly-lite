@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
     const signals = modelAgreementTraderRepository.listRecentSignals(limit)
     const orders = modelAgreementTraderRepository.listOrdersForSignals(signals.map((signal) => signal.id))
     const wuBlocks = modelAgreementTraderRepository.listWuBlocksForSignals(signals.map((signal) => signal.id))
+    const factorSnapshots = modelAgreementTraderRepository.listFactorSnapshotsForSignals(signals.map((signal) => signal.id))
     const ordersBySignal = new Map<number, typeof orders>()
     orders.forEach((order) => {
       const current = ordersBySignal.get(order.signal_id) ?? []
@@ -23,6 +24,12 @@ export async function GET(request: NextRequest) {
       current.push(block)
       wuBlocksBySignal.set(block.signal_id, current)
     })
+    const factorSnapshotsBySignal = new Map<number, typeof factorSnapshots>()
+    factorSnapshots.forEach((snapshot) => {
+      const current = factorSnapshotsBySignal.get(snapshot.signal_id) ?? []
+      current.push(snapshot)
+      factorSnapshotsBySignal.set(snapshot.signal_id, current)
+    })
     return NextResponse.json({
       success: true,
       summary: modelAgreementTraderRepository.getDashboardSummary(),
@@ -30,6 +37,8 @@ export async function GET(request: NextRequest) {
         ...signal,
         orders: ordersBySignal.get(signal.id) ?? [],
         wu_blocks: wuBlocksBySignal.get(signal.id) ?? [],
+        factor_snapshots: factorSnapshotsBySignal.get(signal.id) ?? [],
+        latest_factor_snapshot: factorSnapshotsBySignal.get(signal.id)?.[0] ?? null,
       })),
     })
   } catch (error) {
