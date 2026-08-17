@@ -4,6 +4,7 @@ import test from 'node:test'
 import type { WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
 import {
   modelPredictions,
+  noOrderShares,
   roundHalfUp,
   roundedTargetForBucket,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
@@ -52,6 +53,13 @@ test('market targets use half-up rounding in the market unit', () => {
   assert.equal(roundedTargetForBucket(32, 'F'), 90)
   assert.equal(roundedTargetForBucket(32.49, 'C'), 32)
   assert.equal(roundedTargetForBucket(32.5, 'C'), 33)
+})
+
+test('NO order sizing keeps five shares unless they cost less than one dollar', () => {
+  assert.equal(noOrderShares(0.25), 5)
+  assert.equal(noOrderShares(0.20), 5)
+  assert.equal(noOrderShares(0.06), 16.67)
+  assert.ok(noOrderShares(0.06) * 0.06 >= 1)
 })
 
 test('station-specific weather risk blocks only matching audited regimes', () => {

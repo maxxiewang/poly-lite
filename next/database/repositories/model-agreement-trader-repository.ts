@@ -18,10 +18,15 @@ export type ModelAgreementSignalRow = {
   event_title: string
   bucket_label: string
   yes_asset_id: string
+  no_asset_id: string | null
+  execution_side: 'YES' | 'NO'
+  execution_asset_id: string
   status: ModelAgreementSignalStatus
   invalid_reason: string | null
   last_yes_bid: number | null
   last_yes_ask: number | null
+  last_no_bid: number | null
+  last_no_ask: number | null
   expires_at: string
   executed_at: string | null
   monitor_notification_status: 'pending' | 'sending' | 'sent' | 'failed'
@@ -38,8 +43,12 @@ export type ModelAgreementOrderRow = {
   order_type: 'FAK' | 'GTD'
   status: ModelAgreementOrderStatus
   exchange_order_id: string | null
+  execution_side: 'YES' | 'NO'
+  execution_asset_id: string
   yes_bid: number | null
   yes_ask: number | null
+  execution_bid: number | null
+  execution_ask: number | null
   spread: number | null
   limit_price: number | null
   requested_notional_usd: number | null
@@ -79,6 +88,8 @@ export type ModelAgreementFactorSnapshotRow = {
   snapshot_key: string
   yes_bid: number | null
   yes_ask: number | null
+  no_bid: number | null
+  no_ask: number | null
   spread: number | null
   limit_price: number | null
   fusion_prediction_c: number | null
@@ -91,6 +102,11 @@ export type ModelAgreementFactorSnapshotRow = {
   payload_json: string
   created_at: string
 }
+
+export type ModelAgreementSignalInput = Omit<ModelAgreementSignalRow,
+  'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' |
+  'last_no_bid' | 'last_no_ask' | 'executed_at' | 'monitor_notification_status' |
+  'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>
 
 let initialized = false
 
@@ -124,10 +140,15 @@ class ModelAgreementTraderRepository {
         event_title TEXT NOT NULL,
         bucket_label TEXT NOT NULL,
         yes_asset_id TEXT NOT NULL,
+        no_asset_id TEXT,
+        execution_side TEXT NOT NULL DEFAULT 'YES',
+        execution_asset_id TEXT,
         status TEXT NOT NULL,
         invalid_reason TEXT,
         last_yes_bid REAL,
         last_yes_ask REAL,
+        last_no_bid REAL,
+        last_no_ask REAL,
         expires_at TEXT NOT NULL,
         executed_at TEXT,
         monitor_notification_status TEXT NOT NULL DEFAULT 'pending',
@@ -146,8 +167,12 @@ class ModelAgreementTraderRepository {
         order_type TEXT NOT NULL,
         status TEXT NOT NULL,
         exchange_order_id TEXT,
+        execution_side TEXT NOT NULL DEFAULT 'YES',
+        execution_asset_id TEXT,
         yes_bid REAL,
         yes_ask REAL,
+        execution_bid REAL,
+        execution_ask REAL,
         spread REAL,
         limit_price REAL,
         requested_notional_usd REAL,
@@ -199,6 +224,8 @@ class ModelAgreementTraderRepository {
         snapshot_key TEXT NOT NULL UNIQUE,
         yes_bid REAL,
         yes_ask REAL,
+        no_bid REAL,
+        no_ask REAL,
         spread REAL,
         limit_price REAL,
         fusion_prediction_c REAL,
@@ -218,18 +245,38 @@ class ModelAgreementTraderRepository {
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_status', "TEXT NOT NULL DEFAULT 'pending'")
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_reason', 'TEXT')
     ensureColumn('model_agreement_trade_signals', 'monitor_notified_at', 'TEXT')
+    ensureColumn('model_agreement_trade_signals', 'no_asset_id', 'TEXT')
+    ensureColumn('model_agreement_trade_signals', 'execution_side', "TEXT NOT NULL DEFAULT 'YES'")
+    ensureColumn('model_agreement_trade_signals', 'execution_asset_id', 'TEXT')
+    ensureColumn('model_agreement_trade_signals', 'last_no_bid', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'last_no_ask', 'REAL')
+    ensureColumn('model_agreement_trade_orders', 'execution_side', "TEXT NOT NULL DEFAULT 'YES'")
+    ensureColumn('model_agreement_trade_orders', 'execution_asset_id', 'TEXT')
+    ensureColumn('model_agreement_trade_orders', 'execution_bid', 'REAL')
+    ensureColumn('model_agreement_trade_orders', 'execution_ask', 'REAL')
+    ensureColumn('model_agreement_factor_snapshots', 'no_bid', 'REAL')
+    ensureColumn('model_agreement_factor_snapshots', 'no_ask', 'REAL')
+    getDatabase().exec(`
+      UPDATE model_agreement_trade_signals SET execution_asset_id=yes_asset_id
+      WHERE execution_asset_id IS NULL;
+      UPDATE model_agreement_trade_orders
+      SET execution_asset_id=(SELECT yes_asset_id FROM model_agreement_trade_signals WHERE id=model_agreement_trade_orders.signal_id)
+      WHERE execution_asset_id IS NULL;
+    `)
   }
 
-  createSignal(input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
+  createSignal(input: ModelAgreementSignalInput) {
     this.ensureTables()
     getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_trade_signals (
       signal_key, station_icao, city_id, city_name, local_date, inference_id,
       fusion_prediction_c, metar_prediction_c, target_temperature_c,
-      event_slug, event_title, bucket_label, yes_asset_id, status, expires_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'armed', ?)`)
+      event_slug, event_title, bucket_label, yes_asset_id, no_asset_id,
+      execution_side, execution_asset_id, status, expires_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'armed', ?)`)
       .run(input.signal_key, input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
         input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
-        input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.expires_at)
+        input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id,
+        input.no_asset_id, input.execution_side, input.execution_asset_id, input.expires_at)
     checkpoint()
     return this.getSignalByKey(input.signal_key)
   }
@@ -239,11 +286,11 @@ class ModelAgreementTraderRepository {
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals WHERE signal_key=?`).get(signalKey) as ModelAgreementSignalRow | undefined
   }
 
-  getSignalByAssetForDate(stationIcao: string, localDate: string, yesAssetId: string) {
+  getSignalByExecutionAssetForDate(stationIcao: string, localDate: string, executionAssetId: string) {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
-      WHERE station_icao=? AND local_date=? AND yes_asset_id=?
-      ORDER BY id DESC LIMIT 1`).get(stationIcao, localDate, yesAssetId) as ModelAgreementSignalRow | undefined
+      WHERE station_icao=? AND local_date=? AND execution_asset_id=?
+      ORDER BY id DESC LIMIT 1`).get(stationIcao, localDate, executionAssetId) as ModelAgreementSignalRow | undefined
   }
 
   getSignal(id: number) {
@@ -297,22 +344,24 @@ class ModelAgreementTraderRepository {
     return { signals: normalized(signals), orders: normalized(orders), wuBlocks: Number(wuBlocks.total ?? 0) }
   }
 
-  refreshSignalInput(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
+  refreshSignalInput(id: number, input: ModelAgreementSignalInput) {
     this.ensureTables()
     getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
       city_id=?, city_name=?, inference_id=?, fusion_prediction_c=?, metar_prediction_c=?,
-      target_temperature_c=?, event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?,
+      target_temperature_c=?, event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
+      execution_side=?, execution_asset_id=?,
       expires_at=?, updated_at=datetime('now')
       WHERE id=? AND status IN ('armed', 'fak_submitted', 'gtd_live')`).run(
       input.city_id, input.city_name, input.inference_id, input.fusion_prediction_c,
       input.metar_prediction_c, input.target_temperature_c, input.event_slug,
-      input.event_title, input.bucket_label, input.yes_asset_id, input.expires_at, id,
+      input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
+      input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
     checkpoint()
     return this.getSignal(id)
   }
 
-  rearmInvalidatedSignal(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
+  rearmInvalidatedSignal(id: number, input: ModelAgreementSignalInput) {
     this.ensureTables()
     const filled = getDatabase().prepare(`SELECT COALESCE(MAX(filled_shares), 0) AS filled
       FROM model_agreement_trade_orders WHERE signal_id=?`).get(id) as { filled: number }
@@ -320,21 +369,23 @@ class ModelAgreementTraderRepository {
     const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
       station_icao=?, city_id=?, city_name=?, local_date=?, inference_id=?,
       fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?,
-      event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, expires_at=?,
-      status='armed', invalid_reason=NULL, last_yes_bid=NULL, last_yes_ask=NULL,
+      event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
+      execution_side=?, execution_asset_id=?, expires_at=?,
+      status='armed', invalid_reason=NULL, last_yes_bid=NULL, last_yes_ask=NULL, last_no_bid=NULL, last_no_ask=NULL,
       monitor_notification_status='pending', monitor_notification_reason=NULL, monitor_notified_at=NULL,
       updated_at=datetime('now')
       WHERE id=? AND status='invalidated'`).run(
       input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
       input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
-      input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.expires_at, id,
+      input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
+      input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
     if (!result.changes) return undefined
     checkpoint()
     return this.getSignal(id)
   }
 
-  rearmPostOnlyRejectedSignal(id: number, input: Omit<ModelAgreementSignalRow, 'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' | 'executed_at' | 'monitor_notification_status' | 'monitor_notification_reason' | 'monitor_notified_at' | 'created_at' | 'updated_at'>) {
+  rearmPostOnlyRejectedSignal(id: number, input: ModelAgreementSignalInput) {
     this.ensureTables()
     const latestOrder = this.getLatestOrder(id)
     const isSafeToRetry = latestOrder
@@ -345,33 +396,34 @@ class ModelAgreementTraderRepository {
     const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
       station_icao=?, city_id=?, city_name=?, local_date=?, inference_id=?,
       fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?,
-      event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, expires_at=?,
+      event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
+      execution_side=?, execution_asset_id=?, expires_at=?,
       status='armed', invalid_reason=NULL,
       monitor_notification_reason='已启用 post-only GTD，等待重新提交',
       updated_at=datetime('now')
       WHERE id=? AND status='failed' AND invalid_reason='gtd_submission_failed'`).run(
       input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
       input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
-      input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id,
-      input.expires_at, id,
+      input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
+      input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
     if (!result.changes) return undefined
     checkpoint()
     return this.getSignal(id)
   }
 
-  hasOtherAssetExposure(signalId: number, stationIcao: string, localDate: string, yesAssetId: string) {
+  hasOtherAssetExposure(signalId: number, stationIcao: string, localDate: string, executionAssetId: string) {
     this.ensureTables()
     const row = getDatabase().prepare(`SELECT 1 AS found
       FROM model_agreement_trade_signals signal
       LEFT JOIN model_agreement_trade_orders orders ON orders.signal_id=signal.id
-      WHERE signal.id<>? AND signal.station_icao=? AND signal.local_date=? AND signal.yes_asset_id=?
+      WHERE signal.id<>? AND signal.station_icao=? AND signal.local_date=? AND signal.execution_asset_id=?
         AND (
           signal.status IN ('submitting', 'fak_submitted', 'gtd_live', 'executed')
           OR COALESCE(orders.filled_shares, 0)>0
           OR orders.status IN ('pending', 'submitted', 'live', 'filled')
         )
-      LIMIT 1`).get(signalId, stationIcao, localDate, yesAssetId) as { found: number } | undefined
+      LIMIT 1`).get(signalId, stationIcao, localDate, executionAssetId) as { found: number } | undefined
     return Boolean(row)
   }
 
@@ -380,6 +432,10 @@ class ModelAgreementTraderRepository {
     orderType: 'FAK' | 'GTD'
     yesBid: number | null
     yesAsk: number | null
+    executionSide: 'YES' | 'NO'
+    executionAssetId: string
+    executionBid: number | null
+    executionAsk: number | null
     spread: number | null
     limitPrice?: number | null
     requestedNotionalUsd?: number | null
@@ -394,10 +450,12 @@ class ModelAgreementTraderRepository {
       const next = db.prepare(`SELECT COALESCE(MAX(sequence), 0) + 1 AS sequence
         FROM model_agreement_trade_orders WHERE signal_id=?`).get(input.signalId) as { sequence: number }
       const result = db.prepare(`INSERT INTO model_agreement_trade_orders (
-        signal_id, sequence, order_type, status, yes_bid, yes_ask, spread,
+        signal_id, sequence, order_type, status, execution_side, execution_asset_id,
+        yes_bid, yes_ask, execution_bid, execution_ask, spread,
         limit_price, requested_notional_usd, requested_shares
-      ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`).run(
-        input.signalId, next.sequence, input.orderType, input.yesBid, input.yesAsk,
+      ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        input.signalId, next.sequence, input.orderType, input.executionSide, input.executionAssetId,
+        input.yesBid, input.yesAsk, input.executionBid, input.executionAsk,
         input.spread, input.limitPrice ?? null, input.requestedNotionalUsd ?? null,
         input.requestedShares ?? null,
       )
@@ -412,6 +470,8 @@ class ModelAgreementTraderRepository {
     invalidReason?: string | null
     yesBid?: number | null
     yesAsk?: number | null
+    noBid?: number | null
+    noAsk?: number | null
     executedAt?: string | null
     monitorNotificationStatus?: ModelAgreementSignalRow['monitor_notification_status']
     monitorNotificationReason?: string | null
@@ -424,6 +484,8 @@ class ModelAgreementTraderRepository {
     if (input.invalidReason !== undefined) { updates.push('invalid_reason=?'); values.push(input.invalidReason) }
     if (input.yesBid !== undefined) { updates.push('last_yes_bid=?'); values.push(input.yesBid) }
     if (input.yesAsk !== undefined) { updates.push('last_yes_ask=?'); values.push(input.yesAsk) }
+    if (input.noBid !== undefined) { updates.push('last_no_bid=?'); values.push(input.noBid) }
+    if (input.noAsk !== undefined) { updates.push('last_no_ask=?'); values.push(input.noAsk) }
     if (input.executedAt !== undefined) { updates.push('executed_at=?'); values.push(input.executedAt) }
     if (input.monitorNotificationStatus !== undefined) { updates.push('monitor_notification_status=?'); values.push(input.monitorNotificationStatus) }
     if (input.monitorNotificationReason !== undefined) { updates.push('monitor_notification_reason=?'); values.push(input.monitorNotificationReason) }
@@ -439,6 +501,10 @@ class ModelAgreementTraderRepository {
     orderType: 'FAK' | 'GTD'
     yesBid: number | null
     yesAsk: number | null
+    executionSide?: 'YES' | 'NO'
+    executionAssetId?: string | null
+    executionBid?: number | null
+    executionAsk?: number | null
     spread: number | null
     limitPrice?: number | null
     requestedNotionalUsd?: number | null
@@ -448,10 +514,12 @@ class ModelAgreementTraderRepository {
     const next = getDatabase().prepare(`SELECT COALESCE(MAX(sequence), 0) + 1 AS sequence FROM model_agreement_trade_orders WHERE signal_id=?`)
       .get(input.signalId) as { sequence: number }
     const result = getDatabase().prepare(`INSERT INTO model_agreement_trade_orders (
-      signal_id, sequence, order_type, status, yes_bid, yes_ask, spread,
+      signal_id, sequence, order_type, status, execution_side, execution_asset_id,
+      yes_bid, yes_ask, execution_bid, execution_ask, spread,
       limit_price, requested_notional_usd, requested_shares
-    ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`)
-      .run(input.signalId, next.sequence, input.orderType, input.yesBid, input.yesAsk, input.spread,
+    ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(input.signalId, next.sequence, input.orderType, input.executionSide ?? 'YES', input.executionAssetId ?? null,
+        input.yesBid, input.yesAsk, input.executionBid ?? input.yesBid, input.executionAsk ?? input.yesAsk, input.spread,
         input.limitPrice ?? null, input.requestedNotionalUsd ?? null, input.requestedShares ?? null)
     checkpoint()
     return this.getOrder(Number(result.lastInsertRowid))!
@@ -494,13 +562,13 @@ class ModelAgreementTraderRepository {
   recordFactorSnapshot(input: Omit<ModelAgreementFactorSnapshotRow, 'id' | 'created_at'>) {
     this.ensureTables()
     getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_factor_snapshots (
-      signal_id, event_type, reason, snapshot_key, yes_bid, yes_ask, spread,
+      signal_id, event_type, reason, snapshot_key, yes_bid, yes_ask, no_bid, no_ask, spread,
       limit_price, fusion_prediction_c, metar_prediction_c, taf_temperature_c,
       wu_snapshot_id, wu_forecast_high_f, wu_forecast_temperature,
       wu_rounded_temperature, payload_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       input.signal_id, input.event_type, input.reason, input.snapshot_key,
-      input.yes_bid, input.yes_ask, input.spread, input.limit_price,
+      input.yes_bid, input.yes_ask, input.no_bid, input.no_ask, input.spread, input.limit_price,
       input.fusion_prediction_c, input.metar_prediction_c, input.taf_temperature_c,
       input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_forecast_temperature,
       input.wu_rounded_temperature, input.payload_json,
