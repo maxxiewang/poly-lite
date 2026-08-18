@@ -13,7 +13,7 @@ type Order = {
   id: number
   signal_id: number
   sequence: number
-  order_type: 'FAK' | 'GTD'
+  order_type: 'FAK' | 'GTD' | 'TAKER'
   status: OrderStatus
   exchange_order_id: string | null
   execution_side: 'YES' | 'NO'
@@ -150,6 +150,7 @@ const snapshotEventLabels: Record<string, string> = {
   gtd_partially_filled_cancelled: '部分成交', gtd_rejected_retrying: '交易所拒绝，自动重试',
   gtd_submission_failed: '下单失败', gtd_submission_unconfirmed: '下单待确认',
   gtd_cancel_unconfirmed: '撤单待确认', gtd_cancel_failed: '撤单失败', signal_expired: '信号到期',
+  no_taker_submission_requested: 'NO 扫单提交', no_taker_filled: 'NO 扫单成交', no_taker_zero_fill: 'NO 扫单零成交', no_taker_submission_failed: 'NO 扫单失败',
   signal_invalidated: '信号失效', signal_armed: '回到等待',
 }
 function snapshotEventLabel(eventType: string) { return snapshotEventLabels[eventType] ?? eventType }
@@ -203,7 +204,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>模型一致交易</h1>
-        <p className="mt-1 max-w-3xl text-sm text-gray-500">模型一致信号仍由 YES 盘口判定，实际执行 BUY NO：NO bid + 1¢ post-only GTD；默认 5 shares，不足 $1 时自动补足到 $1。</p>
+        <p className="mt-1 max-w-3xl text-sm text-gray-500">模型一致信号仍由 YES 盘口判定，实际执行 BUY NO：先挂 NO post-only GTD；同一信号零成交撤单两次后，若 NO spread≤10¢，以当前 ask 扫5 shares并立即撤销未成交余量。</p>
       </div>
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
         <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新

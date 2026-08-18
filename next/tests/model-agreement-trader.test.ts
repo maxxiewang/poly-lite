@@ -8,6 +8,7 @@ import {
   noOrderShares,
   roundHalfUp,
   roundedTargetForBucket,
+  shouldSweepNoAsk,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 
 function inference(response: unknown): WeatherModelInferenceRow {
@@ -67,4 +68,12 @@ test('NO execution limits are restricted to 5c through 50c inclusive', () => {
   assert.equal(noLimitAllowed(0.05), true)
   assert.equal(noLimitAllowed(0.50), true)
   assert.equal(noLimitAllowed(0.51), false)
+})
+
+test('NO ask is swept only after two cancellations and at most a 10c spread', () => {
+  assert.equal(shouldSweepNoAsk(1, 0.04), false)
+  assert.equal(shouldSweepNoAsk(2, 0.10), true)
+  assert.equal(shouldSweepNoAsk(3, 0.10), true)
+  assert.equal(shouldSweepNoAsk(2, 0.101), false)
+  assert.equal(shouldSweepNoAsk(2, null), false)
 })

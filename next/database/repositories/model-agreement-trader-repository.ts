@@ -40,7 +40,7 @@ export type ModelAgreementOrderRow = {
   id: number
   signal_id: number
   sequence: number
-  order_type: 'FAK' | 'GTD'
+  order_type: 'FAK' | 'GTD' | 'TAKER'
   status: ModelAgreementOrderStatus
   exchange_order_id: string | null
   execution_side: 'YES' | 'NO'
@@ -427,9 +427,18 @@ class ModelAgreementTraderRepository {
     return Boolean(row)
   }
 
+  countZeroFillGtdCancellations(signalId: number) {
+    this.ensureTables()
+    const row = getDatabase().prepare(`SELECT COUNT(*) AS total
+      FROM model_agreement_trade_orders
+      WHERE signal_id=? AND order_type='GTD' AND status='cancelled'
+        AND COALESCE(filled_shares, 0)<=0`).get(signalId) as { total: number }
+    return Number(row.total ?? 0)
+  }
+
   claimOrder(input: {
     signalId: number
-    orderType: 'FAK' | 'GTD'
+    orderType: 'FAK' | 'GTD' | 'TAKER'
     yesBid: number | null
     yesAsk: number | null
     executionSide: 'YES' | 'NO'
@@ -498,7 +507,7 @@ class ModelAgreementTraderRepository {
 
   createOrder(input: {
     signalId: number
-    orderType: 'FAK' | 'GTD'
+    orderType: 'FAK' | 'GTD' | 'TAKER'
     yesBid: number | null
     yesAsk: number | null
     executionSide?: 'YES' | 'NO'

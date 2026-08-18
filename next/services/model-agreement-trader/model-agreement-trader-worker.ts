@@ -21,6 +21,9 @@ const DEFAULT_MAX_NO_PRICE = 0.50
 const DEFAULT_GTD_SHARES = 5
 const DEFAULT_MIN_NOTIONAL_USD = 1
 const DEFAULT_REPRICE_STEP = 0.01
+const DEFAULT_TAKER_AFTER_CANCELLATIONS = 2
+const DEFAULT_TAKER_MAX_SPREAD = 0.10
+const DEFAULT_TAKER_SHARES = 5
 const ORDER_STATUS_REFRESH_MS = 5_000
 const DEFAULT_MAX_INFERENCE_AGE_MS = 10 * 60_000
 const DEFAULT_MAX_QUOTE_AGE_MS = 10_000
@@ -172,6 +175,11 @@ export function noLimitAllowed(limitPrice: number | null, minPrice = DEFAULT_MIN
   return limitPrice != null && Number.isFinite(limitPrice) && limitPrice >= minPrice && limitPrice <= maxPrice
 }
 
+export function shouldSweepNoAsk(cancelledGtdCount: number, spread: number | null, requiredCancellations = DEFAULT_TAKER_AFTER_CANCELLATIONS, maxSpread = DEFAULT_TAKER_MAX_SPREAD) {
+  return Number.isInteger(cancelledGtdCount) && cancelledGtdCount >= requiredCancellations
+    && spread != null && Number.isFinite(spread) && spread >= 0 && spread <= maxSpread + EPSILON
+}
+
 function stationSetEnv(name: string) {
   return new Set((process.env[name] ?? '')
     .split(',')
@@ -220,6 +228,9 @@ export class ModelAgreementTraderWorker {
   private readonly gtdShares = numberEnv('MODEL_AGREEMENT_TRADER_GTD_SHARES', DEFAULT_GTD_SHARES)
   private readonly minNotionalUsd = numberEnv('MODEL_AGREEMENT_TRADER_MIN_NOTIONAL_USD', DEFAULT_MIN_NOTIONAL_USD)
   private readonly repriceStep = numberEnv('MODEL_AGREEMENT_TRADER_REPRICE_STEP', DEFAULT_REPRICE_STEP)
+  private readonly takerAfterCancellations = Math.max(1, Math.floor(numberEnv('MODEL_AGREEMENT_TRADER_TAKER_AFTER_CANCELLATIONS', DEFAULT_TAKER_AFTER_CANCELLATIONS)))
+  private readonly takerMaxSpread = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_TAKER_MAX_SPREAD', DEFAULT_TAKER_MAX_SPREAD))
+  private readonly takerShares = Math.max(0.01, numberEnv('MODEL_AGREEMENT_TRADER_TAKER_SHARES', DEFAULT_TAKER_SHARES))
   private readonly maxInferenceAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_INFERENCE_AGE_MS', DEFAULT_MAX_INFERENCE_AGE_MS))
   private readonly maxQuoteAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_QUOTE_AGE_MS', DEFAULT_MAX_QUOTE_AGE_MS))
   private readonly notificationDedupMs = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_NOTIFICATION_DEDUP_MS', DEFAULT_NOTIFICATION_DEDUP_MS))
@@ -585,6 +596,17 @@ export class ModelAgreementTraderWorker {
     if (signal.status === 'gtd_live' && latestOrder) {
       await this.refreshGtdOrder(signal, latestOrder)
       const refreshed = modelAgreementTraderRepository.getLatestOrder(signal.id) ?? latestOrder
+      if (refreshed.order_type === 'TAKER') {
+        if (refreshed.status === 'live') {
+          const result = await this.cancelGtd(signal, refreshed, 'no_taker_recovery_cancel_unfilled_remainder')
+          if (result === 'cancelled_zero') {
+            modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'no_taker_zero_fill' })
+          }
+        } else if (refreshed.status === 'cancelled' && refreshed.filled_shares <= EPSILON) {
+          modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'no_taker_zero_fill' })
+        }
+        return
+      }
       if (refreshed.status === 'live') {
         const quotes = this.quotes(signal)
         modelAgreementTraderRepository.updateSignal(signal.id, {
@@ -600,7 +622,9 @@ export class ModelAgreementTraderWorker {
           ? this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
           : null
         if (refreshed.filled_shares <= EPSILON && this.eligibleNoLimit(desiredLimit) && refreshed.limit_price != null && desiredLimit! >= refreshed.limit_price + this.repriceStep - EPSILON) {
-          if ((await this.cancelGtd(signal, refreshed, 'no_bid_moved_up_reprice')) === 'cancelled_zero') return this.submitGtd(signal, quotes)
+          if ((await this.cancelGtd(signal, refreshed, 'no_bid_moved_up_reprice')) === 'cancelled_zero') {
+            return this.submitByCancellationPolicy(signal, this.quotes(signal))
+          }
         }
         return
       }
@@ -637,8 +661,91 @@ export class ModelAgreementTraderWorker {
     if (limitPrice < this.minNoPrice) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 低于最低价格 ${price(this.minNoPrice)}`, { ...context, limitPrice })
     if (limitPrice > this.maxNoPrice) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 高于最高价格 ${price(this.maxNoPrice)}`, { ...context, limitPrice })
     const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
+    return this.submitByCancellationPolicy(signal, quotes, { passiveLimit: limitPrice, passiveShares: shares })
+  }
+
+  private async submitByCancellationPolicy(
+    signal: ModelAgreementSignalRow,
+    quotes: MarketQuotes,
+    passive?: { passiveLimit: number; passiveShares: number },
+  ) {
+    if (!this.eligibleBid(quotes.yes.bid) || quotes.no.bid == null) return
+    const cancelledGtdCount = modelAgreementTraderRepository.countZeroFillGtdCancellations(signal.id)
+    if (shouldSweepNoAsk(cancelledGtdCount, quotes.no.spread, this.takerAfterCancellations, this.takerMaxSpread)
+      && this.eligibleNoLimit(quotes.no.ask)) {
+      this.notifyEligibleMonitorSignal(signal, quotes, quotes.no.ask, this.takerShares)
+      return this.submitNoTaker(signal, quotes, cancelledGtdCount)
+    }
+    const limitPrice = passive?.passiveLimit
+      ?? (quotes.no.bid == null ? null : this.postOnlyLimit(quotes.no.bid, quotes.no.ask))
+    if (!this.eligibleNoLimit(limitPrice)) return
+    const shares = passive?.passiveShares ?? noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
     this.notifyEligibleMonitorSignal(signal, quotes, limitPrice, shares)
     return this.submitGtd(signal, quotes)
+  }
+
+  private async submitNoTaker(signal: ModelAgreementSignalRow, quotes: MarketQuotes, cancelledGtdCount: number) {
+    const ask = quotes.no.ask
+    if (!this.eligibleNoLimit(ask)) return
+    if (Date.parse(signal.expires_at) <= Date.now() + 65_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
+    const requestedNotionalUsd = cents(ask * this.takerShares)
+    const order = modelAgreementTraderRepository.claimOrder({
+      signalId: signal.id, orderType: 'TAKER', executionSide: 'NO', executionAssetId: signal.execution_asset_id,
+      yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask,
+      executionBid: quotes.no.bid, executionAsk: ask, spread: quotes.no.spread,
+      limitPrice: ask, requestedNotionalUsd, requestedShares: this.takerShares,
+    })
+    if (!order) return
+    this.captureFactorSnapshot(signal, 'no_taker_submission_requested', `已有${cancelledGtdCount}次零成交撤单，NO spread≤${(this.takerMaxSpread * 100).toFixed(0)}¢，提交${this.takerShares.toFixed(2)} shares可成交限价单`, {
+      quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-requested`, order,
+    })
+    try {
+      const response = await placePolymarketGtdOrder({
+        tokenId: signal.execution_asset_id, price: ask, size: this.takerShares,
+        expiration: Math.floor(Date.parse(signal.expires_at) / 1_000), postOnly: false,
+      })
+      const exchangeOrderId = extractOrderId(response)
+      const submitted = exchangeState(response, this.takerShares)
+      const filled = submitted.filledShares ?? 0
+      if (!exchangeOrderId) {
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: filled, averageFillPrice: submitted.price, response, error: 'aggressive NO response missing order id' })
+        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'no_taker_submission_missing_order_id' })
+        this.notify('NO 扫单状态未确认', `${this.signalSummary(signal)}\n交易所响应缺少订单号，已停止自动操作。`)
+        return
+      }
+      const fullyFilled = filled >= this.takerShares - EPSILON || submitted.status?.includes('filled') || submitted.status?.includes('matched')
+      if (fullyFilled) {
+        const finalFilled = filled > EPSILON ? filled : this.takerShares
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', exchangeOrderId, filledShares: finalFilled, averageFillPrice: submitted.price ?? ask, response })
+        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
+        this.captureFactorSnapshot(signal, 'no_taker_filled', `NO ${this.takerShares.toFixed(2)} shares扫单已成交`, {
+          quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-filled`,
+          order: { ...order, status: 'filled', filled_shares: finalFilled },
+        })
+        this.notify('NO 扫单已成交', `${this.signalSummary(signal)}\nBUY NO：${finalFilled.toFixed(2)} shares @ ${price(submitted.price ?? ask)}，触发前已撤单${cancelledGtdCount}次。`)
+        return
+      }
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'live', exchangeOrderId, filledShares: filled, averageFillPrice: submitted.price, response })
+      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'gtd_live' })
+      const cancelResult = await this.cancelGtd(signal, {
+        ...order, status: 'live', exchange_order_id: exchangeOrderId, filled_shares: filled,
+      }, 'no_taker_cancel_unfilled_remainder')
+      if (cancelResult === 'cancelled_zero') {
+        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'no_taker_zero_fill' })
+        this.captureFactorSnapshot(signal, 'no_taker_zero_fill', 'NO 对手盘扫单零成交，剩余订单已撤销且不再重试', {
+          quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-zero-fill`, order,
+        })
+        this.notify('NO 扫单未成交', `${this.signalSummary(signal)}\n${this.takerShares.toFixed(2)} shares 对手盘扫单零成交，剩余订单已撤销，不再自动重试。`)
+      }
+    } catch (error) {
+      const message = errorMessage(error)
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: message })
+      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'no_taker_submission_failed' })
+      this.captureFactorSnapshot(signal, 'no_taker_submission_failed', message, {
+        quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-failed`, order,
+      })
+      this.notify('NO 扫单失败', `${this.signalSummary(signal)}\n${message}`)
+    }
   }
 
   private async submitGtd(signal: ModelAgreementSignalRow, quotes: MarketQuotes) {
@@ -797,7 +904,9 @@ export class ModelAgreementTraderWorker {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', filledShares: 0, averageFillPrice: state.price, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse }, error: reason })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed' })
       this.captureFactorSnapshot(signal, 'gtd_cancelled', `GTD 已撤单：${reason}`, { actionKey: `order:${order.id}:cancelled:${reason}`, order })
-      if (reason !== 'no_bid_moved_up_reprice') this.notify('GTD 已撤单', `${this.signalSummary(signal)}\n原因：${reason}`)
+      if (!['no_bid_moved_up_reprice', 'no_taker_cancel_unfilled_remainder', 'no_taker_recovery_cancel_unfilled_remainder'].includes(reason)) {
+        this.notify('GTD 已撤单', `${this.signalSummary(signal)}\n原因：${reason}`)
+      }
       return 'cancelled_zero'
     } catch (error) {
       modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: ${errorMessage(error)}` })
