@@ -4,11 +4,11 @@ import test from 'node:test'
 import type { WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
 import {
   modelPredictions,
+  noLimitAllowed,
   noOrderShares,
   roundHalfUp,
   roundedTargetForBucket,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
-import { evaluateModelAgreementWeatherRisk } from '@/services/model-agreement-trader/model-agreement-weather-risk-filter'
 
 function inference(response: unknown): WeatherModelInferenceRow {
   return {
@@ -62,52 +62,9 @@ test('NO order sizing keeps five shares unless they cost less than one dollar', 
   assert.ok(noOrderShares(0.06) * 0.06 >= 1)
 })
 
-test('station-specific weather risk blocks only matching audited regimes', () => {
-  const blocked = evaluateModelAgreementWeatherRisk('ZSQD', {
-    observed_precipitation_6h: true,
-  })
-  assert.equal(blocked.blocked, true)
-  assert.equal(blocked.matches[0]?.label, '过去6小时实况降水')
-  assert.match(blocked.reason ?? '', /历史样本37/)
-
-  assert.equal(evaluateModelAgreementWeatherRisk('ZSQD', {
-    humid_80pct: true,
-  }).blocked, false)
-  const weakerEvidence = evaluateModelAgreementWeatherRisk('LEMD', {
-    taf_amended_or_corrected: true,
-  })
-  assert.equal(weakerEvidence.blocked, true)
-  assert.match(weakerEvidence.reason ?? '', /无明显证据/)
-})
-
-test('each audited station has one independently evaluated correction', () => {
-  const result = evaluateModelAgreementWeatherRisk('ZGGG', {
-    taf_precipitation: true,
-    taf_thunderstorm: true,
-  })
-  assert.equal(result.matches.length, 1)
-  assert.match(result.reason ?? '', /TAF预报雷暴/)
-})
-
-test('SBGR is tradable on routine reports but SPECI is database-only', () => {
-  assert.equal(evaluateModelAgreementWeatherRisk('SBGR', {
-    low_cloud_2000ft: false,
-  }, { triggerType: 'METAR_NEW' }).blocked, false)
-
-  for (const triggerType of ['SPECI_NEW', 'SPECI_COR']) {
-    const result = evaluateModelAgreementWeatherRisk('SBGR', {
-      low_cloud_2000ft: false,
-    }, { triggerType })
-    assert.equal(result.blocked, true)
-    assert.match(result.reason ?? '', /speci_market_repricing_filter/)
-    assert.match(result.reason ?? '', new RegExp(triggerType))
-  }
-})
-
-test('SBGR low cloud remains blocked even on routine METAR', () => {
-  const result = evaluateModelAgreementWeatherRisk('SBGR', {
-    low_cloud_2000ft: true,
-  }, { triggerType: 'METAR_NEW' })
-  assert.equal(result.blocked, true)
-  assert.match(result.reason ?? '', /云底≤2000英尺/)
+test('NO execution limits are restricted to 5c through 50c inclusive', () => {
+  assert.equal(noLimitAllowed(0.04), false)
+  assert.equal(noLimitAllowed(0.05), true)
+  assert.equal(noLimitAllowed(0.50), true)
+  assert.equal(noLimitAllowed(0.51), false)
 })

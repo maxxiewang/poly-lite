@@ -11,12 +11,13 @@ import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketGtdOrder } 
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
-import { evaluateModelAgreementWeatherRisk } from './model-agreement-weather-risk-filter'
 
 const EPSILON = 1e-9
 const DEFAULT_POLL_INTERVAL_MS = 1_000
-const DEFAULT_MIN_YES_BID = 0.60
+const DEFAULT_MIN_YES_BID = 0.50
 const DEFAULT_MAX_YES_PRICE = 0.95
+const DEFAULT_MIN_NO_PRICE = 0.05
+const DEFAULT_MAX_NO_PRICE = 0.50
 const DEFAULT_GTD_SHARES = 5
 const DEFAULT_MIN_NOTIONAL_USD = 1
 const DEFAULT_REPRICE_STEP = 0.01
@@ -36,10 +37,6 @@ type ModelPredictionAssessment =
   | { kind: 'disagreed' }
   | { kind: 'ignored' }
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
-type WuTradeDecision =
-  | { kind: 'allowed'; targetRounded: number; wuRounded: number; wuForecast: number }
-  | { kind: 'waiting'; reason: string }
-  | { kind: 'blocked'; reason: string; targetRounded: number; wuRounded: number; wuForecast: number }
 type Quote = { bid: number | null; ask: number | null; spread: number | null }
 type MarketQuotes = { yes: Quote; no: Quote }
 type FactorSnapshotContext = {
@@ -171,6 +168,10 @@ export function noOrderShares(limitPrice: number, baseShares = DEFAULT_GTD_SHARE
   return Math.ceil((minNotionalUsd / limitPrice) * 100) / 100
 }
 
+export function noLimitAllowed(limitPrice: number | null, minPrice = DEFAULT_MIN_NO_PRICE, maxPrice = DEFAULT_MAX_NO_PRICE): limitPrice is number {
+  return limitPrice != null && Number.isFinite(limitPrice) && limitPrice >= minPrice && limitPrice <= maxPrice
+}
+
 function stationSetEnv(name: string) {
   return new Set((process.env[name] ?? '')
     .split(',')
@@ -214,6 +215,8 @@ export class ModelAgreementTraderWorker {
   private readonly intervalMs = Math.max(500, numberEnv('MODEL_AGREEMENT_TRADER_POLL_INTERVAL_MS', DEFAULT_POLL_INTERVAL_MS))
   private readonly minYesBid = numberEnv('MODEL_AGREEMENT_TRADER_MIN_YES_BID', DEFAULT_MIN_YES_BID)
   private readonly maxYesPrice = numberEnv('MODEL_AGREEMENT_TRADER_MAX_YES_PRICE', DEFAULT_MAX_YES_PRICE)
+  private readonly minNoPrice = numberEnv('MODEL_AGREEMENT_TRADER_MIN_NO_PRICE', DEFAULT_MIN_NO_PRICE)
+  private readonly maxNoPrice = numberEnv('MODEL_AGREEMENT_TRADER_MAX_NO_PRICE', DEFAULT_MAX_NO_PRICE)
   private readonly gtdShares = numberEnv('MODEL_AGREEMENT_TRADER_GTD_SHARES', DEFAULT_GTD_SHARES)
   private readonly minNotionalUsd = numberEnv('MODEL_AGREEMENT_TRADER_MIN_NOTIONAL_USD', DEFAULT_MIN_NOTIONAL_USD)
   private readonly repriceStep = numberEnv('MODEL_AGREEMENT_TRADER_REPRICE_STEP', DEFAULT_REPRICE_STEP)
@@ -224,7 +227,6 @@ export class ModelAgreementTraderWorker {
   private readonly openStartLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_START_LOCAL_HOUR', DEFAULT_OPEN_START_LOCAL_HOUR)
   private readonly openEndLocalHour = hourEnv('MODEL_AGREEMENT_TRADER_OPEN_END_LOCAL_HOUR', DEFAULT_OPEN_END_LOCAL_HOUR)
   private readonly blockedStations = stationSetEnv('MODEL_AGREEMENT_TRADER_BLOCKED_STATIONS')
-  private readonly weatherRiskFilterEnabled = boolEnv('MODEL_AGREEMENT_TRADER_WEATHER_RISK_FILTER_ENABLED', true)
   private readonly feed = new MetarMarketFeed((error) => { if (error) console.warn(`[MODEL-AGREEMENT] market feed: ${error}`) })
   private readonly lastOrderRefreshAt = new Map<number, number>()
   private readonly recentNotifications = new Map<string, number>()
@@ -525,6 +527,10 @@ export class ModelAgreementTraderWorker {
     return bid != null && Number.isFinite(bid) && bid >= this.minYesBid && bid < this.maxYesPrice
   }
 
+  private eligibleNoLimit(limitPrice: number | null): limitPrice is number {
+    return noLimitAllowed(limitPrice, this.minNoPrice, this.maxNoPrice)
+  }
+
   private postOnlyLimit(bid: number, ask: number | null) {
     const requested = cents(bid + this.repriceStep)
     if (ask == null || !Number.isFinite(ask)) return requested
@@ -552,60 +558,6 @@ export class ModelAgreementTraderWorker {
       : hour >= this.openStartLocalHour || hour < this.openEndLocalHour
   }
 
-  private weatherRiskDecision(signal: ModelAgreementSignalRow) {
-    if (!this.weatherRiskFilterEnabled) return { blocked: false, matches: [], reason: null }
-    const inference = weatherModelInferenceRepository.getInference(signal.inference_id)
-    if (!inference || inference.status !== 'succeeded') return { blocked: false, matches: [], reason: null }
-    try {
-      const response = JSON.parse(inference.response_json || '{}') as Record<string, unknown>
-      const regimes = response.weatherRegimes
-      return evaluateModelAgreementWeatherRisk(
-        signal.station_icao,
-        regimes && typeof regimes === 'object' && !Array.isArray(regimes)
-          ? regimes as Record<string, unknown>
-          : null,
-        { triggerType: inference.trigger_type },
-      )
-    } catch {
-      // Missing/malformed evidence must never be interpreted as bad weather.
-      return { blocked: false, matches: [], reason: null }
-    }
-  }
-
-  private wuTradeDecision(signal: ModelAgreementSignalRow): WuTradeDecision {
-    const city = cities.find((item) => item.id === signal.city_id)
-    const bucket = parseTemperatureBucket(signal.bucket_label)
-    if (!city || !bucket) return { kind: 'waiting', reason: '无法识别城市或市场温度单位，等待 WU 校验' }
-    const snapshot = weatherComForecastRepository.getLatest(city.id, signal.local_date)
-    if (snapshot?.forecast_high_f == null || !Number.isFinite(snapshot.forecast_high_f)) {
-      return { kind: 'waiting', reason: `WU 当日最高温预测尚不可用（${signal.local_date}）` }
-    }
-    const wuForecast = bucket.unit === 'F'
-      ? snapshot.forecast_high_f
-      : (snapshot.forecast_high_f - 32) * 5 / 9
-    const targetRounded = roundedTargetForBucket(signal.target_temperature_c, bucket.unit)
-    const wuRounded = roundHalfUp(wuForecast)
-    if (targetRounded >= wuRounded) return { kind: 'allowed', targetRounded, wuRounded, wuForecast }
-
-    const reason = `wu_forecast_higher_than_target: 目标 ${targetRounded}°${bucket.unit} < WU ${wuRounded}°${bucket.unit}（原始 ${wuForecast.toFixed(1)}°${bucket.unit}）`
-    modelAgreementTraderRepository.recordWuBlock({
-      signal_id: signal.id,
-      weather_com_snapshot_id: snapshot.id,
-      station_icao: signal.station_icao,
-      city_id: signal.city_id,
-      local_date: signal.local_date,
-      market_unit: bucket.unit,
-      target_temperature: targetValueForBucket(signal.target_temperature_c, bucket.unit),
-      target_rounded_temperature: targetRounded,
-      wu_forecast_high_f: snapshot.forecast_high_f,
-      wu_forecast_temperature: wuForecast,
-      wu_rounded_temperature: wuRounded,
-      forecast_collected_at_utc: snapshot.collected_at_utc,
-      reason,
-    })
-    return { kind: 'blocked', reason, targetRounded, wuRounded, wuForecast }
-  }
-
   private async evaluateSignal(signal: ModelAgreementSignalRow, allowNewOrders = true) {
     if (Date.now() >= Date.parse(signal.expires_at)) return this.closeSignal(signal, 'market_day_expired', 'expired')
     // A terminal signal is immutable. In particular, never turn an already
@@ -622,28 +574,6 @@ export class ModelAgreementTraderWorker {
       if (Number.isFinite(createdAt) && Date.now() - createdAt < this.submissionRecoveryMs) return
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'pending_order_submission_needs_manual_review' })
       this.notify('订单状态待人工确认', `${this.signalSummary(signal)}\n发现进程重启前遗留的未确认下单请求，已停止自动重试。`)
-      return
-    }
-
-    const weatherRisk = this.weatherRiskDecision(signal)
-    if (weatherRisk.blocked && weatherRisk.reason) {
-      this.captureFactorSnapshot(signal, 'weather_blocked', weatherRisk.reason, { actionKey: `weather:${signal.inference_id}:${weatherRisk.reason}` })
-      await this.closeSignal(signal, weatherRisk.reason, 'weather_blocked')
-      console.log(`[MODEL-AGREEMENT] weather blocked station=${signal.station_icao} signal=${signal.id} reason=${weatherRisk.reason}`)
-      return
-    }
-
-    const wuDecision = this.wuTradeDecision(signal)
-    if (wuDecision.kind === 'blocked') {
-      // WU is a changing forecast rather than a permanent invalidation. Keep
-      // this signal armed so a later WU version can release it automatically.
-      // A live, unfilled GTD has to be removed while the forecast is adverse.
-      if (signal.status === 'gtd_live' && latestOrder?.status === 'live') {
-        const result = await this.cancelGtd(signal, latestOrder, wuDecision.reason)
-        if (result !== 'cancelled_zero') return
-      }
-      this.recordMonitorNotificationReason(signal, wuDecision.reason, { actionKey: `wu:${signal.inference_id}:${wuDecision.wuRounded}` })
-      console.log(`[MODEL-AGREEMENT] WU waiting station=${signal.station_icao} signal=${signal.id} reason=${wuDecision.reason}`)
       return
     }
 
@@ -669,7 +599,7 @@ export class ModelAgreementTraderWorker {
         const desiredLimit = this.eligibleBid(quotes.yes.bid) && quotes.no.bid != null
           ? this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
           : null
-        if (refreshed.filled_shares <= EPSILON && desiredLimit != null && desiredLimit < 1 && refreshed.limit_price != null && desiredLimit >= refreshed.limit_price + this.repriceStep - EPSILON) {
+        if (refreshed.filled_shares <= EPSILON && this.eligibleNoLimit(desiredLimit) && refreshed.limit_price != null && desiredLimit! >= refreshed.limit_price + this.repriceStep - EPSILON) {
           if ((await this.cancelGtd(signal, refreshed, 'no_bid_moved_up_reprice')) === 'cancelled_zero') return this.submitGtd(signal, quotes)
         }
         return
@@ -691,7 +621,6 @@ export class ModelAgreementTraderWorker {
     // this model strategy must not silently reactivate legacy shadow strategies.
     if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '模型一致策略实盘开关未开启', context)
     if (!this.canOpenNewPosition(signal)) return this.recordMonitorNotificationReason(signal, '当前不在城市当地允许开仓时段', context)
-    if (wuDecision.kind === 'waiting') return this.recordMonitorNotificationReason(signal, wuDecision.reason, context)
     if (modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.execution_asset_id)) {
       modelAgreementTraderRepository.updateSignal(signal.id, {
         status: 'failed',
@@ -705,6 +634,8 @@ export class ModelAgreementTraderWorker {
     }
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (limitPrice == null || limitPrice <= 0 || limitPrice >= 1) return this.recordMonitorNotificationReason(signal, 'NO 盘口倒挂或限价无效，无法生成 post-only GTD', context)
+    if (limitPrice < this.minNoPrice) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 低于最低价格 ${price(this.minNoPrice)}`, { ...context, limitPrice })
+    if (limitPrice > this.maxNoPrice) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 高于最高价格 ${price(this.maxNoPrice)}`, { ...context, limitPrice })
     const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
     this.notifyEligibleMonitorSignal(signal, quotes, limitPrice, shares)
     return this.submitGtd(signal, quotes)
@@ -713,7 +644,7 @@ export class ModelAgreementTraderWorker {
   private async submitGtd(signal: ModelAgreementSignalRow, quotes: MarketQuotes) {
     if (quotes.no.bid == null) return
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
-    if (limitPrice == null || limitPrice <= 0 || limitPrice >= 1) return
+    if (!this.eligibleNoLimit(limitPrice)) return
     const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
     const requestedNotionalUsd = cents(limitPrice * shares)
     if (Date.parse(signal.expires_at) <= Date.now() + 65_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
@@ -866,7 +797,7 @@ export class ModelAgreementTraderWorker {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', filledShares: 0, averageFillPrice: state.price, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse }, error: reason })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed' })
       this.captureFactorSnapshot(signal, 'gtd_cancelled', `GTD 已撤单：${reason}`, { actionKey: `order:${order.id}:cancelled:${reason}`, order })
-      if (reason !== 'bid_moved_up_reprice') this.notify('GTD 已撤单', `${this.signalSummary(signal)}\n原因：${reason}`)
+      if (reason !== 'no_bid_moved_up_reprice') this.notify('GTD 已撤单', `${this.signalSummary(signal)}\n原因：${reason}`)
       return 'cancelled_zero'
     } catch (error) {
       modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: ${errorMessage(error)}` })
@@ -877,7 +808,7 @@ export class ModelAgreementTraderWorker {
     }
   }
 
-  private async closeSignal(signal: ModelAgreementSignalRow, reason: string, status: 'armed' | 'weather_blocked' | 'invalidated' | 'expired') {
+  private async closeSignal(signal: ModelAgreementSignalRow, reason: string, status: 'armed' | 'invalidated' | 'expired') {
     const order = modelAgreementTraderRepository.getLatestOrder(signal.id)
     if (signal.status === 'fak_submitted') {
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: fak_confirmation_pending` })
@@ -897,12 +828,10 @@ export class ModelAgreementTraderWorker {
             monitorNotificationStatus: 'pending' as const,
             monitorNotificationReason: status === 'expired'
               ? '信号到期前未满足 Bark 推送条件'
-              : status === 'weather_blocked'
-                ? `下单前天气风险过滤：${reason}`
               : `信号失效前未满足 Bark 推送条件：${reason}`,
           }),
     })
-    this.captureFactorSnapshot(signal, status === 'weather_blocked' ? 'weather_blocked' : `signal_${status}`, reason, {
+    this.captureFactorSnapshot(signal, `signal_${status}`, reason, {
       actionKey: `close:${status}:${signal.inference_id}:${reason}`,
     })
     // A signal that never passed the trading prerequisites was never announced

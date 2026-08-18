@@ -215,7 +215,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
     <section className={`grid gap-3 ${mobile ? 'grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-5'}`}>
       <Stat label="全部信号" value={summary?.signals.total ?? 0} hint={`当前活跃 ${summary?.signals.active ?? 0}`} />
       <Stat label="已成交信号" value={summary?.signals.executed ?? 0} hint={`天气/WU 拦截 ${summary?.signals.weather_blocked ?? 0} · 失败 ${summary?.signals.failed ?? 0}`} tone="green" />
-      <Stat label="WU 拒绝记录" value={summary?.wuBlocks ?? 0} hint="按 WU 预测版本去重保存" tone="sky" />
+      <Stat label="历史 WU 拒绝" value={summary?.wuBlocks ?? 0} hint="仅保留旧策略审计，不再参与下单" tone="sky" />
       <Stat label="Bark 已推送" value={summary?.signals.notified ?? 0} hint={`待条件/失败 ${summary?.signals.notification_pending ?? 0}`} tone="sky" />
       <Stat label="全部订单动作" value={summary?.orders.total ?? 0} hint={`活动订单 ${summary?.orders.active ?? 0}`} />
       <Stat label="订单结果" value={summary?.orders.filled ?? 0} hint={`撤单 ${summary?.orders.cancelled ?? 0} · 失败 ${summary?.orders.failed ?? 0}`} tone="green" wide={mobile} />
