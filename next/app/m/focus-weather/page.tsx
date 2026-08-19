@@ -787,7 +787,8 @@ export default function MobileFocusWeatherPage() {
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
-  const [modelCitiesOnly, setModelCitiesOnly] = useState(true)
+  const [modelCitiesOnly, setModelCitiesOnly] = useState(false)
+  const [tafCitiesOnly, setTafCitiesOnly] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [modelCity, setModelCity] = useState<City | null>(null)
   const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
@@ -1079,6 +1080,7 @@ export default function MobileFocusWeatherPage() {
       .filter((state) => !hiddenCityIds.includes(state.city.id))
       .filter((state) => !hiddenRegionKeys.includes(getFocusRegion(state.city)))
       .filter((state) => !modelCitiesOnly || hasTrainedWeatherModel(state.city.airportCode))
+      .filter((state) => !tafCitiesOnly || state.tafForecastIssueTimeUtc != null)
       .sort((left, right) => {
         const leftPinned = pinRank.has(left.city.id)
         const rightPinned = pinRank.has(right.city.id)
@@ -1087,7 +1089,7 @@ export default function MobileFocusWeatherPage() {
         if (rightPinned) return 1
         return (FOCUS_CITY_ORDER.get(left.city.id) ?? 0) - (FOCUS_CITY_ORDER.get(right.city.id) ?? 0)
       })
-  }, [cityStates, hiddenCityIds, hiddenRegionKeys, modelCitiesOnly, pinnedCityIds])
+  }, [cityStates, hiddenCityIds, hiddenRegionKeys, modelCitiesOnly, pinnedCityIds, tafCitiesOnly])
 
   const evidenceMarketLines = useMemo<WeatherMarketLine[]>(() => {
     if (!evidenceCity) return []
@@ -1118,6 +1120,10 @@ export default function MobileFocusWeatherPage() {
     () => focusCities.filter((city) => hasTrainedWeatherModel(city.airportCode)).length,
     [],
   )
+  const tafCityCount = useMemo(
+    () => focusCities.filter((city) => cityStates[city.id]?.tafForecastIssueTimeUtc != null).length,
+    [cityStates],
+  )
 
   return (
     <div className="min-h-full bg-slate-100">
@@ -1131,10 +1137,10 @@ export default function MobileFocusWeatherPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {hiddenCityIds.length || hiddenRegionKeys.length || modelCitiesOnly ? (
+            {hiddenCityIds.length || hiddenRegionKeys.length || modelCitiesOnly || tafCitiesOnly ? (
               <button
                 type="button"
-                onClick={() => { setHiddenCityIds([]); setHiddenRegionKeys([]); setModelCitiesOnly(false) }}
+                onClick={() => { setHiddenCityIds([]); setHiddenRegionKeys([]); setModelCitiesOnly(false); setTafCitiesOnly(false) }}
                 className="rounded border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700"
               >
                 全部展示
@@ -1164,7 +1170,11 @@ export default function MobileFocusWeatherPage() {
           </div>
           <button
             type="button"
-            onClick={() => setModelCitiesOnly((current) => !current)}
+            onClick={() => {
+              const next = !modelCitiesOnly
+              setModelCitiesOnly(next)
+              if (next) setTafCitiesOnly(false)
+            }}
             className={`inline-flex h-9 shrink-0 items-center gap-1 rounded border px-2 text-xs font-bold transition ${
               modelCitiesOnly
                 ? 'border-violet-300 bg-violet-50 text-violet-700'
@@ -1175,6 +1185,24 @@ export default function MobileFocusWeatherPage() {
           >
             <BrainCircuit size={14} />
             模型城市{modelCityCount}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !tafCitiesOnly
+              setTafCitiesOnly(next)
+              if (next) setModelCitiesOnly(false)
+            }}
+            className={`inline-flex h-9 shrink-0 items-center gap-1 rounded border px-2 text-xs font-bold transition ${
+              tafCitiesOnly
+                ? 'border-sky-300 bg-sky-50 text-sky-700'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+            title={tafCitiesOnly ? '恢复展示全部城市' : '仅展示已有TAF报文的城市'}
+            aria-pressed={tafCitiesOnly}
+          >
+            <CloudSun size={14} />
+            TAF城市{tafCityCount}
           </button>
         </div>
       </div>

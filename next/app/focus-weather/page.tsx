@@ -1808,7 +1808,8 @@ export default function FocusWeatherPage() {
   const [pinnedCityIds, setPinnedCityIds] = useState<number[]>([])
   const [hiddenCityIds, setHiddenCityIds] = useState<number[]>([])
   const [hiddenRegionKeys, setHiddenRegionKeys] = useState<FocusRegionKey[]>([])
-  const [modelCitiesOnly, setModelCitiesOnly] = useState(true)
+  const [modelCitiesOnly, setModelCitiesOnly] = useState(false)
+  const [tafCitiesOnly, setTafCitiesOnly] = useState(true)
   const [evidenceCity, setEvidenceCity] = useState<City | null>(null)
   const [metarReports, setMetarReports] = useState<{ city: City; rows: MetarRow[] } | null>(null)
   const [wuHistory, setWuHistory] = useState<{ city: City; targetLocalDate: string | null } | null>(null)
@@ -2261,6 +2262,7 @@ export default function FocusWeatherPage() {
       .filter((state) => !hiddenCityIds.includes(state.city.id))
       .filter((state) => !hiddenRegionKeys.includes(getFocusRegion(state.city)))
       .filter((state) => !modelCitiesOnly || hasTrainedWeatherModel(state.city.airportCode))
+      .filter((state) => !tafCitiesOnly || state.tafForecastIssueTimeUtc != null)
       .sort((left, right) => {
         const leftPinned = pinRank.has(left.city.id)
         const rightPinned = pinRank.has(right.city.id)
@@ -2269,7 +2271,7 @@ export default function FocusWeatherPage() {
         if (rightPinned) return 1
         return (FOCUS_CITY_ORDER.get(left.city.id) ?? 0) - (FOCUS_CITY_ORDER.get(right.city.id) ?? 0)
       })
-  }, [cityStates, hiddenCityIds, hiddenRegionKeys, modelCitiesOnly, pinnedCityIds])
+  }, [cityStates, hiddenCityIds, hiddenRegionKeys, modelCitiesOnly, pinnedCityIds, tafCitiesOnly])
 
   const evidenceMarketLines = useMemo<WeatherMarketLine[]>(() => {
     if (!evidenceCity) return []
@@ -2301,6 +2303,10 @@ export default function FocusWeatherPage() {
   const modelCityCount = useMemo(
     () => focusCities.filter((city) => hasTrainedWeatherModel(city.airportCode)).length,
     [],
+  )
+  const tafCityCount = useMemo(
+    () => focusCities.filter((city) => cityStates[city.id]?.tafForecastIssueTimeUtc != null).length,
+    [cityStates],
   )
 
   function toggleRegion(regionKey: FocusRegionKey) {
@@ -2365,7 +2371,11 @@ export default function FocusWeatherPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setModelCitiesOnly((current) => !current)}
+                onClick={() => {
+                  const next = !modelCitiesOnly
+                  setModelCitiesOnly(next)
+                  if (next) setTafCitiesOnly(false)
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium shadow-sm transition ${
                   modelCitiesOnly
                     ? 'border-violet-300 bg-violet-50 text-violet-700 hover:bg-violet-100'
@@ -2378,13 +2388,33 @@ export default function FocusWeatherPage() {
                 模型城市
                 <span className={modelCitiesOnly ? 'font-mono text-xs text-violet-500' : 'font-mono text-xs text-slate-400'}>{modelCityCount}</span>
               </button>
-              {hiddenCityIds.length || hiddenRegionKeys.length || modelCitiesOnly ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !tafCitiesOnly
+                  setTafCitiesOnly(next)
+                  if (next) setModelCitiesOnly(false)
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium shadow-sm transition ${
+                  tafCitiesOnly
+                    ? 'border-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+                title={tafCitiesOnly ? '恢复展示全部城市' : '仅展示已有TAF报文的城市'}
+                aria-pressed={tafCitiesOnly}
+              >
+                <CloudSun size={16} />
+                TAF城市
+                <span className={tafCitiesOnly ? 'font-mono text-xs text-sky-500' : 'font-mono text-xs text-slate-400'}>{tafCityCount}</span>
+              </button>
+              {hiddenCityIds.length || hiddenRegionKeys.length || modelCitiesOnly || tafCitiesOnly ? (
                 <button
                   type="button"
                   onClick={() => {
                     setHiddenCityIds([])
                     setHiddenRegionKeys([])
                     setModelCitiesOnly(false)
+                    setTafCitiesOnly(false)
                   }}
                   className="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                 >
