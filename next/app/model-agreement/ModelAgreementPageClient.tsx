@@ -155,6 +155,7 @@ function truncate(value: string | null, head = 8) { return value ? `${value.slic
 
 const snapshotEventLabels: Record<string, string> = {
   signal_created: '信号产生', waiting: '等待条件', weather_blocked: '天气拦截', duplicate_exposure_blocked: '重复仓位拦截',
+  higher_yes_gate_blocked: '相邻高温档拦截', city_day_bucket_blocked: '城市当日档位拦截',
   gtd_submission_requested: '提交 GTD', gtd_live: 'GTD 挂单', gtd_filled: '订单成交', gtd_cancelled: 'GTD 撤单',
   gtd_partially_filled_cancelled: '部分成交', gtd_rejected_retrying: '交易所拒绝，自动重试',
   gtd_submission_failed: '下单失败', gtd_submission_unconfirmed: '下单待确认',
@@ -213,7 +214,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>WU + TAF 一致交易</h1>
-        <p className="mt-1 max-w-3xl text-sm text-gray-500">WU 由华氏转摄氏并按 METAR 规则取整；与当日 TAF TX 相同记为 T，BUY T-1 桶的 NO。价格仅要求真实 NO 执行价低于95¢；零成交撤单两次且 spread≤10¢ 时扫5 shares。</p>
+        <p className="mt-1 max-w-3xl text-sm text-gray-500">WU 由华氏转摄氏并按 METAR 规则取整；与当日 TAF TX 相同记为 T，BUY T-1 桶的 NO。目标档上方第1、第2档 YES bid 必须同时&gt;30¢，且 NO 执行价&lt;95¢；零成交撤单两次且 spread≤10¢ 时扫5 shares。</p>
       </div>
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
         <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新

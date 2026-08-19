@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
 import {
+  higherYesGatePassed,
   noLimitAllowed,
   noOrderShares,
   roundHalfUp,
@@ -50,6 +51,13 @@ test('NO execution has no floor and must remain strictly below 95c', () => {
   assert.equal(noLimitAllowed(0.01), true)
   assert.equal(noLimitAllowed(0.949), true)
   assert.equal(noLimitAllowed(0.95), false)
+})
+
+test('both next higher temperature YES bids must be strictly above 30c', () => {
+  assert.equal(higherYesGatePassed([0.31, 0.35]), true)
+  assert.equal(higherYesGatePassed([0.30, 0.35]), false)
+  assert.equal(higherYesGatePassed([0.31, 0.30]), false)
+  assert.equal(higherYesGatePassed([0.31, null]), false)
 })
 
 test('NO ask is swept only after two cancellations and at most a 10c spread', () => {

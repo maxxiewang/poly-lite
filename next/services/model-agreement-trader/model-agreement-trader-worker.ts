@@ -18,6 +18,7 @@ const EPSILON = 1e-9
 const STRATEGY_VERSION = 'WU_TAF_T_MINUS_1_NO_V1'
 const DEFAULT_POLL_INTERVAL_MS = 1_000
 const DEFAULT_MAX_NO_PRICE = 0.95
+const DEFAULT_HIGHER_YES_MIN_BID = 0.30
 const DEFAULT_GTD_SHARES = 5
 const DEFAULT_MIN_NOTIONAL_USD = 1
 const DEFAULT_REPRICE_STEP = 0.01
@@ -39,7 +40,13 @@ type FactorSnapshotContext = {
   noQuote?: Quote
   limitPrice?: number | null
   actionKey?: string
+  higherYesValidation?: HigherYesValidation
   order?: Pick<ModelAgreementOrderRow, 'id' | 'yes_bid' | 'yes_ask' | 'execution_bid' | 'execution_ask' | 'spread' | 'limit_price' | 'sequence' | 'status' | 'filled_shares'>
+}
+type HigherYesValidation = {
+  passed: boolean
+  levels: Array<{ offset: 1 | 2; label: string | null; bid: number | null }>
+  reason: string | null
 }
 type WuTafAgreementSource = {
   city: City
@@ -149,6 +156,10 @@ export function noLimitAllowed(limitPrice: number | null, maxPrice = DEFAULT_MAX
   return limitPrice != null && Number.isFinite(limitPrice) && limitPrice > 0 && limitPrice < maxPrice
 }
 
+export function higherYesGatePassed(bids: ReadonlyArray<number | null>, minimumBid = DEFAULT_HIGHER_YES_MIN_BID) {
+  return bids.length === 2 && bids.every((bid) => bid != null && Number.isFinite(bid) && bid > minimumBid + EPSILON)
+}
+
 export function shouldSweepNoAsk(cancelledGtdCount: number, spread: number | null, requiredCancellations = DEFAULT_TAKER_AFTER_CANCELLATIONS, maxSpread = DEFAULT_TAKER_MAX_SPREAD) {
   return Number.isInteger(cancelledGtdCount) && cancelledGtdCount >= requiredCancellations
     && spread != null && Number.isFinite(spread) && spread >= 0 && spread <= maxSpread + EPSILON
@@ -178,6 +189,7 @@ function databaseTimestampMs(value: string) {
 export class ModelAgreementTraderWorker {
   private readonly intervalMs = Math.max(500, numberEnv('MODEL_AGREEMENT_TRADER_POLL_INTERVAL_MS', DEFAULT_POLL_INTERVAL_MS))
   private readonly maxNoPrice = numberEnv('MODEL_AGREEMENT_TRADER_MAX_NO_PRICE', DEFAULT_MAX_NO_PRICE)
+  private readonly higherYesMinBid = numberEnv('MODEL_AGREEMENT_TRADER_HIGHER_YES_MIN_BID', DEFAULT_HIGHER_YES_MIN_BID)
   private readonly gtdShares = numberEnv('MODEL_AGREEMENT_TRADER_GTD_SHARES', DEFAULT_GTD_SHARES)
   private readonly minNotionalUsd = numberEnv('MODEL_AGREEMENT_TRADER_MIN_NOTIONAL_USD', DEFAULT_MIN_NOTIONAL_USD)
   private readonly repriceStep = numberEnv('MODEL_AGREEMENT_TRADER_REPRICE_STEP', DEFAULT_REPRICE_STEP)
@@ -432,6 +444,30 @@ export class ModelAgreementTraderWorker {
     return { yes: this.quote(signal.yes_asset_id), no: this.quote(signal.no_asset_id) }
   }
 
+  private higherYesValidation(signal: ModelAgreementSignalRow): HigherYesValidation {
+    const snapshot = this.feed.getSnapshots().find((item) => item.city.id === signal.city_id)
+    const currentBucket = parseTemperatureBucket(signal.bucket_label)
+    if (!snapshot || !currentBucket) {
+      return { passed: false, levels: [], reason: '无法定位目标温度档或相邻盘口' }
+    }
+    const currentValue = roundedTargetForBucket(signal.target_temperature_c, currentBucket.unit)
+    const levels = ([1, 2] as const).map((offset) => {
+      const expected = currentValue + offset
+      const line = snapshot.lines.find((candidate) => {
+        const bucket = parseTemperatureBucket(candidate.label)
+        return bucket?.unit === currentBucket.unit
+          && expected >= bucket.lowerInclusive - EPSILON
+          && expected < bucket.upperExclusive - EPSILON
+      })
+      return { offset, label: line?.label ?? null, bid: line ? this.quote(line.yesAssetId).bid : null }
+    })
+    const passed = higherYesGatePassed(levels.map((level) => level.bid), this.higherYesMinBid)
+    const reason = passed ? null : levels.map((level) => (
+      `${level.label ?? `${currentValue + level.offset}°${currentBucket.unit}`} YES bid=${price(level.bid)}`
+    )).join('；') + `；两档都必须严格大于 ${price(this.higherYesMinBid)}`
+    return { passed, levels, reason }
+  }
+
   /**
    * Immutable audit snapshot for human review.  The semantic key deliberately
    * deduplicates repeated poll iterations, while a new WU/TAF version,
@@ -453,8 +489,9 @@ export class ModelAgreementTraderWorker {
       : (wu.forecast_high_f - 32) * 5 / 9
     const wuRounded = wuForecast == null ? null : roundHalfUp(wuForecast)
     const limitPrice = context.limitPrice ?? context.order?.limit_price ?? null
+    const adjacentAnchor = context.higherYesValidation?.levels.map((level) => `${level.offset}:${level.bid ?? 'missing'}`).join('|') ?? 'no-higher-yes-check'
     const anchor = context.actionKey
-      ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}`
+      ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}|${adjacentAnchor}`
     const payload = {
       signal: {
         id: signal.id, stationIcao: signal.station_icao, cityId: signal.city_id, cityName: signal.city_name,
@@ -466,6 +503,7 @@ export class ModelAgreementTraderWorker {
       },
       action: { eventType, reason, limitPrice, order: context.order ?? null },
       market: { yesBid: quote.bid, yesAsk: quote.ask, noBid: noQuote.bid, noAsk: noQuote.ask, noSpread: noQuote.spread },
+      higherYesValidation: context.higherYesValidation ?? null,
       strategy: {
         version: signal.strategy_version, agreementTemperatureC: signal.agreement_temperature_c,
         targetTemperatureC: signal.target_temperature_c,
@@ -553,6 +591,13 @@ export class ModelAgreementTraderWorker {
         modelAgreementTraderRepository.updateSignal(signal.id, {
           yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask, noBid: quotes.no.bid, noAsk: quotes.no.ask,
         })
+        const higherYes = this.higherYesValidation(signal)
+        if (!higherYes.passed) {
+          this.captureFactorSnapshot(signal, 'higher_yes_gate_blocked', higherYes.reason, {
+            quote: quotes.yes, noQuote: quotes.no, higherYesValidation: higherYes,
+          })
+          return this.closeSignal(signal, 'higher_yes_bid_gate_failed', 'invalidated')
+        }
         if (!allowNewOrders) return
         const desiredLimit = quotes.no.bid != null
           ? this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
@@ -577,6 +622,12 @@ export class ModelAgreementTraderWorker {
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling
     // this model strategy must not silently reactivate legacy shadow strategies.
     if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, 'WU + TAF 策略实盘开关未开启', context)
+    const higherYes = this.higherYesValidation(signal)
+    if (!higherYes.passed) return this.recordMonitorNotificationReason(
+      signal,
+      `相邻高温档 YES bid 校验未通过：${higherYes.reason}`,
+      { ...context, higherYesValidation: higherYes },
+    )
     if (modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.execution_asset_id)) {
       modelAgreementTraderRepository.updateSignal(signal.id, {
         status: 'failed',
