@@ -3,6 +3,18 @@ stocks/data/
 processed/
 goldsky/
 /temp/weather/node_modules/*
+
+# Local dependencies and build caches
+node_modules/
+.next/
+*.tsbuildinfo
+.DS_Store
+
+# Rebuildable local analysis artifacts
+/temp/
+/output/*_temperature_momentum_*.csv
+/output/polymarket_temperature_*.csv
+
 # 数据库文件
 *.db
 *.db-shm
