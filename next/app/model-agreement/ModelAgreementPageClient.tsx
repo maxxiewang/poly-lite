@@ -75,10 +75,19 @@ type Signal = {
   station_icao: string
   city_name: string
   local_date: string
+  strategy_version: string
   inference_id: number
   fusion_prediction_c: number
   metar_prediction_c: number
   target_temperature_c: number
+  agreement_temperature_c: number | null
+  wu_snapshot_id: number | null
+  wu_forecast_high_f: number | null
+  wu_temperature_c: number | null
+  wu_rounded_temperature_c: number | null
+  taf_snapshot_id: number | null
+  taf_temperature_c: number | null
+  taf_issue_time_utc: string | null
   event_slug: string
   event_title: string
   bucket_label: string
@@ -170,7 +179,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
     try {
       const response = await fetch('/api/model-agreement/signals?limit=300', { cache: 'no-store' })
       const payload = await response.json() as Payload
-      if (!response.ok || !payload.success) throw new Error(payload.error || '无法加载模型一致交易记录')
+      if (!response.ok || !payload.success) throw new Error(payload.error || '无法加载 WU + TAF 交易记录')
       setSignals(payload.signals ?? [])
       setSummary(payload.summary ?? null)
     } catch (cause) {
@@ -203,8 +212,8 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
   const content = <div className={`mx-auto w-full max-w-7xl ${mobile ? 'px-3 py-3' : 'px-5 py-4'}`}>
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>模型一致交易</h1>
-        <p className="mt-1 max-w-3xl text-sm text-gray-500">模型一致信号仍由 YES 盘口判定，实际执行 BUY NO：先挂 NO post-only GTD；同一信号零成交撤单两次后，若 NO spread≤10¢，以当前 ask 扫5 shares并立即撤销未成交余量。</p>
+        <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>WU + TAF 一致交易</h1>
+        <p className="mt-1 max-w-3xl text-sm text-gray-500">WU 由华氏转摄氏并按 METAR 规则取整；与当日 TAF TX 相同记为 T，BUY T-1 桶的 NO。价格仅要求真实 NO 执行价低于95¢；零成交撤单两次且 spread≤10¢ 时扫5 shares。</p>
       </div>
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
         <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新
@@ -246,14 +255,14 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
             <div role="button" tabIndex={0} onClick={() => toggle(signal.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') toggle(signal.id) }} className="grid w-full cursor-pointer gap-3 px-4 py-3 text-left hover:bg-gray-50 lg:grid-cols-[150px_1.1fr_1.45fr_1.25fr_36px] lg:items-center">
               <div><div className="text-xs text-gray-500">{timestamp(signal.created_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">#{signal.id} · {signal.station_icao}</div></div>
               <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-semibold text-gray-950">{signal.city_name}</span><span className={`rounded px-2 py-0.5 text-xs font-medium ${signalStyles[signal.status]}`}>{signalLabels[signal.status]}</span></div><a href={`https://polymarket.com/event/${signal.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{signal.bucket_label}<ExternalLink className="h-3 w-3 shrink-0" /></a></div>
-              <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-gray-600"><div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{latest ? snapshotEventLabel(latest.event_type) : '当前信号'}</span>{latest ? <span className="shrink-0 text-[10px] text-gray-400">{timestamp(latest.created_at)}</span> : null}</div><div className="mt-1">融合/M/TAF：<b className="text-gray-900">{snapshotTemp(latest?.fusion_prediction_c ?? signal.fusion_prediction_c)} / {snapshotTemp(latest?.metar_prediction_c ?? signal.metar_prediction_c)} / {snapshotTemp(latest?.taf_temperature_c)}</b></div><div className="mt-1">YES 信号：<b>{price(latest?.yes_bid ?? signal.last_yes_bid)} / {price(latest?.yes_ask ?? signal.last_yes_ask)}</b> · NO 执行：<b>{price(latest?.no_bid ?? signal.last_no_bid)} / {price(latest?.no_ask ?? signal.last_no_ask)}</b>{latest?.limit_price != null ? <> · 挂 <b>{price(latest.limit_price)}</b></> : null}</div></div>
+              <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-gray-600"><div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{latest ? snapshotEventLabel(latest.event_type) : '当前信号'}</span>{latest ? <span className="shrink-0 text-[10px] text-gray-400">{timestamp(latest.created_at)}</span> : null}</div><div className="mt-1">WU（取整）/ TAF：<b className="text-gray-900">{snapshotTemp(signal.wu_temperature_c)} → {snapshotTemp(signal.wu_rounded_temperature_c)} / {snapshotTemp(signal.taf_temperature_c)}</b> · T-1=<b>{snapshotTemp(signal.target_temperature_c)}</b></div><div className="mt-1">NO 执行：<b>{price(latest?.no_bid ?? signal.last_no_bid)} / {price(latest?.no_ask ?? signal.last_no_ask)}</b>{latest?.limit_price != null ? <> · 挂 <b>{price(latest.limit_price)}</b></> : null}</div></div>
               <div className="min-w-0 text-xs"><div className={`flex items-center gap-1 font-medium ${notificationTone}`}><Bell className="h-3.5 w-3.5" />{notificationLabels[signal.monitor_notification_status]}</div><div className="mt-1 line-clamp-2 text-gray-600" title={latestReason}>{latestReason}</div></div>
               <button type="button" aria-label={isExpanded ? '收起订单动作' : '展开订单动作'} onClick={(event) => { event.stopPropagation(); toggle(signal.id) }} className="inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100"><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
             </div>
             {isExpanded ? <SignalDetails signal={signal} /> : null}
           </article>
         })}
-        {!filtered.length ? <div className="px-4 py-14 text-center text-sm text-gray-400">{loading ? '正在加载…' : '没有符合筛选条件的模型一致信号'}</div> : null}
+        {!filtered.length ? <div className="px-4 py-14 text-center text-sm text-gray-400">{loading ? '正在加载…' : '没有符合筛选条件的 WU + TAF 信号'}</div> : null}
       </div>
     </section>
   </div>
@@ -276,7 +285,7 @@ function SignalDetails({ signal }: { signal: Signal }) {
     <div className="mt-4 overflow-x-auto rounded-md border border-gray-200 bg-white">
       <table className="w-full min-w-[980px] text-left text-xs">
         <thead className="bg-gray-50 text-gray-500"><tr><th className="px-3 py-2 font-medium">动作时间</th><th className="px-3 py-2 font-medium">序号 / 类型</th><th className="px-3 py-2 font-medium">动作结果</th><th className="px-3 py-2 font-medium">下单盘口</th><th className="px-3 py-2 font-medium">请求</th><th className="px-3 py-2 font-medium">成交</th><th className="px-3 py-2 font-medium">交易所订单</th><th className="px-3 py-2 font-medium">错误 / 撤单</th></tr></thead>
-        <tbody className="divide-y divide-gray-100">{signal.orders.map((order) => <tr key={order.id} className="text-gray-700"><td className="whitespace-nowrap px-3 py-2.5">{timestamp(order.created_at)}</td><td className="whitespace-nowrap px-3 py-2.5 font-medium">#{order.sequence} · {order.order_type} · BUY {order.execution_side}</td><td className="px-3 py-2.5"><span className={`rounded px-2 py-1 font-medium ${orderStyles[order.status]}`}>{orderLabels[order.status]}</span></td><td className="whitespace-nowrap px-3 py-2.5"><b>{order.execution_side}</b> {price(order.execution_bid)} / {price(order.execution_ask)}<div className="mt-1 text-gray-400">YES 信号 {price(order.yes_bid)} / {price(order.yes_ask)}</div></td><td className="whitespace-nowrap px-3 py-2.5">{order.order_type === 'FAK' ? `$${order.requested_notional_usd?.toFixed(2) ?? '--'}` : `${order.requested_shares?.toFixed(2) ?? '--'} shares @ ${price(order.limit_price)}`}<div className="mt-1 text-gray-400">约 ${order.requested_notional_usd?.toFixed(2) ?? '--'}</div></td><td className="whitespace-nowrap px-3 py-2.5">{order.filled_shares.toFixed(2)} shares<div className="mt-1 text-gray-400">均价 {price(order.average_fill_price)}</div></td><td className="px-3 py-2.5 font-mono text-[11px]" title={order.exchange_order_id || ''}>{truncate(order.exchange_order_id)}</td><td className="max-w-[260px] px-3 py-2.5"><div className="break-words text-rose-700">{order.error || '--'}</div>{order.cancel_requested_at ? <div className="mt-1 text-gray-500">撤单 {timestamp(order.cancel_requested_at)}</div> : null}{order.response_json && order.response_json !== '{}' ? <details className="mt-1"><summary className="cursor-pointer text-gray-500">交易所响应</summary><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-gray-100 p-2 text-[10px]">{order.response_json}</pre></details> : null}</td></tr>)}{!signal.orders.length ? <tr><td colSpan={8} className="px-3 py-8 text-center text-gray-400">尚未执行下单动作；当前原因：{signal.monitor_notification_reason || signal.invalid_reason || '等待交易条件'}</td></tr> : null}</tbody>
+        <tbody className="divide-y divide-gray-100">{signal.orders.map((order) => <tr key={order.id} className="text-gray-700"><td className="whitespace-nowrap px-3 py-2.5">{timestamp(order.created_at)}</td><td className="whitespace-nowrap px-3 py-2.5 font-medium">#{order.sequence} · {order.order_type} · BUY {order.execution_side}</td><td className="px-3 py-2.5"><span className={`rounded px-2 py-1 font-medium ${orderStyles[order.status]}`}>{orderLabels[order.status]}</span></td><td className="whitespace-nowrap px-3 py-2.5"><b>{order.execution_side}</b> {price(order.execution_bid)} / {price(order.execution_ask)}<div className="mt-1 text-gray-400">YES 旁路 {price(order.yes_bid)} / {price(order.yes_ask)}</div></td><td className="whitespace-nowrap px-3 py-2.5">{order.order_type === 'FAK' ? `$${order.requested_notional_usd?.toFixed(2) ?? '--'}` : `${order.requested_shares?.toFixed(2) ?? '--'} shares @ ${price(order.limit_price)}`}<div className="mt-1 text-gray-400">约 ${order.requested_notional_usd?.toFixed(2) ?? '--'}</div></td><td className="whitespace-nowrap px-3 py-2.5">{order.filled_shares.toFixed(2)} shares<div className="mt-1 text-gray-400">均价 {price(order.average_fill_price)}</div></td><td className="px-3 py-2.5 font-mono text-[11px]" title={order.exchange_order_id || ''}>{truncate(order.exchange_order_id)}</td><td className="max-w-[260px] px-3 py-2.5"><div className="break-words text-rose-700">{order.error || '--'}</div>{order.cancel_requested_at ? <div className="mt-1 text-gray-500">撤单 {timestamp(order.cancel_requested_at)}</div> : null}{order.response_json && order.response_json !== '{}' ? <details className="mt-1"><summary className="cursor-pointer text-gray-500">交易所响应</summary><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-gray-100 p-2 text-[10px]">{order.response_json}</pre></details> : null}</td></tr>)}{!signal.orders.length ? <tr><td colSpan={8} className="px-3 py-8 text-center text-gray-400">尚未执行下单动作；当前原因：{signal.monitor_notification_reason || signal.invalid_reason || '等待交易条件'}</td></tr> : null}</tbody>
       </table>
     </div>
   </div>
@@ -289,7 +298,7 @@ function FactorSnapshots({ snapshots }: { snapshots: FactorSnapshot[] }) {
     <div className="max-h-[340px] divide-y divide-slate-100 overflow-auto">
       {snapshots.map((snapshot) => <div key={snapshot.id} className="px-3 py-2.5 text-xs text-gray-700">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-slate-900">{snapshotEventLabel(snapshot.event_type)}</b><span className="text-gray-400">{timestamp(snapshot.created_at)}</span><span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">#{snapshot.id}</span></div>
-        <div className="mt-1 grid gap-1 sm:grid-cols-2 xl:grid-cols-5"><span>模型 F/M/TAF：<b>{snapshotTemp(snapshot.fusion_prediction_c)} / {snapshotTemp(snapshot.metar_prediction_c)} / {snapshotTemp(snapshot.taf_temperature_c)}</b></span><span>WU：<b>{snapshotTemp(snapshot.wu_forecast_temperature)}{snapshot.wu_rounded_temperature != null ? ` → ${snapshot.wu_rounded_temperature}°` : ''}</b>{snapshot.wu_snapshot_id ? ` · #${snapshot.wu_snapshot_id}` : ''}</span><span>YES 信号：<b>{price(snapshot.yes_bid)} / {price(snapshot.yes_ask)}</b></span><span>NO 执行：<b>{price(snapshot.no_bid)} / {price(snapshot.no_ask)}</b>{snapshot.spread != null ? ` · 差 ${(snapshot.spread * 100).toFixed(0)}¢` : ''}</span><span>限价：<b>{price(snapshot.limit_price)}</b></span></div>
+        <div className="mt-1 grid gap-1 sm:grid-cols-2 xl:grid-cols-4"><span>WU（METAR 取整）：<b>{snapshotTemp(snapshot.wu_forecast_temperature)}{snapshot.wu_rounded_temperature != null ? ` → ${snapshot.wu_rounded_temperature}°C` : ''}</b>{snapshot.wu_snapshot_id ? ` · #${snapshot.wu_snapshot_id}` : ''}</span><span>TAF TX：<b>{snapshotTemp(snapshot.taf_temperature_c)}</b></span><span>NO 执行：<b>{price(snapshot.no_bid)} / {price(snapshot.no_ask)}</b>{snapshot.spread != null ? ` · 差 ${(snapshot.spread * 100).toFixed(0)}¢` : ''}</span><span>限价：<b>{price(snapshot.limit_price)}</b></span></div>
         {snapshot.reason ? <div className="mt-1 break-words text-gray-600">{snapshot.reason}</div> : null}
         <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gray-400">完整原始快照</summary><pre className="mt-1 max-h-44 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px] text-gray-600">{snapshot.payload_json}</pre></details>
       </div>)}

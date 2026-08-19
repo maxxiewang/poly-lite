@@ -48,6 +48,13 @@ function getReportType(rawTaf: string): TafReportType {
   return 'normal'
 }
 
+function localDate(date: Date, timezone: string) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date).map((part) => [part.type, part.value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+
 function resolveTxTime(issueTime: string | undefined, day: number, hour: number) {
   const issue = issueTime ? new Date(issueTime) : new Date()
   if (Number.isNaN(issue.getTime())) return null
@@ -62,14 +69,28 @@ function resolveTxTime(issueTime: string | undefined, day: number, hour: number)
   return candidate.toISOString()
 }
 
-function parseForecastHigh(rawTaf: string, issueTime: string | undefined) {
-  let maximum: { temperatureC: number; atUtc: string | null } | null = null
+export type TafTxForecast = { temperatureC: number; atUtc: string }
+
+export function parseTafTxForecasts(rawTaf: string, issueTime: string | undefined) {
+  const forecasts: TafTxForecast[] = []
   for (const match of Array.from(rawTaf.matchAll(/\bTX(M?\d{2})\/(\d{2})(\d{2})Z\b/g))) {
     const temperatureC = match[1].startsWith('M') ? -Number(match[1].slice(1)) : Number(match[1])
-    if (!Number.isFinite(temperatureC) || (maximum && temperatureC <= maximum.temperatureC)) continue
-    maximum = { temperatureC, atUtc: resolveTxTime(issueTime, Number(match[2]), Number(match[3])) }
+    const atUtc = resolveTxTime(issueTime, Number(match[2]), Number(match[3]))
+    if (Number.isFinite(temperatureC) && atUtc) forecasts.push({ temperatureC, atUtc })
   }
-  return maximum
+  return forecasts
+}
+
+export function tafHighForLocalDate(rawTaf: string, issueTime: string | undefined, targetLocalDate: string, timezone: string) {
+  const matching = parseTafTxForecasts(rawTaf, issueTime).filter((forecast) => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date(forecast.atUtc)).map((part) => [part.type, part.value]))
+    return `${parts.year}-${parts.month}-${parts.day}` === targetLocalDate
+  })
+  return matching.reduce<TafTxForecast | null>((maximum, forecast) => (
+    !maximum || forecast.temperatureC > maximum.temperatureC ? forecast : maximum
+  ), null)
 }
 
 async function fetchTaf(airportCode: string) {
@@ -117,7 +138,12 @@ async function collectCity(city: City): Promise<AviationTafCollectionResult> {
 
     const reportType = getReportType(latest.rawTAF)
     const issueTimeUtc = toIso(latest.issueTime)
-    const high = reportType === 'cnl' ? null : parseForecastHigh(latest.rawTAF, latest.issueTime)
+    const high = reportType === 'cnl' ? null : tafHighForLocalDate(
+      latest.rawTAF,
+      latest.issueTime,
+      localDate(new Date(), city.timezone),
+      city.timezone,
+    )
     const contentHash = createHash('sha256').update(JSON.stringify({
       issueTime: issueTimeUtc, rawTaf: latest.rawTAF,
     })).digest('hex')

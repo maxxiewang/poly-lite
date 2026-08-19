@@ -1,50 +1,32 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import type { WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
+import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
 import {
-  modelPredictions,
   noLimitAllowed,
   noOrderShares,
   roundHalfUp,
   roundedTargetForBucket,
   shouldSweepNoAsk,
+  wuTafAgreement,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 
-function inference(response: unknown): WeatherModelInferenceRow {
-  return {
-    id: 1,
-    inference_key: 'test',
-    station_icao: 'ZBAA',
-    city_id: 1,
-    local_date: '2026-08-10',
-    local_hour: 12,
-    trigger_type: 'MANUAL',
-    trigger_source_id: null,
-    trigger_content_hash: 'test',
-    trigger_observed_at_utc: null,
-    trigger_received_at_utc: new Date().toISOString(),
-    model_version: 'test',
-    feature_schema_version: null,
-    taf_snapshot_id: null,
-    metar_observation_id: null,
-    predicted_tmax_c: null,
-    rounded_tmax: null,
-    max_temperature_so_far_c: null,
-    status: 'succeeded',
-    latency_ms: 1,
-    error: null,
-    request_json: '{}',
-    response_json: JSON.stringify(response),
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  }
-}
+test('WU is converted with METAR integer rounding and must equal TAF', () => {
+  assert.deepEqual(wuTafAgreement(95, 35), {
+    wuTemperatureC: 35, wuRoundedC: 35, agreementTemperatureC: 35, targetTemperatureC: 34,
+  })
+  assert.equal(wuTafAgreement(95, 36), null)
+  assert.equal(wuTafAgreement(null, 35), null)
+})
 
-test('agreement follows the one-decimal UI representation', () => {
-  assert.equal(modelPredictions(inference({ fusionPredictionC: 32.04, metarPredictionC: 32.03 }))?.target, 32)
-  assert.equal(modelPredictions(inference({ fusionPredictionC: 32.04, metarPredictionC: 32.06 })), null)
-  assert.equal(modelPredictions(inference({ fusionPredictionC: 36.1, metarPredictionC: 36.1 })), null)
+test('TAF with multiple TX groups selects only the target local date', () => {
+  const raw = 'TAF ZHHH 190000Z 1900/2024 TX35/1907Z TX37/2007Z'
+  assert.deepEqual(tafHighForLocalDate(raw, '2026-08-19T00:00:00Z', '2026-08-19', 'Asia/Shanghai'), {
+    temperatureC: 35, atUtc: '2026-08-19T07:00:00.000Z',
+  })
+  assert.deepEqual(tafHighForLocalDate(raw, '2026-08-19T00:00:00Z', '2026-08-20', 'Asia/Shanghai'), {
+    temperatureC: 37, atUtc: '2026-08-20T07:00:00.000Z',
+  })
 })
 
 test('market targets use half-up rounding in the market unit', () => {
@@ -63,11 +45,11 @@ test('NO order sizing keeps five shares unless they cost less than one dollar', 
   assert.ok(noOrderShares(0.06) * 0.06 >= 1)
 })
 
-test('NO execution limits are restricted to 5c through 50c inclusive', () => {
-  assert.equal(noLimitAllowed(0.04), false)
-  assert.equal(noLimitAllowed(0.05), true)
-  assert.equal(noLimitAllowed(0.50), true)
-  assert.equal(noLimitAllowed(0.51), false)
+test('NO execution has no floor and must remain strictly below 95c', () => {
+  assert.equal(noLimitAllowed(0), false)
+  assert.equal(noLimitAllowed(0.01), true)
+  assert.equal(noLimitAllowed(0.949), true)
+  assert.equal(noLimitAllowed(0.95), false)
 })
 
 test('NO ask is swept only after two cancellations and at most a 10c spread', () => {

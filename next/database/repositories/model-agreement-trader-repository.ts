@@ -10,10 +10,19 @@ export type ModelAgreementSignalRow = {
   city_id: number
   city_name: string
   local_date: string
+  strategy_version: string
   inference_id: number
   fusion_prediction_c: number
   metar_prediction_c: number
   target_temperature_c: number
+  agreement_temperature_c: number | null
+  wu_snapshot_id: number | null
+  wu_forecast_high_f: number | null
+  wu_temperature_c: number | null
+  wu_rounded_temperature_c: number | null
+  taf_snapshot_id: number | null
+  taf_temperature_c: number | null
+  taf_issue_time_utc: string | null
   event_slug: string
   event_title: string
   bucket_label: string
@@ -103,6 +112,18 @@ export type ModelAgreementFactorSnapshotRow = {
   created_at: string
 }
 
+export type ModelAgreementCityDayLockRow = {
+  id: number
+  station_icao: string
+  city_id: number
+  city_name: string
+  local_date: string
+  execution_asset_id: string
+  bucket_label: string
+  signal_id: number
+  created_at: string
+}
+
 export type ModelAgreementSignalInput = Omit<ModelAgreementSignalRow,
   'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' |
   'last_no_bid' | 'last_no_ask' | 'executed_at' | 'monitor_notification_status' |
@@ -132,10 +153,19 @@ class ModelAgreementTraderRepository {
         city_id INTEGER NOT NULL,
         city_name TEXT NOT NULL,
         local_date TEXT NOT NULL,
+        strategy_version TEXT NOT NULL DEFAULT 'MODEL_FUSION_METAR_V1',
         inference_id INTEGER NOT NULL,
         fusion_prediction_c REAL NOT NULL,
         metar_prediction_c REAL NOT NULL,
         target_temperature_c REAL NOT NULL,
+        agreement_temperature_c REAL,
+        wu_snapshot_id INTEGER,
+        wu_forecast_high_f REAL,
+        wu_temperature_c REAL,
+        wu_rounded_temperature_c REAL,
+        taf_snapshot_id INTEGER,
+        taf_temperature_c REAL,
+        taf_issue_time_utc TEXT,
         event_slug TEXT NOT NULL,
         event_title TEXT NOT NULL,
         bucket_label TEXT NOT NULL,
@@ -241,8 +271,33 @@ class ModelAgreementTraderRepository {
       );
       CREATE INDEX IF NOT EXISTS idx_model_agreement_factor_snapshots_signal
         ON model_agreement_factor_snapshots(signal_id, id DESC);
+
+      CREATE TABLE IF NOT EXISTS model_agreement_city_day_locks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        station_icao TEXT NOT NULL,
+        city_id INTEGER NOT NULL,
+        city_name TEXT NOT NULL,
+        local_date TEXT NOT NULL,
+        execution_asset_id TEXT NOT NULL,
+        bucket_label TEXT NOT NULL,
+        signal_id INTEGER NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(station_icao, local_date),
+        FOREIGN KEY(signal_id) REFERENCES model_agreement_trade_signals(id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_model_agreement_city_day_locks_signal
+        ON model_agreement_city_day_locks(signal_id);
     `)
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_status', "TEXT NOT NULL DEFAULT 'pending'")
+    ensureColumn('model_agreement_trade_signals', 'strategy_version', "TEXT NOT NULL DEFAULT 'MODEL_FUSION_METAR_V1'")
+    ensureColumn('model_agreement_trade_signals', 'agreement_temperature_c', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'wu_snapshot_id', 'INTEGER')
+    ensureColumn('model_agreement_trade_signals', 'wu_forecast_high_f', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'wu_temperature_c', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'wu_rounded_temperature_c', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'taf_snapshot_id', 'INTEGER')
+    ensureColumn('model_agreement_trade_signals', 'taf_temperature_c', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'taf_issue_time_utc', 'TEXT')
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_reason', 'TEXT')
     ensureColumn('model_agreement_trade_signals', 'monitor_notified_at', 'TEXT')
     ensureColumn('model_agreement_trade_signals', 'no_asset_id', 'TEXT')
@@ -262,19 +317,71 @@ class ModelAgreementTraderRepository {
       UPDATE model_agreement_trade_orders
       SET execution_asset_id=(SELECT yes_asset_id FROM model_agreement_trade_signals WHERE id=model_agreement_trade_orders.signal_id)
       WHERE execution_asset_id IS NULL;
+
+      -- Preserve the one-bucket rule across deployments by locking each
+      -- city/day to the first historical order attempt already recorded.
+      INSERT OR IGNORE INTO model_agreement_city_day_locks (
+        station_icao, city_id, city_name, local_date,
+        execution_asset_id, bucket_label, signal_id
+      )
+      SELECT station_icao, city_id, city_name, local_date,
+        execution_asset_id, bucket_label, signal_id
+      FROM (
+        SELECT signal.station_icao, signal.city_id, signal.city_name, signal.local_date,
+          COALESCE(orders.execution_asset_id, signal.execution_asset_id) AS execution_asset_id,
+          signal.bucket_label, signal.id AS signal_id,
+          ROW_NUMBER() OVER (
+            PARTITION BY signal.station_icao, signal.local_date
+            ORDER BY orders.id ASC
+          ) AS row_rank
+        FROM model_agreement_trade_orders orders
+        INNER JOIN model_agreement_trade_signals signal ON signal.id=orders.signal_id
+        WHERE COALESCE(orders.execution_asset_id, signal.execution_asset_id) IS NOT NULL
+      ) ranked
+      WHERE row_rank=1;
     `)
+  }
+
+  acquireCityDayBucketLock(signal: Pick<ModelAgreementSignalRow,
+    'id' | 'station_icao' | 'city_id' | 'city_name' | 'local_date' |
+    'execution_asset_id' | 'bucket_label'>) {
+    this.ensureTables()
+    const db = getDatabase()
+    const result = db.transaction(() => {
+      db.prepare(`INSERT OR IGNORE INTO model_agreement_city_day_locks (
+        station_icao, city_id, city_name, local_date,
+        execution_asset_id, bucket_label, signal_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
+        signal.station_icao, signal.city_id, signal.city_name, signal.local_date,
+        signal.execution_asset_id, signal.bucket_label, signal.id,
+      )
+      const lock = db.prepare(`SELECT * FROM model_agreement_city_day_locks
+        WHERE station_icao=? AND local_date=? LIMIT 1`).get(
+        signal.station_icao, signal.local_date,
+      ) as ModelAgreementCityDayLockRow
+      return {
+        acquired: lock.execution_asset_id === signal.execution_asset_id,
+        lock,
+      }
+    })()
+    checkpoint()
+    return result
   }
 
   createSignal(input: ModelAgreementSignalInput) {
     this.ensureTables()
     getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_trade_signals (
-      signal_key, station_icao, city_id, city_name, local_date, inference_id,
-      fusion_prediction_c, metar_prediction_c, target_temperature_c,
+      signal_key, station_icao, city_id, city_name, local_date, strategy_version, inference_id,
+      fusion_prediction_c, metar_prediction_c, target_temperature_c, agreement_temperature_c,
+      wu_snapshot_id, wu_forecast_high_f, wu_temperature_c, wu_rounded_temperature_c,
+      taf_snapshot_id, taf_temperature_c, taf_issue_time_utc,
       event_slug, event_title, bucket_label, yes_asset_id, no_asset_id,
       execution_side, execution_asset_id, status, expires_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'armed', ?)`)
-      .run(input.signal_key, input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
-        input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'armed', ?)`)
+      .run(input.signal_key, input.station_icao, input.city_id, input.city_name, input.local_date, input.strategy_version, input.inference_id,
+        input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
+        input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
+        input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc,
         input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id,
         input.no_asset_id, input.execution_side, input.execution_asset_id, input.expires_at)
     checkpoint()
@@ -347,13 +454,17 @@ class ModelAgreementTraderRepository {
   refreshSignalInput(id: number, input: ModelAgreementSignalInput) {
     this.ensureTables()
     getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
-      city_id=?, city_name=?, inference_id=?, fusion_prediction_c=?, metar_prediction_c=?,
-      target_temperature_c=?, event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
+      city_id=?, city_name=?, strategy_version=?, inference_id=?, fusion_prediction_c=?, metar_prediction_c=?,
+      target_temperature_c=?, agreement_temperature_c=?, wu_snapshot_id=?, wu_forecast_high_f=?,
+      wu_temperature_c=?, wu_rounded_temperature_c=?, taf_snapshot_id=?, taf_temperature_c=?, taf_issue_time_utc=?,
+      event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
       execution_side=?, execution_asset_id=?,
       expires_at=?, updated_at=datetime('now')
       WHERE id=? AND status IN ('armed', 'fak_submitted', 'gtd_live')`).run(
-      input.city_id, input.city_name, input.inference_id, input.fusion_prediction_c,
-      input.metar_prediction_c, input.target_temperature_c, input.event_slug,
+      input.city_id, input.city_name, input.strategy_version, input.inference_id, input.fusion_prediction_c,
+      input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
+      input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
+      input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc, input.event_slug,
       input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
       input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
@@ -367,16 +478,20 @@ class ModelAgreementTraderRepository {
       FROM model_agreement_trade_orders WHERE signal_id=?`).get(id) as { filled: number }
     if (filled.filled > 0) return undefined
     const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
-      station_icao=?, city_id=?, city_name=?, local_date=?, inference_id=?,
-      fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?,
+      station_icao=?, city_id=?, city_name=?, local_date=?, strategy_version=?, inference_id=?,
+      fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?, agreement_temperature_c=?,
+      wu_snapshot_id=?, wu_forecast_high_f=?, wu_temperature_c=?, wu_rounded_temperature_c=?,
+      taf_snapshot_id=?, taf_temperature_c=?, taf_issue_time_utc=?,
       event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
       execution_side=?, execution_asset_id=?, expires_at=?,
       status='armed', invalid_reason=NULL, last_yes_bid=NULL, last_yes_ask=NULL, last_no_bid=NULL, last_no_ask=NULL,
       monitor_notification_status='pending', monitor_notification_reason=NULL, monitor_notified_at=NULL,
       updated_at=datetime('now')
       WHERE id=? AND status='invalidated'`).run(
-      input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
-      input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
+      input.station_icao, input.city_id, input.city_name, input.local_date, input.strategy_version, input.inference_id,
+      input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
+      input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
+      input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc,
       input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
       input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
@@ -394,16 +509,20 @@ class ModelAgreementTraderRepository {
       && /post-only mode/i.test(latestOrder.error ?? '')
     if (!isSafeToRetry) return undefined
     const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
-      station_icao=?, city_id=?, city_name=?, local_date=?, inference_id=?,
-      fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?,
+      station_icao=?, city_id=?, city_name=?, local_date=?, strategy_version=?, inference_id=?,
+      fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?, agreement_temperature_c=?,
+      wu_snapshot_id=?, wu_forecast_high_f=?, wu_temperature_c=?, wu_rounded_temperature_c=?,
+      taf_snapshot_id=?, taf_temperature_c=?, taf_issue_time_utc=?,
       event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
       execution_side=?, execution_asset_id=?, expires_at=?,
       status='armed', invalid_reason=NULL,
       monitor_notification_reason='已启用 post-only GTD，等待重新提交',
       updated_at=datetime('now')
       WHERE id=? AND status='failed' AND invalid_reason='gtd_submission_failed'`).run(
-      input.station_icao, input.city_id, input.city_name, input.local_date, input.inference_id,
-      input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c,
+      input.station_icao, input.city_id, input.city_name, input.local_date, input.strategy_version, input.inference_id,
+      input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
+      input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
+      input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc,
       input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
       input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
