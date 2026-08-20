@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
     console.error('[MODEL-AGREEMENT][API] failed to load signals', error)
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : '无法加载模型一致交易记录',
+      error: error instanceof Error ? error.message : '无法加载三源保守下限交易记录',
     }, { status: 500 })
   }
 }

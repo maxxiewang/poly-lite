@@ -23,6 +23,9 @@ export type ModelAgreementSignalRow = {
   taf_snapshot_id: number | null
   taf_temperature_c: number | null
   taf_issue_time_utc: string | null
+  model_prediction_c: number | null
+  model_rounded_temperature_c: number | null
+  model_prediction_route: string | null
   event_slug: string
   event_title: string
   bucket_label: string
@@ -108,6 +111,8 @@ export type ModelAgreementFactorSnapshotRow = {
   wu_forecast_high_f: number | null
   wu_forecast_temperature: number | null
   wu_rounded_temperature: number | null
+  model_prediction_c: number | null
+  model_rounded_temperature_c: number | null
   payload_json: string
   created_at: string
 }
@@ -166,6 +171,9 @@ class ModelAgreementTraderRepository {
         taf_snapshot_id INTEGER,
         taf_temperature_c REAL,
         taf_issue_time_utc TEXT,
+        model_prediction_c REAL,
+        model_rounded_temperature_c REAL,
+        model_prediction_route TEXT,
         event_slug TEXT NOT NULL,
         event_title TEXT NOT NULL,
         bucket_label TEXT NOT NULL,
@@ -265,6 +273,8 @@ class ModelAgreementTraderRepository {
         wu_forecast_high_f REAL,
         wu_forecast_temperature REAL,
         wu_rounded_temperature REAL,
+        model_prediction_c REAL,
+        model_rounded_temperature_c REAL,
         payload_json TEXT NOT NULL DEFAULT '{}',
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY(signal_id) REFERENCES model_agreement_trade_signals(id)
@@ -298,6 +308,9 @@ class ModelAgreementTraderRepository {
     ensureColumn('model_agreement_trade_signals', 'taf_snapshot_id', 'INTEGER')
     ensureColumn('model_agreement_trade_signals', 'taf_temperature_c', 'REAL')
     ensureColumn('model_agreement_trade_signals', 'taf_issue_time_utc', 'TEXT')
+    ensureColumn('model_agreement_trade_signals', 'model_prediction_c', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'model_rounded_temperature_c', 'REAL')
+    ensureColumn('model_agreement_trade_signals', 'model_prediction_route', 'TEXT')
     ensureColumn('model_agreement_trade_signals', 'monitor_notification_reason', 'TEXT')
     ensureColumn('model_agreement_trade_signals', 'monitor_notified_at', 'TEXT')
     ensureColumn('model_agreement_trade_signals', 'no_asset_id', 'TEXT')
@@ -311,6 +324,8 @@ class ModelAgreementTraderRepository {
     ensureColumn('model_agreement_trade_orders', 'execution_ask', 'REAL')
     ensureColumn('model_agreement_factor_snapshots', 'no_bid', 'REAL')
     ensureColumn('model_agreement_factor_snapshots', 'no_ask', 'REAL')
+    ensureColumn('model_agreement_factor_snapshots', 'model_prediction_c', 'REAL')
+    ensureColumn('model_agreement_factor_snapshots', 'model_rounded_temperature_c', 'REAL')
     getDatabase().exec(`
       UPDATE model_agreement_trade_signals SET execution_asset_id=yes_asset_id
       WHERE execution_asset_id IS NULL;
@@ -375,13 +390,15 @@ class ModelAgreementTraderRepository {
       fusion_prediction_c, metar_prediction_c, target_temperature_c, agreement_temperature_c,
       wu_snapshot_id, wu_forecast_high_f, wu_temperature_c, wu_rounded_temperature_c,
       taf_snapshot_id, taf_temperature_c, taf_issue_time_utc,
+      model_prediction_c, model_rounded_temperature_c, model_prediction_route,
       event_slug, event_title, bucket_label, yes_asset_id, no_asset_id,
       execution_side, execution_asset_id, status, expires_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'armed', ?)`)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'armed', ?)`)
       .run(input.signal_key, input.station_icao, input.city_id, input.city_name, input.local_date, input.strategy_version, input.inference_id,
         input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
         input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
         input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc,
+        input.model_prediction_c, input.model_rounded_temperature_c, input.model_prediction_route,
         input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id,
         input.no_asset_id, input.execution_side, input.execution_asset_id, input.expires_at)
     checkpoint()
@@ -457,6 +474,7 @@ class ModelAgreementTraderRepository {
       city_id=?, city_name=?, strategy_version=?, inference_id=?, fusion_prediction_c=?, metar_prediction_c=?,
       target_temperature_c=?, agreement_temperature_c=?, wu_snapshot_id=?, wu_forecast_high_f=?,
       wu_temperature_c=?, wu_rounded_temperature_c=?, taf_snapshot_id=?, taf_temperature_c=?, taf_issue_time_utc=?,
+      model_prediction_c=?, model_rounded_temperature_c=?, model_prediction_route=?,
       event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
       execution_side=?, execution_asset_id=?,
       expires_at=?, updated_at=datetime('now')
@@ -464,8 +482,9 @@ class ModelAgreementTraderRepository {
       input.city_id, input.city_name, input.strategy_version, input.inference_id, input.fusion_prediction_c,
       input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
       input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
-      input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc, input.event_slug,
-      input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
+      input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc,
+      input.model_prediction_c, input.model_rounded_temperature_c, input.model_prediction_route,
+      input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
       input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
     checkpoint()
@@ -482,6 +501,7 @@ class ModelAgreementTraderRepository {
       fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?, agreement_temperature_c=?,
       wu_snapshot_id=?, wu_forecast_high_f=?, wu_temperature_c=?, wu_rounded_temperature_c=?,
       taf_snapshot_id=?, taf_temperature_c=?, taf_issue_time_utc=?,
+      model_prediction_c=?, model_rounded_temperature_c=?, model_prediction_route=?,
       event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
       execution_side=?, execution_asset_id=?, expires_at=?,
       status='armed', invalid_reason=NULL, last_yes_bid=NULL, last_yes_ask=NULL, last_no_bid=NULL, last_no_ask=NULL,
@@ -492,6 +512,7 @@ class ModelAgreementTraderRepository {
       input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
       input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
       input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc,
+      input.model_prediction_c, input.model_rounded_temperature_c, input.model_prediction_route,
       input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
       input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
@@ -513,6 +534,7 @@ class ModelAgreementTraderRepository {
       fusion_prediction_c=?, metar_prediction_c=?, target_temperature_c=?, agreement_temperature_c=?,
       wu_snapshot_id=?, wu_forecast_high_f=?, wu_temperature_c=?, wu_rounded_temperature_c=?,
       taf_snapshot_id=?, taf_temperature_c=?, taf_issue_time_utc=?,
+      model_prediction_c=?, model_rounded_temperature_c=?, model_prediction_route=?,
       event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
       execution_side=?, execution_asset_id=?, expires_at=?,
       status='armed', invalid_reason=NULL,
@@ -523,6 +545,7 @@ class ModelAgreementTraderRepository {
       input.fusion_prediction_c, input.metar_prediction_c, input.target_temperature_c, input.agreement_temperature_c,
       input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_temperature_c, input.wu_rounded_temperature_c,
       input.taf_snapshot_id, input.taf_temperature_c, input.taf_issue_time_utc,
+      input.model_prediction_c, input.model_rounded_temperature_c, input.model_prediction_route,
       input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
       input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
@@ -663,6 +686,13 @@ class ModelAgreementTraderRepository {
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_orders WHERE signal_id=? ORDER BY sequence DESC LIMIT 1`).get(signalId) as ModelAgreementOrderRow | undefined
   }
 
+  listActiveOrdersForSignal(signalId: number) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM model_agreement_trade_orders
+      WHERE signal_id=? AND status IN ('pending', 'submitted', 'live')
+      ORDER BY sequence ASC, id ASC`).all(signalId) as ModelAgreementOrderRow[]
+  }
+
   recordWuBlock(input: Omit<ModelAgreementWuBlockRow, 'id' | 'created_at'>) {
     this.ensureTables()
     getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_wu_blocks (
@@ -693,13 +723,14 @@ class ModelAgreementTraderRepository {
       signal_id, event_type, reason, snapshot_key, yes_bid, yes_ask, no_bid, no_ask, spread,
       limit_price, fusion_prediction_c, metar_prediction_c, taf_temperature_c,
       wu_snapshot_id, wu_forecast_high_f, wu_forecast_temperature,
-      wu_rounded_temperature, payload_json
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      wu_rounded_temperature, model_prediction_c, model_rounded_temperature_c, payload_json
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       input.signal_id, input.event_type, input.reason, input.snapshot_key,
       input.yes_bid, input.yes_ask, input.no_bid, input.no_ask, input.spread, input.limit_price,
       input.fusion_prediction_c, input.metar_prediction_c, input.taf_temperature_c,
       input.wu_snapshot_id, input.wu_forecast_high_f, input.wu_forecast_temperature,
-      input.wu_rounded_temperature, input.payload_json,
+      input.wu_rounded_temperature, input.model_prediction_c, input.model_rounded_temperature_c,
+      input.payload_json,
     )
     checkpoint()
   }

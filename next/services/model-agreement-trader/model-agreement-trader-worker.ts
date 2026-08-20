@@ -8,6 +8,7 @@ import {
 import { aviationTafForecastRepository, type AviationTafSnapshotRow } from '@/database/repositories/aviation-taf-forecast-repository'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
 import type { WeatherComForecastSnapshotRow } from '@/database/repositories/weather-com-forecast-repository'
+import { weatherModelInferenceRepository, type WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
 import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
 import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketGtdOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
@@ -15,7 +16,7 @@ import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperatur
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 
 const EPSILON = 1e-9
-const STRATEGY_VERSION = 'WU_TAF_T_MINUS_1_NO_V1'
+const STRATEGY_VERSION = 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V2'
 const DEFAULT_POLL_INTERVAL_MS = 1_000
 const DEFAULT_MAX_NO_PRICE = 0.95
 const DEFAULT_HIGHER_YES_MIN_BID = 0.30
@@ -48,15 +49,19 @@ type HigherYesValidation = {
   levels: Array<{ offset: 1 | 2; label: string | null; bid: number | null }>
   reason: string | null
 }
-type WuTafAgreementSource = {
+type ThreeWayFloorSource = {
   city: City
   localDate: string
   wu: WeatherComForecastSnapshotRow | null
   taf: AviationTafSnapshotRow | null
+  model: WeatherModelInferenceRow | null
   wuTemperatureC: number | null
   wuRoundedC: number | null
   tafTemperatureC: number | null
-  agreementTemperatureC: number | null
+  modelPredictionC: number | null
+  modelRoundedC: number | null
+  modelPredictionRoute: string | null
+  floorTemperatureC: number | null
   targetTemperatureC: number | null
 }
 
@@ -104,12 +109,14 @@ function localDateEndUtc(date: string, timezone: string) {
   return new Date(localTomorrowMidnight - (displayedAsUtc - localTomorrowMidnight)).toISOString()
 }
 
-export function wuTafAgreement(wuForecastHighF: number | null, tafTemperatureC: number | null) {
-  if (wuForecastHighF == null || tafTemperatureC == null || !Number.isFinite(wuForecastHighF) || !Number.isFinite(tafTemperatureC)) return null
+export function threeWayTemperatureFloor(wuForecastHighF: number | null, tafTemperatureC: number | null, modelPredictionC: number | null) {
+  if (wuForecastHighF == null || tafTemperatureC == null || modelPredictionC == null
+    || !Number.isFinite(wuForecastHighF) || !Number.isFinite(tafTemperatureC) || !Number.isFinite(modelPredictionC)) return null
   const wuTemperatureC = (wuForecastHighF - 32) * 5 / 9
   const wuRoundedC = roundHalfUp(wuTemperatureC)
-  if (wuRoundedC !== tafTemperatureC) return null
-  return { wuTemperatureC, wuRoundedC, agreementTemperatureC: tafTemperatureC, targetTemperatureC: tafTemperatureC - 1 }
+  const modelRoundedC = roundHalfUp(modelPredictionC)
+  const floorTemperatureC = Math.min(wuRoundedC, tafTemperatureC, modelRoundedC)
+  return { wuTemperatureC, wuRoundedC, modelRoundedC, floorTemperatureC, targetTemperatureC: floorTemperatureC - 1 }
 }
 
 function extractOrderId(response: unknown) {
@@ -184,6 +191,16 @@ function price(value: number | null) {
 
 function databaseTimestampMs(value: string) {
   return Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? `${value.replace(' ', 'T')}Z` : value)
+}
+
+function modelPredictionRoute(row: WeatherModelInferenceRow | null) {
+  if (!row) return null
+  try {
+    const response = JSON.parse(row.response_json || '{}') as Record<string, unknown>
+    return typeof response.predictionRoute === 'string' ? response.predictionRoute : null
+  } catch {
+    return null
+  }
 }
 
 export class ModelAgreementTraderWorker {
@@ -266,7 +283,7 @@ export class ModelAgreementTraderWorker {
       monitorNotificationStatus: 'sending',
       monitorNotificationReason: null,
     })
-    const delivery = this.notify('WU + TAF 信号已监控', `${this.signalSummary(signal)}\nNO bid/ask：${price(quotes.no.bid)} / ${price(quotes.no.ask)}\n将挂 BUY NO：${price(limitPrice)} · ${shares.toFixed(2)} shares。`)
+    const delivery = this.notify('三源保守下限信号已监控', `${this.signalSummary(signal)}\nNO bid/ask：${price(quotes.no.bid)} / ${price(quotes.no.ask)}\n将挂 BUY NO：${price(limitPrice)} · ${shares.toFixed(2)} shares。`)
     if (!delivery) {
       modelAgreementTraderRepository.updateSignal(signal.id, {
         monitorNotificationStatus: 'pending',
@@ -282,7 +299,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private signalSummary(signal: ModelAgreementSignalRow) {
-    return `${signal.city_name} · ${signal.station_icao}\nWU：${signal.wu_temperature_c?.toFixed(1) ?? '--'}°C → ${signal.wu_rounded_temperature_c ?? '--'}°C · TAF：${signal.taf_temperature_c ?? '--'}°C\n一致温度 T=${signal.agreement_temperature_c ?? '--'}°C · BUY NO：${signal.bucket_label}`
+    return `${signal.city_name} · ${signal.station_icao}\nWU：${signal.wu_temperature_c?.toFixed(1) ?? '--'}→${signal.wu_rounded_temperature_c ?? '--'}°C · TAF：${signal.taf_temperature_c ?? '--'}°C · 模型主路：${signal.model_prediction_c?.toFixed(1) ?? '--'}→${signal.model_rounded_temperature_c ?? '--'}°C\n最低下限 T=${signal.agreement_temperature_c ?? '--'}°C · BUY NO：${signal.bucket_label}`
   }
 
   private keepDisabledWorkerAlive() {
@@ -294,16 +311,16 @@ export class ModelAgreementTraderWorker {
     if (!this.running || this.tickInFlight || !boolEnv('MODEL_AGREEMENT_TRADER_ENABLED')) return
     this.tickInFlight = true
     try {
-      const latestByStation = new Map<string, WuTafAgreementSource>()
+      const latestByStation = new Map<string, ThreeWayFloorSource>()
       for (const city of cities) {
         const station = city.airportCode?.trim().toUpperCase()
         if (!station || this.blockedStations.has(station)) continue
-        latestByStation.set(station, this.latestWuTafSource(city))
+        latestByStation.set(station, this.latestThreeWaySource(city))
       }
 
       await this.reconcileOpenSignals(latestByStation)
       for (const entry of Array.from(latestByStation.values())) {
-        if (entry.agreementTemperatureC != null && entry.targetTemperatureC != null) await this.ensureAndEvaluate(entry)
+        if (entry.floorTemperatureC != null && entry.targetTemperatureC != null) await this.ensureAndEvaluate(entry)
       }
     } catch (error) {
       console.error('[MODEL-AGREEMENT] tick failed', error)
@@ -313,10 +330,11 @@ export class ModelAgreementTraderWorker {
     }
   }
 
-  private latestWuTafSource(city: City): WuTafAgreementSource {
+  private latestThreeWaySource(city: City): ThreeWayFloorSource {
     const targetLocalDate = localDate(new Date(), city.timezone)
     const wu = weatherComForecastRepository.getLatest(city.id, targetLocalDate) ?? null
     const taf = aviationTafForecastRepository.getLatestForCity(city.id) ?? null
+    const model = weatherModelInferenceRepository.getLatestForDate(city.airportCode!.trim().toUpperCase(), targetLocalDate) ?? null
     const validFrom = taf?.valid_from_utc ? Date.parse(taf.valid_from_utc) : Number.NaN
     const validTo = taf?.valid_to_utc ? Date.parse(taf.valid_to_utc) : Number.NaN
     const tafIsCurrent = Boolean(taf && taf.report_type !== 'cnl'
@@ -325,15 +343,21 @@ export class ModelAgreementTraderWorker {
     const tafHigh = tafIsCurrent && taf
       ? tafHighForLocalDate(taf.raw_taf, taf.issue_time_utc ?? undefined, targetLocalDate, city.timezone)
       : null
-    const agreement = wuTafAgreement(wu?.forecast_high_f ?? null, tafHigh?.temperatureC ?? null)
+    const modelPredictionC = model?.status === 'succeeded' && model.predicted_tmax_c != null
+      ? model.predicted_tmax_c
+      : null
+    const floor = threeWayTemperatureFloor(wu?.forecast_high_f ?? null, tafHigh?.temperatureC ?? null, modelPredictionC)
     const wuTemperatureC = wu?.forecast_high_f == null ? null : (wu.forecast_high_f - 32) * 5 / 9
     return {
-      city, localDate: targetLocalDate, wu, taf,
+      city, localDate: targetLocalDate, wu, taf, model,
       wuTemperatureC,
       wuRoundedC: wuTemperatureC == null ? null : roundHalfUp(wuTemperatureC),
       tafTemperatureC: tafHigh?.temperatureC ?? null,
-      agreementTemperatureC: agreement?.agreementTemperatureC ?? null,
-      targetTemperatureC: agreement?.targetTemperatureC ?? null,
+      modelPredictionC,
+      modelRoundedC: floor?.modelRoundedC ?? null,
+      modelPredictionRoute: modelPredictionRoute(model),
+      floorTemperatureC: floor?.floorTemperatureC ?? null,
+      targetTemperatureC: floor?.targetTemperatureC ?? null,
     }
   }
 
@@ -349,23 +373,27 @@ export class ModelAgreementTraderWorker {
     }) ?? null
   }
 
-  private async ensureAndEvaluate(source: WuTafAgreementSource) {
-    const { city, wu, taf } = source
-    if (!wu || !taf || source.agreementTemperatureC == null || source.targetTemperatureC == null || source.wuTemperatureC == null || source.wuRoundedC == null || source.tafTemperatureC == null) return
+  private async ensureAndEvaluate(source: ThreeWayFloorSource) {
+    const { city, wu, taf, model } = source
+    if (!wu || !taf || !model || source.floorTemperatureC == null || source.targetTemperatureC == null
+      || source.wuTemperatureC == null || source.wuRoundedC == null || source.tafTemperatureC == null
+      || source.modelPredictionC == null || source.modelRoundedC == null) return
     const line = this.findLine(city, source.targetTemperatureC)
     if (!line) return
     const station = city.airportCode!.trim().toUpperCase()
     const key = `${station}:${source.localDate}:${STRATEGY_VERSION}:NO:${line.noAssetId}`
     const input = {
       signal_key: key, station_icao: station, city_id: city.id, city_name: city.nameEn, local_date: source.localDate,
-      strategy_version: STRATEGY_VERSION, inference_id: 0,
+      strategy_version: STRATEGY_VERSION, inference_id: model.id,
       // Legacy numeric columns remain populated for backward-compatible reads;
-      // the explicit WU/TAF columns below are authoritative for this strategy.
+      // the explicit WU/TAF/model columns below are authoritative for this strategy.
       fusion_prediction_c: source.wuTemperatureC, metar_prediction_c: source.tafTemperatureC,
-      target_temperature_c: source.targetTemperatureC, agreement_temperature_c: source.agreementTemperatureC,
+      target_temperature_c: source.targetTemperatureC, agreement_temperature_c: source.floorTemperatureC,
       wu_snapshot_id: wu.id, wu_forecast_high_f: wu.forecast_high_f,
       wu_temperature_c: source.wuTemperatureC, wu_rounded_temperature_c: source.wuRoundedC,
       taf_snapshot_id: taf.id, taf_temperature_c: source.tafTemperatureC, taf_issue_time_utc: taf.issue_time_utc,
+      model_prediction_c: source.modelPredictionC, model_rounded_temperature_c: source.modelRoundedC,
+      model_prediction_route: source.modelPredictionRoute,
       event_slug: line.eventSlug, event_title: line.eventTitle,
       bucket_label: line.label, yes_asset_id: line.yesAssetId, no_asset_id: line.noAssetId,
       execution_side: 'NO' as const, execution_asset_id: line.noAssetId,
@@ -391,15 +419,15 @@ export class ModelAgreementTraderWorker {
     }
     const signal = modelAgreementTraderRepository.createSignal(input)
     if (signal) {
-      this.captureFactorSnapshot(signal, 'signal_created', `WU 按 METAR 规则取整后与 TAF 相同，T=${source.agreementTemperatureC}°C，目标为 T-1 的 NO`, { actionKey: `wu:${wu.id}:taf:${taf.id}` })
+      this.captureFactorSnapshot(signal, 'signal_created', `WU、TAF、模型主路三值的最低下限为 T=${source.floorTemperatureC}°C，目标为 T-1 的 NO`, { actionKey: `wu:${wu.id}:taf:${taf.id}:model:${model.id}` })
       await this.evaluateSignal(signal)
     }
   }
 
-  private async reconcileOpenSignals(latestByStation: Map<string, WuTafAgreementSource>) {
+  private async reconcileOpenSignals(latestByStation: Map<string, ThreeWayFloorSource>) {
     for (const signal of modelAgreementTraderRepository.listOpenSignals()) {
       if (signal.execution_side !== 'NO' || signal.strategy_version !== STRATEGY_VERSION) {
-        await this.closeSignal(signal, 'strategy_changed_to_wu_taf_t_minus_1_no', 'invalidated')
+        await this.closeSignal(signal, 'strategy_changed_to_three_way_floor_t_minus_1_no', 'invalidated')
         continue
       }
       if (this.blockedStations.has(signal.station_icao)) {
@@ -411,8 +439,8 @@ export class ModelAgreementTraderWorker {
         continue
       }
       const latest = latestByStation.get(signal.station_icao)
-      if (!latest || latest.agreementTemperatureC == null || latest.targetTemperatureC == null) {
-        await this.closeSignal(signal, 'wu_taf_missing_or_no_longer_agrees', 'invalidated')
+      if (!latest || latest.floorTemperatureC == null || latest.targetTemperatureC == null) {
+        await this.closeSignal(signal, 'wu_taf_or_model_main_route_missing', 'invalidated')
         continue
       }
       const latestLine = this.findLine(latest.city, latest.targetTemperatureC)
@@ -421,10 +449,11 @@ export class ModelAgreementTraderWorker {
         continue
       }
       if (latest.localDate !== signal.local_date || latestLine.yesAssetId !== signal.yes_asset_id) {
-        await this.closeSignal(signal, 'wu_taf_agreement_changed_bucket', 'invalidated')
+        await this.closeSignal(signal, 'three_way_floor_changed_bucket', 'invalidated')
         continue
       }
-      await this.evaluateSignal(signal)
+      // The following ensureAndEvaluate pass first refreshes the signal with
+      // this exact WU/TAF/model snapshot, then evaluates or manages its order.
     }
   }
 
@@ -470,7 +499,7 @@ export class ModelAgreementTraderWorker {
 
   /**
    * Immutable audit snapshot for human review.  The semantic key deliberately
-   * deduplicates repeated poll iterations, while a new WU/TAF version,
+   * deduplicates repeated poll iterations, while a new WU/TAF/model version,
    * price level, or order action produces a fresh row.
    */
   private captureFactorSnapshot(signal: ModelAgreementSignalRow, eventType: string, reason: string | null, context: FactorSnapshotContext = {}) {
@@ -491,7 +520,7 @@ export class ModelAgreementTraderWorker {
     const limitPrice = context.limitPrice ?? context.order?.limit_price ?? null
     const adjacentAnchor = context.higherYesValidation?.levels.map((level) => `${level.offset}:${level.bid ?? 'missing'}`).join('|') ?? 'no-higher-yes-check'
     const anchor = context.actionKey
-      ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}|${adjacentAnchor}`
+      ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${signal.inference_id}|${signal.model_prediction_c ?? 'no-model'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}|${adjacentAnchor}`
     const payload = {
       signal: {
         id: signal.id, stationIcao: signal.station_icao, cityId: signal.city_id, cityName: signal.city_name,
@@ -505,10 +534,13 @@ export class ModelAgreementTraderWorker {
       market: { yesBid: quote.bid, yesAsk: quote.ask, noBid: noQuote.bid, noAsk: noQuote.ask, noSpread: noQuote.spread },
       higherYesValidation: context.higherYesValidation ?? null,
       strategy: {
-        version: signal.strategy_version, agreementTemperatureC: signal.agreement_temperature_c,
+        version: signal.strategy_version, floorTemperatureC: signal.agreement_temperature_c,
         targetTemperatureC: signal.target_temperature_c,
         tafSnapshotId: signal.taf_snapshot_id, tafTemperatureC: signal.taf_temperature_c,
         tafIssueTimeUtc: signal.taf_issue_time_utc,
+        modelInferenceId: signal.inference_id, modelPredictionC: signal.model_prediction_c,
+        modelRoundedTemperatureC: signal.model_rounded_temperature_c,
+        modelPredictionRoute: signal.model_prediction_route,
       },
       wu: wu ? {
         snapshotId: wu.id, forecastHighF: wu.forecast_high_f, forecastTemperature: wuForecast,
@@ -523,7 +555,10 @@ export class ModelAgreementTraderWorker {
       fusion_prediction_c: null, metar_prediction_c: null,
       taf_temperature_c: signal.taf_temperature_c, wu_snapshot_id: wu?.id ?? signal.wu_snapshot_id,
       wu_forecast_high_f: wu?.forecast_high_f ?? null, wu_forecast_temperature: wuForecast,
-      wu_rounded_temperature: wuRounded, payload_json: JSON.stringify(payload),
+      wu_rounded_temperature: wuRounded,
+      model_prediction_c: signal.model_prediction_c,
+      model_rounded_temperature_c: signal.model_rounded_temperature_c,
+      payload_json: JSON.stringify(payload),
     })
   }
 
@@ -621,7 +656,7 @@ export class ModelAgreementTraderWorker {
     if (quotes.no.bid == null || !Number.isFinite(quotes.no.bid)) return this.recordMonitorNotificationReason(signal, 'NO bid 不可用或盘口已过期', context)
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling
     // this model strategy must not silently reactivate legacy shadow strategies.
-    if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, 'WU + TAF 策略实盘开关未开启', context)
+    if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '三源保守下限策略实盘开关未开启', context)
     const higherYes = this.higherYesValidation(signal)
     if (!higherYes.passed) return this.recordMonitorNotificationReason(
       signal,
@@ -636,7 +671,7 @@ export class ModelAgreementTraderWorker {
         monitorNotificationReason: '同一 NO 资产已经存在成交或活动订单',
       })
       this.captureFactorSnapshot(signal, 'duplicate_exposure_blocked', '同一 NO 资产已经存在成交或活动订单', { ...context, actionKey: `duplicate:${signal.execution_asset_id}` })
-      this.notify('WU + TAF 信号已阻止重复下单', `${this.signalSummary(signal)}\n同一 NO 资产已经存在成交或活动订单。`)
+      this.notify('三源保守下限信号已阻止重复下单', `${this.signalSummary(signal)}\n同一 NO 资产已经存在成交或活动订单。`)
       return
     }
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
@@ -915,13 +950,30 @@ export class ModelAgreementTraderWorker {
   }
 
   private async closeSignal(signal: ModelAgreementSignalRow, reason: string, status: 'armed' | 'invalidated' | 'expired') {
-    const order = modelAgreementTraderRepository.getLatestOrder(signal.id)
     if (signal.status === 'fak_submitted') {
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: fak_confirmation_pending` })
       this.notify('FAK 订单状态待确认', `${this.signalSummary(signal)}\n信号已停止，避免在原订单未确认前重复下单。`)
       return
     }
-    if (signal.status === 'gtd_live' && order?.status === 'live') {
+    const activeOrders = modelAgreementTraderRepository.listActiveOrdersForSignal(signal.id)
+    const unconfirmed = activeOrders.find((order) => order.status !== 'live' || !order.exchange_order_id)
+    if (unconfirmed) {
+      modelAgreementTraderRepository.updateSignal(signal.id, {
+        status: 'failed', invalidReason: `${reason}: active_order_without_confirmed_exchange_id`,
+      })
+      this.captureFactorSnapshot(signal, 'signal_close_needs_manual_review', `${reason}: 活动订单 #${unconfirmed.id} 尚无可确认的交易所订单号`, {
+        actionKey: `close-unconfirmed-order:${unconfirmed.id}`, order: unconfirmed,
+      })
+      this.notify('撤单需要人工确认', `${this.signalSummary(signal)}\n本地订单 #${unconfirmed.id} 尚无可确认的交易所订单号，未继续自动撤单或重下。`)
+      return
+    }
+    // Do not assume that only the latest local row can be live. Interface
+    // timeouts or an earlier process restart may leave more than one exchange
+    // order associated with the same signal; cancel every unique orderId.
+    const seenExchangeOrderIds = new Set<string>()
+    for (const order of activeOrders) {
+      if (!order.exchange_order_id || seenExchangeOrderIds.has(order.exchange_order_id)) continue
+      seenExchangeOrderIds.add(order.exchange_order_id)
       const result = await this.cancelGtd(signal, order, reason)
       if (result !== 'cancelled_zero') return
     }
@@ -943,8 +995,8 @@ export class ModelAgreementTraderWorker {
     // A signal that never passed the trading prerequisites was never announced
     // as monitored, so its later invalidation/expiry must stay database-only.
     if (signal.monitor_notification_status === 'sent') {
-      if (status === 'invalidated') this.notify('WU + TAF 信号失效', `${this.signalSummary(signal)}\n原因：${reason}`)
-      if (status === 'expired') this.notify('WU + TAF 信号到期', `${this.signalSummary(signal)}\n当日市场已结束。`)
+      if (status === 'invalidated') this.notify('三源保守下限信号失效', `${this.signalSummary(signal)}\n原因：${reason}`)
+      if (status === 'expired') this.notify('三源保守下限信号到期', `${this.signalSummary(signal)}\n当日市场已结束。`)
     }
   }
 }

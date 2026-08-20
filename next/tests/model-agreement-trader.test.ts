@@ -9,15 +9,21 @@ import {
   roundHalfUp,
   roundedTargetForBucket,
   shouldSweepNoAsk,
-  wuTafAgreement,
+  threeWayTemperatureFloor,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 
-test('WU is converted with METAR integer rounding and must equal TAF', () => {
-  assert.deepEqual(wuTafAgreement(95, 35), {
-    wuTemperatureC: 35, wuRoundedC: 35, agreementTemperatureC: 35, targetTemperatureC: 34,
+test('three rounded sources use their conservative minimum as T', () => {
+  assert.deepEqual(threeWayTemperatureFloor(89.6, 31, 31.6), {
+    wuTemperatureC: 32, wuRoundedC: 32, modelRoundedC: 32,
+    floorTemperatureC: 31, targetTemperatureC: 30,
   })
-  assert.equal(wuTafAgreement(95, 36), null)
-  assert.equal(wuTafAgreement(null, 35), null)
+  assert.deepEqual(threeWayTemperatureFloor(95, 36, 34.4), {
+    wuTemperatureC: 35, wuRoundedC: 35, modelRoundedC: 34,
+    floorTemperatureC: 34, targetTemperatureC: 33,
+  })
+  assert.equal(threeWayTemperatureFloor(null, 35, 35), null)
+  assert.equal(threeWayTemperatureFloor(95, null, 35), null)
+  assert.equal(threeWayTemperatureFloor(95, 35, null), null)
 })
 
 test('TAF with multiple TX groups selects only the target local date', () => {
