@@ -44,6 +44,8 @@ export type WeatherComForecastSnapshotRow = {
   observation_valid_time_local: string | null
   observation_valid_time_utc: number | null
   observation_expiration_time_utc: number | null
+  raw_forecast_json: string | null
+  raw_observation_json: string | null
   collected_at_utc: string
   created_at: string
 }

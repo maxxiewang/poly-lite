@@ -4,6 +4,7 @@ import test from 'node:test'
 import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
 import {
   higherYesGatePassed,
+  modelPredictionDetails,
   noLimitAllowed,
   noOrderShares,
   roundHalfUp,
@@ -11,6 +12,30 @@ import {
   shouldSweepNoAsk,
   threeWayTemperatureFloor,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
+
+test('model audit keeps fusion, METAR and selected production route', () => {
+  assert.deepEqual(modelPredictionDetails({
+    response_json: JSON.stringify({
+      predictionRoute: 'taf_metar_fusion',
+      fusionPredictionC: 32.4,
+      metarPredictionC: 31.8,
+    }),
+  }), {
+    route: 'taf_metar_fusion',
+    fusionPredictionC: 32.4,
+    metarPredictionC: 31.8,
+  })
+  assert.deepEqual(modelPredictionDetails({ response_json: '{bad json' }), {
+    route: null,
+    fusionPredictionC: null,
+    metarPredictionC: null,
+  })
+  assert.deepEqual(modelPredictionDetails({ response_json: '{"fusionPredictionC":null,"metarPredictionC":null}' }), {
+    route: null,
+    fusionPredictionC: null,
+    metarPredictionC: null,
+  })
+})
 
 test('three rounded sources use their conservative minimum as T', () => {
   assert.deepEqual(threeWayTemperatureFloor(89.6, 31, 31.6), {

@@ -42,11 +42,21 @@ type FactorSnapshotContext = {
   limitPrice?: number | null
   actionKey?: string
   higherYesValidation?: HigherYesValidation
+  auditSource?: Pick<ThreeWayFloorSource, 'wu' | 'taf' | 'model'>
   order?: Pick<ModelAgreementOrderRow, 'id' | 'yes_bid' | 'yes_ask' | 'execution_bid' | 'execution_ask' | 'spread' | 'limit_price' | 'sequence' | 'status' | 'filled_shares'>
 }
 type HigherYesValidation = {
   passed: boolean
-  levels: Array<{ offset: 1 | 2; label: string | null; bid: number | null }>
+  levels: Array<{
+    offset: 1 | 2
+    label: string | null
+    yesAssetId: string | null
+    noAssetId: string | null
+    yesBid: number | null
+    yesAsk: number | null
+    noBid: number | null
+    noAsk: number | null
+  }>
   reason: string | null
 }
 type ThreeWayFloorSource = {
@@ -61,6 +71,8 @@ type ThreeWayFloorSource = {
   modelPredictionC: number | null
   modelRoundedC: number | null
   modelPredictionRoute: string | null
+  fusionPredictionC: number | null
+  metarPredictionC: number | null
   floorTemperatureC: number | null
   targetTemperatureC: number | null
 }
@@ -77,6 +89,14 @@ function numberEnv(name: string, fallback: number) {
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.stack || error.message : String(error)
+}
+
+function safeJson(value: string) {
+  try {
+    return JSON.parse(value || '{}') as unknown
+  } catch {
+    return { parseError: true, raw: value }
+  }
 }
 
 function cents(value: number) {
@@ -193,13 +213,23 @@ function databaseTimestampMs(value: string) {
   return Date.parse(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value) ? `${value.replace(' ', 'T')}Z` : value)
 }
 
-function modelPredictionRoute(row: WeatherModelInferenceRow | null) {
-  if (!row) return null
+function finiteNumber(value: unknown) {
+  if (value == null || value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+export function modelPredictionDetails(row: Pick<WeatherModelInferenceRow, 'response_json'> | null) {
+  if (!row) return { route: null, fusionPredictionC: null, metarPredictionC: null }
   try {
     const response = JSON.parse(row.response_json || '{}') as Record<string, unknown>
-    return typeof response.predictionRoute === 'string' ? response.predictionRoute : null
+    return {
+      route: typeof response.predictionRoute === 'string' ? response.predictionRoute : null,
+      fusionPredictionC: finiteNumber(response.fusionPredictionC),
+      metarPredictionC: finiteNumber(response.metarPredictionC),
+    }
   } catch {
-    return null
+    return { route: null, fusionPredictionC: null, metarPredictionC: null }
   }
 }
 
@@ -346,6 +376,7 @@ export class ModelAgreementTraderWorker {
     const modelPredictionC = model?.status === 'succeeded' && model.predicted_tmax_c != null
       ? model.predicted_tmax_c
       : null
+    const modelDetails = modelPredictionDetails(model)
     const floor = threeWayTemperatureFloor(wu?.forecast_high_f ?? null, tafHigh?.temperatureC ?? null, modelPredictionC)
     const wuTemperatureC = wu?.forecast_high_f == null ? null : (wu.forecast_high_f - 32) * 5 / 9
     return {
@@ -355,7 +386,9 @@ export class ModelAgreementTraderWorker {
       tafTemperatureC: tafHigh?.temperatureC ?? null,
       modelPredictionC,
       modelRoundedC: floor?.modelRoundedC ?? null,
-      modelPredictionRoute: modelPredictionRoute(model),
+      modelPredictionRoute: modelDetails.route,
+      fusionPredictionC: modelDetails.fusionPredictionC,
+      metarPredictionC: modelDetails.metarPredictionC,
       floorTemperatureC: floor?.floorTemperatureC ?? null,
       targetTemperatureC: floor?.targetTemperatureC ?? null,
     }
@@ -385,9 +418,10 @@ export class ModelAgreementTraderWorker {
     const input = {
       signal_key: key, station_icao: station, city_id: city.id, city_name: city.nameEn, local_date: source.localDate,
       strategy_version: STRATEGY_VERSION, inference_id: model.id,
-      // Legacy numeric columns remain populated for backward-compatible reads;
-      // the explicit WU/TAF/model columns below are authoritative for this strategy.
-      fusion_prediction_c: source.wuTemperatureC, metar_prediction_c: source.tafTemperatureC,
+      // Keep the model branch columns faithful to their names. Older inference
+      // responses without branch values fall back to the selected main route.
+      fusion_prediction_c: source.fusionPredictionC ?? source.modelPredictionC,
+      metar_prediction_c: source.metarPredictionC ?? source.modelPredictionC,
       target_temperature_c: source.targetTemperatureC, agreement_temperature_c: source.floorTemperatureC,
       wu_snapshot_id: wu.id, wu_forecast_high_f: wu.forecast_high_f,
       wu_temperature_c: source.wuTemperatureC, wu_rounded_temperature_c: source.wuRoundedC,
@@ -403,25 +437,52 @@ export class ModelAgreementTraderWorker {
     if (existing?.status === 'invalidated') {
       const rearmed = modelAgreementTraderRepository.rearmInvalidatedSignal(existing.id, input)
       if (rearmed) {
+        this.captureSourceAuditSnapshot(rearmed, source, 'source_refreshed')
         await this.evaluateSignal(rearmed)
       }
       return
     }
     if (existing?.status === 'failed') {
       const rearmed = modelAgreementTraderRepository.rearmPostOnlyRejectedSignal(existing.id, input)
-      if (rearmed) await this.evaluateSignal(rearmed)
+      if (rearmed) {
+        this.captureSourceAuditSnapshot(rearmed, source, 'source_refreshed')
+        await this.evaluateSignal(rearmed)
+      }
       return
     }
     if (existing) {
+      const sourceChanged = existing.wu_snapshot_id !== input.wu_snapshot_id
+        || existing.taf_snapshot_id !== input.taf_snapshot_id
+        || existing.inference_id !== input.inference_id
+        || existing.fusion_prediction_c !== input.fusion_prediction_c
+        || existing.metar_prediction_c !== input.metar_prediction_c
+        || existing.model_prediction_route !== input.model_prediction_route
       const refreshed = modelAgreementTraderRepository.refreshSignalInput(existing.id, input) ?? existing
+      if (sourceChanged) this.captureSourceAuditSnapshot(refreshed, source, 'source_refreshed')
       await this.evaluateSignal(refreshed)
       return
     }
     const signal = modelAgreementTraderRepository.createSignal(input)
     if (signal) {
-      this.captureFactorSnapshot(signal, 'signal_created', `WU、TAF、模型主路三值的最低下限为 T=${source.floorTemperatureC}°C，目标为 T-1 的 NO`, { actionKey: `wu:${wu.id}:taf:${taf.id}:model:${model.id}` })
+      this.captureSourceAuditSnapshot(signal, source, 'signal_created')
       await this.evaluateSignal(signal)
     }
+  }
+
+  private captureSourceAuditSnapshot(
+    signal: ModelAgreementSignalRow,
+    source: ThreeWayFloorSource,
+    eventType: 'signal_created' | 'source_refreshed',
+  ) {
+    if (!source.wu || !source.taf || !source.model) return
+    const reason = `WU、TAF、模型主路三值的最低下限为 T=${source.floorTemperatureC}°C，目标为 T-1 的 NO`
+    this.captureFactorSnapshot(signal, eventType, reason, {
+      actionKey: `wu:${source.wu.id}:taf:${source.taf.id}:model:${source.model.id}`,
+      quote: this.quote(signal.yes_asset_id),
+      noQuote: this.quote(signal.no_asset_id),
+      higherYesValidation: this.higherYesValidation(signal),
+      auditSource: { wu: source.wu, taf: source.taf, model: source.model },
+    })
   }
 
   private async reconcileOpenSignals(latestByStation: Map<string, ThreeWayFloorSource>) {
@@ -488,11 +549,22 @@ export class ModelAgreementTraderWorker {
           && expected >= bucket.lowerInclusive - EPSILON
           && expected < bucket.upperExclusive - EPSILON
       })
-      return { offset, label: line?.label ?? null, bid: line ? this.quote(line.yesAssetId).bid : null }
+      const yesQuote = this.quote(line?.yesAssetId ?? null)
+      const noQuote = this.quote(line?.noAssetId ?? null)
+      return {
+        offset,
+        label: line?.label ?? null,
+        yesAssetId: line?.yesAssetId ?? null,
+        noAssetId: line?.noAssetId ?? null,
+        yesBid: yesQuote.bid,
+        yesAsk: yesQuote.ask,
+        noBid: noQuote.bid,
+        noAsk: noQuote.ask,
+      }
     })
-    const passed = higherYesGatePassed(levels.map((level) => level.bid), this.higherYesMinBid)
+    const passed = higherYesGatePassed(levels.map((level) => level.yesBid), this.higherYesMinBid)
     const reason = passed ? null : levels.map((level) => (
-      `${level.label ?? `${currentValue + level.offset}°${currentBucket.unit}`} YES bid=${price(level.bid)}`
+      `${level.label ?? `${currentValue + level.offset}°${currentBucket.unit}`} YES bid=${price(level.yesBid)}`
     )).join('；') + `；两档都必须严格大于 ${price(this.higherYesMinBid)}`
     return { passed, levels, reason }
   }
@@ -511,14 +583,18 @@ export class ModelAgreementTraderWorker {
       ? { bid: context.order.execution_bid, ask: context.order.execution_ask, spread: context.order.spread }
       : this.quote(signal.no_asset_id))
     const bucket = parseTemperatureBucket(signal.bucket_label)
-    const wu = city ? weatherComForecastRepository.getLatest(city.id, signal.local_date) : undefined
+    const wu = context.auditSource?.wu ?? (city ? weatherComForecastRepository.getLatest(city.id, signal.local_date) : undefined)
+    const taf = context.auditSource?.taf ?? null
+    const model = context.auditSource?.model ?? null
     const marketUnit = bucket?.unit ?? 'C'
     const wuForecast = wu?.forecast_high_f == null ? null : marketUnit === 'F'
       ? wu.forecast_high_f
       : (wu.forecast_high_f - 32) * 5 / 9
     const wuRounded = wuForecast == null ? null : roundHalfUp(wuForecast)
     const limitPrice = context.limitPrice ?? context.order?.limit_price ?? null
-    const adjacentAnchor = context.higherYesValidation?.levels.map((level) => `${level.offset}:${level.bid ?? 'missing'}`).join('|') ?? 'no-higher-yes-check'
+    const adjacentAnchor = context.higherYesValidation?.levels.map((level) => (
+      `${level.offset}:${level.yesBid ?? 'missing'}:${level.yesAsk ?? 'missing'}:${level.noBid ?? 'missing'}:${level.noAsk ?? 'missing'}`
+    )).join('|') ?? 'no-higher-yes-check'
     const anchor = context.actionKey
       ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${signal.inference_id}|${signal.model_prediction_c ?? 'no-model'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}|${adjacentAnchor}`
     const payload = {
@@ -531,28 +607,64 @@ export class ModelAgreementTraderWorker {
         executionSide: signal.execution_side, executionAssetId: signal.execution_asset_id,
       },
       action: { eventType, reason, limitPrice, order: context.order ?? null },
-      market: { yesBid: quote.bid, yesAsk: quote.ask, noBid: noQuote.bid, noAsk: noQuote.ask, noSpread: noQuote.spread },
+      market: {
+        capturedAtUtc: new Date().toISOString(),
+        targetBucket: signal.bucket_label,
+        yesAssetId: signal.yes_asset_id,
+        noAssetId: signal.no_asset_id,
+        yesBid: quote.bid,
+        yesAsk: quote.ask,
+        noBid: noQuote.bid,
+        noAsk: noQuote.ask,
+        noSpread: noQuote.spread,
+      },
       higherYesValidation: context.higherYesValidation ?? null,
       strategy: {
         version: signal.strategy_version, floorTemperatureC: signal.agreement_temperature_c,
         targetTemperatureC: signal.target_temperature_c,
         tafSnapshotId: signal.taf_snapshot_id, tafTemperatureC: signal.taf_temperature_c,
         tafIssueTimeUtc: signal.taf_issue_time_utc,
-        modelInferenceId: signal.inference_id, modelPredictionC: signal.model_prediction_c,
+        modelInferenceId: signal.inference_id,
+        fusionPredictionC: signal.fusion_prediction_c,
+        metarPredictionC: signal.metar_prediction_c,
+        modelPredictionC: signal.model_prediction_c,
         modelRoundedTemperatureC: signal.model_rounded_temperature_c,
         modelPredictionRoute: signal.model_prediction_route,
       },
       wu: wu ? {
         snapshotId: wu.id, forecastHighF: wu.forecast_high_f, forecastTemperature: wuForecast,
-        roundedTemperature: wuRounded, collectedAtUtc: wu.collected_at_utc,
+        roundedTemperature: wuRounded, targetLocalDate: wu.target_local_date,
+        validTimeLocal: wu.forecast_valid_time_local, validTimeUtc: wu.forecast_valid_time_utc,
+        expirationTimeUtc: wu.forecast_expiration_time_utc,
+        contentHash: wu.forecast_content_hash, collectedAtUtc: wu.collected_at_utc,
+        rawForecastJson: context.auditSource ? wu.raw_forecast_json : undefined,
+        rawObservationJson: context.auditSource ? wu.raw_observation_json : undefined,
       } : null,
+      taf: taf ? {
+        snapshotId: taf.id, reportType: taf.report_type, issueTimeUtc: taf.issue_time_utc,
+        validFromUtc: taf.valid_from_utc, validToUtc: taf.valid_to_utc,
+        selectedTxC: signal.taf_temperature_c, storedForecastHighC: taf.forecast_high_c,
+        storedForecastHighAtUtc: taf.forecast_high_at_utc, contentHash: taf.content_hash,
+        collectedAtUtc: taf.collected_at_utc, rawTaf: taf.raw_taf,
+      } : { snapshotId: signal.taf_snapshot_id, selectedTxC: signal.taf_temperature_c },
+      modelInference: model ? {
+        id: model.id, stationIcao: model.station_icao, localDate: model.local_date,
+        localHour: model.local_hour, triggerType: model.trigger_type,
+        triggerSourceId: model.trigger_source_id, triggerObservedAtUtc: model.trigger_observed_at_utc,
+        triggerReceivedAtUtc: model.trigger_received_at_utc, modelVersion: model.model_version,
+        featureSchemaVersion: model.feature_schema_version, tafSnapshotId: model.taf_snapshot_id,
+        metarObservationId: model.metar_observation_id, predictedTmaxC: model.predicted_tmax_c,
+        roundedTmax: model.rounded_tmax, maxTemperatureSoFarC: model.max_temperature_so_far_c,
+        status: model.status, latencyMs: model.latency_ms, response: safeJson(model.response_json),
+        request: safeJson(model.request_json), createdAt: model.created_at,
+      } : { id: signal.inference_id },
     }
     modelAgreementTraderRepository.recordFactorSnapshot({
       signal_id: signal.id, event_type: eventType, reason,
       snapshot_key: `${signal.id}|${eventType}|${anchor}`,
       yes_bid: quote.bid, yes_ask: quote.ask, no_bid: noQuote.bid, no_ask: noQuote.ask,
       spread: noQuote.spread, limit_price: limitPrice,
-      fusion_prediction_c: null, metar_prediction_c: null,
+      fusion_prediction_c: signal.fusion_prediction_c, metar_prediction_c: signal.metar_prediction_c,
       taf_temperature_c: signal.taf_temperature_c, wu_snapshot_id: wu?.id ?? signal.wu_snapshot_id,
       wu_forecast_high_f: wu?.forecast_high_f ?? null, wu_forecast_temperature: wuForecast,
       wu_rounded_temperature: wuRounded,
