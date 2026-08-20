@@ -119,6 +119,23 @@ export class WeatherComForecastRepository {
       .get(cityId) as WeatherComForecastSnapshotRow | undefined
   }
 
+  getLatestForCities(cityIds: number[]) {
+    this.ensureTables()
+    const uniqueCityIds = Array.from(new Set(cityIds.filter(Number.isInteger)))
+    if (!uniqueCityIds.length) return [] as WeatherComForecastSnapshotRow[]
+    const placeholders = uniqueCityIds.map(() => '?').join(', ')
+    return getDatabase().prepare(`
+      SELECT snapshot.*
+      FROM weather_com_forecast_snapshots snapshot
+      INNER JOIN (
+        SELECT city_id, MAX(id) AS latest_id
+        FROM weather_com_forecast_snapshots
+        WHERE city_id IN (${placeholders})
+        GROUP BY city_id
+      ) latest ON latest.latest_id = snapshot.id
+    `).all(...uniqueCityIds) as WeatherComForecastSnapshotRow[]
+  }
+
   getHistoryForCityDate(cityId: number, targetLocalDate: string) {
     this.ensureTables()
     return getDatabase()

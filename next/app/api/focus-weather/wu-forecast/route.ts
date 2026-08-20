@@ -7,6 +7,30 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams
+  const requestedCityIds = searchParams.get('cityIds')
+  if (requestedCityIds) {
+    const cityIds = Array.from(new Set(
+      requestedCityIds.split(',').map(Number)
+        .filter((value) => Number.isInteger(value) && cities.some((city) => city.id === value)),
+    ))
+    if (!cityIds.length || cityIds.length > 100) {
+      return NextResponse.json({ success: false, error: 'Invalid cityIds' }, { status: 400 })
+    }
+    const snapshots = weatherComForecastRepository.getLatestForCities(cityIds)
+    const byCityId = new Map(snapshots.map((snapshot) => [snapshot.city_id, snapshot]))
+    return NextResponse.json({
+      success: true,
+      forecasts: Object.fromEntries(cityIds.map((cityId) => {
+        const snapshot = byCityId.get(cityId)
+        return [cityId, snapshot ? {
+          highF: snapshot.forecast_high_f,
+          targetLocalDate: snapshot.target_local_date,
+          collectedAtUtc: snapshot.collected_at_utc,
+        } : null]
+      })),
+    })
+  }
+
   const cityId = Number(searchParams.get('cityId'))
   const city = cities.find((item) => item.id === cityId)
   if (!city) return NextResponse.json({ success: false, error: 'City not found' }, { status: 400 })

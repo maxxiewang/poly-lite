@@ -127,9 +127,18 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const dateSlug = searchParams.get('date') || getFormattedDateForUrl()
     const cityIdParam = searchParams.get('cityId')
+    const cityIdsParam = searchParams.get('cityIds')
+    const requestedCityIds = cityIdsParam
+      ? new Set(cityIdsParam.split(',').map(Number).filter(Number.isFinite))
+      : null
+    if (requestedCityIds && (!requestedCityIds.size || requestedCityIds.size > 100)) {
+      return NextResponse.json({ success: false, error: 'Invalid cityIds' }, { status: 400 })
+    }
     const selectedCities = cityIdParam
       ? cities.filter((city) => city.id === Number(cityIdParam))
-      : cities
+      : requestedCityIds
+        ? cities.filter((city) => requestedCityIds.has(city.id))
+        : cities
 
     const cards = await Promise.all(
       selectedCities.map(async (city) => {

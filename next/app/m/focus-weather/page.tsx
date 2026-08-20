@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import {
   AlertTriangle,
   BrainCircuit,
@@ -23,15 +24,16 @@ import {
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
-import { MetarReportsDialog } from '@/app/focus-weather/components/MetarReportsDialog'
 import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
-import { WeatherEvidenceDialog } from '@/app/focus-weather/components/WeatherEvidenceDialog'
-import { WuForecastHistoryDialog } from '@/app/focus-weather/components/WuForecastHistoryDialog'
-import { MobileWeatherModelDialog } from '@/app/m/focus-weather/MobileWeatherModelDialog'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
 import { readJsonResponse } from '@/utils/read-json-response'
 import { getWeatherModelProductionRouteWindows, hasTrainedWeatherModel } from '@/services/weather-model/trained-stations'
+
+const MetarReportsDialog = dynamic(() => import('@/app/focus-weather/components/MetarReportsDialog').then((module) => module.MetarReportsDialog), { ssr: false })
+const WeatherEvidenceDialog = dynamic(() => import('@/app/focus-weather/components/WeatherEvidenceDialog').then((module) => module.WeatherEvidenceDialog), { ssr: false })
+const WuForecastHistoryDialog = dynamic(() => import('@/app/focus-weather/components/WuForecastHistoryDialog').then((module) => module.WuForecastHistoryDialog), { ssr: false })
+const MobileWeatherModelDialog = dynamic(() => import('@/app/m/focus-weather/MobileWeatherModelDialog').then((module) => module.MobileWeatherModelDialog), { ssr: false })
 
 // Temporarily hide only the Remark entry UI. Keep its state, save handler, and API live.
 const SHOW_DAILY_REMARK_UI = false
@@ -117,6 +119,12 @@ type WuForecastResponse = {
     targetLocalDate: string | null
     collectedAtUtc: string | null
   } | null
+}
+
+type WuForecastBatchResponse = {
+  success: boolean
+  forecasts?: Record<string, WuForecastResponse['forecast']>
+  error?: string
 }
 
 type TafForecastResponse = {
@@ -411,7 +419,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const [metarResponse, marketResponse, remarkResponse, wuForecastResponse, tafForecastResponse, modelInferenceResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
-    cityKey ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' }) : Promise.resolve(null),
+    SHOW_DAILY_REMARK_UI && cityKey ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' }) : Promise.resolve(null),
     fetch(`/api/focus-weather/wu-forecast?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/focus-weather/taf-forecast?cityId=${city.id}`, { cache: 'no-store' }),
     hasTrainedWeatherModel(city.airportCode)
@@ -892,32 +900,119 @@ export default function MobileFocusWeatherPage() {
       ),
     )
 
-    const results = await Promise.all(
-      focusCities.map(async (city) => {
-        try {
-          return await loadCityState(city, nextDateSlug)
-        } catch (error) {
-          return {
-            city,
-            loading: false,
-            error: error instanceof Error ? error.message : '加载失败',
-            dailyRemark: null,
-            metarRows: [],
-            marketCard: null,
-            wuForecastHighF: null,
-            wuForecastTargetLocalDate: null,
-            wuForecastUpdatedAtUtc: null,
-            tafForecastHighC: null,
-            tafForecastHighAtUtc: null,
-            tafForecastIssueTimeUtc: null,
-            tafForecastValidToUtc: null,
-            updatedAt: new Date().toISOString(),
-          } satisfies FocusCityState
-        }
-      }),
-    )
+    const patchCity = (cityId: number, patch: Partial<FocusCityState>) => {
+      setCityStates((current) => {
+        const previous = current[cityId]
+        if (!previous) return current
+        return { ...current, [cityId]: { ...previous, ...patch } }
+      })
+    }
+    const appendCityError = (cityId: number, message: string) => {
+      setCityStates((current) => {
+        const previous = current[cityId]
+        if (!previous) return current
+        const error = previous.error ? `${previous.error} / ${message}` : message
+        return { ...current, [cityId]: { ...previous, error } }
+      })
+    }
+    const allCityIds = focusCities.map((city) => city.id).join(',')
+    const trainedCityIds = focusCities
+      .filter((city) => hasTrainedWeatherModel(city.airportCode))
+      .map((city) => city.id)
+      .join(',')
 
-    setCityStates(Object.fromEntries(results.map((state) => [state.city.id, state])))
+    const tafTask = (async () => {
+      const response = await fetch(`/api/focus-weather/taf-forecast?${new URLSearchParams({ cityIds: allCityIds }).toString()}`, { cache: 'no-store' })
+      const result = await readJsonResponse<TafForecastBatchResponse>(response, 'TAF批量预报', { success: false, forecasts: {} })
+      if (!response.ok || !result.payload.success) throw new Error(result.error || result.payload.error || 'TAF批量加载失败')
+      for (const city of focusCities) {
+        const forecast = result.payload.forecasts?.[String(city.id)] ?? null
+        patchCity(city.id, {
+          tafForecastHighC: forecast?.highC ?? null,
+          tafForecastHighAtUtc: forecast?.highAtUtc ?? null,
+          tafForecastIssueTimeUtc: forecast?.issueTimeUtc ?? null,
+          tafForecastValidFromUtc: forecast?.validFromUtc ?? null,
+          tafForecastValidToUtc: forecast?.validToUtc ?? null,
+        })
+      }
+    })().catch((error) => {
+      const message = error instanceof Error ? error.message : 'TAF批量加载失败'
+      focusCities.forEach((city) => appendCityError(city.id, message))
+    })
+
+    const wuTask = (async () => {
+      const response = await fetch(`/api/focus-weather/wu-forecast?${new URLSearchParams({ cityIds: allCityIds }).toString()}`, { cache: 'no-store' })
+      const result = await readJsonResponse<WuForecastBatchResponse>(response, 'WU批量预报', { success: false, forecasts: {} })
+      if (!response.ok || !result.payload.success) throw new Error(result.error || result.payload.error || 'WU批量加载失败')
+      for (const city of focusCities) {
+        const forecast = result.payload.forecasts?.[String(city.id)] ?? null
+        patchCity(city.id, {
+          wuForecastHighF: forecast?.highF ?? null,
+          wuForecastTargetLocalDate: forecast?.targetLocalDate ?? null,
+          wuForecastUpdatedAtUtc: forecast?.collectedAtUtc ?? null,
+        })
+      }
+    })().catch((error) => {
+      const message = error instanceof Error ? error.message : 'WU批量加载失败'
+      focusCities.forEach((city) => appendCityError(city.id, message))
+    })
+
+    const modelTask = trainedCityIds ? (async () => {
+      const response = await fetch(`/api/weather-analysis/model-inferences?${new URLSearchParams({ cityIds: trainedCityIds }).toString()}`, { cache: 'no-store' })
+      const result = await readJsonResponse<WeatherModelLatestBatchResponse>(response, '模型批量推理', { success: false, latestByCityId: {} })
+      if (!response.ok || !result.payload.success) throw new Error(result.error || '模型批量加载失败')
+      for (const [cityIdText, latest] of Object.entries(result.payload.latestByCityId ?? {})) {
+        if (!latest) continue
+        patchCity(Number(cityIdText), {
+          modelForecastTmaxC: latest.predictedTmaxC,
+          modelFusionTmaxC: latest.fusionPredictionC,
+          modelMetarTmaxC: latest.metarPredictionC,
+          modelForecastRoute: latest.predictionRoute,
+        })
+      }
+    })().catch((error) => {
+      const message = error instanceof Error ? error.message : '模型批量加载失败'
+      focusCities.filter((city) => hasTrainedWeatherModel(city.airportCode)).forEach((city) => appendCityError(city.id, message))
+    }) : Promise.resolve()
+
+    const marketGroups = new Map<string, City[]>()
+    for (const city of focusCities) {
+      const date = getFormattedDateForCityUrl(city)
+      marketGroups.set(date, [...(marketGroups.get(date) ?? []), city])
+    }
+    const marketTask = Promise.all(Array.from(marketGroups.entries()).map(async ([date, group]) => {
+      const cityIds = group.map((city) => city.id).join(',')
+      const response = await fetch(`/api/weather-analysis/market-rankings?${new URLSearchParams({ date, cityIds }).toString()}`, { cache: 'no-store' })
+      const result = await readJsonResponse<MarketResponse>(response, 'Polymarket批量盘口', { success: false, dateSlug: date, cards: [] })
+      if (!response.ok || !result.payload.success) {
+        const message = result.error || result.payload.detail || result.payload.error || 'Polymarket批量加载失败'
+        group.forEach((city) => appendCityError(city.id, message))
+        return
+      }
+      const cards = new Map((result.payload.cards ?? []).map((card) => [card.city.id, card]))
+      for (const city of group) {
+        const marketCard = cards.get(city.id) ?? null
+        patchCity(city.id, { marketCard })
+        if (marketCard && !marketCard.success) appendCityError(city.id, marketCard.error || '暂无 Polymarket 事件')
+      }
+    }))
+
+    const metarTask = Promise.all(focusCities.map(async (city) => {
+      try {
+        const response = await fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' })
+        const result = await readJsonResponse<MetarResponse>(response, 'METAR', { success: false, rows: [] })
+        if (!response.ok || !result.payload.success) throw new Error(result.error || result.payload.detail || result.payload.error || 'METAR加载失败')
+        patchCity(city.id, { metarRows: result.payload.rows ?? [] })
+      } catch (error) {
+        appendCityError(city.id, error instanceof Error ? error.message : 'METAR加载失败')
+      }
+    }))
+
+    await Promise.allSettled([tafTask, wuTask, modelTask, marketTask, metarTask])
+    setCityStates((current) => Object.fromEntries(Object.entries(current).map(([cityId, state]) => [
+      cityId,
+      { ...state, loading: false, updatedAt: new Date().toISOString() },
+    ])))
     setLoadingAll(false)
   }, [])
 
@@ -1225,19 +1320,25 @@ export default function MobileFocusWeatherPage() {
         ))}
       </div>
 
-      <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} decisionExperimentLayout="mobile" onClose={() => setEvidenceCity(null)} />
-      <MobileWeatherModelDialog city={modelCity} onClose={() => setModelCity(null)} />
-      <MetarReportsDialog
-        city={metarReports?.city ?? null}
-        rows={metarReports?.rows ?? []}
-        onClose={() => setMetarReports(null)}
-      />
-      <WuForecastHistoryDialog
-        key={wuHistory ? `${wuHistory.city.id}:${wuHistory.targetLocalDate ?? 'latest'}` : 'closed'}
-        city={wuHistory?.city ?? null}
-        targetLocalDate={wuHistory?.targetLocalDate ?? null}
-        onClose={() => setWuHistory(null)}
-      />
+      {evidenceCity ? (
+        <WeatherEvidenceDialog city={evidenceCity} marketLines={evidenceMarketLines} decisionExperimentLayout="mobile" onClose={() => setEvidenceCity(null)} />
+      ) : null}
+      {modelCity ? <MobileWeatherModelDialog city={modelCity} onClose={() => setModelCity(null)} /> : null}
+      {metarReports ? (
+        <MetarReportsDialog
+          city={metarReports.city}
+          rows={metarReports.rows}
+          onClose={() => setMetarReports(null)}
+        />
+      ) : null}
+      {wuHistory ? (
+        <WuForecastHistoryDialog
+          key={`${wuHistory.city.id}:${wuHistory.targetLocalDate ?? 'latest'}`}
+          city={wuHistory.city}
+          targetLocalDate={wuHistory.targetLocalDate}
+          onClose={() => setWuHistory(null)}
+        />
+      ) : null}
     </div>
   )
 }
