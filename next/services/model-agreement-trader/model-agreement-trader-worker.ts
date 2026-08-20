@@ -18,8 +18,8 @@ import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 const EPSILON = 1e-9
 const STRATEGY_VERSION = 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V2'
 const DEFAULT_POLL_INTERVAL_MS = 1_000
+const DEFAULT_MIN_NO_PRICE = 0.50
 const DEFAULT_MAX_NO_PRICE = 0.95
-const DEFAULT_HIGHER_YES_MIN_BID = 0.30
 const DEFAULT_GTD_SHARES = 5
 const DEFAULT_MIN_NOTIONAL_USD = 1
 const DEFAULT_REPRICE_STEP = 0.01
@@ -41,23 +41,8 @@ type FactorSnapshotContext = {
   noQuote?: Quote
   limitPrice?: number | null
   actionKey?: string
-  higherYesValidation?: HigherYesValidation
   auditSource?: Pick<ThreeWayFloorSource, 'wu' | 'taf' | 'model'>
   order?: Pick<ModelAgreementOrderRow, 'id' | 'yes_bid' | 'yes_ask' | 'execution_bid' | 'execution_ask' | 'spread' | 'limit_price' | 'sequence' | 'status' | 'filled_shares'>
-}
-type HigherYesValidation = {
-  passed: boolean
-  levels: Array<{
-    offset: 1 | 2
-    label: string | null
-    yesAssetId: string | null
-    noAssetId: string | null
-    yesBid: number | null
-    yesAsk: number | null
-    noBid: number | null
-    noAsk: number | null
-  }>
-  reason: string | null
 }
 type ThreeWayFloorSource = {
   city: City
@@ -179,12 +164,12 @@ export function noOrderShares(limitPrice: number, baseShares = DEFAULT_GTD_SHARE
   return Math.ceil((minNotionalUsd / limitPrice) * 100) / 100
 }
 
-export function noLimitAllowed(limitPrice: number | null, maxPrice = DEFAULT_MAX_NO_PRICE): limitPrice is number {
-  return limitPrice != null && Number.isFinite(limitPrice) && limitPrice > 0 && limitPrice < maxPrice
-}
-
-export function higherYesGatePassed(bids: ReadonlyArray<number | null>, minimumBid = DEFAULT_HIGHER_YES_MIN_BID) {
-  return bids.length === 2 && bids.every((bid) => bid != null && Number.isFinite(bid) && bid > minimumBid + EPSILON)
+export function noLimitAllowed(
+  limitPrice: number | null,
+  minPrice = DEFAULT_MIN_NO_PRICE,
+  maxPrice = DEFAULT_MAX_NO_PRICE,
+): limitPrice is number {
+  return limitPrice != null && Number.isFinite(limitPrice) && limitPrice > minPrice && limitPrice < maxPrice
 }
 
 export function shouldSweepNoAsk(cancelledGtdCount: number, spread: number | null, requiredCancellations = DEFAULT_TAKER_AFTER_CANCELLATIONS, maxSpread = DEFAULT_TAKER_MAX_SPREAD) {
@@ -235,8 +220,8 @@ export function modelPredictionDetails(row: Pick<WeatherModelInferenceRow, 'resp
 
 export class ModelAgreementTraderWorker {
   private readonly intervalMs = Math.max(500, numberEnv('MODEL_AGREEMENT_TRADER_POLL_INTERVAL_MS', DEFAULT_POLL_INTERVAL_MS))
-  private readonly maxNoPrice = numberEnv('MODEL_AGREEMENT_TRADER_MAX_NO_PRICE', DEFAULT_MAX_NO_PRICE)
-  private readonly higherYesMinBid = numberEnv('MODEL_AGREEMENT_TRADER_HIGHER_YES_MIN_BID', DEFAULT_HIGHER_YES_MIN_BID)
+  private readonly minNoPrice = Math.max(DEFAULT_MIN_NO_PRICE, numberEnv('MODEL_AGREEMENT_TRADER_MIN_NO_PRICE', DEFAULT_MIN_NO_PRICE))
+  private readonly maxNoPrice = Math.min(DEFAULT_MAX_NO_PRICE, numberEnv('MODEL_AGREEMENT_TRADER_MAX_NO_PRICE', DEFAULT_MAX_NO_PRICE))
   private readonly gtdShares = numberEnv('MODEL_AGREEMENT_TRADER_GTD_SHARES', DEFAULT_GTD_SHARES)
   private readonly minNotionalUsd = numberEnv('MODEL_AGREEMENT_TRADER_MIN_NOTIONAL_USD', DEFAULT_MIN_NOTIONAL_USD)
   private readonly repriceStep = numberEnv('MODEL_AGREEMENT_TRADER_REPRICE_STEP', DEFAULT_REPRICE_STEP)
@@ -480,7 +465,6 @@ export class ModelAgreementTraderWorker {
       actionKey: `wu:${source.wu.id}:taf:${source.taf.id}:model:${source.model.id}`,
       quote: this.quote(signal.yes_asset_id),
       noQuote: this.quote(signal.no_asset_id),
-      higherYesValidation: this.higherYesValidation(signal),
       auditSource: { wu: source.wu, taf: source.taf, model: source.model },
     })
   }
@@ -534,41 +518,6 @@ export class ModelAgreementTraderWorker {
     return { yes: this.quote(signal.yes_asset_id), no: this.quote(signal.no_asset_id) }
   }
 
-  private higherYesValidation(signal: ModelAgreementSignalRow): HigherYesValidation {
-    const snapshot = this.feed.getSnapshots().find((item) => item.city.id === signal.city_id)
-    const currentBucket = parseTemperatureBucket(signal.bucket_label)
-    if (!snapshot || !currentBucket) {
-      return { passed: false, levels: [], reason: '无法定位目标温度档或相邻盘口' }
-    }
-    const currentValue = roundedTargetForBucket(signal.target_temperature_c, currentBucket.unit)
-    const levels = ([1, 2] as const).map((offset) => {
-      const expected = currentValue + offset
-      const line = snapshot.lines.find((candidate) => {
-        const bucket = parseTemperatureBucket(candidate.label)
-        return bucket?.unit === currentBucket.unit
-          && expected >= bucket.lowerInclusive - EPSILON
-          && expected < bucket.upperExclusive - EPSILON
-      })
-      const yesQuote = this.quote(line?.yesAssetId ?? null)
-      const noQuote = this.quote(line?.noAssetId ?? null)
-      return {
-        offset,
-        label: line?.label ?? null,
-        yesAssetId: line?.yesAssetId ?? null,
-        noAssetId: line?.noAssetId ?? null,
-        yesBid: yesQuote.bid,
-        yesAsk: yesQuote.ask,
-        noBid: noQuote.bid,
-        noAsk: noQuote.ask,
-      }
-    })
-    const passed = higherYesGatePassed(levels.map((level) => level.yesBid), this.higherYesMinBid)
-    const reason = passed ? null : levels.map((level) => (
-      `${level.label ?? `${currentValue + level.offset}°${currentBucket.unit}`} YES bid=${price(level.yesBid)}`
-    )).join('；') + `；两档都必须严格大于 ${price(this.higherYesMinBid)}`
-    return { passed, levels, reason }
-  }
-
   /**
    * Immutable audit snapshot for human review.  The semantic key deliberately
    * deduplicates repeated poll iterations, while a new WU/TAF/model version,
@@ -592,11 +541,8 @@ export class ModelAgreementTraderWorker {
       : (wu.forecast_high_f - 32) * 5 / 9
     const wuRounded = wuForecast == null ? null : roundHalfUp(wuForecast)
     const limitPrice = context.limitPrice ?? context.order?.limit_price ?? null
-    const adjacentAnchor = context.higherYesValidation?.levels.map((level) => (
-      `${level.offset}:${level.yesBid ?? 'missing'}:${level.yesAsk ?? 'missing'}:${level.noBid ?? 'missing'}:${level.noAsk ?? 'missing'}`
-    )).join('|') ?? 'no-higher-yes-check'
     const anchor = context.actionKey
-      ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${signal.inference_id}|${signal.model_prediction_c ?? 'no-model'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}|${adjacentAnchor}`
+      ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${signal.inference_id}|${signal.model_prediction_c ?? 'no-model'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}`
     const payload = {
       signal: {
         id: signal.id, stationIcao: signal.station_icao, cityId: signal.city_id, cityName: signal.city_name,
@@ -618,7 +564,6 @@ export class ModelAgreementTraderWorker {
         noAsk: noQuote.ask,
         noSpread: noQuote.spread,
       },
-      higherYesValidation: context.higherYesValidation ?? null,
       strategy: {
         version: signal.strategy_version, floorTemperatureC: signal.agreement_temperature_c,
         targetTemperatureC: signal.target_temperature_c,
@@ -675,7 +620,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private eligibleNoLimit(limitPrice: number | null): limitPrice is number {
-    return noLimitAllowed(limitPrice, this.maxNoPrice)
+    return noLimitAllowed(limitPrice, this.minNoPrice, this.maxNoPrice)
   }
 
   private postOnlyLimit(bid: number, ask: number | null) {
@@ -738,13 +683,6 @@ export class ModelAgreementTraderWorker {
         modelAgreementTraderRepository.updateSignal(signal.id, {
           yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask, noBid: quotes.no.bid, noAsk: quotes.no.ask,
         })
-        const higherYes = this.higherYesValidation(signal)
-        if (!higherYes.passed) {
-          this.captureFactorSnapshot(signal, 'higher_yes_gate_blocked', higherYes.reason, {
-            quote: quotes.yes, noQuote: quotes.no, higherYesValidation: higherYes,
-          })
-          return this.closeSignal(signal, 'higher_yes_bid_gate_failed', 'invalidated')
-        }
         if (!allowNewOrders) return
         const desiredLimit = quotes.no.bid != null
           ? this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
@@ -769,12 +707,6 @@ export class ModelAgreementTraderWorker {
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling
     // this model strategy must not silently reactivate legacy shadow strategies.
     if (!boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')) return this.recordMonitorNotificationReason(signal, '三源保守下限策略实盘开关未开启', context)
-    const higherYes = this.higherYesValidation(signal)
-    if (!higherYes.passed) return this.recordMonitorNotificationReason(
-      signal,
-      `相邻高温档 YES bid 校验未通过：${higherYes.reason}`,
-      { ...context, higherYesValidation: higherYes },
-    )
     if (modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.execution_asset_id)) {
       modelAgreementTraderRepository.updateSignal(signal.id, {
         status: 'failed',
@@ -788,7 +720,7 @@ export class ModelAgreementTraderWorker {
     }
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (limitPrice == null || limitPrice <= 0 || limitPrice >= 1) return this.recordMonitorNotificationReason(signal, 'NO 盘口倒挂或限价无效，无法生成 post-only GTD', context)
-    if (!this.eligibleNoLimit(limitPrice)) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 必须低于 ${price(this.maxNoPrice)}`, { ...context, limitPrice })
+    if (!this.eligibleNoLimit(limitPrice)) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 必须严格高于 ${price(this.minNoPrice)}、低于 ${price(this.maxNoPrice)}`, { ...context, limitPrice })
     const cityDayLock = modelAgreementTraderRepository.acquireCityDayBucketLock(signal)
     if (!cityDayLock.acquired) {
       const reason = `城市当日已锁定 ${cityDayLock.lock.bucket_label}，拒绝重复下单 ${signal.bucket_label}`

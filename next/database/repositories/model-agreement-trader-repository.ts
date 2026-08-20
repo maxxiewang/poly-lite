@@ -197,6 +197,8 @@ class ModelAgreementTraderRepository {
       );
       CREATE INDEX IF NOT EXISTS idx_model_agreement_trade_signals_open
         ON model_agreement_trade_signals(station_icao, local_date, status, updated_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_model_agreement_trade_signals_updated
+        ON model_agreement_trade_signals(updated_at DESC, id DESC);
 
       CREATE TABLE IF NOT EXISTS model_agreement_trade_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -428,11 +430,20 @@ class ModelAgreementTraderRepository {
       WHERE status IN ('armed', 'submitting', 'fak_submitted', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
   }
 
-  listRecentSignals(limit = 200) {
+  listRecentSignals(limit = 200, offset = 0) {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
-      ORDER BY updated_at DESC, id DESC LIMIT ?`)
-      .all(Math.max(1, Math.min(500, limit))) as ModelAgreementSignalRow[]
+      ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?`)
+      .all(Math.max(1, Math.min(100, limit)), Math.max(0, Math.floor(offset))) as ModelAgreementSignalRow[]
+  }
+
+  listOrderCountsForSignals(signalIds: number[]) {
+    this.ensureTables()
+    if (!signalIds.length) return [] as Array<{ signal_id: number; total: number }>
+    const placeholders = signalIds.map(() => '?').join(',')
+    return getDatabase().prepare(`SELECT signal_id, COUNT(*) AS total
+      FROM model_agreement_trade_orders WHERE signal_id IN (${placeholders})
+      GROUP BY signal_id`).all(...signalIds) as Array<{ signal_id: number; total: number }>
   }
 
   listOrdersForSignals(signalIds: number[]) {
@@ -741,6 +752,22 @@ class ModelAgreementTraderRepository {
     const placeholders = signalIds.map(() => '?').join(',')
     return getDatabase().prepare(`SELECT * FROM model_agreement_factor_snapshots
       WHERE signal_id IN (${placeholders}) ORDER BY signal_id DESC, id DESC`).all(...signalIds) as ModelAgreementFactorSnapshotRow[]
+  }
+
+  listLatestFactorSnapshotsForSignals(signalIds: number[]) {
+    this.ensureTables()
+    if (!signalIds.length) return [] as Array<Omit<ModelAgreementFactorSnapshotRow, 'payload_json'>>
+    const placeholders = signalIds.map(() => '?').join(',')
+    return getDatabase().prepare(`SELECT
+      id, signal_id, event_type, reason, snapshot_key,
+      yes_bid, yes_ask, no_bid, no_ask, spread, limit_price,
+      fusion_prediction_c, metar_prediction_c, taf_temperature_c,
+      wu_snapshot_id, wu_forecast_high_f, wu_forecast_temperature, wu_rounded_temperature,
+      model_prediction_c, model_rounded_temperature_c, created_at
+      FROM model_agreement_factor_snapshots AS snapshot
+      WHERE signal_id IN (${placeholders})
+        AND id = (SELECT MAX(id) FROM model_agreement_factor_snapshots WHERE signal_id=snapshot.signal_id)
+      ORDER BY signal_id DESC`).all(...signalIds) as Array<Omit<ModelAgreementFactorSnapshotRow, 'payload_json'>>
   }
 
   updateOrder(id: number, input: {

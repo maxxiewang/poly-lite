@@ -7,38 +7,25 @@ export const runtime = 'nodejs'
 
 export async function GET(request: NextRequest) {
   try {
-    const limit = Number(request.nextUrl.searchParams.get('limit') ?? '200')
-    const signals = modelAgreementTraderRepository.listRecentSignals(limit)
-    const orders = modelAgreementTraderRepository.listOrdersForSignals(signals.map((signal) => signal.id))
-    const wuBlocks = modelAgreementTraderRepository.listWuBlocksForSignals(signals.map((signal) => signal.id))
-    const factorSnapshots = modelAgreementTraderRepository.listFactorSnapshotsForSignals(signals.map((signal) => signal.id))
-    const ordersBySignal = new Map<number, typeof orders>()
-    orders.forEach((order) => {
-      const current = ordersBySignal.get(order.signal_id) ?? []
-      current.push(order)
-      ordersBySignal.set(order.signal_id, current)
-    })
-    const wuBlocksBySignal = new Map<number, typeof wuBlocks>()
-    wuBlocks.forEach((block) => {
-      const current = wuBlocksBySignal.get(block.signal_id) ?? []
-      current.push(block)
-      wuBlocksBySignal.set(block.signal_id, current)
-    })
-    const factorSnapshotsBySignal = new Map<number, typeof factorSnapshots>()
-    factorSnapshots.forEach((snapshot) => {
-      const current = factorSnapshotsBySignal.get(snapshot.signal_id) ?? []
-      current.push(snapshot)
-      factorSnapshotsBySignal.set(snapshot.signal_id, current)
-    })
+    const parsedLimit = Number(request.nextUrl.searchParams.get('limit') ?? '50')
+    const parsedPage = Number(request.nextUrl.searchParams.get('page') ?? '1')
+    const limit = Number.isFinite(parsedLimit) ? Math.max(1, Math.min(100, Math.floor(parsedLimit))) : 50
+    const page = Number.isFinite(parsedPage) ? Math.max(1, Math.floor(parsedPage)) : 1
+    const signals = modelAgreementTraderRepository.listRecentSignals(limit, (page - 1) * limit)
+    const signalIds = signals.map((signal) => signal.id)
+    const orderCounts = modelAgreementTraderRepository.listOrderCountsForSignals(signalIds)
+    const latestFactorSnapshots = modelAgreementTraderRepository.listLatestFactorSnapshotsForSignals(signalIds)
+    const orderCountBySignal = new Map(orderCounts.map((item) => [item.signal_id, item.total]))
+    const latestFactorSnapshotBySignal = new Map(latestFactorSnapshots.map((snapshot) => [snapshot.signal_id, snapshot]))
     return NextResponse.json({
       success: true,
+      page,
+      limit,
       summary: modelAgreementTraderRepository.getDashboardSummary(),
       signals: signals.map((signal) => ({
         ...signal,
-        orders: ordersBySignal.get(signal.id) ?? [],
-        wu_blocks: wuBlocksBySignal.get(signal.id) ?? [],
-        factor_snapshots: factorSnapshotsBySignal.get(signal.id) ?? [],
-        latest_factor_snapshot: factorSnapshotsBySignal.get(signal.id)?.[0] ?? null,
+        order_count: orderCountBySignal.get(signal.id) ?? 0,
+        latest_factor_snapshot: latestFactorSnapshotBySignal.get(signal.id) ?? null,
       })),
     })
   } catch (error) {
