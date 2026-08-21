@@ -86,7 +86,6 @@ let initialized = false
 class AmscRunwayRepository {
   ensureTables() {
     if (initialized) return
-    initialized = true
     const db = getDatabase()
     db.exec(`
       CREATE TABLE IF NOT EXISTS amsc_runway_runtime_status (
@@ -148,7 +147,7 @@ class AmscRunwayRepository {
       CREATE INDEX IF NOT EXISTS idx_amsc_runway_events_topic_cursor
         ON amsc_runway_events(topic, cursor, id DESC);
 
-      CREATE TABLE IF NOT EXISTS amsc_runway_observations (
+      CREATE TABLE IF NOT EXISTS amsc_runway_wss_observations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         city_code TEXT NOT NULL,
         city_key TEXT,
@@ -174,12 +173,12 @@ class AmscRunwayRepository {
         updated_at TEXT NOT NULL DEFAULT (datetime('now')),
         UNIQUE(city_code, observation_id)
       );
-      CREATE INDEX IF NOT EXISTS idx_amsc_runway_observations_city_time
-        ON amsc_runway_observations(city_code, observed_at_utc DESC, id DESC);
-      CREATE INDEX IF NOT EXISTS idx_amsc_runway_observations_received
-        ON amsc_runway_observations(received_at DESC, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_amsc_runway_wss_observations_city_time
+        ON amsc_runway_wss_observations(city_code, observed_at_utc DESC, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_amsc_runway_wss_observations_received
+        ON amsc_runway_wss_observations(received_at DESC, id DESC);
 
-      CREATE TABLE IF NOT EXISTS amsc_runway_points (
+      CREATE TABLE IF NOT EXISTS amsc_runway_wss_points (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         observation_row_id INTEGER NOT NULL,
         observation_id TEXT,
@@ -195,16 +194,13 @@ class AmscRunwayRepository {
         humidity_percent REAL,
         qnh_hpa REAL,
         point_json TEXT NOT NULL,
-        FOREIGN KEY(observation_row_id) REFERENCES amsc_runway_observations(id) ON DELETE CASCADE,
+        FOREIGN KEY(observation_row_id) REFERENCES amsc_runway_wss_observations(id) ON DELETE CASCADE,
         UNIQUE(observation_row_id, runway_no, position)
       );
-      CREATE INDEX IF NOT EXISTS idx_amsc_runway_points_runway_time
-        ON amsc_runway_points(runway_no, position, observation_row_id DESC);
+      CREATE INDEX IF NOT EXISTS idx_amsc_runway_wss_points_runway_time
+        ON amsc_runway_wss_points(runway_no, position, observation_row_id DESC);
     `)
-    const observationColumns = new Set((db.prepare(`PRAGMA table_info(amsc_runway_observations)`).all() as Array<{ name: string }>).map((column) => column.name))
-    for (const [column, definition] of [['city_key', 'TEXT'], ['metar_report', 'TEXT'], ['observed_at_local', 'TEXT']] as Array<[string, string]>) if (!observationColumns.has(column)) db.exec(`ALTER TABLE amsc_runway_observations ADD COLUMN ${column} ${definition}`)
-    const pointColumns = new Set((db.prepare(`PRAGMA table_info(amsc_runway_points)`).all() as Array<{ name: string }>).map((column) => column.name))
-    for (const [column, definition] of [['observation_id', 'TEXT'], ['city_key', 'TEXT'], ['runway_end', 'TEXT'], ['observed_at_utc', 'TEXT'], ['runway_observed_at_utc', 'TEXT']] as Array<[string, string]>) if (!pointColumns.has(column)) db.exec(`ALTER TABLE amsc_runway_points ADD COLUMN ${column} ${definition}`)
+    initialized = true
   }
 
   createConnection(cityCodes: string[], resumeCursor: string | null) {
@@ -235,7 +231,7 @@ class AmscRunwayRepository {
       connection_id, event_type, topic, cursor, data_json, raw_json, received_at,
       api_version, event_id, produced_at, content_hash, city_code, airport_code, observation_id
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-    const insertObservation = db.prepare(`INSERT INTO amsc_runway_observations (
+    const insertObservation = db.prepare(`INSERT INTO amsc_runway_wss_observations (
       city_code, city_key, airport_code, observation_id, observed_at_utc, station_observed_at_utc,
       station_observed_at_local, station_temperature_f, station_temperature_c, runway_count,
       metar_report, observed_at_local, event_type, event_id, topic, cursor, content_hash, data_json, raw_json, received_at
@@ -249,8 +245,8 @@ class AmscRunwayRepository {
       topic=excluded.topic, cursor=excluded.cursor, content_hash=excluded.content_hash, data_json=excluded.data_json,
       raw_json=excluded.raw_json, received_at=excluded.received_at, updated_at=datetime('now')
     RETURNING id`)
-    const deletePoints = db.prepare('DELETE FROM amsc_runway_points WHERE observation_row_id=?')
-    const insertPoint = db.prepare(`INSERT INTO amsc_runway_points (
+    const deletePoints = db.prepare('DELETE FROM amsc_runway_wss_points WHERE observation_row_id=?')
+    const insertPoint = db.prepare(`INSERT INTO amsc_runway_wss_points (
       observation_row_id, observation_id, city_key, runway_no, position, runway_end, observed_at_utc, runway_observed_at_utc, wind_2_minute, wind_10_minute,
       temperature_c, humidity_percent, qnh_hpa, point_json
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -326,7 +322,7 @@ class AmscRunwayRepository {
       COALESCE(json_group_array(json_object('runwayNo', p.runway_no, 'position', p.position,
         'wind2Minute', p.wind_2_minute, 'wind10Minute', p.wind_10_minute, 'temperatureC', p.temperature_c,
         'humidityPercent', p.humidity_percent, 'qnhHpa', p.qnh_hpa)), '[]') AS pointsJson
-      FROM amsc_runway_observations o LEFT JOIN amsc_runway_points p ON p.observation_row_id=o.id
+      FROM amsc_runway_wss_observations o LEFT JOIN amsc_runway_wss_points p ON p.observation_row_id=o.id
       ${where} GROUP BY o.id ORDER BY o.received_at DESC, o.id DESC LIMIT ?`).all(...values) as AmscRunwayObservation[]
   }
 }
