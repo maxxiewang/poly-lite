@@ -9,6 +9,7 @@ import {
   roundHalfUp,
   roundedTargetForBucket,
   shouldSweepNoAsk,
+  targetYesBidIsThirdOrLater,
   threeWayTemperatureFloor,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 
@@ -36,7 +37,7 @@ test('model audit keeps fusion, METAR and selected production route', () => {
   })
 })
 
-test('WU and model inputs use their integer portion for the conservative T', () => {
+test('three rounded sources use their conservative minimum as T', () => {
   assert.deepEqual(threeWayTemperatureFloor(89.6, 31, 31.6), {
     wuTemperatureC: 32, wuRoundedC: 32, modelRoundedC: 32,
     floorTemperatureC: 31, targetTemperatureC: 30,
@@ -45,9 +46,9 @@ test('WU and model inputs use their integer portion for the conservative T', () 
     wuTemperatureC: 35, wuRoundedC: 35, modelRoundedC: 34,
     floorTemperatureC: 34, targetTemperatureC: 33,
   })
-  assert.deepEqual(threeWayTemperatureFloor(74.0, 25, 23.9), {
-    wuTemperatureC: 23.333333333333332, wuRoundedC: 23, modelRoundedC: 23,
-    floorTemperatureC: 23, targetTemperatureC: 22,
+  assert.deepEqual(threeWayTemperatureFloor(77, 30, 23.9), {
+    wuTemperatureC: 25, wuRoundedC: 25, modelRoundedC: 24,
+    floorTemperatureC: 24, targetTemperatureC: 23,
   })
   assert.equal(threeWayTemperatureFloor(null, 35, 35), null)
   assert.equal(threeWayTemperatureFloor(95, null, 35), null)
@@ -86,6 +87,13 @@ test('NO execution must remain strictly between 50c and 95c', () => {
   assert.equal(noLimitAllowed(0.501), true)
   assert.equal(noLimitAllowed(0.949), true)
   assert.equal(noLimitAllowed(0.95), false)
+})
+
+test('target YES bid must have two strictly higher bids to be third or later', () => {
+  assert.equal(targetYesBidIsThirdOrLater(0.60, [0.80, 0.70, 0.60, 0.40]), true)
+  assert.equal(targetYesBidIsThirdOrLater(0.70, [0.80, 0.70, 0.60, 0.40]), false)
+  assert.equal(targetYesBidIsThirdOrLater(0.60, [0.60, 0.60, 0.60]), false)
+  assert.equal(targetYesBidIsThirdOrLater(null, [0.80, 0.70, null]), false)
 })
 
 test('NO ask is swept only after two cancellations and at most a 10c spread', () => {

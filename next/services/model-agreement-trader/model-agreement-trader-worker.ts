@@ -96,11 +96,6 @@ export function roundHalfUp(value: number) {
   return Math.sign(value) * Math.floor(Math.abs(value) + 0.5)
 }
 
-/** WU and model inputs use their integer portion; they are not rounded. */
-export function integerTemperature(value: number) {
-  return Math.trunc(value)
-}
-
 function localDate(date: Date, timezone: string) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
     timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -123,8 +118,8 @@ export function threeWayTemperatureFloor(wuForecastHighF: number | null, tafTemp
   if (wuForecastHighF == null || tafTemperatureC == null || modelPredictionC == null
     || !Number.isFinite(wuForecastHighF) || !Number.isFinite(tafTemperatureC) || !Number.isFinite(modelPredictionC)) return null
   const wuTemperatureC = (wuForecastHighF - 32) * 5 / 9
-  const wuRoundedC = integerTemperature(wuTemperatureC)
-  const modelRoundedC = integerTemperature(modelPredictionC)
+  const wuRoundedC = roundHalfUp(wuTemperatureC)
+  const modelRoundedC = roundHalfUp(modelPredictionC)
   const floorTemperatureC = Math.min(wuRoundedC, tafTemperatureC, modelRoundedC)
   return { wuTemperatureC, wuRoundedC, modelRoundedC, floorTemperatureC, targetTemperatureC: floorTemperatureC - 1 }
 }
@@ -175,6 +170,12 @@ export function noLimitAllowed(
   maxPrice = DEFAULT_MAX_NO_PRICE,
 ): limitPrice is number {
   return limitPrice != null && Number.isFinite(limitPrice) && limitPrice > minPrice && limitPrice < maxPrice
+}
+
+/** The target YES bid needs at least two strictly higher bids to rank third or later. */
+export function targetYesBidIsThirdOrLater(targetYesBid: number | null, marketYesBids: ReadonlyArray<number | null>) {
+  return targetYesBid != null && Number.isFinite(targetYesBid)
+    && marketYesBids.filter((bid) => bid != null && Number.isFinite(bid) && bid > targetYesBid + EPSILON).length >= 2
 }
 
 export function shouldSweepNoAsk(cancelledGtdCount: number, spread: number | null, requiredCancellations = DEFAULT_TAKER_AFTER_CANCELLATIONS, maxSpread = DEFAULT_TAKER_MAX_SPREAD) {
@@ -372,7 +373,7 @@ export class ModelAgreementTraderWorker {
     return {
       city, localDate: targetLocalDate, wu, taf, model,
       wuTemperatureC,
-      wuRoundedC: wuTemperatureC == null ? null : integerTemperature(wuTemperatureC),
+      wuRoundedC: wuTemperatureC == null ? null : roundHalfUp(wuTemperatureC),
       tafTemperatureC: tafHigh?.temperatureC ?? null,
       modelPredictionC,
       modelRoundedC: floor?.modelRoundedC ?? null,
@@ -394,6 +395,22 @@ export class ModelAgreementTraderWorker {
       const value = roundedTargetForBucket(targetC, bucket.unit)
       return value >= bucket.lowerInclusive - EPSILON && value < bucket.upperExclusive - EPSILON
     }) ?? null
+  }
+
+  private targetYesRankValidation(signal: Pick<ModelAgreementSignalRow, 'city_id' | 'yes_asset_id'>) {
+    const snapshot = this.feed.getSnapshots().find((item) => item.city.id === signal.city_id)
+    if (!snapshot) return { passed: false, reason: '无法定位目标城市的温度市场盘口' }
+    const targetLine = snapshot.lines.find((line) => line.yesAssetId === signal.yes_asset_id)
+    if (!targetLine) return { passed: false, reason: '无法定位目标温度档的 YES 资产' }
+    const targetYesBid = this.quote(targetLine.yesAssetId).bid
+    if (targetYesBid == null || !Number.isFinite(targetYesBid)) return { passed: false, reason: '目标温度档 YES bid 不可用或盘口已过期' }
+    const marketYesBids = snapshot.lines.map((line) => this.quote(line.yesAssetId).bid)
+    const higherBidCount = marketYesBids.filter((bid) => bid != null && Number.isFinite(bid) && bid > targetYesBid + EPSILON).length
+    const passed = targetYesBidIsThirdOrLater(targetYesBid, marketYesBids)
+    return {
+      passed,
+      reason: passed ? null : `目标档 ${targetLine.label} YES bid=${price(targetYesBid)}；仅有 ${higherBidCount} 档 YES bid 严格更高，须至少 2 档才可列为第三热门及以后`,
+    }
   }
 
   private async ensureAndEvaluate(source: ThreeWayFloorSource) {
@@ -424,6 +441,14 @@ export class ModelAgreementTraderWorker {
       expires_at: signalExpiry(localDateEndUtc(source.localDate, city.timezone), line.marketEndAt),
     }
     const existing = modelAgreementTraderRepository.getSignalByKey(key)
+    const targetYesRank = this.targetYesRankValidation(input)
+    if (!targetYesRank.passed) {
+      if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {
+        this.captureFactorSnapshot(existing, 'target_yes_rank_blocked', targetYesRank.reason)
+        await this.closeSignal(existing, 'target_yes_bid_not_third_or_later', 'invalidated')
+      }
+      return
+    }
     if (existing?.status === 'invalidated') {
       const rearmed = modelAgreementTraderRepository.rearmInvalidatedSignal(existing.id, input)
       if (rearmed) {
@@ -544,7 +569,7 @@ export class ModelAgreementTraderWorker {
     const wuForecast = wu?.forecast_high_f == null ? null : marketUnit === 'F'
       ? wu.forecast_high_f
       : (wu.forecast_high_f - 32) * 5 / 9
-    const wuRounded = wuForecast == null ? null : integerTemperature(wuForecast)
+    const wuRounded = wuForecast == null ? null : roundHalfUp(wuForecast)
     const limitPrice = context.limitPrice ?? context.order?.limit_price ?? null
     const anchor = context.actionKey
       ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${signal.inference_id}|${signal.model_prediction_c ?? 'no-model'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}`

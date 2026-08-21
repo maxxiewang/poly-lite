@@ -167,7 +167,7 @@ function truncate(value: string | null, head = 8) { return value ? `${value.slic
 
 const snapshotEventLabels: Record<string, string> = {
   signal_created: '信号产生', source_refreshed: '数据源更新', waiting: '等待条件', weather_blocked: '天气拦截', duplicate_exposure_blocked: '重复仓位拦截',
-  higher_yes_gate_blocked: '历史：相邻高温档拦截',
+  higher_yes_gate_blocked: '历史：相邻高温档拦截', target_yes_rank_blocked: '目标 YES 热度拦截',
   city_day_bucket_blocked: '城市当日档位拦截',
   gtd_submission_requested: '提交 GTD', gtd_live: 'GTD 挂单', gtd_filled: '订单成交', gtd_cancelled: 'GTD 撤单',
   gtd_partially_filled_cancelled: '部分成交', gtd_rejected_retrying: '交易所拒绝，自动重试',
@@ -254,7 +254,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>三源保守下限交易</h1>
-        <p className="mt-1 max-w-3xl text-sm text-gray-500">WU 与当前模型生产主路预测值均直接取整数部分，再与当日 TAF TX 取最低值 T，BUY T-1 档的 NO。NO 执行价必须严格高于 50¢、低于 95¢；零成交撤单两次且 spread≤10¢ 时扫5 shares。</p>
+        <p className="mt-1 max-w-3xl text-sm text-gray-500">WU 与当前模型生产主路预测值均按标准四舍五入，再与当日 TAF TX 取最低值 T，BUY T-1 档的 NO。目标档 YES bid 必须为全场第三热门及以后；NO 执行价必须严格高于 50¢、低于 95¢；零成交撤单两次且 spread≤10¢ 时扫5 shares。</p>
       </div>
       <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
         <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />刷新
@@ -349,7 +349,7 @@ function FactorSnapshots({ snapshots }: { snapshots: FactorSnapshot[] }) {
     <div className="max-h-[340px] divide-y divide-slate-100 overflow-auto">
       {snapshots.map((snapshot) => <div key={snapshot.id} className="px-3 py-2.5 text-xs text-gray-700">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-slate-900">{snapshotEventLabel(snapshot.event_type)}</b><span className="text-gray-400">{timestamp(snapshot.created_at)}</span><span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">#{snapshot.id}</span></div>
-        <div className="mt-1 grid gap-1 sm:grid-cols-2 xl:grid-cols-6"><span>WU（取整数部分）：<b>{snapshotTemp(snapshot.wu_forecast_temperature)}{snapshot.wu_rounded_temperature != null ? ` → ${snapshot.wu_rounded_temperature}°C` : ''}</b>{snapshot.wu_snapshot_id ? ` · #${snapshot.wu_snapshot_id}` : ''}</span><span>TAF TX：<b>{snapshotTemp(snapshot.taf_temperature_c)}</b></span><span>模型 T+M / M：<b>{snapshotTemp(snapshot.fusion_prediction_c)} / {snapshotTemp(snapshot.metar_prediction_c)}</b></span><span>模型主路（取整数部分）：<b>{snapshotTemp(snapshot.model_prediction_c)}{snapshot.model_rounded_temperature_c != null ? ` → ${snapshot.model_rounded_temperature_c}°C` : ''}</b></span><span>目标档 YES / NO：<b>{price(snapshot.yes_bid)} / {price(snapshot.yes_ask)} · {price(snapshot.no_bid)} / {price(snapshot.no_ask)}</b>{snapshot.spread != null ? ` · NO 差 ${(snapshot.spread * 100).toFixed(0)}¢` : ''}</span><span>限价：<b>{price(snapshot.limit_price)}</b></span></div>
+        <div className="mt-1 grid gap-1 sm:grid-cols-2 xl:grid-cols-6"><span>WU（标准四舍五入）：<b>{snapshotTemp(snapshot.wu_forecast_temperature)}{snapshot.wu_rounded_temperature != null ? ` → ${snapshot.wu_rounded_temperature}°C` : ''}</b>{snapshot.wu_snapshot_id ? ` · #${snapshot.wu_snapshot_id}` : ''}</span><span>TAF TX：<b>{snapshotTemp(snapshot.taf_temperature_c)}</b></span><span>模型 T+M / M：<b>{snapshotTemp(snapshot.fusion_prediction_c)} / {snapshotTemp(snapshot.metar_prediction_c)}</b></span><span>模型主路（标准四舍五入）：<b>{snapshotTemp(snapshot.model_prediction_c)}{snapshot.model_rounded_temperature_c != null ? ` → ${snapshot.model_rounded_temperature_c}°C` : ''}</b></span><span>目标档 YES / NO：<b>{price(snapshot.yes_bid)} / {price(snapshot.yes_ask)} · {price(snapshot.no_bid)} / {price(snapshot.no_ask)}</b>{snapshot.spread != null ? ` · NO 差 ${(snapshot.spread * 100).toFixed(0)}¢` : ''}</span><span>限价：<b>{price(snapshot.limit_price)}</b></span></div>
         {snapshot.reason ? <div className="mt-1 break-words text-gray-600">{snapshot.reason}</div> : null}
         <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gray-400">完整原始快照</summary><pre className="mt-1 max-h-44 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px] text-gray-600">{snapshot.payload_json}</pre></details>
       </div>)}
