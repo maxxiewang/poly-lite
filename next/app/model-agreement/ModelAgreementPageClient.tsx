@@ -183,6 +183,9 @@ function readableReason(reason: string | null | undefined) {
   if (reason.includes('target_yes_bid_not_third_or_later') || reason.includes('target_yes_rank_blocked')) {
     return '目标 YES bid 位列市场前二热门档；策略只允许第三热门及以后，因此不下单。'
   }
+  if (reason.includes('no_execution_price_outside_signal_range')) {
+    return 'NO 盘口已超出 50¢–95¢ 的可执行区间，通常表示市场接近结算；不构成交易信号。'
+  }
   if (reason.includes('no_bid_moved_up_reprice') && reason.includes('UnexpectedResponseError')) {
     return 'NO bid 上升后准备撤旧单重挂，但交易所订单查询返回空结果；为避免重复下单，已停止自动操作。'
   }

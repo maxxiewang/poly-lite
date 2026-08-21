@@ -463,6 +463,26 @@ export class ModelAgreementTraderWorker {
       expires_at: signalExpiry(localDateEndUtc(source.localDate, city.timezone), line.marketEndAt),
     }
     const existing = modelAgreementTraderRepository.getSignalByKey(key)
+    const candidateNoQuote = this.quote(line.noAssetId)
+    const candidateLimit = candidateNoQuote.bid != null
+      ? this.postOnlyLimit(candidateNoQuote.bid, candidateNoQuote.ask)
+      : null
+    // A record is a trading signal only after every static market prerequisite
+    // has passed. Do not persist a "waiting" candidate when NO is already at
+    // an end-of-market price (for example 98¢/99¢): it cannot ever submit a
+    // permitted order under the strict 50¢ < price < 95¢ rule.
+    if (!this.eligibleNoLimit(candidateLimit)) {
+      if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {
+        const reason = candidateLimit == null
+          ? 'NO bid 不可用、盘口倒挂或已过期，未形成可执行信号'
+          : `NO 可挂限价 ${price(candidateLimit)} 不在严格 ${price(this.minNoPrice)}–${price(this.maxNoPrice)} 区间内，未形成可执行信号`
+        this.captureFactorSnapshot(existing, 'no_execution_price_blocked', reason, {
+          quote: this.quote(line.yesAssetId), noQuote: candidateNoQuote, limitPrice: candidateLimit,
+        })
+        await this.closeSignal(existing, 'no_execution_price_outside_signal_range', 'invalidated')
+      }
+      return
+    }
     const targetYesRank = this.targetYesRankValidation(input)
     if (!targetYesRank.passed) {
       if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {

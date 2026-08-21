@@ -87,6 +87,8 @@ test('NO execution must remain strictly between 50c and 95c', () => {
   assert.equal(noLimitAllowed(0.501), true)
   assert.equal(noLimitAllowed(0.949), true)
   assert.equal(noLimitAllowed(0.95), false)
+  assert.equal(noLimitAllowed(0.983), false)
+  assert.equal(noLimitAllowed(0.999), false)
 })
 
 test('target YES bid must have two strictly higher bids to be third or later', () => {
