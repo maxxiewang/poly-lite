@@ -14,6 +14,7 @@
     "metar-trader": "tsx --env-file=.env.production scripts/metar-trader-worker.ts",
     "weather-model-inference": "tsx --env-file=.env.production scripts/weather-model-inference-worker.ts",
     "amsc-strategy-signals": "tsx --env-file=.env.production scripts/amsc-strategy-signal-worker.ts",
+    "amsc-runways": "tsx --env-file=.env.production scripts/amsc-runway-worker.ts",
     "model-agreement-trader": "tsx --env-file=.env.production scripts/model-agreement-trader-worker.ts",
     "hko-temperature": "tsx --env-file=.env.production scripts/hko-temperature-worker.ts",
     "copy-trade": "tsx --env-file=.env.production scripts/copy-trade-worker.ts",
