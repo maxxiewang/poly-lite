@@ -96,6 +96,11 @@ export function roundHalfUp(value: number) {
   return Math.sign(value) * Math.floor(Math.abs(value) + 0.5)
 }
 
+/** WU and model inputs use their integer portion; they are not rounded. */
+export function integerTemperature(value: number) {
+  return Math.trunc(value)
+}
+
 function localDate(date: Date, timezone: string) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
     timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -118,8 +123,8 @@ export function threeWayTemperatureFloor(wuForecastHighF: number | null, tafTemp
   if (wuForecastHighF == null || tafTemperatureC == null || modelPredictionC == null
     || !Number.isFinite(wuForecastHighF) || !Number.isFinite(tafTemperatureC) || !Number.isFinite(modelPredictionC)) return null
   const wuTemperatureC = (wuForecastHighF - 32) * 5 / 9
-  const wuRoundedC = roundHalfUp(wuTemperatureC)
-  const modelRoundedC = roundHalfUp(modelPredictionC)
+  const wuRoundedC = integerTemperature(wuTemperatureC)
+  const modelRoundedC = integerTemperature(modelPredictionC)
   const floorTemperatureC = Math.min(wuRoundedC, tafTemperatureC, modelRoundedC)
   return { wuTemperatureC, wuRoundedC, modelRoundedC, floorTemperatureC, targetTemperatureC: floorTemperatureC - 1 }
 }
@@ -367,7 +372,7 @@ export class ModelAgreementTraderWorker {
     return {
       city, localDate: targetLocalDate, wu, taf, model,
       wuTemperatureC,
-      wuRoundedC: wuTemperatureC == null ? null : roundHalfUp(wuTemperatureC),
+      wuRoundedC: wuTemperatureC == null ? null : integerTemperature(wuTemperatureC),
       tafTemperatureC: tafHigh?.temperatureC ?? null,
       modelPredictionC,
       modelRoundedC: floor?.modelRoundedC ?? null,
@@ -539,7 +544,7 @@ export class ModelAgreementTraderWorker {
     const wuForecast = wu?.forecast_high_f == null ? null : marketUnit === 'F'
       ? wu.forecast_high_f
       : (wu.forecast_high_f - 32) * 5 / 9
-    const wuRounded = wuForecast == null ? null : roundHalfUp(wuForecast)
+    const wuRounded = wuForecast == null ? null : integerTemperature(wuForecast)
     const limitPrice = context.limitPrice ?? context.order?.limit_price ?? null
     const anchor = context.actionKey
       ?? `${reason ?? ''}|${signal.wu_snapshot_id ?? 'no-wu'}|${signal.taf_snapshot_id ?? 'no-taf'}|${signal.inference_id}|${signal.model_prediction_c ?? 'no-model'}|${quote.bid ?? 'no-yes-bid'}|${quote.ask ?? 'no-yes-ask'}|${noQuote.bid ?? 'no-no-bid'}|${noQuote.ask ?? 'no-no-ask'}|${limitPrice ?? 'no-limit'}`

@@ -36,7 +36,7 @@ test('model audit keeps fusion, METAR and selected production route', () => {
   })
 })
 
-test('three rounded sources use their conservative minimum as T', () => {
+test('WU and model inputs use their integer portion for the conservative T', () => {
   assert.deepEqual(threeWayTemperatureFloor(89.6, 31, 31.6), {
     wuTemperatureC: 32, wuRoundedC: 32, modelRoundedC: 32,
     floorTemperatureC: 31, targetTemperatureC: 30,
@@ -44,6 +44,10 @@ test('three rounded sources use their conservative minimum as T', () => {
   assert.deepEqual(threeWayTemperatureFloor(95, 36, 34.4), {
     wuTemperatureC: 35, wuRoundedC: 35, modelRoundedC: 34,
     floorTemperatureC: 34, targetTemperatureC: 33,
+  })
+  assert.deepEqual(threeWayTemperatureFloor(74.0, 25, 23.9), {
+    wuTemperatureC: 23.333333333333332, wuRoundedC: 23, modelRoundedC: 23,
+    floorTemperatureC: 23, targetTemperatureC: 22,
   })
   assert.equal(threeWayTemperatureFloor(null, 35, 35), null)
   assert.equal(threeWayTemperatureFloor(95, null, 35), null)
