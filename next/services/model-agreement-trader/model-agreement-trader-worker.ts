@@ -10,7 +10,7 @@ import { weatherComForecastRepository } from '@/database/repositories/weather-co
 import type { WeatherComForecastSnapshotRow } from '@/database/repositories/weather-com-forecast-repository'
 import { weatherModelInferenceRepository, type WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
 import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
-import { cancelPolymarketOrder, fetchPolymarketOrder, placePolymarketGtdOrder } from '@/services/polymarket/fak-order-client'
+import { cancelPolymarketOrder, placePolymarketGtdOrder, reconcilePolymarketOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
@@ -170,6 +170,28 @@ export function noLimitAllowed(
   maxPrice = DEFAULT_MAX_NO_PRICE,
 ): limitPrice is number {
   return limitPrice != null && Number.isFinite(limitPrice) && limitPrice > minPrice && limitPrice < maxPrice
+}
+
+function reconciliationState(response: unknown, requestedShares: number) {
+  if (!response || typeof response !== 'object') return { filledShares: null as number | null, price: null as number | null, isOpen: false }
+  const record = response as Record<string, unknown>
+  const openState = exchangeState(record.openOrder, requestedShares)
+  const matchedShares = Number(record.filledShares)
+  const reconciledFilled = Number.isFinite(matchedShares) && matchedShares >= 0 ? matchedShares : 0
+  const filledShares = Math.max(openState.filledShares ?? 0, reconciledFilled)
+  const reconciledPrice = Number(record.averageFillPrice)
+  return {
+    filledShares,
+    price: Number.isFinite(reconciledPrice) ? reconciledPrice : openState.price,
+    isOpen: Boolean(record.openOrder),
+  }
+}
+
+function cancellationWasAcknowledged(response: unknown, orderId: string) {
+  if (!response || typeof response !== 'object') return false
+  const record = response as Record<string, unknown>
+  const cancelled = record.canceled ?? record.cancelled
+  return Array.isArray(cancelled) && cancelled.includes(orderId)
 }
 
 /** The target YES bid needs at least two strictly higher bids to rank third or later. */
@@ -931,25 +953,25 @@ export class ModelAgreementTraderWorker {
     if (now - (this.lastOrderRefreshAt.get(order.id) ?? 0) < ORDER_STATUS_REFRESH_MS) return
     this.lastOrderRefreshAt.set(order.id, now)
     try {
-      const response = await fetchPolymarketOrder({ orderId: order.exchange_order_id })
-      const state = exchangeState(response, order.requested_shares)
+      const response = await reconcilePolymarketOrder({ orderId: order.exchange_order_id, tokenId: order.execution_asset_id })
+      const state = reconciliationState(response, order.requested_shares)
       const filled = Math.max(order.filled_shares, state.filledShares ?? 0)
-      if (filled >= order.requested_shares - EPSILON || state.status?.includes('filled') || state.status?.includes('matched')) {
-        const finalFilled = filled || order.requested_shares
+      if (filled >= order.requested_shares - EPSILON) {
+        const finalFilled = filled
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', filledShares: finalFilled, averageFillPrice: state.price, response })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
         this.captureFactorSnapshot(signal, 'gtd_filled', '交易所确认 GTD 已成交', { actionKey: `order:${order.id}:filled`, order })
         this.notify('GTD 已成交', `${this.signalSummary(signal)}\n成交 ${price(finalFilled)} shares · 均价 ${price(state.price ?? order.limit_price)}`)
-      } else if (state.status?.includes('cancel')) {
-        modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', filledShares: filled, averageFillPrice: state.price, response })
-        if (filled > EPSILON) {
-          modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
-          this.captureFactorSnapshot(signal, 'gtd_partially_filled_cancelled', '交易所已撤销剩余部分，保留已成交仓位', { actionKey: `order:${order.id}:partial-cancelled`, order })
-          this.notify('GTD 部分成交后已撤单', `${this.signalSummary(signal)}\n已成交 ${price(filled)} shares；为避免加仓，信号不再重开。`)
-        } else {
-          modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed' })
-          this.captureFactorSnapshot(signal, 'gtd_cancelled', '交易所撤销未成交 GTD，信号重新等待条件', { actionKey: `order:${order.id}:cancelled`, order })
-        }
+      } else if (!state.isOpen && filled > EPSILON) {
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', filledShares: filled, averageFillPrice: state.price, response })
+        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
+        this.captureFactorSnapshot(signal, 'gtd_partially_filled_cancelled', '订单已不在挂单簿，成交记录确认已有成交', { actionKey: `order:${order.id}:closed-with-fills`, order })
+        this.notify('GTD 已部分成交', `${this.signalSummary(signal)}\n已成交 ${price(filled)} shares；为避免加仓，信号不再重开。`)
+      } else if (!state.isOpen) {
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: 0, response, error: 'order absent from open orders without matching trades' })
+        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'gtd_not_open_without_matching_trades' })
+        this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', '订单已不在挂单列表，但没有可关联成交；已停止自动操作', { actionKey: `order:${order.id}:not-open-unconfirmed`, order })
+        this.notify('GTD 订单终态未确认', `${this.signalSummary(signal)}\n订单不再挂单且无关联成交记录，已停止自动操作。`)
       } else if (filled > order.filled_shares) {
         modelAgreementTraderRepository.updateOrder(order.id, { filledShares: filled, averageFillPrice: state.price, response })
       }
@@ -964,13 +986,13 @@ export class ModelAgreementTraderWorker {
     if (now - (this.lastOrderRefreshAt.get(order.id) ?? 0) < ORDER_STATUS_REFRESH_MS) return
     this.lastOrderRefreshAt.set(order.id, now)
     try {
-      const response = await fetchPolymarketOrder({ orderId: order.exchange_order_id })
-      const status = String((response as Record<string, unknown> | null)?.status ?? '').toLowerCase()
-      if (status.includes('fill') || status.includes('match')) {
-        modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', response })
+      const response = await reconcilePolymarketOrder({ orderId: order.exchange_order_id, tokenId: order.execution_asset_id })
+      const state = reconciliationState(response, order.requested_shares ?? 0)
+      if (state.filledShares && state.filledShares > EPSILON) {
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', filledShares: state.filledShares, averageFillPrice: state.price, response })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
         this.notify('FAK 已成交', `${this.signalSummary(signal)}\n订单已由交易所确认成交。`)
-      } else if (status.includes('cancel')) {
+      } else if (!state.isOpen) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'cancelled', response })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'fak_cancelled_without_fill' })
         this.notify('FAK 未成交', `${this.signalSummary(signal)}\n交易所已撤销未成交部分，策略不会自动重试。`)
@@ -990,17 +1012,24 @@ export class ModelAgreementTraderWorker {
     }
     try {
       const response = await cancelPolymarketOrder({ orderId: order.exchange_order_id })
-      const finalResponse = await fetchPolymarketOrder({ orderId: order.exchange_order_id })
-      const state = exchangeState(finalResponse, order.requested_shares ?? this.gtdShares)
+      if (!cancellationWasAcknowledged(response, order.exchange_order_id)) {
+        modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: cancellation acknowledgement missing`, cancelRequestedAt: new Date().toISOString(), response: { cancel: response } })
+        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: cancellation_acknowledgement_missing` })
+        this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', `${reason}: 撤单响应未确认该订单`, { actionKey: `order:${order.id}:cancel-ack-missing`, order })
+        this.notify('GTD 撤单状态未确认', `${this.signalSummary(signal)}\n交易所撤单响应未确认该订单，已停止自动操作。`)
+        return 'unconfirmed'
+      }
+      const finalResponse = await reconcilePolymarketOrder({ orderId: order.exchange_order_id, tokenId: order.execution_asset_id, attempts: 3 })
+      const state = reconciliationState(finalResponse, order.requested_shares ?? this.gtdShares)
       const filled = Math.max(order.filled_shares, state.filledShares ?? 0)
-      if (!state.status?.includes('cancel') && !state.status?.includes('fill') && !state.status?.includes('match')) {
+      if (state.isOpen) {
         modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: cancellation state not confirmed`, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse } })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: cancellation_state_unconfirmed` })
         this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', `${reason}: 交易所未确认撤单终态`, { actionKey: `order:${order.id}:cancel-unconfirmed`, order })
         this.notify('GTD 撤单状态未确认', `${this.signalSummary(signal)}\n交易所未返回终态，已停止自动操作。`)
         return 'unconfirmed'
       }
-      if (filled > EPSILON || state.status?.includes('fill') || state.status?.includes('match')) {
+      if (filled > EPSILON) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', filledShares: filled, averageFillPrice: state.price, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse }, error: reason })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
         this.captureFactorSnapshot(signal, 'gtd_filled', `撤单前已有 ${price(filled)} shares 成交`, { actionKey: `order:${order.id}:cancel-filled`, order })

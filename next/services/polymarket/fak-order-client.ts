@@ -4,8 +4,8 @@ import path from 'node:path'
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
-type FetchOrderRequest = { action: 'fetch'; orderId: string }
-type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest | FetchOrderRequest
+type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number }
+type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest | ReconcileOrderRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -32,7 +32,7 @@ class PolymarketFakOrderClient {
     return this.enqueue(input)
   }
 
-  fetch(input: FetchOrderRequest) {
+  reconcile(input: ReconcileOrderRequest) {
     return this.enqueue(input)
   }
 
@@ -125,6 +125,6 @@ export function cancelPolymarketOrder(input: { orderId: string }) {
   return fakOrderClient.cancel({ action: 'cancel', ...input })
 }
 
-export function fetchPolymarketOrder(input: { orderId: string }) {
-  return fakOrderClient.fetch({ action: 'fetch', ...input })
+export function reconcilePolymarketOrder(input: { orderId: string; tokenId: string; attempts?: number }) {
+  return fakOrderClient.reconcile({ action: 'reconcile', ...input })
 }
