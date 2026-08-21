@@ -4,7 +4,7 @@ processed/
 goldsky/
 /temp/weather/node_modules/*
 
-# Local dependencies and build caches
+# Local dependencies and build caches 1
 node_modules/
 .next/
 *.tsbuildinfo
