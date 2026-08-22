@@ -13,7 +13,7 @@ scp ops/bootstrap-seoul-inference.sh root@SERVER_IP:/root/
 ssh root@SERVER_IP 'bash /root/bootstrap-seoul-inference.sh'
 ```
 
-该脚本安装 Node.js 22、Python venv、PM2、SQLite、编译工具和 LightGBM 所需的 OpenMP。
+该脚本安装 Node.js 24、Python venv、PM2、SQLite、编译工具和 LightGBM 所需的 OpenMP。Node.js 24 是当前官方 `@polymarket/client` 的最低运行时要求。
 
 如果首尔服务器已经运行现有 Next.js、PM2 和 SQLite，不要执行本步骤，也不要重新安装 Node 依赖。
 

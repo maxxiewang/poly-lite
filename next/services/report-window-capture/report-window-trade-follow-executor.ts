@@ -183,7 +183,7 @@ export async function executeReportWindowTradeFollow(candidate: ReportWindowTrad
     reportWindowCaptureRepository.updateTradeFollowOrder(executionKey, { status: 'skipped', reason: 'trade_follow_gtd_config_invalid', observed_no_ask: candidate.observedNoAsk })
     return { status: 'skipped' as const, executionKey, reason: 'trade_follow_gtd_config_invalid' }
   }
-  const expiration = Math.floor((Date.now() + Math.max(settings.restingExpirationBufferMs, 65_000)) / 1_000)
+  const expiration = Math.floor((Date.now() + Math.max(settings.restingExpirationBufferMs, 190_000)) / 1_000)
   try {
     const response = await placePolymarketGtdOrder({ tokenId: candidate.noAssetId, price: limitPrice, size: settings.restingShares, expiration })
     const orderId = extractOrderId(response)

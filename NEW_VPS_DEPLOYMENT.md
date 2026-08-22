@@ -39,14 +39,14 @@ df -h /
 swapon --show
 ```
 
-安装项目提供的标准运行时引导脚本。它会安装构建依赖、Python、SQLite、Node.js 22、PM2、`rsync`，创建日志目录并设置内核 swap 倾向：
+安装项目提供的标准运行时引导脚本。它会安装构建依赖、Python、SQLite、Node.js 24、PM2、`rsync`，创建日志目录并设置内核 swap 倾向：
 
 ```bash
 # 仓库尚未克隆时，先完成第 2 节；克隆后再运行。
 sudo bash ops/bootstrap-seoul-inference.sh
 ```
 
-脚本名称保留了 `seoul`，但路径和功能不绑定地区，其他 VPS 也可使用。不要混用旧教程的 Node 20；当前脚本将 Node 22 作为规范版本。
+脚本名称保留了 `seoul`，但路径和功能不绑定地区，其他 VPS 也可使用。不要混用旧教程的 Node 20/22；当前脚本将 Node 24 作为规范版本，这是当前官方 `@polymarket/client` 的最低运行时要求。
 
 ### 防火墙
 

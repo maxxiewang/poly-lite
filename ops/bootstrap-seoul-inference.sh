@@ -8,7 +8,7 @@ fi
 
 APP_ROOT="${POLY_LITE_APP_ROOT:-/var/www/next-app/poly-lite}"
 APP_USER="${POLY_LITE_APP_USER:-ubuntu}"
-NODE_MAJOR="${POLY_LITE_NODE_MAJOR:-22}"
+NODE_MAJOR="${POLY_LITE_NODE_MAJOR:-24}"
 
 if ! id "${APP_USER}" >/dev/null 2>&1; then
   useradd --system --create-home --shell /bin/bash "${APP_USER}"

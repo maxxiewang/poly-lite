@@ -4,7 +4,7 @@ import path from 'node:path'
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
 type GtdOrderRequest = { mode: 'limit'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
-type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number }
+type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number; requestedShares?: number }
 type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest | ReconcileOrderRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
@@ -125,6 +125,6 @@ export function cancelPolymarketOrder(input: { orderId: string }) {
   return fakOrderClient.cancel({ action: 'cancel', ...input })
 }
 
-export function reconcilePolymarketOrder(input: { orderId: string; tokenId: string; attempts?: number }) {
+export function reconcilePolymarketOrder(input: { orderId: string; tokenId: string; attempts?: number; requestedShares?: number }) {
   return fakOrderClient.reconcile({ action: 'reconcile', ...input })
 }

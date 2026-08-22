@@ -558,7 +558,7 @@ async function submitReverseYesExitOrder(input: {
     status: 'pending',
     response: { entryAveragePrice: input.entryAveragePrice, exitMultiplier: input.config.flashCrashReverseYesExitMultiplier, exitMaxPrice: input.config.flashCrashReverseYesExitMaxPrice },
   })
-  const expiration = Math.floor((Date.now() + Math.max(input.config.flashCrashRestingExpirationBufferMs, 65_000)) / 1_000)
+  const expiration = Math.floor((Date.now() + Math.max(input.config.flashCrashRestingExpirationBufferMs, 190_000)) / 1_000)
   try {
     const response = await placePolymarketLimitOrder({
       mode: 'limit',
@@ -697,7 +697,7 @@ async function submitFlashCrashRestingLimitOrder(signalId: number, signal: Weath
 
   const record = flashCrashRestingLimitOrderRecord(signalId, signal, config)
   const attemptedAt = new Date().toISOString()
-  const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 65_000)) / 1000)
+  const expiration = Math.floor((Date.now() + Math.max(config.flashCrashRestingExpirationBufferMs, 190_000)) / 1000)
   const entryLegId = weatherShadowRepository.createReverseYesOrderLeg({
     signalId,
     leg: 'entry_buy',
