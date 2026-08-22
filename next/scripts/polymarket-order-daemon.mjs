@@ -34,6 +34,30 @@ function configuredCredentials() {
   return { key, secret, passphrase }
 }
 
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+async function deriveOrCreateCredentials(options) {
+  const l1Client = new ClobClient(options)
+  try {
+    // Production wallets normally already have an L2 key. The v2 SDK's
+    // createOrDeriveApiKey only calls derive when creation returns an empty
+    // response; it does not fall back when /auth/api-key rejects creation.
+    // Derive first so an existing wallet never needs a new API-key creation.
+    return await l1Client.deriveApiKey()
+  } catch (deriveError) {
+    try {
+      return await l1Client.createApiKey()
+    } catch (createError) {
+      throw new Error(
+        `Unable to derive existing Polymarket API credentials (${errorMessage(deriveError)}) or create new credentials (${errorMessage(createError)}). `
+        + 'Configure POLYMARKET_API_KEY, POLYMARKET_API_SECRET, and POLYMARKET_API_PASSPHRASE together if the wallet credentials must be supplied explicitly.',
+      )
+    }
+  }
+}
+
 async function createClient() {
   const rpcUrl = process.env.POLYGON_RPC_URL?.trim()
   const signer = createWalletClient({
@@ -50,7 +74,7 @@ async function createClient() {
     useServerTime: true,
     throwOnError: true,
   }
-  const creds = configuredCredentials() ?? await new ClobClient(options).createOrDeriveApiKey()
+  const creds = configuredCredentials() ?? await deriveOrCreateCredentials(options)
   return new ClobClient({ ...options, creds })
 }
 
