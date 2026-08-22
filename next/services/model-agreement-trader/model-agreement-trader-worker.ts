@@ -500,7 +500,7 @@ export class ModelAgreementTraderWorker {
       return
     }
     if (existing?.status === 'failed') {
-      const rearmed = modelAgreementTraderRepository.rearmPostOnlyRejectedSignal(existing.id, input)
+      const rearmed = modelAgreementTraderRepository.rearmSafeNoExchangeOrderFailureSignal(existing.id, input)
       if (rearmed) {
         this.captureSourceAuditSnapshot(rearmed, source, 'source_refreshed')
         await this.evaluateSignal(rearmed)

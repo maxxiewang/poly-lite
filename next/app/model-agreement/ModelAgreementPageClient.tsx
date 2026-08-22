@@ -186,6 +186,9 @@ function readableReason(reason: string | null | undefined) {
   if (reason.includes('no_execution_price_outside_signal_range')) {
     return 'NO 盘口已超出 50¢–95¢ 的可执行区间，通常表示市场接近结算；不构成交易信号。'
   }
+  if (reason.includes('gtd_submission_failed') && reason.includes('Could not create api key')) {
+    return '交易所认证在发送订单前失败，未创建交易所订单；认证修复后会按当前策略条件重新评估。'
+  }
   if (reason.includes('no_bid_moved_up_reprice') && reason.includes('UnexpectedResponseError')) {
     return 'NO bid 上升后准备撤旧单重挂，但交易所订单查询返回空结果；为避免重复下单，已停止自动操作。'
   }

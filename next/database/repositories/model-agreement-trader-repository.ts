@@ -532,13 +532,17 @@ class ModelAgreementTraderRepository {
     return this.getSignal(id)
   }
 
-  rearmPostOnlyRejectedSignal(id: number, input: ModelAgreementSignalInput) {
+  rearmSafeNoExchangeOrderFailureSignal(id: number, input: ModelAgreementSignalInput) {
     this.ensureTables()
     const latestOrder = this.getLatestOrder(id)
     const isSafeToRetry = latestOrder
       && latestOrder.status === 'failed'
       && !latestOrder.exchange_order_id
-      && /post-only mode/i.test(latestOrder.error ?? '')
+      // A post-only rejection has no exchange order. The same is true when
+      // the v2 client fails before posting while obtaining L2 credentials.
+      // Keep this deliberately narrow: every other failed submission remains
+      // terminal until reviewed, because its exchange state may be unknown.
+      && (/post-only mode/i.test(latestOrder.error ?? '') || /could not create api key/i.test(latestOrder.error ?? ''))
     if (!isSafeToRetry) return undefined
     const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
       station_icao=?, city_id=?, city_name=?, local_date=?, strategy_version=?, inference_id=?,
@@ -549,7 +553,7 @@ class ModelAgreementTraderRepository {
       event_slug=?, event_title=?, bucket_label=?, yes_asset_id=?, no_asset_id=?,
       execution_side=?, execution_asset_id=?, expires_at=?,
       status='armed', invalid_reason=NULL,
-      monitor_notification_reason='已启用 post-only GTD，等待重新提交',
+      monitor_notification_reason='已确认无交易所订单号，等待按当前策略重新评估',
       updated_at=datetime('now')
       WHERE id=? AND status='failed' AND invalid_reason='gtd_submission_failed'`).run(
       input.station_icao, input.city_id, input.city_name, input.local_date, input.strategy_version, input.inference_id,
