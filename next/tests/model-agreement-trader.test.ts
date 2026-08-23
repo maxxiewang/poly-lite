@@ -3,6 +3,9 @@ import test from 'node:test'
 
 import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
 import {
+  clobBookQuote,
+  gtdMinimumRestElapsed,
+  gtdRestDurationMs,
   modelPredictionDetails,
   noLimitAllowed,
   noOrderShares,
@@ -12,6 +15,36 @@ import {
   targetYesBidIsThirdOrLater,
   threeWayTemperatureFloor,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
+
+test('GTD repricing waits for the minimum maker resting window', () => {
+  const now = Date.parse('2026-08-23T12:01:00.000Z')
+  assert.equal(gtdMinimumRestElapsed('2026-08-23 12:00:00', now - 1, 60_000), false)
+  assert.equal(gtdMinimumRestElapsed('2026-08-23 12:00:00', now, 60_000), true)
+  assert.equal(gtdMinimumRestElapsed('invalid', now, 60_000), false)
+})
+
+test('GTD stages rest for 60, 120 and then 360 seconds', () => {
+  assert.equal(gtdRestDurationMs(0), 60_000)
+  assert.equal(gtdRestDurationMs(1), 120_000)
+  assert.equal(gtdRestDurationMs(2), 360_000)
+  assert.equal(gtdRestDurationMs(8), 360_000)
+})
+
+test('fresh book pricing removes the strategy own resting bid', () => {
+  const book = {
+    bids: [{ price: '0.91', size: '5' }, { price: '0.90', size: '12' }],
+    asks: [{ price: '0.95', size: '4' }, { price: '0.93', size: '8' }],
+  }
+  const withoutOwnOrder = clobBookQuote(book, { price: 0.91, remainingShares: 5 })
+  assert.equal(withoutOwnOrder.bid, 0.90)
+  assert.equal(withoutOwnOrder.ask, 0.93)
+  assert.ok(Math.abs((withoutOwnOrder.spread ?? 0) - 0.03) < 1e-9)
+
+  const sharedLevel = clobBookQuote({ ...book, bids: [{ price: '0.91', size: '8' }] }, { price: 0.91, remainingShares: 5 })
+  assert.equal(sharedLevel.bid, 0.91)
+  assert.equal(sharedLevel.ask, 0.93)
+  assert.ok(Math.abs((sharedLevel.spread ?? 0) - 0.02) < 1e-9)
+})
 
 test('model audit keeps fusion, METAR and selected production route', () => {
   assert.deepEqual(modelPredictionDetails({
@@ -98,10 +131,10 @@ test('target YES bid must have two strictly higher bids to be third or later', (
   assert.equal(targetYesBidIsThirdOrLater(null, [0.80, 0.70, null]), false)
 })
 
-test('NO ask is swept only after two cancellations and at most a 10c spread', () => {
-  assert.equal(shouldSweepNoAsk(1, 0.04), false)
-  assert.equal(shouldSweepNoAsk(2, 0.10), true)
+test('NO ask is swept only after three cancellations and at most a 10c spread', () => {
+  assert.equal(shouldSweepNoAsk(2, 0.04), false)
   assert.equal(shouldSweepNoAsk(3, 0.10), true)
-  assert.equal(shouldSweepNoAsk(2, 0.101), false)
-  assert.equal(shouldSweepNoAsk(2, null), false)
+  assert.equal(shouldSweepNoAsk(4, 0.10), true)
+  assert.equal(shouldSweepNoAsk(3, 0.101), false)
+  assert.equal(shouldSweepNoAsk(3, null), false)
 })

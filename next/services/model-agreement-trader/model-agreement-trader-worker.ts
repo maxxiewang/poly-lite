@@ -23,7 +23,10 @@ const DEFAULT_MAX_NO_PRICE = 0.95
 const DEFAULT_GTD_SHARES = 5
 const DEFAULT_MIN_NOTIONAL_USD = 1
 const DEFAULT_REPRICE_STEP = 0.01
-const DEFAULT_TAKER_AFTER_CANCELLATIONS = 2
+const DEFAULT_GTD_FIRST_REST_MS = 60_000
+const DEFAULT_GTD_SECOND_REST_MS = 120_000
+const DEFAULT_GTD_THIRD_REST_MS = 360_000
+const DEFAULT_TAKER_AFTER_CANCELLATIONS = 3
 const DEFAULT_TAKER_MAX_SPREAD = 0.10
 const DEFAULT_TAKER_SHARES = 5
 const ORDER_STATUS_REFRESH_MS = 5_000
@@ -36,6 +39,8 @@ const RETRYABLE_REJECTION_MAX_DELAY_MS = 60_000
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
 type Quote = { bid: number | null; ask: number | null; spread: number | null }
 type MarketQuotes = { yes: Quote; no: Quote }
+type ClobBookLevel = { price?: string | number; size?: string | number }
+type ClobBook = { bids?: ClobBookLevel[]; asks?: ClobBookLevel[] }
 type FactorSnapshotContext = {
   quote?: Quote
   noQuote?: Quote
@@ -213,6 +218,21 @@ export function shouldSweepNoAsk(cancelledGtdCount: number, spread: number | nul
     && spread != null && Number.isFinite(spread) && spread >= 0 && spread <= maxSpread + EPSILON
 }
 
+export function gtdRestDurationMs(
+  completedGtdCancellations: number,
+  schedule = [DEFAULT_GTD_FIRST_REST_MS, DEFAULT_GTD_SECOND_REST_MS, DEFAULT_GTD_THIRD_REST_MS],
+) {
+  const stage = Math.max(0, Math.min(2, Math.floor(completedGtdCancellations)))
+  return Math.max(5_000, Number(schedule[stage]) || schedule[2] || DEFAULT_GTD_THIRD_REST_MS)
+}
+
+export function gtdMinimumRestElapsed(createdAt: string, nowMs: number, minimumRestMs: number) {
+  const createdAtMs = databaseTimestampMs(createdAt)
+  return Number.isFinite(createdAtMs)
+    && Number.isFinite(nowMs)
+    && nowMs - createdAtMs >= Math.max(0, minimumRestMs)
+}
+
 function stationSetEnv(name: string) {
   return new Set((process.env[name] ?? '')
     .split(',')
@@ -240,6 +260,43 @@ function finiteNumber(value: unknown) {
   return Number.isFinite(number) ? number : null
 }
 
+function parsedBookLevels(levels: ClobBookLevel[] | undefined) {
+  return (levels ?? []).flatMap((level) => {
+    const priceValue = finiteNumber(level.price)
+    const size = finiteNumber(level.size)
+    return priceValue != null && size != null && size > EPSILON ? [{ price: priceValue, size }] : []
+  })
+}
+
+export function clobBookQuote(
+  book: ClobBook,
+  excludeBuyOrder?: { price: number | null; remainingShares: number },
+): Quote {
+  let remainingToExclude = Math.max(0, excludeBuyOrder?.remainingShares ?? 0)
+  const bids = parsedBookLevels(book.bids).map((level) => {
+    if (!excludeBuyOrder || excludeBuyOrder.price == null || Math.abs(level.price - excludeBuyOrder.price) > EPSILON || remainingToExclude <= EPSILON) return level
+    const deducted = Math.min(level.size, remainingToExclude)
+    remainingToExclude -= deducted
+    return { ...level, size: level.size - deducted }
+  }).filter((level) => level.size > EPSILON)
+  const asks = parsedBookLevels(book.asks)
+  const bid = bids.length ? Math.max(...bids.map((level) => level.price)) : null
+  const ask = asks.length ? Math.min(...asks.map((level) => level.price)) : null
+  return { bid, ask, spread: bid != null && ask != null ? ask - bid : null }
+}
+
+async function fetchFreshClobQuote(
+  assetId: string,
+  excludeBuyOrder?: { price: number | null; remainingShares: number },
+) {
+  const response = await fetch(`https://clob.polymarket.com/book?token_id=${encodeURIComponent(assetId)}`, {
+    cache: 'no-store',
+    headers: { 'User-Agent': 'poly-lite-model-agreement-trader/1.0' },
+  })
+  if (!response.ok) throw new Error(`CLOB book returned HTTP ${response.status}`)
+  return clobBookQuote(await response.json() as ClobBook, excludeBuyOrder)
+}
+
 export function modelPredictionDetails(row: Pick<WeatherModelInferenceRow, 'response_json'> | null) {
   if (!row) return { route: null, fusionPredictionC: null, metarPredictionC: null }
   try {
@@ -261,6 +318,11 @@ export class ModelAgreementTraderWorker {
   private readonly gtdShares = numberEnv('MODEL_AGREEMENT_TRADER_GTD_SHARES', DEFAULT_GTD_SHARES)
   private readonly minNotionalUsd = numberEnv('MODEL_AGREEMENT_TRADER_MIN_NOTIONAL_USD', DEFAULT_MIN_NOTIONAL_USD)
   private readonly repriceStep = numberEnv('MODEL_AGREEMENT_TRADER_REPRICE_STEP', DEFAULT_REPRICE_STEP)
+  private readonly gtdRestScheduleMs = [
+    Math.max(5_000, numberEnv('MODEL_AGREEMENT_TRADER_GTD_FIRST_REST_MS', DEFAULT_GTD_FIRST_REST_MS)),
+    Math.max(5_000, numberEnv('MODEL_AGREEMENT_TRADER_GTD_SECOND_REST_MS', DEFAULT_GTD_SECOND_REST_MS)),
+    Math.max(5_000, numberEnv('MODEL_AGREEMENT_TRADER_GTD_THIRD_REST_MS', DEFAULT_GTD_THIRD_REST_MS)),
+  ]
   private readonly takerAfterCancellations = Math.max(1, Math.floor(numberEnv('MODEL_AGREEMENT_TRADER_TAKER_AFTER_CANCELLATIONS', DEFAULT_TAKER_AFTER_CANCELLATIONS)))
   private readonly takerMaxSpread = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_TAKER_MAX_SPREAD', DEFAULT_TAKER_MAX_SPREAD))
   private readonly takerShares = Math.max(0.01, numberEnv('MODEL_AGREEMENT_TRADER_TAKER_SHARES', DEFAULT_TAKER_SHARES))
@@ -598,6 +660,17 @@ export class ModelAgreementTraderWorker {
     return { yes: this.quote(signal.yes_asset_id), no: this.quote(signal.no_asset_id) }
   }
 
+  private async freshBookQuotes(signal: ModelAgreementSignalRow, excludeOrder?: ModelAgreementOrderRow): Promise<MarketQuotes> {
+    const remainingShares = excludeOrder
+      ? Math.max(0, (excludeOrder.requested_shares ?? 0) - excludeOrder.filled_shares)
+      : 0
+    const no = await fetchFreshClobQuote(signal.execution_asset_id, excludeOrder ? {
+      price: excludeOrder.limit_price,
+      remainingShares,
+    } : undefined)
+    return { yes: this.quote(signal.yes_asset_id), no }
+  }
+
   /**
    * Immutable audit snapshot for human review.  The semantic key deliberately
    * deduplicates repeated poll iterations, while a new WU/TAF/model version,
@@ -759,20 +832,65 @@ export class ModelAgreementTraderWorker {
         return
       }
       if (refreshed.status === 'live') {
-        const quotes = this.quotes(signal)
+        const streamingQuotes = this.quotes(signal)
         modelAgreementTraderRepository.updateSignal(signal.id, {
-          yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask, noBid: quotes.no.bid, noAsk: quotes.no.ask,
+          yesBid: streamingQuotes.yes.bid, yesAsk: streamingQuotes.yes.ask,
+          noBid: streamingQuotes.no.bid, noAsk: streamingQuotes.no.ask,
         })
         if (!allowNewOrders) return
-        const desiredLimit = quotes.no.bid != null
-          ? this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
-          : null
-        if (refreshed.filled_shares <= EPSILON && this.eligibleNoLimit(desiredLimit) && refreshed.limit_price != null && desiredLimit! >= refreshed.limit_price + this.repriceStep - EPSILON) {
-          if ((await this.cancelGtd(signal, refreshed, 'no_bid_moved_up_reprice')) === 'cancelled_zero') {
-            return this.submitByCancellationPolicy(signal, this.quotes(signal))
-          }
+        const completedGtdCancellations = modelAgreementTraderRepository.countZeroFillGtdCancellations(signal.id)
+        const restDurationMs = gtdRestDurationMs(completedGtdCancellations, this.gtdRestScheduleMs)
+        if (!gtdMinimumRestElapsed(refreshed.created_at, Date.now(), restDurationMs) || refreshed.filled_shares > EPSILON) return
+
+        let decisionQuotes: MarketQuotes
+        try {
+          // Read the complete current CLOB book and subtract this strategy's
+          // own remaining bid before deriving the external best bid/spread.
+          decisionQuotes = await this.freshBookQuotes(signal, refreshed)
+        } catch (error) {
+          console.warn(`[MODEL-AGREEMENT] fresh CLOB book failed signal=${signal.id}: ${errorMessage(error)}`)
+          return
         }
-        return
+        modelAgreementTraderRepository.updateSignal(signal.id, {
+          yesBid: decisionQuotes.yes.bid, yesAsk: decisionQuotes.yes.ask,
+          noBid: decisionQuotes.no.bid, noAsk: decisionQuotes.no.ask,
+        })
+
+        const finalGtdStage = completedGtdCancellations >= this.takerAfterCancellations - 1
+        if (finalGtdStage) {
+          const canSweep = shouldSweepNoAsk(
+            completedGtdCancellations + 1,
+            decisionQuotes.no.spread,
+            this.takerAfterCancellations,
+            this.takerMaxSpread,
+          ) && this.eligibleNoLimit(decisionQuotes.no.ask)
+          // After the third 360-second resting window, a wide spread keeps the
+          // existing GTD live. Recheck the fresh book on later worker ticks.
+          if (!canSweep) return
+        } else {
+          const nextLimit = decisionQuotes.no.bid == null
+            ? null
+            : this.postOnlyLimit(decisionQuotes.no.bid, decisionQuotes.no.ask)
+          if (!this.eligibleNoLimit(nextLimit)) return
+        }
+
+        const stageNumber = Math.min(completedGtdCancellations + 1, 3)
+        const reason = finalGtdStage ? 'third_gtd_rest_elapsed_sweep' : `gtd_stage_${stageNumber}_rest_elapsed_reprice`
+        if ((await this.cancelGtd(signal, refreshed, reason)) !== 'cancelled_zero') return
+
+        try {
+          // The prior order is now terminal. Pull the book again so the new
+          // price is based on the post-cancel market, not oldPrice + 1¢.
+          const postCancelQuotes = await this.freshBookQuotes(signal)
+          modelAgreementTraderRepository.updateSignal(signal.id, {
+            yesBid: postCancelQuotes.yes.bid, yesAsk: postCancelQuotes.yes.ask,
+            noBid: postCancelQuotes.no.bid, noAsk: postCancelQuotes.no.ask,
+          })
+          return this.submitByCancellationPolicy(signal, postCancelQuotes)
+        } catch (error) {
+          console.warn(`[MODEL-AGREEMENT] post-cancel CLOB book failed signal=${signal.id}: ${errorMessage(error)}`)
+          return
+        }
       }
     }
 
