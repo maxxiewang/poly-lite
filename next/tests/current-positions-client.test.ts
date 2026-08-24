@@ -2,6 +2,31 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { fetchCurrentPolymarketPositions, normalizeCurrentPosition } from '@/services/polymarket/current-positions-client'
+import { parsePolymarketPositionLabel } from '@/utils/polymarket-position-label'
+
+test('weather position labels split city, temperature bucket, and date for the overview', () => {
+  assert.deepEqual(parsePolymarketPositionLabel('Will the highest temperature in Moscow be 18C on August 24?'), {
+    city: 'Moscow',
+    temperatureBucket: '18°C',
+    dateLabel: 'August 24',
+    isTemperatureMarket: true,
+  })
+  assert.deepEqual(parsePolymarketPositionLabel('Will the highest temperature in New York City be 90°F or higher on August 24, 2026?'), {
+    city: 'New York City',
+    temperatureBucket: '90°F or higher',
+    dateLabel: 'August 24, 2026',
+    isTemperatureMarket: true,
+  })
+})
+
+test('unrelated position labels stay on the generic display path', () => {
+  assert.deepEqual(parsePolymarketPositionLabel('Will Bitcoin be above $100k?'), {
+    city: null,
+    temperatureBucket: null,
+    dateLabel: null,
+    isTemperatureMarket: false,
+  })
+})
 
 test('current position normalization rejects dust and preserves dashboard metrics', () => {
   assert.equal(normalizeCurrentPosition({ asset: 'dust', conditionId: 'condition', size: 0.01 }), null)
