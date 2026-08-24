@@ -131,6 +131,10 @@ export type ModelAgreementCityDayFillRow = {
   order_created_at: string
 }
 
+export type ModelAgreementFilledExposureRow = ModelAgreementSignalRow & {
+  filled_shares: number
+}
+
 export type ModelAgreementSignalInput = Omit<ModelAgreementSignalRow,
   'id' | 'status' | 'invalid_reason' | 'last_yes_bid' | 'last_yes_ask' |
   'last_no_bid' | 'last_no_ask' | 'executed_at' | 'monitor_notification_status' |
@@ -414,6 +418,19 @@ class ModelAgreementTraderRepository {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
       WHERE status IN ('armed', 'submitting', 'fak_submitted', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
+  }
+
+  listFilledExposureSignals() {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT signal.*, SUM(orders.filled_shares) AS filled_shares
+      FROM model_agreement_trade_signals signal
+      INNER JOIN model_agreement_trade_orders orders ON orders.signal_id=signal.id
+      WHERE signal.execution_side='NO'
+        AND signal.strategy_version='WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V2'
+        AND COALESCE(orders.filled_shares, 0)>0
+        AND datetime(signal.expires_at)>datetime('now')
+      GROUP BY signal.id
+      ORDER BY signal.id ASC`).all() as ModelAgreementFilledExposureRow[]
   }
 
   listRecentSignals(limit = 200, offset = 0) {

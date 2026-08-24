@@ -790,6 +790,10 @@ export class ModelAgreementTraderWorker {
       this.captureFactorSnapshot(signal, 'abnormal_weather_event_fused', '机场实况出现异常天气，该事件已进入熔断且禁止继续 BUY')
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
     }
+    if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
+      this.captureFactorSnapshot(signal, 'signal_condition_asset_fused', '三源条件已失效，该资产正在或已经执行熔断退出')
+      return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
+    }
     const retry = this.retryableSubmissionAttempts.get(signal.id)
     if (signal.status === 'armed' && retry && Date.now() < retry.retryAt) return
     const latestOrder = modelAgreementTraderRepository.getLatestOrder(signal.id)
@@ -951,6 +955,9 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
     }
+    if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
+      return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
+    }
     if (Date.parse(signal.expires_at) <= Date.now() + 190_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
     const requestedNotionalUsd = cents(ask * this.takerShares)
     const order = modelAgreementTraderRepository.claimOrder({
@@ -966,6 +973,10 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'abnormal_weather_event_fused_before_submission' })
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+    }
+    if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'signal_condition_asset_fused_before_submission' })
+      return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
     }
     try {
       const response = await placePolymarketGtdOrder({
@@ -1020,6 +1031,9 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
     }
+    if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
+      return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
+    }
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (!this.eligibleNoLimit(limitPrice)) return
     const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
@@ -1038,6 +1052,10 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'abnormal_weather_event_fused_before_submission' })
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+    }
+    if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'signal_condition_asset_fused_before_submission' })
+      return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
     }
     try {
       const response = await placePolymarketGtdOrder({

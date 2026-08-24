@@ -19,6 +19,10 @@ export type FuseExitRow = {
   metar_observed_at: string
   metar_raw: string
   abnormal_codes: string
+  trigger_type: 'abnormal_weather' | 'signal_condition_invalidated'
+  signal_id: number | null
+  trigger_reason: string | null
+  trigger_snapshot_json: string
   asset_id: string
   condition_id: string
   initial_size: number
@@ -51,6 +55,12 @@ export type FuseOrderRow = {
 
 let initialized = false
 const json = (value: unknown) => JSON.stringify(value ?? null)
+
+function ensureColumn(table: string, column: string, definition: string) {
+  const db = getDatabase()
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>
+  if (!columns.some((item) => item.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)
+}
 
 class WeatherPositionFuseRepository {
   ensureTables() {
@@ -92,6 +102,10 @@ class WeatherPositionFuseRepository {
       CREATE INDEX IF NOT EXISTS idx_weather_position_fuse_orders_exit
         ON weather_position_fuse_orders(exit_id, id);
     `)
+    ensureColumn('weather_position_fuse_exits', 'trigger_type', "TEXT NOT NULL DEFAULT 'abnormal_weather'")
+    ensureColumn('weather_position_fuse_exits', 'signal_id', 'INTEGER')
+    ensureColumn('weather_position_fuse_exits', 'trigger_reason', 'TEXT')
+    ensureColumn('weather_position_fuse_exits', 'trigger_snapshot_json', "TEXT NOT NULL DEFAULT '{}'")
   }
 
   recordEventFuse(input: {
@@ -125,6 +139,18 @@ class WeatherPositionFuseRepository {
     return Boolean(row?.fused)
   }
 
+  isAssetConditionFused(eventSlug: string, assetId: string) {
+    this.ensureTables()
+    if (!eventSlug || !assetId) return false
+    const row = getDatabase().prepare(`SELECT 1 AS fused FROM weather_position_fuse_exits
+      WHERE event_slug=? AND asset_id=?
+        AND trigger_type='signal_condition_invalidated'
+        AND execution_key LIKE 'real:%'
+        AND status IN ('exiting','completed','partial','failed','dust')
+      LIMIT 1`).get(eventSlug, assetId) as { fused: number } | undefined
+    return Boolean(row?.fused)
+  }
+
   getRuntimeStatus(): WeatherPositionFuseRuntimeStatus {
     this.ensureTables()
     const row = getDatabase().prepare(`SELECT * FROM weather_position_fuse_runtime_status WHERE key='worker'`).get() as {
@@ -152,6 +178,8 @@ class WeatherPositionFuseRepository {
   claimExit(input: {
     executionKey: string; eventId: number; eventSlug: string; stationIcao: string; cityName: string
     metarDedupeKey: string; metarObservedAt: string; metarRaw: string; abnormalCodes: string[]
+    triggerType?: FuseExitRow['trigger_type']; signalId?: number | null
+    triggerReason?: string | null; triggerSnapshot?: unknown
     assetId: string; conditionId: string; initialSize: number; realOrderEnabled: boolean
   }): FuseExitRow | null {
     this.ensureTables()
@@ -159,10 +187,12 @@ class WeatherPositionFuseRepository {
     const status = input.realOrderEnabled ? 'exiting' : 'shadow'
     const inserted = db.prepare(`INSERT OR IGNORE INTO weather_position_fuse_exits (
       execution_key, event_id, event_slug, station_icao, city_name, metar_dedupe_key, metar_observed_at,
-      metar_raw, abnormal_codes, asset_id, condition_id, initial_size, remaining_size, status, reason, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?)`)
+      metar_raw, abnormal_codes, trigger_type, signal_id, trigger_reason, trigger_snapshot_json,
+      asset_id, condition_id, initial_size, remaining_size, status, reason, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?)`)
       .run(input.executionKey, input.eventId, input.eventSlug, input.stationIcao, input.cityName, input.metarDedupeKey,
-        input.metarObservedAt, input.metarRaw, input.abnormalCodes.join(','), input.assetId, input.conditionId,
+        input.metarObservedAt, input.metarRaw, input.abnormalCodes.join(','), input.triggerType ?? 'abnormal_weather',
+        input.signalId ?? null, input.triggerReason ?? null, json(input.triggerSnapshot), input.assetId, input.conditionId,
         input.initialSize, input.initialSize, status, new Date().toISOString())
 
     let acquired = inserted.changes > 0

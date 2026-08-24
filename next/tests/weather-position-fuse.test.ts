@@ -4,6 +4,31 @@ import test from 'node:test'
 import { detectAbnormalWeather } from '@/services/weather-position-fuse/abnormal-weather'
 import { sellPostOnlyPrice } from '@/services/weather-position-fuse/clob-book-client'
 import { fetchNoPositionsForEvent } from '@/services/weather-position-fuse/polymarket-position-client'
+import { evaluateThreeSourceNoCondition } from '@/services/weather-position-fuse/three-source-condition'
+
+test('three-source condition fuse exits only when the floor enters the held NO bucket', () => {
+  assert.equal(evaluateThreeSourceNoCondition({
+    bucketLabel: '18°C', wuForecastHighF: 66.2, tafTemperatureC: 19, modelPredictionC: 19,
+  }).status, 'supported')
+  assert.equal(evaluateThreeSourceNoCondition({
+    bucketLabel: '18°C', wuForecastHighF: 66.2, tafTemperatureC: 19, modelPredictionC: 20,
+  }).status, 'supported')
+  const capeTown = evaluateThreeSourceNoCondition({
+    bucketLabel: '18°C', wuForecastHighF: 66.2, tafTemperatureC: 19, modelPredictionC: 18,
+  })
+  assert.equal(capeTown.status, 'invalid')
+  assert.equal(capeTown.floorTemperatureC, 18)
+  assert.equal(capeTown.currentTargetTemperatureC, 17)
+})
+
+test('three-source condition fuse fails open on incomplete or unsupported evidence', () => {
+  assert.equal(evaluateThreeSourceNoCondition({
+    bucketLabel: '18°C', wuForecastHighF: null, tafTemperatureC: 19, modelPredictionC: 18,
+  }).status, 'unknown')
+  assert.equal(evaluateThreeSourceNoCondition({
+    bucketLabel: '30°C or higher', wuForecastHighF: 89.6, tafTemperatureC: 32, modelPredictionC: 32,
+  }).status, 'unknown')
+})
 
 test('abnormal weather fuse matches station weather but ignores vicinity and clouds', () => {
   const matches = detectAbnormalWeather('SPECI ZBAA 240345Z 02008MPS 3000 +TSRA SQ BKN020CB 22/21 Q1008=')

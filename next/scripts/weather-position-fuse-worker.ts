@@ -9,6 +9,7 @@ const feed = new MetarMarketFeed(
 )
 const worker = new WeatherPositionFuseWorker({
   getMarketSnapshots: () => feed.getSnapshots(),
+  getMarketQuote: (assetId) => feed.getQuote(assetId),
   pollIntervalMs: Number(process.env.WEATHER_POSITION_FUSE_POLL_INTERVAL_MS ?? 60_000),
   maxObservationAgeMs: Number(process.env.WEATHER_POSITION_FUSE_MAX_METAR_AGE_MS ?? 90 * 60_000),
   onError: (error) => weatherPositionFuseService.setError(error.message),

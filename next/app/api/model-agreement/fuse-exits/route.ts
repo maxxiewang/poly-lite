@@ -33,11 +33,13 @@ export async function GET(request: NextRequest) {
         shadow: rawSummary.shadow ?? 0,
       },
       exits: exits.map((exit) => {
-        const signal = modelAgreementTraderRepository.getLatestSignalForEventAsset(exit.event_slug, exit.asset_id)
+        const signal = exit.signal_id
+          ? modelAgreementTraderRepository.getSignal(exit.signal_id)
+          : modelAgreementTraderRepository.getLatestSignalForEventAsset(exit.event_slug, exit.asset_id)
         return {
           ...exit,
           orders: ordersByExit.get(exit.id) ?? [],
-          signal_id: signal?.id ?? null,
+          signal_id: exit.signal_id ?? signal?.id ?? null,
           local_date: signal?.local_date ?? null,
           bucket_label: signal?.bucket_label ?? null,
         }

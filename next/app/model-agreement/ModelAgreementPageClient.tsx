@@ -63,6 +63,9 @@ type FuseExit = {
   metar_observed_at: string
   metar_raw: string
   abnormal_codes: string
+  trigger_type?: 'abnormal_weather' | 'signal_condition_invalidated'
+  trigger_reason?: string | null
+  trigger_snapshot_json?: string
   asset_id: string
   condition_id: string
   initial_size: number
@@ -463,6 +466,14 @@ function FuseRecords({ mobile, exits, summary, loading, page, expanded, onToggle
   mobile: boolean; exits: FuseExit[]; summary: FuseSummary | null; loading: boolean; page: number; expanded: Set<number>
   onToggle: (id: number) => void; onPageChange: (page: number) => void
 }) {
+  const formattedTriggerSnapshot = (exit: FuseExit) => {
+    const raw = exit.trigger_snapshot_json || exit.metar_raw
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2)
+    } catch {
+      return raw
+    }
+  }
   const totalPages = Math.max(1, Math.ceil((summary?.total ?? 0) / PAGE_SIZE))
   return <>
     <section className={`mb-4 overflow-hidden rounded-lg border border-gray-200 bg-white ${mobile ? 'grid grid-cols-2 divide-x divide-y' : 'flex flex-wrap items-stretch divide-x'}`}>
@@ -472,21 +483,25 @@ function FuseRecords({ mobile, exits, summary, loading, page, expanded, onToggle
       <CompactMetric label="需要处理" value={summary?.attention ?? 0} tone="rose" />
     </section>
     <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-      <div className="border-b border-gray-200 px-4 py-3"><h2 className="text-sm font-semibold text-gray-900">天气熔断退出记录</h2><p className="mt-1 text-xs text-gray-500">异常天气触发后的 SELL NO 退出过程；展开查看三次 GTD 与最终 FAK。</p></div>
+      <div className="border-b border-gray-200 px-4 py-3"><h2 className="text-sm font-semibold text-gray-900">持仓熔断退出记录</h2><p className="mt-1 text-xs text-gray-500">异常天气或三源条件失效后的 SELL NO 退出过程；展开查看触发快照、GTD 与最终 FAK。</p></div>
       <div className="divide-y divide-gray-100">
         {exits.map((exit) => {
           const sold = Math.max(0, exit.initial_size - exit.remaining_size)
           const isExpanded = expanded.has(exit.id)
+          const isConditionFuse = exit.trigger_type === 'signal_condition_invalidated'
           return <article key={exit.id}>
             <div role="button" tabIndex={0} onClick={() => onToggle(exit.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onToggle(exit.id) }} className={`relative grid cursor-pointer hover:bg-gray-50 lg:grid-cols-[170px_1fr_1.25fr_1.1fr_36px] lg:items-center ${mobile ? 'gap-2 px-3 py-3 pr-11' : 'gap-3 px-4 py-3'}`}>
-              <div><div className="text-xs text-gray-500">{timestamp(exit.metar_observed_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">熔断 #{exit.id}</div></div>
+              <div><div className="text-xs text-gray-500">{timestamp(exit.metar_observed_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">{isConditionFuse ? '条件熔断' : '天气熔断'} #{exit.id}</div></div>
               <div className="min-w-0"><div className="font-semibold text-gray-950">{exit.city_name} · {exit.station_icao}</div><a href={`https://polymarket.com/event/${exit.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{exit.local_date && exit.bucket_label ? `${exit.local_date} · ${exit.bucket_label}` : exit.event_slug}<ExternalLink className="h-3 w-3 shrink-0" /></a>{exit.signal_id ? <div className="mt-1 font-mono text-[10px] text-gray-400">模型信号 #{exit.signal_id}</div> : null}</div>
-              <div className="text-xs text-gray-600"><div>异常天气：<b className="text-rose-700">{exit.abnormal_codes || '--'}</b></div><div className="mt-1"><b>SELL NO</b> · 初始 {exit.initial_size.toFixed(2)} · 已卖 {sold.toFixed(2)} · 剩余 {exit.remaining_size.toFixed(2)}</div></div>
+              <div className="text-xs text-gray-600"><div>{isConditionFuse ? '失效原因' : '异常天气'}：<b className="text-rose-700">{isConditionFuse ? exit.trigger_reason || '--' : exit.abnormal_codes || '--'}</b></div><div className="mt-1"><b>SELL NO</b> · 初始 {exit.initial_size.toFixed(2)} · 已卖 {sold.toFixed(2)} · 剩余 {exit.remaining_size.toFixed(2)}</div></div>
               <div className="text-xs"><span className={`rounded px-2 py-1 font-medium ${fuseStatusStyles[exit.status]}`}>{fuseStatusLabels[exit.status]}</span><div className="mt-1.5 line-clamp-2 text-gray-500">{exit.error || exit.reason || `GTD ${exit.passive_attempts} 次 · FAK ${exit.fak_attempts} 次`}</div></div>
               <button type="button" aria-label={isExpanded ? '收起熔断订单' : '展开熔断订单'} onClick={(event) => { event.stopPropagation(); onToggle(exit.id) }} className={`inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 ${mobile ? 'absolute right-2 top-2' : ''}`}><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
             </div>
             {isExpanded ? <div className="border-t border-gray-100 bg-slate-50/70 px-4 py-4">
-              <div className="mb-3 break-words rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"><b>触发 METAR：</b>{exit.metar_raw}<div className="mt-1 text-rose-700">Asset：<span className="break-all font-mono">{exit.asset_id}</span></div></div>
+              <div className="mb-3 break-words rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+                {isConditionFuse ? <><b>三源、信号与盘口快照</b><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-2 text-[10px] text-slate-700">{formattedTriggerSnapshot(exit)}</pre></> : <><b>触发 METAR：</b>{exit.metar_raw}</>}
+                <div className="mt-1 text-rose-700">Asset：<span className="break-all font-mono">{exit.asset_id}</span></div>
+              </div>
               {mobile ? <MobileFuseOrders orders={exit.orders} /> : <FuseOrdersTable orders={exit.orders} />}
             </div> : null}
           </article>
@@ -550,9 +565,10 @@ function MobileBuyOrders({ signal, orders }: { signal: Signal; orders: Order[] }
 function LinkedFuseSummary({ mobile, exits, onShowFuses }: { mobile: boolean; exits: FuseExit[]; onShowFuses: () => void }) {
   const latest = exits[0]
   const sold = Math.max(0, latest.initial_size - latest.remaining_size)
+  const isConditionFuse = latest.trigger_type === 'signal_condition_invalidated'
   return <section className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-3 text-xs text-rose-950">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-700" /><b>天气熔断退出</b><span className={`rounded px-2 py-0.5 font-medium ${fuseStatusStyles[latest.status]}`}>{fuseStatusLabels[latest.status]}</span></div><div className="mt-2">异常天气：<b>{latest.abnormal_codes || '--'}</b> · SELL NO：初始 <b>{latest.initial_size.toFixed(2)}</b> · 已卖 <b>{sold.toFixed(2)}</b> · 剩余 <b>{latest.remaining_size.toFixed(2)}</b> shares</div><div className="mt-1 text-rose-700">触发时间 {timestamp(latest.metar_observed_at)} · GTD {latest.passive_attempts} 次 · FAK {latest.fak_attempts} 次</div></div>
+      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-700" /><b>{isConditionFuse ? '三源条件熔断退出' : '天气熔断退出'}</b><span className={`rounded px-2 py-0.5 font-medium ${fuseStatusStyles[latest.status]}`}>{fuseStatusLabels[latest.status]}</span></div><div className="mt-2">{isConditionFuse ? <>失效原因：<b>{latest.trigger_reason || '--'}</b></> : <>异常天气：<b>{latest.abnormal_codes || '--'}</b></>} · SELL NO：初始 <b>{latest.initial_size.toFixed(2)}</b> · 已卖 <b>{sold.toFixed(2)}</b> · 剩余 <b>{latest.remaining_size.toFixed(2)}</b> shares</div><div className="mt-1 text-rose-700">触发时间 {timestamp(latest.metar_observed_at)} · GTD {latest.passive_attempts} 次 · FAK {latest.fak_attempts} 次</div></div>
       <button type="button" onClick={onShowFuses} className={`h-8 rounded-md border border-rose-300 bg-white px-3 font-medium text-rose-800 hover:bg-rose-100 ${mobile ? 'w-full' : 'shrink-0'}`}>查看完整熔断记录</button>
     </div>
   </section>

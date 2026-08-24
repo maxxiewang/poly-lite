@@ -78,6 +78,35 @@ export type WeatherFuseTrigger = {
   abnormal: AbnormalWeatherMatch[]
 }
 
+export type ThreeSourceConditionFuseTrigger = {
+  cityName: string
+  stationIcao: string
+  eventId: number
+  eventSlug: string
+  signalId: number
+  assetId: string
+  maxPositionSize: number
+  sourceKey: string
+  evaluatedAt: string
+  reason: string
+  snapshot: unknown
+}
+
+type PositionFuseContext = {
+  triggerType: 'abnormal_weather' | 'signal_condition_invalidated'
+  cityName: string
+  stationIcao: string
+  eventId: number
+  eventSlug: string
+  evidenceKey: string
+  evidenceAt: string
+  evidenceRaw: string
+  evidenceCodes: string[]
+  signalId: number | null
+  reason: string
+  snapshot: unknown
+}
+
 class WeatherPositionFuseExecutor {
   private readonly realOrderEnabled = boolEnv('WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED')
   private readonly passiveRestMs = Math.max(1_000, numberEnv('WEATHER_POSITION_FUSE_GTD_REST_MS', 15_000))
@@ -97,13 +126,31 @@ class WeatherPositionFuseExecutor {
       abnormalCodes: trigger.abnormal.map((item) => item.token),
       enforced: this.realOrderEnabled,
     })
+    const context: PositionFuseContext = {
+      triggerType: 'abnormal_weather',
+      cityName: trigger.cityName,
+      stationIcao: trigger.stationIcao,
+      eventId: trigger.eventId,
+      eventSlug: trigger.eventSlug,
+      evidenceKey: trigger.observation.dedupeKey,
+      evidenceAt: trigger.observation.observedAt,
+      evidenceRaw: trigger.observation.raw,
+      evidenceCodes: trigger.abnormal.map((item) => item.token),
+      signalId: null,
+      reason: `机场实况出现异常天气：${trigger.abnormal.map((item) => item.token).join(', ')}`,
+      snapshot: {
+        triggerType: 'abnormal_weather',
+        observation: trigger.observation,
+        abnormal: trigger.abnormal,
+      },
+    }
     const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
     if (!positions.length) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
     let completed = 0
     let partial = 0
     let shadow = 0
     for (const position of positions) {
-      const result = await this.exitPosition(trigger, position)
+      const result = await this.exitPosition(context, position)
       if (result === 'completed') completed += 1
       else if (result === 'shadow') shadow += 1
       else if (result === 'partial') partial += 1
@@ -111,7 +158,37 @@ class WeatherPositionFuseExecutor {
     return { positions: positions.length, completed, partial, shadow }
   }
 
-  private async exitPosition(trigger: WeatherFuseTrigger, position: PolymarketCurrentPosition) {
+  async executeCondition(trigger: ThreeSourceConditionFuseTrigger) {
+    const context: PositionFuseContext = {
+      triggerType: 'signal_condition_invalidated',
+      cityName: trigger.cityName,
+      stationIcao: trigger.stationIcao,
+      eventId: trigger.eventId,
+      eventSlug: trigger.eventSlug,
+      evidenceKey: trigger.sourceKey,
+      evidenceAt: trigger.evaluatedAt,
+      evidenceRaw: JSON.stringify(trigger.snapshot),
+      evidenceCodes: ['THREE_SOURCE_CONDITION_INVALIDATED'],
+      signalId: trigger.signalId,
+      reason: trigger.reason,
+      snapshot: trigger.snapshot,
+    }
+    const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
+    const current = positions.find((position) => position.asset === trigger.assetId)
+    if (!current) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    const managedSize = Math.min(current.size, Math.max(0, trigger.maxPositionSize))
+    if (managedSize <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    const result = await this.exitPosition(context, { ...current, size: managedSize })
+    if (result === 'ignored') return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    return {
+      positions: 1,
+      completed: result === 'completed' ? 1 : 0,
+      partial: result === 'partial' ? 1 : 0,
+      shadow: result === 'shadow' ? 1 : 0,
+    }
+  }
+
+  private async exitPosition(trigger: PositionFuseContext, position: PolymarketCurrentPosition) {
     const mode = this.realOrderEnabled ? 'real' : 'shadow'
     // Three passive attempts are a lifetime budget for this event/asset exit,
     // not a budget that resets with every subsequent METAR report.
@@ -122,10 +199,14 @@ class WeatherPositionFuseExecutor {
       eventSlug: trigger.eventSlug,
       stationIcao: trigger.stationIcao,
       cityName: trigger.cityName,
-      metarDedupeKey: trigger.observation.dedupeKey,
-      metarObservedAt: trigger.observation.observedAt,
-      metarRaw: trigger.observation.raw,
-      abnormalCodes: trigger.abnormal.map((item) => item.token),
+      metarDedupeKey: trigger.evidenceKey,
+      metarObservedAt: trigger.evidenceAt,
+      metarRaw: trigger.evidenceRaw,
+      abnormalCodes: trigger.evidenceCodes,
+      triggerType: trigger.triggerType,
+      signalId: trigger.signalId,
+      triggerReason: trigger.reason,
+      triggerSnapshot: trigger.snapshot,
       assetId: position.asset,
       conditionId: position.conditionId,
       initialSize: position.size,
@@ -133,7 +214,9 @@ class WeatherPositionFuseExecutor {
     })
     if (!exit) return 'ignored' as const
 
-    const codeText = trigger.abnormal.map((item) => item.token).join(', ')
+    const triggerText = trigger.triggerType === 'signal_condition_invalidated'
+      ? `三源条件失效 · ${trigger.reason}`
+      : trigger.evidenceCodes.join(', ')
     if (!this.realOrderEnabled) {
       weatherPositionFuseRepository.setProgress(exit.id, {
         remainingSize: position.size, status: 'shadow', reason: 'real_order_disabled', error: null,
@@ -212,8 +295,8 @@ class WeatherPositionFuseExecutor {
             error: null,
           })
           await sendBarkNotification({
-            title: '天气持仓熔断剩余碎仓',
-            body: `${trigger.cityName} ${trigger.stationIcao} · ${codeText}\nNO 剩余 ${remaining.toFixed(4)} shares，低于交易所最小下单量 ${book.minOrderSize}。`,
+            title: trigger.triggerType === 'signal_condition_invalidated' ? '三源条件熔断剩余碎仓' : '天气持仓熔断剩余碎仓',
+            body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 剩余 ${remaining.toFixed(4)} shares，低于交易所最小下单量 ${book.minOrderSize}。`,
             group: 'weather-position-fuse',
           })
           return 'partial' as const
@@ -253,8 +336,10 @@ class WeatherPositionFuseExecutor {
 
       const completed = remaining <= EPSILON
       await sendBarkNotification({
-        title: completed ? '天气持仓已熔断退出' : '天气持仓熔断部分成交',
-        body: `${trigger.cityName} ${trigger.stationIcao} · ${codeText}\nNO 初始 ${position.size.toFixed(2)} shares，剩余 ${remaining.toFixed(2)} shares。`,
+        title: trigger.triggerType === 'signal_condition_invalidated'
+          ? completed ? '三源条件持仓已熔断退出' : '三源条件熔断部分成交'
+          : completed ? '天气持仓已熔断退出' : '天气持仓熔断部分成交',
+        body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 初始 ${position.size.toFixed(2)} shares，剩余 ${remaining.toFixed(2)} shares。`,
         group: 'weather-position-fuse',
       })
       return completed ? 'completed' as const : 'partial' as const
@@ -264,8 +349,8 @@ class WeatherPositionFuseExecutor {
         remainingSize: remaining, status: 'failed', reason: 'sell_execution_failed', error: message,
       })
       await sendBarkNotification({
-        title: '天气持仓熔断失败',
-        body: `${trigger.cityName} ${trigger.stationIcao} · ${codeText}\nNO 剩余 ${remaining.toFixed(2)} shares\n${message}`,
+        title: trigger.triggerType === 'signal_condition_invalidated' ? '三源条件持仓熔断失败' : '天气持仓熔断失败',
+        body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 剩余 ${remaining.toFixed(2)} shares\n${message}`,
         group: 'weather-position-fuse',
       })
       return 'partial' as const
