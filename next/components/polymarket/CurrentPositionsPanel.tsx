@@ -159,6 +159,7 @@ function PositionCard({ position }: { position: CurrentPosition }) {
   const label = parsePolymarketPositionLabel(position.title)
   const outcome = position.outcome.trim().toUpperCase() || '--'
   const outcomeIsNo = outcome === 'NO'
+  const outcomeClassName = outcomeIsNo ? 'text-rose-600' : outcome === 'YES' ? 'text-emerald-700' : 'text-slate-600'
   const pnlClassName = position.cashPnl > 0 ? 'text-emerald-700' : position.cashPnl < 0 ? 'text-rose-700' : 'text-slate-600'
 
   return (
@@ -168,30 +169,27 @@ function PositionCard({ position }: { position: CurrentPosition }) {
       rel="noreferrer"
       title={position.title}
       aria-label={`${position.title}，持仓方向 ${outcome}`}
-      className="group block rounded-lg border border-slate-200 bg-slate-50/60 p-3 transition hover:border-teal-300 hover:bg-teal-50/40 hover:shadow-sm"
+      className="group block rounded-lg border border-slate-200 bg-slate-50/40 p-3 transition hover:border-teal-300 hover:bg-white hover:shadow-sm"
     >
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        {label.isTemperatureMarket ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-bold text-slate-950">{label.city}</div>
-              <div className="mt-0.5 truncate text-[10px] text-slate-400">{label.dateLabel || '天气温度市场'}</div>
-            </div>
-            <span className="shrink-0 rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-sm font-bold tabular-nums text-sky-800">
-              {label.temperatureBucket}
-            </span>
-            <OutcomeBadge outcome={outcome} isNo={outcomeIsNo} />
-          </div>
-        ) : (
-          <div className="flex min-w-0 flex-1 items-start gap-2">
-            <div className="line-clamp-2 min-h-9 flex-1 text-xs font-semibold leading-[18px] text-slate-900">{position.title}</div>
-            <OutcomeBadge outcome={outcome} isNo={outcomeIsNo} />
-          </div>
-        )}
-        <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:text-teal-600" />
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2 text-[11px] leading-none">
+          <span className="truncate font-bold text-slate-800">{label.city || 'Polymarket'}</span>
+          {label.isTemperatureMarket ? (
+            <>
+              <span className="shrink-0 font-mono font-semibold tabular-nums text-sky-700">{label.temperatureBucket}</span>
+              <span className="text-slate-300">·</span>
+            </>
+          ) : null}
+          <span className={`shrink-0 font-extrabold tracking-wide ${outcomeClassName}`}>{outcome}</span>
+        </div>
+        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-300 transition group-hover:text-teal-600" />
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-slate-200/80 pt-2.5 sm:grid-cols-4">
+      <div className="mt-2 min-h-9 break-words text-xs font-semibold leading-[18px] text-slate-900">
+        {position.title}
+      </div>
+
+      <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-slate-200/80 pt-2.5 sm:grid-cols-4">
         <PositionMetric label="份额" value={shares(position.size)} />
         <PositionMetric label="成本 → 现价" value={`${price(position.avgPrice)} → ${price(position.curPrice)}`} />
         <PositionMetric label="当前价值" value={usd(position.currentValue)} />
@@ -203,13 +201,5 @@ function PositionCard({ position }: { position: CurrentPosition }) {
         </div>
       </div>
     </a>
-  )
-}
-
-function OutcomeBadge({ outcome, isNo }: { outcome: string; isNo: boolean }) {
-  return (
-    <span className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-extrabold tracking-wide ${isNo ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}`}>
-      {outcome}
-    </span>
   )
 }
