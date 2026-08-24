@@ -111,6 +111,19 @@ async function placeOrder(payload) {
     return enrichMatchedOrder(client, response, size)
   }
 
+  if (payload.side === 'SELL') {
+    const shares = Number(payload.shares)
+    if (!Number.isFinite(shares) || shares <= 0) throw new Error('shares must be positive')
+    const orderType = payload.orderType === 'FOK' ? OrderType.FOK : OrderType.FAK
+    const response = requireAcceptedOrder(await client.placeMarketOrder({
+      tokenId: payload.tokenId,
+      side: OrderSide.SELL,
+      shares,
+      orderType,
+    }))
+    return enrichMatchedOrder(client, response, shares)
+  }
+
   const amount = Number(payload.amount)
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('amount must be positive')
   const maxSpend = Number(payload.maxSpend ?? payload.amount)
@@ -148,6 +161,12 @@ async function cancelOrder(payload) {
   return client.cancelOrder({ orderId: payload.orderId })
 }
 
+async function cancelTokenOrders(payload) {
+  if (!payload.tokenId || typeof payload.tokenId !== 'string') throw new Error('tokenId is required')
+  const client = await getClient()
+  return client.cancelMarketOrders({ tokenId: payload.tokenId })
+}
+
 const rl = createInterface({
   input: process.stdin,
   crlfDelay: Infinity,
@@ -166,6 +185,8 @@ rl.on('line', async (line) => {
     const input = message.input ?? message
     const response = input.action === 'cancel'
       ? await cancelOrder(input)
+      : input.action === 'cancel-token-orders'
+        ? await cancelTokenOrders(input)
       : input.action === 'reconcile'
         ? await reconcileOrder(input)
         : input.action === 'fetch'

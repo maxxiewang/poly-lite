@@ -12,6 +12,7 @@
     "scheduler": "tsx --env-file=.env.production scripts/scheduler.ts",
     "weather-com-forecast": "tsx --env-file=.env.production scripts/weather-com-forecast-worker.ts",
     "metar-trader": "tsx --env-file=.env.production scripts/metar-trader-worker.ts",
+    "weather-position-fuse": "tsx --env-file=.env.production scripts/weather-position-fuse-worker.ts",
     "weather-model-inference": "tsx --env-file=.env.production scripts/weather-model-inference-worker.ts",
     "amsc-strategy-signals": "tsx --env-file=.env.production scripts/amsc-strategy-signal-worker.ts",
     "amsc-runways": "tsx --env-file=.env.production scripts/amsc-runway-worker.ts",

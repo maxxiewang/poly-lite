@@ -1,0 +1,201 @@
+import getDatabase, { checkpoint } from '../db'
+
+export type WeatherPositionFuseRuntimeStatus = {
+  enabled: boolean
+  startedAt: string | null
+  lastHeartbeatAt: string | null
+  lastError: string | null
+  details?: Record<string, unknown>
+}
+
+export type FuseExitRow = {
+  id: number
+  execution_key: string
+  event_id: number
+  event_slug: string
+  station_icao: string
+  city_name: string
+  metar_dedupe_key: string
+  metar_observed_at: string
+  metar_raw: string
+  abnormal_codes: string
+  asset_id: string
+  condition_id: string
+  initial_size: number
+  remaining_size: number
+  passive_attempts: number
+  fak_attempts: number
+  status: 'exiting' | 'completed' | 'partial' | 'failed' | 'shadow' | 'dust'
+  reason: string | null
+  error: string | null
+}
+
+let initialized = false
+const json = (value: unknown) => JSON.stringify(value ?? null)
+
+class WeatherPositionFuseRepository {
+  ensureTables() {
+    if (initialized) return
+    initialized = true
+    getDatabase().exec(`
+      CREATE TABLE IF NOT EXISTS weather_position_fuse_runtime_status (
+        key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, started_at TEXT, last_heartbeat_at TEXT,
+        last_error TEXT, details_json TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE IF NOT EXISTS weather_position_fuse_exits (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, execution_key TEXT NOT NULL UNIQUE,
+        event_id INTEGER NOT NULL, event_slug TEXT NOT NULL, station_icao TEXT NOT NULL, city_name TEXT NOT NULL,
+        metar_dedupe_key TEXT NOT NULL, metar_observed_at TEXT NOT NULL, metar_raw TEXT NOT NULL,
+        abnormal_codes TEXT NOT NULL, asset_id TEXT NOT NULL, condition_id TEXT NOT NULL,
+        initial_size REAL NOT NULL, remaining_size REAL NOT NULL, passive_attempts INTEGER NOT NULL DEFAULT 0,
+        fak_attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, reason TEXT, error TEXT,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_weather_position_fuse_exits_status
+        ON weather_position_fuse_exits(status, updated_at DESC);
+      CREATE TABLE IF NOT EXISTS weather_position_fuse_events (
+        event_id INTEGER PRIMARY KEY, event_slug TEXT NOT NULL UNIQUE,
+        station_icao TEXT NOT NULL, city_name TEXT NOT NULL,
+        metar_dedupe_key TEXT NOT NULL, metar_observed_at TEXT NOT NULL,
+        metar_raw TEXT NOT NULL, abnormal_codes TEXT NOT NULL,
+        enforced INTEGER NOT NULL, created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_weather_position_fuse_events_slug
+        ON weather_position_fuse_events(event_slug, enforced);
+      CREATE TABLE IF NOT EXISTS weather_position_fuse_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, exit_id INTEGER NOT NULL, stage TEXT NOT NULL,
+        attempt INTEGER NOT NULL, order_id TEXT, requested_size REAL NOT NULL, filled_size REAL NOT NULL DEFAULT 0,
+        remaining_size REAL NOT NULL, best_bid REAL, best_ask REAL, limit_price REAL,
+        response_json TEXT NOT NULL DEFAULT '{}', error TEXT, created_at TEXT NOT NULL,
+        FOREIGN KEY(exit_id) REFERENCES weather_position_fuse_exits(id)
+      );
+      CREATE INDEX IF NOT EXISTS idx_weather_position_fuse_orders_exit
+        ON weather_position_fuse_orders(exit_id, id);
+    `)
+  }
+
+  recordEventFuse(input: {
+    eventId: number; eventSlug: string; stationIcao: string; cityName: string
+    metarDedupeKey: string; metarObservedAt: string; metarRaw: string
+    abnormalCodes: string[]; enforced: boolean
+  }) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT INTO weather_position_fuse_events (
+      event_id, event_slug, station_icao, city_name, metar_dedupe_key,
+      metar_observed_at, metar_raw, abnormal_codes, enforced, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(event_id) DO UPDATE SET
+      metar_dedupe_key=excluded.metar_dedupe_key,
+      metar_observed_at=excluded.metar_observed_at,
+      metar_raw=excluded.metar_raw,
+      abnormal_codes=excluded.abnormal_codes,
+      enforced=MAX(weather_position_fuse_events.enforced, excluded.enforced),
+      updated_at=datetime('now')`)
+      .run(input.eventId, input.eventSlug, input.stationIcao, input.cityName,
+        input.metarDedupeKey, input.metarObservedAt, input.metarRaw,
+        input.abnormalCodes.join(','), input.enforced ? 1 : 0, new Date().toISOString())
+    checkpoint()
+  }
+
+  isEventFused(eventSlug: string) {
+    this.ensureTables()
+    if (!eventSlug) return false
+    const row = getDatabase().prepare(`SELECT 1 AS fused FROM weather_position_fuse_events
+      WHERE event_slug=? AND enforced=1 LIMIT 1`).get(eventSlug) as { fused: number } | undefined
+    return Boolean(row?.fused)
+  }
+
+  getRuntimeStatus(): WeatherPositionFuseRuntimeStatus {
+    this.ensureTables()
+    const row = getDatabase().prepare(`SELECT * FROM weather_position_fuse_runtime_status WHERE key='worker'`).get() as {
+      enabled: number; started_at: string | null; last_heartbeat_at: string | null; last_error: string | null; details_json: string | null
+    } | undefined
+    if (!row) return { enabled: false, startedAt: null, lastHeartbeatAt: null, lastError: null }
+    return {
+      enabled: Boolean(row.enabled), startedAt: row.started_at, lastHeartbeatAt: row.last_heartbeat_at,
+      lastError: row.last_error, details: row.details_json ? JSON.parse(row.details_json) as Record<string, unknown> : undefined,
+    }
+  }
+
+  updateRuntimeStatus(status: WeatherPositionFuseRuntimeStatus) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT INTO weather_position_fuse_runtime_status
+      (key, enabled, started_at, last_heartbeat_at, last_error, details_json, updated_at)
+      VALUES ('worker', ?, ?, ?, ?, ?, datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET enabled=excluded.enabled, started_at=excluded.started_at,
+      last_heartbeat_at=excluded.last_heartbeat_at, last_error=excluded.last_error,
+      details_json=excluded.details_json, updated_at=excluded.updated_at`)
+      .run(status.enabled ? 1 : 0, status.startedAt, status.lastHeartbeatAt, status.lastError, json(status.details))
+    checkpoint()
+  }
+
+  claimExit(input: {
+    executionKey: string; eventId: number; eventSlug: string; stationIcao: string; cityName: string
+    metarDedupeKey: string; metarObservedAt: string; metarRaw: string; abnormalCodes: string[]
+    assetId: string; conditionId: string; initialSize: number; realOrderEnabled: boolean
+  }): FuseExitRow | null {
+    this.ensureTables()
+    const db = getDatabase()
+    const status = input.realOrderEnabled ? 'exiting' : 'shadow'
+    const inserted = db.prepare(`INSERT OR IGNORE INTO weather_position_fuse_exits (
+      execution_key, event_id, event_slug, station_icao, city_name, metar_dedupe_key, metar_observed_at,
+      metar_raw, abnormal_codes, asset_id, condition_id, initial_size, remaining_size, status, reason, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?)`)
+      .run(input.executionKey, input.eventId, input.eventSlug, input.stationIcao, input.cityName, input.metarDedupeKey,
+        input.metarObservedAt, input.metarRaw, input.abnormalCodes.join(','), input.assetId, input.conditionId,
+        input.initialSize, input.initialSize, status, new Date().toISOString())
+
+    let acquired = inserted.changes > 0
+    if (input.realOrderEnabled && !acquired) {
+      const resumed = db.prepare(`UPDATE weather_position_fuse_exits
+        SET status='exiting', error=NULL, updated_at=datetime('now')
+        WHERE execution_key=? AND (
+          status IN ('partial','failed')
+          OR (status='exiting' AND updated_at<=datetime('now','-10 minutes'))
+        )`).run(input.executionKey)
+      acquired = resumed.changes > 0
+    }
+    checkpoint()
+    // This is the cross-process execution claim. A second PM2 instance or an
+    // overlapping restart observes the same row but is not allowed to sell it.
+    if (!acquired) return null
+    const row = db.prepare(`SELECT * FROM weather_position_fuse_exits WHERE execution_key=?`).get(input.executionKey) as FuseExitRow | undefined
+    if (!row) return null
+    if (input.realOrderEnabled && row.status !== 'exiting') return null
+    if (!input.realOrderEnabled && row.status !== 'shadow') return null
+    return row
+  }
+
+  setProgress(exitId: number, update: {
+    remainingSize: number; passiveAttempts?: number; fakAttempts?: number
+    status?: FuseExitRow['status']; reason?: string | null; error?: string | null
+  }) {
+    this.ensureTables()
+    getDatabase().prepare(`UPDATE weather_position_fuse_exits SET remaining_size=?,
+      passive_attempts=COALESCE(?, passive_attempts), fak_attempts=COALESCE(?, fak_attempts),
+      status=COALESCE(?, status), reason=COALESCE(?, reason), error=?, updated_at=datetime('now') WHERE id=?`)
+      .run(update.remainingSize, update.passiveAttempts ?? null, update.fakAttempts ?? null,
+        update.status ?? null, update.reason ?? null, update.error ?? null, exitId)
+    checkpoint()
+  }
+
+  recordOrder(input: {
+    exitId: number; stage: 'GTD' | 'FAK'; attempt: number; orderId?: string | null
+    requestedSize: number; filledSize: number; remainingSize: number
+    bestBid?: number | null; bestAsk?: number | null; limitPrice?: number | null
+    response?: unknown; error?: string | null
+  }) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT INTO weather_position_fuse_orders (
+      exit_id, stage, attempt, order_id, requested_size, filled_size, remaining_size,
+      best_bid, best_ask, limit_price, response_json, error, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(input.exitId, input.stage, input.attempt, input.orderId ?? null, input.requestedSize,
+        input.filledSize, input.remainingSize, input.bestBid ?? null, input.bestAsk ?? null,
+        input.limitPrice ?? null, json(input.response), input.error ?? null, new Date().toISOString())
+    checkpoint()
+  }
+}
+
+export const weatherPositionFuseRepository = new WeatherPositionFuseRepository()

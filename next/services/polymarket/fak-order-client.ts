@@ -2,10 +2,12 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
-type GtdOrderRequest = { mode: 'limit'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
+type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; orderType: 'FAK' }
+type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
+type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string }
 type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number; requestedShares?: number }
-type DaemonOrderRequest = FakOrderRequest | GtdOrderRequest | CancelOrderRequest | ReconcileOrderRequest
+type DaemonOrderRequest = FakOrderRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -28,7 +30,15 @@ class PolymarketFakOrderClient {
     return this.enqueue(input)
   }
 
+  placeSellFak(input: Omit<SellFakOrderRequest, 'mode' | 'side' | 'orderType'>) {
+    return this.enqueue({ mode: 'market', side: 'SELL', orderType: 'FAK', ...input })
+  }
+
   cancel(input: CancelOrderRequest) {
+    return this.enqueue(input)
+  }
+
+  cancelTokenOrders(input: CancelTokenOrdersRequest) {
     return this.enqueue(input)
   }
 
@@ -121,8 +131,20 @@ export function placePolymarketGtdOrder(input: { tokenId: string; price: number;
   return fakOrderClient.placeGtd({ mode: 'limit', ...input })
 }
 
+export function placePolymarketSellGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {
+  return fakOrderClient.placeGtd({ mode: 'limit', side: 'SELL', ...input })
+}
+
+export function placePolymarketSellFakOrder(input: { tokenId: string; shares: number }) {
+  return fakOrderClient.placeSellFak(input)
+}
+
 export function cancelPolymarketOrder(input: { orderId: string }) {
   return fakOrderClient.cancel({ action: 'cancel', ...input })
+}
+
+export function cancelPolymarketTokenOrders(input: { tokenId: string }) {
+  return fakOrderClient.cancelTokenOrders({ action: 'cancel-token-orders', ...input })
 }
 
 export function reconcilePolymarketOrder(input: { orderId: string; tokenId: string; attempts?: number; requestedShares?: number }) {

@@ -5,6 +5,7 @@ import {
   type ModelAgreementOrderRow,
   type ModelAgreementSignalRow,
 } from '@/database/repositories/model-agreement-trader-repository'
+import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
 import { aviationTafForecastRepository, type AviationTafSnapshotRow } from '@/database/repositories/aviation-taf-forecast-repository'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
 import type { WeatherComForecastSnapshotRow } from '@/database/repositories/weather-com-forecast-repository'
@@ -798,6 +799,10 @@ export class ModelAgreementTraderWorker {
     // A terminal signal is immutable. In particular, never turn an already
     // submitted/executed order into a second order on the next poll.
     if (!['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(signal.status)) return
+    if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
+      this.captureFactorSnapshot(signal, 'abnormal_weather_event_fused', '机场实况出现异常天气，该事件已进入熔断且禁止继续 BUY')
+      return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+    }
     const retry = this.retryableSubmissionAttempts.get(signal.id)
     if (signal.status === 'armed' && retry && Date.now() < retry.retryAt) return
     const latestOrder = modelAgreementTraderRepository.getLatestOrder(signal.id)
@@ -961,6 +966,9 @@ export class ModelAgreementTraderWorker {
   private async submitNoTaker(signal: ModelAgreementSignalRow, quotes: MarketQuotes, cancelledGtdCount: number) {
     const ask = quotes.no.ask
     if (!this.eligibleNoLimit(ask)) return
+    if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
+      return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+    }
     if (Date.parse(signal.expires_at) <= Date.now() + 190_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
     const requestedNotionalUsd = cents(ask * this.takerShares)
     const order = modelAgreementTraderRepository.claimOrder({
@@ -973,6 +981,10 @@ export class ModelAgreementTraderWorker {
     this.captureFactorSnapshot(signal, 'no_taker_submission_requested', `已有${cancelledGtdCount}次零成交撤单，NO spread≤${(this.takerMaxSpread * 100).toFixed(0)}¢，提交${this.takerShares.toFixed(2)} shares可成交限价单`, {
       quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-requested`, order,
     })
+    if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'abnormal_weather_event_fused_before_submission' })
+      return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+    }
     try {
       const response = await placePolymarketGtdOrder({
         tokenId: signal.execution_asset_id, price: ask, size: this.takerShares,
@@ -1024,6 +1036,9 @@ export class ModelAgreementTraderWorker {
 
   private async submitGtd(signal: ModelAgreementSignalRow, quotes: MarketQuotes) {
     if (quotes.no.bid == null) return
+    if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
+      return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+    }
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (!this.eligibleNoLimit(limitPrice)) return
     const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
@@ -1039,6 +1054,10 @@ export class ModelAgreementTraderWorker {
     this.captureFactorSnapshot(signal, 'gtd_submission_requested', '已请求提交 post-only GTD', {
       quote: quotes.yes, noQuote: quotes.no, limitPrice, actionKey: `order:${order.id}:requested`, order,
     })
+    if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'abnormal_weather_event_fused_before_submission' })
+      return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+    }
     try {
       const response = await placePolymarketGtdOrder({
         tokenId: signal.execution_asset_id, price: limitPrice, size: shares,

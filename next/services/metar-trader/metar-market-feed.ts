@@ -22,7 +22,7 @@ type GammaMarket = {
 }
 
 type GammaEvent = { id?: string; slug?: string; title?: string; markets?: GammaMarket[] }
-type MarketGroup = { city: City; eventSlug: string; eventTitle: string; lines: Array<Omit<MetarMarketLine, 'noBestAsk'>> }
+type MarketGroup = { city: City; eventId: number; eventSlug: string; eventTitle: string; lines: Array<Omit<MetarMarketLine, 'noBestAsk'>> }
 type Quote = { bestBid: number | null; bestAsk: number | null; updatedAt: number | null }
 export type MetarMarketFeedStatus = {
   connected: boolean
@@ -160,6 +160,9 @@ export class MetarMarketFeed {
   getSnapshots() {
     return this.groups.map((group) => ({
       city: { ...group.city },
+      eventId: group.eventId,
+      eventSlug: group.eventSlug,
+      eventTitle: group.eventTitle,
       lines: group.lines.map((line) => ({ ...line, noBestAsk: this.quotes.get(line.noAssetId)?.bestAsk ?? null })),
     }))
   }
@@ -189,8 +192,9 @@ export class MetarMarketFeed {
         const response = await fetch(`${GAMMA_EVENTS_API}?slug=${encodeURIComponent(slug)}`, { cache: 'no-store', headers: { 'User-Agent': 'poly-lite-metar-trader/1.0' } })
         if (!response.ok) continue
         const event = ((await response.json()) as GammaEvent[])[0]
-        if (!event?.id) continue
-        const group = { city, eventSlug: slug, eventTitle: event.title ?? slug, lines: [] as MarketGroup['lines'] }
+        const eventId = Number(event?.id)
+        if (!Number.isInteger(eventId) || eventId <= 0) continue
+        const group = { city, eventId, eventSlug: slug, eventTitle: event?.title ?? slug, lines: [] as MarketGroup['lines'] }
         group.lines = (event.markets ?? []).map((market) => lineFor(market, group)).filter((line): line is MarketGroup['lines'][number] => line != null)
         if (group.lines.length) groups.push(group)
       } catch (error) {
