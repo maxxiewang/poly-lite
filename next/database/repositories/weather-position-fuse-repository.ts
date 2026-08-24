@@ -28,6 +28,25 @@ export type FuseExitRow = {
   status: 'exiting' | 'completed' | 'partial' | 'failed' | 'shadow' | 'dust'
   reason: string | null
   error: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type FuseOrderRow = {
+  id: number
+  exit_id: number
+  stage: 'GTD' | 'FAK'
+  attempt: number
+  order_id: string | null
+  requested_size: number
+  filled_size: number
+  remaining_size: number
+  best_bid: number | null
+  best_ask: number | null
+  limit_price: number | null
+  response_json: string
+  error: string | null
+  created_at: string
 }
 
 let initialized = false
@@ -195,6 +214,42 @@ class WeatherPositionFuseRepository {
         input.filledSize, input.remainingSize, input.bestBid ?? null, input.bestAsk ?? null,
         input.limitPrice ?? null, json(input.response), input.error ?? null, new Date().toISOString())
     checkpoint()
+  }
+
+  getExitSummary() {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT
+      COUNT(*) AS total,
+      SUM(CASE WHEN status='exiting' THEN 1 ELSE 0 END) AS exiting,
+      SUM(CASE WHEN status='completed' THEN 1 ELSE 0 END) AS completed,
+      SUM(CASE WHEN status IN ('partial','failed','dust') THEN 1 ELSE 0 END) AS attention,
+      SUM(CASE WHEN status='shadow' THEN 1 ELSE 0 END) AS shadow
+      FROM weather_position_fuse_exits`).get() as {
+        total: number; exiting: number; completed: number; attention: number; shadow: number
+      }
+  }
+
+  listRecentExits(limit = 50, offset = 0) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_position_fuse_exits
+      ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?`).all(limit, offset) as FuseExitRow[]
+  }
+
+  listExitsForEventAsset(eventSlug: string, assetId: string) {
+    this.ensureTables()
+    if (!eventSlug || !assetId) return []
+    return getDatabase().prepare(`SELECT * FROM weather_position_fuse_exits
+      WHERE event_slug=? AND asset_id=? ORDER BY updated_at DESC, id DESC`)
+      .all(eventSlug, assetId) as FuseExitRow[]
+  }
+
+  listOrdersForExits(exitIds: number[]) {
+    this.ensureTables()
+    if (!exitIds.length) return []
+    const placeholders = exitIds.map(() => '?').join(',')
+    return getDatabase().prepare(`SELECT * FROM weather_position_fuse_orders
+      WHERE exit_id IN (${placeholders}) ORDER BY exit_id DESC, id ASC`)
+      .all(...exitIds) as FuseOrderRow[]
   }
 }
 

@@ -402,6 +402,14 @@ class ModelAgreementTraderRepository {
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals WHERE id=?`).get(id) as ModelAgreementSignalRow | undefined
   }
 
+  getLatestSignalForEventAsset(eventSlug: string, executionAssetId: string) {
+    this.ensureTables()
+    if (!eventSlug || !executionAssetId) return undefined
+    return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
+      WHERE event_slug=? AND execution_asset_id=? ORDER BY id DESC LIMIT 1`)
+      .get(eventSlug, executionAssetId) as ModelAgreementSignalRow | undefined
+  }
+
   listOpenSignals() {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
