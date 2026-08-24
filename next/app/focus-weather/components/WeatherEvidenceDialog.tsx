@@ -702,13 +702,6 @@ export function WeatherEvidenceDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.id])
 
-  useEffect(() => {
-    if (!city) return
-    const timer = window.setInterval(() => void loadModelInferences(), 10_000)
-    return () => window.clearInterval(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [city?.id])
-
   const currentLocalTime = city ? getCurrentLocalTime(city.timezone) : null
   const summaries = useMemo(() => {
     if (!nwpData || !city) return []

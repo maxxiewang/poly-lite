@@ -14,6 +14,7 @@ import {
   Copy,
   ExternalLink,
   Play,
+  RefreshCw,
   X,
 } from "lucide-react";
 
@@ -260,6 +261,7 @@ export function WeatherDecisionExperimentFeature({
   const isMobileLayout = layout === "mobile";
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [jobRefreshing, setJobRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [experiment, setExperiment] = useState<Experiment | null>(null);
   const [job, setJob] = useState<ExperimentJob | null>(null);
@@ -354,75 +356,47 @@ export function WeatherDecisionExperimentFeature({
     if (open) void loadHistory();
   }, [open, loadHistory]);
 
-  useEffect(() => {
+  async function refreshJob() {
     const jobId = job?.id;
-    const isFinished = job?.status === "completed" || job?.status === "failed";
-    if (!jobId || isFinished) return;
-
-    let active = true;
-    let inFlight = false;
-    let timer: number | null = null;
-
-    const scheduleNextPoll = () => {
-      if (!active) return;
-      timer = window.setTimeout(
-        () => void poll(),
-        document.hidden ? 10_000 : 3_000,
+    if (!jobId || jobRefreshing) return;
+    setJobRefreshing(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/weather-analysis/decision-experiment/jobs/${jobId}`,
       );
-    };
-
-    const poll = async () => {
-      if (!active || inFlight) return;
-      inFlight = true;
-      let finished = false;
-      try {
-        const response = await fetch(
-          `/api/weather-analysis/decision-experiment/jobs/${jobId}`,
+      const payload = await readApiJson<{
+        success: boolean;
+        job?: ExperimentJob;
+        error?: string;
+        detail?: string;
+      }>(response);
+      if (!response.ok || !payload.success || !payload.job)
+        throw new Error(
+          payload.detail || payload.error || "读取任务状态失败",
         );
-        const payload = await readApiJson<{
-          success: boolean;
-          job?: ExperimentJob;
-          error?: string;
-          detail?: string;
-        }>(response);
-        if (!response.ok || !payload.success || !payload.job)
-          throw new Error(
-            payload.detail || payload.error || "读取任务状态失败",
-          );
-        if (!active) return;
-        setJob(payload.job);
-        if (payload.job.status === "completed" && payload.job.result) {
-          finished = true;
-          setExperiment(payload.job.result);
-          setSelectedHistoryId(null);
-          void loadHistory();
-        }
-        if (payload.job.status === "failed") {
-          finished = true;
-          setError(payload.job.error || "实验任务失败");
-        }
-      } catch (pollError) {
-        if (!active) return;
-        if (pollError instanceof NonJsonApiResponseError)
-          setView({
-            title: `任务状态接口 · 非 JSON 响应（HTTP ${pollError.status}）`,
-            content: pollError.rawResponse,
-          });
-        setError(
-          pollError instanceof Error ? pollError.message : "读取任务状态失败",
-        );
-      } finally {
-        inFlight = false;
-        if (!finished) scheduleNextPoll();
+      setJob(payload.job);
+      if (payload.job.status === "completed" && payload.job.result) {
+        setExperiment(payload.job.result);
+        setSelectedHistoryId(null);
+        void loadHistory();
       }
-    };
-
-    void poll();
-    return () => {
-      active = false;
-      if (timer !== null) window.clearTimeout(timer);
-    };
-  }, [job?.id, job?.status, loadHistory]);
+      if (payload.job.status === "failed") {
+        setError(payload.job.error || "实验任务失败");
+      }
+    } catch (refreshError) {
+      if (refreshError instanceof NonJsonApiResponseError)
+        setView({
+          title: `任务状态接口 · 非 JSON 响应（HTTP ${refreshError.status}）`,
+          content: refreshError.rawResponse,
+        });
+      setError(
+        refreshError instanceof Error ? refreshError.message : "读取任务状态失败",
+      );
+    } finally {
+      setJobRefreshing(false);
+    }
+  }
 
   function startDrag(event: ReactMouseEvent<HTMLDivElement>) {
     if (isMobileLayout) return;
@@ -530,7 +504,6 @@ export function WeatherDecisionExperimentFeature({
   async function copy(content: string) {
     await navigator.clipboard.writeText(content);
     setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
   }
 
   return (
@@ -573,10 +546,23 @@ export function WeatherDecisionExperimentFeature({
                 ) : null}
                 {job &&
                 (job.status === "queued" || job.status === "running") ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2 py-1 text-[11px] font-semibold normal-case tracking-normal text-indigo-700">
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />
-                    {job.status === "queued" ? "排队中" : "分析中"}
-                  </span>
+                  <>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2 py-1 text-[11px] font-semibold normal-case tracking-normal text-indigo-700">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-500" />
+                      {job.status === "queued" ? "排队中" : "分析中"}
+                    </span>
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.stopPropagation()}
+                      onClick={() => void refreshJob()}
+                      disabled={jobRefreshing}
+                      className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-white px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                      title="手动刷新实验任务状态"
+                    >
+                      <RefreshCw size={12} className={jobRefreshing ? "animate-spin" : ""} />
+                      刷新状态
+                    </button>
+                  </>
                 ) : null}
               </div>
               <button
@@ -853,7 +839,10 @@ export function WeatherDecisionExperimentFeature({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setView(null)}
+                        onClick={() => {
+                          setView(null);
+                          setCopied(false);
+                        }}
                         className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         title="关闭数据查看器"
                       >
