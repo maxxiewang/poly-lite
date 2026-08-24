@@ -24,6 +24,7 @@ import {
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
+import { CurrentPositionsPanel } from '@/components/polymarket/CurrentPositionsPanel'
 import { TafTranslationPopover } from '@/app/focus-weather/components/TafTranslationPopover'
 import type { WeatherMarketLine } from '@/services/weather-analysis/weather-market-decision-types'
 import { REPORT_WINDOW_BY_ICAO } from '@/services/market-data/report-window-config'
@@ -1300,6 +1301,10 @@ export default function MobileFocusWeatherPage() {
             TAF城市{tafCityCount}
           </button>
         </div>
+      </div>
+
+      <div className="px-3 pt-3">
+        <CurrentPositionsPanel compact />
       </div>
 
       <div className="grid gap-3 px-3 py-3">
