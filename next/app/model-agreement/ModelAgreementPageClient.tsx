@@ -304,7 +304,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
 
     <section className="mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
-        <div><h2 className="text-sm font-semibold text-gray-900">信号与执行记录</h2><p className="mt-1 text-xs text-gray-500">折叠行直接展示最新全要素快照；展开后可追溯每次条件变化与订单动作。</p></div>
+        <div><h2 className="text-sm font-semibold text-gray-900">信号与执行记录</h2><p className="mt-1 text-xs text-gray-500">折叠行展示当前目标与最新动作；展开后查看订单和执行轨迹。</p></div>
         <div className="flex flex-wrap items-center gap-2">
           <select value={stationFilter} onChange={(event) => setStationFilter(event.target.value)} className="h-8 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-700 outline-none focus:border-teal-500">
             <option value="">全部站点</option>{stations.map((station) => <option key={station} value={station}>{station}</option>)}
@@ -327,7 +327,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
             <div role="button" tabIndex={0} onClick={() => toggle(signal.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') toggle(signal.id) }} className="grid w-full cursor-pointer gap-3 px-4 py-3 text-left hover:bg-gray-50 lg:grid-cols-[150px_1.1fr_1.45fr_1.25fr_36px] lg:items-center">
               <div><div className="text-xs text-gray-500">{timestamp(signal.created_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">#{signal.id} · {signal.station_icao}</div></div>
               <div className="min-w-0"><div className="font-semibold text-gray-950">{signal.city_name}</div><a href={`https://polymarket.com/event/${signal.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{signal.bucket_label}<ExternalLink className="h-3 w-3 shrink-0" /></a></div>
-              <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-gray-600"><div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{latest ? snapshotEventLabel(latest.event_type) : '当前信号'}</span>{latest ? <span className="shrink-0 text-[10px] text-gray-400">{timestamp(latest.created_at)}</span> : null}</div><div className="mt-1">WU / TAF / 模型：<b className="text-gray-900">{snapshotTemp(signal.wu_rounded_temperature_c)} / {snapshotTemp(signal.taf_temperature_c)} / {snapshotTemp(signal.model_rounded_temperature_c)}</b> · min T=<b>{snapshotTemp(signal.agreement_temperature_c)}</b> · T-1=<b>{snapshotTemp(signal.target_temperature_c)}</b></div><div className="mt-1">NO 执行：<b>{price(latest?.no_bid ?? signal.last_no_bid)} / {price(latest?.no_ask ?? signal.last_no_ask)}</b>{latest?.limit_price != null ? <> · 挂 <b>{price(latest.limit_price)}</b></> : null}</div></div>
+              <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-gray-600"><div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{latest ? snapshotEventLabel(latest.event_type) : '当前信号'}</span>{latest ? <span className="shrink-0 text-[10px] text-gray-400">{timestamp(latest.created_at)}</span> : null}</div><div className="mt-1">WU / TAF / 模型：<b className="text-gray-900">{snapshotTemp(signal.wu_rounded_temperature_c)} / {snapshotTemp(signal.taf_temperature_c)} / {snapshotTemp(signal.model_rounded_temperature_c)}</b></div><div className="mt-1"><b className="text-gray-900">{snapshotTemp(signal.target_temperature_c)} NO</b> 执行：<b>{price(latest?.no_bid ?? signal.last_no_bid)} / {price(latest?.no_ask ?? signal.last_no_ask)}</b>{latest?.limit_price != null ? <> · 挂 <b>{price(latest.limit_price)}</b></> : null}</div></div>
               <div className="min-w-0 text-xs"><div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className={`rounded px-1.5 py-0.5 font-medium ${signalStyles[signal.status]}`}>{signalLabels[signal.status]}</span><span className={`flex items-center gap-1 ${notificationTone}`}><Bell className="h-3.5 w-3.5" />{notificationLabels[signal.monitor_notification_status]}</span></div><div className="mt-1.5 line-clamp-2 leading-5 text-gray-600" title={rawReason || undefined}>{latestReason}</div></div>
               <button type="button" aria-label={isExpanded ? '收起订单动作' : '展开订单动作'} onClick={(event) => { event.stopPropagation(); toggle(signal.id) }} className="inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100"><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
             </div>
@@ -364,7 +364,7 @@ function SignalDetails({ signal, details }: { signal: Signal; details: SignalDet
         hint={signal.invalid_reason ? readableReason(signal.invalid_reason) : `到期 ${timestamp(signal.expires_at)}`}
       />
     </div>
-    <FactorSnapshots snapshots={details.factor_snapshots} />
+    <FactorSnapshots signal={signal} snapshots={details.factor_snapshots} />
     {details.wu_blocks.length ? <div className="mt-4 overflow-x-auto rounded-md border border-amber-200 bg-amber-50/50">
       <table className="w-full min-w-[760px] text-left text-xs"><thead className="bg-amber-50 text-amber-900"><tr><th className="px-3 py-2 font-medium">WU 拦截时间</th><th className="px-3 py-2 font-medium">目标（取整）</th><th className="px-3 py-2 font-medium">WU 预测（取整）</th><th className="px-3 py-2 font-medium">WU 快照</th><th className="px-3 py-2 font-medium">原因</th></tr></thead><tbody className="divide-y divide-amber-100">{details.wu_blocks.map((block) => <tr key={block.id} className="text-gray-700"><td className="whitespace-nowrap px-3 py-2.5">{timestamp(block.created_at)}</td><td className="px-3 py-2.5">{block.target_temperature.toFixed(1)}°{block.market_unit} → <b>{block.target_rounded_temperature}°{block.market_unit}</b></td><td className="px-3 py-2.5">{block.wu_forecast_temperature.toFixed(1)}°{block.market_unit} → <b>{block.wu_rounded_temperature}°{block.market_unit}</b><div className="mt-1 text-gray-400">原始 {block.wu_forecast_high_f.toFixed(1)}°F</div></td><td className="px-3 py-2.5">#{block.weather_com_snapshot_id}<div className="mt-1 text-gray-400">{timestamp(block.forecast_collected_at_utc)}</div></td><td className="max-w-[340px] break-words px-3 py-2.5 text-amber-900">{block.reason}</td></tr>)}</tbody></table>
     </div> : null}
@@ -377,16 +377,26 @@ function SignalDetails({ signal, details }: { signal: Signal; details: SignalDet
   </div>
 }
 
-function FactorSnapshots({ snapshots }: { snapshots: FactorSnapshot[] }) {
+function FactorSnapshots({ signal, snapshots }: { signal: Signal; snapshots: FactorSnapshot[] }) {
+  const [showAll, setShowAll] = useState(false)
   if (!snapshots.length) return <div className="mt-4 rounded-md border border-dashed border-gray-300 bg-white px-3 py-3 text-xs text-gray-500">该信号创建于全要素审计上线前，暂无历史快照；后续新信号与动作会自动记录。</div>
+
+  const visibleSnapshots = showAll ? snapshots : snapshots.slice(0, 12)
+
   return <section className="mt-4 rounded-md border border-slate-200 bg-white">
-    <div className="border-b border-slate-100 px-3 py-2"><h3 className="text-xs font-semibold text-slate-900">全要素快照（{snapshots.length}）</h3><p className="mt-0.5 text-[11px] text-slate-500">每一条代表信号状态或订单动作发生时的固定上下文。</p></div>
-    <div className="max-h-[340px] divide-y divide-slate-100 overflow-auto">
-      {snapshots.map((snapshot) => <div key={snapshot.id} className="px-3 py-2.5 text-xs text-gray-700">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-slate-900">{snapshotEventLabel(snapshot.event_type)}</b><span className="text-gray-400">{timestamp(snapshot.created_at)}</span><span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px]">#{snapshot.id}</span></div>
-        <div className="mt-1 grid gap-1 sm:grid-cols-2 xl:grid-cols-6"><span>WU（标准四舍五入）：<b>{snapshotTemp(snapshot.wu_forecast_temperature)}{snapshot.wu_rounded_temperature != null ? ` → ${snapshot.wu_rounded_temperature}°C` : ''}</b>{snapshot.wu_snapshot_id ? ` · #${snapshot.wu_snapshot_id}` : ''}</span><span>TAF TX：<b>{snapshotTemp(snapshot.taf_temperature_c)}</b></span><span>模型 T+M / M：<b>{snapshotTemp(snapshot.fusion_prediction_c)} / {snapshotTemp(snapshot.metar_prediction_c)}</b></span><span>模型主路（标准四舍五入）：<b>{snapshotTemp(snapshot.model_prediction_c)}{snapshot.model_rounded_temperature_c != null ? ` → ${snapshot.model_rounded_temperature_c}°C` : ''}</b></span><span>目标档 YES / NO：<b>{price(snapshot.yes_bid)} / {price(snapshot.yes_ask)} · {price(snapshot.no_bid)} / {price(snapshot.no_ask)}</b>{snapshot.spread != null ? ` · NO 差 ${(snapshot.spread * 100).toFixed(0)}¢` : ''}</span><span>限价：<b>{price(snapshot.limit_price)}</b></span></div>
-        {snapshot.reason ? <div className="mt-1 break-words text-gray-600" title={snapshot.reason}>{readableReason(snapshot.reason)}</div> : null}
-        <details className="mt-1"><summary className="cursor-pointer text-[11px] text-gray-400">完整原始快照</summary><pre className="mt-1 max-h-44 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px] text-gray-600">{snapshot.payload_json}</pre></details>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
+      <div><h3 className="text-xs font-semibold text-slate-900">执行轨迹</h3><p className="mt-0.5 text-[11px] text-slate-500">最近 {Math.min(12, snapshots.length)} 条 / 共 {snapshots.length} 条，完整数据可单独展开。</p></div>
+      {snapshots.length > 12 ? <button type="button" onClick={() => setShowAll((current) => !current)} className="h-7 rounded border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50">{showAll ? '收起' : `查看全部 ${snapshots.length} 条`}</button> : null}
+    </div>
+    <div className={`${showAll ? 'max-h-[520px] overflow-auto' : ''} divide-y divide-slate-100`}>
+      <div className="hidden grid-cols-[140px_100px_110px_190px_190px_minmax(220px,1fr)] gap-3 bg-slate-50 px-3 py-1.5 text-[10px] font-medium text-slate-400 xl:grid"><span>时间</span><span>动作</span><span>目标</span><span>WU / TAF / 模型</span><span>NO 盘口 / 挂价</span><span>结果</span></div>
+      {visibleSnapshots.map((snapshot) => <div key={snapshot.id} className="grid gap-x-3 gap-y-1 px-3 py-2.5 text-xs text-gray-700 xl:grid-cols-[140px_100px_110px_190px_190px_minmax(220px,1fr)] xl:items-start">
+        <div className="whitespace-nowrap text-gray-500">{timestamp(snapshot.created_at)}<span className="ml-1.5 font-mono text-[10px] text-gray-300">#{snapshot.id}</span></div>
+        <b className="text-slate-900">{snapshotEventLabel(snapshot.event_type)}</b>
+        <div><b className="text-slate-900">{snapshotTemp(signal.target_temperature_c)} NO</b></div>
+        <div><span className="text-[10px] text-gray-400 xl:hidden">三源 </span><b>{snapshotTemp(snapshot.wu_rounded_temperature)} / {snapshotTemp(snapshot.taf_temperature_c)} / {snapshotTemp(snapshot.model_rounded_temperature_c)}</b></div>
+        <div><span className="text-[10px] text-gray-400 xl:hidden">NO </span><b>{price(snapshot.no_bid)} / {price(snapshot.no_ask)}</b>{snapshot.limit_price != null ? <> · 挂 <b>{price(snapshot.limit_price)}</b></> : null}</div>
+        <div className="min-w-0 break-words text-gray-600" title={snapshot.reason || undefined}>{snapshot.reason ? readableReason(snapshot.reason) : '--'}<details className="mt-0.5"><summary className="cursor-pointer text-[10px] text-gray-400">原始数据</summary><pre className="mt-1 max-h-44 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px] text-gray-600">{snapshot.payload_json}</pre></details></div>
       </div>)}
     </div>
   </section>

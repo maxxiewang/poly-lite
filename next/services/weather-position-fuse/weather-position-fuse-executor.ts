@@ -138,11 +138,6 @@ class WeatherPositionFuseExecutor {
       weatherPositionFuseRepository.setProgress(exit.id, {
         remainingSize: position.size, status: 'shadow', reason: 'real_order_disabled', error: null,
       })
-      await sendBarkNotification({
-        title: '天气持仓熔断（影子）',
-        body: `${trigger.cityName} ${trigger.stationIcao} 出现 ${codeText}\n检测到 NO ${position.size.toFixed(2)} shares，实盘开关未开启。`,
-        group: 'weather-position-fuse',
-      })
       return 'shadow' as const
     }
 
