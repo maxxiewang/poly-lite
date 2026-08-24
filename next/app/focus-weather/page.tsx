@@ -68,6 +68,13 @@ type MetarResponse = {
   detail?: string
 }
 
+type MetarBatchResponse = {
+  success: boolean
+  rowsByCityId?: Record<string, MetarRow[]>
+  errorsByCityId?: Record<string, string>
+  error?: string
+}
+
 type MarketRank = {
   id: string
   label: string
@@ -1532,7 +1539,7 @@ function FocusWeatherCard({
   const [remarkDraft, setRemarkDraft] = useState(state.dailyRemark?.remark ?? '')
   const [remarkSaving, setRemarkSaving] = useState(false)
   const [remarkError, setRemarkError] = useState<string | null>(null)
-  const [localTime, setLocalTime] = useState(() => getLocalTimeForCity(city))
+  const localTime = getLocalTimeForCity(city)
   const modelRouteSwitchLabel = getModelRouteSwitchLabel(city.airportCode)
   const dailyRemarkText = state.dailyRemark?.remark.trim() ?? ''
   const wuForecastHigh = formatWuForecastHigh(city, state.wuForecastHighF)
@@ -1557,12 +1564,6 @@ function FocusWeatherCard({
     `目标日期：${state.wuForecastTargetLocalDate ?? '未知'}`,
     '更新时间为当前预测版本首次被 Worker 采集的时间',
   ].join('\n')
-
-  useEffect(() => {
-    setLocalTime(getLocalTimeForCity(city))
-    const timer = window.setInterval(() => setLocalTime(getLocalTimeForCity(city)), 30_000)
-    return () => window.clearInterval(timer)
-  }, [city])
 
   useEffect(() => {
     if (!remarkEditing) setRemarkDraft(state.dailyRemark?.remark ?? '')
@@ -1846,7 +1847,7 @@ export default function FocusWeatherPage() {
   const [geovisRange, setGeovisRange] = useState<GeovisRange>('day')
   const [loadingAll, setLoadingAll] = useState(false)
   const [dateSlug, setDateSlug] = useState(() => getFormattedDateForUrl())
-  const tafRefreshInFlightRef = useRef(false)
+  const refreshAllInFlightRef = useRef(false)
   const modelRefreshInFlightRef = useRef(false)
 
   useEffect(() => {
@@ -1938,6 +1939,8 @@ export default function FocusWeatherPage() {
   )
 
   const refreshAll = useCallback(async () => {
+    if (refreshAllInFlightRef.current) return
+    refreshAllInFlightRef.current = true
     setLoadingAll(true)
     const nextDateSlug = getFormattedDateForUrl()
     setDateSlug(nextDateSlug)
@@ -2052,16 +2055,21 @@ export default function FocusWeatherPage() {
       }
     }))
 
-    const metarTask = Promise.all(focusCities.map(async (city) => {
-      try {
-        const response = await fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' })
-        const result = await readJsonResponse<MetarResponse>(response, 'METAR', { success: false, rows: [] })
-        if (!response.ok || !result.payload.success) throw new Error(result.error || result.payload.detail || result.payload.error || 'METAR加载失败')
-        patchCity(city.id, { metarRows: result.payload.rows ?? [] })
-      } catch (error) {
-        appendCityError(city.id, error instanceof Error ? error.message : 'METAR加载失败')
+    const metarTask = (async () => {
+      const response = await fetch(`/api/weather-analysis/metar?${new URLSearchParams({ cityIds: allCityIds }).toString()}`, { cache: 'no-store' })
+      const result = await readJsonResponse<MetarBatchResponse>(response, 'METAR批量实况', { success: false, rowsByCityId: {} })
+      if (!response.ok || !result.payload.success) {
+        const message = result.error || result.payload.error || 'METAR批量加载失败'
+        focusCities.forEach((city) => appendCityError(city.id, message))
+        return
       }
-    }))
+      for (const city of focusCities) {
+        const cityId = String(city.id)
+        patchCity(city.id, { metarRows: result.payload.rowsByCityId?.[cityId] ?? [] })
+        const cityError = result.payload.errorsByCityId?.[cityId]
+        if (cityError) appendCityError(city.id, cityError)
+      }
+    })()
 
     await Promise.allSettled([tafTask, wuTask, modelTask, marketTask, metarTask])
     setCityStates((current) => Object.fromEntries(Object.entries(current).map(([cityId, state]) => [
@@ -2069,69 +2077,12 @@ export default function FocusWeatherPage() {
       { ...state, loading: false, updatedAt: new Date().toISOString() },
     ])))
     setLoadingAll(false)
+    refreshAllInFlightRef.current = false
   }, [])
 
   useEffect(() => {
     void refreshAll()
   }, [refreshAll])
-
-  const refreshTafForecasts = useCallback(async () => {
-    if (tafRefreshInFlightRef.current) return
-    tafRefreshInFlightRef.current = true
-    try {
-      const cityIds = focusCities.map((city) => city.id).join(',')
-      const response = await fetch(
-        `/api/focus-weather/taf-forecast?${new URLSearchParams({ cityIds, _: String(Date.now()) }).toString()}`,
-        { cache: 'no-store' },
-      )
-      const payload = (await response.json()) as TafForecastBatchResponse
-      if (!response.ok || !payload.success) throw new Error(payload.error || 'TAF 自动刷新失败')
-      const forecasts = payload.forecasts ?? {}
-      setCityStates((current) => {
-        let changed = false
-        const next = { ...current }
-        for (const city of focusCities) {
-          const key = String(city.id)
-          if (!Object.prototype.hasOwnProperty.call(forecasts, key) || !current[city.id]) continue
-          const forecast = forecasts[key] ?? null
-          const state = current[city.id]
-          if (
-            state.tafForecastIssueTimeUtc === (forecast?.issueTimeUtc ?? null)
-            && state.tafForecastHighC === (forecast?.highC ?? null)
-            && state.tafForecastValidToUtc === (forecast?.validToUtc ?? null)
-          ) continue
-          next[city.id] = {
-            ...state,
-            tafForecastHighC: forecast?.highC ?? null,
-            tafForecastHighAtUtc: forecast?.highAtUtc ?? null,
-            tafForecastIssueTimeUtc: forecast?.issueTimeUtc ?? null,
-            tafForecastValidFromUtc: forecast?.validFromUtc ?? null,
-            tafForecastValidToUtc: forecast?.validToUtc ?? null,
-          }
-          changed = true
-        }
-        return changed ? next : current
-      })
-    } catch (error) {
-      console.warn('[focus-weather] TAF auto refresh failed', error)
-    } finally {
-      tafRefreshInFlightRef.current = false
-    }
-  }, [])
-
-  useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refreshTafForecasts()
-    }
-    const timer = window.setInterval(refreshWhenVisible, 60_000)
-    window.addEventListener('focus', refreshWhenVisible)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-    return () => {
-      window.clearInterval(timer)
-      window.removeEventListener('focus', refreshWhenVisible)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
-    }
-  }, [refreshTafForecasts])
 
   const refreshModelForecasts = useCallback(async () => {
     if (modelRefreshInFlightRef.current) return
@@ -2181,13 +2132,9 @@ export default function FocusWeatherPage() {
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void refreshModelForecasts()
     }
-    const timer = window.setInterval(refreshWhenVisible, 10_000)
-    window.addEventListener('focus', refreshWhenVisible)
-    document.addEventListener('visibilitychange', refreshWhenVisible)
+    const timer = window.setInterval(refreshWhenVisible, 30_000)
     return () => {
       window.clearInterval(timer)
-      window.removeEventListener('focus', refreshWhenVisible)
-      document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
   }, [refreshModelForecasts])
 

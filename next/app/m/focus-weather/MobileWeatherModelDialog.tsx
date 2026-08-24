@@ -101,10 +101,6 @@ export function MobileWeatherModelDialog({ city, onClose }: { city: City | null;
   useEffect(() => {
     if (!city || !selectedDate) return
     void load()
-    const isToday = selectedDate === localDateForCity(city)
-    if (!isToday) return
-    const timer = window.setInterval(() => void load(), 30_000)
-    return () => window.clearInterval(timer)
   }, [city, load, selectedDate])
 
   const successfulRows = useMemo(

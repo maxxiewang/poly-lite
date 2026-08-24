@@ -15,6 +15,7 @@ const SKYVIEWER_STANDARD_METAR_URL = 'https://standard.data-api.skyviewor.host/v
 const SKYVIEWER_FALLBACK_STATION = 'ZSJN'
 
 type AviationMetarRecord = {
+  icaoId?: string
   reportTime?: string
   rawOb?: string
 }
@@ -122,9 +123,10 @@ function getCachedMetarRows(cacheKey: string, maxAgeMs: number) {
   return Date.now() - cached.fetchedAt <= maxAgeMs ? cached : null
 }
 
-async function fetchAviationMetar(airportCode: string) {
+async function fetchAviationMetar(airportCodes: string | string[]) {
   let lastError: unknown = null
-  const url = `${AVIATION_METAR_URL}?ids=${airportCode}&format=json&hours=24`
+  const ids = Array.isArray(airportCodes) ? airportCodes.join(',') : airportCodes
+  const url = `${AVIATION_METAR_URL}?ids=${encodeURIComponent(ids)}&format=json&hours=24`
 
   for (let attempt = 0; attempt <= AVIATION_METAR_RETRIES; attempt += 1) {
     const controller = new AbortController()
@@ -149,6 +151,97 @@ async function fetchAviationMetar(airportCode: string) {
   }
 
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
+}
+
+function metarRecordAirportCode(record: AviationMetarRecord) {
+  const explicit = record.icaoId?.trim().toUpperCase()
+  if (explicit) return explicit
+  return record.rawOb?.trim().match(/^(?:(?:METAR|SPECI)\s+)?(?:COR\s+)?([A-Z0-9]{4})\b/i)?.[1]?.toUpperCase() ?? null
+}
+
+function rowsForCity(payload: AviationMetarRecord[], city: (typeof cities)[number], filterByAirport = false) {
+  const nowParts = getLocalDateParts(new Date(), city.timezone)
+  const todayKey = `${nowParts.year}-${nowParts.month}-${nowParts.day}`
+  const airportCode = city.airportCode?.trim().toUpperCase() ?? ''
+
+  return payload
+    .filter((record) => !filterByAirport || metarRecordAirportCode(record) === airportCode)
+    .map((record) => {
+      const time = toLocalTimestamp(String(record.reportTime || ''), city.timezone)
+      if (!time || !record.rawOb) return null
+      const metrics = parseMetarTemperaturePair(record.rawOb)
+      return {
+        ...time,
+        ...metrics,
+        raw_text: record.rawOb,
+      }
+    })
+    .filter((row): row is NonNullable<typeof row> => Boolean(row))
+    .filter((row) => row.localDateKey === todayKey && row.localHour >= 5)
+    .sort((left, right) => right.observed_at_utc.localeCompare(left.observed_at_utc))
+    .map(({ localDateKey, localHour, ...row }) => row)
+}
+
+function cityCacheKey(city: (typeof cities)[number]) {
+  return `${city.airportCode}:${city.timezone}`
+}
+
+async function getBatchMetar(requestedCities: Array<(typeof cities)[number]>) {
+  const rowsByCityId: Record<string, MetarRow[]> = {}
+  const errorsByCityId: Record<string, string> = {}
+  const pendingAviation: Array<(typeof cities)[number]> = []
+  let pendingJinan: (typeof cities)[number] | null = null
+
+  for (const city of requestedCities) {
+    const freshCached = getCachedMetarRows(
+      cityCacheKey(city),
+      city.airportCode === SKYVIEWER_FALLBACK_STATION ? SKYVIEWER_ZSJN_CACHE_TTL_MS : METAR_CACHE_TTL_MS,
+    )
+    if (freshCached) {
+      rowsByCityId[String(city.id)] = freshCached.rows
+    } else if (city.airportCode === SKYVIEWER_FALLBACK_STATION) {
+      pendingJinan = city
+    } else {
+      pendingAviation.push(city)
+    }
+  }
+
+  const groups = Array.from({ length: Math.ceil(pendingAviation.length / 20) }, (_, index) => (
+    pendingAviation.slice(index * 20, index * 20 + 20)
+  ))
+  const aviationTasks = groups.map(async (group) => {
+    try {
+      const payload = await fetchAviationMetar(group.map((city) => city.airportCode!).filter(Boolean))
+      for (const city of group) {
+        const rows = rowsForCity(payload, city, true)
+        aviationMetarCache.set(cityCacheKey(city), { fetchedAt: Date.now(), rows })
+        rowsByCityId[String(city.id)] = rows
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'AviationWeather unavailable'
+      for (const city of group) {
+        const staleCached = getCachedMetarRows(cityCacheKey(city), METAR_STALE_TTL_MS)
+        if (staleCached) rowsByCityId[String(city.id)] = staleCached.rows
+        else errorsByCityId[String(city.id)] = message
+      }
+    }
+  })
+
+  const jinanTask = pendingJinan ? (async () => {
+    try {
+      const payload = await fetchSkyviewerJinanMetar()
+      const rows = rowsForCity(payload, pendingJinan)
+      aviationMetarCache.set(cityCacheKey(pendingJinan), { fetchedAt: Date.now(), rows })
+      rowsByCityId[String(pendingJinan.id)] = rows
+    } catch (error) {
+      const staleCached = getCachedMetarRows(cityCacheKey(pendingJinan), SKYVIEWER_ZSJN_STALE_TTL_MS)
+      if (staleCached) rowsByCityId[String(pendingJinan.id)] = staleCached.rows
+      else errorsByCityId[String(pendingJinan.id)] = error instanceof Error ? error.message : 'METAR unavailable'
+    }
+  })() : Promise.resolve()
+
+  await Promise.all([...aviationTasks, jinanTask])
+  return { rowsByCityId, errorsByCityId }
 }
 
 /**
@@ -186,6 +279,25 @@ export async function GET(request: Request) {
   let cacheKey: string | null = null
   try {
     const { searchParams } = new URL(request.url)
+    const requestedCityIds = searchParams.get('cityIds')
+    if (requestedCityIds) {
+      const cityIds = Array.from(new Set(
+        requestedCityIds
+          .split(',')
+          .map(Number)
+          .filter((value) => Number.isInteger(value)),
+      ))
+      const requestedCities = cityIds.flatMap((cityId) => {
+        const city = cities.find((entry) => entry.id === cityId && entry.airportCode)
+        return city ? [city] : []
+      })
+      if (!requestedCities.length || requestedCities.length > 100 || requestedCities.length !== cityIds.length) {
+        return NextResponse.json({ success: false, error: 'Invalid cityIds' }, { status: 400 })
+      }
+      const batch = await getBatchMetar(requestedCities)
+      return NextResponse.json({ success: true, ...batch })
+    }
+
     const cityId = Number(searchParams.get('cityId'))
     const city = cities.find((entry) => entry.id === cityId)
 
@@ -215,38 +327,11 @@ export async function GET(request: Request) {
       })
     }
 
-    let payload: AviationMetarRecord[]
-    let usedSkyviewerFallback = false
-    try {
-      payload = await fetchAviationMetar(city.airportCode)
-    } catch (error) {
-      if (city.airportCode !== SKYVIEWER_FALLBACK_STATION) throw error
-      console.warn('[weather-analysis][metar] AviationWeather ZSJN unavailable; using Skyviewer fallback', error)
-      payload = await fetchSkyviewerJinanMetar()
-      usedSkyviewerFallback = true
-    }
-    if (city.airportCode === SKYVIEWER_FALLBACK_STATION && !payload.length) {
-      payload = await fetchSkyviewerJinanMetar()
-      usedSkyviewerFallback = true
-    }
-    const nowParts = getLocalDateParts(new Date(), city.timezone)
-    const todayKey = `${nowParts.year}-${nowParts.month}-${nowParts.day}`
-
-    const rows = payload
-      .map((record) => {
-        const time = toLocalTimestamp(String(record.reportTime || ''), city.timezone)
-        if (!time || !record.rawOb) return null
-        const metrics = parseMetarTemperaturePair(record.rawOb)
-        return {
-          ...time,
-          ...metrics,
-          raw_text: record.rawOb,
-        }
-      })
-      .filter((row): row is NonNullable<typeof row> => Boolean(row))
-      .filter((row) => row.localDateKey === todayKey && row.localHour >= 5)
-      .sort((left, right) => right.observed_at_utc.localeCompare(left.observed_at_utc))
-      .map(({ localDateKey, localHour, ...row }) => row)
+    const usedSkyviewerFallback = city.airportCode === SKYVIEWER_FALLBACK_STATION
+    const payload = usedSkyviewerFallback
+      ? await fetchSkyviewerJinanMetar()
+      : await fetchAviationMetar(city.airportCode)
+    const rows = rowsForCity(payload, city)
 
     aviationMetarCache.set(cacheKey, {
       fetchedAt: Date.now(),
