@@ -1,6 +1,14 @@
 import { threeWayTemperatureFloor, roundedTargetForBucket } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 
+export const CONDITION_FUSE_CURRENT_PRICE_CUTOFF = 0.99
+
+export function shouldSuppressConditionFuseForCurrentPrice(currentPrice: number | null) {
+  return currentPrice != null
+    && Number.isFinite(currentPrice)
+    && currentPrice >= CONDITION_FUSE_CURRENT_PRICE_CUTOFF
+}
+
 export type ThreeSourceConditionResult = {
   status: 'supported' | 'invalid' | 'unknown'
   reason: string

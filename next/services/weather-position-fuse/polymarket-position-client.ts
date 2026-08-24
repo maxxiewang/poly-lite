@@ -6,6 +6,7 @@ export type PolymarketCurrentPosition = {
   conditionId: string
   size: number
   avgPrice: number | null
+  curPrice: number | null
   outcome: string
   title: string
   slug: string
@@ -34,6 +35,7 @@ function normalizePosition(value: unknown): PolymarketCurrentPosition | null {
     conditionId,
     size,
     avgPrice: numberValue(row.avgPrice),
+    curPrice: numberValue(row.curPrice),
     outcome: stringValue(row.outcome),
     title: stringValue(row.title),
     slug: stringValue(row.slug),

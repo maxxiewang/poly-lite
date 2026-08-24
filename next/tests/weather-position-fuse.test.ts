@@ -4,7 +4,10 @@ import test from 'node:test'
 import { detectAbnormalWeather } from '@/services/weather-position-fuse/abnormal-weather'
 import { sellPostOnlyPrice } from '@/services/weather-position-fuse/clob-book-client'
 import { fetchNoPositionsForEvent } from '@/services/weather-position-fuse/polymarket-position-client'
-import { evaluateThreeSourceNoCondition } from '@/services/weather-position-fuse/three-source-condition'
+import {
+  evaluateThreeSourceNoCondition,
+  shouldSuppressConditionFuseForCurrentPrice,
+} from '@/services/weather-position-fuse/three-source-condition'
 
 test('three-source condition fuse exits only when the floor enters the held NO bucket', () => {
   assert.equal(evaluateThreeSourceNoCondition({
@@ -28,6 +31,13 @@ test('three-source condition fuse fails open on incomplete or unsupported eviden
   assert.equal(evaluateThreeSourceNoCondition({
     bucketLabel: '30°C or higher', wuForecastHighF: 89.6, tafTemperatureC: 32, modelPredictionC: 32,
   }).status, 'unknown')
+})
+
+test('three-source condition fuse is suppressed when the held NO current price is at least 99c', () => {
+  assert.equal(shouldSuppressConditionFuseForCurrentPrice(0.9899), false)
+  assert.equal(shouldSuppressConditionFuseForCurrentPrice(0.99), true)
+  assert.equal(shouldSuppressConditionFuseForCurrentPrice(1), true)
+  assert.equal(shouldSuppressConditionFuseForCurrentPrice(null), false)
 })
 
 test('abnormal weather fuse matches station weather but ignores vicinity and clouds', () => {
@@ -55,13 +65,14 @@ test('event position lookup requests sizeThreshold zero and returns only NO asse
   const fetchImpl: typeof fetch = async (input) => {
     requestedUrl = String(input)
     return new Response(JSON.stringify([
-      { proxyWallet: '0x1111111111111111111111111111111111111111', asset: 'no-token', conditionId: 'condition', size: 0.25, avgPrice: 0.8, outcome: 'No', title: 'Weather', slug: 'line', eventSlug: 'event' },
+      { proxyWallet: '0x1111111111111111111111111111111111111111', asset: 'no-token', conditionId: 'condition', size: 0.25, avgPrice: 0.8, curPrice: 0.99, outcome: 'No', title: 'Weather', slug: 'line', eventSlug: 'event' },
       { proxyWallet: '0x1111111111111111111111111111111111111111', asset: 'yes-token', conditionId: 'condition', size: 10, avgPrice: 0.2, outcome: 'Yes', title: 'Weather', slug: 'line', eventSlug: 'event' },
     ]), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }
   const positions = await fetchNoPositionsForEvent('0x1111111111111111111111111111111111111111', 123, { fetchImpl })
   assert.equal(positions.length, 1)
   assert.equal(positions[0].asset, 'no-token')
+  assert.equal(positions[0].curPrice, 0.99)
   const url = new URL(requestedUrl)
   assert.equal(url.searchParams.get('eventId'), '123')
   assert.equal(url.searchParams.get('sizeThreshold'), '0')

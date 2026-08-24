@@ -11,6 +11,7 @@ import type { ParsedMetarObservation } from '@/services/metar-trader/aviation-me
 import type { AbnormalWeatherMatch } from './abnormal-weather'
 import { fetchClobBook, sellPostOnlyPrice } from './clob-book-client'
 import { fetchNoPositionsForEvent, type PolymarketCurrentPosition } from './polymarket-position-client'
+import { shouldSuppressConditionFuseForCurrentPrice } from './three-source-condition'
 
 const EPSILON = 0.000_001
 const PASSIVE_ATTEMPTS = 3
@@ -176,6 +177,12 @@ class WeatherPositionFuseExecutor {
     const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
     const current = positions.find((position) => position.asset === trigger.assetId)
     if (!current) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    // At 99c or above, the held NO is already effectively resolved in our
+    // favour. Do not create a fuse record, cancel orders or spend fees/slippage
+    // trying to exit a position with only negligible remaining upside.
+    if (shouldSuppressConditionFuseForCurrentPrice(current.curPrice)) {
+      return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    }
     const managedSize = Math.min(current.size, Math.max(0, trigger.maxPositionSize))
     if (managedSize <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
     const result = await this.exitPosition(context, { ...current, size: managedSize })
