@@ -117,8 +117,8 @@ export type ModelAgreementFactorSnapshotRow = {
   created_at: string
 }
 
-export type ModelAgreementCityDayLockRow = {
-  id: number
+export type ModelAgreementCityDayFillRow = {
+  order_id: number
   station_icao: string
   city_id: number
   city_name: string
@@ -126,7 +126,9 @@ export type ModelAgreementCityDayLockRow = {
   execution_asset_id: string
   bucket_label: string
   signal_id: number
-  created_at: string
+  filled_shares: number
+  exchange_order_id: string | null
+  order_created_at: string
 }
 
 export type ModelAgreementSignalInput = Omit<ModelAgreementSignalRow,
@@ -334,55 +336,31 @@ class ModelAgreementTraderRepository {
       UPDATE model_agreement_trade_orders
       SET execution_asset_id=(SELECT yes_asset_id FROM model_agreement_trade_signals WHERE id=model_agreement_trade_orders.signal_id)
       WHERE execution_asset_id IS NULL;
-
-      -- Preserve the one-bucket rule across deployments by locking each
-      -- city/day to the first historical order attempt already recorded.
-      INSERT OR IGNORE INTO model_agreement_city_day_locks (
-        station_icao, city_id, city_name, local_date,
-        execution_asset_id, bucket_label, signal_id
-      )
-      SELECT station_icao, city_id, city_name, local_date,
-        execution_asset_id, bucket_label, signal_id
-      FROM (
-        SELECT signal.station_icao, signal.city_id, signal.city_name, signal.local_date,
-          COALESCE(orders.execution_asset_id, signal.execution_asset_id) AS execution_asset_id,
-          signal.bucket_label, signal.id AS signal_id,
-          ROW_NUMBER() OVER (
-            PARTITION BY signal.station_icao, signal.local_date
-            ORDER BY orders.id ASC
-          ) AS row_rank
-        FROM model_agreement_trade_orders orders
-        INNER JOIN model_agreement_trade_signals signal ON signal.id=orders.signal_id
-        WHERE COALESCE(orders.execution_asset_id, signal.execution_asset_id) IS NOT NULL
-      ) ranked
-      WHERE row_rank=1;
     `)
   }
 
-  acquireCityDayBucketLock(signal: Pick<ModelAgreementSignalRow,
-    'id' | 'station_icao' | 'city_id' | 'city_name' | 'local_date' |
-    'execution_asset_id' | 'bucket_label'>) {
+  getCityDayFilledExposure(signal: Pick<ModelAgreementSignalRow, 'id' | 'station_icao' | 'local_date'>) {
     this.ensureTables()
-    const db = getDatabase()
-    const result = db.transaction(() => {
-      db.prepare(`INSERT OR IGNORE INTO model_agreement_city_day_locks (
-        station_icao, city_id, city_name, local_date,
-        execution_asset_id, bucket_label, signal_id
-      ) VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
-        signal.station_icao, signal.city_id, signal.city_name, signal.local_date,
-        signal.execution_asset_id, signal.bucket_label, signal.id,
-      )
-      const lock = db.prepare(`SELECT * FROM model_agreement_city_day_locks
-        WHERE station_icao=? AND local_date=? LIMIT 1`).get(
-        signal.station_icao, signal.local_date,
-      ) as ModelAgreementCityDayLockRow
-      return {
-        acquired: lock.execution_asset_id === signal.execution_asset_id,
-        lock,
-      }
-    })()
-    checkpoint()
-    return result
+    return getDatabase().prepare(`SELECT
+      orders.id AS order_id,
+      signal.station_icao,
+      signal.city_id,
+      signal.city_name,
+      signal.local_date,
+      COALESCE(orders.execution_asset_id, signal.execution_asset_id) AS execution_asset_id,
+      signal.bucket_label,
+      signal.id AS signal_id,
+      orders.filled_shares,
+      orders.exchange_order_id,
+      orders.created_at AS order_created_at
+    FROM model_agreement_trade_orders orders
+    INNER JOIN model_agreement_trade_signals signal ON signal.id=orders.signal_id
+    WHERE signal.id<>?
+      AND signal.station_icao=?
+      AND signal.local_date=?
+      AND COALESCE(orders.filled_shares, 0)>0
+    ORDER BY orders.id ASC
+    LIMIT 1`).get(signal.id, signal.station_icao, signal.local_date) as ModelAgreementCityDayFillRow | undefined
   }
 
   createSignal(input: ModelAgreementSignalInput) {
@@ -564,6 +542,18 @@ class ModelAgreementTraderRepository {
       input.event_slug, input.event_title, input.bucket_label, input.yes_asset_id, input.no_asset_id,
       input.execution_side, input.execution_asset_id, input.expires_at, id,
     )
+    if (!result.changes) return undefined
+    checkpoint()
+    return this.getSignal(id)
+  }
+
+  rearmLegacyCityDayBucketLockSignal(id: number) {
+    this.ensureTables()
+    const result = getDatabase().prepare(`UPDATE model_agreement_trade_signals SET
+      status='armed', invalid_reason=NULL,
+      monitor_notification_reason='旧版城市当日档位锁已取消，等待按真实成交规则重新评估',
+      updated_at=datetime('now')
+      WHERE id=? AND status='failed' AND invalid_reason='city_day_bucket_locked'`).run(id)
     if (!result.changes) return undefined
     checkpoint()
     return this.getSignal(id)

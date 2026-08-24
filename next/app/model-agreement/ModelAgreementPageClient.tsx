@@ -168,7 +168,8 @@ function truncate(value: string | null, head = 8) { return value ? `${value.slic
 const snapshotEventLabels: Record<string, string> = {
   signal_created: '信号产生', source_refreshed: '数据源更新', waiting: '等待条件', weather_blocked: '天气拦截', duplicate_exposure_blocked: '重复仓位拦截',
   higher_yes_gate_blocked: '历史：相邻高温档拦截', target_yes_rank_blocked: '目标 YES 热度拦截',
-  city_day_bucket_blocked: '城市当日档位拦截',
+  city_day_bucket_blocked: '历史：城市当日档位锁拦截',
+  city_day_filled_exposure_blocked: '城市当日真实成交拦截',
   gtd_submission_requested: '提交 GTD', gtd_live: 'GTD 挂单', gtd_filled: '订单成交', gtd_cancelled: 'GTD 撤单',
   gtd_partially_filled_cancelled: '部分成交', gtd_rejected_retrying: '交易所拒绝，自动重试',
   gtd_submission_failed: '下单失败', gtd_submission_unconfirmed: '下单待确认',
@@ -185,6 +186,12 @@ function readableReason(reason: string | null | undefined) {
   }
   if (reason.includes('no_execution_price_outside_signal_range')) {
     return 'NO 盘口已超出 50¢–95¢ 的可执行区间，通常表示市场接近结算；不构成交易信号。'
+  }
+  if (reason.includes('city_day_filled_exposure')) {
+    return '该城市当天已有真实成交，策略拒绝在同一天再次建立温度档仓位。'
+  }
+  if (reason.includes('city_day_bucket_locked')) {
+    return '历史版本按首次下单资格锁定城市当日档位；当前版本已改为只有真实成交才触发拦截。'
   }
   if (reason.includes('gtd_submission_failed') && reason.includes('Could not create api key')) {
     return '交易所认证在发送订单前失败，未创建交易所订单；认证修复后会按当前策略条件重新评估。'

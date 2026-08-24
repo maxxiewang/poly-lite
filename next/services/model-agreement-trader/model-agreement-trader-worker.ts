@@ -571,7 +571,10 @@ export class ModelAgreementTraderWorker {
       return
     }
     if (existing?.status === 'failed') {
-      const rearmed = modelAgreementTraderRepository.rearmSafeNoExchangeOrderFailureSignal(existing.id, input)
+      const legacyRearmed = modelAgreementTraderRepository.rearmLegacyCityDayBucketLockSignal(existing.id)
+      const rearmed = legacyRearmed
+        ? modelAgreementTraderRepository.refreshSignalInput(legacyRearmed.id, input) ?? legacyRearmed
+        : modelAgreementTraderRepository.rearmSafeNoExchangeOrderFailureSignal(existing.id, input)
       if (rearmed) {
         this.captureSourceAuditSnapshot(rearmed, source, 'source_refreshed')
         await this.evaluateSignal(rearmed)
@@ -924,19 +927,19 @@ export class ModelAgreementTraderWorker {
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (limitPrice == null || limitPrice <= 0 || limitPrice >= 1) return this.recordMonitorNotificationReason(signal, 'NO 盘口倒挂或限价无效，无法生成 post-only GTD', context)
     if (!this.eligibleNoLimit(limitPrice)) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 必须严格高于 ${price(this.minNoPrice)}、低于 ${price(this.maxNoPrice)}`, { ...context, limitPrice })
-    const cityDayLock = modelAgreementTraderRepository.acquireCityDayBucketLock(signal)
-    if (!cityDayLock.acquired) {
-      const reason = `城市当日已锁定 ${cityDayLock.lock.bucket_label}，拒绝重复下单 ${signal.bucket_label}`
+    const cityDayFill = modelAgreementTraderRepository.getCityDayFilledExposure(signal)
+    if (cityDayFill) {
+      const reason = `城市当日已有真实成交 ${cityDayFill.bucket_label}（${cityDayFill.filled_shares.toFixed(2)} shares），拒绝再次下单 ${signal.bucket_label}`
       modelAgreementTraderRepository.updateSignal(signal.id, {
         status: 'failed',
-        invalidReason: 'city_day_bucket_locked',
+        invalidReason: 'city_day_filled_exposure',
         monitorNotificationStatus: 'pending',
         monitorNotificationReason: reason,
       })
-      this.captureFactorSnapshot(signal, 'city_day_bucket_blocked', reason, {
-        ...context, limitPrice, actionKey: `city-day-lock:${cityDayLock.lock.id}`,
+      this.captureFactorSnapshot(signal, 'city_day_filled_exposure_blocked', reason, {
+        ...context, limitPrice, actionKey: `city-day-fill:${cityDayFill.order_id}`,
       })
-      console.warn(`[MODEL-AGREEMENT] city/day bucket blocked station=${signal.station_icao} date=${signal.local_date} locked=${cityDayLock.lock.bucket_label} requested=${signal.bucket_label}`)
+      console.warn(`[MODEL-AGREEMENT] city/day filled exposure blocked station=${signal.station_icao} date=${signal.local_date} filled=${cityDayFill.bucket_label} requested=${signal.bucket_label}`)
       return
     }
     const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
