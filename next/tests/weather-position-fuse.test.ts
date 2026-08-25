@@ -5,9 +5,10 @@ import { detectAbnormalWeather } from '@/services/weather-position-fuse/abnormal
 import { sellPostOnlyPrice } from '@/services/weather-position-fuse/clob-book-client'
 import { fetchCurrentNoPositions, fetchNoPositionsForEvent } from '@/services/weather-position-fuse/polymarket-position-client'
 import { assessTafWeatherRisk } from '@/services/weather-position-fuse/taf-weather-risk'
+import { orderRecoveryEvidence, resolveSellOrderFacts } from '@/services/polymarket/order-recovery'
 import {
   evaluateThreeSourceNoCondition,
-  shouldSuppressConditionFuseForCurrentPrice,
+  shouldSuppressFuseForCurrentPrice,
 } from '@/services/weather-position-fuse/three-source-condition'
 
 test('three-source condition fuse exits only when the floor enters the held NO bucket', () => {
@@ -34,11 +35,11 @@ test('three-source condition fuse fails open on incomplete or unsupported eviden
   }).status, 'unknown')
 })
 
-test('three-source condition fuse is suppressed when the held NO current price is at least 99c', () => {
-  assert.equal(shouldSuppressConditionFuseForCurrentPrice(0.9899), false)
-  assert.equal(shouldSuppressConditionFuseForCurrentPrice(0.99), true)
-  assert.equal(shouldSuppressConditionFuseForCurrentPrice(1), true)
-  assert.equal(shouldSuppressConditionFuseForCurrentPrice(null), false)
+test('shared fuse exit is suppressed when the held NO current price is at least 99c', () => {
+  assert.equal(shouldSuppressFuseForCurrentPrice(0.9899), false)
+  assert.equal(shouldSuppressFuseForCurrentPrice(0.99), true)
+  assert.equal(shouldSuppressFuseForCurrentPrice(1), true)
+  assert.equal(shouldSuppressFuseForCurrentPrice(null), false)
 })
 
 test('abnormal weather fuse matches station weather but ignores vicinity and clouds', () => {
@@ -152,4 +153,63 @@ test('portfolio position lookup fetches all current NO assets in one request', a
   assert.equal(url.searchParams.has('eventId'), false)
   assert.equal(url.searchParams.get('redeemable'), 'false')
   assert.equal(url.searchParams.get('sizeThreshold'), '0')
+})
+
+test('SELL audit permits a retry when no open order, trade or position change exists', () => {
+  const evidence = orderRecoveryEvidence({ openOrders: [], trades: [] }, 'sell-1')
+  assert.deepEqual(resolveSellOrderFacts({
+    requestedShares: 5,
+    positionBefore: 5,
+    positionAfter: 5,
+    evidence,
+  }), {
+    confirmedClosed: true,
+    filledShares: 0,
+    remainingShares: 5,
+    reason: 'closed_without_fill',
+  })
+})
+
+test('SELL audit blocks another order while any token order remains open', () => {
+  const evidence = orderRecoveryEvidence({ openOrders: [{ id: 'sell-1' }], trades: [] }, 'sell-1')
+  const result = resolveSellOrderFacts({
+    requestedShares: 5,
+    positionBefore: 5,
+    positionAfter: 5,
+    evidence,
+  })
+  assert.equal(result.confirmedClosed, false)
+  assert.equal(result.reason, 'open_order')
+})
+
+test('SELL audit uses exact trades and position changes instead of persisted remaining size', () => {
+  const tradeEvidence = orderRecoveryEvidence({
+    openOrders: [],
+    trades: [{ makerOrders: [{ orderId: 'sell-1', matchedAmount: '3', price: '0.89' }] }],
+  }, 'sell-1')
+  assert.deepEqual(resolveSellOrderFacts({
+    requestedShares: 5,
+    positionBefore: 5,
+    // Position data may lag the CLOB trade feed; never re-sell confirmed fills.
+    positionAfter: 5,
+    evidence: tradeEvidence,
+  }), {
+    confirmedClosed: true,
+    filledShares: 3,
+    remainingShares: 2,
+    reason: 'closed_with_trade',
+  })
+
+  const positionEvidence = orderRecoveryEvidence({ openOrders: [], trades: [] }, 'sell-2')
+  assert.deepEqual(resolveSellOrderFacts({
+    requestedShares: 5,
+    positionBefore: 5,
+    positionAfter: 2,
+    evidence: positionEvidence,
+  }), {
+    confirmedClosed: true,
+    filledShares: 3,
+    remainingShares: 2,
+    reason: 'closed_with_position_change',
+  })
 })

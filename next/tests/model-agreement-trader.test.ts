@@ -9,13 +9,13 @@ import {
   modelPredictionDetails,
   noLimitAllowed,
   noOrderShares,
-  orderRecoveryEvidence,
   roundHalfUp,
   roundedTargetForBucket,
   shouldSweepNoAsk,
   targetYesBidIsThirdOrLater,
   threeWayTemperatureFloor,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
+import { orderRecoveryEvidence } from '@/services/polymarket/order-recovery'
 
 test('GTD repricing waits for the minimum maker resting window', () => {
   const now = Date.parse('2026-08-23T12:01:00.000Z')

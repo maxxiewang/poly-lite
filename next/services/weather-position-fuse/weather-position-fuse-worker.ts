@@ -58,6 +58,7 @@ export class WeatherPositionFuseWorker {
   private timer: ReturnType<typeof setInterval> | null = null
   private running = false
   private tickInFlight = false
+  private readonly absentExitConfirmations = new Map<number, number>()
   private status: WeatherPositionFuseWorkerStatus = {
     enabled: false, lastPollAt: null, lastSuccessAt: null, lastError: null,
     activeStationCount: 0, abnormalStationCount: 0, tafRiskStationCount: 0,
@@ -271,7 +272,37 @@ export class WeatherPositionFuseWorker {
       return { checked, invalid, triggered }
     }
 
+    const recoveredAssets = new Set<string>()
+    try {
+      const positionByAsset = new Map(positions.map((position) => [position.asset, position]))
+      for (const exit of weatherPositionFuseRepository.listRecoverableExits()) {
+        const position = positionByAsset.get(exit.asset_id)
+        if (!position) {
+          const confirmations = (this.absentExitConfirmations.get(exit.id) ?? 0) + 1
+          this.absentExitConfirmations.set(exit.id, confirmations)
+          if (confirmations >= 2 && await weatherPositionFuseExecutor.completeAbsentExit(exit)) {
+            this.absentExitConfirmations.delete(exit.id)
+          }
+          continue
+        }
+        this.absentExitConfirmations.delete(exit.id)
+        if (position.eventSlug && position.eventSlug !== exit.event_slug) {
+          continue
+        }
+        recoveredAssets.add(position.asset)
+        await weatherPositionFuseExecutor.resumeExit(exit, position)
+      }
+    } catch (error) {
+      // Recovery metadata is local workflow state. A database problem must not
+      // stop fresh positions from being evaluated against current conditions.
+      this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+    }
+
     for (const position of positions) {
+      // The recovery path already handled this exchange position using fresh
+      // open-order/trade/position evidence. Do not submit twice from a stale
+      // portfolio snapshot in the same worker tick.
+      if (recoveredAssets.has(position.asset)) continue
       const market = marketByNoAsset.get(position.asset)
       if (!market) continue
       const { snapshot, line } = market

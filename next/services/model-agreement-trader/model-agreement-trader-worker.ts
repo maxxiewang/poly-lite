@@ -12,6 +12,10 @@ import type { WeatherComForecastSnapshotRow } from '@/database/repositories/weat
 import { weatherModelInferenceRepository, type WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
 import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
 import { fetchCurrentPolymarketPositions } from '@/services/polymarket/current-positions-client'
+import {
+  orderRecoveryEvidence,
+  type OrderRecoveryAudit,
+} from '@/services/polymarket/order-recovery'
 import { auditPolymarketOrder, cancelPolymarketOrder, placePolymarketGtdOrder, reconcilePolymarketOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
@@ -44,12 +48,6 @@ const DEFAULT_FAILED_ORDER_RECOVERY_CONFIRMATIONS = 2
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
 type Quote = { bid: number | null; ask: number | null; spread: number | null }
 type MarketQuotes = { yes: Quote; no: Quote }
-type OrderRecoveryAudit = { openOrders: unknown[]; trades: unknown[]; checkedAt?: string }
-type OrderRecoveryEvidence = {
-  hasOpenOrder: boolean
-  filledShares: number
-  averageFillPrice: number | null
-}
 type ClobBookLevel = { price?: string | number; size?: string | number }
 type ClobBook = { bids?: ClobBookLevel[]; asks?: ClobBookLevel[] }
 type FactorSnapshotContext = {
@@ -92,48 +90,7 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.stack || error.message : String(error)
 }
 
-function recordValue(value: unknown, ...keys: string[]) {
-  if (!value || typeof value !== 'object') return undefined
-  const record = value as Record<string, unknown>
-  for (const key of keys) if (record[key] !== undefined) return record[key]
-  return undefined
-}
-
-function decimalValue(value: unknown) {
-  const parsed = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
-}
-
-export function orderRecoveryEvidence(audit: OrderRecoveryAudit, orderId: string): OrderRecoveryEvidence {
-  const hasOpenOrder = audit.openOrders.some((order) => String(recordValue(order, 'id', 'orderId', 'order_id') ?? '') === orderId)
-    || audit.openOrders.length > 0
-  let filledShares = 0
-  let filledNotional = 0
-  for (const trade of audit.trades) {
-    const takerOrderId = String(recordValue(trade, 'takerOrderId', 'taker_order_id') ?? '')
-    if (takerOrderId === orderId) {
-      const shares = decimalValue(recordValue(trade, 'size')) ?? 0
-      const price = decimalValue(recordValue(trade, 'price')) ?? 0
-      filledShares += shares
-      filledNotional += shares * price
-      continue
-    }
-    const makerOrders = recordValue(trade, 'makerOrders', 'maker_orders')
-    if (!Array.isArray(makerOrders)) continue
-    for (const makerOrder of makerOrders) {
-      if (String(recordValue(makerOrder, 'orderId', 'order_id') ?? '') !== orderId) continue
-      const shares = decimalValue(recordValue(makerOrder, 'matchedAmount', 'matched_amount')) ?? 0
-      const price = decimalValue(recordValue(makerOrder, 'price')) ?? 0
-      filledShares += shares
-      filledNotional += shares * price
-    }
-  }
-  return {
-    hasOpenOrder,
-    filledShares,
-    averageFillPrice: filledShares > EPSILON ? filledNotional / filledShares : null,
-  }
-}
+export { orderRecoveryEvidence } from '@/services/polymarket/order-recovery'
 
 function safeJson(value: string) {
   try {

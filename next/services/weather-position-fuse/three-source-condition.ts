@@ -3,7 +3,7 @@ import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperatur
 
 export const CONDITION_FUSE_CURRENT_PRICE_CUTOFF = 0.99
 
-export function shouldSuppressConditionFuseForCurrentPrice(currentPrice: number | null) {
+export function shouldSuppressFuseForCurrentPrice(currentPrice: number | null) {
   return currentPrice != null
     && Number.isFinite(currentPrice)
     && currentPrice >= CONDITION_FUSE_CURRENT_PRICE_CUTOFF

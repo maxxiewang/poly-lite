@@ -299,7 +299,9 @@ class WeatherPositionFuseRepository {
       const resumed = db.prepare(`UPDATE weather_position_fuse_exits
         SET status='exiting', error=NULL, updated_at=datetime('now')
         WHERE execution_key=? AND (
-          status IN ('partial','failed')
+          -- A live position supplied by the exchange is stronger evidence than
+          -- a stale local terminal/dust marker, so those rows may be reclaimed.
+          status IN ('partial','failed','completed','dust')
           OR (status='exiting' AND updated_at<=datetime('now','-10 minutes'))
         )`).run(input.executionKey)
       acquired = resumed.changes > 0
@@ -372,6 +374,14 @@ class WeatherPositionFuseRepository {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM weather_position_fuse_exits
       ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?`).all(limit, offset) as FuseExitRow[]
+  }
+
+  listRecoverableExits(limit = 100) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_position_fuse_exits
+      WHERE status IN ('failed','partial')
+        OR (status='exiting' AND updated_at<=datetime('now','-10 minutes'))
+      ORDER BY updated_at ASC, id ASC LIMIT ?`).all(limit) as FuseExitRow[]
   }
 
   listExitsForEventAsset(eventSlug: string, assetId: string) {

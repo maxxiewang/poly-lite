@@ -1,16 +1,25 @@
-import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
+import {
+  weatherPositionFuseRepository,
+  type FuseExitRow,
+} from '@/database/repositories/weather-position-fuse-repository'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 import {
+  auditPolymarketOrder,
   cancelPolymarketOrder,
   cancelPolymarketTokenOrders,
   placePolymarketSellFakOrder,
   placePolymarketSellGtdOrder,
   reconcilePolymarketOrder,
 } from '@/services/polymarket/fak-order-client'
+import {
+  orderRecoveryEvidence,
+  resolveSellOrderFacts,
+  type OrderRecoveryAudit,
+} from '@/services/polymarket/order-recovery'
 import type { AbnormalWeatherMatch } from './abnormal-weather'
 import { fetchClobBook, sellPostOnlyPrice } from './clob-book-client'
 import { fetchNoPositionsForEvent, type PolymarketCurrentPosition } from './polymarket-position-client'
-import { shouldSuppressConditionFuseForCurrentPrice } from './three-source-condition'
+import { shouldSuppressFuseForCurrentPrice } from './three-source-condition'
 
 const EPSILON = 0.000_001
 const PASSIVE_ATTEMPTS = 3
@@ -118,10 +127,153 @@ type PositionFuseContext = {
   bucketLabel: string | null
 }
 
+type SellOrderVerification = {
+  confirmedClosed: boolean
+  filledShares: number
+  remainingShares: number
+  checks: unknown[]
+  error: string | null
+}
+
+type ExitProgressUpdate = Parameters<typeof weatherPositionFuseRepository.setProgress>[1]
+type ExitOrderRecord = Parameters<typeof weatherPositionFuseRepository.recordOrder>[0]
+
 class WeatherPositionFuseExecutor {
   private readonly realOrderEnabled = boolEnv('WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED')
   private readonly passiveRestMs = Math.max(1_000, numberEnv('WEATHER_POSITION_FUSE_GTD_REST_MS', 15_000))
+  private readonly verificationAttempts = Math.max(2, Math.min(5, numberEnv('WEATHER_POSITION_FUSE_VERIFY_ATTEMPTS', 5)))
+  private readonly verificationDelayMs = Math.max(500, numberEnv('WEATHER_POSITION_FUSE_VERIFY_DELAY_MS', 2_000))
   private readonly wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
+
+  private persistProgress(exitId: number, update: ExitProgressUpdate) {
+    try {
+      weatherPositionFuseRepository.setProgress(exitId, update)
+    } catch (error) {
+      // Persistence is audit/UI state. Once execution has started, a SQLite
+      // write problem must not replace exchange truth or abort position safety.
+      console.error(`[WEATHER-POSITION-FUSE] progress persistence failed exit=${exitId}: ${errorMessage(error)}`)
+    }
+  }
+
+  private persistOrder(input: ExitOrderRecord) {
+    try {
+      weatherPositionFuseRepository.recordOrder(input)
+    } catch (error) {
+      console.error(`[WEATHER-POSITION-FUSE] order persistence failed exit=${input.exitId}: ${errorMessage(error)}`)
+    }
+  }
+
+  private async notify(input: Parameters<typeof sendBarkNotification>[0]) {
+    try {
+      await sendBarkNotification(input)
+    } catch (error) {
+      console.error(`[WEATHER-POSITION-FUSE] Bark notification failed: ${errorMessage(error)}`)
+    }
+  }
+
+  private async currentPosition(eventId: number, assetId: string) {
+    const positions = await fetchNoPositionsForEvent(this.wallet, eventId)
+    return positions.find((item) => item.asset === assetId) ?? null
+  }
+
+  private async confirmNoOpenOrders(assetId: string) {
+    const checks: unknown[] = []
+    for (let attempt = 1; attempt <= this.verificationAttempts; attempt += 1) {
+      try {
+        const audit = await auditPolymarketOrder({ orderId: `preflight:${assetId}`, tokenId: assetId }) as OrderRecoveryAudit
+        checks.push({ attempt, audit })
+        if (!audit.openOrders.length) return { confirmed: true, checks }
+        await cancelPolymarketTokenOrders({ tokenId: assetId })
+      } catch (error) {
+        checks.push({ attempt, error: errorMessage(error) })
+      }
+      if (attempt < this.verificationAttempts) await wait(this.verificationDelayMs)
+    }
+    return { confirmed: false, checks }
+  }
+
+  /**
+   * A fetchOrder status is advisory only. Two stable observations of the
+   * token's open orders, exact-order trades and real position are required
+   * before another SELL may be submitted.
+   */
+  private async verifySellOrder(input: {
+    eventId: number
+    assetId: string
+    orderId: string
+    requestedShares: number
+    positionBefore: number
+    reconciledFilledShares: number
+  }): Promise<SellOrderVerification> {
+    const checks: unknown[] = []
+    let confirmedClosed = 0
+    let previousRemaining: number | null = null
+    // Only order-linked trade/reconciliation evidence may accumulate across
+    // checks. A single transient empty positions response must never become a
+    // remembered full fill before the second stable confirmation arrives.
+    let exchangeFilledShares = Math.max(0, input.reconciledFilledShares)
+    let lastError: string | null = null
+
+    for (let attempt = 1; attempt <= this.verificationAttempts; attempt += 1) {
+      try {
+        const [auditValue, position] = await Promise.all([
+          auditPolymarketOrder({ orderId: input.orderId, tokenId: input.assetId }),
+          this.currentPosition(input.eventId, input.assetId),
+        ])
+        const audit = auditValue as OrderRecoveryAudit
+        const evidence = orderRecoveryEvidence(audit, input.orderId)
+        exchangeFilledShares = Math.max(exchangeFilledShares, evidence.filledShares)
+        const facts = resolveSellOrderFacts({
+          requestedShares: input.requestedShares,
+          positionBefore: input.positionBefore,
+          positionAfter: position?.size ?? 0,
+          reconciledFilledShares: exchangeFilledShares,
+          evidence,
+        })
+        checks.push({ attempt, audit, position, facts })
+        lastError = null
+
+        if (!facts.confirmedClosed) {
+          confirmedClosed = 0
+          previousRemaining = null
+          if (facts.reason === 'open_order') {
+            // Cancellation acknowledgements and fetchOrder status can lag. The
+            // live open-order list is authoritative, so clear it once more.
+            await cancelPolymarketTokenOrders({ tokenId: input.assetId })
+          }
+        } else if (previousRemaining != null && Math.abs(previousRemaining - facts.remainingShares) <= EPSILON) {
+          confirmedClosed += 1
+        } else {
+          confirmedClosed = 1
+          previousRemaining = facts.remainingShares
+        }
+
+        if (confirmedClosed >= 2) {
+          return {
+            confirmedClosed: true,
+            filledShares: facts.filledShares,
+            remainingShares: facts.remainingShares,
+            checks,
+            error: null,
+          }
+        }
+      } catch (error) {
+        lastError = errorMessage(error)
+        checks.push({ attempt, error: lastError })
+        confirmedClosed = 0
+        previousRemaining = null
+      }
+      if (attempt < this.verificationAttempts) await wait(this.verificationDelayMs)
+    }
+
+    return {
+      confirmedClosed: false,
+      filledShares: exchangeFilledShares,
+      remainingShares: Math.max(0, input.positionBefore - exchangeFilledShares),
+      checks,
+      error: lastError,
+    }
+  }
 
   async execute(trigger: WeatherFuseTrigger) {
     // Persist the event-level kill switch before any network or order work. The
@@ -165,13 +317,16 @@ class WeatherPositionFuseExecutor {
     let completed = 0
     let partial = 0
     let shadow = 0
+    let handled = 0
     for (const position of positions) {
       const result = await this.exitPosition(context, position)
+      if (result === 'ignored') continue
+      handled += 1
       if (result === 'completed') completed += 1
       else if (result === 'shadow') shadow += 1
       else if (result === 'partial') partial += 1
     }
-    return { positions: positions.length, completed, partial, shadow }
+    return { positions: handled, completed, partial, shadow }
   }
 
   async executeCondition(trigger: ThreeSourceConditionFuseTrigger) {
@@ -193,12 +348,6 @@ class WeatherPositionFuseExecutor {
       bucketLabel: trigger.bucketLabel,
     }
     const current = trigger.position
-    // At 99c or above, the held NO is already effectively resolved in our
-    // favour. Do not create a fuse record, cancel orders or spend fees/slippage
-    // trying to exit a position with only negligible remaining upside.
-    if (shouldSuppressConditionFuseForCurrentPrice(current.curPrice)) {
-      return { positions: 0, completed: 0, partial: 0, shadow: 0 }
-    }
     if (current.size <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
     const result = await this.exitPosition(context, current)
     if (result === 'ignored') return { positions: 0, completed: 0, partial: 0, shadow: 0 }
@@ -210,7 +359,60 @@ class WeatherPositionFuseExecutor {
     }
   }
 
+  /** Continue an already-started fuse even when its original trigger is no longer emitted. */
+  async resumeExit(exit: FuseExitRow, position: PolymarketCurrentPosition) {
+    if (shouldSuppressFuseForCurrentPrice(position.curPrice)) {
+      this.persistProgress(exit.id, {
+        remainingSize: position.size,
+        status: 'completed',
+        reason: 'position_price_at_or_above_99c',
+        error: null,
+      })
+      return 'ignored' as const
+    }
+    let snapshot: unknown = null
+    try {
+      snapshot = JSON.parse(exit.trigger_snapshot_json || 'null') as unknown
+    } catch {
+      snapshot = { raw: exit.trigger_snapshot_json }
+    }
+    return this.exitPosition({
+      triggerType: exit.trigger_type,
+      cityName: exit.city_name,
+      stationIcao: exit.station_icao,
+      eventId: exit.event_id,
+      eventSlug: exit.event_slug,
+      evidenceKey: exit.metar_dedupe_key,
+      evidenceAt: exit.metar_observed_at,
+      evidenceRaw: exit.metar_raw,
+      evidenceCodes: exit.abnormal_codes.split(',').map((item) => item.trim()).filter(Boolean),
+      signalId: exit.signal_id,
+      reason: exit.trigger_reason || exit.reason || '恢复未完成的持仓熔断退出',
+      snapshot,
+      weatherSource: exit.weather_source,
+      localDate: exit.local_date,
+      bucketLabel: exit.bucket_label,
+    }, position)
+  }
+
+  async completeAbsentExit(exit: FuseExitRow) {
+    const preflight = await this.confirmNoOpenOrders(exit.asset_id)
+    if (!preflight.confirmed) return false
+    this.persistProgress(exit.id, {
+      remainingSize: 0,
+      status: 'completed',
+      reason: 'exchange_position_absent',
+      error: null,
+    })
+    return true
+  }
+
   private async exitPosition(trigger: PositionFuseContext, position: PolymarketCurrentPosition) {
+    // A NO position at 99c or above is already effectively settled in our
+    // favour. This shared guard applies to both abnormal-weather and
+    // three-source-condition triggers before any claim, cancellation or SELL.
+    if (shouldSuppressFuseForCurrentPrice(position.curPrice)) return 'ignored' as const
+
     const mode = this.realOrderEnabled ? 'real' : 'shadow'
     // Three passive attempts are a lifetime budget for this event/asset exit,
     // not a budget that resets with every subsequent condition/weather update.
@@ -243,7 +445,7 @@ class WeatherPositionFuseExecutor {
       ? `三源条件失效 · ${trigger.reason}`
       : trigger.evidenceCodes.join(', ')
     if (!this.realOrderEnabled) {
-      weatherPositionFuseRepository.setProgress(exit.id, {
+      this.persistProgress(exit.id, {
         remainingSize: position.size, status: 'shadow', reason: 'real_order_disabled', error: null,
       })
       return 'shadow' as const
@@ -252,56 +454,108 @@ class WeatherPositionFuseExecutor {
     let remaining = Math.max(0, position.size)
     try {
       // Prevent an outstanding BUY from refilling while the fuse is exiting.
-      await cancelPolymarketTokenOrders({ tokenId: position.asset })
+      let initialCancellation: unknown = null
+      let initialCancellationError: string | null = null
+      try {
+        initialCancellation = await cancelPolymarketTokenOrders({ tokenId: position.asset })
+      } catch (error) {
+        // The cancellation endpoint is not the source of truth. Continue to
+        // the open-order audit before deciding whether execution is blocked.
+        initialCancellationError = errorMessage(error)
+      }
+      const preflight = {
+        ...await this.confirmNoOpenOrders(position.asset),
+        initialCancellation,
+        initialCancellationError,
+      }
+      if (!preflight.confirmed) {
+        throw new Error(`SELL preflight could not confirm an empty open-order list: ${JSON.stringify(preflight.checks)}`)
+      }
 
       for (let attempt = exit.passive_attempts + 1; attempt <= PASSIVE_ATTEMPTS && remaining > EPSILON; attempt += 1) {
+        // The exchange position endpoint, not the persisted remaining_size, is
+        // the source of truth for every new SELL quantity.
+        const livePosition = await this.currentPosition(trigger.eventId, position.asset)
+        remaining = Math.min(remaining, livePosition?.size ?? 0)
+        if (remaining <= EPSILON) break
         const book = await fetchClobBook(position.asset)
         const price = sellPostOnlyPrice(book)
         if (price == null || remaining < book.minOrderSize - EPSILON) break
         const requestedSize = remaining
-        let response: unknown = null
+        const exchangeFacts: Record<string, unknown> = { preflight }
+        let response: unknown = exchangeFacts
         let orderId: string | null = null
         let filledSize = 0
         let attemptError: string | null = null
         try {
-          response = await placePolymarketSellGtdOrder({
+          const placement = await placePolymarketSellGtdOrder({
             tokenId: position.asset,
             price,
             size: requestedSize,
             expiration: Math.floor(Date.now() / 1_000) + Math.max(300, Math.ceil(this.passiveRestMs / 1_000) + 240),
             postOnly: true,
           })
-          orderId = extractOrderId(response)
+          exchangeFacts.placement = placement
+          orderId = extractOrderId(placement)
           if (!orderId) throw new Error('SELL GTD response is missing orderId')
-          filledSize = filledSharesFromResponse(response, requestedSize)
+          filledSize = filledSharesFromResponse(placement, requestedSize)
           if (filledSize < requestedSize - EPSILON) {
             await wait(this.passiveRestMs)
-            let beforeCancel = reconciliationState(await reconcilePolymarketOrder({
+          }
+
+          let terminal = false
+          try {
+            const reconciliation = await reconcilePolymarketOrder({
               orderId, tokenId: position.asset, attempts: 2, requestedShares: requestedSize,
-            }), requestedSize)
-            filledSize = Math.max(filledSize, beforeCancel.filledShares)
-            if (beforeCancel.isOpen) {
-              await cancelPolymarketOrder({ orderId })
-              const afterCancel = reconciliationState(await reconcilePolymarketOrder({
-                orderId, tokenId: position.asset, attempts: 3, requestedShares: requestedSize,
-              }), requestedSize)
-              filledSize = Math.max(filledSize, afterCancel.filledShares)
-              beforeCancel = afterCancel
-            }
-            if (beforeCancel.isOpen || (!beforeCancel.terminal && filledSize < requestedSize - EPSILON)) {
-              throw new Error('SELL GTD terminal state could not be confirmed after cancellation')
+            })
+            exchangeFacts.reconciliation = reconciliation
+            const state = reconciliationState(reconciliation, requestedSize)
+            filledSize = Math.max(filledSize, state.filledShares)
+            terminal = state.terminal
+          } catch (error) {
+            exchangeFacts.reconciliationError = errorMessage(error)
+          }
+
+          if (!terminal && filledSize < requestedSize - EPSILON) {
+            try {
+              exchangeFacts.cancellation = await cancelPolymarketOrder({ orderId })
+            } catch (error) {
+              // A failed/ambiguous cancellation acknowledgement is not an
+              // execution verdict. The audit below decides from live facts.
+              exchangeFacts.cancellationError = errorMessage(error)
             }
           }
+
+          const verification = await this.verifySellOrder({
+            eventId: trigger.eventId,
+            assetId: position.asset,
+            orderId,
+            requestedShares: requestedSize,
+            positionBefore: requestedSize,
+            reconciledFilledShares: filledSize,
+          })
+          exchangeFacts.verification = verification
+          filledSize = Math.max(filledSize, verification.filledShares)
+          if (!verification.confirmedClosed) {
+            remaining = Math.max(0, remaining - Math.min(requestedSize, filledSize))
+            throw new Error(`SELL state remains unconfirmed after open-orders, trades and position audit${verification.error ? `: ${verification.error}` : ''}`)
+          }
+          remaining = Math.min(remaining, verification.remainingShares)
         } catch (error) {
           attemptError = errorMessage(error)
         }
-        remaining = Math.max(0, remaining - Math.min(requestedSize, filledSize))
-        weatherPositionFuseRepository.recordOrder({
+        if (!exchangeFacts.verification) {
+          // Placement may have failed before an order existed. Otherwise keep
+          // the conservative requested-minus-confirmed-fill estimate until an
+          // exchange audit can establish the real position.
+          remaining = Math.max(0, remaining - Math.min(requestedSize, filledSize))
+        }
+        this.persistOrder({
           exitId: exit.id, stage: 'GTD', attempt, orderId, requestedSize, filledSize, remainingSize: remaining,
           bestBid: book.bids[0]?.price ?? null, bestAsk: book.asks[0]?.price ?? null, limitPrice: price,
           response, error: attemptError,
         })
-        weatherPositionFuseRepository.setProgress(exit.id, {
+        this.persistProgress(exit.id, {
           remainingSize: remaining, passiveAttempts: attempt,
           status: remaining <= EPSILON ? 'completed' : attemptError ? 'failed' : 'exiting',
           reason: remaining <= EPSILON ? 'passive_sell_completed' : 'passive_sell_attempted', error: attemptError,
@@ -310,16 +564,21 @@ class WeatherPositionFuseExecutor {
       }
 
       if (remaining > EPSILON) {
+        const livePosition = await this.currentPosition(trigger.eventId, position.asset)
+        remaining = Math.min(remaining, livePosition?.size ?? 0)
+      }
+
+      if (remaining > EPSILON) {
         const book = await fetchClobBook(position.asset)
         if (remaining < book.minOrderSize - EPSILON) {
-          weatherPositionFuseRepository.setProgress(exit.id, {
+          this.persistProgress(exit.id, {
             remainingSize: remaining,
             passiveAttempts: PASSIVE_ATTEMPTS,
             status: 'dust',
             reason: 'remaining_below_exchange_min_order_size',
             error: null,
           })
-          await sendBarkNotification({
+          await this.notify({
             title: trigger.triggerType === 'signal_condition_invalidated' ? '三源条件熔断剩余碎仓' : '天气持仓熔断剩余碎仓',
             body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 剩余 ${remaining.toFixed(4)} shares，低于交易所最小下单量 ${book.minOrderSize}。`,
             group: 'weather-position-fuse',
@@ -328,31 +587,53 @@ class WeatherPositionFuseExecutor {
         }
         if (!book.bids.length) throw new Error('NO bids are empty; SELL FAK cannot execute')
         const requestedSize = remaining
-        let response: unknown = null
+        const exchangeFacts: Record<string, unknown> = {}
+        let response: unknown = exchangeFacts
         let orderId: string | null = null
         let filledSize = 0
         let fakError: string | null = null
         try {
-          response = await placePolymarketSellFakOrder({ tokenId: position.asset, shares: requestedSize })
-          orderId = extractOrderId(response)
-          filledSize = filledSharesFromResponse(response, requestedSize)
-          if (orderId && filledSize < requestedSize - EPSILON) {
-            const reconciled = reconciliationState(await reconcilePolymarketOrder({
+          const placement = await placePolymarketSellFakOrder({ tokenId: position.asset, shares: requestedSize })
+          exchangeFacts.placement = placement
+          orderId = extractOrderId(placement)
+          if (!orderId) throw new Error('SELL FAK response is missing orderId')
+          filledSize = filledSharesFromResponse(placement, requestedSize)
+          try {
+            const reconciledResponse = await reconcilePolymarketOrder({
               orderId, tokenId: position.asset, attempts: 3, requestedShares: requestedSize,
-            }), requestedSize)
+            })
+            exchangeFacts.reconciliation = reconciledResponse
+            const reconciled = reconciliationState(reconciledResponse, requestedSize)
             filledSize = Math.max(filledSize, reconciled.filledShares)
+          } catch (error) {
+            exchangeFacts.reconciliationError = errorMessage(error)
           }
+          const verification = await this.verifySellOrder({
+            eventId: trigger.eventId,
+            assetId: position.asset,
+            orderId,
+            requestedShares: requestedSize,
+            positionBefore: requestedSize,
+            reconciledFilledShares: filledSize,
+          })
+          exchangeFacts.verification = verification
+          filledSize = Math.max(filledSize, verification.filledShares)
+          if (!verification.confirmedClosed) {
+            remaining = Math.max(0, remaining - Math.min(requestedSize, filledSize))
+            throw new Error(`SELL FAK state remains unconfirmed after open-orders, trades and position audit${verification.error ? `: ${verification.error}` : ''}`)
+          }
+          remaining = Math.min(remaining, verification.remainingShares)
         } catch (error) {
           fakError = errorMessage(error)
         }
-        remaining = Math.max(0, remaining - Math.min(requestedSize, filledSize))
+        if (!exchangeFacts.verification) remaining = Math.max(0, remaining - Math.min(requestedSize, filledSize))
         const fakAttempt = exit.fak_attempts + 1
-        weatherPositionFuseRepository.recordOrder({
+        this.persistOrder({
           exitId: exit.id, stage: 'FAK', attempt: fakAttempt, orderId, requestedSize, filledSize,
           remainingSize: remaining, bestBid: book.bids[0]?.price ?? null,
           bestAsk: book.asks[0]?.price ?? null, response, error: fakError,
         })
-        weatherPositionFuseRepository.setProgress(exit.id, {
+        this.persistProgress(exit.id, {
           remainingSize: remaining, passiveAttempts: PASSIVE_ATTEMPTS, fakAttempts: fakAttempt,
           status: remaining <= EPSILON ? 'completed' : 'partial',
           reason: remaining <= EPSILON ? 'fak_sell_completed' : 'fak_sell_partial', error: fakError,
@@ -360,7 +641,7 @@ class WeatherPositionFuseExecutor {
       }
 
       const completed = remaining <= EPSILON
-      await sendBarkNotification({
+      await this.notify({
         title: trigger.triggerType === 'signal_condition_invalidated'
           ? completed ? '三源条件持仓已熔断退出' : '三源条件熔断部分成交'
           : completed ? '天气持仓已熔断退出' : '天气持仓熔断部分成交',
@@ -370,10 +651,10 @@ class WeatherPositionFuseExecutor {
       return completed ? 'completed' as const : 'partial' as const
     } catch (error) {
       const message = errorMessage(error)
-      weatherPositionFuseRepository.setProgress(exit.id, {
+      this.persistProgress(exit.id, {
         remainingSize: remaining, status: 'failed', reason: 'sell_execution_failed', error: message,
       })
-      await sendBarkNotification({
+      await this.notify({
         title: trigger.triggerType === 'signal_condition_invalidated' ? '三源条件持仓熔断失败' : '天气持仓熔断失败',
         body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 剩余 ${remaining.toFixed(2)} shares\n${message}`,
         group: 'weather-position-fuse',
