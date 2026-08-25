@@ -3,6 +3,7 @@ import { WeatherPositionFuseWorker } from '@/services/weather-position-fuse/weat
 import { weatherPositionFuseService } from '@/services/weather-position-fuse/weather-position-fuse-service'
 
 const enabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_ENABLED?.trim().toLowerCase() ?? '')
+const realOrderEnabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED?.trim().toLowerCase() ?? '')
 const feed = new MetarMarketFeed(
   (error) => weatherPositionFuseService.setError(error),
   (marketFeed) => weatherPositionFuseService.updateDetails({ marketFeed: { ...marketFeed, snapshotCount: feed.getSnapshots().length } }),
@@ -17,11 +18,7 @@ const worker = new WeatherPositionFuseWorker({
 })
 
 async function start() {
-  weatherPositionFuseService.start()
-  weatherPositionFuseService.updateDetails({
-    workerEnabledByConfig: enabled,
-    realOrderEnabled: ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED?.trim().toLowerCase() ?? ''),
-  })
+  weatherPositionFuseService.start({ workerEnabled: enabled, realOrderEnabled })
   if (!enabled) return
   await feed.start()
   worker.start()
@@ -37,6 +34,10 @@ function shutdown() {
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
 void start().catch((error) => {
+  // A feed bootstrap failure means the scanner is not operational. Persist a
+  // disabled state and let PM2 restart the process instead of leaving a live
+  // heartbeat that falsely suggests weather monitoring is active.
+  weatherPositionFuseService.stop()
   weatherPositionFuseService.setError(error instanceof Error ? error.stack || error.message : String(error))
   process.exitCode = 1
 })

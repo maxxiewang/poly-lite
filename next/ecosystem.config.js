@@ -98,6 +98,13 @@ module.exports = {
       env: {
         NODE_ENV: 'production',
         DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
+        // Weather fuse is a production safety process: keep the switches on in
+        // the PM2 definition so a missing local env file cannot silently turn
+        // monitoring or real exits off after a deploy/restart.
+        WEATHER_POSITION_FUSE_ENABLED: 'true',
+        WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED: 'true',
+        WEATHER_POSITION_FUSE_POLL_INTERVAL_MS: '60000',
+        WEATHER_POSITION_FUSE_MAX_METAR_AGE_MS: '14400000',
       },
     },
     {

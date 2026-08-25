@@ -232,6 +232,7 @@ const orderedFocusCities = focusCities.flatMap((city) => {
   return CN_FOCUS_CITY_IDS.has(city.id) ? [] : [city]
 })
 const FOCUS_CITY_ORDER = new Map(orderedFocusCities.map((city, index) => [city.id, index]))
+const FUSE_STATUS_POLL_INTERVAL_MS = 60_000
 
 function getFormattedDateForUrl(date = new Date()) {
   const months = [
@@ -1072,6 +1073,34 @@ export default function MobileFocusWeatherPage() {
   useEffect(() => {
     void refreshAll()
   }, [refreshAll])
+
+  useEffect(() => {
+    let cancelled = false
+    const refreshFuseStatuses = async () => {
+      try {
+        const cityIds = focusCities.map((city) => city.id).join(',')
+        const response = await fetch(`/api/focus-weather/fuse-status?${new URLSearchParams({ cityIds }).toString()}`, { cache: 'no-store' })
+        const result = await readJsonResponse<FuseStatusResponse>(response, '天气熔断', { success: false, statuses: {} })
+        if (!response.ok || !result.payload.success) throw new Error(result.error || result.payload.error || '天气熔断状态加载失败')
+        if (cancelled) return
+        setCityStates((current) => {
+          const next = { ...current }
+          for (const city of focusCities) {
+            const previous = next[city.id]
+            if (previous) next[city.id] = { ...previous, fuseStatus: result.payload.statuses?.[String(city.id)] ?? null }
+          }
+          return next
+        })
+      } catch (error) {
+        if (!cancelled) console.warn('[m/focus-weather] fuse status poll failed', error)
+      }
+    }
+    const timer = window.setInterval(() => void refreshFuseStatuses(), FUSE_STATUS_POLL_INTERVAL_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [])
 
   function togglePin(cityId: number) {
     setPinnedCityIds((current) => {

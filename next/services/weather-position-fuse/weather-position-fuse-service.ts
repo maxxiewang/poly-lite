@@ -4,10 +4,19 @@ class WeatherPositionFuseService {
   private status: WeatherPositionFuseRuntimeStatus = { enabled: false, startedAt: null, lastHeartbeatAt: null, lastError: null }
   private timer: ReturnType<typeof setInterval> | null = null
 
-  start() {
+  start(options: { workerEnabled: boolean; realOrderEnabled: boolean }) {
     weatherPositionFuseRepository.ensureTables()
     const now = new Date().toISOString()
-    this.status = { enabled: true, startedAt: now, lastHeartbeatAt: now, lastError: null, details: {} }
+    this.status = {
+      enabled: options.workerEnabled,
+      startedAt: now,
+      lastHeartbeatAt: now,
+      lastError: null,
+      details: {
+        workerEnabledByConfig: options.workerEnabled,
+        realOrderEnabled: options.realOrderEnabled,
+      },
+    }
     this.persist()
     this.timer = setInterval(() => { this.status.lastHeartbeatAt = new Date().toISOString(); this.persist() }, 10_000)
   }
