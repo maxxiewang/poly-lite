@@ -169,6 +169,21 @@ type WeatherModelLatestBatchResponse = {
   latestByCityId?: Record<string, NonNullable<WeatherModelInferenceResponse['rows']>[number] | null>
 }
 
+type CityFuseStatus = {
+  fused: true
+  localDate: string
+  source: 'TAF' | 'METAR' | 'SPECI' | null
+  codes: string[]
+  triggeredAt: string
+  eventSlug: string
+}
+
+type FuseStatusResponse = {
+  success: boolean
+  statuses?: Record<string, CityFuseStatus | null>
+  error?: string
+}
+
 type FocusCityState = {
   city: City
   loading: boolean
@@ -188,6 +203,7 @@ type FocusCityState = {
   modelFusionTmaxC?: number | null
   modelMetarTmaxC?: number | null
   modelForecastRoute?: 'taf_metar_fusion' | 'metar' | null
+  fuseStatus?: CityFuseStatus | null
   updatedAt: string | null
 }
 
@@ -424,7 +440,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
   const localDate = getLocalDateForCity(city)
   const marketDateSlug = getFormattedDateForCityUrl(city)
   const cityKey = city.airportCode?.trim().toUpperCase() ?? ''
-  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse, tafForecastResponse, modelInferenceResponse] = await Promise.all([
+  const [metarResponse, marketResponse, remarkResponse, wuForecastResponse, tafForecastResponse, modelInferenceResponse, fuseStatusResponse] = await Promise.all([
     fetch(`/api/weather-analysis/metar?cityId=${city.id}`, { cache: 'no-store' }),
     fetch(`/api/weather-analysis/market-rankings?date=${marketDateSlug}&cityId=${city.id}`, { cache: 'no-store' }),
     SHOW_DAILY_REMARK_UI && cityKey ? fetch(`/api/weather-cities/daily-remark?${new URLSearchParams({ cityKey, date: localDate }).toString()}`, { cache: 'no-store' }) : Promise.resolve(null),
@@ -433,9 +449,10 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     hasTrainedWeatherModel(city.airportCode)
       ? fetch(`/api/weather-analysis/model-inferences?cityId=${city.id}`, { cache: 'no-store' })
       : Promise.resolve(null),
+    fetch(`/api/focus-weather/fuse-status?cityIds=${city.id}`, { cache: 'no-store' }),
   ])
 
-  const [metarResult, marketResult, remarkResult, wuForecastResult, tafForecastResult, modelInferenceResult] = await Promise.all([
+  const [metarResult, marketResult, remarkResult, wuForecastResult, tafForecastResult, modelInferenceResult, fuseStatusResult] = await Promise.all([
     readJsonResponse<MetarResponse>(metarResponse, 'METAR', { success: false, rows: [] }),
     readJsonResponse<MarketResponse>(marketResponse, 'Polymarket', { success: false, dateSlug, cards: [] }),
     remarkResponse
@@ -446,6 +463,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     modelInferenceResponse?.ok
       ? readJsonResponse<WeatherModelInferenceResponse>(modelInferenceResponse, '模型推理', { success: false, rows: [] })
       : Promise.resolve({ payload: null, error: null }),
+    readJsonResponse<FuseStatusResponse>(fuseStatusResponse, '天气熔断', { success: false, statuses: {} }),
   ])
   const metarPayload = metarResult.payload
   const marketPayload = marketResult.payload
@@ -465,6 +483,7 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     wuForecastResult.error,
     tafForecastResult.error,
     modelInferenceResult.error,
+    fuseStatusResult.error,
   ].filter((error): error is string => Boolean(error)))
   if (!metarResponse.ok || !metarPayload.success) {
     errors.push(metarPayload.detail || metarPayload.error || 'METAR 加载失败')
@@ -500,6 +519,9 @@ async function loadCityState(city: City, dateSlug: string): Promise<FocusCitySta
     modelFusionTmaxC: latestModelInference?.fusionPredictionC ?? null,
     modelMetarTmaxC: latestModelInference?.metarPredictionC ?? null,
     modelForecastRoute: latestModelInference?.predictionRoute ?? null,
+    fuseStatus: fuseStatusResponse.ok && fuseStatusResult.payload.success
+      ? fuseStatusResult.payload.statuses?.[String(city.id)] ?? null
+      : undefined,
     updatedAt: new Date().toISOString(),
   }
 }
@@ -611,6 +633,10 @@ function MobileFocusWeatherCard({
   const modelRouteLabel = state.modelForecastRoute === 'metar'
     ? 'M'
     : state.modelForecastRoute === 'taf_metar_fusion' ? 'T+M' : '--'
+  const fuseSource = state.fuseStatus?.source || '天气'
+  const fuseTitle = state.fuseStatus
+    ? `${state.fuseStatus.localDate} 当日已熔断 · ${fuseSource}${state.fuseStatus.codes.length ? ` · ${state.fuseStatus.codes.join(', ')}` : ''}`
+    : ''
   const wuForecastTitle = [
     `WU 当前预测：${wuForecastHigh}`,
     `当前版本更新：${formatUtcTimestamp(state.wuForecastUpdatedAtUtc)}`,
@@ -636,8 +662,8 @@ function MobileFocusWeatherCard({
   }
 
   return (
-    <article className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-100 px-3 py-2.5">
+    <article className={`overflow-hidden rounded-md border bg-white shadow-sm ${state.fuseStatus ? 'border-rose-300 ring-1 ring-rose-100' : 'border-slate-200'}`}>
+      <div className={`border-b px-3 py-2.5 ${state.fuseStatus ? 'border-rose-100 bg-rose-50/40' : 'border-slate-100'}`}>
         <div className="flex min-w-0 items-start gap-2">
           <div className="min-w-0 flex-1">
             <a href={eventHref} target="_blank" rel="noreferrer" className="flex min-w-0 items-baseline gap-2">
@@ -658,6 +684,7 @@ function MobileFocusWeatherCard({
               >
                 M{metar.count}
               </button>
+              {state.fuseStatus ? <span className="shrink-0 rounded border border-rose-300 bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white" title={fuseTitle}>熔断·{fuseSource}</span> : null}
             </div>
           </div>
 
@@ -868,7 +895,13 @@ export default function MobileFocusWeatherPage() {
 
       try {
         const next = await loadCityState(city, dateSlug)
-        setCityStates((current) => ({ ...current, [city.id]: next }))
+        setCityStates((current) => ({
+          ...current,
+          [city.id]: {
+            ...next,
+            fuseStatus: next.fuseStatus === undefined ? current[city.id]?.fuseStatus : next.fuseStatus,
+          },
+        }))
       } catch (error) {
         setCityStates((current) => ({
           ...current,
@@ -978,6 +1011,17 @@ export default function MobileFocusWeatherPage() {
       focusCities.filter((city) => hasTrainedWeatherModel(city.airportCode)).forEach((city) => appendCityError(city.id, message))
     }) : Promise.resolve()
 
+    const fuseStatusTask = (async () => {
+      const response = await fetch(`/api/focus-weather/fuse-status?${new URLSearchParams({ cityIds: allCityIds }).toString()}`, { cache: 'no-store' })
+      const result = await readJsonResponse<FuseStatusResponse>(response, '天气熔断', { success: false, statuses: {} })
+      if (!response.ok || !result.payload.success) throw new Error(result.error || result.payload.error || '天气熔断状态加载失败')
+      for (const city of focusCities) {
+        patchCity(city.id, { fuseStatus: result.payload.statuses?.[String(city.id)] ?? null })
+      }
+    })().catch((error) => {
+      console.warn('[focus-weather] fuse status load failed', error)
+    })
+
     const marketGroups = new Map<string, City[]>()
     for (const city of focusCities) {
       const date = getFormattedDateForCityUrl(city)
@@ -1016,7 +1060,7 @@ export default function MobileFocusWeatherPage() {
       }
     })()
 
-    await Promise.allSettled([tafTask, wuTask, modelTask, marketTask, metarTask])
+    await Promise.allSettled([tafTask, wuTask, modelTask, fuseStatusTask, marketTask, metarTask])
     setCityStates((current) => Object.fromEntries(Object.entries(current).map(([cityId, state]) => [
       cityId,
       { ...state, loading: false, updatedAt: new Date().toISOString() },

@@ -186,6 +186,20 @@ class WeatherPositionFuseRepository {
       LIMIT ?`).all(Math.max(1, Math.min(500, Math.floor(limit)))) as WeatherFuseEventRow[]
   }
 
+  listEnforcedEventFusesForStationDates(stationIcaos: string[], localDates: string[]) {
+    this.ensureTables()
+    const stations = Array.from(new Set(stationIcaos.map((value) => value.trim().toUpperCase()).filter(Boolean)))
+    const dates = Array.from(new Set(localDates.filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(value))))
+    if (!stations.length || !dates.length) return [] as WeatherFuseEventRow[]
+    const stationPlaceholders = stations.map(() => '?').join(', ')
+    const datePlaceholders = dates.map(() => '?').join(', ')
+    return getDatabase().prepare(`SELECT * FROM weather_position_fuse_events
+      WHERE enforced=1
+        AND station_icao IN (${stationPlaceholders})
+        AND local_date IN (${datePlaceholders})
+      ORDER BY updated_at DESC`).all(...stations, ...dates) as WeatherFuseEventRow[]
+  }
+
   countEventFuses() {
     this.ensureTables()
     const row = getDatabase().prepare(`SELECT COUNT(*) AS total FROM weather_position_fuse_events
