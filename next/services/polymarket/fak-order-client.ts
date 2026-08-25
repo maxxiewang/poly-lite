@@ -7,7 +7,8 @@ type GtdOrderRequest = { mode: 'limit'; side?: 'BUY' | 'SELL'; tokenId: string; 
 type CancelOrderRequest = { action: 'cancel'; orderId: string }
 type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string }
 type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number; requestedShares?: number }
-type DaemonOrderRequest = FakOrderRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest
+type AuditOrderRequest = { action: 'audit-order'; orderId: string; tokenId: string }
+type DaemonOrderRequest = FakOrderRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest | AuditOrderRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -43,6 +44,10 @@ class PolymarketFakOrderClient {
   }
 
   reconcile(input: ReconcileOrderRequest) {
+    return this.enqueue(input)
+  }
+
+  auditOrder(input: AuditOrderRequest) {
     return this.enqueue(input)
   }
 
@@ -149,4 +154,8 @@ export function cancelPolymarketTokenOrders(input: { tokenId: string }) {
 
 export function reconcilePolymarketOrder(input: { orderId: string; tokenId: string; attempts?: number; requestedShares?: number }) {
   return fakOrderClient.reconcile({ action: 'reconcile', ...input })
+}
+
+export function auditPolymarketOrder(input: { orderId: string; tokenId: string }) {
+  return fakOrderClient.auditOrder({ action: 'audit-order', ...input })
 }

@@ -420,6 +420,25 @@ class ModelAgreementTraderRepository {
       WHERE status IN ('armed', 'submitting', 'fak_submitted', 'gtd_live') ORDER BY updated_at ASC`).all() as ModelAgreementSignalRow[]
   }
 
+  listRecoverableOrderFailureSignals(limit = 100) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT signal.* FROM model_agreement_trade_signals signal
+      WHERE signal.status='failed'
+        AND datetime(signal.expires_at)>datetime('now')
+        AND (
+          signal.invalid_reason LIKE '%gtd_cancel_failed%'
+          OR signal.invalid_reason LIKE '%cancellation_acknowledgement_missing%'
+          OR signal.invalid_reason LIKE '%cancellation_state_unconfirmed%'
+          OR signal.invalid_reason='gtd_not_open_without_matching_trades'
+        )
+        AND EXISTS (
+          SELECT 1 FROM model_agreement_trade_orders orders
+          WHERE orders.signal_id=signal.id AND orders.exchange_order_id IS NOT NULL
+        )
+      ORDER BY signal.updated_at ASC, signal.id ASC LIMIT ?`)
+      .all(Math.max(1, Math.min(100, Math.floor(limit)))) as ModelAgreementSignalRow[]
+  }
+
   listFilledExposureSignals() {
     this.ensureTables()
     return getDatabase().prepare(`SELECT signal.*, SUM(orders.filled_shares) AS filled_shares

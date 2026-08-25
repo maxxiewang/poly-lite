@@ -232,6 +232,9 @@ const snapshotEventLabels: Record<string, string> = {
   gtd_partially_filled_cancelled: '部分成交', gtd_rejected_retrying: '交易所拒绝，自动重试',
   gtd_submission_failed: '下单失败', gtd_submission_unconfirmed: '下单待确认',
   gtd_cancel_unconfirmed: '撤单待确认', gtd_cancel_failed: '撤单失败', signal_expired: '信号到期',
+  gtd_recovery_check_pending: '交易所复核', gtd_recovery_open_order_found: '复核：仍有挂单',
+  gtd_recovery_position_found: '复核：检测到持仓', gtd_recovery_fill_confirmed: '复核：成交确认',
+  gtd_recovery_rearmed: '撤单异常已恢复',
   no_taker_submission_requested: 'NO 扫单提交', no_taker_filled: 'NO 扫单成交', no_taker_zero_fill: 'NO 扫单零成交', no_taker_submission_failed: 'NO 扫单失败',
   abnormal_weather_event_fused: '异常天气熔断', signal_invalidated: '信号失效', signal_armed: '回到等待',
 }
@@ -239,6 +242,16 @@ function snapshotEventLabel(eventType: string) { return snapshotEventLabels[even
 
 function readableReason(reason: string | null | undefined) {
   if (!reason) return '暂无补充原因'
+  if (reason.includes('交易所连续复核确认零成交且无挂单、无持仓') || reason.includes('gtd_recovery_confirmed_no_exposure')) {
+    return '原撤单接口异常，但交易所已连续确认无挂单、无成交、无持仓；允许按当前条件重新评估。'
+  }
+  if (reason.includes('gtd_cancel_failed')) {
+    return '撤单接口或订单状态查询发生异常；系统正在复核活动订单、成交和持仓，确认无风险后将自动恢复。'
+  }
+  if (reason.includes('cancellation_acknowledgement_missing') || reason.includes('cancellation_state_unconfirmed')
+    || reason.includes('gtd_cancel_unconfirmed') || reason.includes('gtd_not_open_without_matching_trades')) {
+    return '撤单终态暂未确认；系统正在复核活动订单、成交和持仓，确认无风险后将自动恢复。'
+  }
   if (reason.includes('target_yes_bid_not_third_or_later') || reason.includes('target_yes_rank_blocked')) {
     return '目标 YES bid 位列市场前二热门档；策略只允许第三热门及以后，因此不下单。'
   }
@@ -254,15 +267,6 @@ function readableReason(reason: string | null | undefined) {
   if (reason.includes('gtd_submission_failed') && reason.includes('Could not create api key')) {
     return '交易所认证在发送订单前失败，未创建交易所订单；认证修复后会按当前策略条件重新评估。'
   }
-  if (reason.includes('no_bid_moved_up_reprice') && reason.includes('UnexpectedResponseError')) {
-    return 'NO bid 上升后准备撤旧单重挂，但交易所订单查询返回空结果；为避免重复下单，已停止自动操作。'
-  }
-  if (reason.includes('no_bid_moved_up_reprice') && reason.includes('gtd_cancel_failed')) {
-    return 'NO bid 上升后准备撤旧单重挂，但撤单终态未确认；为避免重复下单，已停止自动操作。'
-  }
-  if (reason.includes('cancellation_acknowledgement_missing')) return '交易所撤单响应没有确认该订单，策略已停止自动操作。'
-  if (reason.includes('cancellation_state_unconfirmed') || reason.includes('gtd_cancel_unconfirmed')) return '撤单后的订单终态未确认，策略已停止自动操作。'
-  if (reason.includes('gtd_not_open_without_matching_trades')) return '订单已不在挂单列表，但未找到关联成交记录；策略已停止自动操作。'
   if (reason.includes('abnormal_weather_event_fused')) return '机场出现异常天气，已禁止继续买入并启动持仓熔断退出。'
   if (reason.includes('market_day_expired') || reason.includes('signal_expired')) return '对应交易日已结束，信号不再执行。'
   return reason

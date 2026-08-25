@@ -9,6 +9,7 @@ import {
   modelPredictionDetails,
   noLimitAllowed,
   noOrderShares,
+  orderRecoveryEvidence,
   roundHalfUp,
   roundedTargetForBucket,
   shouldSweepNoAsk,
@@ -137,4 +138,26 @@ test('NO ask is swept only after three cancellations and at most a 10c spread', 
   assert.equal(shouldSweepNoAsk(4, 0.10), true)
   assert.equal(shouldSweepNoAsk(3, 0.101), false)
   assert.equal(shouldSweepNoAsk(3, null), false)
+})
+
+test('failed cancellation recovery requires no open order and detects exact-order fills', () => {
+  assert.deepEqual(orderRecoveryEvidence({ openOrders: [], trades: [] }, 'order-1'), {
+    hasOpenOrder: false, filledShares: 0, averageFillPrice: null,
+  })
+  assert.equal(orderRecoveryEvidence({
+    openOrders: [{ id: 'another-order' }], trades: [],
+  }, 'order-1').hasOpenOrder, true)
+
+  const maker = orderRecoveryEvidence({
+    openOrders: [],
+    trades: [{ makerOrders: [{ orderId: 'order-1', matchedAmount: '2.5', price: '0.92' }] }],
+  }, 'order-1')
+  assert.equal(maker.filledShares, 2.5)
+  assert.ok(Math.abs((maker.averageFillPrice ?? 0) - 0.92) < 1e-9)
+
+  const taker = orderRecoveryEvidence({
+    openOrders: [], trades: [{ taker_order_id: 'order-1', size: '3', price: '0.93' }],
+  }, 'order-1')
+  assert.equal(taker.filledShares, 3)
+  assert.ok(Math.abs((taker.averageFillPrice ?? 0) - 0.93) < 1e-9)
 })

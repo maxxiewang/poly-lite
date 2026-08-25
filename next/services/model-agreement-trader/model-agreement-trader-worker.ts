@@ -11,7 +11,8 @@ import { weatherComForecastRepository } from '@/database/repositories/weather-co
 import type { WeatherComForecastSnapshotRow } from '@/database/repositories/weather-com-forecast-repository'
 import { weatherModelInferenceRepository, type WeatherModelInferenceRow } from '@/database/repositories/weather-model-inference-repository'
 import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
-import { cancelPolymarketOrder, placePolymarketGtdOrder, reconcilePolymarketOrder } from '@/services/polymarket/fak-order-client'
+import { fetchCurrentPolymarketPositions } from '@/services/polymarket/current-positions-client'
+import { auditPolymarketOrder, cancelPolymarketOrder, placePolymarketGtdOrder, reconcilePolymarketOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
@@ -36,10 +37,18 @@ const DEFAULT_NOTIFICATION_DEDUP_MS = 60_000
 const DEFAULT_SUBMISSION_RECOVERY_MS = 30_000
 const RETRYABLE_REJECTION_INITIAL_DELAY_MS = 5_000
 const RETRYABLE_REJECTION_MAX_DELAY_MS = 60_000
+const DEFAULT_FAILED_ORDER_RECOVERY_INTERVAL_MS = 2_000
+const DEFAULT_FAILED_ORDER_RECOVERY_CONFIRMATIONS = 2
 
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
 type Quote = { bid: number | null; ask: number | null; spread: number | null }
 type MarketQuotes = { yes: Quote; no: Quote }
+type OrderRecoveryAudit = { openOrders: unknown[]; trades: unknown[]; checkedAt?: string }
+type OrderRecoveryEvidence = {
+  hasOpenOrder: boolean
+  filledShares: number
+  averageFillPrice: number | null
+}
 type ClobBookLevel = { price?: string | number; size?: string | number }
 type ClobBook = { bids?: ClobBookLevel[]; asks?: ClobBookLevel[] }
 type FactorSnapshotContext = {
@@ -80,6 +89,49 @@ function numberEnv(name: string, fallback: number) {
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.stack || error.message : String(error)
+}
+
+function recordValue(value: unknown, ...keys: string[]) {
+  if (!value || typeof value !== 'object') return undefined
+  const record = value as Record<string, unknown>
+  for (const key of keys) if (record[key] !== undefined) return record[key]
+  return undefined
+}
+
+function decimalValue(value: unknown) {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
+}
+
+export function orderRecoveryEvidence(audit: OrderRecoveryAudit, orderId: string): OrderRecoveryEvidence {
+  const hasOpenOrder = audit.openOrders.some((order) => String(recordValue(order, 'id', 'orderId', 'order_id') ?? '') === orderId)
+    || audit.openOrders.length > 0
+  let filledShares = 0
+  let filledNotional = 0
+  for (const trade of audit.trades) {
+    const takerOrderId = String(recordValue(trade, 'takerOrderId', 'taker_order_id') ?? '')
+    if (takerOrderId === orderId) {
+      const shares = decimalValue(recordValue(trade, 'size')) ?? 0
+      const price = decimalValue(recordValue(trade, 'price')) ?? 0
+      filledShares += shares
+      filledNotional += shares * price
+      continue
+    }
+    const makerOrders = recordValue(trade, 'makerOrders', 'maker_orders')
+    if (!Array.isArray(makerOrders)) continue
+    for (const makerOrder of makerOrders) {
+      if (String(recordValue(makerOrder, 'orderId', 'order_id') ?? '') !== orderId) continue
+      const shares = decimalValue(recordValue(makerOrder, 'matchedAmount', 'matched_amount')) ?? 0
+      const price = decimalValue(recordValue(makerOrder, 'price')) ?? 0
+      filledShares += shares
+      filledNotional += shares * price
+    }
+  }
+  return {
+    hasOpenOrder,
+    filledShares,
+    averageFillPrice: filledShares > EPSILON ? filledNotional / filledShares : null,
+  }
 }
 
 function safeJson(value: string) {
@@ -330,12 +382,15 @@ export class ModelAgreementTraderWorker {
   private readonly maxQuoteAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_QUOTE_AGE_MS', DEFAULT_MAX_QUOTE_AGE_MS))
   private readonly notificationDedupMs = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_NOTIFICATION_DEDUP_MS', DEFAULT_NOTIFICATION_DEDUP_MS))
   private readonly submissionRecoveryMs = Math.max(5_000, numberEnv('MODEL_AGREEMENT_TRADER_SUBMISSION_RECOVERY_MS', DEFAULT_SUBMISSION_RECOVERY_MS))
+  private readonly failedOrderRecoveryIntervalMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_FAILED_ORDER_RECOVERY_INTERVAL_MS', DEFAULT_FAILED_ORDER_RECOVERY_INTERVAL_MS))
+  private readonly failedOrderRecoveryConfirmations = Math.max(2, Math.floor(numberEnv('MODEL_AGREEMENT_TRADER_FAILED_ORDER_RECOVERY_CONFIRMATIONS', DEFAULT_FAILED_ORDER_RECOVERY_CONFIRMATIONS)))
   private readonly blockedStations = stationSetEnv('MODEL_AGREEMENT_TRADER_BLOCKED_STATIONS')
   private readonly feed = new MetarMarketFeed((error) => { if (error) console.warn(`[MODEL-AGREEMENT] market feed: ${error}`) })
   private readonly lastOrderRefreshAt = new Map<number, number>()
   private readonly recentNotifications = new Map<string, number>()
   private readonly notificationsInFlight = new Set<string>()
   private readonly retryableSubmissionAttempts = new Map<number, { count: number; retryAt: number }>()
+  private readonly failedOrderRecoveryChecks = new Map<number, { emptyCount: number; checkedAt: number }>()
   private timer: ReturnType<typeof setTimeout> | null = null
   private running = false
   private tickInFlight = false
@@ -416,6 +471,7 @@ export class ModelAgreementTraderWorker {
         latestByStation.set(station, this.latestThreeWaySource(city))
       }
 
+      await this.recoverFailedOrderStates()
       await this.reconcileOpenSignals(latestByStation)
       for (const entry of Array.from(latestByStation.values())) {
         if (entry.floorTemperatureC != null && entry.targetTemperatureC != null) await this.ensureAndEvaluate(entry)
@@ -425,6 +481,102 @@ export class ModelAgreementTraderWorker {
     } finally {
       this.tickInFlight = false
       this.schedule()
+    }
+  }
+
+  private async recoverFailedOrderStates() {
+    const signals = modelAgreementTraderRepository.listRecoverableOrderFailureSignals()
+    if (!signals.length) return
+    const candidates = signals.flatMap((signal) => {
+      const order = modelAgreementTraderRepository.getLatestOrder(signal.id)
+      if (!order?.exchange_order_id) return []
+      const previous = this.failedOrderRecoveryChecks.get(order.id)
+      if (previous && Date.now() - previous.checkedAt < this.failedOrderRecoveryIntervalMs) return []
+      return [{ signal, order, exchangeOrderId: order.exchange_order_id, previous }]
+    })
+    if (!candidates.length) return
+    const wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
+    if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+      console.warn('[MODEL-AGREEMENT] failed-order recovery skipped: Polymarket wallet is not configured')
+      return
+    }
+
+    let positions
+    try {
+      positions = await fetchCurrentPolymarketPositions(wallet)
+    } catch (error) {
+      const checkedAt = Date.now()
+      for (const { order } of candidates) this.failedOrderRecoveryChecks.set(order.id, { emptyCount: 0, checkedAt })
+      console.warn(`[MODEL-AGREEMENT] failed-order position audit failed: ${errorMessage(error)}`)
+      return
+    }
+
+    for (const { signal, order, exchangeOrderId, previous } of candidates) {
+      try {
+        const audit = await auditPolymarketOrder({ orderId: exchangeOrderId, tokenId: signal.execution_asset_id }) as OrderRecoveryAudit
+        const evidence = orderRecoveryEvidence(audit, exchangeOrderId)
+        const position = positions.find((item) => item.asset === signal.execution_asset_id)
+        const positionSize = position?.size ?? 0
+
+        if (evidence.filledShares > EPSILON) {
+          const filled = Math.min(order.requested_shares ?? evidence.filledShares, evidence.filledShares)
+          modelAgreementTraderRepository.updateOrder(order.id, {
+            status: 'filled', filledShares: filled, averageFillPrice: evidence.averageFillPrice,
+            response: { previous: safeJson(order.response_json), recoveryAudit: audit },
+            error: order.error ? `${order.error}; 自动复核确认已有成交` : '自动复核确认已有成交',
+          })
+          modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', invalidReason: null, executedAt: new Date().toISOString() })
+          this.captureFactorSnapshot(signal, 'gtd_recovery_fill_confirmed', `交易所复核确认已成交 ${filled.toFixed(2)} shares，禁止重复下单`, {
+            actionKey: `order:${order.id}:recovery-fill`, order: { ...order, status: 'filled', filled_shares: filled },
+          })
+          this.notify(signal, filled + EPSILON < (order.requested_shares ?? filled) ? 'GTD 已部分成交' : 'GTD 已成交', `${this.signalSummary(signal)}\n交易所复核确认成交 ${filled.toFixed(2)} shares；信号不再重开。`)
+          this.failedOrderRecoveryChecks.delete(order.id)
+          continue
+        }
+
+        if (evidence.hasOpenOrder) {
+          this.failedOrderRecoveryChecks.set(order.id, { emptyCount: 0, checkedAt: Date.now() })
+          this.captureFactorSnapshot(signal, 'gtd_recovery_open_order_found', '交易所复核仍存在活动挂单，继续禁止重复下单', {
+            actionKey: `order:${order.id}:recovery-open`, order,
+          })
+          continue
+        }
+
+        if (positionSize > EPSILON) {
+          this.failedOrderRecoveryChecks.set(order.id, { emptyCount: 0, checkedAt: Date.now() })
+          this.captureFactorSnapshot(signal, 'gtd_recovery_position_found', `交易所复核检测到当前持仓 ${positionSize.toFixed(2)} shares，继续禁止重复下单`, {
+            actionKey: `order:${order.id}:recovery-position`, order,
+          })
+          continue
+        }
+
+        const emptyCount = (previous?.emptyCount ?? 0) + 1
+        if (emptyCount < this.failedOrderRecoveryConfirmations) {
+          this.failedOrderRecoveryChecks.set(order.id, { emptyCount, checkedAt: Date.now() })
+          this.captureFactorSnapshot(signal, 'gtd_recovery_check_pending', `交易所第 ${emptyCount}/${this.failedOrderRecoveryConfirmations} 次确认：无挂单、无成交、无持仓`, {
+            actionKey: `order:${order.id}:recovery-empty:${emptyCount}`, order,
+          })
+          continue
+        }
+
+        const recoveredAt = new Date().toISOString()
+        modelAgreementTraderRepository.updateOrder(order.id, {
+          status: 'cancelled', filledShares: 0, cancelRequestedAt: order.cancel_requested_at ?? recoveredAt,
+          response: { previous: safeJson(order.response_json), recoveryAudit: audit },
+          error: order.error ? `${order.error}; 交易所连续复核确认零成交且无挂单、无持仓` : '交易所连续复核确认零成交且无挂单、无持仓',
+        })
+        modelAgreementTraderRepository.updateSignal(signal.id, {
+          status: 'invalidated', invalidReason: 'gtd_recovery_confirmed_no_exposure',
+          monitorNotificationReason: '交易所已连续确认无挂单、无成交、无持仓；允许按当前条件重新评估',
+        })
+        this.captureFactorSnapshot(signal, 'gtd_recovery_rearmed', '交易所连续确认无挂单、无成交、无持仓；撤单异常已自动纠正，允许重新评估', {
+          actionKey: `order:${order.id}:recovery-cleared`, order: { ...order, status: 'cancelled' },
+        })
+        this.failedOrderRecoveryChecks.delete(order.id)
+      } catch (error) {
+        this.failedOrderRecoveryChecks.set(order.id, { emptyCount: 0, checkedAt: Date.now() })
+        console.warn(`[MODEL-AGREEMENT] failed-order audit failed signal=${signal.id}: ${errorMessage(error)}`)
+      }
     }
   }
 
@@ -1140,8 +1292,8 @@ export class ModelAgreementTraderWorker {
       } else if (state.terminal) {
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: 0, response, error: 'order absent from open orders without matching trades' })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'gtd_not_open_without_matching_trades' })
-        this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', '订单已不在挂单列表，但没有可关联成交；已停止自动操作', { actionKey: `order:${order.id}:not-open-unconfirmed`, order })
-        this.notify(signal, 'GTD 订单终态未确认', `${this.signalSummary(signal)}\n订单不再挂单且无关联成交记录，已停止自动操作。`)
+        this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', '订单已不在挂单列表，但没有可关联成交；已暂停新下单并等待自动复核', { actionKey: `order:${order.id}:not-open-unconfirmed`, order })
+        this.notify(signal, 'GTD 订单终态未确认', `${this.signalSummary(signal)}\n订单不再挂单且暂未关联到成交；已暂停新下单，系统将自动复核挂单、成交和持仓。`)
       } else if (state.isOpen && filled > order.filled_shares) {
         modelAgreementTraderRepository.updateOrder(order.id, { filledShares: filled, averageFillPrice: state.price, response })
         if (order.filled_shares <= EPSILON) {
@@ -1201,14 +1353,14 @@ export class ModelAgreementTraderWorker {
         modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: cancellation acknowledgement missing`, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse } })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: cancellation_acknowledgement_missing` })
         this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', `${reason}: 撤单响应未确认该订单`, { actionKey: `order:${order.id}:cancel-ack-missing`, order })
-        this.notify(signal, 'GTD 撤单状态未确认', `${this.signalSummary(signal)}\n交易所撤单响应未确认该订单，已停止自动操作。`)
+        this.notify(signal, 'GTD 撤单状态未确认', `${this.signalSummary(signal)}\n交易所撤单响应未确认该订单；已暂停新下单，系统将自动复核挂单、成交和持仓。`)
         return 'unconfirmed'
       }
       if (state.isOpen || !state.terminal) {
         modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: cancellation state not confirmed`, cancelRequestedAt: new Date().toISOString(), response: { cancel: response, final: finalResponse } })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: cancellation_state_unconfirmed` })
         this.captureFactorSnapshot(signal, 'gtd_cancel_unconfirmed', `${reason}: 交易所未确认撤单终态`, { actionKey: `order:${order.id}:cancel-unconfirmed`, order })
-        this.notify(signal, 'GTD 撤单状态未确认', `${this.signalSummary(signal)}\n交易所未返回终态，已停止自动操作。`)
+        this.notify(signal, 'GTD 撤单状态未确认', `${this.signalSummary(signal)}\n交易所未返回终态；已暂停新下单，系统将自动复核挂单、成交和持仓。`)
         return 'unconfirmed'
       }
       if (filled > EPSILON) {
@@ -1226,7 +1378,7 @@ export class ModelAgreementTraderWorker {
       modelAgreementTraderRepository.updateOrder(order.id, { error: `${reason}: ${errorMessage(error)}` })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: gtd_cancel_failed` })
       this.captureFactorSnapshot(signal, 'gtd_cancel_failed', `${reason}: ${errorMessage(error)}`, { actionKey: `order:${order.id}:cancel-failed`, order })
-      this.notify(signal, 'GTD 撤单失败', `${this.signalSummary(signal)}\n已停止自动操作，需人工确认订单状态。`)
+      this.notify(signal, 'GTD 撤单失败', `${this.signalSummary(signal)}\n已暂停新下单，系统将自动复核挂单、成交和持仓；只有无法核实时才需要人工处理。`)
       return 'unconfirmed'
     }
   }

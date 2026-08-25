@@ -167,6 +167,31 @@ async function cancelTokenOrders(payload) {
   return client.cancelMarketOrders({ tokenId: payload.tokenId })
 }
 
+async function collectPages(paginator, label) {
+  const items = []
+  let pageCount = 0
+  for await (const page of paginator) {
+    items.push(...page.items)
+    pageCount += 1
+    // A temperature token should never approach this limit. Refuse to return
+    // incomplete evidence because a truncated empty result could cause a
+    // duplicate order.
+    if (pageCount >= 20 && page.hasMore) throw new Error(`${label} pagination exceeded 20 pages`)
+  }
+  return items
+}
+
+async function auditOrder(payload) {
+  if (!payload.orderId || typeof payload.orderId !== 'string') throw new Error('orderId is required')
+  if (!payload.tokenId || typeof payload.tokenId !== 'string') throw new Error('tokenId is required')
+  const client = await getClient()
+  const [openOrders, trades] = await Promise.all([
+    collectPages(client.listOpenOrders({ tokenId: payload.tokenId }), 'open orders'),
+    collectPages(client.listAccountTrades({ tokenId: payload.tokenId }), 'account trades'),
+  ])
+  return { orderId: payload.orderId, tokenId: payload.tokenId, openOrders, trades, checkedAt: new Date().toISOString() }
+}
+
 const rl = createInterface({
   input: process.stdin,
   crlfDelay: Infinity,
@@ -187,6 +212,8 @@ rl.on('line', async (line) => {
       ? await cancelOrder(input)
       : input.action === 'cancel-token-orders'
         ? await cancelTokenOrders(input)
+      : input.action === 'audit-order'
+        ? await auditOrder(input)
       : input.action === 'reconcile'
         ? await reconcileOrder(input)
         : input.action === 'fetch'
