@@ -1,9 +1,11 @@
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
+import { fetchCurrentNoPositions } from '@/services/weather-position-fuse/polymarket-position-client'
 import { WeatherPositionFuseWorker } from '@/services/weather-position-fuse/weather-position-fuse-worker'
 import { weatherPositionFuseService } from '@/services/weather-position-fuse/weather-position-fuse-service'
 
 const enabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_ENABLED?.trim().toLowerCase() ?? '')
 const realOrderEnabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED?.trim().toLowerCase() ?? '')
+const wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
 const feed = new MetarMarketFeed(
   (error) => weatherPositionFuseService.setError(error),
   (marketFeed) => weatherPositionFuseService.updateDetails({ marketFeed: { ...marketFeed, snapshotCount: feed.getSnapshots().length } }),
@@ -11,6 +13,7 @@ const feed = new MetarMarketFeed(
 const worker = new WeatherPositionFuseWorker({
   getMarketSnapshots: () => feed.getSnapshots(),
   getMarketQuote: (assetId) => feed.getQuote(assetId),
+  getCurrentNoPositions: () => fetchCurrentNoPositions(wallet),
   pollIntervalMs: Number(process.env.WEATHER_POSITION_FUSE_POLL_INTERVAL_MS ?? 60_000),
   maxObservationAgeMs: Number(process.env.WEATHER_POSITION_FUSE_MAX_METAR_AGE_MS ?? 4 * 60 * 60_000),
   onError: (error) => weatherPositionFuseService.setError(error.message),

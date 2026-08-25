@@ -25,6 +25,7 @@ export type FuseExitRow = {
   signal_id: number | null
   trigger_reason: string | null
   trigger_snapshot_json: string
+  bucket_label: string | null
   asset_id: string
   condition_id: string
   initial_size: number
@@ -93,7 +94,7 @@ class WeatherPositionFuseRepository {
         id INTEGER PRIMARY KEY AUTOINCREMENT, execution_key TEXT NOT NULL UNIQUE,
         event_id INTEGER NOT NULL, event_slug TEXT NOT NULL, station_icao TEXT NOT NULL, city_name TEXT NOT NULL,
         metar_dedupe_key TEXT NOT NULL, metar_observed_at TEXT NOT NULL, metar_raw TEXT NOT NULL,
-        abnormal_codes TEXT NOT NULL, asset_id TEXT NOT NULL, condition_id TEXT NOT NULL,
+        abnormal_codes TEXT NOT NULL, bucket_label TEXT, asset_id TEXT NOT NULL, condition_id TEXT NOT NULL,
         initial_size REAL NOT NULL, remaining_size REAL NOT NULL, passive_attempts INTEGER NOT NULL DEFAULT 0,
         fak_attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, reason TEXT, error TEXT,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -137,6 +138,7 @@ class WeatherPositionFuseRepository {
     ensureColumn('weather_position_fuse_exits', 'signal_id', 'INTEGER')
     ensureColumn('weather_position_fuse_exits', 'trigger_reason', 'TEXT')
     ensureColumn('weather_position_fuse_exits', 'trigger_snapshot_json', "TEXT NOT NULL DEFAULT '{}'")
+    ensureColumn('weather_position_fuse_exits', 'bucket_label', 'TEXT')
     ensureColumn('weather_position_fuse_exits', 'weather_source', 'TEXT')
     ensureColumn('weather_position_fuse_exits', 'local_date', 'TEXT')
     ensureColumn('weather_position_fuse_events', 'weather_source', 'TEXT')
@@ -276,6 +278,7 @@ class WeatherPositionFuseRepository {
     weatherSource?: 'METAR' | 'SPECI' | 'TAF'; localDate?: string
     triggerType?: FuseExitRow['trigger_type']; signalId?: number | null
     triggerReason?: string | null; triggerSnapshot?: unknown
+    bucketLabel?: string | null
     assetId: string; conditionId: string; initialSize: number; realOrderEnabled: boolean
   }): FuseExitRow | null {
     this.ensureTables()
@@ -284,11 +287,11 @@ class WeatherPositionFuseRepository {
     const inserted = db.prepare(`INSERT OR IGNORE INTO weather_position_fuse_exits (
       execution_key, event_id, event_slug, station_icao, city_name, metar_dedupe_key, metar_observed_at,
       metar_raw, abnormal_codes, trigger_type, signal_id, trigger_reason, trigger_snapshot_json,
-      asset_id, condition_id, initial_size, remaining_size, status, reason, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?)`)
+      bucket_label, asset_id, condition_id, initial_size, remaining_size, status, reason, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?)`)
       .run(input.executionKey, input.eventId, input.eventSlug, input.stationIcao, input.cityName, input.metarDedupeKey,
         input.metarObservedAt, input.metarRaw, input.abnormalCodes.join(','), input.triggerType ?? 'abnormal_weather',
-        input.signalId ?? null, input.triggerReason ?? null, json(input.triggerSnapshot), input.assetId, input.conditionId,
+        input.signalId ?? null, input.triggerReason ?? null, json(input.triggerSnapshot), input.bucketLabel ?? null, input.assetId, input.conditionId,
         input.initialSize, input.initialSize, status, new Date().toISOString())
 
     let acquired = inserted.changes > 0
@@ -307,12 +310,14 @@ class WeatherPositionFuseRepository {
     if (!acquired) return null
     const row = db.prepare(`SELECT * FROM weather_position_fuse_exits WHERE execution_key=?`).get(input.executionKey) as FuseExitRow | undefined
     if (!row) return null
-    if (input.weatherSource || input.localDate) {
+    if (input.weatherSource || input.localDate || input.bucketLabel) {
       db.prepare(`UPDATE weather_position_fuse_exits
-        SET weather_source=COALESCE(?, weather_source), local_date=COALESCE(?, local_date)
-        WHERE id=?`).run(input.weatherSource ?? null, input.localDate ?? null, row.id)
+        SET weather_source=COALESCE(?, weather_source), local_date=COALESCE(?, local_date),
+          bucket_label=COALESCE(?, bucket_label)
+        WHERE id=?`).run(input.weatherSource ?? null, input.localDate ?? null, input.bucketLabel ?? null, row.id)
       row.weather_source = input.weatherSource ?? row.weather_source
       row.local_date = input.localDate ?? row.local_date
+      row.bucket_label = input.bucketLabel ?? row.bucket_label
       checkpoint()
     }
     if (input.realOrderEnabled && row.status !== 'exiting') return null

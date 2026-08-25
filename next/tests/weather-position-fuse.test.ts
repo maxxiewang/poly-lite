@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { detectAbnormalWeather } from '@/services/weather-position-fuse/abnormal-weather'
 import { sellPostOnlyPrice } from '@/services/weather-position-fuse/clob-book-client'
-import { fetchNoPositionsForEvent } from '@/services/weather-position-fuse/polymarket-position-client'
+import { fetchCurrentNoPositions, fetchNoPositionsForEvent } from '@/services/weather-position-fuse/polymarket-position-client'
 import { assessTafWeatherRisk } from '@/services/weather-position-fuse/taf-weather-risk'
 import {
   evaluateThreeSourceNoCondition,
@@ -132,5 +132,24 @@ test('event position lookup requests sizeThreshold zero and returns only NO asse
   assert.equal(positions[0].curPrice, 0.99)
   const url = new URL(requestedUrl)
   assert.equal(url.searchParams.get('eventId'), '123')
+  assert.equal(url.searchParams.get('sizeThreshold'), '0')
+})
+
+test('portfolio position lookup fetches all current NO assets in one request', async () => {
+  let requestedUrl = ''
+  const fetchImpl: typeof fetch = async (input) => {
+    requestedUrl = String(input)
+    return new Response(JSON.stringify([
+      { asset: 'beijing-no', conditionId: 'beijing-condition', size: 5, outcome: 'No', eventSlug: 'beijing-weather' },
+      { asset: 'shanghai-no', conditionId: 'shanghai-condition', size: 3, outcome: 'NO', eventSlug: 'shanghai-weather' },
+      { asset: 'ignored-yes', conditionId: 'other-condition', size: 9, outcome: 'Yes', eventSlug: 'other' },
+    ]), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+
+  const positions = await fetchCurrentNoPositions('0x1111111111111111111111111111111111111111', { fetchImpl })
+  assert.deepEqual(positions.map((position) => position.asset), ['beijing-no', 'shanghai-no'])
+  const url = new URL(requestedUrl)
+  assert.equal(url.searchParams.has('eventId'), false)
+  assert.equal(url.searchParams.get('redeemable'), 'false')
   assert.equal(url.searchParams.get('sizeThreshold'), '0')
 })

@@ -10,6 +10,7 @@ import { metarCityLocalDate } from '@/services/metar-trader/metar-temperature-st
 import { modelPredictionDetails, roundHalfUp } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 import { detectAbnormalWeather } from './abnormal-weather'
 import { evaluateThreeSourceNoCondition } from './three-source-condition'
+import type { PolymarketCurrentPosition } from './polymarket-position-client'
 import { weatherPositionFuseExecutor } from './weather-position-fuse-executor'
 import { assessTafWeatherRisk } from './taf-weather-risk'
 
@@ -66,6 +67,7 @@ export class WeatherPositionFuseWorker {
   constructor(private readonly options: {
     getMarketSnapshots: () => ReadonlyArray<FuseMarketSnapshot>
     getMarketQuote?: (assetId: string) => FuseMarketQuote
+    getCurrentNoPositions: () => Promise<ReadonlyArray<PolymarketCurrentPosition>>
     pollIntervalMs?: number
     maxObservationAgeMs?: number
     onStatus?: (status: WeatherPositionFuseWorkerStatus) => void
@@ -249,31 +251,52 @@ export class WeatherPositionFuseWorker {
     let checked = 0
     let invalid = 0
     let triggered = 0
-    const snapshotByEvent = new Map(snapshots.map((snapshot) => [snapshot.eventSlug, snapshot]))
+    if (!snapshots.length) return { checked, invalid, triggered }
+    const marketByNoAsset = new Map<string, {
+      snapshot: FuseMarketSnapshot
+      line: FuseMarketSnapshot['lines'][number]
+    }>()
+    for (const snapshot of snapshots) {
+      for (const line of snapshot.lines) marketByNoAsset.set(line.noAssetId, { snapshot, line })
+    }
 
-    for (const signal of modelAgreementTraderRepository.listFilledExposureSignals()) {
-      const snapshot = snapshotByEvent.get(signal.event_slug)
-      const line = snapshot?.lines.find((candidate) => candidate.noAssetId === signal.execution_asset_id)
-      if (!snapshot || !line || signal.local_date !== metarCityLocalDate(snapshot.city, new Date())) continue
+    let positions: ReadonlyArray<PolymarketCurrentPosition>
+    try {
+      // Portfolio-first: one positions request per cycle. Historical order
+      // records are optional audit context, never the source of truth for
+      // whether an exposure exists or how many shares must be protected.
+      positions = await this.options.getCurrentNoPositions()
+    } catch (error) {
+      this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+      return { checked, invalid, triggered }
+    }
+
+    for (const position of positions) {
+      const market = marketByNoAsset.get(position.asset)
+      if (!market) continue
+      const { snapshot, line } = market
+      if (position.eventSlug && position.eventSlug !== snapshot.eventSlug) continue
+      const localDate = metarCityLocalDate(snapshot.city, new Date())
       checked += 1
       try {
-        const wu = weatherComForecastRepository.getLatest(signal.city_id, signal.local_date) ?? null
-        const taf = aviationTafForecastRepository.getLatestForCity(signal.city_id) ?? null
+        const wu = weatherComForecastRepository.getLatest(snapshot.city.id, localDate) ?? null
+        const taf = aviationTafForecastRepository.getLatestForCity(snapshot.city.id) ?? null
         const validFrom = taf?.valid_from_utc ? Date.parse(taf.valid_from_utc) : Number.NaN
         const validTo = taf?.valid_to_utc ? Date.parse(taf.valid_to_utc) : Number.NaN
         const tafIsCurrent = Boolean(taf && taf.report_type !== 'cnl'
           && Number.isFinite(validFrom) && Number.isFinite(validTo)
           && validFrom <= Date.now() && Date.now() < validTo)
         const tafHigh = tafIsCurrent && taf
-          ? tafHighForLocalDate(taf.raw_taf, taf.issue_time_utc ?? undefined, signal.local_date, snapshot.city.timezone)
+          ? tafHighForLocalDate(taf.raw_taf, taf.issue_time_utc ?? undefined, localDate, snapshot.city.timezone)
           : null
         // A pending or failed newest inference is a data-health state, not a
         // bearish model update. Only a completed successful inference may
         // invalidate a live position thesis.
-        const model = weatherModelInferenceRepository.getLatestSuccessfulForDate(signal.station_icao, signal.local_date) ?? null
+        const stationIcao = snapshot.city.airportCode!.trim().toUpperCase()
+        const model = weatherModelInferenceRepository.getLatestSuccessfulForDate(stationIcao, localDate) ?? null
         const modelPredictionC = model?.predicted_tmax_c ?? null
         const condition = evaluateThreeSourceNoCondition({
-          bucketLabel: signal.bucket_label,
+          bucketLabel: line.label,
           wuForecastHighF: wu?.forecast_high_f ?? null,
           tafTemperatureC: tafHigh?.temperatureC ?? null,
           modelPredictionC,
@@ -281,44 +304,49 @@ export class WeatherPositionFuseWorker {
         if (condition.status !== 'invalid' || !wu || wu.forecast_high_f == null || !taf || !tafHigh || !model) continue
         invalid += 1
 
+        const linkedSignalCandidate = modelAgreementTraderRepository.getLatestSignalForEventAsset(snapshot.eventSlug, position.asset)
+        const linkedSignal = linkedSignalCandidate?.local_date === localDate ? linkedSignalCandidate : null
         const modelDetails = modelPredictionDetails(model)
-        const entryOrders = modelAgreementTraderRepository.listOrdersForSignals([signal.id])
-        const yesQuote = this.options.getMarketQuote?.(signal.yes_asset_id) ?? null
-        const noQuote = this.options.getMarketQuote?.(signal.execution_asset_id) ?? null
+        const entryOrders = linkedSignal ? modelAgreementTraderRepository.listOrdersForSignals([linkedSignal.id]) : []
+        const yesQuote = this.options.getMarketQuote?.(line.yesAssetId) ?? null
+        const noQuote = this.options.getMarketQuote?.(line.noAssetId) ?? null
         const evaluatedAt = new Date().toISOString()
-        const sourceKey = `condition:${signal.id}:wu:${wu.id}:taf:${taf.id}:model:${model.id}`
+        const sourceKey = `condition:${snapshot.eventId}:${position.asset}:wu:${wu.id}:taf:${taf.id}:model:${model.id}`
         const triggerSnapshot = {
           triggerType: 'signal_condition_invalidated',
           evaluatedAt,
           reason: condition.reason,
-          signal: {
-            id: signal.id,
-            strategyVersion: signal.strategy_version,
-            stationIcao: signal.station_icao,
-            cityId: signal.city_id,
-            cityName: signal.city_name,
-            localDate: signal.local_date,
-            eventSlug: signal.event_slug,
-            bucketLabel: signal.bucket_label,
-            assetId: signal.execution_asset_id,
-            attributedFilledShares: signal.filled_shares,
+          position: {
+            assetId: position.asset,
+            conditionId: position.conditionId,
+            size: position.size,
+            averagePrice: position.avgPrice,
+            currentPrice: position.curPrice,
+            eventSlug: position.eventSlug || snapshot.eventSlug,
+            bucketLabel: line.label,
           },
-          entry: {
-            inferenceId: signal.inference_id,
-            wuSnapshotId: signal.wu_snapshot_id,
-            wuForecastHighF: signal.wu_forecast_high_f,
-            wuTemperatureC: signal.wu_temperature_c,
-            wuRoundedTemperatureC: signal.wu_rounded_temperature_c,
-            tafSnapshotId: signal.taf_snapshot_id,
-            tafTemperatureC: signal.taf_temperature_c,
-            tafIssueTimeUtc: signal.taf_issue_time_utc,
-            modelPredictionC: signal.model_prediction_c,
-            modelRoundedTemperatureC: signal.model_rounded_temperature_c,
-            modelPredictionRoute: signal.model_prediction_route,
-            floorTemperatureC: signal.agreement_temperature_c,
-            targetTemperatureC: signal.target_temperature_c,
+          linkedSignal: linkedSignal ? {
+            id: linkedSignal.id,
+            strategyVersion: linkedSignal.strategy_version,
+            stationIcao: linkedSignal.station_icao,
+            cityId: linkedSignal.city_id,
+            cityName: linkedSignal.city_name,
+            localDate: linkedSignal.local_date,
+            inferenceId: linkedSignal.inference_id,
+            wuSnapshotId: linkedSignal.wu_snapshot_id,
+            wuForecastHighF: linkedSignal.wu_forecast_high_f,
+            wuTemperatureC: linkedSignal.wu_temperature_c,
+            wuRoundedTemperatureC: linkedSignal.wu_rounded_temperature_c,
+            tafSnapshotId: linkedSignal.taf_snapshot_id,
+            tafTemperatureC: linkedSignal.taf_temperature_c,
+            tafIssueTimeUtc: linkedSignal.taf_issue_time_utc,
+            modelPredictionC: linkedSignal.model_prediction_c,
+            modelRoundedTemperatureC: linkedSignal.model_rounded_temperature_c,
+            modelPredictionRoute: linkedSignal.model_prediction_route,
+            floorTemperatureC: linkedSignal.agreement_temperature_c,
+            targetTemperatureC: linkedSignal.target_temperature_c,
             orders: entryOrders,
-          },
+          } : null,
           current: {
             wuSnapshotId: wu.id,
             wuForecastHighF: wu.forecast_high_f,
@@ -346,13 +374,14 @@ export class WeatherPositionFuseWorker {
           },
         }
         const result = await weatherPositionFuseExecutor.executeCondition({
-          cityName: signal.city_name,
-          stationIcao: signal.station_icao,
+          cityName: snapshot.city.nameEn,
+          stationIcao,
           eventId: snapshot.eventId,
-          eventSlug: signal.event_slug,
-          signalId: signal.id,
-          assetId: signal.execution_asset_id,
-          maxPositionSize: signal.filled_shares,
+          eventSlug: snapshot.eventSlug,
+          localDate,
+          bucketLabel: line.label,
+          signalId: linkedSignal?.id ?? null,
+          position,
           sourceKey,
           evaluatedAt,
           reason: condition.reason,

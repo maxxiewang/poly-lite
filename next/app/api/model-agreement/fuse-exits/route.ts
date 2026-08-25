@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
           orders: ordersByExit.get(exit.id) ?? [],
           signal_id: exit.signal_id ?? signal?.id ?? null,
           local_date: signal?.local_date ?? exit.local_date ?? null,
-          bucket_label: signal?.bucket_label ?? null,
+          bucket_label: signal?.bucket_label ?? exit.bucket_label ?? null,
         }
       }),
     })

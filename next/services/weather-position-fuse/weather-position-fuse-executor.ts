@@ -90,9 +90,10 @@ export type ThreeSourceConditionFuseTrigger = {
   stationIcao: string
   eventId: number
   eventSlug: string
-  signalId: number
-  assetId: string
-  maxPositionSize: number
+  localDate: string
+  bucketLabel: string
+  signalId: number | null
+  position: PolymarketCurrentPosition
   sourceKey: string
   evaluatedAt: string
   reason: string
@@ -114,6 +115,7 @@ type PositionFuseContext = {
   snapshot: unknown
   weatherSource: 'METAR' | 'SPECI' | 'TAF' | null
   localDate: string | null
+  bucketLabel: string | null
 }
 
 class WeatherPositionFuseExecutor {
@@ -156,6 +158,7 @@ class WeatherPositionFuseExecutor {
       },
       weatherSource: trigger.sourceType,
       localDate: trigger.localDate,
+      bucketLabel: null,
     }
     const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
     if (!positions.length) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
@@ -186,20 +189,18 @@ class WeatherPositionFuseExecutor {
       reason: trigger.reason,
       snapshot: trigger.snapshot,
       weatherSource: null,
-      localDate: null,
+      localDate: trigger.localDate,
+      bucketLabel: trigger.bucketLabel,
     }
-    const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
-    const current = positions.find((position) => position.asset === trigger.assetId)
-    if (!current) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    const current = trigger.position
     // At 99c or above, the held NO is already effectively resolved in our
     // favour. Do not create a fuse record, cancel orders or spend fees/slippage
     // trying to exit a position with only negligible remaining upside.
     if (shouldSuppressConditionFuseForCurrentPrice(current.curPrice)) {
       return { positions: 0, completed: 0, partial: 0, shadow: 0 }
     }
-    const managedSize = Math.min(current.size, Math.max(0, trigger.maxPositionSize))
-    if (managedSize <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
-    const result = await this.exitPosition(context, { ...current, size: managedSize })
+    if (current.size <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    const result = await this.exitPosition(context, current)
     if (result === 'ignored') return { positions: 0, completed: 0, partial: 0, shadow: 0 }
     return {
       positions: 1,
@@ -212,7 +213,7 @@ class WeatherPositionFuseExecutor {
   private async exitPosition(trigger: PositionFuseContext, position: PolymarketCurrentPosition) {
     const mode = this.realOrderEnabled ? 'real' : 'shadow'
     // Three passive attempts are a lifetime budget for this event/asset exit,
-    // not a budget that resets with every subsequent METAR report.
+    // not a budget that resets with every subsequent condition/weather update.
     const executionKey = `${mode}:${trigger.eventId}:${position.asset}`
     const exit = weatherPositionFuseRepository.claimExit({
       executionKey,
@@ -230,6 +231,7 @@ class WeatherPositionFuseExecutor {
       signalId: trigger.signalId,
       triggerReason: trigger.reason,
       triggerSnapshot: trigger.snapshot,
+      bucketLabel: trigger.bucketLabel,
       assetId: position.asset,
       conditionId: position.conditionId,
       initialSize: position.size,

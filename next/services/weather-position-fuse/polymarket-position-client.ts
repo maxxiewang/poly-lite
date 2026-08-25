@@ -43,16 +43,17 @@ function normalizePosition(value: unknown): PolymarketCurrentPosition | null {
   }
 }
 
-export async function fetchNoPositionsForEvent(
+async function fetchNoPositions(
   wallet: string,
-  eventId: number,
-  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+  options: { eventId?: number; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
 ) {
   if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) throw new Error('A valid Polymarket profile/funder wallet is required')
-  if (!Number.isInteger(eventId) || eventId <= 0) throw new Error('A positive Polymarket eventId is required')
+  if (options.eventId != null && (!Number.isInteger(options.eventId) || options.eventId <= 0)) {
+    throw new Error('A positive Polymarket eventId is required')
+  }
   const url = new URL(POSITIONS_API)
   url.searchParams.set('user', wallet)
-  url.searchParams.set('eventId', String(eventId))
+  if (options.eventId != null) url.searchParams.set('eventId', String(options.eventId))
   url.searchParams.set('sizeThreshold', '0')
   url.searchParams.set('redeemable', 'false')
   url.searchParams.set('limit', '500')
@@ -72,4 +73,20 @@ export async function fetchNoPositionsForEvent(
     if (!current || position.size > current.size) byAsset.set(position.asset, position)
   }
   return Array.from(byAsset.values())
+}
+
+/** Fetch every current NO position once for portfolio-first condition checks. */
+export async function fetchCurrentNoPositions(
+  wallet: string,
+  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+) {
+  return fetchNoPositions(wallet, options)
+}
+
+export async function fetchNoPositionsForEvent(
+  wallet: string,
+  eventId: number,
+  options: { fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+) {
+  return fetchNoPositions(wallet, { ...options, eventId })
 }
