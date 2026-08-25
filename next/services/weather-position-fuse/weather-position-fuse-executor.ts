@@ -23,6 +23,7 @@ import { shouldSuppressFuseForCurrentPrice } from './three-source-condition'
 
 const EPSILON = 0.000_001
 const PASSIVE_ATTEMPTS = 3
+const DEFAULT_SELL_GTD_REST_SCHEDULE_MS = [60_000, 120_000, 360_000] as const
 
 function boolEnv(name: string, fallback = false) {
   const value = process.env[name]?.trim().toLowerCase()
@@ -36,6 +37,14 @@ function numberEnv(name: string, fallback: number) {
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+export function sellGtdRestDurationMs(
+  attempt: number,
+  schedule: ReadonlyArray<number> = DEFAULT_SELL_GTD_REST_SCHEDULE_MS,
+) {
+  const index = Math.max(0, Math.min(2, Math.floor(attempt) - 1))
+  return Math.max(5_000, Number(schedule[index]) || schedule[2] || DEFAULT_SELL_GTD_REST_SCHEDULE_MS[2])
 }
 
 function errorMessage(error: unknown) {
@@ -140,7 +149,11 @@ type ExitOrderRecord = Parameters<typeof weatherPositionFuseRepository.recordOrd
 
 class WeatherPositionFuseExecutor {
   private readonly realOrderEnabled = boolEnv('WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED')
-  private readonly passiveRestMs = Math.max(1_000, numberEnv('WEATHER_POSITION_FUSE_GTD_REST_MS', 15_000))
+  private readonly passiveRestScheduleMs = [
+    Math.max(5_000, numberEnv('WEATHER_POSITION_FUSE_GTD_FIRST_REST_MS', DEFAULT_SELL_GTD_REST_SCHEDULE_MS[0])),
+    Math.max(5_000, numberEnv('WEATHER_POSITION_FUSE_GTD_SECOND_REST_MS', DEFAULT_SELL_GTD_REST_SCHEDULE_MS[1])),
+    Math.max(5_000, numberEnv('WEATHER_POSITION_FUSE_GTD_THIRD_REST_MS', DEFAULT_SELL_GTD_REST_SCHEDULE_MS[2])),
+  ]
   private readonly verificationAttempts = Math.max(2, Math.min(5, numberEnv('WEATHER_POSITION_FUSE_VERIFY_ATTEMPTS', 5)))
   private readonly verificationDelayMs = Math.max(500, numberEnv('WEATHER_POSITION_FUSE_VERIFY_DELAY_MS', 2_000))
   private readonly wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
@@ -482,7 +495,9 @@ class WeatherPositionFuseExecutor {
         const price = sellPostOnlyPrice(book)
         if (price == null || remaining < book.minOrderSize - EPSILON) break
         const requestedSize = remaining
+        const restMs = sellGtdRestDurationMs(attempt, this.passiveRestScheduleMs)
         const exchangeFacts: Record<string, unknown> = { preflight }
+        exchangeFacts.restMs = restMs
         let response: unknown = exchangeFacts
         let orderId: string | null = null
         let filledSize = 0
@@ -492,7 +507,7 @@ class WeatherPositionFuseExecutor {
             tokenId: position.asset,
             price,
             size: requestedSize,
-            expiration: Math.floor(Date.now() / 1_000) + Math.max(300, Math.ceil(this.passiveRestMs / 1_000) + 240),
+            expiration: Math.floor(Date.now() / 1_000) + Math.max(300, Math.ceil(restMs / 1_000) + 240),
             postOnly: true,
           })
           exchangeFacts.placement = placement
@@ -500,7 +515,7 @@ class WeatherPositionFuseExecutor {
           if (!orderId) throw new Error('SELL GTD response is missing orderId')
           filledSize = filledSharesFromResponse(placement, requestedSize)
           if (filledSize < requestedSize - EPSILON) {
-            await wait(this.passiveRestMs)
+            await wait(restMs)
           }
 
           let terminal = false

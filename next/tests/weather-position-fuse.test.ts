@@ -7,9 +7,19 @@ import { fetchCurrentNoPositions, fetchNoPositionsForEvent } from '@/services/we
 import { assessTafWeatherRisk } from '@/services/weather-position-fuse/taf-weather-risk'
 import { orderRecoveryEvidence, resolveSellOrderFacts } from '@/services/polymarket/order-recovery'
 import {
+  sellGtdRestDurationMs,
+} from '@/services/weather-position-fuse/weather-position-fuse-executor'
+import {
   evaluateThreeSourceNoCondition,
   shouldSuppressFuseForCurrentPrice,
 } from '@/services/weather-position-fuse/three-source-condition'
+
+test('fuse SELL GTD stages rest for 60, 120 and 360 seconds', () => {
+  assert.equal(sellGtdRestDurationMs(1), 60_000)
+  assert.equal(sellGtdRestDurationMs(2), 120_000)
+  assert.equal(sellGtdRestDurationMs(3), 360_000)
+  assert.equal(sellGtdRestDurationMs(9), 360_000)
+})
 
 test('three-source condition fuse exits only when the floor enters the held NO bucket', () => {
   assert.equal(evaluateThreeSourceNoCondition({
