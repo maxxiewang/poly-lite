@@ -1610,8 +1610,8 @@ function FocusWeatherCard({
   }
 
   return (
-    <article className={`overflow-hidden rounded-md border bg-white shadow-sm ${state.fuseStatus ? 'border-rose-300 ring-1 ring-rose-100' : 'border-slate-200'}`}>
-      <div className={`border-b px-3 py-2 ${state.fuseStatus ? 'border-rose-100 bg-rose-50/40' : 'border-slate-100'}`}>
+    <article className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden">
             <a

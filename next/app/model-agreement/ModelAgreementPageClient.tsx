@@ -389,8 +389,14 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
 
   const content = <div className={`mx-auto w-full max-w-7xl ${mobile ? 'px-3 py-3' : 'px-5 py-4'}`}>
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>三源保守下限交易</h1>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>三源保守下限交易</h1>
+          <div className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-1 text-xs font-medium">
+            <button type="button" onClick={() => setActiveView('signals')} className={`h-8 rounded-md px-3 ${activeView === 'signals' ? 'bg-slate-900 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>模型交易</button>
+            <button type="button" onClick={() => setActiveView('fuses')} className={`h-8 rounded-md px-3 ${activeView === 'fuses' ? 'bg-rose-700 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>熔断记录{fuseSummary ? <span className="ml-1 opacity-70">{fuseSummary.locked}</span> : null}</button>
+          </div>
+        </div>
         <p className="mt-1 max-w-3xl text-xs text-gray-500">{activeView === 'signals' ? '取 WU / TAF / 模型的最低值 T，买入 T-1 档 NO；目标 YES bid 须在第三热门及以后，NO 价格须在 50¢–95¢ 之间。' : '集中展示城市当日天气锁，以及有持仓时 SELL NO 的三次 GTD、最终 FAK、成交和剩余仓位。'}</p>
       </div>
       <button type="button" onClick={() => void (activeView === 'signals' ? load() : loadFuses())} disabled={activeView === 'signals' ? loading : fuseLoading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
@@ -399,11 +405,6 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
     </header>
 
     {error ? <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
-
-    <div className="mb-4 inline-flex rounded-lg border border-gray-200 bg-white p-1 text-xs font-medium">
-      <button type="button" onClick={() => setActiveView('signals')} className={`h-8 rounded-md px-3 ${activeView === 'signals' ? 'bg-slate-900 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>模型交易</button>
-      <button type="button" onClick={() => setActiveView('fuses')} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 ${activeView === 'fuses' ? 'bg-rose-700 text-white' : 'text-gray-600 hover:bg-gray-50'}`}><ShieldAlert className="h-3.5 w-3.5" />熔断记录{fuseSummary ? <span className="opacity-70">{fuseSummary.locked}</span> : null}</button>
-    </div>
 
     <div className={activeView === 'signals' ? '' : 'hidden'}>
     <section className={`mb-4 overflow-hidden rounded-lg border border-gray-200 bg-white ${mobile ? 'grid grid-cols-2 divide-x divide-y' : 'flex flex-wrap items-stretch divide-x'}`}>
