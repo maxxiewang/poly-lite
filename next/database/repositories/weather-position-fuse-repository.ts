@@ -19,6 +19,8 @@ export type FuseExitRow = {
   metar_observed_at: string
   metar_raw: string
   abnormal_codes: string
+  weather_source: 'METAR' | 'SPECI' | 'TAF' | null
+  local_date: string | null
   trigger_type: 'abnormal_weather' | 'signal_condition_invalidated'
   signal_id: number | null
   trigger_reason: string | null
@@ -51,6 +53,22 @@ export type FuseOrderRow = {
   response_json: string
   error: string | null
   created_at: string
+}
+
+export type WeatherFuseEventRow = {
+  event_id: number
+  event_slug: string
+  station_icao: string
+  city_name: string
+  metar_dedupe_key: string
+  metar_observed_at: string
+  metar_raw: string
+  abnormal_codes: string
+  weather_source: 'METAR' | 'SPECI' | 'TAF' | null
+  local_date: string | null
+  enforced: number
+  created_at: string
+  updated_at: string
 }
 
 let initialized = false
@@ -92,6 +110,19 @@ class WeatherPositionFuseRepository {
       );
       CREATE INDEX IF NOT EXISTS idx_weather_position_fuse_events_slug
         ON weather_position_fuse_events(event_slug, enforced);
+      CREATE TABLE IF NOT EXISTS weather_position_fuse_evidence (
+        evidence_key TEXT PRIMARY KEY,
+        source_dedupe_key TEXT NOT NULL,
+        station_icao TEXT NOT NULL,
+        weather_source TEXT NOT NULL,
+        local_date TEXT NOT NULL,
+        observed_at TEXT NOT NULL,
+        raw_report TEXT NOT NULL,
+        abnormal_codes TEXT NOT NULL,
+        processed_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_weather_position_fuse_evidence_station_date
+        ON weather_position_fuse_evidence(station_icao, local_date, processed_at DESC);
       CREATE TABLE IF NOT EXISTS weather_position_fuse_orders (
         id INTEGER PRIMARY KEY AUTOINCREMENT, exit_id INTEGER NOT NULL, stage TEXT NOT NULL,
         attempt INTEGER NOT NULL, order_id TEXT, requested_size REAL NOT NULL, filled_size REAL NOT NULL DEFAULT 0,
@@ -106,12 +137,17 @@ class WeatherPositionFuseRepository {
     ensureColumn('weather_position_fuse_exits', 'signal_id', 'INTEGER')
     ensureColumn('weather_position_fuse_exits', 'trigger_reason', 'TEXT')
     ensureColumn('weather_position_fuse_exits', 'trigger_snapshot_json', "TEXT NOT NULL DEFAULT '{}'")
+    ensureColumn('weather_position_fuse_exits', 'weather_source', 'TEXT')
+    ensureColumn('weather_position_fuse_exits', 'local_date', 'TEXT')
+    ensureColumn('weather_position_fuse_events', 'weather_source', 'TEXT')
+    ensureColumn('weather_position_fuse_events', 'local_date', 'TEXT')
   }
 
   recordEventFuse(input: {
     eventId: number; eventSlug: string; stationIcao: string; cityName: string
     metarDedupeKey: string; metarObservedAt: string; metarRaw: string
     abnormalCodes: string[]; enforced: boolean
+    weatherSource?: 'METAR' | 'SPECI' | 'TAF'; localDate?: string
   }) {
     this.ensureTables()
     getDatabase().prepare(`INSERT INTO weather_position_fuse_events (
@@ -128,6 +164,9 @@ class WeatherPositionFuseRepository {
       .run(input.eventId, input.eventSlug, input.stationIcao, input.cityName,
         input.metarDedupeKey, input.metarObservedAt, input.metarRaw,
         input.abnormalCodes.join(','), input.enforced ? 1 : 0, new Date().toISOString())
+    getDatabase().prepare(`UPDATE weather_position_fuse_events
+      SET weather_source=COALESCE(?, weather_source), local_date=COALESCE(?, local_date)
+      WHERE event_id=?`).run(input.weatherSource ?? null, input.localDate ?? null, input.eventId)
     checkpoint()
   }
 
@@ -137,6 +176,48 @@ class WeatherPositionFuseRepository {
     const row = getDatabase().prepare(`SELECT 1 AS fused FROM weather_position_fuse_events
       WHERE event_slug=? AND enforced=1 LIMIT 1`).get(eventSlug) as { fused: number } | undefined
     return Boolean(row?.fused)
+  }
+
+  listRecentEventFuses(limit = 100) {
+    this.ensureTables()
+    return getDatabase().prepare(`SELECT * FROM weather_position_fuse_events
+      WHERE enforced=1
+      ORDER BY metar_observed_at DESC, updated_at DESC
+      LIMIT ?`).all(Math.max(1, Math.min(500, Math.floor(limit)))) as WeatherFuseEventRow[]
+  }
+
+  countEventFuses() {
+    this.ensureTables()
+    const row = getDatabase().prepare(`SELECT COUNT(*) AS total FROM weather_position_fuse_events
+      WHERE enforced=1`).get() as { total: number }
+    return row.total
+  }
+
+  hasProcessedEvidence(sourceDedupeKey: string, localDate: string) {
+    this.ensureTables()
+    const row = getDatabase().prepare(`SELECT 1 AS found FROM weather_position_fuse_evidence
+      WHERE evidence_key=? LIMIT 1`).get(`${sourceDedupeKey}:${localDate}`) as { found: number } | undefined
+    return Boolean(row?.found)
+  }
+
+  recordProcessedEvidence(input: {
+    sourceDedupeKey: string
+    stationIcao: string
+    weatherSource: 'METAR' | 'SPECI' | 'TAF'
+    localDate: string
+    observedAt: string
+    rawReport: string
+    abnormalCodes: string[]
+  }) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT OR IGNORE INTO weather_position_fuse_evidence (
+      evidence_key, source_dedupe_key, station_icao, weather_source, local_date,
+      observed_at, raw_report, abnormal_codes, processed_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(`${input.sourceDedupeKey}:${input.localDate}`, input.sourceDedupeKey, input.stationIcao,
+        input.weatherSource, input.localDate, input.observedAt, input.rawReport,
+        input.abnormalCodes.join(','), new Date().toISOString())
+    checkpoint()
   }
 
   isAssetConditionFused(eventSlug: string, assetId: string) {
@@ -178,6 +259,7 @@ class WeatherPositionFuseRepository {
   claimExit(input: {
     executionKey: string; eventId: number; eventSlug: string; stationIcao: string; cityName: string
     metarDedupeKey: string; metarObservedAt: string; metarRaw: string; abnormalCodes: string[]
+    weatherSource?: 'METAR' | 'SPECI' | 'TAF'; localDate?: string
     triggerType?: FuseExitRow['trigger_type']; signalId?: number | null
     triggerReason?: string | null; triggerSnapshot?: unknown
     assetId: string; conditionId: string; initialSize: number; realOrderEnabled: boolean
@@ -211,6 +293,14 @@ class WeatherPositionFuseRepository {
     if (!acquired) return null
     const row = db.prepare(`SELECT * FROM weather_position_fuse_exits WHERE execution_key=?`).get(input.executionKey) as FuseExitRow | undefined
     if (!row) return null
+    if (input.weatherSource || input.localDate) {
+      db.prepare(`UPDATE weather_position_fuse_exits
+        SET weather_source=COALESCE(?, weather_source), local_date=COALESCE(?, local_date)
+        WHERE id=?`).run(input.weatherSource ?? null, input.localDate ?? null, row.id)
+      row.weather_source = input.weatherSource ?? row.weather_source
+      row.local_date = input.localDate ?? row.local_date
+      checkpoint()
+    }
     if (input.realOrderEnabled && row.status !== 'exiting') return null
     if (!input.realOrderEnabled && row.status !== 'shadow') return null
     return row

@@ -16,6 +16,7 @@ import { auditPolymarketOrder, cancelPolymarketOrder, placePolymarketGtdOrder, r
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
+import { weatherRiskGuard } from '@/services/weather-position-fuse/weather-risk-guard'
 
 const EPSILON = 1e-9
 const STRATEGY_VERSION = 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V2'
@@ -471,6 +472,7 @@ export class ModelAgreementTraderWorker {
         latestByStation.set(station, this.latestThreeWaySource(city))
       }
 
+      await this.refreshWeatherGuards(Array.from(latestByStation.values()))
       await this.recoverFailedOrderStates()
       await this.reconcileOpenSignals(latestByStation)
       for (const entry of Array.from(latestByStation.values())) {
@@ -482,6 +484,34 @@ export class ModelAgreementTraderWorker {
       this.tickInFlight = false
       this.schedule()
     }
+  }
+
+  private async refreshWeatherGuards(sources: ThreeWayFloorSource[]) {
+    const candidates = sources.flatMap((source) => {
+      if (source.floorTemperatureC == null || source.targetTemperatureC == null) return []
+      const line = this.findLine(source.city, source.targetTemperatureC)
+      const snapshot = line
+        ? this.feed.getSnapshots().find((item) => item.city.id === source.city.id && item.eventSlug === line.eventSlug)
+        : null
+      return line && snapshot ? [{ source, eventId: snapshot.eventId, eventSlug: line.eventSlug }] : []
+    })
+    let cursor = 0
+    const worker = async () => {
+      while (cursor < candidates.length) {
+        const candidate = candidates[cursor++]
+        try {
+          await weatherRiskGuard.checkAndEnforce({
+            city: candidate.source.city,
+            localDate: candidate.source.localDate,
+            eventId: candidate.eventId,
+            eventSlug: candidate.eventSlug,
+          })
+        } catch (error) {
+          console.warn(`[MODEL-AGREEMENT] weather guard refresh failed station=${candidate.source.city.airportCode}: ${errorMessage(error)}`)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, candidates.length) }, () => worker()))
   }
 
   private async recoverFailedOrderStates() {
@@ -651,6 +681,26 @@ export class ModelAgreementTraderWorker {
     if (!line) return
     const station = city.airportCode!.trim().toUpperCase()
     const key = `${station}:${source.localDate}:${STRATEGY_VERSION}:NO:${line.noAssetId}`
+    const existing = modelAgreementTraderRepository.getSignalByKey(key)
+    const marketSnapshot = this.feed.getSnapshots().find((item) => item.city.id === city.id && item.eventSlug === line.eventSlug)
+    if (!marketSnapshot) return
+    const weatherGuard = await weatherRiskGuard.checkAndEnforce({
+      city,
+      localDate: source.localDate,
+      eventId: marketSnapshot.eventId,
+      eventSlug: line.eventSlug,
+    })
+    if (weatherGuard.status !== 'clear') {
+      if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {
+        if (weatherGuard.status === 'fused') {
+          this.captureFactorSnapshot(existing, 'abnormal_weather_event_fused', weatherGuard.reason ?? '城市当日天气熔断')
+          await this.closeSignal(existing, 'abnormal_weather_event_fused', 'invalidated')
+        } else {
+          this.recordMonitorNotificationReason(existing, `天气熔断守门暂不可用，暂停下单：${weatherGuard.reason ?? '天气数据无法确认'}`)
+        }
+      }
+      return
+    }
     const input = {
       signal_key: key, station_icao: station, city_id: city.id, city_name: city.nameEn, local_date: source.localDate,
       strategy_version: STRATEGY_VERSION, inference_id: model.id,
@@ -669,7 +719,6 @@ export class ModelAgreementTraderWorker {
       execution_side: 'NO' as const, execution_asset_id: line.noAssetId,
       expires_at: signalExpiry(localDateEndUtc(source.localDate, city.timezone), line.marketEndAt),
     }
-    const existing = modelAgreementTraderRepository.getSignalByKey(key)
     const candidateNoQuote = this.quote(line.noAssetId)
     const candidateLimit = candidateNoQuote.bid != null
       ? this.postOnlyLimit(candidateNoQuote.bid, candidateNoQuote.ask)
@@ -939,7 +988,7 @@ export class ModelAgreementTraderWorker {
     // submitted/executed order into a second order on the next poll.
     if (!['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(signal.status)) return
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
-      this.captureFactorSnapshot(signal, 'abnormal_weather_event_fused', '机场实况出现异常天气，该事件已进入熔断且禁止继续 BUY')
+      this.captureFactorSnapshot(signal, 'abnormal_weather_event_fused', '机场 TAF 预报或 METAR/SPECI 实况出现异常天气，该城市当日已熔断且禁止继续 BUY')
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
     }
     if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
@@ -1101,6 +1150,32 @@ export class ModelAgreementTraderWorker {
     return this.submitGtd(signal, quotes)
   }
 
+  private async weatherGuardAllowsSubmission(signal: ModelAgreementSignalRow) {
+    const city = cities.find((candidate) => candidate.id === signal.city_id)
+    const snapshot = this.feed.getSnapshots().find((candidate) => (
+      candidate.city.id === signal.city_id && candidate.eventSlug === signal.event_slug
+    ))
+    if (!city || !snapshot) {
+      this.recordMonitorNotificationReason(signal, '天气熔断守门无法定位城市事件，暂停下单')
+      return false
+    }
+    const result = await weatherRiskGuard.checkAndEnforce({
+      city,
+      localDate: signal.local_date,
+      eventId: snapshot.eventId,
+      eventSlug: signal.event_slug,
+      forceRefresh: true,
+    })
+    if (result.status === 'clear') return true
+    if (result.status === 'fused') {
+      this.captureFactorSnapshot(signal, 'abnormal_weather_event_fused', result.reason ?? '城市当日天气熔断')
+      await this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
+      return false
+    }
+    this.recordMonitorNotificationReason(signal, `天气熔断守门暂不可用，暂停下单：${result.reason ?? '天气数据无法确认'}`)
+    return false
+  }
+
   private async submitNoTaker(signal: ModelAgreementSignalRow, quotes: MarketQuotes, cancelledGtdCount: number) {
     const ask = quotes.no.ask
     if (!this.eligibleNoLimit(ask)) return
@@ -1110,6 +1185,7 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
       return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
     }
+    if (!await this.weatherGuardAllowsSubmission(signal)) return
     if (Date.parse(signal.expires_at) <= Date.now() + 190_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
     const requestedNotionalUsd = cents(ask * this.takerShares)
     const order = modelAgreementTraderRepository.claimOrder({
@@ -1186,6 +1262,7 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
       return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
     }
+    if (!await this.weatherGuardAllowsSubmission(signal)) return
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (!this.eligibleNoLimit(limitPrice)) return
     const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)

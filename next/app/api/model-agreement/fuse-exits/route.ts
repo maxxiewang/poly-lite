@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
       ordersByExit.set(order.exit_id, rows)
     }
     const rawSummary = weatherPositionFuseRepository.getExitSummary()
+    const eventFuses = weatherPositionFuseRepository.listRecentEventFuses(100)
     return NextResponse.json({
       success: true,
       page,
@@ -31,7 +32,9 @@ export async function GET(request: NextRequest) {
         completed: rawSummary.completed ?? 0,
         attention: rawSummary.attention ?? 0,
         shadow: rawSummary.shadow ?? 0,
+        locked: weatherPositionFuseRepository.countEventFuses(),
       },
+      eventFuses,
       exits: exits.map((exit) => {
         const signal = exit.signal_id
           ? modelAgreementTraderRepository.getSignal(exit.signal_id)
@@ -40,7 +43,7 @@ export async function GET(request: NextRequest) {
           ...exit,
           orders: ordersByExit.get(exit.id) ?? [],
           signal_id: exit.signal_id ?? signal?.id ?? null,
-          local_date: signal?.local_date ?? null,
+          local_date: signal?.local_date ?? exit.local_date ?? null,
           bucket_label: signal?.bucket_label ?? null,
         }
       }),

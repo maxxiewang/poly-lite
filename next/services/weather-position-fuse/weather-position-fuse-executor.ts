@@ -7,7 +7,6 @@ import {
   placePolymarketSellGtdOrder,
   reconcilePolymarketOrder,
 } from '@/services/polymarket/fak-order-client'
-import type { ParsedMetarObservation } from '@/services/metar-trader/aviation-metar-client'
 import type { AbnormalWeatherMatch } from './abnormal-weather'
 import { fetchClobBook, sellPostOnlyPrice } from './clob-book-client'
 import { fetchNoPositionsForEvent, type PolymarketCurrentPosition } from './polymarket-position-client'
@@ -75,8 +74,15 @@ export type WeatherFuseTrigger = {
   stationIcao: string
   eventId: number
   eventSlug: string
-  observation: ParsedMetarObservation
-  abnormal: AbnormalWeatherMatch[]
+  localDate: string
+  sourceType: 'METAR' | 'SPECI' | 'TAF'
+  evidence: {
+    dedupeKey: string
+    observedAt: string
+    raw: string
+    abnormal: AbnormalWeatherMatch[]
+    details?: unknown
+  }
 }
 
 export type ThreeSourceConditionFuseTrigger = {
@@ -106,6 +112,8 @@ type PositionFuseContext = {
   signalId: number | null
   reason: string
   snapshot: unknown
+  weatherSource: 'METAR' | 'SPECI' | 'TAF' | null
+  localDate: string | null
 }
 
 class WeatherPositionFuseExecutor {
@@ -121,10 +129,12 @@ class WeatherPositionFuseExecutor {
       eventSlug: trigger.eventSlug,
       stationIcao: trigger.stationIcao,
       cityName: trigger.cityName,
-      metarDedupeKey: trigger.observation.dedupeKey,
-      metarObservedAt: trigger.observation.observedAt,
-      metarRaw: trigger.observation.raw,
-      abnormalCodes: trigger.abnormal.map((item) => item.token),
+      metarDedupeKey: trigger.evidence.dedupeKey,
+      metarObservedAt: trigger.evidence.observedAt,
+      metarRaw: trigger.evidence.raw,
+      abnormalCodes: trigger.evidence.abnormal.map((item) => item.token),
+      weatherSource: trigger.sourceType,
+      localDate: trigger.localDate,
       enforced: this.realOrderEnabled,
     })
     const context: PositionFuseContext = {
@@ -133,17 +143,19 @@ class WeatherPositionFuseExecutor {
       stationIcao: trigger.stationIcao,
       eventId: trigger.eventId,
       eventSlug: trigger.eventSlug,
-      evidenceKey: trigger.observation.dedupeKey,
-      evidenceAt: trigger.observation.observedAt,
-      evidenceRaw: trigger.observation.raw,
-      evidenceCodes: trigger.abnormal.map((item) => item.token),
+      evidenceKey: trigger.evidence.dedupeKey,
+      evidenceAt: trigger.evidence.observedAt,
+      evidenceRaw: trigger.evidence.raw,
+      evidenceCodes: trigger.evidence.abnormal.map((item) => item.token),
       signalId: null,
-      reason: `机场实况出现异常天气：${trigger.abnormal.map((item) => item.token).join(', ')}`,
+      reason: `${trigger.sourceType === 'TAF' ? '机场 TAF 预报' : '机场实况'}出现异常天气：${trigger.evidence.abnormal.map((item) => item.token).join(', ')}`,
       snapshot: {
         triggerType: 'abnormal_weather',
-        observation: trigger.observation,
-        abnormal: trigger.abnormal,
+        sourceType: trigger.sourceType,
+        evidence: trigger.evidence,
       },
+      weatherSource: trigger.sourceType,
+      localDate: trigger.localDate,
     }
     const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
     if (!positions.length) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
@@ -173,6 +185,8 @@ class WeatherPositionFuseExecutor {
       signalId: trigger.signalId,
       reason: trigger.reason,
       snapshot: trigger.snapshot,
+      weatherSource: null,
+      localDate: null,
     }
     const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
     const current = positions.find((position) => position.asset === trigger.assetId)
@@ -210,6 +224,8 @@ class WeatherPositionFuseExecutor {
       metarObservedAt: trigger.evidenceAt,
       metarRaw: trigger.evidenceRaw,
       abnormalCodes: trigger.evidenceCodes,
+      weatherSource: trigger.weatherSource ?? undefined,
+      localDate: trigger.localDate ?? undefined,
       triggerType: trigger.triggerType,
       signalId: trigger.signalId,
       triggerReason: trigger.reason,

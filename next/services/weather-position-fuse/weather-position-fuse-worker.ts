@@ -1,15 +1,17 @@
 import type { City } from '@/app/weatherlist/types'
 import { aviationTafForecastRepository } from '@/database/repositories/aviation-taf-forecast-repository'
+import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
 import { modelAgreementTraderRepository } from '@/database/repositories/model-agreement-trader-repository'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
 import { weatherModelInferenceRepository } from '@/database/repositories/weather-model-inference-repository'
-import { tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
-import { fetchLatestAviationMetars, type ParsedMetarObservation } from '@/services/metar-trader/aviation-metar-client'
+import { collectAviationTafForecasts, tafHighForLocalDate } from '@/services/aviation-taf-forecast-service'
+import { fetchAviationMetarHistory, type ParsedMetarObservation } from '@/services/metar-trader/aviation-metar-client'
 import { metarCityLocalDate } from '@/services/metar-trader/metar-temperature-state'
 import { modelPredictionDetails, roundHalfUp } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 import { detectAbnormalWeather } from './abnormal-weather'
 import { evaluateThreeSourceNoCondition } from './three-source-condition'
 import { weatherPositionFuseExecutor } from './weather-position-fuse-executor'
+import { assessTafWeatherRisk } from './taf-weather-risk'
 
 type FuseMarketSnapshot = {
   city: City
@@ -37,6 +39,7 @@ export type WeatherPositionFuseWorkerStatus = {
   lastError: string | null
   activeStationCount: number
   abnormalStationCount: number
+  tafRiskStationCount: number
   conditionCheckedCount: number
   conditionInvalidCount: number
   lastTriggerAt: string | null
@@ -56,7 +59,7 @@ export class WeatherPositionFuseWorker {
   private tickInFlight = false
   private status: WeatherPositionFuseWorkerStatus = {
     enabled: false, lastPollAt: null, lastSuccessAt: null, lastError: null,
-    activeStationCount: 0, abnormalStationCount: 0,
+    activeStationCount: 0, abnormalStationCount: 0, tafRiskStationCount: 0,
     conditionCheckedCount: 0, conditionInvalidCount: 0, lastTriggerAt: null,
   }
 
@@ -69,7 +72,7 @@ export class WeatherPositionFuseWorker {
     onError?: (error: Error) => void
   }) {
     this.pollIntervalMs = Math.max(60_000, options.pollIntervalMs ?? 60_000)
-    this.maxObservationAgeMs = Math.max(15 * 60_000, options.maxObservationAgeMs ?? 90 * 60_000)
+    this.maxObservationAgeMs = Math.max(15 * 60_000, options.maxObservationAgeMs ?? 4 * 60 * 60_000)
   }
 
   start() {
@@ -107,10 +110,10 @@ export class WeatherPositionFuseWorker {
       if (conditionStatus.triggered) this.status.lastTriggerAt = new Date().toISOString()
       const observations: ParsedMetarObservation[] = []
       for (const batch of chunks(Array.from(byStation.keys()), 20)) {
-        observations.push(...await fetchLatestAviationMetars(batch))
+        observations.push(...await fetchAviationMetarHistory(batch, { hours: 4 }))
       }
 
-      let abnormalStationCount = 0
+      const abnormalStations = new Set<string>()
       const now = new Date()
       for (const observation of observations) {
         const snapshot = byStation.get(observation.icao)
@@ -120,25 +123,116 @@ export class WeatherPositionFuseWorker {
         if (!Number.isFinite(observedAtMs) || observationAgeMs < -5 * 60_000 || observationAgeMs > this.maxObservationAgeMs) continue
         // A fresh report from just before local midnight belongs to yesterday's
         // contract and must never liquidate a position in today's event.
-        if (metarCityLocalDate(snapshot.city, new Date(observedAtMs)) !== metarCityLocalDate(snapshot.city, now)) continue
+        const localDate = metarCityLocalDate(snapshot.city, now)
+        if (metarCityLocalDate(snapshot.city, new Date(observedAtMs)) !== localDate) continue
+        if (weatherPositionFuseRepository.hasProcessedEvidence(observation.dedupeKey, localDate)) continue
+        const sourceType = observation.metarType === 'SPECI' ? 'SPECI' : 'METAR'
         const abnormal = detectAbnormalWeather(observation.raw)
-        if (!abnormal.length) continue
-        abnormalStationCount += 1
+        if (!abnormal.length) {
+          weatherPositionFuseRepository.recordProcessedEvidence({
+            sourceDedupeKey: observation.dedupeKey,
+            stationIcao: observation.icao,
+            weatherSource: sourceType,
+            localDate,
+            observedAt: observation.observedAt,
+            rawReport: observation.raw,
+            abnormalCodes: [],
+          })
+          continue
+        }
+        abnormalStations.add(observation.icao)
+        if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) {
+          weatherPositionFuseRepository.recordProcessedEvidence({
+            sourceDedupeKey: observation.dedupeKey, stationIcao: observation.icao,
+            weatherSource: sourceType, localDate, observedAt: observation.observedAt,
+            rawReport: observation.raw, abnormalCodes: abnormal.map((item) => item.token),
+          })
+          continue
+        }
         try {
           const result = await weatherPositionFuseExecutor.execute({
             cityName: snapshot.city.nameEn,
             stationIcao: observation.icao,
             eventId: snapshot.eventId,
             eventSlug: snapshot.eventSlug,
-            observation,
-            abnormal,
+            localDate,
+            sourceType,
+            evidence: {
+              dedupeKey: observation.dedupeKey,
+              observedAt: observation.observedAt,
+              raw: observation.raw,
+              abnormal,
+              details: { observation },
+            },
+          })
+          weatherPositionFuseRepository.recordProcessedEvidence({
+            sourceDedupeKey: observation.dedupeKey, stationIcao: observation.icao,
+            weatherSource: sourceType, localDate, observedAt: observation.observedAt,
+            rawReport: observation.raw, abnormalCodes: abnormal.map((item) => item.token),
           })
           if (result.positions > 0) this.status.lastTriggerAt = new Date().toISOString()
         } catch (error) {
           this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
         }
       }
-      this.status.abnormalStationCount = abnormalStationCount
+      this.status.abnormalStationCount = abnormalStations.size
+
+      const uniqueCityIds = Array.from(new Set(snapshots.map((snapshot) => snapshot.city.id)))
+      await collectAviationTafForecasts({ cityIds: uniqueCityIds, concurrency: 3 })
+      const tafRiskStations = new Set<string>()
+      for (const snapshot of snapshots) {
+        if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) continue
+        const taf = aviationTafForecastRepository.getLatestForCity(snapshot.city.id)
+        if (!taf || taf.report_type === 'cnl') continue
+        const localDate = metarCityLocalDate(snapshot.city, now)
+        const assessment = assessTafWeatherRisk(taf.raw_taf, taf.issue_time_utc, localDate, snapshot.city.timezone)
+        if (weatherPositionFuseRepository.hasProcessedEvidence(assessment.dedupeKey, localDate)) continue
+        const validFromMs = assessment.validFromUtc ? Date.parse(assessment.validFromUtc) : Number.NaN
+        const validToMs = assessment.validToUtc ? Date.parse(assessment.validToUtc) : Number.NaN
+        const isCurrent = Number.isFinite(validFromMs) && Number.isFinite(validToMs)
+          && validFromMs <= now.getTime() && now.getTime() < validToMs
+        if (assessment.status === 'clear' && isCurrent) {
+          weatherPositionFuseRepository.recordProcessedEvidence({
+            sourceDedupeKey: assessment.dedupeKey,
+            stationIcao: snapshot.city.airportCode!.trim().toUpperCase(),
+            weatherSource: 'TAF', localDate, observedAt: assessment.issueTimeUtc!,
+            rawReport: taf.raw_taf, abnormalCodes: [],
+          })
+          continue
+        }
+        if (assessment.status !== 'risk' || !isCurrent) continue
+        const abnormal = Array.from(new Map(assessment.riskWindows.flatMap((window) => window.abnormal)
+          .map((item) => [`${item.token}:${item.kind}`, item])).values())
+        if (!abnormal.length) continue
+        tafRiskStations.add(snapshot.city.airportCode!.trim().toUpperCase())
+        try {
+          const result = await weatherPositionFuseExecutor.execute({
+            cityName: snapshot.city.nameEn,
+            stationIcao: snapshot.city.airportCode!.trim().toUpperCase(),
+            eventId: snapshot.eventId,
+            eventSlug: snapshot.eventSlug,
+            localDate,
+            sourceType: 'TAF',
+            evidence: {
+              dedupeKey: assessment.dedupeKey,
+              observedAt: assessment.issueTimeUtc!,
+              raw: taf.raw_taf,
+              abnormal,
+              details: { tafSnapshotId: taf.id, assessment },
+            },
+          })
+          weatherPositionFuseRepository.recordProcessedEvidence({
+            sourceDedupeKey: assessment.dedupeKey,
+            stationIcao: snapshot.city.airportCode!.trim().toUpperCase(),
+            weatherSource: 'TAF', localDate, observedAt: assessment.issueTimeUtc!,
+            rawReport: taf.raw_taf, abnormalCodes: abnormal.map((item) => item.token),
+          })
+          if (result.positions > 0) this.status.lastTriggerAt = new Date().toISOString()
+        } catch (error) {
+          this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+        }
+      }
+      this.status.tafRiskStationCount = tafRiskStations.size
       this.status.lastSuccessAt = new Date().toISOString()
       this.status.lastError = null
     } catch (error) {
