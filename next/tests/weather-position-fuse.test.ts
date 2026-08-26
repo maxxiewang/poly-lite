@@ -13,12 +13,32 @@ import {
   evaluateThreeSourceNoCondition,
   shouldSuppressFuseForCurrentPrice,
 } from '@/services/weather-position-fuse/three-source-condition'
+import { captureFuseMarketLadder, selectFuseMarketWindow } from '@/services/weather-position-fuse/market-window'
 
 test('fuse SELL GTD stages rest for 60, 120 and 360 seconds', () => {
   assert.equal(sellGtdRestDurationMs(1), 60_000)
   assert.equal(sellGtdRestDurationMs(2), 120_000)
   assert.equal(sellGtdRestDurationMs(3), 360_000)
   assert.equal(sellGtdRestDurationMs(9), 360_000)
+})
+
+test('fuse audit captures two lower and three upper temperature books by parsed bucket order', () => {
+  const labels = ['31°C', '27°C', '30°C', '29°C', '33°C or higher', '28°C', '32°C']
+  const lines = labels.map((label) => ({ label, yesAssetId: `yes-${label}`, noAssetId: `no-${label}` }))
+  const ladder = captureFuseMarketLadder(lines, (assetId) => ({
+    bestBid: assetId.startsWith('yes') ? 0.25 : 0.74,
+    bestAsk: assetId.startsWith('yes') ? 0.26 : 0.75,
+    updatedAt: 123456,
+    connected: true,
+  }), '2026-08-26T12:00:00.000Z')
+  const window = selectFuseMarketWindow(ladder, 'no-29°C')
+  assert.ok(window)
+  assert.equal(window.capturedAt, '2026-08-26T12:00:00.000Z')
+  assert.deepEqual(window.lines.map((line) => [line.relativeOffset, line.label]), [
+    [-2, '27°C'], [-1, '28°C'], [0, '29°C'], [1, '30°C'], [2, '31°C'], [3, '32°C'],
+  ])
+  assert.equal(window.lines[0].yes.updatedAt, 123456)
+  assert.equal(window.lines[0].no.connected, true)
 })
 
 test('three-source condition fuse exits only when the floor enters the held NO bucket', () => {

@@ -21,6 +21,7 @@ import type { AbnormalWeatherMatch } from './abnormal-weather'
 import { fetchClobBook, sellPostOnlyPrice } from './clob-book-client'
 import { fetchNoPositionsForEvent, type PolymarketCurrentPosition } from './polymarket-position-client'
 import { shouldSuppressFuseForCurrentPrice } from './three-source-condition'
+import { selectFuseMarketWindow, type FuseMarketLadderSnapshot } from './market-window'
 
 const EPSILON = 0.000_001
 const PASSIVE_ATTEMPTS = 3
@@ -95,6 +96,7 @@ export type WeatherFuseTrigger = {
   eventSlug: string
   localDate: string
   sourceType: 'METAR' | 'SPECI' | 'TAF'
+  marketLadder?: FuseMarketLadderSnapshot | null
   evidence: {
     dedupeKey: string
     observedAt: string
@@ -117,6 +119,7 @@ export type ThreeSourceConditionFuseTrigger = {
   evaluatedAt: string
   reason: string
   snapshot: unknown
+  marketLadder?: FuseMarketLadderSnapshot | null
 }
 
 type PositionFuseContext = {
@@ -135,6 +138,7 @@ type PositionFuseContext = {
   weatherSource: 'METAR' | 'SPECI' | 'TAF' | null
   localDate: string | null
   bucketLabel: string | null
+  marketLadder: FuseMarketLadderSnapshot | null
 }
 
 type SellOrderVerification = {
@@ -327,6 +331,7 @@ class WeatherPositionFuseExecutor {
       weatherSource: trigger.sourceType,
       localDate: trigger.localDate,
       bucketLabel: null,
+      marketLadder: trigger.marketLadder ?? null,
     }
     const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
     if (!positions.length) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
@@ -362,6 +367,7 @@ class WeatherPositionFuseExecutor {
       weatherSource: null,
       localDate: trigger.localDate,
       bucketLabel: trigger.bucketLabel,
+      marketLadder: trigger.marketLadder ?? null,
     }
     const current = trigger.position
     if (current.size <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
@@ -408,6 +414,7 @@ class WeatherPositionFuseExecutor {
       weatherSource: exit.weather_source,
       localDate: exit.local_date,
       bucketLabel: exit.bucket_label,
+      marketLadder: null,
     }, position)
   }
 
@@ -433,6 +440,15 @@ class WeatherPositionFuseExecutor {
     // Three passive attempts are a lifetime budget for this event/asset exit,
     // not a budget that resets with every subsequent condition/weather update.
     const executionKey = `${mode}:${trigger.eventId}:${position.asset}`
+    const marketWindow = selectFuseMarketWindow(trigger.marketLadder, position.asset)
+    const triggerSnapshot = marketWindow
+      ? {
+          ...(trigger.snapshot && typeof trigger.snapshot === 'object' && !Array.isArray(trigger.snapshot)
+            ? trigger.snapshot as Record<string, unknown>
+            : { value: trigger.snapshot }),
+          marketWindow,
+        }
+      : trigger.snapshot
     const exit = weatherPositionFuseRepository.claimExit({
       executionKey,
       eventId: trigger.eventId,
@@ -448,8 +464,8 @@ class WeatherPositionFuseExecutor {
       triggerType: trigger.triggerType,
       signalId: trigger.signalId,
       triggerReason: trigger.reason,
-      triggerSnapshot: trigger.snapshot,
-      bucketLabel: trigger.bucketLabel,
+      triggerSnapshot,
+      bucketLabel: trigger.bucketLabel ?? marketWindow?.centerLabel ?? undefined,
       assetId: position.asset,
       conditionId: position.conditionId,
       initialSize: position.size,

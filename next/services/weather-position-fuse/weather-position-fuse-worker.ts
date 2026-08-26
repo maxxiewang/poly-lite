@@ -13,6 +13,7 @@ import { evaluateThreeSourceNoCondition } from './three-source-condition'
 import type { PolymarketCurrentPosition } from './polymarket-position-client'
 import { weatherPositionFuseExecutor } from './weather-position-fuse-executor'
 import { assessTafWeatherRisk } from './taf-weather-risk'
+import { captureFuseMarketLadder } from './market-window'
 
 type FuseMarketSnapshot = {
   city: City
@@ -95,6 +96,13 @@ export class WeatherPositionFuseWorker {
     this.publish()
   }
 
+  private captureMarketLadder(snapshot: FuseMarketSnapshot) {
+    return captureFuseMarketLadder(
+      snapshot.lines,
+      (assetId) => this.options.getMarketQuote?.(assetId) ?? null,
+    )
+  }
+
   private async tick() {
     if (!this.running || this.tickInFlight) return
     this.tickInFlight = true
@@ -160,6 +168,7 @@ export class WeatherPositionFuseWorker {
             eventSlug: snapshot.eventSlug,
             localDate,
             sourceType,
+            marketLadder: this.captureMarketLadder(snapshot),
             evidence: {
               dedupeKey: observation.dedupeKey,
               observedAt: observation.observedAt,
@@ -216,6 +225,7 @@ export class WeatherPositionFuseWorker {
             eventSlug: snapshot.eventSlug,
             localDate,
             sourceType: 'TAF',
+            marketLadder: this.captureMarketLadder(snapshot),
             evidence: {
               dedupeKey: assessment.dedupeKey,
               observedAt: assessment.issueTimeUtc!,
@@ -417,6 +427,7 @@ export class WeatherPositionFuseWorker {
           evaluatedAt,
           reason: condition.reason,
           snapshot: triggerSnapshot,
+          marketLadder: this.captureMarketLadder(snapshot),
         })
         if (result.positions > 0) triggered += 1
       } catch (error) {

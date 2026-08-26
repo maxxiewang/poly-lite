@@ -7,6 +7,7 @@ import { metarCityLocalDate } from '@/services/metar-trader/metar-temperature-st
 import { detectAbnormalWeather, type AbnormalWeatherMatch } from './abnormal-weather'
 import { assessTafWeatherRisk } from './taf-weather-risk'
 import { weatherPositionFuseExecutor, type WeatherFuseTrigger } from './weather-position-fuse-executor'
+import type { FuseMarketLadderSnapshot } from './market-window'
 
 const LOOKBACK_MS = 4 * 60 * 60_000
 const CACHE_MS = 60_000
@@ -134,6 +135,7 @@ class WeatherRiskGuard {
     eventId: number
     eventSlug: string
     forceRefresh?: boolean
+    getMarketLadder?: () => FuseMarketLadderSnapshot | null
   }): Promise<WeatherRiskGuardResult> {
     const checkedAt = new Date().toISOString()
     if (weatherPositionFuseRepository.isEventFused(input.eventSlug)) {
@@ -151,6 +153,7 @@ class WeatherRiskGuard {
       eventSlug: input.eventSlug,
       localDate: input.localDate,
       sourceType: result.evidence.sourceType,
+      marketLadder: input.getMarketLadder?.() ?? null,
       evidence: result.evidence.evidence,
     })
     return { status: 'fused', reason: result.reason, checkedAt }

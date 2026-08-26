@@ -23,6 +23,7 @@ import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 import { weatherRiskGuard } from '@/services/weather-position-fuse/weather-risk-guard'
+import { captureFuseMarketLadder } from '@/services/weather-position-fuse/market-window'
 
 const EPSILON = 1e-9
 const STRATEGY_VERSION = 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V2'
@@ -485,7 +486,7 @@ export class ModelAgreementTraderWorker {
       const snapshot = line
         ? this.feed.getSnapshots().find((item) => item.city.id === source.city.id && item.eventSlug === line.eventSlug)
         : null
-      return line && snapshot ? [{ source, eventId: snapshot.eventId, eventSlug: line.eventSlug }] : []
+      return line && snapshot ? [{ source, snapshot, eventId: snapshot.eventId, eventSlug: line.eventSlug }] : []
     })
     let cursor = 0
     const worker = async () => {
@@ -497,6 +498,7 @@ export class ModelAgreementTraderWorker {
             localDate: candidate.source.localDate,
             eventId: candidate.eventId,
             eventSlug: candidate.eventSlug,
+            getMarketLadder: () => this.captureMarketLadder(candidate.snapshot),
           })
         } catch (error) {
           console.warn(`[MODEL-AGREEMENT] weather guard refresh failed station=${candidate.source.city.airportCode}: ${errorMessage(error)}`)
@@ -648,6 +650,10 @@ export class ModelAgreementTraderWorker {
     }) ?? null
   }
 
+  private captureMarketLadder(snapshot: ReturnType<MetarMarketFeed['getSnapshots']>[number]) {
+    return captureFuseMarketLadder(snapshot.lines, (assetId) => this.feed.getQuote(assetId))
+  }
+
   private targetYesRankValidation(signal: Pick<ModelAgreementSignalRow, 'city_id' | 'yes_asset_id'>) {
     const snapshot = this.feed.getSnapshots().find((item) => item.city.id === signal.city_id)
     if (!snapshot) return { passed: false, reason: '无法定位目标城市的温度市场盘口' }
@@ -681,6 +687,7 @@ export class ModelAgreementTraderWorker {
       localDate: source.localDate,
       eventId: marketSnapshot.eventId,
       eventSlug: line.eventSlug,
+      getMarketLadder: () => this.captureMarketLadder(marketSnapshot),
     })
     if (weatherGuard.status !== 'clear') {
       if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {
@@ -1174,6 +1181,7 @@ export class ModelAgreementTraderWorker {
       eventId: snapshot.eventId,
       eventSlug: signal.event_slug,
       forceRefresh: true,
+      getMarketLadder: () => this.captureMarketLadder(snapshot),
     })
     if (result.status === 'clear') return true
     if (result.status === 'fused') {
