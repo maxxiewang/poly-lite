@@ -107,35 +107,7 @@ module.exports = {
         WEATHER_POSITION_FUSE_MAX_METAR_AGE_MS: '14400000',
       },
     },
-    {
-      name: 'amsc-strategy-signals',
-      script: 'npm',
-      args: 'run amsc-strategy-signals',
-      cwd: '/var/www/next-app/poly-lite/next',
-      out_file: '/var/log/poly-lite/amsc-strategy-signals.log',
-      error_file: '/var/log/poly-lite/amsc-strategy-signals-error.log',
-      log_date_format: 'YYYY-MM-DD HH:mm:ss',
-      merge_logs: true,
-      time: true,
-      env: {
-        NODE_ENV: 'production',
-        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
-      },
-    },
-    {
-      name: 'amsc-runways',
-      script: 'npm',
-      args: 'run amsc-runways',
-      cwd: '/var/www/next-app/poly-lite/next',
-      out_file: '/var/log/poly-lite/amsc-runways.log',
-      error_file: '/var/log/poly-lite/amsc-runways-error.log',
-      log_date_format: 'YYYY-MM-DD HH:mm:ss',
-      merge_logs: true,
-      time: true,
-      env: {
-        NODE_ENV: 'production',
-        DB_PATH: '/var/www/next-app/poly-lite/poly_data.db',
-      },
-    },
+    // AMSC archive/signal workers are intentionally retired. deploy.sh deletes
+    // any older PM2 instances before loading this file, so they stay stopped.
   ],
 }

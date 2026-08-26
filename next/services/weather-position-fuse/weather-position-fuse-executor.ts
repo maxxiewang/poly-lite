@@ -2,6 +2,7 @@ import {
   weatherPositionFuseRepository,
   type FuseExitRow,
 } from '@/database/repositories/weather-position-fuse-repository'
+import { logSqliteLock } from '@/database/db'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 import {
   auditPolymarketOrder,
@@ -164,6 +165,7 @@ class WeatherPositionFuseExecutor {
     } catch (error) {
       // Persistence is audit/UI state. Once execution has started, a SQLite
       // write problem must not replace exchange truth or abort position safety.
+      logSqliteLock('weather-position-fuse.exit-progress', error)
       console.error(`[WEATHER-POSITION-FUSE] progress persistence failed exit=${exitId}: ${errorMessage(error)}`)
     }
   }
@@ -172,6 +174,7 @@ class WeatherPositionFuseExecutor {
     try {
       weatherPositionFuseRepository.recordOrder(input)
     } catch (error) {
+      logSqliteLock('weather-position-fuse.order-audit', error)
       console.error(`[WEATHER-POSITION-FUSE] order persistence failed exit=${input.exitId}: ${errorMessage(error)}`)
     }
   }

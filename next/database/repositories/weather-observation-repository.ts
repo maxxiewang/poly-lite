@@ -69,7 +69,6 @@ function getLocalHour(observedAtLocal: string) {
 export class WeatherObservationRepository {
   ensureTables() {
     if (tablesInitialized) return
-    tablesInitialized = true
     const db = getDatabase()
     db.exec(`
       CREATE TABLE IF NOT EXISTS weather_city_configs (
@@ -214,6 +213,7 @@ export class WeatherObservationRepository {
       CREATE INDEX IF NOT EXISTS idx_weather_observations_city_local_date
         ON weather_observations(city_key, observed_local_date_key, observed_at_local DESC, id DESC);
     `)
+    tablesInitialized = true
   }
 
   upsertCityConfig(input: WeatherCityConfigInput) {

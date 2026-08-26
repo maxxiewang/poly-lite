@@ -7,6 +7,40 @@ const DB_PATH = process.env.DB_PATH || path.join(process.cwd(), '..', 'poly_data
 let db: Database.Database | null = null
 let DatabaseConstructor: typeof import('better-sqlite3') | null = null
 
+type SqliteErrorDetails = {
+  code?: unknown
+  message?: unknown
+}
+
+export function isSqliteLockError(error: unknown): boolean {
+  const details = error as SqliteErrorDetails | null
+  const code = typeof details?.code === 'string' ? details.code : ''
+  const message = typeof details?.message === 'string' ? details.message : String(error ?? '')
+  return code === 'SQLITE_BUSY'
+    || code === 'SQLITE_LOCKED'
+    || /database (?:is )?locked|database table is locked/i.test(message)
+}
+
+/**
+ * Emit one searchable line for SQLite write contention. This deliberately
+ * records the logical operation instead of SQL or bound values, so production
+ * logs can identify the competing worker without leaking business data.
+ */
+export function logSqliteLock(operation: string, error: unknown, startedAt?: number): boolean {
+  if (!isSqliteLockError(error)) return false
+  const details = error as SqliteErrorDetails | null
+  const elapsedMs = startedAt == null ? null : Math.max(0, Date.now() - startedAt)
+  console.error('[SQLITE-LOCK]', JSON.stringify({
+    service: process.env.npm_lifecycle_event || process.env.name || process.env.pm_id || 'unknown',
+    pid: process.pid,
+    operation,
+    code: typeof details?.code === 'string' ? details.code : 'SQLITE_LOCKED',
+    elapsedMs,
+    inTransaction: db?.inTransaction ?? false,
+  }))
+  return true
+}
+
 /**
  * 获取数据库连接（单例模式）
  */
@@ -19,6 +53,10 @@ export function getDatabase(): Database.Database {
     db = new DatabaseConstructor(DB_PATH, { readonly: false })
     db.pragma('journal_mode = WAL')
     db.pragma('synchronous = NORMAL') // 平衡性能和安全
+    // Let SQLite checkpoint WAL pages incrementally. A committed WAL
+    // transaction is already visible to every connection; forcing TRUNCATE
+    // after each write only creates cross-process lock contention.
+    db.pragma('wal_autocheckpoint = 1000')
     db.pragma('cache_size = -64000') // 64MB 缓存
     db.pragma('busy_timeout = 5000') // 5秒超时
   }
@@ -26,12 +64,12 @@ export function getDatabase(): Database.Database {
 }
 
 /**
- * 强制 WAL checkpoint，确保数据写入主数据库文件
- * 在写操作后调用
+ * @deprecated WAL commits are visible without a per-write checkpoint.
+ * Kept temporarily so repositories can be cleaned up incrementally without
+ * changing their public behavior in one large patch.
  */
 export function checkpoint(): void {
-  const conn = getDatabase()
-  conn.pragma('wal_checkpoint(TRUNCATE)')
+  // Intentionally empty. SQLite's automatic checkpoint handles WAL cleanup.
 }
 
 /**

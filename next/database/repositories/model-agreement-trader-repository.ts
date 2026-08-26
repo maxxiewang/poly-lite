@@ -151,7 +151,6 @@ function ensureColumn(table: string, column: string, definition: string) {
 class ModelAgreementTraderRepository {
   ensureTables() {
     if (initialized) return
-    initialized = true
     getDatabase().exec(`
       CREATE TABLE IF NOT EXISTS model_agreement_trade_signals (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -337,6 +336,7 @@ class ModelAgreementTraderRepository {
       SET execution_asset_id=(SELECT yes_asset_id FROM model_agreement_trade_signals WHERE id=model_agreement_trade_orders.signal_id)
       WHERE execution_asset_id IS NULL;
     `)
+    initialized = true
   }
 
   getCityDayFilledExposure(signal: Pick<ModelAgreementSignalRow, 'id' | 'station_icao' | 'local_date'>) {
@@ -751,7 +751,7 @@ class ModelAgreementTraderRepository {
 
   recordFactorSnapshot(input: Omit<ModelAgreementFactorSnapshotRow, 'id' | 'created_at'>) {
     this.ensureTables()
-    getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_factor_snapshots (
+    const result = getDatabase().prepare(`INSERT OR IGNORE INTO model_agreement_factor_snapshots (
       signal_id, event_type, reason, snapshot_key, yes_bid, yes_ask, no_bid, no_ask, spread,
       limit_price, fusion_prediction_c, metar_prediction_c, taf_temperature_c,
       wu_snapshot_id, wu_forecast_high_f, wu_forecast_temperature,
@@ -765,6 +765,7 @@ class ModelAgreementTraderRepository {
       input.payload_json,
     )
     checkpoint()
+    return result.changes > 0
   }
 
   listFactorSnapshotsForSignals(signalIds: number[]) {

@@ -1,4 +1,5 @@
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
+import { logSqliteLock } from '@/database/db'
 import { fetchCurrentNoPositions } from '@/services/weather-position-fuse/polymarket-position-client'
 import { WeatherPositionFuseWorker } from '@/services/weather-position-fuse/weather-position-fuse-worker'
 import { weatherPositionFuseService } from '@/services/weather-position-fuse/weather-position-fuse-service'
@@ -16,8 +17,15 @@ const worker = new WeatherPositionFuseWorker({
   getCurrentNoPositions: () => fetchCurrentNoPositions(wallet),
   pollIntervalMs: Number(process.env.WEATHER_POSITION_FUSE_POLL_INTERVAL_MS ?? 60_000),
   maxObservationAgeMs: Number(process.env.WEATHER_POSITION_FUSE_MAX_METAR_AGE_MS ?? 4 * 60 * 60_000),
-  onError: (error) => weatherPositionFuseService.setError(error.message),
-  onStatus: (status) => weatherPositionFuseService.updateDetails({ polling: status }),
+  onError: (error) => {
+    logSqliteLock('weather-position-fuse.tick', error)
+    console.error('[WEATHER-POSITION-FUSE] worker operation failed', error)
+    weatherPositionFuseService.setError(error.message)
+  },
+  onStatus: (status) => {
+    weatherPositionFuseService.updateDetails({ polling: status })
+    weatherPositionFuseService.setError(status.lastError)
+  },
 })
 
 async function start() {
@@ -41,6 +49,7 @@ void start().catch((error) => {
   // disabled state and let PM2 restart the process instead of leaving a live
   // heartbeat that falsely suggests weather monitoring is active.
   weatherPositionFuseService.stop()
+  logSqliteLock('weather-position-fuse.start', error)
   weatherPositionFuseService.setError(error instanceof Error ? error.stack || error.message : String(error))
   process.exitCode = 1
 })

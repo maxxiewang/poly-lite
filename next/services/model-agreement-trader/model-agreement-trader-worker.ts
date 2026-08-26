@@ -3,8 +3,10 @@ import type { City } from '@/app/weatherlist/types'
 import {
   modelAgreementTraderRepository,
   type ModelAgreementOrderRow,
+  type ModelAgreementSignalInput,
   type ModelAgreementSignalRow,
 } from '@/database/repositories/model-agreement-trader-repository'
+import { logSqliteLock } from '@/database/db'
 import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
 import { aviationTafForecastRepository, type AviationTafSnapshotRow } from '@/database/repositories/aviation-taf-forecast-repository'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
@@ -88,6 +90,35 @@ function numberEnv(name: string, fallback: number) {
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.stack || error.message : String(error)
+}
+
+function signalInputChanged(signal: ModelAgreementSignalRow, input: ModelAgreementSignalInput) {
+  return signal.city_id !== input.city_id
+    || signal.city_name !== input.city_name
+    || signal.strategy_version !== input.strategy_version
+    || signal.inference_id !== input.inference_id
+    || signal.fusion_prediction_c !== input.fusion_prediction_c
+    || signal.metar_prediction_c !== input.metar_prediction_c
+    || signal.target_temperature_c !== input.target_temperature_c
+    || signal.agreement_temperature_c !== input.agreement_temperature_c
+    || signal.wu_snapshot_id !== input.wu_snapshot_id
+    || signal.wu_forecast_high_f !== input.wu_forecast_high_f
+    || signal.wu_temperature_c !== input.wu_temperature_c
+    || signal.wu_rounded_temperature_c !== input.wu_rounded_temperature_c
+    || signal.taf_snapshot_id !== input.taf_snapshot_id
+    || signal.taf_temperature_c !== input.taf_temperature_c
+    || signal.taf_issue_time_utc !== input.taf_issue_time_utc
+    || signal.model_prediction_c !== input.model_prediction_c
+    || signal.model_rounded_temperature_c !== input.model_rounded_temperature_c
+    || signal.model_prediction_route !== input.model_prediction_route
+    || signal.event_slug !== input.event_slug
+    || signal.event_title !== input.event_title
+    || signal.bucket_label !== input.bucket_label
+    || signal.yes_asset_id !== input.yes_asset_id
+    || signal.no_asset_id !== input.no_asset_id
+    || signal.execution_side !== input.execution_side
+    || signal.execution_asset_id !== input.execution_asset_id
+    || signal.expires_at !== input.expires_at
 }
 
 export { orderRecoveryEvidence } from '@/services/polymarket/order-recovery'
@@ -347,6 +378,7 @@ export class ModelAgreementTraderWorker {
   private readonly lastOrderRefreshAt = new Map<number, number>()
   private readonly recentNotifications = new Map<string, number>()
   private readonly notificationsInFlight = new Set<string>()
+  private readonly recentFactorSnapshotKeys = new Set<string>()
   private readonly retryableSubmissionAttempts = new Map<number, { count: number; retryAt: number }>()
   private readonly failedOrderRecoveryChecks = new Map<number, { emptyCount: number; checkedAt: number }>()
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -403,6 +435,7 @@ export class ModelAgreementTraderWorker {
   private recordMonitorNotificationReason(signal: ModelAgreementSignalRow, reason: string, context?: FactorSnapshotContext) {
     this.captureFactorSnapshot(signal, 'waiting', reason, context)
     if (signal.monitor_notification_status === 'sent' || signal.monitor_notification_status === 'sending') return
+    if (signal.monitor_notification_status === 'pending' && signal.monitor_notification_reason === reason) return
     modelAgreementTraderRepository.updateSignal(signal.id, {
       monitorNotificationStatus: 'pending',
       monitorNotificationReason: reason,
@@ -421,6 +454,7 @@ export class ModelAgreementTraderWorker {
   private async tick() {
     if (!this.running || this.tickInFlight || !boolEnv('MODEL_AGREEMENT_TRADER_ENABLED')) return
     this.tickInFlight = true
+    const startedAt = Date.now()
     try {
       const latestByStation = new Map<string, ThreeWayFloorSource>()
       for (const city of cities) {
@@ -436,6 +470,7 @@ export class ModelAgreementTraderWorker {
         if (entry.floorTemperatureC != null && entry.targetTemperatureC != null) await this.ensureAndEvaluate(entry)
       }
     } catch (error) {
+      logSqliteLock('model-agreement.tick', error, startedAt)
       console.error('[MODEL-AGREEMENT] tick failed', error)
     } finally {
       this.tickInFlight = false
@@ -730,7 +765,9 @@ export class ModelAgreementTraderWorker {
         || existing.fusion_prediction_c !== input.fusion_prediction_c
         || existing.metar_prediction_c !== input.metar_prediction_c
         || existing.model_prediction_route !== input.model_prediction_route
-      const refreshed = modelAgreementTraderRepository.refreshSignalInput(existing.id, input) ?? existing
+      const refreshed = signalInputChanged(existing, input)
+        ? modelAgreementTraderRepository.refreshSignalInput(existing.id, input) ?? existing
+        : existing
       if (sourceChanged) this.captureSourceAuditSnapshot(refreshed, source, 'source_refreshed')
       await this.evaluateSignal(refreshed)
       return
@@ -804,6 +841,25 @@ export class ModelAgreementTraderWorker {
 
   private quotes(signal: ModelAgreementSignalRow): MarketQuotes {
     return { yes: this.quote(signal.yes_asset_id), no: this.quote(signal.no_asset_id) }
+  }
+
+  private persistQuotesIfChanged(signal: ModelAgreementSignalRow, quotes: MarketQuotes) {
+    const changed = signal.last_yes_bid !== quotes.yes.bid
+      || signal.last_yes_ask !== quotes.yes.ask
+      || signal.last_no_bid !== quotes.no.bid
+      || signal.last_no_ask !== quotes.no.ask
+    if (!changed) return false
+    modelAgreementTraderRepository.updateSignal(signal.id, {
+      yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask,
+      noBid: quotes.no.bid, noAsk: quotes.no.ask,
+    })
+    // Keep this tick's in-memory row aligned so a later fresh-book check does
+    // not write the same quote a second time.
+    signal.last_yes_bid = quotes.yes.bid
+    signal.last_yes_ask = quotes.yes.ask
+    signal.last_no_bid = quotes.no.bid
+    signal.last_no_ask = quotes.no.ask
+    return true
   }
 
   private async freshBookQuotes(signal: ModelAgreementSignalRow, excludeOrder?: ModelAgreementOrderRow): Promise<MarketQuotes> {
@@ -903,9 +959,11 @@ export class ModelAgreementTraderWorker {
         request: safeJson(model.request_json), createdAt: model.created_at,
       } : { id: signal.inference_id },
     }
+    const snapshotKey = `${signal.id}|${eventType}|${anchor}`
+    if (this.recentFactorSnapshotKeys.has(snapshotKey)) return
     modelAgreementTraderRepository.recordFactorSnapshot({
       signal_id: signal.id, event_type: eventType, reason,
-      snapshot_key: `${signal.id}|${eventType}|${anchor}`,
+      snapshot_key: snapshotKey,
       yes_bid: quote.bid, yes_ask: quote.ask, no_bid: noQuote.bid, no_ask: noQuote.ask,
       spread: noQuote.spread, limit_price: limitPrice,
       fusion_prediction_c: signal.fusion_prediction_c, metar_prediction_c: signal.metar_prediction_c,
@@ -916,6 +974,11 @@ export class ModelAgreementTraderWorker {
       model_rounded_temperature_c: signal.model_rounded_temperature_c,
       payload_json: JSON.stringify(payload),
     })
+    this.recentFactorSnapshotKeys.add(snapshotKey)
+    if (this.recentFactorSnapshotKeys.size > 5_000) {
+      const oldest = this.recentFactorSnapshotKeys.values().next().value
+      if (oldest !== undefined) this.recentFactorSnapshotKeys.delete(oldest)
+    }
   }
 
   private eligibleNoLimit(limitPrice: number | null): limitPrice is number {
@@ -987,10 +1050,7 @@ export class ModelAgreementTraderWorker {
       }
       if (refreshed.status === 'live') {
         const streamingQuotes = this.quotes(signal)
-        modelAgreementTraderRepository.updateSignal(signal.id, {
-          yesBid: streamingQuotes.yes.bid, yesAsk: streamingQuotes.yes.ask,
-          noBid: streamingQuotes.no.bid, noAsk: streamingQuotes.no.ask,
-        })
+        this.persistQuotesIfChanged(signal, streamingQuotes)
         if (!allowNewOrders) return
         const completedGtdCancellations = modelAgreementTraderRepository.countZeroFillGtdCancellations(signal.id)
         const restDurationMs = gtdRestDurationMs(completedGtdCancellations, this.gtdRestScheduleMs)
@@ -1005,10 +1065,7 @@ export class ModelAgreementTraderWorker {
           console.warn(`[MODEL-AGREEMENT] fresh CLOB book failed signal=${signal.id}: ${errorMessage(error)}`)
           return
         }
-        modelAgreementTraderRepository.updateSignal(signal.id, {
-          yesBid: decisionQuotes.yes.bid, yesAsk: decisionQuotes.yes.ask,
-          noBid: decisionQuotes.no.bid, noAsk: decisionQuotes.no.ask,
-        })
+        this.persistQuotesIfChanged(signal, decisionQuotes)
 
         const finalGtdStage = completedGtdCancellations >= this.takerAfterCancellations - 1
         if (finalGtdStage) {
@@ -1036,10 +1093,7 @@ export class ModelAgreementTraderWorker {
           // The prior order is now terminal. Pull the book again so the new
           // price is based on the post-cancel market, not oldPrice + 1¢.
           const postCancelQuotes = await this.freshBookQuotes(signal)
-          modelAgreementTraderRepository.updateSignal(signal.id, {
-            yesBid: postCancelQuotes.yes.bid, yesAsk: postCancelQuotes.yes.ask,
-            noBid: postCancelQuotes.no.bid, noAsk: postCancelQuotes.no.ask,
-          })
+          this.persistQuotesIfChanged(signal, postCancelQuotes)
           return this.submitByCancellationPolicy(signal, postCancelQuotes)
         } catch (error) {
           console.warn(`[MODEL-AGREEMENT] post-cancel CLOB book failed signal=${signal.id}: ${errorMessage(error)}`)
@@ -1051,9 +1105,7 @@ export class ModelAgreementTraderWorker {
     if (!allowNewOrders) return
 
     const quotes = this.quotes(signal)
-    modelAgreementTraderRepository.updateSignal(signal.id, {
-      yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask, noBid: quotes.no.bid, noAsk: quotes.no.ask,
-    })
+    this.persistQuotesIfChanged(signal, quotes)
     const context = { quote: quotes.yes, noQuote: quotes.no }
     if (quotes.no.bid == null || !Number.isFinite(quotes.no.bid)) return this.recordMonitorNotificationReason(signal, 'NO bid 不可用或盘口已过期', context)
     // Deliberately independent from WEATHER_SHADOW_REAL_ORDER_ENABLED: enabling

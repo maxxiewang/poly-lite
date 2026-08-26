@@ -29,7 +29,6 @@ export class SchedulerRepository {
    */
   ensureTables() {
     if (tablesInitialized) return
-    tablesInitialized = true
 
     const db = getDatabase()
 
@@ -58,6 +57,7 @@ export class SchedulerRepository {
     for (const type of types) {
       db.prepare('INSERT OR IGNORE INTO scheduler_status (type, is_running) VALUES (?, 0)').run(type)
     }
+    tablesInitialized = true
   }
 
   getStatus(type: SchedulerType): SchedulerStatus {

@@ -37,7 +37,6 @@ let tablesInitialized = false
 export class AviationTafForecastRepository {
   ensureTables() {
     if (tablesInitialized) return
-    tablesInitialized = true
     getDatabase().exec(`
       CREATE TABLE IF NOT EXISTS aviation_taf_forecast_snapshots (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -61,6 +60,7 @@ export class AviationTafForecastRepository {
       CREATE INDEX IF NOT EXISTS idx_aviation_taf_forecast_airport_issue
         ON aviation_taf_forecast_snapshots(airport_code, issue_time_utc DESC);
     `)
+    tablesInitialized = true
   }
 
   getLatestForCity(cityId: number) {

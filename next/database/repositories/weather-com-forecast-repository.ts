@@ -55,7 +55,6 @@ let tablesInitialized = false
 export class WeatherComForecastRepository {
   ensureTables() {
     if (tablesInitialized) return
-    tablesInitialized = true
 
     getDatabase().exec(`
       CREATE TABLE IF NOT EXISTS weather_com_forecast_snapshots (
@@ -91,6 +90,7 @@ export class WeatherComForecastRepository {
       CREATE INDEX IF NOT EXISTS idx_weather_com_forecast_collected
         ON weather_com_forecast_snapshots(collected_at_utc DESC);
     `)
+    tablesInitialized = true
   }
 
   getLatest(cityId: number, targetLocalDate: string) {

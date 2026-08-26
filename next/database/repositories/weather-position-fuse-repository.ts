@@ -84,7 +84,6 @@ function ensureColumn(table: string, column: string, definition: string) {
 class WeatherPositionFuseRepository {
   ensureTables() {
     if (initialized) return
-    initialized = true
     getDatabase().exec(`
       CREATE TABLE IF NOT EXISTS weather_position_fuse_runtime_status (
         key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, started_at TEXT, last_heartbeat_at TEXT,
@@ -143,6 +142,7 @@ class WeatherPositionFuseRepository {
     ensureColumn('weather_position_fuse_exits', 'local_date', 'TEXT')
     ensureColumn('weather_position_fuse_events', 'weather_source', 'TEXT')
     ensureColumn('weather_position_fuse_events', 'local_date', 'TEXT')
+    initialized = true
   }
 
   recordEventFuse(input: {

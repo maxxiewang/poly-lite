@@ -91,7 +91,6 @@ let initialized = false
 class WeatherModelInferenceRepository {
   ensureTables() {
     if (initialized) return
-    initialized = true
     getDatabase().exec(`
       CREATE TABLE IF NOT EXISTS weather_model_metar_observations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -153,6 +152,7 @@ class WeatherModelInferenceRepository {
         PRIMARY KEY(station_icao, source_type)
       );
     `)
+    initialized = true
   }
 
   insertMetar(input: WeatherModelMetarInput) {

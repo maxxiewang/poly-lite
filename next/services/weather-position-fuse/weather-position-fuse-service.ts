@@ -1,4 +1,5 @@
 import { weatherPositionFuseRepository, type WeatherPositionFuseRuntimeStatus } from '@/database/repositories/weather-position-fuse-repository'
+import { logSqliteLock } from '@/database/db'
 
 class WeatherPositionFuseService {
   private status: WeatherPositionFuseRuntimeStatus = { enabled: false, startedAt: null, lastHeartbeatAt: null, lastError: null }
@@ -29,10 +30,34 @@ class WeatherPositionFuseService {
     this.persist()
   }
 
-  setError(error: string | null) { this.status.lastError = error; this.status.lastHeartbeatAt = new Date().toISOString(); this.persist() }
-  updateDetails(details: Record<string, unknown>) { this.status.details = { ...(this.status.details ?? {}), ...details }; this.status.lastHeartbeatAt = new Date().toISOString(); this.persist() }
+  setError(error: string | null) {
+    const changed = this.status.lastError !== error
+    this.status.lastError = error
+    this.status.lastHeartbeatAt = new Date().toISOString()
+    // Persist a new failure promptly, but let the heartbeat retry repeated
+    // failures instead of turning an error loop into an extra write loop.
+    if (changed) this.persist()
+  }
+
+  updateDetails(details: Record<string, unknown>) {
+    this.status.details = { ...(this.status.details ?? {}), ...details }
+    this.status.lastHeartbeatAt = new Date().toISOString()
+    // Feed and polling callbacks can be much more frequent than the heartbeat.
+    // Keep their latest values in memory and flush them on the 10s heartbeat.
+  }
+
   getStatus() { return weatherPositionFuseRepository.getRuntimeStatus() }
-  private persist() { weatherPositionFuseRepository.updateRuntimeStatus(this.status) }
+
+  private persist() {
+    const startedAt = Date.now()
+    try {
+      weatherPositionFuseRepository.updateRuntimeStatus(this.status)
+    } catch (error) {
+      if (!logSqliteLock('weather-position-fuse.runtime-status', error, startedAt)) {
+        console.error('[WEATHER-POSITION-FUSE] runtime status persistence failed', error)
+      }
+    }
+  }
 }
 
 export const weatherPositionFuseService = new WeatherPositionFuseService()

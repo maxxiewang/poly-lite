@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 
 import { cities } from '@/app/weatherlist/cities'
 import type { City } from '@/app/weatherlist/types'
+import { logSqliteLock } from '@/database/db'
 import { aviationTafForecastRepository, type AviationTafSnapshotRow } from '@/database/repositories/aviation-taf-forecast-repository'
 import {
   weatherModelInferenceRepository,
@@ -150,9 +151,11 @@ export class WeatherModelInferenceWorker {
       // bounded parallel pool so a slow upstream request for one airport does
       // not make newer reports at later stations wait in a serial queue.
       await mapWithConcurrency(this.stations, this.stationConcurrency, async (station) => {
+        const startedAt = Date.now()
         try {
           await this.processMetar(station)
         } catch (error) {
+          logSqliteLock(`weather-model.metar.${station.station}`, error, startedAt)
           console.warn(
             `[WEATHER-MODEL] station=${station.station} source=METAR unavailable; retrying next tick: ${error instanceof Error ? error.message : String(error)}`,
           )
@@ -178,15 +181,18 @@ export class WeatherModelInferenceWorker {
     try {
       await collectAviationTafForecasts({ cityIds: this.stations.map(({ city }) => city.id), concurrency: 3 })
       await mapWithConcurrency(this.stations, this.stationConcurrency, async (station) => {
+        const startedAt = Date.now()
         try {
           await this.processTafUpdates(station)
         } catch (error) {
+          logSqliteLock(`weather-model.taf.${station.station}`, error, startedAt)
           console.warn(
             `[WEATHER-MODEL] station=${station.station} source=TAF processing failed; retrying next tick: ${error instanceof Error ? error.message : String(error)}`,
           )
         }
       })
     } catch (error) {
+      logSqliteLock('weather-model.taf-refresh', error)
       console.error('[WEATHER-MODEL] TAF refresh failed', error)
     } finally {
       this.tafRefreshInFlight = false
@@ -367,10 +373,16 @@ export class WeatherModelInferenceWorker {
       console.log(`[WEATHER-MODEL] station=${config.station} trigger=${trigger.triggerType} status=${response.status} prediction=${response.predictedTmaxC ?? '--'}C`)
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
-      weatherModelInferenceRepository.completeInference(claim.row.id, {
-        status: 'failed', latencyMs: Date.now() - startedAt, error: message,
-        response: { error: message },
-      })
+      logSqliteLock(`weather-model.infer.${config.station}`, error, startedAt)
+      try {
+        weatherModelInferenceRepository.completeInference(claim.row.id, {
+          status: 'failed', latencyMs: Date.now() - startedAt, error: message,
+          response: { error: message },
+        })
+      } catch (persistenceError) {
+        logSqliteLock(`weather-model.inference-failure-state.${config.station}`, persistenceError)
+        console.error(`[WEATHER-MODEL] station=${config.station} failed to persist inference failure`, persistenceError)
+      }
       console.error(`[WEATHER-MODEL] station=${config.station} trigger=${trigger.triggerType} failed=${message}`)
     }
   }
