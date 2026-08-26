@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Bell, ChevronDown, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 
 import { PCLayout } from '@/components/layout/PCLayout'
 
@@ -370,11 +371,12 @@ function readableReason(reason: string | null | undefined) {
   return reason
 }
 
-export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean }) {
-  const [activeView, setActiveView] = useState<'signals' | 'fuses'>('signals')
+export function ModelAgreementPageClient({ mobile = false, section = 'signals' }: { mobile?: boolean; section?: 'signals' | 'fuses' }) {
+  const router = useRouter()
+  const isFusePage = section === 'fuses'
   const [signals, setSignals] = useState<Signal[]>([])
   const [summary, setSummary] = useState<Summary | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!isFusePage)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('')
@@ -385,7 +387,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
   const [fuseExits, setFuseExits] = useState<FuseExit[]>([])
   const [weatherFuseEvents, setWeatherFuseEvents] = useState<WeatherFuseEvent[]>([])
   const [fuseSummary, setFuseSummary] = useState<FuseSummary | null>(null)
-  const [fuseLoading, setFuseLoading] = useState(false)
+  const [fuseLoading, setFuseLoading] = useState(isFusePage)
   const [fusePage, setFusePage] = useState(1)
   const [expandedFuses, setExpandedFuses] = useState<Set<number>>(() => new Set())
 
@@ -408,8 +410,8 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
   }, [page])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    if (!isFusePage) void load()
+  }, [isFusePage, load])
 
   const loadFuses = useCallback(async () => {
     setFuseLoading(true)
@@ -430,8 +432,8 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
   }, [fusePage])
 
   useEffect(() => {
-    if (activeView === 'fuses') void loadFuses()
-  }, [activeView, loadFuses])
+    if (isFusePage) void loadFuses()
+  }, [isFusePage, loadFuses])
 
   const stations = useMemo(() => Array.from(new Set(signals.map((signal) => signal.station_icao))).sort(), [signals])
   const filtered = useMemo(() => signals.filter((signal) => {
@@ -474,23 +476,17 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
   const content = <div className={`mx-auto w-full max-w-7xl ${mobile ? 'px-3 py-3' : 'px-5 py-4'}`}>
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>三源保守下限交易</h1>
-          <div className="inline-flex shrink-0 rounded-lg border border-gray-200 bg-white p-1 text-xs font-medium">
-            <button type="button" onClick={() => setActiveView('signals')} className={`h-8 rounded-md px-3 ${activeView === 'signals' ? 'bg-slate-900 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>模型交易</button>
-            <button type="button" onClick={() => setActiveView('fuses')} className={`h-8 rounded-md px-3 ${activeView === 'fuses' ? 'bg-rose-700 text-white' : 'text-gray-600 hover:bg-gray-50'}`}>熔断记录{fuseSummary ? <span className="ml-1 opacity-70">{fuseSummary.locked}</span> : null}</button>
-          </div>
-        </div>
-        <p className="mt-1 max-w-3xl text-xs text-gray-500">{activeView === 'signals' ? '取 WU / TAF / 模型的最低值 T，买入 T-1 档 NO；目标 YES bid 须在第三热门及以后，NO 价格须在 50¢–95¢ 之间。' : '集中展示城市当日天气锁，以及有持仓时 SELL NO 的三次 GTD、最终 FAK、成交和剩余仓位。'}</p>
+        <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>{isFusePage ? '模型熔断' : '三源保守下限交易'}</h1>
+        <p className="mt-1 max-w-3xl text-xs text-gray-500">{isFusePage ? '集中展示城市当日天气锁，以及有持仓时 SELL NO 的三次 GTD、最终 FAK、成交和剩余仓位。' : '取 WU / TAF / 模型的最低值 T，买入 T-1 档 NO；目标 YES bid 须在第三热门及以后，NO 价格须在 50¢–95¢ 之间。'}</p>
       </div>
-      <button type="button" onClick={() => void (activeView === 'signals' ? load() : loadFuses())} disabled={activeView === 'signals' ? loading : fuseLoading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
-        <RefreshCw className={`h-3.5 w-3.5 ${(activeView === 'signals' ? loading : fuseLoading) ? 'animate-spin' : ''}`} />刷新
+      <button type="button" onClick={() => void (isFusePage ? loadFuses() : load())} disabled={isFusePage ? fuseLoading : loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
+        <RefreshCw className={`h-3.5 w-3.5 ${(isFusePage ? fuseLoading : loading) ? 'animate-spin' : ''}`} />刷新
       </button>
     </header>
 
     {error ? <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
 
-    <div className={activeView === 'signals' ? '' : 'hidden'}>
+    {!isFusePage ? <div>
     <section className={`mb-4 overflow-hidden rounded-lg border border-gray-200 bg-white ${mobile ? 'grid grid-cols-2 divide-x divide-y' : 'flex flex-wrap items-stretch divide-x'}`}>
       <CompactMetric label="信号" value={summary?.signals.total ?? 0} />
       <CompactMetric label="活跃" value={summary?.signals.active ?? 0} tone="blue" />
@@ -530,7 +526,7 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
               <button type="button" aria-label={isExpanded ? '收起订单动作' : '展开订单动作'} onClick={(event) => { event.stopPropagation(); toggle(signal.id) }} className={`inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 ${mobile ? 'absolute right-2 top-2' : ''}`}><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
             </div>
             {isExpanded ? detailsBySignal[signal.id]
-              ? <SignalDetails mobile={mobile} signal={signal} details={detailsBySignal[signal.id]} onShowFuses={() => setActiveView('fuses')} />
+              ? <SignalDetails mobile={mobile} signal={signal} details={detailsBySignal[signal.id]} onShowFuses={() => router.push(mobile ? '/m/model-fuse' : '/model-fuse')} />
               : <div className="border-t border-gray-100 bg-slate-50 px-4 py-5 text-center text-xs text-gray-500">{detailLoading.has(signal.id) ? '正在加载审计详情…' : '详情加载失败，请收起后重试。'}</div>
               : null}
           </article>
@@ -545,9 +541,9 @@ export function ModelAgreementPageClient({ mobile = false }: { mobile?: boolean 
         </div>
       </div>
     </section>
-    </div>
+    </div> : null}
 
-    {activeView === 'fuses' ? <FuseRecords
+    {isFusePage ? <FuseRecords
       mobile={mobile}
       exits={fuseExits}
       eventFuses={weatherFuseEvents}
