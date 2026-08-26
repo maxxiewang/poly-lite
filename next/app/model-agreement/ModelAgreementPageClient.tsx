@@ -614,10 +614,10 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
               <div className="text-xs"><span className={`rounded px-2 py-1 font-medium ${fuseStatusStyles[exit.status]}`}>{fuseStatusLabels[exit.status]}</span><div className="mt-1.5 line-clamp-2 text-gray-500">{exit.error || exit.reason || `GTD ${exit.passive_attempts} 次 · FAK ${exit.fak_attempts} 次`}</div></div>
               <button type="button" aria-label={isExpanded ? '收起熔断订单' : '展开熔断订单'} onClick={(event) => { event.stopPropagation(); onToggle(exit.id) }} className={`inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 ${mobile ? 'absolute right-2 top-2' : ''}`}><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
             </div>
-            {isExpanded ? <div className="border-t border-gray-100 bg-slate-50/70 px-4 py-4">
-              <div className="mb-3 break-words rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
+            {isExpanded ? <div className="border-t border-gray-100 bg-slate-50/70 px-4 py-3">
+              <div className={`mb-3 break-words rounded-md border px-3 py-2 text-xs ${isConditionFuse ? 'border-slate-200 bg-white text-slate-800' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
                 {isConditionFuse ? <ConditionFuseSnapshot exit={exit} rawSnapshot={formattedTriggerSnapshot(exit)} /> : <><b>触发 {exit.weather_source || '天气报文'}：</b><span className="ml-1">{formatWeatherCodes(exit.abnormal_codes)}</span><div className="mt-1 text-[11px] text-rose-700">{exit.metar_raw}</div></>}
-                <div className="mt-1 text-rose-700">Asset：<span className="break-all font-mono">{exit.asset_id}</span></div>
+                <div className={`mt-1 text-[10px] ${isConditionFuse ? 'text-slate-400' : 'text-rose-700'}`}>Asset：<span className="font-mono" title={exit.asset_id}>{truncate(exit.asset_id, 12)}</span></div>
               </div>
               {mobile ? <MobileFuseOrders orders={exit.orders} /> : <FuseOrdersTable orders={exit.orders} />}
             </div> : null}
@@ -654,31 +654,26 @@ function ConditionFuseSnapshot({ exit, rawSnapshot }: { exit: FuseExit; rawSnaps
   const marketUnit = condition?.marketUnit ?? 'C'
 
   return <div>
-    <div className="flex flex-wrap items-center gap-2"><b>三源条件判定</b><span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">被动触发熔断</span></div>
-    <div className="mt-2 rounded border border-rose-200 bg-white/80 px-3 py-2 text-[11px] leading-5 text-slate-700">
-      决定当前保守下限：<b className="text-rose-700">{drivers.length ? drivers.map((source) => source.label).join(' + ') : '无法识别'}</b>
-      {floor != null ? <> · 三源最低 <b>{snapshotTemp(floor)}</b></> : null}
-      {marketFloor != null ? <> · 盘口单位下限 <b>{snapshotTemp(marketFloor, marketUnit)}</b></> : null}
-      <> · 持仓档 <b>{bucket}</b></>
-      <div className="text-rose-700">{condition?.reason || snapshot.reason || exit.trigger_reason || '三源保守条件不再支持当前 NO 持仓，触发退出。'}</div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <b className="text-slate-950">三源判定</b>
+      <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">{drivers.length ? `${drivers.map((source) => source.label).join(' + ')} 决定下限` : '条件熔断'}</span>
+      <span title={condition?.reason || snapshot.reason || exit.trigger_reason || undefined} className="min-w-[180px] flex-1 truncate text-[11px] text-rose-700">{condition?.reason || snapshot.reason || exit.trigger_reason || '三源条件不再支持当前 NO 持仓'}</span>
+      <details className="shrink-0"><summary className="cursor-pointer text-[10px] text-slate-400">原始快照</summary><pre className="mt-1 max-h-72 max-w-4xl overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px] text-slate-700">{rawSnapshot}</pre></details>
     </div>
-    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <div className="mt-2 flex flex-wrap gap-1.5">
       {sources.map((source) => {
         const isDriver = drivers.some((driver) => driver.key === source.key)
         const changed = source.entry != null && source.current != null && source.entry !== source.current
-        return <div key={source.key} className={`rounded border px-3 py-2 ${isDriver ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white/80'}`}>
-          <div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-900">{source.label}</span>{isDriver ? <span className="text-[10px] font-semibold text-rose-700">决定下限</span> : null}</div>
-          <div className="mt-1 text-sm font-semibold text-slate-950">{snapshotTemp(source.current)}</div>
-          <div className={`mt-0.5 text-[10px] ${changed ? 'font-medium text-rose-600' : 'text-slate-400'}`}>原信号 {snapshotTemp(source.entry)} → 熔断时 {snapshotTemp(source.current)}</div>
-          {source.key === 'model' && current.modelPredictionRoute ? <div className="mt-0.5 truncate text-[10px] text-slate-400" title={current.modelPredictionRoute}>线路：{current.modelPredictionRoute}</div> : null}
+        return <div key={source.key} title={source.key === 'model' && current.modelPredictionRoute ? `模型线路：${current.modelPredictionRoute}` : undefined} className={`inline-flex h-10 min-w-[126px] items-center gap-1.5 rounded border px-2 ${isDriver ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50/60'}`}>
+          <span className={`text-[11px] font-semibold ${isDriver ? 'text-rose-700' : 'text-slate-500'}`}>{source.label}</span>
+          <span className={`text-[9px] ${changed ? 'font-medium text-rose-600' : 'text-slate-400'}`}>{snapshotTemp(source.entry)}→</span>
+          <b className="text-sm text-slate-950">{snapshotTemp(source.current)}</b>
         </div>
       })}
+      <div className="inline-flex h-10 items-center gap-2 rounded border border-slate-200 bg-slate-50/60 px-2"><span className="text-[10px] text-slate-400">下限 / 持仓</span><b>{marketFloor != null ? snapshotTemp(marketFloor, marketUnit) : snapshotTemp(floor)} / {bucket}</b></div>
+      <div className="inline-flex h-10 items-center gap-2 rounded border border-slate-200 bg-slate-50/60 px-2"><span className="text-[10px] text-slate-400">成本→现价</span><b>{price(snapshot.position?.averagePrice)}→{price(snapshot.position?.currentPrice)}</b></div>
+      <div className="inline-flex h-10 items-center gap-2 rounded border border-slate-200 bg-slate-50/60 px-2"><span className="text-[10px] text-slate-400">盘口</span><b>YES {price(snapshot.market?.yesQuote?.bestBid)}/{price(snapshot.market?.yesQuote?.bestAsk)} · NO {price(snapshot.market?.noQuote?.bestBid)}/{price(snapshot.market?.noQuote?.bestAsk)}</b></div>
     </div>
-    <div className="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
-      <div className="rounded border border-slate-200 bg-white/80 px-3 py-2"><span className="text-slate-400">持仓成本 → 触发现价</span><div className="mt-1 font-semibold text-slate-900">{price(snapshot.position?.averagePrice)} → {price(snapshot.position?.currentPrice)}</div></div>
-      <div className="rounded border border-slate-200 bg-white/80 px-3 py-2"><span className="text-slate-400">触发时 YES / NO 盘口</span><div className="mt-1 font-semibold text-slate-900">YES {price(snapshot.market?.yesQuote?.bestBid)} / {price(snapshot.market?.yesQuote?.bestAsk)} · NO {price(snapshot.market?.noQuote?.bestBid)} / {price(snapshot.market?.noQuote?.bestAsk)}</div></div>
-    </div>
-    <details className="mt-2"><summary className="cursor-pointer text-[11px] text-slate-500">查看完整原始快照</summary><pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-2 text-[10px] text-slate-700">{rawSnapshot}</pre></details>
   </div>
 }
 
