@@ -84,6 +84,45 @@ type FuseExit = {
   bucket_label?: string | null
 }
 
+type ConditionTriggerSnapshot = {
+  evaluatedAt?: string
+  reason?: string
+  position?: {
+    size?: number
+    averagePrice?: number
+    currentPrice?: number
+    bucketLabel?: string
+  }
+  linkedSignal?: {
+    wuRoundedTemperatureC?: number | null
+    tafTemperatureC?: number | null
+    modelRoundedTemperatureC?: number | null
+    floorTemperatureC?: number | null
+    targetTemperatureC?: number | null
+  } | null
+  current?: {
+    wuRoundedTemperatureC?: number | null
+    tafTemperatureC?: number | null
+    modelRoundedTemperatureC?: number | null
+    modelPredictionRoute?: string | null
+    fusionPredictionC?: number | null
+    metarPredictionC?: number | null
+    condition?: {
+      floorTemperatureC?: number | null
+      currentTargetTemperatureC?: number | null
+      marketFloorTemperature?: number | null
+      bucketUpperExclusive?: number | null
+      marketUnit?: 'C' | 'F' | null
+      reason?: string
+    }
+  }
+  market?: {
+    lineLabel?: string
+    yesQuote?: { bestBid?: number | null; bestAsk?: number | null } | null
+    noQuote?: { bestBid?: number | null; bestAsk?: number | null } | null
+  }
+}
+
 type WeatherFuseEvent = {
   event_id: number
   event_slug: string
@@ -236,6 +275,47 @@ function price(value: number | null | undefined) { return value == null || !Numb
 function temp(value: number) { return `${value.toFixed(1)}°C` }
 function snapshotTemp(value: number | null | undefined, unit = 'C') { return value == null || !Number.isFinite(value) ? '--' : `${value.toFixed(1)}°${unit}` }
 function truncate(value: string | null, head = 8) { return value ? `${value.slice(0, head)}…${value.slice(-4)}` : '--' }
+
+function weatherCodeChinese(rawCode: string) {
+  const code = rawCode.trim().toUpperCase()
+  const intensity = code.startsWith('+') ? '强' : code.startsWith('-') ? '轻微' : ''
+  const normalized = code.replace(/^[+-]/, '')
+  const phenomena: Record<string, string> = {
+    RA: '雨', SN: '雪', PL: '冰粒', GR: '冰雹', GS: '小冰雹或霰', UP: '未知降水',
+  }
+  const joined = (suffix: string) => (suffix.match(/.{2}/g) ?? []).map((part) => phenomena[part] ?? part).join('、')
+  if (normalized.startsWith('TS')) {
+    const precipitation = joined(normalized.slice(2))
+    return `${intensity}雷暴${precipitation ? `伴${precipitation}` : ''}`
+  }
+  if (normalized.startsWith('SH')) {
+    const precipitation = joined(normalized.slice(2))
+    if (precipitation === '雨') return `${intensity}阵雨`
+    if (precipitation === '雪') return `${intensity}阵雪`
+    return `${intensity}阵性${precipitation || '降水'}`
+  }
+  if (normalized === 'RA') return `${intensity || ''}雨`
+  if (normalized === 'SQ') return '飑'
+  if (normalized === 'FC') return '漏斗云或龙卷'
+  if (normalized === 'GR') return '冰雹'
+  if (normalized === 'GS') return '小冰雹或霰'
+  return '异常天气'
+}
+
+function formatWeatherCodes(rawCodes: string | null | undefined) {
+  const codes = (rawCodes ?? '').split(',').map((item) => item.trim()).filter(Boolean)
+  return codes.length ? codes.map((code) => `${code}（${weatherCodeChinese(code)}）`).join('、') : '--'
+}
+
+function parseConditionTriggerSnapshot(exit: FuseExit): ConditionTriggerSnapshot | null {
+  if (exit.trigger_type !== 'signal_condition_invalidated' || !exit.trigger_snapshot_json) return null
+  try {
+    const parsed = JSON.parse(exit.trigger_snapshot_json) as unknown
+    return parsed && typeof parsed === 'object' ? parsed as ConditionTriggerSnapshot : null
+  } catch {
+    return null
+  }
+}
 
 const snapshotEventLabels: Record<string, string> = {
   signal_created: '信号产生', source_refreshed: '数据源更新', waiting: '等待条件', weather_blocked: '天气拦截', duplicate_exposure_blocked: '重复仓位拦截',
@@ -496,6 +576,7 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
       return raw
     }
   }
+  const [eventFusesExpanded, setEventFusesExpanded] = useState(false)
   const totalPages = Math.max(1, Math.ceil((summary?.total ?? 0) / PAGE_SIZE))
   return <>
     <section className={`mb-4 overflow-hidden rounded-lg border border-gray-200 bg-white ${mobile ? 'grid grid-cols-2 divide-x divide-y' : 'flex flex-wrap items-stretch divide-x'}`}>
@@ -505,15 +586,18 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
       <CompactMetric label="需要处理" value={summary?.attention ?? 0} tone="rose" />
     </section>
     <section className="mb-4 overflow-hidden rounded-lg border border-rose-200 bg-white">
-      <div className="border-b border-rose-100 bg-rose-50/60 px-4 py-3"><h2 className="text-sm font-semibold text-rose-950">城市当日天气锁</h2><p className="mt-1 text-xs text-rose-700">TAF 预报或 METAR/SPECI 实况命中后立即锁定；即使当时没有信号或持仓，也会在这里保留。</p></div>
-      <div className={`grid gap-3 p-3 ${mobile ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
+      <button type="button" onClick={() => setEventFusesExpanded((current) => !current)} aria-expanded={eventFusesExpanded} className="flex w-full items-center justify-between gap-3 bg-rose-50/60 px-4 py-3 text-left hover:bg-rose-50">
+        <div><div className="flex items-center gap-2"><h2 className="text-sm font-semibold text-rose-950">城市当日天气锁</h2><span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">{eventFuses.length}</span></div><p className="mt-1 text-xs text-rose-700">TAF 预报或 METAR/SPECI 实况命中后立即锁定；默认折叠，展开查看具体城市。</p></div>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-rose-500 transition-transform ${eventFusesExpanded ? 'rotate-180' : ''}`} />
+      </button>
+      {eventFusesExpanded ? <div className={`grid gap-3 border-t border-rose-100 p-3 ${mobile ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
         {eventFuses.map((event) => <article key={event.event_id} className="rounded-md border border-rose-100 bg-rose-50/30 px-3 py-3 text-xs">
           <div className="flex items-start justify-between gap-3"><div><b className="text-sm text-gray-950">{event.city_name} · {event.station_icao}</b><div className="mt-1 text-gray-500">{event.local_date || '--'} · {timestamp(event.metar_observed_at)}</div></div><span className="shrink-0 rounded bg-rose-100 px-2 py-1 font-semibold text-rose-800">{event.weather_source || '天气'}</span></div>
-          <div className="mt-2 text-rose-800">风险：<b>{event.abnormal_codes || '--'}</b> · 当日禁止 BUY</div>
+          <div className="mt-2 text-rose-800">风险：<b>{formatWeatherCodes(event.abnormal_codes)}</b> · 当日禁止 BUY</div>
           <div className="mt-2 flex items-center justify-between gap-2"><a href={`https://polymarket.com/event/${event.event_slug}`} target="_blank" rel="noreferrer" className="min-w-0 truncate text-teal-700 hover:underline">{event.event_slug}</a><details className="shrink-0"><summary className="cursor-pointer text-gray-500">原始报文</summary><pre className="mt-2 max-h-44 max-w-xl overflow-auto whitespace-pre-wrap rounded bg-white p-2 text-[10px] text-gray-600">{event.metar_raw}</pre></details></div>
         </article>)}
         {!eventFuses.length ? <div className="px-2 py-5 text-center text-xs text-gray-500">暂无城市当日天气锁</div> : null}
-      </div>
+      </div> : null}
     </section>
     <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
       <div className="border-b border-gray-200 px-4 py-3"><h2 className="text-sm font-semibold text-gray-900">持仓熔断退出记录</h2><p className="mt-1 text-xs text-gray-500">异常天气或三源条件失效后的 SELL NO 退出过程；展开查看触发快照、GTD 与最终 FAK。</p></div>
@@ -526,13 +610,13 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
             <div role="button" tabIndex={0} onClick={() => onToggle(exit.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onToggle(exit.id) }} className={`relative grid cursor-pointer hover:bg-gray-50 lg:grid-cols-[170px_1fr_1.25fr_1.1fr_36px] lg:items-center ${mobile ? 'gap-2 px-3 py-3 pr-11' : 'gap-3 px-4 py-3'}`}>
               <div><div className="text-xs text-gray-500">{timestamp(exit.metar_observed_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">{isConditionFuse ? '条件熔断' : '天气熔断'} #{exit.id}</div></div>
               <div className="min-w-0"><div className="font-semibold text-gray-950">{exit.city_name} · {exit.station_icao}</div><a href={`https://polymarket.com/event/${exit.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{exit.local_date && exit.bucket_label ? `${exit.local_date} · ${exit.bucket_label}` : exit.event_slug}<ExternalLink className="h-3 w-3 shrink-0" /></a>{exit.signal_id ? <div className="mt-1 font-mono text-[10px] text-gray-400">模型信号 #{exit.signal_id}</div> : null}</div>
-              <div className="text-xs text-gray-600"><div>{isConditionFuse ? '失效原因' : `${exit.weather_source || '天气'} 风险`}：<b className="text-rose-700">{isConditionFuse ? exit.trigger_reason || '--' : exit.abnormal_codes || '--'}</b></div><div className="mt-1"><b>SELL NO</b> · 初始 {exit.initial_size.toFixed(2)} · 已卖 {sold.toFixed(2)} · 剩余 {exit.remaining_size.toFixed(2)}</div></div>
+              <div className="text-xs text-gray-600"><div>{isConditionFuse ? '失效原因' : `${exit.weather_source || '天气'} 风险`}：<b className="text-rose-700">{isConditionFuse ? exit.trigger_reason || '--' : formatWeatherCodes(exit.abnormal_codes)}</b></div><div className="mt-1"><b>SELL NO</b> · 初始 {exit.initial_size.toFixed(2)} · 已卖 {sold.toFixed(2)} · 剩余 {exit.remaining_size.toFixed(2)}</div></div>
               <div className="text-xs"><span className={`rounded px-2 py-1 font-medium ${fuseStatusStyles[exit.status]}`}>{fuseStatusLabels[exit.status]}</span><div className="mt-1.5 line-clamp-2 text-gray-500">{exit.error || exit.reason || `GTD ${exit.passive_attempts} 次 · FAK ${exit.fak_attempts} 次`}</div></div>
               <button type="button" aria-label={isExpanded ? '收起熔断订单' : '展开熔断订单'} onClick={(event) => { event.stopPropagation(); onToggle(exit.id) }} className={`inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 ${mobile ? 'absolute right-2 top-2' : ''}`}><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
             </div>
             {isExpanded ? <div className="border-t border-gray-100 bg-slate-50/70 px-4 py-4">
               <div className="mb-3 break-words rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
-                {isConditionFuse ? <><b>三源、信号与盘口快照</b><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-2 text-[10px] text-slate-700">{formattedTriggerSnapshot(exit)}</pre></> : <><b>触发 {exit.weather_source || '天气报文'}：</b>{exit.metar_raw}</>}
+                {isConditionFuse ? <ConditionFuseSnapshot exit={exit} rawSnapshot={formattedTriggerSnapshot(exit)} /> : <><b>触发 {exit.weather_source || '天气报文'}：</b><span className="ml-1">{formatWeatherCodes(exit.abnormal_codes)}</span><div className="mt-1 text-[11px] text-rose-700">{exit.metar_raw}</div></>}
                 <div className="mt-1 text-rose-700">Asset：<span className="break-all font-mono">{exit.asset_id}</span></div>
               </div>
               {mobile ? <MobileFuseOrders orders={exit.orders} /> : <FuseOrdersTable orders={exit.orders} />}
@@ -544,6 +628,58 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
       <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600"><span>第 {page}/{totalPages} 页 · 共 {summary?.total ?? 0} 条</span><div className="flex gap-2"><button type="button" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={loading || page <= 1} className="h-8 rounded-md border border-gray-200 bg-white px-3 font-medium disabled:opacity-50">上一页</button><button type="button" onClick={() => onPageChange(Math.min(totalPages, page + 1))} disabled={loading || page >= totalPages} className="h-8 rounded-md border border-gray-200 bg-white px-3 font-medium disabled:opacity-50">下一页</button></div></div>
     </section>
   </>
+}
+
+function ConditionFuseSnapshot({ exit, rawSnapshot }: { exit: FuseExit; rawSnapshot: string }) {
+  const snapshot = parseConditionTriggerSnapshot(exit)
+  if (!snapshot?.current) {
+    return <><b>三源、信号与盘口快照</b><div className="mt-2 text-[11px] text-rose-700">该记录缺少可解析的结构化三源数据，请查看原始快照。</div><details className="mt-2"><summary className="cursor-pointer text-[11px] text-slate-500">原始快照</summary><pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-2 text-[10px] text-slate-700">{rawSnapshot}</pre></details></>
+  }
+  const current = snapshot.current
+
+  const sources = [
+    { key: 'wu', label: 'WU', entry: snapshot.linkedSignal?.wuRoundedTemperatureC, current: current.wuRoundedTemperatureC },
+    { key: 'taf', label: 'TAF', entry: snapshot.linkedSignal?.tafTemperatureC, current: current.tafTemperatureC },
+    { key: 'model', label: '模型主路', entry: snapshot.linkedSignal?.modelRoundedTemperatureC, current: current.modelRoundedTemperatureC },
+  ]
+  const finiteSources = sources.filter((source) => source.current != null && Number.isFinite(source.current))
+  const recordedFloor = current.condition?.floorTemperatureC
+  const floor = recordedFloor != null && Number.isFinite(recordedFloor)
+    ? recordedFloor
+    : finiteSources.length ? Math.min(...finiteSources.map((source) => source.current as number)) : null
+  const drivers = floor == null ? [] : finiteSources.filter((source) => Math.abs((source.current as number) - floor) < 0.000_001)
+  const bucket = snapshot.position?.bucketLabel || snapshot.market?.lineLabel || exit.bucket_label || '--'
+  const condition = current.condition
+  const marketFloor = condition?.marketFloorTemperature
+  const marketUnit = condition?.marketUnit ?? 'C'
+
+  return <div>
+    <div className="flex flex-wrap items-center gap-2"><b>三源条件判定</b><span className="rounded bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-800">被动触发熔断</span></div>
+    <div className="mt-2 rounded border border-rose-200 bg-white/80 px-3 py-2 text-[11px] leading-5 text-slate-700">
+      决定当前保守下限：<b className="text-rose-700">{drivers.length ? drivers.map((source) => source.label).join(' + ') : '无法识别'}</b>
+      {floor != null ? <> · 三源最低 <b>{snapshotTemp(floor)}</b></> : null}
+      {marketFloor != null ? <> · 盘口单位下限 <b>{snapshotTemp(marketFloor, marketUnit)}</b></> : null}
+      <> · 持仓档 <b>{bucket}</b></>
+      <div className="text-rose-700">{condition?.reason || snapshot.reason || exit.trigger_reason || '三源保守条件不再支持当前 NO 持仓，触发退出。'}</div>
+    </div>
+    <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+      {sources.map((source) => {
+        const isDriver = drivers.some((driver) => driver.key === source.key)
+        const changed = source.entry != null && source.current != null && source.entry !== source.current
+        return <div key={source.key} className={`rounded border px-3 py-2 ${isDriver ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-white/80'}`}>
+          <div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-900">{source.label}</span>{isDriver ? <span className="text-[10px] font-semibold text-rose-700">决定下限</span> : null}</div>
+          <div className="mt-1 text-sm font-semibold text-slate-950">{snapshotTemp(source.current)}</div>
+          <div className={`mt-0.5 text-[10px] ${changed ? 'font-medium text-rose-600' : 'text-slate-400'}`}>原信号 {snapshotTemp(source.entry)} → 熔断时 {snapshotTemp(source.current)}</div>
+          {source.key === 'model' && current.modelPredictionRoute ? <div className="mt-0.5 truncate text-[10px] text-slate-400" title={current.modelPredictionRoute}>线路：{current.modelPredictionRoute}</div> : null}
+        </div>
+      })}
+    </div>
+    <div className="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
+      <div className="rounded border border-slate-200 bg-white/80 px-3 py-2"><span className="text-slate-400">持仓成本 → 触发现价</span><div className="mt-1 font-semibold text-slate-900">{price(snapshot.position?.averagePrice)} → {price(snapshot.position?.currentPrice)}</div></div>
+      <div className="rounded border border-slate-200 bg-white/80 px-3 py-2"><span className="text-slate-400">触发时 YES / NO 盘口</span><div className="mt-1 font-semibold text-slate-900">YES {price(snapshot.market?.yesQuote?.bestBid)} / {price(snapshot.market?.yesQuote?.bestAsk)} · NO {price(snapshot.market?.noQuote?.bestBid)} / {price(snapshot.market?.noQuote?.bestAsk)}</div></div>
+    </div>
+    <details className="mt-2"><summary className="cursor-pointer text-[11px] text-slate-500">查看完整原始快照</summary><pre className="mt-1 max-h-72 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-2 text-[10px] text-slate-700">{rawSnapshot}</pre></details>
+  </div>
 }
 
 function FuseOrdersTable({ orders }: { orders: FuseOrder[] }) {
@@ -601,7 +737,7 @@ function LinkedFuseSummary({ mobile, exits, onShowFuses }: { mobile: boolean; ex
   const isConditionFuse = latest.trigger_type === 'signal_condition_invalidated'
   return <section className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-3 text-xs text-rose-950">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-700" /><b>{isConditionFuse ? '三源条件熔断退出' : `${latest.weather_source || '天气'} 熔断退出`}</b><span className={`rounded px-2 py-0.5 font-medium ${fuseStatusStyles[latest.status]}`}>{fuseStatusLabels[latest.status]}</span></div><div className="mt-2">{isConditionFuse ? <>失效原因：<b>{latest.trigger_reason || '--'}</b></> : <>异常天气：<b>{latest.abnormal_codes || '--'}</b></>} · SELL NO：初始 <b>{latest.initial_size.toFixed(2)}</b> · 已卖 <b>{sold.toFixed(2)}</b> · 剩余 <b>{latest.remaining_size.toFixed(2)}</b> shares</div><div className="mt-1 text-rose-700">触发时间 {timestamp(latest.metar_observed_at)} · GTD {latest.passive_attempts} 次 · FAK {latest.fak_attempts} 次</div></div>
+      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-700" /><b>{isConditionFuse ? '三源条件熔断退出' : `${latest.weather_source || '天气'} 熔断退出`}</b><span className={`rounded px-2 py-0.5 font-medium ${fuseStatusStyles[latest.status]}`}>{fuseStatusLabels[latest.status]}</span></div><div className="mt-2">{isConditionFuse ? <>失效原因：<b>{latest.trigger_reason || '--'}</b></> : <>异常天气：<b>{formatWeatherCodes(latest.abnormal_codes)}</b></>} · SELL NO：初始 <b>{latest.initial_size.toFixed(2)}</b> · 已卖 <b>{sold.toFixed(2)}</b> · 剩余 <b>{latest.remaining_size.toFixed(2)}</b> shares</div><div className="mt-1 text-rose-700">触发时间 {timestamp(latest.metar_observed_at)} · GTD {latest.passive_attempts} 次 · FAK {latest.fak_attempts} 次</div></div>
       <button type="button" onClick={onShowFuses} className={`h-8 rounded-md border border-rose-300 bg-white px-3 font-medium text-rose-800 hover:bg-rose-100 ${mobile ? 'w-full' : 'shrink-0'}`}>查看完整熔断记录</button>
     </div>
   </section>
