@@ -94,15 +94,19 @@ type ConditionTriggerSnapshot = {
     bucketLabel?: string
   }
   linkedSignal?: {
+    wuTemperatureC?: number | null
     wuRoundedTemperatureC?: number | null
     tafTemperatureC?: number | null
+    modelPredictionC?: number | null
     modelRoundedTemperatureC?: number | null
     floorTemperatureC?: number | null
     targetTemperatureC?: number | null
   } | null
   current?: {
+    wuTemperatureC?: number | null
     wuRoundedTemperatureC?: number | null
     tafTemperatureC?: number | null
+    modelPredictionC?: number | null
     modelRoundedTemperatureC?: number | null
     modelPredictionRoute?: string | null
     fusionPredictionC?: number | null
@@ -638,16 +642,31 @@ function ConditionFuseSnapshot({ exit, rawSnapshot }: { exit: FuseExit; rawSnaps
   const current = snapshot.current
 
   const sources = [
-    { key: 'wu', label: 'WU', entry: snapshot.linkedSignal?.wuRoundedTemperatureC, current: current.wuRoundedTemperatureC },
-    { key: 'taf', label: 'TAF', entry: snapshot.linkedSignal?.tafTemperatureC, current: current.tafTemperatureC },
-    { key: 'model', label: '模型主路', entry: snapshot.linkedSignal?.modelRoundedTemperatureC, current: current.modelRoundedTemperatureC },
+    {
+      key: 'wu', label: 'WU',
+      entry: snapshot.linkedSignal?.wuTemperatureC ?? snapshot.linkedSignal?.wuRoundedTemperatureC,
+      current: current.wuTemperatureC ?? current.wuRoundedTemperatureC,
+      decisionCurrent: current.wuRoundedTemperatureC,
+    },
+    {
+      key: 'taf', label: 'TAF',
+      entry: snapshot.linkedSignal?.tafTemperatureC,
+      current: current.tafTemperatureC,
+      decisionCurrent: current.tafTemperatureC,
+    },
+    {
+      key: 'model', label: '模型主路',
+      entry: snapshot.linkedSignal?.modelPredictionC ?? snapshot.linkedSignal?.modelRoundedTemperatureC,
+      current: current.modelPredictionC ?? current.modelRoundedTemperatureC,
+      decisionCurrent: current.modelRoundedTemperatureC,
+    },
   ]
-  const finiteSources = sources.filter((source) => source.current != null && Number.isFinite(source.current))
+  const finiteSources = sources.filter((source) => source.decisionCurrent != null && Number.isFinite(source.decisionCurrent))
   const recordedFloor = current.condition?.floorTemperatureC
   const floor = recordedFloor != null && Number.isFinite(recordedFloor)
     ? recordedFloor
-    : finiteSources.length ? Math.min(...finiteSources.map((source) => source.current as number)) : null
-  const drivers = floor == null ? [] : finiteSources.filter((source) => Math.abs((source.current as number) - floor) < 0.000_001)
+    : finiteSources.length ? Math.min(...finiteSources.map((source) => source.decisionCurrent as number)) : null
+  const drivers = floor == null ? [] : finiteSources.filter((source) => Math.abs((source.decisionCurrent as number) - floor) < 0.000_001)
   const bucket = snapshot.position?.bucketLabel || snapshot.market?.lineLabel || exit.bucket_label || '--'
   const condition = current.condition
   const marketFloor = condition?.marketFloorTemperature
@@ -664,7 +683,11 @@ function ConditionFuseSnapshot({ exit, rawSnapshot }: { exit: FuseExit; rawSnaps
       {sources.map((source) => {
         const isDriver = drivers.some((driver) => driver.key === source.key)
         const changed = source.entry != null && source.current != null && source.entry !== source.current
-        return <div key={source.key} title={source.key === 'model' && current.modelPredictionRoute ? `模型线路：${current.modelPredictionRoute}` : undefined} className={`inline-flex h-10 min-w-[126px] items-center gap-1.5 rounded border px-2 ${isDriver ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50/60'}`}>
+        const title = [
+          source.decisionCurrent != null ? `策略判定值：${snapshotTemp(source.decisionCurrent)}` : null,
+          source.key === 'model' && current.modelPredictionRoute ? `模型线路：${current.modelPredictionRoute}` : null,
+        ].filter(Boolean).join('；')
+        return <div key={source.key} title={title || undefined} className={`inline-flex h-10 min-w-[126px] items-center gap-1.5 rounded border px-2 ${isDriver ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50/60'}`}>
           <span className={`text-[11px] font-semibold ${isDriver ? 'text-rose-700' : 'text-slate-500'}`}>{source.label}</span>
           <span className={`text-[9px] ${changed ? 'font-medium text-rose-600' : 'text-slate-400'}`}>{snapshotTemp(source.entry)}→</span>
           <b className="text-sm text-slate-950">{snapshotTemp(source.current)}</b>
