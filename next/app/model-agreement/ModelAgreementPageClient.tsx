@@ -587,7 +587,7 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
     </section>
     <section className="mb-4 overflow-hidden rounded-lg border border-rose-200 bg-white">
       <button type="button" onClick={() => setEventFusesExpanded((current) => !current)} aria-expanded={eventFusesExpanded} className="flex w-full items-center justify-between gap-3 bg-rose-50/60 px-4 py-3 text-left hover:bg-rose-50">
-        <div><div className="flex items-center gap-2"><h2 className="text-sm font-semibold text-rose-950">城市当日天气锁</h2><span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">{eventFuses.length}</span></div><p className="mt-1 text-xs text-rose-700">TAF 预报或 METAR/SPECI 实况命中后立即锁定；默认折叠，展开查看具体城市。</p></div>
+        <div><div className="flex items-center gap-2"><h2 className="text-sm font-semibold text-rose-950">城市当日天气锁</h2><span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">{eventFuses.length}</span></div><p className="mt-1 text-xs text-rose-700">仅展示最近 24 小时内进入锁定的城市；默认折叠，展开查看详情。</p></div>
         <ChevronDown className={`h-4 w-4 shrink-0 text-rose-500 transition-transform ${eventFusesExpanded ? 'rotate-180' : ''}`} />
       </button>
       {eventFusesExpanded ? <div className={`grid gap-3 border-t border-rose-100 p-3 ${mobile ? 'grid-cols-1' : 'md:grid-cols-2'}`}>

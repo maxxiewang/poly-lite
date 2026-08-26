@@ -21,7 +21,8 @@ export async function GET(request: NextRequest) {
       ordersByExit.set(order.exit_id, rows)
     }
     const rawSummary = weatherPositionFuseRepository.getExitSummary()
-    const eventFuses = weatherPositionFuseRepository.listRecentEventFuses(100)
+    const eventFuseCutoffUtc = new Date(Date.now() - 24 * 60 * 60_000).toISOString()
+    const eventFuses = weatherPositionFuseRepository.listRecentEventFuses(100, eventFuseCutoffUtc)
     return NextResponse.json({
       success: true,
       page,
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
         completed: rawSummary.completed ?? 0,
         attention: rawSummary.attention ?? 0,
         shadow: rawSummary.shadow ?? 0,
-        locked: weatherPositionFuseRepository.countEventFuses(),
+        locked: weatherPositionFuseRepository.countEventFuses(eventFuseCutoffUtc),
       },
       eventFuses,
       exits: exits.map((exit) => {

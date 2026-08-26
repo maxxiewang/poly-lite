@@ -180,12 +180,16 @@ class WeatherPositionFuseRepository {
     return Boolean(row?.fused)
   }
 
-  listRecentEventFuses(limit = 100) {
+  listRecentEventFuses(limit = 100, sinceUtc?: string) {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM weather_position_fuse_events
       WHERE enforced=1
+        ${sinceUtc ? 'AND datetime(created_at)>=datetime(?)' : ''}
       ORDER BY metar_observed_at DESC, updated_at DESC
-      LIMIT ?`).all(Math.max(1, Math.min(500, Math.floor(limit)))) as WeatherFuseEventRow[]
+      LIMIT ?`).all(
+        ...(sinceUtc ? [sinceUtc] : []),
+        Math.max(1, Math.min(500, Math.floor(limit))),
+      ) as WeatherFuseEventRow[]
   }
 
   listEnforcedEventFusesForStationDates(stationIcaos: string[], localDates: string[]) {
@@ -202,10 +206,13 @@ class WeatherPositionFuseRepository {
       ORDER BY updated_at DESC`).all(...stations, ...dates) as WeatherFuseEventRow[]
   }
 
-  countEventFuses() {
+  countEventFuses(sinceUtc?: string) {
     this.ensureTables()
     const row = getDatabase().prepare(`SELECT COUNT(*) AS total FROM weather_position_fuse_events
-      WHERE enforced=1`).get() as { total: number }
+      WHERE enforced=1
+        ${sinceUtc ? 'AND datetime(created_at)>=datetime(?)' : ''}`).get(
+          ...(sinceUtc ? [sinceUtc] : []),
+        ) as { total: number }
     return row.total
   }
 
