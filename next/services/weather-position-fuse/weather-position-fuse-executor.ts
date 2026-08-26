@@ -22,6 +22,8 @@ import { fetchClobBook, sellPostOnlyPrice } from './clob-book-client'
 import { fetchNoPositionsForEvent, type PolymarketCurrentPosition } from './polymarket-position-client'
 import { shouldSuppressFuseForCurrentPrice } from './three-source-condition'
 import { selectFuseMarketWindow, type FuseMarketLadderSnapshot } from './market-window'
+import { modelFuseReverseYesRegistrar } from './model-fuse-reverse-yes-registrar'
+import { modelFuseReverseYesWorker } from './model-fuse-reverse-yes-worker'
 
 const EPSILON = 0.000_001
 const PASSIVE_ATTEMPTS = 3
@@ -472,6 +474,21 @@ class WeatherPositionFuseExecutor {
       realOrderEnabled: this.realOrderEnabled,
     })
     if (!exit) return 'ignored' as const
+
+    // Register the independent reverse-YES workflow as soon as this process
+    // owns the fuse claim. It intentionally does not wait for SELL NO: the two
+    // workflows are independent after the condition trigger is persisted.
+    if (trigger.triggerType === 'signal_condition_invalidated') {
+      try {
+        const reverse = modelFuseReverseYesRegistrar.register(exit, triggerSnapshot, this.realOrderEnabled)
+        if (reverse.registered && reverse.signal?.status !== 'shadow') modelFuseReverseYesWorker.wake()
+      } catch (error) {
+        // Reverse entry is a derived strategy. Its persistence failure must
+        // never block or replace the primary safety action of exiting NO.
+        logSqliteLock('weather-position-fuse.reverse-yes-register', error)
+        console.error(`[MODEL-FUSE-REVERSE-YES] registration failed exit=${exit.id}: ${errorMessage(error)}`)
+      }
+    }
 
     const triggerText = trigger.triggerType === 'signal_condition_invalidated'
       ? `三源条件失效 · ${trigger.reason}`

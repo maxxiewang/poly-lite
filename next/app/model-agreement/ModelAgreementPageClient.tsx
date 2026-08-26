@@ -54,6 +54,58 @@ type FuseOrder = {
 }
 
 type FuseExitStatus = 'exiting' | 'completed' | 'partial' | 'failed' | 'shadow' | 'dust'
+type ReverseYesStatus = 'armed' | 'entry_submitting' | 'entry_live' | 'entry_filled' | 'exit_submitting' | 'exit_live' | 'completed' | 'blocked' | 'expired' | 'failed' | 'shadow'
+
+type ReverseYesOrder = {
+  id: number
+  reverse_signal_id: number
+  parent_order_id: number | null
+  leg: 'entry_buy' | 'exit_sell'
+  stage: 'GTD' | 'TAKER'
+  attempt: number
+  side: 'BUY' | 'SELL'
+  token_id: string
+  exchange_order_id: string | null
+  status: 'pending' | 'live' | 'filled' | 'cancelled' | 'failed'
+  best_bid: number | null
+  best_ask: number | null
+  limit_price: number
+  requested_shares: number
+  filled_shares: number
+  average_fill_price: number | null
+  remaining_shares: number
+  expiration_at: string | null
+  cancel_requested_at: string | null
+  response_json: string
+  error: string | null
+  created_at: string
+  updated_at: string
+}
+
+type ReverseYesSignal = {
+  id: number
+  fuse_exit_id: number
+  source_signal_id: number | null
+  entry_model_prediction_c: number
+  entry_model_rounded_c: number
+  trigger_model_prediction_c: number
+  trigger_model_rounded_c: number
+  model_prediction_route: string | null
+  entry_ask_cap: number
+  base_shares: number
+  min_notional_usd: number
+  exit_multiplier: number
+  status: ReverseYesStatus
+  entry_attempts: number
+  filled_shares: number
+  entry_average_price: number | null
+  exit_target_price: number | null
+  reason: string | null
+  error: string | null
+  created_at: string
+  updated_at: string
+  orders: ReverseYesOrder[]
+}
 
 type FuseExit = {
   id: number
@@ -83,6 +135,7 @@ type FuseExit = {
   signal_id?: number | null
   local_date?: string | null
   bucket_label?: string | null
+  reverse_yes?: ReverseYesSignal | null
 }
 
 type ConditionTriggerSnapshot = {
@@ -305,6 +358,18 @@ function weatherCodeChinese(rawCode: string) {
   if (normalized === 'GR') return '冰雹'
   if (normalized === 'GS') return '小冰雹或霰'
   return '异常天气'
+}
+const reverseYesStatusLabels: Record<ReverseYesStatus, string> = {
+  armed: '等待入场', entry_submitting: '提交买单', entry_live: 'BUY 挂单中', entry_filled: 'BUY 已成交',
+  exit_submitting: '提交卖单', exit_live: 'SELL 挂单中', completed: '卖出完成', blocked: '价格等待',
+  expired: '已到期', failed: '需要处理', shadow: '影子记录',
+}
+const reverseYesStatusStyles: Record<ReverseYesStatus, string> = {
+  armed: 'bg-violet-100 text-violet-700', entry_submitting: 'bg-amber-100 text-amber-700',
+  entry_live: 'bg-indigo-100 text-indigo-700', entry_filled: 'bg-sky-100 text-sky-700',
+  exit_submitting: 'bg-amber-100 text-amber-700', exit_live: 'bg-teal-100 text-teal-700',
+  completed: 'bg-emerald-100 text-emerald-700', blocked: 'bg-gray-100 text-gray-600',
+  expired: 'bg-gray-100 text-gray-500', failed: 'bg-rose-100 text-rose-700', shadow: 'bg-gray-100 text-gray-500',
 }
 
 function formatWeatherCodes(rawCodes: string | null | undefined) {
@@ -609,7 +674,7 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
           return <article key={exit.id}>
             <div role="button" tabIndex={0} onClick={() => onToggle(exit.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') onToggle(exit.id) }} className={`relative grid cursor-pointer hover:bg-gray-50 lg:grid-cols-[170px_1fr_1.25fr_1.1fr_36px] lg:items-center ${mobile ? 'gap-2 px-3 py-3 pr-11' : 'gap-3 px-4 py-3'}`}>
               <div><div className="text-xs text-gray-500">{timestamp(exit.metar_observed_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">{isConditionFuse ? '条件熔断' : '天气熔断'} #{exit.id}</div></div>
-              <div className="min-w-0"><div className="font-semibold text-gray-950">{exit.city_name} · {exit.station_icao}</div><a href={`https://polymarket.com/event/${exit.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{exit.local_date && exit.bucket_label ? `${exit.local_date} · ${exit.bucket_label}` : exit.event_slug}<ExternalLink className="h-3 w-3 shrink-0" /></a>{exit.signal_id ? <div className="mt-1 font-mono text-[10px] text-gray-400">模型信号 #{exit.signal_id}</div> : null}</div>
+              <div className="min-w-0"><div className="font-semibold text-gray-950">{exit.city_name} · {exit.station_icao}</div><a href={`https://polymarket.com/event/${exit.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{exit.local_date && exit.bucket_label ? `${exit.local_date} · ${exit.bucket_label}` : exit.event_slug}<ExternalLink className="h-3 w-3 shrink-0" /></a><div className="mt-1 flex flex-wrap items-center gap-1.5">{exit.signal_id ? <span className="font-mono text-[10px] text-gray-400">模型信号 #{exit.signal_id}</span> : null}{exit.reverse_yes ? <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">反向 YES</span> : null}</div></div>
               <div className="text-xs text-gray-600"><div>{isConditionFuse ? '失效原因' : `${exit.weather_source || '天气'} 风险`}：<b className="text-rose-700">{isConditionFuse ? exit.trigger_reason || '--' : formatWeatherCodes(exit.abnormal_codes)}</b></div><div className="mt-1"><b>SELL NO</b> · 初始 {exit.initial_size.toFixed(2)} · 已卖 {sold.toFixed(2)} · 剩余 {exit.remaining_size.toFixed(2)}</div></div>
               <div className="text-xs"><span className={`rounded px-2 py-1 font-medium ${fuseStatusStyles[exit.status]}`}>{fuseStatusLabels[exit.status]}</span><div className="mt-1.5 line-clamp-2 text-gray-500">{exit.error || exit.reason || `GTD ${exit.passive_attempts} 次 · FAK ${exit.fak_attempts} 次`}</div></div>
               <button type="button" aria-label={isExpanded ? '收起熔断订单' : '展开熔断订单'} onClick={(event) => { event.stopPropagation(); onToggle(exit.id) }} className={`inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 ${mobile ? 'absolute right-2 top-2' : ''}`}><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
@@ -619,6 +684,7 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
                 {isConditionFuse ? <ConditionFuseSnapshot exit={exit} rawSnapshot={formattedTriggerSnapshot(exit)} /> : <><b>触发 {exit.weather_source || '天气报文'}：</b><span className="ml-1">{formatWeatherCodes(exit.abnormal_codes)}</span><div className="mt-1 text-[11px] text-rose-700">{exit.metar_raw}</div></>}
                 <div className={`mt-1 text-[10px] ${isConditionFuse ? 'text-slate-400' : 'text-rose-700'}`}>Asset：<span className="font-mono" title={exit.asset_id}>{truncate(exit.asset_id, 12)}</span></div>
               </div>
+              {exit.reverse_yes ? <ReverseYesPanel reverse={exit.reverse_yes} /> : null}
               {mobile ? <MobileFuseOrders orders={exit.orders} /> : <FuseOrdersTable orders={exit.orders} />}
             </div> : null}
           </article>
@@ -628,6 +694,31 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
       <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-600"><span>第 {page}/{totalPages} 页 · 共 {summary?.total ?? 0} 条</span><div className="flex gap-2"><button type="button" onClick={() => onPageChange(Math.max(1, page - 1))} disabled={loading || page <= 1} className="h-8 rounded-md border border-gray-200 bg-white px-3 font-medium disabled:opacity-50">上一页</button><button type="button" onClick={() => onPageChange(Math.min(totalPages, page + 1))} disabled={loading || page >= totalPages} className="h-8 rounded-md border border-gray-200 bg-white px-3 font-medium disabled:opacity-50">下一页</button></div></div>
     </section>
   </>
+}
+
+function ReverseYesPanel({ reverse }: { reverse: ReverseYesSignal }) {
+  return <section className="mb-3 overflow-hidden rounded-md border border-violet-200 bg-white text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-100 bg-violet-50/60 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2"><b className="text-violet-950">模型主路反向 YES</b><span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${reverseYesStatusStyles[reverse.status]}`}>{reverseYesStatusLabels[reverse.status]}</span><span className="text-[11px] text-violet-700">{reverse.reason || '模型下移触发'}</span></div>
+      <span className="font-mono text-[10px] text-violet-400">#{reverse.id}</span>
+    </div>
+    <div className="grid grid-cols-2 gap-px bg-violet-100 sm:grid-cols-4">
+      <div className="bg-white px-3 py-2"><div className="text-[10px] text-gray-400">模型主路原数</div><b className="mt-0.5 block text-gray-950">{snapshotTemp(reverse.entry_model_prediction_c)} → {snapshotTemp(reverse.trigger_model_prediction_c)}</b></div>
+      <div className="bg-white px-3 py-2"><div className="text-[10px] text-gray-400">BUY 条件</div><b className="mt-0.5 block text-gray-950">ASK &lt; {price(reverse.entry_ask_cap)} · {reverse.base_shares} shares</b></div>
+      <div className="bg-white px-3 py-2"><div className="text-[10px] text-gray-400">BUY 实际成交</div><b className="mt-0.5 block text-gray-950">{reverse.filled_shares.toFixed(2)} @ {price(reverse.entry_average_price)}</b></div>
+      <div className="bg-white px-3 py-2"><div className="text-[10px] text-gray-400">SELL 目标</div><b className="mt-0.5 block text-gray-950">成交均价 ×{reverse.exit_multiplier} · {price(reverse.exit_target_price)}</b></div>
+    </div>
+    {reverse.error ? <div className="border-t border-rose-100 bg-rose-50 px-3 py-2 text-rose-700">{reverse.error}</div> : null}
+    <div className="divide-y divide-gray-100">
+      {reverse.orders.map((order) => <div key={order.id} className="grid gap-1 px-3 py-2 text-[11px] text-gray-600 sm:grid-cols-[150px_120px_1fr_1fr] sm:items-center">
+        <div><b className={order.leg === 'entry_buy' ? 'text-violet-800' : 'text-teal-800'}>{order.side} YES · {order.stage} #{order.attempt}</b><div className="text-[10px] text-gray-400">{timestamp(order.created_at)}</div></div>
+        <span className={`w-fit rounded px-1.5 py-0.5 text-[10px] font-medium ${order.status === 'filled' ? 'bg-emerald-100 text-emerald-700' : order.status === 'live' ? 'bg-indigo-100 text-indigo-700' : order.status === 'failed' ? 'bg-rose-100 text-rose-700' : 'bg-gray-100 text-gray-600'}`}>{orderLabels[order.status]}</span>
+        <div>请求 <b>{order.requested_shares.toFixed(2)} @ {price(order.limit_price)}</b> · 成交 <b>{order.filled_shares.toFixed(2)} @ {price(order.average_fill_price)}</b></div>
+        <div className="min-w-0"><span className="font-mono text-[10px]" title={order.exchange_order_id || ''}>{truncate(order.exchange_order_id)}</span>{order.error ? <span className="ml-2 text-rose-700">{order.error}</span> : null}{order.response_json && order.response_json !== '{}' ? <details className="ml-2 inline"><summary className="inline cursor-pointer text-gray-400">响应</summary><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-gray-100 p-2 text-[10px]">{order.response_json}</pre></details> : null}</div>
+      </div>)}
+      {!reverse.orders.length ? <div className="px-3 py-3 text-center text-[11px] text-gray-400">尚未产生反向 YES 订单</div> : null}
+    </div>
+  </section>
 }
 
 function ConditionFuseSnapshot({ exit, rawSnapshot }: { exit: FuseExit; rawSnapshot: string }) {

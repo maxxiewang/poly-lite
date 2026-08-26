@@ -3,6 +3,7 @@ import { logSqliteLock } from '@/database/db'
 import { fetchCurrentNoPositions } from '@/services/weather-position-fuse/polymarket-position-client'
 import { WeatherPositionFuseWorker } from '@/services/weather-position-fuse/weather-position-fuse-worker'
 import { weatherPositionFuseService } from '@/services/weather-position-fuse/weather-position-fuse-service'
+import { modelFuseReverseYesWorker } from '@/services/weather-position-fuse/model-fuse-reverse-yes-worker'
 
 const enabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_ENABLED?.trim().toLowerCase() ?? '')
 const realOrderEnabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED?.trim().toLowerCase() ?? '')
@@ -32,11 +33,13 @@ async function start() {
   weatherPositionFuseService.start({ workerEnabled: enabled, realOrderEnabled })
   if (!enabled) return
   await feed.start()
+  modelFuseReverseYesWorker.start()
   worker.start()
 }
 
 function shutdown() {
   worker.stop()
+  modelFuseReverseYesWorker.stop()
   feed.stop()
   weatherPositionFuseService.stop()
   process.exit(0)
@@ -49,6 +52,7 @@ void start().catch((error) => {
   // disabled state and let PM2 restart the process instead of leaving a live
   // heartbeat that falsely suggests weather monitoring is active.
   weatherPositionFuseService.stop()
+  modelFuseReverseYesWorker.stop()
   logSqliteLock('weather-position-fuse.start', error)
   weatherPositionFuseService.setError(error instanceof Error ? error.stack || error.message : String(error))
   process.exitCode = 1

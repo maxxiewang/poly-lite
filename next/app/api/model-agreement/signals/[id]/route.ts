@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { modelAgreementTraderRepository } from '@/database/repositories/model-agreement-trader-repository'
 import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
+import { modelFuseReverseYesRepository } from '@/database/repositories/model-fuse-reverse-yes-repository'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -22,12 +23,24 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
       weatherPositionFuseRepository.listExitsForEventAsset(signal.event_slug, signal.execution_asset_id),
     ]
     const fuseOrders = weatherPositionFuseRepository.listOrdersForExits(fuseExits.map((exit) => exit.id))
+    const reverseSignals = modelFuseReverseYesRepository.listForFuseExits(fuseExits.map((exit) => exit.id))
+    const reverseOrders = modelFuseReverseYesRepository.listOrdersForSignals(reverseSignals.map((row) => row.id))
     const fuseOrdersByExit = new Map<number, typeof fuseOrders>()
     for (const order of fuseOrders) {
       const rows = fuseOrdersByExit.get(order.exit_id) ?? []
       rows.push(order)
       fuseOrdersByExit.set(order.exit_id, rows)
     }
+    const reverseOrdersBySignal = new Map<number, typeof reverseOrders>()
+    for (const order of reverseOrders) {
+      const rows = reverseOrdersBySignal.get(order.reverse_signal_id) ?? []
+      rows.push(order)
+      reverseOrdersBySignal.set(order.reverse_signal_id, rows)
+    }
+    const reverseByExit = new Map(reverseSignals.map((row) => [row.fuse_exit_id, {
+      ...row,
+      orders: reverseOrdersBySignal.get(row.id) ?? [],
+    }]))
     return NextResponse.json({
       success: true,
       signal: {
@@ -35,7 +48,11 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
         orders,
         wu_blocks: wuBlocks,
         factor_snapshots: factorSnapshots,
-        fuse_exits: fuseExits.map((exit) => ({ ...exit, orders: fuseOrdersByExit.get(exit.id) ?? [] })),
+        fuse_exits: fuseExits.map((exit) => ({
+          ...exit,
+          orders: fuseOrdersByExit.get(exit.id) ?? [],
+          reverse_yes: reverseByExit.get(exit.id) ?? null,
+        })),
       },
     })
   } catch (error) {

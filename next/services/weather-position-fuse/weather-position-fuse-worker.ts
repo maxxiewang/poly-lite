@@ -345,7 +345,10 @@ export class WeatherPositionFuseWorker {
         if (condition.status !== 'invalid' || !wu || wu.forecast_high_f == null || !taf || !tafHigh || !model) continue
         invalid += 1
 
-        const linkedSignalCandidate = modelAgreementTraderRepository.getLatestSignalForEventAsset(snapshot.eventSlug, position.asset)
+        // Reverse-YES eligibility must use the model snapshot associated with
+        // a genuinely filled NO order, never a newer unfilled candidate for
+        // the same asset.
+        const linkedSignalCandidate = modelAgreementTraderRepository.getLatestFilledSignalForEventAsset(snapshot.eventSlug, position.asset)
         const linkedSignal = linkedSignalCandidate?.local_date === localDate ? linkedSignalCandidate : null
         const modelDetails = modelPredictionDetails(model)
         const entryOrders = linkedSignal ? modelAgreementTraderRepository.listOrdersForSignals([linkedSignal.id]) : []
@@ -386,6 +389,7 @@ export class WeatherPositionFuseWorker {
             modelPredictionRoute: linkedSignal.model_prediction_route,
             floorTemperatureC: linkedSignal.agreement_temperature_c,
             targetTemperatureC: linkedSignal.target_temperature_c,
+            expiresAt: linkedSignal.expires_at,
             orders: entryOrders,
           } : null,
           current: {

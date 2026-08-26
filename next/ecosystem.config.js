@@ -105,6 +105,15 @@ module.exports = {
         WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED: 'true',
         WEATHER_POSITION_FUSE_POLL_INTERVAL_MS: '60000',
         WEATHER_POSITION_FUSE_MAX_METAR_AGE_MS: '14400000',
+        // A condition fuse caused by the model route may immediately arm the
+        // same bucket's reverse YES workflow. It runs inside this process so
+        // it does not add another concurrent SQLite writer.
+        MODEL_FUSE_REVERSE_YES_ENABLED: 'true',
+        MODEL_FUSE_REVERSE_YES_ENTRY_ASK_CAP: '0.35',
+        MODEL_FUSE_REVERSE_YES_BASE_SHARES: '5',
+        MODEL_FUSE_REVERSE_YES_MIN_NOTIONAL_USD: '1',
+        MODEL_FUSE_REVERSE_YES_EXIT_MULTIPLIER: '2',
+        MODEL_FUSE_REVERSE_YES_POLL_INTERVAL_MS: '2000',
       },
     },
     // AMSC archive/signal workers are intentionally retired. deploy.sh deletes

@@ -14,6 +14,67 @@ import {
   shouldSuppressFuseForCurrentPrice,
 } from '@/services/weather-position-fuse/three-source-condition'
 import { captureFuseMarketLadder, selectFuseMarketWindow } from '@/services/weather-position-fuse/market-window'
+import {
+  buyPostOnlyPrice,
+  evaluateModelDrivenReverseYes,
+  reverseYesExitLimitPrice,
+  reverseYesOrderShares,
+} from '@/services/weather-position-fuse/model-fuse-reverse-yes-strategy'
+
+test('reverse YES is armed only when the model route moves down into the held bucket', () => {
+  const decision = evaluateModelDrivenReverseYes({
+    linkedSignal: {
+      id: 47,
+      modelPredictionC: 30.1,
+      modelRoundedTemperatureC: 30,
+      expiresAt: '2026-08-28T00:00:00.000Z',
+    },
+    current: {
+      modelPredictionC: 28.4,
+      modelRoundedTemperatureC: 28,
+      modelPredictionRoute: 'taf_metar_fusion',
+      condition: { floorTemperatureC: 28, bucketUpperExclusive: 28.5, marketUnit: 'C' },
+    },
+    market: { yesAssetId: 'yes-28', noAssetId: 'no-28' },
+  })
+  assert.equal(decision.eligible, true)
+  assert.equal(decision.sourceSignalId, 47)
+  assert.equal(decision.entryModelPredictionC, 30.1)
+  assert.equal(decision.triggerModelPredictionC, 28.4)
+  assert.equal(decision.yesAssetId, 'yes-28')
+})
+
+test('reverse YES is not armed when WU or TAF is the sole conservative-floor driver', () => {
+  const decision = evaluateModelDrivenReverseYes({
+    linkedSignal: { id: 48, modelPredictionC: 30.1, modelRoundedTemperatureC: 30 },
+    current: {
+      modelPredictionC: 29.4,
+      modelRoundedTemperatureC: 29,
+      condition: { floorTemperatureC: 28, bucketUpperExclusive: 28.5, marketUnit: 'C' },
+    },
+    market: { yesAssetId: 'yes-28', noAssetId: 'no-28' },
+  })
+  assert.equal(decision.eligible, false)
+  assert.match(decision.reason, /不是本次.*触发源/)
+})
+
+test('reverse YES entry sizing respects five shares and the one-dollar minimum', () => {
+  assert.equal(reverseYesOrderShares(0.34), 5)
+  assert.equal(reverseYesOrderShares(0.10), 10)
+  assert.equal(reverseYesOrderShares(0.06), 16.67)
+  assert.ok(reverseYesOrderShares(0.06) * 0.06 >= 1)
+})
+
+test('reverse YES uses a resting BUY price and rounds the 2x exit target upward to tick', () => {
+  assert.equal(buyPostOnlyPrice({
+    bids: [{ price: 0.29, size: 10 }], asks: [{ price: 0.32, size: 10 }], tickSize: 0.01,
+  }), 0.30)
+  assert.equal(buyPostOnlyPrice({
+    bids: [], asks: [{ price: 0.32, size: 10 }], tickSize: 0.01,
+  }), 0.31)
+  assert.equal(reverseYesExitLimitPrice(0.327, 0.01), 0.66)
+  assert.equal(reverseYesExitLimitPrice(0.327, 0.001), 0.654)
+})
 
 test('fuse SELL GTD stages rest for 60, 120 and 360 seconds', () => {
   assert.equal(sellGtdRestDurationMs(1), 60_000)

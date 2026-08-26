@@ -410,6 +410,19 @@ class ModelAgreementTraderRepository {
       .get(eventSlug, executionAssetId) as ModelAgreementSignalRow | undefined
   }
 
+  getLatestFilledSignalForEventAsset(eventSlug: string, executionAssetId: string) {
+    this.ensureTables()
+    if (!eventSlug || !executionAssetId) return undefined
+    return getDatabase().prepare(`SELECT signal.* FROM model_agreement_trade_signals signal
+      WHERE signal.event_slug=? AND signal.execution_asset_id=?
+        AND EXISTS (
+          SELECT 1 FROM model_agreement_trade_orders orders
+          WHERE orders.signal_id=signal.id AND orders.filled_shares>0
+        )
+      ORDER BY signal.id DESC LIMIT 1`)
+      .get(eventSlug, executionAssetId) as ModelAgreementSignalRow | undefined
+  }
+
   listOpenSignals() {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM model_agreement_trade_signals
