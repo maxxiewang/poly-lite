@@ -21,7 +21,7 @@ export type FuseExitRow = {
   abnormal_codes: string
   weather_source: 'METAR' | 'SPECI' | 'TAF' | null
   local_date: string | null
-  trigger_type: 'abnormal_weather' | 'signal_condition_invalidated'
+  trigger_type: 'abnormal_weather' | 'speci_impact' | 'signal_condition_invalidated'
   signal_id: number | null
   trigger_reason: string | null
   trigger_snapshot_json: string
@@ -67,6 +67,9 @@ export type WeatherFuseEventRow = {
   abnormal_codes: string
   weather_source: 'METAR' | 'SPECI' | 'TAF' | null
   local_date: string | null
+  trigger_type: 'abnormal_weather' | 'speci_impact'
+  trigger_reason: string | null
+  trigger_snapshot_json: string
   enforced: number
   created_at: string
   updated_at: string
@@ -142,6 +145,9 @@ class WeatherPositionFuseRepository {
     ensureColumn('weather_position_fuse_exits', 'local_date', 'TEXT')
     ensureColumn('weather_position_fuse_events', 'weather_source', 'TEXT')
     ensureColumn('weather_position_fuse_events', 'local_date', 'TEXT')
+    ensureColumn('weather_position_fuse_events', 'trigger_type', "TEXT NOT NULL DEFAULT 'abnormal_weather'")
+    ensureColumn('weather_position_fuse_events', 'trigger_reason', 'TEXT')
+    ensureColumn('weather_position_fuse_events', 'trigger_snapshot_json', "TEXT NOT NULL DEFAULT '{}'")
     initialized = true
   }
 
@@ -150,6 +156,8 @@ class WeatherPositionFuseRepository {
     metarDedupeKey: string; metarObservedAt: string; metarRaw: string
     abnormalCodes: string[]; enforced: boolean
     weatherSource?: 'METAR' | 'SPECI' | 'TAF'; localDate?: string
+    triggerType?: WeatherFuseEventRow['trigger_type']
+    triggerReason?: string | null; triggerSnapshot?: unknown
   }) {
     this.ensureTables()
     getDatabase().prepare(`INSERT INTO weather_position_fuse_events (
@@ -167,8 +175,12 @@ class WeatherPositionFuseRepository {
         input.metarDedupeKey, input.metarObservedAt, input.metarRaw,
         input.abnormalCodes.join(','), input.enforced ? 1 : 0, new Date().toISOString())
     getDatabase().prepare(`UPDATE weather_position_fuse_events
-      SET weather_source=COALESCE(?, weather_source), local_date=COALESCE(?, local_date)
-      WHERE event_id=?`).run(input.weatherSource ?? null, input.localDate ?? null, input.eventId)
+      SET weather_source=COALESCE(?, weather_source), local_date=COALESCE(?, local_date),
+        trigger_type=COALESCE(?, trigger_type), trigger_reason=COALESCE(?, trigger_reason),
+        trigger_snapshot_json=CASE WHEN ? IS NULL THEN trigger_snapshot_json ELSE ? END
+      WHERE event_id=?`).run(input.weatherSource ?? null, input.localDate ?? null,
+        input.triggerType ?? null, input.triggerReason ?? null,
+        input.triggerSnapshot == null ? null : 1, json(input.triggerSnapshot), input.eventId)
     checkpoint()
   }
 

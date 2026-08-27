@@ -2,7 +2,7 @@ const WEATHER_GROUP = /^(?:\+|-)?(?:TS(?:RA|SN|PL|GR|GS|UP)?(?:RA|SN|PL|GR|GS)?|
 
 export type AbnormalWeatherMatch = {
   token: string
-  kind: 'thunderstorm' | 'showers' | 'heavy-rain' | 'squall' | 'funnel-cloud' | 'hail'
+  kind: 'thunderstorm' | 'showers' | 'heavy-rain' | 'squall' | 'funnel-cloud' | 'hail' | 'speci-impact'
 }
 
 /**

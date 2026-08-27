@@ -187,6 +187,8 @@ type CityFuseStatus = {
   fused: true
   localDate: string
   source: 'TAF' | 'METAR' | 'SPECI' | null
+  triggerType: 'abnormal_weather' | 'speci_impact'
+  reason: string | null
   codes: string[]
   triggeredAt: string
   eventSlug: string
@@ -1581,9 +1583,11 @@ function FocusWeatherCard({
   const modelRouteLabel = state.modelForecastRoute === 'metar'
     ? 'M'
     : state.modelForecastRoute === 'taf_metar_fusion' ? 'T+M' : '--'
-  const fuseSource = state.fuseStatus?.source || '天气'
+  const fuseSource = state.fuseStatus?.triggerType === 'speci_impact'
+    ? 'SPECI冲击'
+    : state.fuseStatus?.source || '天气'
   const fuseTitle = state.fuseStatus
-    ? `${state.fuseStatus.localDate} 当日已熔断 · ${fuseSource}${state.fuseStatus.codes.length ? ` · ${state.fuseStatus.codes.join(', ')}` : ''}`
+    ? `${state.fuseStatus.localDate} 当日已熔断 · ${fuseSource}${state.fuseStatus.reason ? ` · ${state.fuseStatus.reason}` : state.fuseStatus.codes.length ? ` · ${state.fuseStatus.codes.join(', ')}` : ''}`
     : ''
   const wuForecastTitle = [
     `WU 当前预测：${wuForecastHigh}`,

@@ -1015,7 +1015,7 @@ export class ModelAgreementTraderWorker {
     // submitted/executed order into a second order on the next poll.
     if (!['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(signal.status)) return
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
-      this.captureFactorSnapshot(signal, 'abnormal_weather_event_fused', '机场 TAF 预报或 METAR/SPECI 实况出现异常天气，该城市当日已熔断且禁止继续 BUY')
+      this.captureFactorSnapshot(signal, 'abnormal_weather_event_fused', '机场异常天气或 SPECI 冲击已触发城市当日熔断，禁止继续 BUY')
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
     }
     if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {

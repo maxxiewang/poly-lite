@@ -14,6 +14,7 @@ import type { PolymarketCurrentPosition } from './polymarket-position-client'
 import { weatherPositionFuseExecutor } from './weather-position-fuse-executor'
 import { assessTafWeatherRisk } from './taf-weather-risk'
 import { captureFuseMarketLadder } from './market-window'
+import { assessSpeciImpact } from './speci-impact'
 
 type FuseMarketSnapshot = {
   city: City
@@ -41,6 +42,7 @@ export type WeatherPositionFuseWorkerStatus = {
   lastError: string | null
   activeStationCount: number
   abnormalStationCount: number
+  speciImpactStationCount: number
   tafRiskStationCount: number
   conditionCheckedCount: number
   conditionInvalidCount: number
@@ -62,7 +64,7 @@ export class WeatherPositionFuseWorker {
   private readonly absentExitConfirmations = new Map<number, number>()
   private status: WeatherPositionFuseWorkerStatus = {
     enabled: false, lastPollAt: null, lastSuccessAt: null, lastError: null,
-    activeStationCount: 0, abnormalStationCount: 0, tafRiskStationCount: 0,
+    activeStationCount: 0, abnormalStationCount: 0, speciImpactStationCount: 0, tafRiskStationCount: 0,
     conditionCheckedCount: 0, conditionInvalidCount: 0, lastTriggerAt: null,
   }
 
@@ -115,17 +117,25 @@ export class WeatherPositionFuseWorker {
         if (icao) byStation.set(icao, snapshot)
       }
       this.status.activeStationCount = byStation.size
-      const conditionStatus = await this.monitorThreeSourceConditions(snapshots)
-      this.status.conditionCheckedCount = conditionStatus.checked
-      this.status.conditionInvalidCount = conditionStatus.invalid
-      if (conditionStatus.triggered) this.status.lastTriggerAt = new Date().toISOString()
+      // Recover incomplete exits before any upstream weather request. Position
+      // protection must keep progressing even when METAR or TAF is unavailable.
+      const portfolio = await this.loadPortfolioAndRecover()
       const observations: ParsedMetarObservation[] = []
       for (const batch of chunks(Array.from(byStation.keys()), 20)) {
-        observations.push(...await fetchAviationMetarHistory(batch, { hours: 4 }))
+        try {
+          observations.push(...await fetchAviationMetarHistory(batch, { hours: 4 }))
+        } catch (error) {
+          // A METAR outage must not suppress position recovery or the independent
+          // three-source condition check later in this same cycle.
+          this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+        }
       }
 
       const abnormalStations = new Set<string>()
       const now = new Date()
+      const speciImpactStatus = await this.monitorSpeciImpacts(snapshots, observations, now)
+      this.status.speciImpactStationCount = speciImpactStatus.risk
+      if (speciImpactStatus.triggered) this.status.lastTriggerAt = new Date().toISOString()
       for (const observation of observations) {
         const snapshot = byStation.get(observation.icao)
         if (!snapshot) continue
@@ -188,6 +198,12 @@ export class WeatherPositionFuseWorker {
         }
       }
       this.status.abnormalStationCount = abnormalStations.size
+      const conditionStatus = await this.monitorThreeSourceConditions(
+        snapshots, portfolio.positions, portfolio.recoveredAssets,
+      )
+      this.status.conditionCheckedCount = conditionStatus.checked
+      this.status.conditionInvalidCount = conditionStatus.invalid
+      if (conditionStatus.triggered) this.status.lastTriggerAt = new Date().toISOString()
 
       const uniqueCityIds = Array.from(new Set(snapshots.map((snapshot) => snapshot.city.id)))
       await collectAviationTafForecasts({ cityIds: uniqueCityIds, concurrency: 3 })
@@ -258,28 +274,100 @@ export class WeatherPositionFuseWorker {
     }
   }
 
-  private async monitorThreeSourceConditions(snapshots: ReadonlyArray<FuseMarketSnapshot>) {
-    let checked = 0
-    let invalid = 0
+  private async monitorSpeciImpacts(
+    snapshots: ReadonlyArray<FuseMarketSnapshot>,
+    observations: ReadonlyArray<ParsedMetarObservation>,
+    now: Date,
+  ) {
+    let risk = 0
     let triggered = 0
-    if (!snapshots.length) return { checked, invalid, triggered }
-    const marketByNoAsset = new Map<string, {
-      snapshot: FuseMarketSnapshot
-      line: FuseMarketSnapshot['lines'][number]
-    }>()
     for (const snapshot of snapshots) {
-      for (const line of snapshot.lines) marketByNoAsset.set(line.noAssetId, { snapshot, line })
-    }
+      if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) continue
+      const stationIcao = snapshot.city.airportCode?.trim().toUpperCase()
+      if (!stationIcao) continue
+      const localDate = metarCityLocalDate(snapshot.city, now)
+      const relevantObservations = observations.filter((observation) => {
+        const observedAtMs = Date.parse(observation.observedAt)
+        const ageMs = now.getTime() - observedAtMs
+        return observation.icao === stationIcao
+          && Number.isFinite(observedAtMs)
+          && ageMs >= -5 * 60_000
+          && ageMs <= this.maxObservationAgeMs
+          && metarCityLocalDate(snapshot.city, new Date(observedAtMs)) === localDate
+      })
+      const persistedObservations = weatherModelInferenceRepository.listRecentMetar(
+        stationIcao, new Date(now.getTime() - 30 * 60 * 60_000).toISOString(),
+      ).filter((observation) => observation.report_type === 'SPECI'
+        && metarCityLocalDate(snapshot.city, new Date(observation.observed_at_utc)) === localDate)
+        .map((observation) => ({
+          identityKey: observation.identity_key,
+          contentHash: observation.content_hash,
+          observedAt: observation.observed_at_utc,
+          raw: observation.raw_metar,
+          metarType: observation.report_type,
+          isCorrection: Boolean(observation.is_correction),
+        }))
+      const inferences = weatherModelInferenceRepository.listInferencesForDate(stationIcao, localDate, 200)
+      const assessment = assessSpeciImpact({ observations: [...relevantObservations, ...persistedObservations], inferences })
+      if (assessment.status !== 'risk' || !assessment.code || !assessment.reason) continue
+      risk += 1
 
-    let positions: ReadonlyArray<PolymarketCurrentPosition>
+      const storedObservation = assessment.currentInference?.metar_observation_id
+        ? weatherModelInferenceRepository.getMetar(assessment.currentInference.metar_observation_id)
+        : null
+      const observedAt = assessment.observation?.observedAt
+        ?? storedObservation?.observed_at_utc
+        ?? assessment.currentInference?.trigger_observed_at_utc
+        ?? now.toISOString()
+      const raw = assessment.observation?.raw
+        ?? storedObservation?.raw_metar
+        ?? `SPECI impact inferred from model inference #${assessment.currentInference?.id ?? 'unknown'}`
+      const evidenceKey = `speci-impact:${snapshot.eventId}:${localDate}:${assessment.cause}:${assessment.currentInference?.id ?? assessment.speciCount}`
+      try {
+        const result = await weatherPositionFuseExecutor.execute({
+          cityName: snapshot.city.nameEn,
+          stationIcao,
+          eventId: snapshot.eventId,
+          eventSlug: snapshot.eventSlug,
+          localDate,
+          sourceType: 'SPECI',
+          triggerType: 'speci_impact',
+          reason: assessment.reason,
+          marketLadder: this.captureMarketLadder(snapshot),
+          evidence: {
+            dedupeKey: evidenceKey,
+            observedAt,
+            raw,
+            abnormal: [{ token: assessment.code, kind: 'speci-impact' }],
+            details: { assessment },
+          },
+        })
+        weatherPositionFuseRepository.recordProcessedEvidence({
+          sourceDedupeKey: evidenceKey,
+          stationIcao,
+          weatherSource: 'SPECI',
+          localDate,
+          observedAt,
+          rawReport: raw,
+          abnormalCodes: [assessment.code],
+        })
+        if (result.positions > 0) triggered += 1
+      } catch (error) {
+        this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+      }
+    }
+    return { risk, triggered }
+  }
+
+  private async loadPortfolioAndRecover() {
+    let positions: ReadonlyArray<PolymarketCurrentPosition> = []
     try {
-      // Portfolio-first: one positions request per cycle. Historical order
-      // records are optional audit context, never the source of truth for
-      // whether an exposure exists or how many shares must be protected.
+      // Portfolio-first: historical order records are audit context, never the
+      // source of truth for whether an exposure still exists.
       positions = await this.options.getCurrentNoPositions()
     } catch (error) {
       this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
-      return { checked, invalid, triggered }
+      return { positions, recoveredAssets: new Set<string>() }
     }
 
     const recoveredAssets = new Set<string>()
@@ -296,9 +384,7 @@ export class WeatherPositionFuseWorker {
           continue
         }
         this.absentExitConfirmations.delete(exit.id)
-        if (position.eventSlug && position.eventSlug !== exit.event_slug) {
-          continue
-        }
+        if (position.eventSlug && position.eventSlug !== exit.event_slug) continue
         recoveredAssets.add(position.asset)
         await weatherPositionFuseExecutor.resumeExit(exit, position)
       }
@@ -306,6 +392,25 @@ export class WeatherPositionFuseWorker {
       // Recovery metadata is local workflow state. A database problem must not
       // stop fresh positions from being evaluated against current conditions.
       this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+    }
+    return { positions, recoveredAssets }
+  }
+
+  private async monitorThreeSourceConditions(
+    snapshots: ReadonlyArray<FuseMarketSnapshot>,
+    positions: ReadonlyArray<PolymarketCurrentPosition>,
+    recoveredAssets: ReadonlySet<string>,
+  ) {
+    let checked = 0
+    let invalid = 0
+    let triggered = 0
+    if (!snapshots.length) return { checked, invalid, triggered }
+    const marketByNoAsset = new Map<string, {
+      snapshot: FuseMarketSnapshot
+      line: FuseMarketSnapshot['lines'][number]
+    }>()
+    for (const snapshot of snapshots) {
+      for (const line of snapshot.lines) marketByNoAsset.set(line.noAssetId, { snapshot, line })
     }
 
     for (const position of positions) {
@@ -317,6 +422,7 @@ export class WeatherPositionFuseWorker {
       if (!market) continue
       const { snapshot, line } = market
       if (position.eventSlug && position.eventSlug !== snapshot.eventSlug) continue
+      if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) continue
       const localDate = metarCityLocalDate(snapshot.city, new Date())
       checked += 1
       try {

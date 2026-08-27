@@ -98,6 +98,8 @@ export type WeatherFuseTrigger = {
   eventSlug: string
   localDate: string
   sourceType: 'METAR' | 'SPECI' | 'TAF'
+  triggerType?: 'abnormal_weather' | 'speci_impact'
+  reason?: string
   marketLadder?: FuseMarketLadderSnapshot | null
   evidence: {
     dedupeKey: string
@@ -125,7 +127,7 @@ export type ThreeSourceConditionFuseTrigger = {
 }
 
 type PositionFuseContext = {
-  triggerType: 'abnormal_weather' | 'signal_condition_invalidated'
+  triggerType: 'abnormal_weather' | 'speci_impact' | 'signal_condition_invalidated'
   cityName: string
   stationIcao: string
   eventId: number
@@ -311,10 +313,13 @@ class WeatherPositionFuseExecutor {
       abnormalCodes: trigger.evidence.abnormal.map((item) => item.token),
       weatherSource: trigger.sourceType,
       localDate: trigger.localDate,
+      triggerType: trigger.triggerType ?? 'abnormal_weather',
+      triggerReason: trigger.reason ?? null,
+      triggerSnapshot: trigger.evidence.details ?? null,
       enforced: this.realOrderEnabled,
     })
     const context: PositionFuseContext = {
-      triggerType: 'abnormal_weather',
+      triggerType: trigger.triggerType ?? 'abnormal_weather',
       cityName: trigger.cityName,
       stationIcao: trigger.stationIcao,
       eventId: trigger.eventId,
@@ -324,9 +329,10 @@ class WeatherPositionFuseExecutor {
       evidenceRaw: trigger.evidence.raw,
       evidenceCodes: trigger.evidence.abnormal.map((item) => item.token),
       signalId: null,
-      reason: `${trigger.sourceType === 'TAF' ? '机场 TAF 预报' : '机场实况'}出现异常天气：${trigger.evidence.abnormal.map((item) => item.token).join(', ')}`,
+      reason: trigger.reason
+        ?? `${trigger.sourceType === 'TAF' ? '机场 TAF 预报' : '机场实况'}出现异常天气：${trigger.evidence.abnormal.map((item) => item.token).join(', ')}`,
       snapshot: {
-        triggerType: 'abnormal_weather',
+        triggerType: trigger.triggerType ?? 'abnormal_weather',
         sourceType: trigger.sourceType,
         evidence: trigger.evidence,
       },
@@ -492,7 +498,12 @@ class WeatherPositionFuseExecutor {
 
     const triggerText = trigger.triggerType === 'signal_condition_invalidated'
       ? `三源条件失效 · ${trigger.reason}`
-      : trigger.evidenceCodes.join(', ')
+      : trigger.triggerType === 'speci_impact'
+        ? `SPECI冲击 · ${trigger.reason}`
+        : trigger.evidenceCodes.join(', ')
+    const triggerLabel = trigger.triggerType === 'signal_condition_invalidated'
+      ? '三源条件'
+      : trigger.triggerType === 'speci_impact' ? 'SPECI冲击' : '天气'
     if (!this.realOrderEnabled) {
       this.persistProgress(exit.id, {
         remainingSize: position.size, status: 'shadow', reason: 'real_order_disabled', error: null,
@@ -630,7 +641,7 @@ class WeatherPositionFuseExecutor {
             error: null,
           })
           await this.notify({
-            title: trigger.triggerType === 'signal_condition_invalidated' ? '三源条件熔断剩余碎仓' : '天气持仓熔断剩余碎仓',
+            title: `${triggerLabel}熔断剩余碎仓`,
             body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 剩余 ${remaining.toFixed(4)} shares，低于交易所最小下单量 ${book.minOrderSize}。`,
             group: 'weather-position-fuse',
           })
@@ -693,9 +704,7 @@ class WeatherPositionFuseExecutor {
 
       const completed = remaining <= EPSILON
       await this.notify({
-        title: trigger.triggerType === 'signal_condition_invalidated'
-          ? completed ? '三源条件持仓已熔断退出' : '三源条件熔断部分成交'
-          : completed ? '天气持仓已熔断退出' : '天气持仓熔断部分成交',
+        title: completed ? `${triggerLabel}持仓已熔断退出` : `${triggerLabel}熔断部分成交`,
         body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 初始 ${position.size.toFixed(2)} shares，剩余 ${remaining.toFixed(2)} shares。`,
         group: 'weather-position-fuse',
       })
@@ -706,7 +715,7 @@ class WeatherPositionFuseExecutor {
         remainingSize: remaining, status: 'failed', reason: 'sell_execution_failed', error: message,
       })
       await this.notify({
-        title: trigger.triggerType === 'signal_condition_invalidated' ? '三源条件持仓熔断失败' : '天气持仓熔断失败',
+        title: `${triggerLabel}持仓熔断失败`,
         body: `${trigger.cityName} ${trigger.stationIcao} · ${triggerText}\nNO 剩余 ${remaining.toFixed(2)} shares\n${message}`,
         group: 'weather-position-fuse',
       })

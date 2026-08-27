@@ -42,6 +42,8 @@ export async function GET(request: Request) {
         fused: true,
         localDate: targetDate,
         source: row.weather_source,
+        triggerType: row.trigger_type,
+        reason: row.trigger_reason,
         codes: row.abnormal_codes.split(',').filter(Boolean),
         triggeredAt: row.metar_observed_at,
         eventSlug: row.event_slug,

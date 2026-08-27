@@ -105,6 +105,9 @@ module.exports = {
         WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED: 'true',
         WEATHER_POSITION_FUSE_POLL_INTERVAL_MS: '60000',
         WEATHER_POSITION_FUSE_MAX_METAR_AGE_MS: '14400000',
+        // SPECI impact shares the weather fuse worker and city-day latch.
+        WEATHER_SPECI_IMPACT_ENABLED: 'true',
+        WEATHER_SPECI_IMPACT_COUNT_THRESHOLD: '3',
         // Keep the reverse-YES implementation available, but do not register
         // signals or start its polling loop until the strategy is redesigned.
         MODEL_FUSE_REVERSE_YES_ENABLED: 'false',
