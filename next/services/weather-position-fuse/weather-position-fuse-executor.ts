@@ -478,7 +478,7 @@ class WeatherPositionFuseExecutor {
     // Register the independent reverse-YES workflow as soon as this process
     // owns the fuse claim. It intentionally does not wait for SELL NO: the two
     // workflows are independent after the condition trigger is persisted.
-    if (trigger.triggerType === 'signal_condition_invalidated') {
+    if (trigger.triggerType === 'signal_condition_invalidated' && modelFuseReverseYesRegistrar.isEnabled()) {
       try {
         const reverse = modelFuseReverseYesRegistrar.register(exit, triggerSnapshot, this.realOrderEnabled)
         if (reverse.registered && reverse.signal?.status !== 'shadow') modelFuseReverseYesWorker.wake()

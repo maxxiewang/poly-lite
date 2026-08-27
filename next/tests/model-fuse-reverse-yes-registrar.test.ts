@@ -61,13 +61,13 @@ test('合格条件熔断构造成独立反向 YES 信号', () => {
   assert.equal(result.armInput.shadow, false)
 })
 
-test('功能开关关闭时仍留影子信号但不允许真实执行', () => {
+test('功能开关关闭时不登记反向 YES 信号', () => {
   const result = buildModelFuseReverseYesArmInput({
     exit: exitRow(), snapshot: snapshot(), realOrderEnabled: true,
     config: { ...config, enabled: false },
   })
-  assert.ok(result.armInput)
-  assert.equal(result.armInput.shadow, true)
+  assert.equal(result.armInput, null)
+  assert.equal(result.reason, '反向 YES 策略已关闭')
 })
 
 test('异常天气熔断不能登记反向 YES', () => {

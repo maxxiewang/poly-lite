@@ -4,9 +4,11 @@ import { fetchCurrentNoPositions } from '@/services/weather-position-fuse/polyma
 import { WeatherPositionFuseWorker } from '@/services/weather-position-fuse/weather-position-fuse-worker'
 import { weatherPositionFuseService } from '@/services/weather-position-fuse/weather-position-fuse-service'
 import { modelFuseReverseYesWorker } from '@/services/weather-position-fuse/model-fuse-reverse-yes-worker'
+import { modelFuseReverseYesConfigFromEnv } from '@/services/weather-position-fuse/model-fuse-reverse-yes-registrar'
 
 const enabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_ENABLED?.trim().toLowerCase() ?? '')
 const realOrderEnabled = ['1', 'true', 'yes', 'on'].includes(process.env.WEATHER_POSITION_FUSE_REAL_ORDER_ENABLED?.trim().toLowerCase() ?? '')
+const reverseYesEnabled = modelFuseReverseYesConfigFromEnv().enabled
 const wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
 const feed = new MetarMarketFeed(
   (error) => weatherPositionFuseService.setError(error),
@@ -33,7 +35,7 @@ async function start() {
   weatherPositionFuseService.start({ workerEnabled: enabled, realOrderEnabled })
   if (!enabled) return
   await feed.start()
-  modelFuseReverseYesWorker.start()
+  if (reverseYesEnabled) modelFuseReverseYesWorker.start()
   worker.start()
 }
 

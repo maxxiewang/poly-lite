@@ -4,6 +4,7 @@ import {
 } from '@/database/repositories/model-fuse-reverse-yes-repository'
 import { ModelFuseReverseYesEntryExecutor } from './model-fuse-reverse-yes-entry-executor'
 import { ModelFuseReverseYesExitExecutor } from './model-fuse-reverse-yes-exit-executor'
+import { modelFuseReverseYesConfigFromEnv } from './model-fuse-reverse-yes-registrar'
 
 function numberEnv(name: string, fallback: number) {
   const parsed = Number(process.env[name])
@@ -28,6 +29,7 @@ export class ModelFuseReverseYesWorker {
   private timer: ReturnType<typeof setInterval> | null = null
   private tickInFlight = false
   private wakeScheduled = false
+  private readonly enabled: boolean
   private status: ModelFuseReverseYesWorkerStatus = {
     running: false,
     lastTickAt: null,
@@ -40,12 +42,14 @@ export class ModelFuseReverseYesWorker {
     private readonly entryExecutor = new ModelFuseReverseYesEntryExecutor(),
     private readonly exitExecutor = new ModelFuseReverseYesExitExecutor(),
     pollIntervalMs = numberEnv('MODEL_FUSE_REVERSE_YES_POLL_INTERVAL_MS', 2_000),
+    enabled = modelFuseReverseYesConfigFromEnv().enabled,
   ) {
     this.pollIntervalMs = Math.max(1_000, pollIntervalMs)
+    this.enabled = enabled
   }
 
   start() {
-    if (this.status.running) return
+    if (!this.enabled || this.status.running) return
     modelFuseReverseYesRepository.ensureTables()
     this.status.running = true
     void this.tick()

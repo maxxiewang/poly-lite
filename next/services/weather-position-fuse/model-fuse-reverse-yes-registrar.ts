@@ -39,6 +39,9 @@ export function buildModelFuseReverseYesArmInput(input: {
   realOrderEnabled: boolean
   config: ModelFuseReverseYesConfig
 }): { armInput: ArmModelFuseReverseYesInput | null; reason: string } {
+  if (!input.config.enabled) {
+    return { armInput: null, reason: '反向 YES 策略已关闭' }
+  }
   if (input.exit.trigger_type !== 'signal_condition_invalidated') {
     return { armInput: null, reason: '不是条件熔断' }
   }
@@ -80,7 +83,7 @@ export function buildModelFuseReverseYesArmInput(input: {
       minNotionalUsd: input.config.minNotionalUsd,
       exitMultiplier: input.config.exitMultiplier,
       marketExpiresAt: expiresAt,
-      shadow: !input.config.enabled || !input.realOrderEnabled,
+      shadow: !input.realOrderEnabled,
       reason: decision.reason,
     },
   }
@@ -89,7 +92,14 @@ export function buildModelFuseReverseYesArmInput(input: {
 export class ModelFuseReverseYesRegistrar {
   constructor(private readonly config = modelFuseReverseYesConfigFromEnv()) {}
 
+  isEnabled() {
+    return this.config.enabled
+  }
+
   register(exit: FuseExitRow, snapshot: unknown, realOrderEnabled: boolean) {
+    if (!this.config.enabled) {
+      return { registered: false, signal: null, reason: '反向 YES 策略已关闭' }
+    }
     const decision = evaluateModelDrivenReverseYes(snapshot)
     const sourceSignalId = decision.sourceSignalId ?? exit.signal_id
     const sourceMarketExpiresAt = sourceSignalId
