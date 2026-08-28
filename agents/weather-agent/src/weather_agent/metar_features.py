@@ -1,0 +1,181 @@
+"""Deterministic same-day heating features derived from METAR observations."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from statistics import mean
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from weather_agent.models import EvidenceItem, EvidencePackage
+from weather_agent.profiles import StationProfile
+
+
+_CLOUD_FRACTION = {
+    "SKC": 0.0,
+    "CLR": 0.0,
+    "NSC": 0.0,
+    "NCD": 0.0,
+    "FEW": 0.125,
+    "SCT": 0.375,
+    "BKN": 0.75,
+    "OVC": 1.0,
+    "VV": 1.0,
+}
+
+
+class MetarHeatingFeatureEnricher:
+    """Measure the observed path without asking the LLM to do arithmetic."""
+
+    def __init__(self, recent_window_minutes: int = 90) -> None:
+        if recent_window_minutes < 30:
+            raise ValueError("recent window must be at least 30 minutes")
+        self.recent_window_minutes = recent_window_minutes
+
+    def enrich(
+        self, package: EvidencePackage, profile: StationProfile
+    ) -> list[EvidenceItem]:
+        timezone = ZoneInfo(profile.timezone)
+        local_date = package.as_of.astimezone(timezone).date()
+        observations = sorted(
+            (
+                item
+                for item in package.items
+                if item.source_group == "surface_observation"
+                and item.observed_at.astimezone(timezone).date() == local_date
+                and _number(item.values.get("temperature_c")) is not None
+            ),
+            key=lambda item: item.observed_at,
+        )
+        if not observations:
+            return []
+
+        latest = observations[-1]
+        latest_temperature = float(latest.values["temperature_c"])
+        earliest = observations[0]
+        window_start = latest.observed_at.timestamp() - self.recent_window_minutes * 60
+        recent = [
+            item for item in observations if item.observed_at.timestamp() >= window_start
+        ]
+        temperatures = [float(item.values["temperature_c"]) for item in observations]
+        recent_slope = _temperature_slope_per_hour(recent)
+        plateau_minutes = _plateau_minutes(observations)
+        latest_cloud = _cloud_metrics(latest.values.get("clouds") or [])
+        latest_weather = str(latest.values.get("weather") or "")
+        precipitation = _has_precipitation(latest_weather)
+        observation_gaps = _observation_gaps_minutes(observations)
+
+        values: dict[str, Any] = {
+            "station": package.station,
+            "observation_count_today": len(observations),
+            "first_observation_at": earliest.observed_at.isoformat(),
+            "latest_observation_at": latest.observed_at.isoformat(),
+            "first_temperature_c": float(earliest.values["temperature_c"]),
+            "latest_temperature_c": latest_temperature,
+            "maximum_temperature_c_so_far": max(temperatures),
+            "minimum_temperature_c_so_far": min(temperatures),
+            "net_temperature_change_c": round(
+                latest_temperature - float(earliest.values["temperature_c"]), 2
+            ),
+            "recent_window_minutes": self.recent_window_minutes,
+            "recent_temperature_slope_c_per_hour": recent_slope,
+            "plateau_minutes": plateau_minutes,
+            "latest_total_cloud_fraction_proxy": latest_cloud["total"],
+            "latest_low_cloud_fraction_proxy": latest_cloud["low"],
+            "latest_precipitation_reported": precipitation,
+            "latest_weather": latest_weather or None,
+            "latest_wind_direction": latest.values.get("wind_direction"),
+            "latest_wind_speed": latest.values.get("wind_speed"),
+            "maximum_observation_gap_minutes": max(observation_gaps, default=0.0),
+            "input_evidence_ids": [item.evidence_id for item in observations],
+        }
+        slope_text = (
+            "unavailable"
+            if recent_slope is None
+            else f"{recent_slope:+.2f} C/hour"
+        )
+        summary = (
+            f"{package.station} deterministic METAR heating features: "
+            f"latest {latest_temperature:g} C, recent slope {slope_text}, "
+            f"plateau {plateau_minutes:.0f} minutes, "
+            f"cloud proxy {latest_cloud['total']:.3f}, "
+            f"precipitation={precipitation}."
+        )
+        return [
+            EvidenceItem(
+                evidence_id=(
+                    f"derived-metar-heating:{package.station}:"
+                    f"{package.as_of.strftime('%Y%m%dT%H%M%S%z')}"
+                ),
+                source="weather-agent/metar-features-v1",
+                source_group="heating_chain_features",
+                observed_at=latest.observed_at,
+                available_at=max(item.available_at for item in observations),
+                summary=summary,
+                values=values,
+            )
+        ]
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _temperature_slope_per_hour(items: list[EvidenceItem]) -> float | None:
+    if len(items) < 2:
+        return None
+    origin = items[0].observed_at.timestamp()
+    x = [(item.observed_at.timestamp() - origin) / 3600 for item in items]
+    y = [float(item.values["temperature_c"]) for item in items]
+    x_mean = mean(x)
+    y_mean = mean(y)
+    denominator = sum((value - x_mean) ** 2 for value in x)
+    if denominator == 0:
+        return None
+    slope = sum(
+        (x_value - x_mean) * (y_value - y_mean)
+        for x_value, y_value in zip(x, y)
+    ) / denominator
+    return round(slope, 3)
+
+
+def _plateau_minutes(items: list[EvidenceItem]) -> float:
+    latest = items[-1]
+    latest_temperature = float(latest.values["temperature_c"])
+    plateau_start: datetime = latest.observed_at
+    for item in reversed(items[:-1]):
+        if float(item.values["temperature_c"]) != latest_temperature:
+            break
+        plateau_start = item.observed_at
+    return round((latest.observed_at - plateau_start).total_seconds() / 60, 1)
+
+
+def _cloud_metrics(clouds: list[dict[str, Any]]) -> dict[str, float]:
+    fractions: list[float] = []
+    low_fractions: list[float] = []
+    for layer in clouds:
+        fraction = _CLOUD_FRACTION.get(str(layer.get("cover") or "").upper())
+        if fraction is None:
+            continue
+        fractions.append(fraction)
+        base = _number(layer.get("base"))
+        if base is not None and base <= 6500:
+            low_fractions.append(fraction)
+    return {
+        "total": max(fractions, default=0.0),
+        "low": max(low_fractions, default=0.0),
+    }
+
+
+def _has_precipitation(weather: str) -> bool:
+    weather = weather.upper()
+    return any(code in weather for code in ("RA", "DZ", "SN", "SG", "PL", "GR"))
+
+
+def _observation_gaps_minutes(items: list[EvidenceItem]) -> list[float]:
+    return [
+        round((current.observed_at - previous.observed_at).total_seconds() / 60, 1)
+        for previous, current in zip(items, items[1:])
+    ]

@@ -51,6 +51,16 @@ Python 质量检查
 - Python 校验证据 ID、最低证据组和信号发布资格；
 - SQLite 保存 append-only 信号和机场日最新状态；
 - 普通 Python 应用服务串起证据、Agent、校验和持久化；
+- Aviation Weather Center 的 METAR/TAF 异步 JSON 采集与标准化；
+- 原始报文、完整上游 JSON、首次/末次获取时间的 SQLite 归档；
+- 按 `as_of` 排除当时尚未发布的航空报文；
+- 从当日 METAR 时序确定性计算近期升温斜率、平台时长、累计升温、观测间隔、
+  低云代理和降水标记，不让 LLM 自行做时序算术；
+- JAXA Himawari Monitor 10分钟点位时间序列：卫星短波辐射（SWR）与云光学厚度
+  （CLOT），通过HTTP数据接口获取，不使用Browser截图；
+- 对JAXA产品采用保守的20分钟可用延迟，并将缺测与负填充值作为缺测处理；
+- 从 NOAA NCEI Global Hourly 同步历史 `FM-15` METAR，以同机场、相近日序、
+  同本地时刻的累计升温分布形成可审计基线；
 - 离线单元/集成测试，不消耗模型 API。
 
 核心调用链：
@@ -72,17 +82,43 @@ python3.11 -m venv .venv
 .venv/bin/pytest -q
 .venv/bin/weather-agent sdk-check --station ZBAA
 .venv/bin/weather-agent profile --station ZHHH
+.venv/bin/weather-agent fetch --station ZBAA --hours 6 --database weather.sqlite3
+.venv/bin/weather-agent fetch --station ZHHH --no-himawari
+.venv/bin/weather-agent baseline-sync --station ZBAA --database weather.sqlite3 \
+  --years 2021 2022 2023 2024 2025
+.venv/bin/weather-agent analyze --station ZBAA --database weather.sqlite3
 ```
 
 `sdk-check` 会构造真实 SDK Agent 并打印其模型、结构化输出类型和工具，但不会
 联网或消耗 API。真正调用模型时，由部署环境提供 `OPENAI_API_KEY`；密钥不写入
 仓库，也不由业务代码读取或打印。
 
+`fetch` 直接访问 Aviation Weather Center 的结构化接口，同时请求 METAR 与 TAF。
+METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两者都保留原始
+报文；完整原始 JSON 归档到 `raw_weather_records`，方便审计和重新解析。上游返回但
+发布时间晚于 `as_of` 的记录会归档，却不会进入该轮 `EvidencePackage`。
+
+采集完成后，`MetarHeatingFeatureEnricher` 会增加一条
+`heating_chain_features` 证据，包括最近 90 分钟温度回归斜率、连续同温平台时长、
+当日净升温、最高温、METAR 云量代理和降水标记。这些是确定性特征，不由模型估算。
+
+默认还会读取 JAXA Himawari Monitor P-Tree 的点位时间序列。有效SWR/CLOT记录进入
+`radiation_cloud`；`nan` 和产品填充值不会被解释成零辐射或无云。JAXA超时或返回
+异常时，管线会增加 `data_quality` 记录并继续处理METAR，但不会满足辐射云证据门槛。
+
+`baseline-sync` 是显式的离线/低频同步，不会在每次实时分析时下载多年CSV。同步后，
+`fetch` 会自动用历史库生成 `baseline_comparison`：今天从本地05时锚点开始的累计
+升温，与前些年相近日序（默认±21天）在同一时刻的P10/P25/中位数/P75/P90比较。
+默认至少需要20个有效历史机场日，否则不生成基线证据。
+
+`analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、Himawari、历史基线、
+确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
+由部署环境提供 `OPENAI_API_KEY`。`fetch`、`sdk-check` 和全部测试均不会调用模型。
+
 ## 下一条实施链
 
-目前“分析和状态骨架”已经能运行，尚缺的是生产证据接入。下一阶段依次接入：
+目前“分析和状态骨架”以及 METAR/TAF 生产采集已经能运行。下一阶段依次接入：
 
-1. METAR 时序采集和标准化；
-2. 卫星云/短波辐射特征；
-3. 同机场、同季节的升温基线；
-4. 冻结时刻回放器，用历史日检验 `COLD/HOT/UNRESOLVED` 判断。
+1. 冻结时刻回放器，用历史日检验 `COLD/HOT/UNRESOLVED` 判断；
+2. 对JAXA产品实际发布延迟进行长期统计，替代当前保守固定值；
+3. 增加第二个独立辐射或卫星来源，评估缺测和偏差。

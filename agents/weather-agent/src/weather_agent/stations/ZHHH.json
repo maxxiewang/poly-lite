@@ -2,6 +2,9 @@
   "station": "ZHHH",
   "name": "武汉天河国际机场",
   "timezone": "Asia/Shanghai",
+  "latitude": 30.783,
+  "longitude": 114.205,
+  "ncei_station_id": "57494099999",
   "policy_version": "zhhh-v1",
   "climate_notes": [
     "暖季高湿使云、降水残留和蒸发冷却对升温效率的影响通常更重要。",

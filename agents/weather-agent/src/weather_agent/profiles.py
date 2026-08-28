@@ -16,6 +16,9 @@ class StationProfile(BaseModel):
     station: str
     name: str
     timezone: str
+    latitude: float
+    longitude: float
+    ncei_station_id: str
     policy_version: str
     climate_notes: list[str] = Field(default_factory=list)
     priority_mechanisms: list[str] = Field(default_factory=list)

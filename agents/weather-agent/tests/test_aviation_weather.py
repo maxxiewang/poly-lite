@@ -1,0 +1,111 @@
+import asyncio
+from datetime import datetime, timezone
+
+import httpx
+
+from weather_agent.aviation_weather import (
+    AviationWeatherClient,
+    AviationWeatherEvidenceProvider,
+)
+from weather_agent.observation_store import SQLiteRawWeatherStore
+from weather_agent.profiles import StationProfileRepository
+
+
+UTC = timezone.utc
+AS_OF = datetime(2026, 8, 28, 6, 0, tzinfo=UTC)
+
+
+def _metar(report_time: str, receipt_time: str, temperature: int) -> dict:
+    return {
+        "icaoId": "ZBAA",
+        "reportTime": report_time,
+        "receiptTime": receipt_time,
+        "temp": temperature,
+        "dewp": 18,
+        "wdir": 180,
+        "wspd": 3,
+        "visib": "6+",
+        "altim": 1012,
+        "wxString": "-RA",
+        "clouds": [{"cover": "OVC", "base": 4000}],
+        "rawOb": f"METAR ZBAA 280530Z 18003MPS 9999 -RA OVC040 {temperature}/18 Q1012",
+    }
+
+
+def _taf() -> dict:
+    return {
+        "icaoId": "ZBAA",
+        "issueTime": "2026-08-28T03:09:00Z",
+        "dbPopTime": "2026-08-28T03:10:00Z",
+        "validTimeFrom": 1787896800,
+        "validTimeTo": 1788004800,
+        "rawTAF": "TAF ZBAA 280309Z 2806/2912 18003MPS 3500 BR NSC",
+        "fcsts": [{"timeFrom": 1787896800, "wxString": "BR"}],
+    }
+
+
+def test_provider_fetches_normalizes_freezes_and_archives(tmp_path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/metar"):
+            assert request.url.params["ids"] == "ZBAA"
+            return httpx.Response(
+                200,
+                json=[
+                    _metar(
+                        "2026-08-28T05:30:00Z", "2026-08-28T05:35:00Z", 20
+                    ),
+                    _metar(
+                        "2026-08-28T05:50:00Z", "2026-08-28T06:10:00Z", 21
+                    ),
+                ],
+            )
+        if request.url.path.endswith("/taf"):
+            return httpx.Response(200, json=[_taf()])
+        return httpx.Response(404)
+
+    transport = httpx.MockTransport(handler)
+    http_client = httpx.AsyncClient(
+        transport=transport, base_url="https://aviationweather.test"
+    )
+    raw_store = SQLiteRawWeatherStore(tmp_path / "raw.sqlite3")
+    client = AviationWeatherClient(
+        http_client,
+        clock=lambda: datetime(2026, 8, 28, 6, 1, tzinfo=UTC),
+    )
+    provider = AviationWeatherEvidenceProvider(client, raw_store)
+    profile = StationProfileRepository().load("ZBAA")
+
+    package = asyncio.run(provider.collect("ZBAA", AS_OF, profile))
+    asyncio.run(http_client.aclose())
+
+    assert len(package.items) == 2
+    assert {item.source_group for item in package.items} == {
+        "surface_observation",
+        "forecast_context",
+    }
+    metar = next(
+        item for item in package.items if item.source_group == "surface_observation"
+    )
+    assert metar.values["temperature_c"] == 20
+    assert metar.values["raw_report"].startswith("METAR ZBAA")
+    assert all(item.available_at <= AS_OF for item in package.items)
+    assert raw_store.count("ZBAA") == 3
+
+
+def test_client_rejects_non_array_responses() -> None:
+    transport = httpx.MockTransport(
+        lambda request: httpx.Response(200, json={"unexpected": "object"})
+    )
+    http_client = httpx.AsyncClient(
+        transport=transport, base_url="https://aviationweather.test"
+    )
+    client = AviationWeatherClient(http_client)
+
+    try:
+        asyncio.run(client.fetch_metars("ZBAA"))
+    except ValueError as error:
+        assert "JSON array" in str(error)
+    else:
+        raise AssertionError("non-array upstream response should fail")
+    finally:
+        asyncio.run(http_client.aclose())
