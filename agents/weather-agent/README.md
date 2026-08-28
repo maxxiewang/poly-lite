@@ -65,6 +65,12 @@ Python 质量检查
 - 当前累计升温、历史位置和 `heating_debt_c`；
 - 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
   偏热突破潜力及下一观察条件；
+- `investigate` 动态调查入口：先冻结本站METAR/TAF，再由Agent在调用预算内选择
+  注册证据工具；当前首个按需工具为JAXA Himawari点位序列；
+- 追加式原始证据账本；每次新增证据后重新生成确定性派生快照，避免追回能力使用
+  旧的卫星状态；
+- 保存调查ID、初始/最终证据、物理假设、工具成功/失败/跳过记录和未解决问题，
+  为后续城市案例学习提供可审计素材；
 - 离线单元/集成测试，不消耗模型 API。
 
 核心调用链：
@@ -123,6 +129,8 @@ python3.11 -m venv .venv
 .venv/bin/weather-agent baseline-sync --station ZBAA --database weather.sqlite3 \
   --years 2021 2022 2023 2024 2025
 .venv/bin/weather-agent --config config/weather-agent.local.toml analyze --station ZBAA
+.venv/bin/weather-agent --config config/weather-agent.local.toml investigate \
+  --station ZBAA --tool-budget 4
 .venv/bin/weather-agent status --station ZBAA --database weather.sqlite3
 ```
 
@@ -151,6 +159,12 @@ METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两�
 `analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、Himawari、历史基线、
 确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
 由部署环境提供 `OPENAI_API_KEY`。`fetch`、`sdk-check` 和全部测试均不会调用模型。
+
+`investigate` 是正在演进的Agent入口。它以固定 `as_of` 创建调查会话，初始只采集
+本站航空报文；Agent会看到当前缺失的必需证据组和可用工具目录，自行决定是否调用
+`himawari_point_series`。工具返回的证据只能追加，不能改写既有事实；所有派生特征
+都会基于最新账本重建。最终仍经过与 `analyze` 相同的Python证据ID和发布资格校验。
+调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。
 
 `status` 是ZBAA本地预测检查入口：它联网更新数据并打印当前升温链、历史亏损、
 剩余太阳窗口和追回能力，但不调用LLM。若历史库或关键实时来源缺失，会明确列出

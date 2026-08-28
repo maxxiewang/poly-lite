@@ -30,24 +30,33 @@ class EnrichedEvidenceProvider:
         self, station: str, as_of, profile: StationProfile
     ) -> EvidencePackage:
         package = await self.base_provider.collect(station, as_of, profile)
-        for enricher in self.enrichers:
-            additions = enricher.enrich(package, profile)
-            existing_ids = {item.evidence_id for item in package.items}
-            duplicate_ids = existing_ids & {item.evidence_id for item in additions}
-            if duplicate_ids:
-                raise ValueError(
-                    "enricher produced duplicate evidence ids: "
-                    + ", ".join(sorted(duplicate_ids))
-                )
-            package = package.model_copy(
-                update={
-                    "items": sorted(
-                        [*package.items, *additions],
-                        key=lambda item: (item.available_at, item.observed_at),
-                    )
-                }
+        return apply_evidence_enrichers(package, profile, self.enrichers)
+
+
+def apply_evidence_enrichers(
+    package: EvidencePackage,
+    profile: StationProfile,
+    enrichers: list[EvidenceEnricher],
+) -> EvidencePackage:
+    """Build one derived snapshot without mutating the append-only raw ledger."""
+    for enricher in enrichers:
+        additions = enricher.enrich(package, profile)
+        existing_ids = {item.evidence_id for item in package.items}
+        duplicate_ids = existing_ids & {item.evidence_id for item in additions}
+        if duplicate_ids:
+            raise ValueError(
+                "enricher produced duplicate evidence ids: "
+                + ", ".join(sorted(duplicate_ids))
             )
-        return package
+        package = package.model_copy(
+            update={
+                "items": sorted(
+                    [*package.items, *additions],
+                    key=lambda item: (item.available_at, item.observed_at),
+                )
+            }
+        )
+    return package
 
 
 class CompositeEvidenceProvider:

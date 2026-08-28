@@ -1,0 +1,401 @@
+"""Append-only evidence and bounded, auditable investigation tools."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Callable, Protocol
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from weather_agent.evidence_pipeline import EvidenceEnricher, apply_evidence_enrichers
+from weather_agent.models import EvidenceItem, EvidencePackage, SUPPORTED_STATIONS
+from weather_agent.profiles import StationProfile
+from weather_agent.validation import missing_evidence_requirements
+
+
+class InvestigationEvidenceProvider(Protocol):
+    async def collect(
+        self, station: str, as_of: datetime, profile: StationProfile
+    ) -> EvidencePackage: ...
+
+
+class HypothesisStatus(str, Enum):
+    OPEN = "OPEN"
+    SUPPORTED = "SUPPORTED"
+    WEAKENED = "WEAKENED"
+    REJECTED = "REJECTED"
+
+
+class ToolCallStatus(str, Enum):
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    SKIPPED = "SKIPPED"
+
+
+class InvestigationHypothesis(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    hypothesis_id: str = Field(min_length=1)
+    statement: str = Field(min_length=1)
+    status: HypothesisStatus = HypothesisStatus.OPEN
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+
+
+class ToolCallRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    call_id: str = Field(min_length=1)
+    tool_name: str = Field(min_length=1)
+    started_at: datetime
+    finished_at: datetime
+    status: ToolCallStatus
+    consumes_budget: bool = False
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    added_evidence_ids: list[str] = Field(default_factory=list)
+    error_type: str | None = None
+
+
+class InvestigationTrace(BaseModel):
+    """Persisted learning material for one frozen forecast investigation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    investigation_id: str = Field(min_length=1)
+    station: str
+    as_of: datetime
+    started_at: datetime
+    completed_at: datetime | None = None
+    max_tool_calls: int = Field(default=4, ge=0)
+    initial_evidence_ids: list[str] = Field(default_factory=list)
+    final_evidence_ids: list[str] = Field(default_factory=list)
+    hypotheses: list[InvestigationHypothesis] = Field(default_factory=list)
+    unresolved_questions: list[str] = Field(default_factory=list)
+    tool_calls: list[ToolCallRecord] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_identity(self) -> "InvestigationTrace":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        for value in (self.as_of, self.started_at, self.completed_at):
+            if value is not None and value.tzinfo is None:
+                raise ValueError("investigation timestamps must be timezone-aware")
+        return self
+
+
+class EvidenceLedger:
+    """Raw evidence ledger; deterministic derivatives are rebuilt per snapshot."""
+
+    def __init__(self, station: str, as_of: datetime) -> None:
+        if station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {station}")
+        if as_of.tzinfo is None:
+            raise ValueError("as_of must be timezone-aware")
+        self.station = station
+        self.as_of = as_of
+        self._items: dict[str, EvidenceItem] = {}
+
+    def append(self, package: EvidencePackage) -> list[str]:
+        if package.station != self.station or package.as_of != self.as_of:
+            raise ValueError("evidence package identity mismatch")
+        duplicate_ids = set(self._items) & {
+            item.evidence_id for item in package.items
+        }
+        if duplicate_ids:
+            raise ValueError(
+                "duplicate ledger evidence ids: " + ", ".join(sorted(duplicate_ids))
+            )
+        for item in package.items:
+            if item.available_at > self.as_of:
+                raise ValueError(
+                    f"evidence was not available at as_of: {item.evidence_id}"
+                )
+            self._items[item.evidence_id] = item
+        return [item.evidence_id for item in package.items]
+
+    @property
+    def evidence_ids(self) -> list[str]:
+        return sorted(self._items)
+
+    def raw_package(self) -> EvidencePackage:
+        return EvidencePackage(
+            station=self.station,
+            as_of=self.as_of,
+            items=sorted(
+                self._items.values(),
+                key=lambda item: (item.available_at, item.observed_at),
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class RegisteredEvidenceTool:
+    name: str
+    description: str
+    provider: InvestigationEvidenceProvider
+
+
+class InvestigationToolRegistry:
+    def __init__(self, tools: list[RegisteredEvidenceTool] | None = None) -> None:
+        self._tools: dict[str, RegisteredEvidenceTool] = {}
+        for tool in tools or []:
+            self.register(tool)
+
+    def register(self, tool: RegisteredEvidenceTool) -> None:
+        if not tool.name or tool.name in self._tools:
+            raise ValueError(f"duplicate or empty investigation tool: {tool.name}")
+        self._tools[tool.name] = tool
+
+    def get(self, name: str) -> RegisteredEvidenceTool:
+        try:
+            return self._tools[name]
+        except KeyError as error:
+            raise ValueError(f"unknown investigation tool: {name}") from error
+
+    def catalog(self) -> list[dict[str, str]]:
+        return [
+            {"name": tool.name, "description": tool.description}
+            for tool in self._tools.values()
+        ]
+
+
+class InvestigationSession:
+    """Mutable run context owned by Python and exposed read-only through tools."""
+
+    def __init__(
+        self,
+        *,
+        station: str,
+        as_of: datetime,
+        profile: StationProfile,
+        initial_evidence: EvidencePackage,
+        registry: InvestigationToolRegistry,
+        enrichers: list[EvidenceEnricher],
+        max_tool_calls: int = 4,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        self.profile = profile
+        self.registry = registry
+        self.enrichers = enrichers
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.ledger = EvidenceLedger(station, as_of)
+        initial_ids = self.ledger.append(initial_evidence)
+        started_at = self.clock()
+        self.trace = InvestigationTrace(
+            investigation_id=str(uuid4()),
+            station=station,
+            as_of=as_of,
+            started_at=started_at,
+            max_tool_calls=max_tool_calls,
+            initial_evidence_ids=initial_ids,
+        )
+
+    @property
+    def remaining_tool_calls(self) -> int:
+        attempted = sum(
+            call.consumes_budget and call.status is not ToolCallStatus.SKIPPED
+            for call in self.trace.tool_calls
+        )
+        return max(0, self.trace.max_tool_calls - attempted)
+
+    def snapshot(self) -> EvidencePackage:
+        return apply_evidence_enrichers(
+            self.ledger.raw_package(), self.profile, self.enrichers
+        )
+
+    def record_hypothesis(
+        self,
+        *,
+        hypothesis_id: str,
+        statement: str,
+        status: HypothesisStatus,
+        supporting_evidence_ids: list[str],
+        counter_evidence_ids: list[str],
+    ) -> InvestigationHypothesis:
+        known_ids = {item.evidence_id for item in self.snapshot().items}
+        cited = set(supporting_evidence_ids + counter_evidence_ids)
+        unknown = cited - known_ids
+        if unknown:
+            raise ValueError(
+                "hypothesis cites unknown evidence: " + ", ".join(sorted(unknown))
+            )
+        hypothesis = InvestigationHypothesis(
+            hypothesis_id=hypothesis_id,
+            statement=statement,
+            status=status,
+            supporting_evidence_ids=supporting_evidence_ids,
+            counter_evidence_ids=counter_evidence_ids,
+        )
+        existing = {
+            item.hypothesis_id: index
+            for index, item in enumerate(self.trace.hypotheses)
+        }
+        if hypothesis_id in existing:
+            self.trace.hypotheses[existing[hypothesis_id]] = hypothesis
+        else:
+            self.trace.hypotheses.append(hypothesis)
+        return hypothesis
+
+    async def collect(self, tool_name: str) -> dict[str, Any]:
+        started_at = self.clock()
+        call_id = str(uuid4())
+        already_called = any(
+            call.tool_name == tool_name and call.status is ToolCallStatus.SUCCEEDED
+            for call in self.trace.tool_calls
+        )
+        if already_called:
+            self._record_call(
+                call_id=call_id,
+                tool_name=tool_name,
+                started_at=started_at,
+                status=ToolCallStatus.SKIPPED,
+                consumes_budget=True,
+            )
+            return {"status": "SKIPPED", "reason": "tool already succeeded"}
+        if self.remaining_tool_calls <= 0:
+            self._record_call(
+                call_id=call_id,
+                tool_name=tool_name,
+                started_at=started_at,
+                status=ToolCallStatus.SKIPPED,
+                consumes_budget=True,
+            )
+            return {"status": "SKIPPED", "reason": "tool budget exhausted"}
+        try:
+            tool = self.registry.get(tool_name)
+            package = await tool.provider.collect(
+                self.trace.station, self.trace.as_of, self.profile
+            )
+            added_ids = self.ledger.append(package)
+        except Exception as error:
+            self._record_call(
+                call_id=call_id,
+                tool_name=tool_name,
+                started_at=started_at,
+                status=ToolCallStatus.FAILED,
+                consumes_budget=True,
+                error_type=type(error).__name__,
+            )
+            return {
+                "status": "FAILED",
+                "error_type": type(error).__name__,
+            }
+        self._record_call(
+            call_id=call_id,
+            tool_name=tool_name,
+            started_at=started_at,
+            status=ToolCallStatus.SUCCEEDED,
+            consumes_budget=True,
+            added_evidence_ids=added_ids,
+        )
+        snapshot = self.snapshot()
+        return {
+            "status": "SUCCEEDED",
+            "added_evidence_ids": added_ids,
+            "present_source_groups": sorted(
+                {item.source_group for item in snapshot.items}
+            ),
+            "missing_required_source_groups": sorted(
+                missing_evidence_requirements(snapshot, self.profile)
+            ),
+            "prediction_inputs": _prediction_input_summary(snapshot),
+        }
+
+    def complete(self, unresolved_questions: list[str] | None = None) -> None:
+        self.trace.completed_at = self.clock()
+        self.trace.final_evidence_ids = [
+            item.evidence_id for item in self.snapshot().items
+        ]
+        if unresolved_questions is not None:
+            self.trace.unresolved_questions = unresolved_questions
+
+    def record_action(
+        self,
+        *,
+        tool_name: str,
+        arguments: dict[str, Any],
+        status: ToolCallStatus = ToolCallStatus.SUCCEEDED,
+        started_at: datetime | None = None,
+        error_type: str | None = None,
+    ) -> None:
+        self._record_call(
+            call_id=str(uuid4()),
+            tool_name=tool_name,
+            started_at=started_at or self.clock(),
+            status=status,
+            consumes_budget=False,
+            arguments=arguments,
+            error_type=error_type,
+        )
+
+    def _record_call(
+        self,
+        *,
+        call_id: str,
+        tool_name: str,
+        started_at: datetime,
+        status: ToolCallStatus,
+        consumes_budget: bool = False,
+        arguments: dict[str, Any] | None = None,
+        added_evidence_ids: list[str] | None = None,
+        error_type: str | None = None,
+    ) -> None:
+        self.trace.tool_calls.append(
+            ToolCallRecord(
+                call_id=call_id,
+                tool_name=tool_name,
+                started_at=started_at,
+                finished_at=self.clock(),
+                status=status,
+                consumes_budget=consumes_budget,
+                arguments=arguments or {"station": self.trace.station},
+                added_evidence_ids=added_evidence_ids or [],
+                error_type=error_type,
+            )
+        )
+
+
+def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
+    groups = {
+        "heating_chain_features",
+        "baseline_comparison",
+        "solar_window",
+        "observed_heating_status",
+        "recovery_capacity",
+    }
+    return [
+        {
+            "evidence_id": item.evidence_id,
+            "source_group": item.source_group,
+            "summary": item.summary,
+            "values": item.values,
+        }
+        for item in package.items
+        if item.source_group in groups
+    ]
+
+
+def compact_session_status(session: InvestigationSession) -> str:
+    snapshot = session.snapshot()
+    return json.dumps(
+        {
+            "investigation_id": session.trace.investigation_id,
+            "station": session.trace.station,
+            "as_of": session.trace.as_of.isoformat(),
+            "available_tools": session.registry.catalog(),
+            "remaining_tool_calls": session.remaining_tool_calls,
+            "present_source_groups": sorted(
+                {item.source_group for item in snapshot.items}
+            ),
+            "missing_required_source_groups": sorted(
+                missing_evidence_requirements(snapshot, session.profile)
+            ),
+            "prediction_inputs": _prediction_input_summary(snapshot),
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )

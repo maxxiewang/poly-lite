@@ -75,9 +75,13 @@ Return only the structured AnalysisProposal required by the output schema.
 Use only evidence available in the supplied frozen request. Never invent an
 observation or evidence id. Keep current heating phase separate from the
 full-day path tendency. A recovering phase can still have a COLD path because
-of accumulated heating debt. Prefer UNRESOLVED and LOW predictability when the
-mechanism is not distinguishable. Cite supporting and counter evidence ids,
-state uncertainties, and give observable invalidation conditions. Treat
+of accumulated heating debt. Predictability rates confidence in the final
+same-day path tendency, not confidence in the exact physical attribution.
+Uncertainty between two mechanisms that both support the same path must be
+recorded under uncertainties, but must not by itself lower path predictability.
+Use UNRESOLVED and LOW predictability only when the final path direction itself
+is materially unresolved. Cite supporting and counter evidence ids, state
+uncertainties, and give observable invalidation conditions. Treat
 path_tendency as the predicted final same-day path, not merely the path already
 observed. Read observed_heating_status, solar_window, and recovery_capacity
 separately. Copy heating_debt_c from deterministic evidence; do not estimate it.

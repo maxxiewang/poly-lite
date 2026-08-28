@@ -21,13 +21,12 @@ def validate_proposal(
     if unknown:
         raise ValueError("proposal cites unknown evidence: " + ", ".join(sorted(unknown)))
 
-    present_groups = {item.source_group for item in evidence.items}
-    minimum_groups_present = set(profile.minimum_evidence_groups) <= present_groups
+    missing_requirements = missing_evidence_requirements(evidence, profile)
     signal_eligible = (
         proposal.path_tendency is not PathTendency.UNRESOLVED
         and proposal.predictability is not Predictability.LOW
         and bool(proposal.supporting_evidence_ids)
-        and minimum_groups_present
+        and not missing_requirements
     )
     return WeatherSignal(
         **proposal.model_dump(),
@@ -36,3 +35,22 @@ def validate_proposal(
         signal_eligible=signal_eligible,
         policy_version=profile.policy_version,
     )
+
+
+def missing_evidence_requirements(
+    evidence: EvidencePackage, profile: StationProfile
+) -> list[str]:
+    """Return stable group/product requirement labels absent from a snapshot."""
+    present_groups = {item.source_group for item in evidence.items}
+    missing = set(profile.minimum_evidence_groups) - present_groups
+    for source_group, required_products in profile.minimum_evidence_products.items():
+        present_products = {
+            str(item.values.get("product"))
+            for item in evidence.items
+            if item.source_group == source_group
+            and item.values.get("product") is not None
+        }
+        for product in required_products:
+            if product not in present_products:
+                missing.add(f"{source_group}:{product}")
+    return sorted(missing)

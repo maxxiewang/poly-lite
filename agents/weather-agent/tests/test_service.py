@@ -11,6 +11,8 @@ from weather_agent.models import (
 )
 from weather_agent.repository import SQLiteWeatherRepository
 from weather_agent.service import WeatherAnalysisService
+from weather_agent.profiles import StationProfileRepository
+from weather_agent.validation import missing_evidence_requirements, validate_proposal
 
 
 UTC = timezone.utc
@@ -20,6 +22,7 @@ class FrozenEvidenceProvider:
     async def collect(self, station, as_of, profile):
         groups = (
             "surface_observation",
+            "radiation_cloud",
             "radiation_cloud",
             "baseline_comparison",
             "solar_window",
@@ -37,6 +40,13 @@ class FrozenEvidenceProvider:
                     observed_at=as_of,
                     available_at=as_of,
                     summary=f"Frozen {group} fact.",
+                    values=(
+                        {"product": "CLOT"}
+                        if index == 2
+                        else {"product": "SWR"}
+                        if index == 3
+                        else {}
+                    ),
                 )
                 for index, group in enumerate(groups, start=1)
             ],
@@ -71,7 +81,7 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v1"
+    assert run.signal.policy_version == "zbaa-v2"
     assert saved == run.state
     assert repository.count_signals() == 1
 
@@ -99,3 +109,55 @@ def test_service_rejects_evidence_ids_invented_by_the_analyst(tmp_path) -> None:
         raise AssertionError("invented evidence id should have been rejected")
 
     assert repository.count_signals() == 0
+
+
+def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
+    as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("ZBAA")
+    required_groups = [
+        "surface_observation",
+        "baseline_comparison",
+        "solar_window",
+        "observed_heating_status",
+        "recovery_capacity",
+    ]
+    evidence = EvidencePackage(
+        station="ZBAA",
+        as_of=as_of,
+        items=[
+            *[
+                EvidenceItem(
+                    evidence_id=f"required-{index}",
+                    source="fixture",
+                    source_group=group,
+                    observed_at=as_of,
+                    available_at=as_of,
+                    summary=f"Fixture {group}",
+                )
+                for index, group in enumerate(required_groups, start=1)
+            ],
+            EvidenceItem(
+                evidence_id="clot-only",
+                source="fixture",
+                source_group="radiation_cloud",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="CLOT exists but SWR is absent.",
+                values={"product": "CLOT"},
+            ),
+        ],
+    )
+    proposal = AnalysisProposal(
+        path_tendency=PathTendency.COLD,
+        heating_phase=HeatingPhase.STALLED,
+        predictability=Predictability.HIGH,
+        supporting_evidence_ids=["required-1", "clot-only"],
+        rationale="Cloud evidence supports a cold path, but direct SWR is missing.",
+    )
+
+    signal = validate_proposal(proposal, evidence, profile)
+
+    assert missing_evidence_requirements(evidence, profile) == [
+        "radiation_cloud:SWR"
+    ]
+    assert signal.signal_eligible is False

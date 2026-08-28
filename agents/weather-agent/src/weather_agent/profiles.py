@@ -23,6 +23,7 @@ class StationProfile(BaseModel):
     climate_notes: list[str] = Field(default_factory=list)
     priority_mechanisms: list[str] = Field(default_factory=list)
     minimum_evidence_groups: list[str] = Field(default_factory=list)
+    minimum_evidence_products: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class StationProfileRepository:

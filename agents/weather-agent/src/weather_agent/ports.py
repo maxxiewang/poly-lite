@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from weather_agent.models import (
     AnalysisProposal,
@@ -13,6 +13,9 @@ from weather_agent.models import (
     WeatherState,
 )
 from weather_agent.profiles import StationProfile
+
+if TYPE_CHECKING:
+    from weather_agent.investigation import InvestigationSession, InvestigationTrace
 
 
 class EvidenceProvider(Protocol):
@@ -27,7 +30,17 @@ class WeatherAnalyst(Protocol):
     ) -> AnalysisProposal: ...
 
 
+class WeatherInvestigator(Protocol):
+    async def investigate(
+        self, session: InvestigationSession, previous_state: WeatherState | None
+    ) -> AnalysisProposal: ...
+
+
 class WeatherRepository(Protocol):
     def load_state(self, station: str, local_date: date) -> WeatherState | None: ...
 
     def save(self, signal: WeatherSignal, state: WeatherState) -> None: ...
+
+
+class InvestigationRepository(Protocol):
+    def save_investigation(self, trace: InvestigationTrace) -> None: ...

@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 from weather_agent.models import WeatherSignal, WeatherState
+from weather_agent.investigation import InvestigationTrace
 
 
 class SQLiteWeatherRepository:
@@ -35,6 +36,14 @@ class SQLiteWeatherRepository:
                     station TEXT NOT NULL,
                     as_of TEXT NOT NULL,
                     signal_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE IF NOT EXISTS weather_investigations (
+                    investigation_id TEXT PRIMARY KEY,
+                    station TEXT NOT NULL,
+                    as_of TEXT NOT NULL,
+                    trace_json TEXT NOT NULL,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
                 """
@@ -75,4 +84,41 @@ class SQLiteWeatherRepository:
         """Small operational helper used by smoke tests and health checks."""
         with self._connect() as connection:
             row = connection.execute("SELECT COUNT(*) FROM weather_signals").fetchone()
+        return int(row[0])
+
+    def save_investigation(self, trace: InvestigationTrace) -> None:
+        """Persist one immutable investigation trace for later learning."""
+        if trace.completed_at is None:
+            raise ValueError("cannot persist an incomplete investigation")
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO weather_investigations (
+                    investigation_id, station, as_of, trace_json
+                ) VALUES (?, ?, ?, ?)
+                """,
+                (
+                    trace.investigation_id,
+                    trace.station,
+                    trace.as_of.isoformat(),
+                    trace.model_dump_json(),
+                ),
+            )
+
+    def load_investigation(self, investigation_id: str) -> InvestigationTrace | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT trace_json FROM weather_investigations
+                WHERE investigation_id = ?
+                """,
+                (investigation_id,),
+            ).fetchone()
+        return InvestigationTrace.model_validate_json(row[0]) if row else None
+
+    def count_investigations(self) -> int:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT COUNT(*) FROM weather_investigations"
+            ).fetchone()
         return int(row[0])

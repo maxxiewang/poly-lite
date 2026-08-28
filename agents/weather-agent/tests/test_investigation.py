@@ -1,0 +1,208 @@
+import asyncio
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from weather_agent.investigation import (
+    EvidenceLedger,
+    HypothesisStatus,
+    InvestigationSession,
+    InvestigationToolRegistry,
+    RegisteredEvidenceTool,
+    ToolCallStatus,
+)
+from weather_agent.investigation_service import WeatherInvestigationService
+from weather_agent.models import (
+    AnalysisProposal,
+    EvidenceItem,
+    EvidencePackage,
+    HeatingPhase,
+    PathTendency,
+    Predictability,
+)
+from weather_agent.profiles import StationProfileRepository
+from weather_agent.repository import SQLiteWeatherRepository
+
+
+UTC = timezone.utc
+AS_OF = datetime(2026, 8, 28, 2, 0, tzinfo=UTC)
+
+
+def _item(
+    evidence_id: str,
+    source_group: str,
+    *,
+    available_at=AS_OF,
+    values=None,
+):
+    return EvidenceItem(
+        evidence_id=evidence_id,
+        source="fixture",
+        source_group=source_group,
+        observed_at=AS_OF - timedelta(minutes=10),
+        available_at=available_at,
+        summary=f"Fixture {source_group}",
+        values=values or {},
+    )
+
+
+def _package(*items: EvidenceItem) -> EvidencePackage:
+    return EvidencePackage(station="ZBAA", as_of=AS_OF, items=list(items))
+
+
+class FixedProvider:
+    def __init__(self, package: EvidencePackage) -> None:
+        self.package = package
+
+    async def collect(self, station, as_of, profile):
+        assert station == self.package.station
+        assert as_of == self.package.as_of
+        return self.package
+
+
+def test_ledger_is_append_only_and_rejects_future_evidence() -> None:
+    ledger = EvidenceLedger("ZBAA", AS_OF)
+    ledger.append(_package(_item("surface-1", "surface_observation")))
+
+    with pytest.raises(ValueError, match="duplicate ledger"):
+        ledger.append(_package(_item("surface-1", "surface_observation")))
+
+    future = _item(
+        "future-1",
+        "surface_observation",
+        available_at=AS_OF + timedelta(minutes=1),
+    )
+    with pytest.raises(ValueError, match="not available"):
+        ledger.append(
+            EvidencePackage.model_construct(
+                station="ZBAA", as_of=AS_OF, items=[future]
+            )
+        )
+
+
+def test_session_collects_registered_evidence_and_records_hypothesis() -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    session = InvestigationSession(
+        station="ZBAA",
+        as_of=AS_OF,
+        profile=profile,
+        initial_evidence=_package(_item("surface-1", "surface_observation")),
+        registry=InvestigationToolRegistry(
+            [
+                RegisteredEvidenceTool(
+                    name="satellite",
+                    description="Satellite fixture",
+                    provider=FixedProvider(
+                        _package(_item("satellite-1", "radiation_cloud"))
+                    ),
+                )
+            ]
+        ),
+        enrichers=[],
+        max_tool_calls=1,
+    )
+
+    result = asyncio.run(session.collect("satellite"))
+    repeated = asyncio.run(session.collect("satellite"))
+    hypothesis = session.record_hypothesis(
+        hypothesis_id="cloud-suppression",
+        statement="Cloud suppresses shortwave heating.",
+        status=HypothesisStatus.SUPPORTED,
+        supporting_evidence_ids=["satellite-1"],
+        counter_evidence_ids=[],
+    )
+
+    assert result["status"] == "SUCCEEDED"
+    assert repeated["status"] == "SKIPPED"
+    assert session.remaining_tool_calls == 0
+    assert session.trace.tool_calls[0].status is ToolCallStatus.SUCCEEDED
+    assert session.trace.tool_calls[1].status is ToolCallStatus.SKIPPED
+    assert hypothesis.hypothesis_id == "cloud-suppression"
+    assert {item.evidence_id for item in session.snapshot().items} == {
+        "surface-1",
+        "satellite-1",
+    }
+
+
+class DynamicFixtureInvestigator:
+    async def investigate(self, session, previous_state):
+        result = await session.collect("satellite")
+        assert result["status"] == "SUCCEEDED"
+        session.record_hypothesis(
+            hypothesis_id="cloud-suppression",
+            statement="Regional cloud suppresses heating.",
+            status=HypothesisStatus.SUPPORTED,
+            supporting_evidence_ids=["satellite-clot"],
+            counter_evidence_ids=[],
+        )
+        return AnalysisProposal(
+            path_tendency=PathTendency.COLD,
+            heating_phase=HeatingPhase.STALLED,
+            dominant_mechanism="CLOUD_RADIATION",
+            predictability=Predictability.HIGH,
+            supporting_evidence_ids=["evidence-1", "satellite-clot", "satellite-swr"],
+            counter_evidence_ids=[],
+            uncertainties=["Cloud clearance timing"],
+            invalidation_conditions=["Sustained clearing"],
+            next_watch_conditions=["Next METAR"],
+            rationale="The dynamically collected satellite evidence supports cold.",
+        )
+
+
+def test_dynamic_service_persists_signal_and_learning_trace(tmp_path) -> None:
+    initial_groups = (
+        "surface_observation",
+        "baseline_comparison",
+        "solar_window",
+        "observed_heating_status",
+        "recovery_capacity",
+    )
+    initial = _package(
+        *[
+            _item(f"evidence-{index}", group)
+            for index, group in enumerate(initial_groups, start=1)
+        ]
+    )
+    registry = InvestigationToolRegistry(
+        [
+            RegisteredEvidenceTool(
+                name="satellite",
+                description="Satellite fixture",
+                provider=FixedProvider(
+                    _package(
+                        _item(
+                            "satellite-clot",
+                            "radiation_cloud",
+                            values={"product": "CLOT"},
+                        ),
+                        _item(
+                            "satellite-swr",
+                            "radiation_cloud",
+                            values={"product": "SWR"},
+                        ),
+                    )
+                ),
+            )
+        ]
+    )
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = WeatherInvestigationService(
+        initial_provider=FixedProvider(initial),
+        registry=registry,
+        enrichers=[],
+        investigator=DynamicFixtureInvestigator(),
+        repository=repository,
+        investigation_repository=repository,
+        max_tool_calls=2,
+    )
+
+    run = asyncio.run(service.run("ZBAA", AS_OF))
+    saved_trace = repository.load_investigation(run.trace.investigation_id)
+
+    assert run.signal.signal_eligible is True
+    assert run.trace.completed_at is not None
+    assert run.trace.final_evidence_ids
+    assert run.trace.hypotheses[0].hypothesis_id == "cloud-suppression"
+    assert saved_trace == run.trace
+    assert repository.count_signals() == 1
+    assert repository.count_investigations() == 1

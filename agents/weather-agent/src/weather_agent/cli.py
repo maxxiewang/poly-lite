@@ -19,10 +19,16 @@ from weather_agent.evidence_pipeline import (
     OptionalEvidenceProvider,
 )
 from weather_agent.himawari import JaxaHimawariClient, JaxaHimawariEvidenceProvider
+from weather_agent.investigation import (
+    InvestigationToolRegistry,
+    RegisteredEvidenceTool,
+)
+from weather_agent.investigation_service import WeatherInvestigationService
 from weather_agent.metar_features import MetarHeatingFeatureEnricher
 from weather_agent.ncei_history import NceiGlobalHourlyClient, NceiMetarHistoryStore
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
+from weather_agent.openai_investigator import OpenAIWeatherInvestigator
 from weather_agent.profiles import StationProfileRepository
 from weather_agent.prediction import (
     ObservedHeatingStatusEnricher,
@@ -31,6 +37,7 @@ from weather_agent.prediction import (
 )
 from weather_agent.repository import SQLiteWeatherRepository
 from weather_agent.service import WeatherAnalysisService
+from weather_agent.validation import missing_evidence_requirements
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -77,6 +84,19 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("--hours", type=int)
     analyze.add_argument("--model")
     analyze.add_argument(
+        "--himawari", action=argparse.BooleanOptionalAction, default=None
+    )
+
+    investigate = subparsers.add_parser(
+        "investigate",
+        help="let the OpenAI Agent select bounded evidence tools dynamically",
+    )
+    investigate.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    investigate.add_argument("--database")
+    investigate.add_argument("--hours", type=int)
+    investigate.add_argument("--model")
+    investigate.add_argument("--tool-budget", type=int, default=4)
+    investigate.add_argument(
         "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
 
@@ -144,6 +164,30 @@ def main() -> None:
             )
         )
         return
+    if args.command == "investigate":
+        run = asyncio.run(
+            _investigate(
+                args.station,
+                hours,
+                database,
+                himawari,
+                config.llm,
+                args.model,
+                args.tool_budget,
+            )
+        )
+        print(
+            json.dumps(
+                {
+                    "signal": run.signal.model_dump(mode="json"),
+                    "state": run.state.model_dump(mode="json"),
+                    "investigation": run.trace.model_dump(mode="json"),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
     if args.command == "status":
         package = asyncio.run(
             _fetch(args.station, hours, database, himawari)
@@ -196,15 +240,19 @@ def _live_provider(database: str, hours: int, himawari: bool):
         )
     provider = EnrichedEvidenceProvider(
         CompositeEvidenceProvider(providers),
-        [
-            MetarHeatingFeatureEnricher(),
-            HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
-            SolarHeatingWindowEnricher(),
-            ObservedHeatingStatusEnricher(),
-            RecoveryCapacityEnricher(),
-        ],
+        _deterministic_enrichers(database),
     )
     return provider
+
+
+def _deterministic_enrichers(database: str):
+    return [
+        MetarHeatingFeatureEnricher(),
+        HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
+        SolarHeatingWindowEnricher(),
+        ObservedHeatingStatusEnricher(),
+        RecoveryCapacityEnricher(),
+    ]
 
 
 async def _analyze(
@@ -216,6 +264,53 @@ async def _analyze(
             llm_config, model_override=model
         ),
         repository=SQLiteWeatherRepository(database),
+    )
+    return await service.run(station, datetime.now(timezone.utc))
+
+
+async def _investigate(
+    station: str,
+    hours: int,
+    database: str,
+    himawari: bool,
+    llm_config,
+    model: str | None,
+    tool_budget: int,
+):
+    if tool_budget < 0:
+        raise ValueError("tool budget cannot be negative")
+    raw_store = SQLiteRawWeatherStore(database)
+    initial_provider = AviationWeatherEvidenceProvider(
+        AviationWeatherClient(), raw_store, metar_hours=hours
+    )
+    tools = []
+    if himawari:
+        tools.append(
+            RegisteredEvidenceTool(
+                name="himawari_point_series",
+                description=(
+                    "Collect JAXA Himawari 10-minute point series for shortwave "
+                    "radiation (SWR) and cloud optical thickness (CLOT) at the airport."
+                ),
+                provider=OptionalEvidenceProvider(
+                    JaxaHimawariEvidenceProvider(
+                        JaxaHimawariClient(), raw_store
+                    ),
+                    "JAXA Himawari Monitor P-Tree",
+                ),
+            )
+        )
+    repository = SQLiteWeatherRepository(database)
+    service = WeatherInvestigationService(
+        initial_provider=initial_provider,
+        registry=InvestigationToolRegistry(tools),
+        enrichers=_deterministic_enrichers(database),
+        investigator=OpenAIWeatherInvestigator.from_config(
+            llm_config, model_override=model
+        ),
+        repository=repository,
+        investigation_repository=repository,
+        max_tool_calls=tool_budget,
     )
     return await service.run(station, datetime.now(timezone.utc))
 
@@ -252,8 +347,7 @@ def _compact_status(package, profile) -> str:
         for item in package.items
         if item.source_group in groups
     }
-    present_groups = {item.source_group for item in package.items}
-    missing = sorted(set(profile.minimum_evidence_groups) - present_groups)
+    missing = missing_evidence_requirements(package, profile)
     return json.dumps(
         {
             "station": package.station,

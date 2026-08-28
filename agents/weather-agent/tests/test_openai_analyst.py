@@ -1,7 +1,7 @@
 from agents import Agent
 
 from weather_agent.models import AnalysisProposal
-from weather_agent.openai_analyst import OpenAIWeatherAnalyst
+from weather_agent.openai_analyst import OpenAIWeatherAnalyst, build_instructions
 from weather_agent.profiles import StationProfileRepository
 
 
@@ -16,4 +16,13 @@ def test_builds_a_real_agents_sdk_agent_without_network_call() -> None:
         "inspect_evidence_group",
         "inspect_prediction_inputs",
     ]
-    assert "zbaa-v1" in agent.instructions
+    assert "zbaa-v2" in agent.instructions
+
+
+def test_predictability_is_defined_for_path_not_mechanism() -> None:
+    profile = StationProfileRepository().load("ZBAA")
+
+    instructions = build_instructions(profile)
+
+    assert "Predictability rates confidence in the final" in instructions
+    assert "must not by itself lower path predictability" in instructions
