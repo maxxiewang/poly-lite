@@ -1,0 +1,22 @@
+{
+  "station": "ZHHH",
+  "name": "武汉天河国际机场",
+  "timezone": "Asia/Shanghai",
+  "policy_version": "zhhh-v1",
+  "climate_notes": [
+    "暖季高湿使云、降水残留和蒸发冷却对升温效率的影响通常更重要。",
+    "对流发展前的积云增生可能先压低短波，随后是否恢复决定下午升温链。",
+    "弱风高湿时体感闷热不等于气温升温效率高，必须分别判断。"
+  ],
+  "priority_mechanisms": [
+    "短波辐射及对流云演变",
+    "降水后地表湿度与蒸发冷却",
+    "低层暖湿平流",
+    "边界层混合和逆温消散"
+  ],
+  "minimum_evidence_groups": [
+    "surface_observation",
+    "radiation_cloud",
+    "baseline_comparison"
+  ]
+}

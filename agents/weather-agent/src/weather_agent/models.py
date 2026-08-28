@@ -1,0 +1,156 @@
+"""Core business objects shared by the weather pipeline and analyst."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from enum import Enum
+from typing import Any, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+SUPPORTED_STATIONS = frozenset({"ZBAA", "ZHHH"})
+
+
+class PathTendency(str, Enum):
+    """Expected daily temperature path relative to the frozen baseline."""
+
+    BASELINE = "BASELINE"
+    COLD = "COLD"
+    HOT = "HOT"
+    UNRESOLVED = "UNRESOLVED"
+
+
+class HeatingPhase(str, Enum):
+    """Current stage of the observed daytime heating process."""
+
+    NOT_STARTED = "NOT_STARTED"
+    HEATING = "HEATING"
+    STALLED = "STALLED"
+    RECOVERING = "RECOVERING"
+    ACCELERATING = "ACCELERATING"
+    PEAK_LIKELY_REACHED = "PEAK_LIKELY_REACHED"
+
+
+class Predictability(str, Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+
+
+class EvidenceItem(BaseModel):
+    """One traceable observation or deterministic calculation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    evidence_id: str = Field(min_length=1)
+    source: str = Field(min_length=1)
+    source_group: str = Field(min_length=1)
+    observed_at: datetime
+    available_at: datetime
+    summary: str = Field(min_length=1)
+    values: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def validate_timestamps(self) -> "EvidenceItem":
+        if self.observed_at.tzinfo is None or self.available_at.tzinfo is None:
+            raise ValueError("evidence timestamps must be timezone-aware")
+        if self.available_at < self.observed_at:
+            raise ValueError("available_at cannot precede observed_at")
+        return self
+
+
+class EvidencePackage(BaseModel):
+    """Frozen facts made available to one analysis run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    station: str
+    as_of: datetime
+    items: list[EvidenceItem] = Field(default_factory=list)
+    baseline_model_version: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_snapshot(self) -> "EvidencePackage":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.as_of.tzinfo is None:
+            raise ValueError("as_of must be timezone-aware")
+        future_items = [
+            item.evidence_id for item in self.items if item.available_at > self.as_of
+        ]
+        if future_items:
+            raise ValueError(
+                "evidence was not available at as_of: " + ", ".join(future_items)
+            )
+        return self
+
+
+class WeatherState(BaseModel):
+    """Last validated business state for one airport-day."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    station: str
+    local_date: date
+    path_tendency: PathTendency = PathTendency.UNRESOLVED
+    heating_phase: HeatingPhase = HeatingPhase.NOT_STARTED
+    dominant_mechanism: Optional[str] = None
+    predictability: Predictability = Predictability.LOW
+    last_updated_at: Optional[datetime] = None
+
+    @model_validator(mode="after")
+    def validate_station(self) -> "WeatherState":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.last_updated_at is not None and self.last_updated_at.tzinfo is None:
+            raise ValueError("last_updated_at must be timezone-aware")
+        return self
+
+
+class AnalysisProposal(BaseModel):
+    """Structured mechanism assessment returned by the LLM."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path_tendency: PathTendency
+    heating_phase: HeatingPhase
+    dominant_mechanism: Optional[str] = None
+    predictability: Predictability
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+    invalidation_conditions: list[str] = Field(default_factory=list)
+    rationale: str = Field(min_length=1)
+
+
+class WeatherSignal(AnalysisProposal):
+    """Validated business record persisted after deterministic checks."""
+
+    station: str
+    as_of: datetime
+    signal_eligible: bool
+    policy_version: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_identity(self) -> "WeatherSignal":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.as_of.tzinfo is None:
+            raise ValueError("as_of must be timezone-aware")
+        return self
+
+
+class AnalysisRequest(BaseModel):
+    """Complete, serializable input for one analyst run."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    evidence: EvidencePackage
+    previous_state: Optional[WeatherState] = None
+
+    @model_validator(mode="after")
+    def validate_station_alignment(self) -> "AnalysisRequest":
+        if self.previous_state and self.previous_state.station != self.evidence.station:
+            raise ValueError("previous state and evidence station must match")
+        return self

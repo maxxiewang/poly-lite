@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "airport-weather-agent"
+version = "0.1.0"
+description = "Evidence-driven airport heating analysis agent for ZBAA and ZHHH."
+requires-python = ">=3.10"
+dependencies = [
+  "openai-agents==0.8.4",
+  "pydantic>=2.5,<3",
+]
+
+[project.scripts]
+weather-agent = "weather_agent.cli:main"
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<9",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+weather_agent = ["stations/*.json"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,22 @@
+{
+  "station": "ZBAA",
+  "name": "北京首都国际机场",
+  "timezone": "Asia/Shanghai",
+  "policy_version": "zbaa-v1",
+  "climate_notes": [
+    "暖季需区分低云削弱短波、云后辐射恢复和边界层混合造成的升温再启动。",
+    "偏北或偏东近地风可能引入较凉空气，不能把所有平台期都归因于云。",
+    "干燥、通透且混合充分时，升温斜率可能显著高于湿润或霾天基线。"
+  ],
+  "priority_mechanisms": [
+    "短波辐射及云量演变",
+    "低层冷暖平流与风向切换",
+    "边界层混合深度",
+    "土壤湿度和降水后蒸发冷却"
+  ],
+  "minimum_evidence_groups": [
+    "surface_observation",
+    "radiation_cloud",
+    "baseline_comparison"
+  ]
+}
