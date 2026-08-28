@@ -164,3 +164,75 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
         "surface_radiation:SWR"
     ]
     assert signal.signal_eligible is False
+
+
+def test_kdal_requires_successful_satellite_and_radar_semantics() -> None:
+    as_of = datetime(2026, 8, 28, 18, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("KDAL")
+    items = [
+        EvidenceItem(
+            evidence_id=f"{group}-{index}",
+            source="fixture",
+            source_group=group,
+            observed_at=as_of,
+            available_at=as_of,
+            summary=group,
+            values={
+                "semantic_status": (
+                    "SUCCEEDED" if group == "satellite_scene" else "FAILED"
+                )
+            },
+        )
+        for index, group in enumerate(profile.minimum_evidence_groups)
+    ]
+    evidence = EvidencePackage(station="KDAL", as_of=as_of, items=items)
+
+    assert missing_evidence_requirements(evidence, profile) == [
+        "radar_scene:semantic_success"
+    ]
+
+
+def test_validation_copies_deterministic_temperature_outlook_to_signal() -> None:
+    as_of = datetime(2026, 8, 28, 18, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("KDAL")
+    items = [
+        EvidenceItem(
+            evidence_id=f"required-{index}",
+            source="fixture",
+            source_group=group,
+            observed_at=as_of,
+            available_at=as_of,
+            summary=group,
+            values=(
+                {
+                    "forecast_high_temperature_c": 37.0,
+                    "forecast_high_temperature_lower_c": 36.0,
+                    "forecast_high_temperature_upper_c": 38.0,
+                    "sample_days": 42,
+                    "outlook_version": "test-v1",
+                }
+                if group == "temperature_outlook"
+                else {"semantic_status": "SUCCEEDED"}
+                if group in {"satellite_scene", "radar_scene"}
+                else {}
+            ),
+        )
+        for index, group in enumerate(profile.minimum_evidence_groups)
+    ]
+    proposal = AnalysisProposal(
+        path_tendency=PathTendency.BASELINE,
+        heating_phase=HeatingPhase.HEATING,
+        predictability=Predictability.HIGH,
+        supporting_evidence_ids=["required-0"],
+        rationale="Baseline warming continues.",
+    )
+
+    signal = validate_proposal(
+        proposal, EvidencePackage(station="KDAL", as_of=as_of, items=items), profile
+    )
+
+    assert signal.signal_eligible is True
+    assert signal.forecast_high_temperature_c == 37.0
+    assert signal.forecast_high_temperature_lower_c == 36.0
+    assert signal.forecast_high_temperature_upper_c == 38.0
+    assert signal.temperature_outlook_sample_days == 42

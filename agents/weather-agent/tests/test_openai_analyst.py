@@ -34,3 +34,10 @@ def test_lemd_analyst_does_not_treat_himawari_as_a_gap() -> None:
     assert "never list" in instructions
     assert "Himawari" in instructions
     assert "METAR/TAF" in instructions
+
+
+def test_kdal_analyst_uses_goes_instead_of_himawari() -> None:
+    instructions = build_instructions(StationProfileRepository().load("KDAL"))
+
+    assert "GOES satellite_scene" in instructions
+    assert "Himawari" in instructions

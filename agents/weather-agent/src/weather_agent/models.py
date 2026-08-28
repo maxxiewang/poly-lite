@@ -9,7 +9,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-SUPPORTED_STATIONS = frozenset({"ZBAA", "ZHHH", "LEMD"})
+SUPPORTED_STATIONS = frozenset({"ZBAA", "ZHHH", "LEMD", "KDAL"})
 
 
 class PathTendency(str, Enum):
@@ -150,6 +150,11 @@ class WeatherSignal(AnalysisProposal):
     as_of: datetime
     signal_eligible: bool
     policy_version: str = Field(min_length=1)
+    forecast_high_temperature_c: Optional[float] = None
+    forecast_high_temperature_lower_c: Optional[float] = None
+    forecast_high_temperature_upper_c: Optional[float] = None
+    temperature_outlook_sample_days: Optional[int] = Field(default=None, ge=1)
+    temperature_outlook_version: Optional[str] = None
 
     @model_validator(mode="after")
     def validate_identity(self) -> "WeatherSignal":
@@ -157,6 +162,17 @@ class WeatherSignal(AnalysisProposal):
             raise ValueError(f"unsupported station: {self.station}")
         if self.as_of.tzinfo is None:
             raise ValueError("as_of must be timezone-aware")
+        temperatures = (
+            self.forecast_high_temperature_lower_c,
+            self.forecast_high_temperature_c,
+            self.forecast_high_temperature_upper_c,
+        )
+        if any(value is not None for value in temperatures):
+            if any(value is None for value in temperatures):
+                raise ValueError("temperature outlook requires lower, central and upper")
+            lower, central, upper = temperatures
+            if not lower <= central <= upper:
+                raise ValueError("temperature outlook must be ordered lower <= central <= upper")
         return self
 
 

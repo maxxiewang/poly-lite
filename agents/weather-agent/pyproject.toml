@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "airport-weather-agent"
 version = "0.1.0"
-description = "Evidence-driven airport heating analysis agent for ZBAA, ZHHH, and LEMD."
+description = "Evidence-driven airport heating analysis agent for ZBAA, ZHHH, LEMD, and KDAL."
 requires-python = ">=3.10"
 dependencies = [
   "astral>=3.2,<4",

@@ -366,6 +366,8 @@ def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
         "solar_window",
         "observed_heating_status",
         "recovery_capacity",
+        "satellite_region",
+        "satellite_scene",
     }
     return [
         {

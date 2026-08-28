@@ -52,6 +52,21 @@ class WeatherRuntimeConfig(BaseModel):
     himawari_region_lookback_minutes: int = Field(default=60, ge=20, le=180)
     himawari_region_zoom: int = Field(default=5, ge=3, le=7)
     himawari_region_tile_radius: int = Field(default=1, ge=0, le=2)
+    meteosat: bool = True
+    meteosat_lookback_minutes: int = Field(default=60, ge=20, le=180)
+    meteosat_width: int = Field(default=800, ge=256, le=1600)
+    meteosat_height: int = Field(default=600, ge=256, le=1600)
+    meteosat_longitude_radius_deg: float = Field(default=4.0, gt=0, le=15)
+    meteosat_latitude_radius_deg: float = Field(default=3.0, gt=0, le=10)
+    goes: bool = True
+    goes_lookback_minutes: int = Field(default=60, ge=20, le=180)
+    goes_width: int = Field(default=800, ge=256, le=1600)
+    goes_height: int = Field(default=600, ge=256, le=1600)
+    goes_longitude_radius_deg: float = Field(default=4.5, gt=0, le=15)
+    goes_latitude_radius_deg: float = Field(default=3.5, gt=0, le=10)
+    radar: bool = True
+    radar_lookback_minutes: int = Field(default=30, ge=10, le=60)
+    radar_frame_count: int = Field(default=10, ge=1, le=10)
     artifact_directory: str = Field(default="weather-artifacts", min_length=1)
 
 

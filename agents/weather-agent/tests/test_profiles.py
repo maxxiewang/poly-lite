@@ -7,6 +7,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zbaa = repository.load("ZBAA")
     zhhh = repository.load("zhhh")
     lemd = repository.load("lemd")
+    kdal = repository.load("kdal")
 
     assert zbaa.policy_version == "zbaa-v3"
     assert zbaa.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
@@ -19,7 +20,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert zhhh.policy_version == "zhhh-v1"
     assert zbaa.climate_notes != zhhh.climate_notes
     assert "降水后地表湿度与蒸发冷却" in zhhh.priority_mechanisms
-    assert lemd.policy_version == "lemd-v2"
+    assert lemd.policy_version == "lemd-v3"
     assert lemd.timezone == "Europe/Madrid"
     assert lemd.ncei_station_id == "08221099999"
     assert lemd.elevation_m == 609
@@ -28,10 +29,31 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert lemd.dry_heating_dewpoint_depression_c == 12
     assert lemd.wind_shift_watch_degrees == 45
     assert lemd.himawari_supported is False
+    assert lemd.satellite_provider == "meteosat"
     assert "forecast_context" in lemd.minimum_evidence_groups
+    assert "satellite_scene" in lemd.minimum_evidence_groups
     assert "radiation_cloud" not in lemd.minimum_evidence_groups
     assert [airport.station for airport in lemd.neighbor_airports] == [
         "LETO",
         "LEGT",
         "LECU",
+    ]
+    assert kdal.policy_version == "kdal-v1"
+    assert kdal.timezone == "America/Chicago"
+    assert kdal.ncei_station_id == "72258013960"
+    assert kdal.expected_peak_local_hour_median == 16
+    assert kdal.himawari_supported is False
+    assert kdal.satellite_provider == "goes"
+    assert kdal.radar_site == "KFWS"
+    assert kdal.radar_range_km == 230
+    assert "satellite_scene" in kdal.minimum_evidence_groups
+    assert "radar_scene" in kdal.minimum_evidence_groups
+    assert kdal.minimum_semantic_success_groups == [
+        "satellite_scene",
+        "radar_scene",
+    ]
+    assert [airport.station for airport in kdal.neighbor_airports] == [
+        "KDFW",
+        "KRBD",
+        "KAFW",
     ]

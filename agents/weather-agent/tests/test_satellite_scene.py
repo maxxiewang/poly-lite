@@ -167,7 +167,7 @@ class ContradictoryVisionBackend:
             directional_observations=[],
             confidence="HIGH",
             supporting_asset_ids=[request.visual_assets[0].asset_id],
-            uncertainties=[],
+            uncertainties=["The frames support persistent low cloud obstruction."],
         )
 
 

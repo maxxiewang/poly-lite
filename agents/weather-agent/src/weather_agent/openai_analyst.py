@@ -53,6 +53,8 @@ def inspect_prediction_inputs(ctx: RunContextWrapper[WeatherRunContext]) -> str:
         "observed_heating_status",
         "solar_window",
         "recovery_capacity",
+        "satellite_region",
+        "satellite_scene",
     }
     items = [
         {
@@ -71,10 +73,24 @@ def build_instructions(profile: StationProfile) -> str:
     profile_json = profile.model_dump_json(indent=2)
     coverage_guidance = ""
     if not profile.himawari_supported:
+        provider_name = {
+            "meteosat": "Meteosat",
+            "goes": "GOES",
+        }.get(profile.satellite_provider, profile.satellite_provider)
         coverage_guidance = """This station is outside registered Himawari
 coverage. Never request, require, or claim Himawari evidence, and never list
-its absence as an uncertainty, counter-signal, or evidence gap. Use METAR/TAF
-cloud and obscuration evidence until a suitable local source is registered.
+its absence as an uncertainty, counter-signal, or evidence gap. Use the registered
+{provider_name} satellite_scene evidence together with METAR/TAF. Only
+semantic_status=SUCCEEDED means a vision backend interpreted the rendered
+images; otherwise do not translate RGB colours or brightness into cloud types.
+""".format(provider_name=provider_name)
+    radar_guidance = ""
+    if profile.radar_site:
+        radar_guidance = f"""Use registered {profile.radar_site} radar_scene evidence
+to screen precipitation, convection and possible outflow-boundary risk. Only
+semantic_status=SUCCEEDED means vision interpreted radar images. Reflectivity
+alone cannot prove a surface cold pool or temperature change; require corroborating
+METAR wind, dewpoint or temperature changes before asserting airport arrival.
 """
     return f"""You analyze the same-day airport temperature heating chain.
 
@@ -92,10 +108,14 @@ uncertainties, and give observable invalidation conditions. Treat
 path_tendency as the predicted final same-day path, not merely the path already
 observed. Read observed_heating_status, solar_window, and recovery_capacity
 separately. Copy heating_debt_c from deterministic evidence; do not estimate it.
+Use temperature_outlook when present as the deterministic historical numerical
+high-temperature baseline. Do not replace its values with an invented number;
+explain weather mechanisms that could invalidate or shift that baseline instead.
 Use recovery_capacity and hot_breakout_potential to describe the remaining
 future opportunity. Provide concrete next_watch_conditions for the next update.
 
 {coverage_guidance}
+{radar_guidance}
 
 Station-specific policy:
 {profile_json}
@@ -107,6 +127,7 @@ def build_agent_input(request: AnalysisRequest) -> str:
     detailed_groups = {
         "heating_chain_features",
         "baseline_comparison",
+        "temperature_outlook",
         "solar_window",
         "observed_heating_status",
         "recovery_capacity",

@@ -6,9 +6,10 @@
   "longitude": -3.55556,
   "elevation_m": 609,
   "ncei_station_id": "08221099999",
-  "policy_version": "lemd-v2",
+  "policy_version": "lemd-v3",
   "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
+  "satellite_provider": "meteosat",
   "expected_peak_local_hour_median": 16,
   "dry_heating_dewpoint_depression_c": 12,
   "wind_shift_watch_degrees": 45,
@@ -17,7 +18,7 @@
     "历史模型显示日最高温明显晚于北京，首个最高温时刻中位数约为当地16时；太阳过中天不代表升温即将结束。",
     "低湿晴空下短时平台不应过早判为封顶，应结合后续温度斜率、露点、风向和剩余太阳窗口判断。",
     "高云或对流云增加、尘雾、降水以及风场突变是打断线性升温路径的主要风险。",
-    "Himawari不覆盖马德里；在欧洲卫星或地面辐射源接入前，不得把缺失的JAXA证据解释为无云或低辐射。"
+    "Himawari不覆盖马德里；使用EUMETSAT Meteosat MTG FCI区域图像。渲染颜色和亮度不是定量辐射，只有语义状态成功时才能引用视觉识云结论。"
   ],
   "priority_mechanisms": [
     "干燥边界层中的持续短波辐射升温",
@@ -32,7 +33,8 @@
     "baseline_comparison",
     "solar_window",
     "observed_heating_status",
-    "recovery_capacity"
+    "recovery_capacity",
+    "satellite_scene"
   ],
   "neighbor_airports": [
     {"station": "LETO", "latitude": 40.49667, "longitude": -3.44583},

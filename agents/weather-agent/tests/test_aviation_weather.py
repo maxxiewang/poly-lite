@@ -6,6 +6,7 @@ import httpx
 from weather_agent.aviation_weather import (
     AviationWeatherClient,
     AviationWeatherEvidenceProvider,
+    normalize_metar,
 )
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.profiles import StationProfileRepository
@@ -109,3 +110,20 @@ def test_client_rejects_non_array_responses() -> None:
         raise AssertionError("non-array upstream response should fail")
     finally:
         asyncio.run(http_client.aclose())
+
+
+def test_metar_prefers_exact_obs_time_over_rounded_report_time() -> None:
+    item = normalize_metar(
+        {
+            "icaoId": "KDAL",
+            "reportTime": "2026-08-28T13:00:00Z",
+            "obsTime": 1787921580,
+            "receiptTime": "2026-08-28T12:56:28Z",
+            "temp": 28,
+            "rawOb": "METAR KDAL 281253Z 12003KT 10SM CLR 28/21 A3005",
+        },
+        datetime(2026, 8, 28, 13, 1, tzinfo=UTC),
+    )
+
+    assert item.observed_at == datetime(2026, 8, 28, 12, 53, tzinfo=UTC)
+    assert item.available_at == datetime(2026, 8, 28, 12, 56, 28, tzinfo=UTC)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from importlib.resources import files
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -31,13 +32,19 @@ class StationProfile(BaseModel):
     policy_version: str
     baseline_anchor_local_hour: int = Field(default=5, ge=0, le=22)
     himawari_supported: bool = True
+    satellite_provider: Literal["himawari", "meteosat", "goes"] = "himawari"
     expected_peak_local_hour_median: int | None = Field(default=None, ge=0, le=23)
     dry_heating_dewpoint_depression_c: float | None = Field(default=None, ge=0)
     wind_shift_watch_degrees: float = Field(default=60, ge=0, le=180)
+    radar_site: str | None = None
+    radar_latitude: float | None = None
+    radar_longitude: float | None = None
+    radar_range_km: float | None = Field(default=None, gt=0)
     climate_notes: list[str] = Field(default_factory=list)
     priority_mechanisms: list[str] = Field(default_factory=list)
     minimum_evidence_groups: list[str] = Field(default_factory=list)
     minimum_evidence_products: dict[str, list[str]] = Field(default_factory=dict)
+    minimum_semantic_success_groups: list[str] = Field(default_factory=list)
     neighbor_airports: list[NeighborAirport] = Field(default_factory=list)
 
 

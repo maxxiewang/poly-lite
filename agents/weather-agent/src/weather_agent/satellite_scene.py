@@ -586,6 +586,7 @@ def _semantic_validation_warnings(
     description = " ".join(
         interpretation.field_morphology
         + interpretation.directional_observations
+        + interpretation.uncertainties
     ).lower()
     strong_cloud_phrases = (
         "extensive cloud",
@@ -593,6 +594,7 @@ def _semantic_validation_warnings(
         "substantial visible cloud",
         "broad cloud shield",
         "overcast at the focus",
+        "persistent low cloud obstruction",
     )
     clear_phrases = (
         "cloud-free at the focus",

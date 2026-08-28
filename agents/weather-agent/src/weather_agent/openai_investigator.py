@@ -143,12 +143,26 @@ exact satellite_scene source group before recording the leading hypothesis. If
 its semantic result is not material, state why rather than silently ignoring a
 paid visual analysis."""
     else:
+        provider_name = {
+            "meteosat": "Meteosat",
+            "goes": "GOES",
+        }.get(profile.satellite_provider, profile.satellite_provider)
         satellite_guidance = """This station is outside the registered Himawari
 coverage. Never request, require, or claim Himawari evidence for this station,
 and do not list its absence as an uncertainty or evidence gap. Use only the
 station policy's required groups and the tools actually listed in the session.
-Cloud and obscuration reasoning must rely on available METAR/TAF evidence until
-an applicable European satellite or radiation source is registered."""
+Use registered {provider_name} satellite_scene evidence together with METAR/TAF.
+Only semantic_status=SUCCEEDED means a vision backend interpreted rendered
+imagery; otherwise do not infer cloud types from RGB colours or brightness.""".format(
+            provider_name=provider_name
+        )
+    radar_guidance = ""
+    if profile.radar_site:
+        radar_guidance = f"""Use the registered {profile.radar_site} radar tool when
+convection, precipitation, a cold pool or an outflow boundary could change the
+temperature path. Only semantic_status=SUCCEEDED means vision inspected radar
+images. Reflectivity alone does not prove surface cooling; corroborate boundary
+arrival with METAR wind, dewpoint or temperature changes."""
     return f"""You are a bounded same-day airport heating-chain investigator.
 
 The Python application owns timestamps, evidence, arithmetic, and publication
@@ -165,6 +179,7 @@ evidence ids. Exact mechanism uncertainty does not imply low predictability
 when all plausible mechanisms support the same final path.
 
 {satellite_guidance}
+{radar_guidance}
 
 Return only AnalysisProposal. path_tendency predicts the final same-day path.
 Keep current heating_phase separate from final path. Copy deterministic values

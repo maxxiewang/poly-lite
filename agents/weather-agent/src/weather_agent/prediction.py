@@ -200,6 +200,7 @@ class RecoveryCapacityEnricher:
             -1 if features.values.get("latest_precipitation_reported") else 0
         )
         score["himawari"] = _himawari_score(package)
+        score["radar"] = _radar_score(package)
         score["delayed_peak_guard"] = _delayed_peak_guard_score(
             package, profile, solar
         )
@@ -266,7 +267,8 @@ class RecoveryCapacityEnricher:
         inputs.extend(
             item
             for item in package.items
-            if item.source_group in {"radiation_cloud", "surface_radiation"}
+            if item.source_group
+            in {"radiation_cloud", "surface_radiation", "radar_scene"}
         )
         return [
             EvidenceItem(
@@ -375,6 +377,27 @@ def _himawari_score(package: EvidencePackage) -> int:
     return max(-2, min(2, score))
 
 
+def _radar_score(package: EvidencePackage) -> int:
+    item = _latest_group(package, "radar_scene")
+    if item is None or item.values.get("semantic_status") != "SUCCEEDED":
+        return 0
+    interpretation = item.values.get("semantic_interpretation") or {}
+    focus = interpretation.get("focus_precipitation")
+    threat = interpretation.get("threat_to_focus")
+    outflow = interpretation.get("outflow_boundary_signal")
+    if focus in {"MODERATE", "HEAVY"} or threat == "HIGH":
+        return -2
+    if focus == "LIGHT" or threat == "MEDIUM" or outflow == "LIKELY":
+        return -1
+    if (
+        focus == "NONE"
+        and threat == "LOW"
+        and interpretation.get("convective_echoes") == "NONE"
+    ):
+        return 1
+    return 0
+
+
 def _delayed_peak_guard_score(
     package: EvidencePackage,
     profile: StationProfile,
@@ -431,8 +454,20 @@ def _watch_conditions(
     feature_values = features.values if features is not None else {}
     if profile.himawari_supported:
         conditions.append("Himawari云光学厚度是否持续下降")
+    elif profile.satellite_provider == "meteosat":
+        conditions.append(
+            "Meteosat云型与红外序列是否显示上游云带向机场发展或接近"
+        )
+    elif profile.satellite_provider == "goes":
+        conditions.append(
+            "GOES GeoColor与红外序列是否显示云带、对流或出流边界向机场发展"
+        )
     else:
         conditions.append("后续METAR和TAF是否显示高云、对流云或尘雾正在增加")
+    if profile.radar_site:
+        conditions.append(
+            f"{profile.radar_site}雷达是否出现向机场接近的对流回波或出流边界信号"
+        )
     if observed.heating_debt_c > 1.5:
         conditions.append("累计升温亏损能否在强辐射窗口结束前收窄至1.5℃以内")
     if profile.expected_peak_local_hour_median is not None:

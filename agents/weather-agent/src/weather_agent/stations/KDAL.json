@@ -1,0 +1,54 @@
+{
+  "station": "KDAL",
+  "name": "Dallas Love Field Airport",
+  "timezone": "America/Chicago",
+  "latitude": 32.83839,
+  "longitude": -96.83583,
+  "elevation_m": 147.5,
+  "ncei_station_id": "72258013960",
+  "policy_version": "kdal-v1",
+  "baseline_anchor_local_hour": 7,
+  "himawari_supported": false,
+  "satellite_provider": "goes",
+  "expected_peak_local_hour_median": 16,
+  "dry_heating_dewpoint_depression_c": 10,
+  "wind_shift_watch_degrees": 45,
+  "radar_site": "KFWS",
+  "radar_latitude": 32.5728,
+  "radar_longitude": -97.3031,
+  "radar_range_km": 230,
+  "climate_notes": [
+    "Dallas Love Field是结算站；不得用KDFW的温度替代KDAL，只能把周边机场作为气团和边界传播证据。",
+    "晴空稳定日通常由强短波辐射、边界层加深和暖平流共同控制，上午温度斜率与露点变化对午后路径有较强指示性。",
+    "干线、冷锋、雷暴冷池和阵风锋会快速改变温湿与风场；对流风险日不能把早段线性升温直接外推到最高温。",
+    "使用NOAA GOES-East区域图像观察云场与对流发展。渲染颜色和亮度不是定量辐射或云温，只有语义状态成功时才能引用视觉识云结论。"
+  ],
+  "priority_mechanisms": [
+    "强太阳辐射与大陆性边界层混合",
+    "露点下降所指示的混合加深或干空气卷入",
+    "低层暖平流与南风输送",
+    "干线、冷锋及风向突变导致的气团转换",
+    "雷暴、Virga、冷池和阵风锋对升温路径的中断",
+    "高云和对流云对短波辐射的削弱"
+  ],
+  "minimum_evidence_groups": [
+    "surface_observation",
+    "forecast_context",
+    "baseline_comparison",
+    "temperature_outlook",
+    "solar_window",
+    "observed_heating_status",
+    "recovery_capacity",
+    "satellite_scene",
+    "radar_scene"
+  ],
+  "minimum_semantic_success_groups": [
+    "satellite_scene",
+    "radar_scene"
+  ],
+  "neighbor_airports": [
+    {"station": "KDFW", "latitude": 32.89683, "longitude": -97.03800},
+    {"station": "KRBD", "latitude": 32.68086, "longitude": -96.86819},
+    {"station": "KAFW", "latitude": 32.98764, "longitude": -97.31881}
+  ]
+}

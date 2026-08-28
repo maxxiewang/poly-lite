@@ -17,7 +17,7 @@ from weather_agent.aviation_weather import (
     AviationWeatherEvidenceProvider,
 )
 from weather_agent.baseline import HistoricalHeatingBaselineEnricher
-from weather_agent.config import DEFAULT_CONFIG_PATH, load_config
+from weather_agent.config import DEFAULT_CONFIG_PATH, WeatherRuntimeConfig, load_config
 from weather_agent.evidence_pipeline import (
     CompositeEvidenceProvider,
     EnrichedEvidenceProvider,
@@ -29,14 +29,29 @@ from weather_agent.himawari_region import (
     JaxaHimawariRegionEvidenceProvider,
     SatelliteArtifactStore,
 )
+from weather_agent.goes_region import (
+    GoesArtifactStore,
+    NoaaGoesEvidenceProvider,
+    NoaaGoesImageServerClient,
+)
 from weather_agent.investigation import (
     InvestigationToolRegistry,
     RegisteredEvidenceTool,
 )
 from weather_agent.investigation_service import WeatherInvestigationService
 from weather_agent.metar_features import MetarHeatingFeatureEnricher
+from weather_agent.meteosat_region import (
+    EumetviewMeteosatEvidenceProvider,
+    EumetviewWmsClient,
+    MeteosatArtifactStore,
+)
 from weather_agent.models import SUPPORTED_STATIONS
 from weather_agent.ncei_history import NceiGlobalHourlyClient, NceiMetarHistoryStore
+from weather_agent.nws_radar import (
+    NwsRadarEvidenceProvider,
+    NwsRidgeRadarClient,
+    RadarArtifactStore,
+)
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.openai_investigator import OpenAIWeatherInvestigator
@@ -47,6 +62,12 @@ from weather_agent.prediction import (
     SolarHeatingWindowEnricher,
 )
 from weather_agent.repository import SQLiteWeatherRepository
+from weather_agent.radar_scene import (
+    CommonRadarSceneAnalyzer,
+    FileRadarSemanticCache,
+    OpenAIAgentsRadarVisionBackend,
+)
+from weather_agent.temperature_outlook import SameDayHighTemperatureOutlookEnricher
 from weather_agent.satellite_scene import (
     CommonSatelliteSceneAnalyzer,
     FileSatelliteSemanticCache,
@@ -93,7 +114,7 @@ def _parser() -> argparse.ArgumentParser:
 
     satellite = subparsers.add_parser(
         "satellite-fetch",
-        help="fetch and archive regional Himawari PNG sequences without an LLM call",
+        help="fetch and archive the station's regional satellite PNG sequence",
     )
     satellite.add_argument("--station", choices=STATION_CHOICES, required=True)
     satellite.add_argument("--database")
@@ -104,6 +125,19 @@ def _parser() -> argparse.ArgumentParser:
         "--vision", action=argparse.BooleanOptionalAction, default=None
     )
     satellite.add_argument("--vision-model")
+
+    radar = subparsers.add_parser(
+        "radar-fetch",
+        help="fetch and archive the station's NWS radar reflectivity sequence",
+    )
+    radar.add_argument("--station", choices=STATION_CHOICES, required=True)
+    radar.add_argument("--database")
+    radar.add_argument("--lookback-minutes", type=int)
+    radar.add_argument("--frames", type=int)
+    radar.add_argument(
+        "--vision", action=argparse.BooleanOptionalAction, default=None
+    )
+    radar.add_argument("--vision-model")
 
     vision = subparsers.add_parser(
         "vision-check",
@@ -129,6 +163,9 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument(
         "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
+    analyze.add_argument(
+        "--vision", action=argparse.BooleanOptionalAction, default=None
+    )
 
     investigate = subparsers.add_parser(
         "investigate",
@@ -141,6 +178,9 @@ def _parser() -> argparse.ArgumentParser:
     investigate.add_argument("--tool-budget", type=int, default=4)
     investigate.add_argument(
         "--himawari", action=argparse.BooleanOptionalAction, default=None
+    )
+    investigate.add_argument(
+        "--vision", action=argparse.BooleanOptionalAction, default=None
     )
 
     status = subparsers.add_parser(
@@ -181,7 +221,7 @@ def main() -> None:
         return
     if args.command == "fetch":
         package = asyncio.run(
-            _fetch(args.station, hours, database, himawari)
+            _fetch(args.station, hours, database, himawari, config.weather)
         )
         print(package.model_dump_json(indent=2))
         return
@@ -206,6 +246,26 @@ def main() -> None:
                 config.vision,
                 vision_enabled,
                 args.vision_model,
+                config.weather,
+            )
+        )
+        print(package.model_dump_json(indent=2))
+        return
+    if args.command == "radar-fetch":
+        vision_enabled = (
+            config.vision.enabled if args.vision is None else args.vision
+        )
+        package = asyncio.run(
+            _fetch_radar(
+                args.station,
+                database,
+                config.weather,
+                config.llm,
+                config.vision,
+                vision_enabled,
+                args.vision_model,
+                args.lookback_minutes,
+                args.frames,
             )
         )
         print(package.model_dump_json(indent=2))
@@ -217,6 +277,9 @@ def main() -> None:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return
     if args.command == "analyze":
+        vision_enabled = (
+            config.vision.enabled if args.vision is None else args.vision
+        )
         run = asyncio.run(
             _analyze(
                 args.station,
@@ -224,6 +287,9 @@ def main() -> None:
                 database,
                 himawari,
                 config.llm,
+                config.weather,
+                config.vision,
+                vision_enabled,
                 args.model,
             )
         )
@@ -239,6 +305,9 @@ def main() -> None:
         )
         return
     if args.command == "investigate":
+        vision_enabled = (
+            config.vision.enabled if args.vision is None else args.vision
+        )
         run = asyncio.run(
             _investigate(
                 args.station,
@@ -248,6 +317,7 @@ def main() -> None:
                 config.llm,
                 config.weather,
                 config.vision,
+                vision_enabled,
                 args.model,
                 args.tool_budget,
             )
@@ -266,7 +336,7 @@ def main() -> None:
         return
     if args.command == "status":
         package = asyncio.run(
-            _fetch(args.station, hours, database, himawari)
+            _fetch(args.station, hours, database, himawari, config.weather)
         )
         print(_compact_status(package, profile))
         return
@@ -294,9 +364,11 @@ def main() -> None:
     )
 
 
-async def _fetch(station: str, hours: int, database: str, himawari: bool):
+async def _fetch(
+    station: str, hours: int, database: str, himawari: bool, weather_config=None
+):
     profile = StationProfileRepository().load(station)
-    provider = _live_provider(database, hours, himawari, profile)
+    provider = _live_provider(database, hours, himawari, profile, weather_config)
     return await provider.collect(station, datetime.now(timezone.utc), profile)
 
 
@@ -311,8 +383,49 @@ async def _fetch_region(
     vision_config,
     vision_enabled: bool,
     vision_model: str | None,
+    weather_config=None,
 ):
     profile = StationProfileRepository().load(station)
+    if profile.satellite_provider == "meteosat":
+        runtime = weather_config or WeatherRuntimeConfig()
+        runtime = runtime.model_copy(
+            update={
+                "artifact_directory": artifact_directory,
+                "meteosat_lookback_minutes": lookback_minutes,
+            }
+        )
+        provider = _meteosat_provider(
+            database,
+            runtime,
+            scene_analyzer=_build_scene_analyzer(
+                llm_config,
+                vision_config,
+                enabled=vision_enabled,
+                model_override=vision_model,
+                cache_directory=Path(artifact_directory) / ".semantic-cache",
+            ),
+        )
+        return await provider.collect(station, datetime.now(timezone.utc), profile)
+    if profile.satellite_provider == "goes":
+        runtime = weather_config or WeatherRuntimeConfig()
+        runtime = runtime.model_copy(
+            update={
+                "artifact_directory": artifact_directory,
+                "goes_lookback_minutes": lookback_minutes,
+            }
+        )
+        provider = _goes_provider(
+            database,
+            runtime,
+            scene_analyzer=_build_scene_analyzer(
+                llm_config,
+                vision_config,
+                enabled=vision_enabled,
+                model_override=vision_model,
+                cache_directory=Path(artifact_directory) / ".semantic-cache",
+            ),
+        )
+        return await provider.collect(station, datetime.now(timezone.utc), profile)
     if not profile.himawari_supported:
         raise ValueError(
             f"Himawari regional imagery is not available for station {station}"
@@ -335,8 +448,44 @@ async def _fetch_region(
     return await provider.collect(station, datetime.now(timezone.utc), profile)
 
 
+async def _fetch_radar(
+    station: str,
+    database: str,
+    weather_config,
+    llm_config,
+    vision_config,
+    vision_enabled: bool,
+    vision_model: str | None,
+    lookback_minutes: int | None = None,
+    frame_count: int | None = None,
+):
+    profile = StationProfileRepository().load(station)
+    provider = _radar_provider(
+        database,
+        weather_config,
+        scene_analyzer=_build_radar_scene_analyzer(
+            llm_config,
+            vision_config,
+            enabled=vision_enabled,
+            model_override=vision_model,
+            cache_directory=(
+                Path(weather_config.artifact_directory) / ".radar-semantic-cache"
+            ),
+        ),
+        lookback_minutes=lookback_minutes,
+        frame_count=frame_count,
+    )
+    return await provider.collect(station, datetime.now(timezone.utc), profile)
+
+
 def _live_provider(
-    database: str, hours: int, himawari: bool, profile: StationProfile
+    database: str,
+    hours: int,
+    himawari: bool,
+    profile: StationProfile,
+    weather_config=None,
+    scene_analyzer=None,
+    radar_scene_analyzer=None,
 ):
     raw_store = SQLiteRawWeatherStore(database)
     providers = [
@@ -351,6 +500,47 @@ def _live_provider(
                 "JAXA Himawari Monitor P-Tree",
             )
         )
+    if (
+        weather_config is not None
+        and weather_config.meteosat
+        and profile.satellite_provider == "meteosat"
+    ):
+        providers.append(
+            OptionalEvidenceProvider(
+                _meteosat_provider(
+                    database, weather_config, scene_analyzer=scene_analyzer
+                ),
+                "EUMETSAT EUMETView Meteosat",
+            )
+        )
+    if (
+        weather_config is not None
+        and weather_config.radar
+        and profile.radar_site is not None
+    ):
+        providers.append(
+            OptionalEvidenceProvider(
+                _radar_provider(
+                    database,
+                    weather_config,
+                    scene_analyzer=radar_scene_analyzer,
+                ),
+                f"NOAA/NWS RIDGE II {profile.radar_site}",
+            )
+        )
+    if (
+        weather_config is not None
+        and weather_config.goes
+        and profile.satellite_provider == "goes"
+    ):
+        providers.append(
+            OptionalEvidenceProvider(
+                _goes_provider(
+                    database, weather_config, scene_analyzer=scene_analyzer
+                ),
+                "NOAA NESDIS GOES-East",
+            )
+        )
     provider = EnrichedEvidenceProvider(
         CompositeEvidenceProvider(providers),
         _deterministic_enrichers(database),
@@ -362,6 +552,7 @@ def _deterministic_enrichers(database: str):
     return [
         MetarHeatingFeatureEnricher(),
         HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
+        SameDayHighTemperatureOutlookEnricher(NceiMetarHistoryStore(database)),
         SolarHeatingWindowEnricher(),
         ObservedHeatingStatusEnricher(),
         RecoveryCapacityEnricher(),
@@ -374,14 +565,34 @@ async def _analyze(
     database: str,
     himawari: bool,
     llm_config,
+    weather_config,
+    vision_config,
+    vision_enabled: bool,
     model: str | None,
 ):
+    scene_analyzer = _build_scene_analyzer(
+        llm_config,
+        vision_config,
+        enabled=vision_enabled,
+        cache_directory=Path(weather_config.artifact_directory) / ".semantic-cache",
+    )
+    radar_scene_analyzer = _build_radar_scene_analyzer(
+        llm_config,
+        vision_config,
+        enabled=vision_enabled,
+        cache_directory=(
+            Path(weather_config.artifact_directory) / ".radar-semantic-cache"
+        ),
+    )
     service = WeatherAnalysisService(
         evidence_provider=_live_provider(
             database,
             hours,
             himawari,
             StationProfileRepository().load(station),
+            weather_config,
+            scene_analyzer,
+            radar_scene_analyzer,
         ),
         analyst=OpenAIWeatherAnalyst.from_config(
             llm_config, model_override=model
@@ -389,6 +600,54 @@ async def _analyze(
         repository=SQLiteWeatherRepository(database),
     )
     return await service.run(station, datetime.now(timezone.utc))
+
+
+def _meteosat_provider(database: str, weather_config, *, scene_analyzer=None):
+    return EumetviewMeteosatEvidenceProvider(
+        EumetviewWmsClient(),
+        MeteosatArtifactStore(weather_config.artifact_directory),
+        SQLiteRawWeatherStore(database),
+        lookback_minutes=weather_config.meteosat_lookback_minutes,
+        width=weather_config.meteosat_width,
+        height=weather_config.meteosat_height,
+        longitude_radius_deg=weather_config.meteosat_longitude_radius_deg,
+        latitude_radius_deg=weather_config.meteosat_latitude_radius_deg,
+        scene_analyzer=scene_analyzer,
+    )
+
+
+def _goes_provider(database: str, weather_config, *, scene_analyzer=None):
+    return NoaaGoesEvidenceProvider(
+        NoaaGoesImageServerClient(),
+        GoesArtifactStore(weather_config.artifact_directory),
+        SQLiteRawWeatherStore(database),
+        lookback_minutes=weather_config.goes_lookback_minutes,
+        width=weather_config.goes_width,
+        height=weather_config.goes_height,
+        longitude_radius_deg=weather_config.goes_longitude_radius_deg,
+        latitude_radius_deg=weather_config.goes_latitude_radius_deg,
+        scene_analyzer=scene_analyzer,
+    )
+
+
+def _radar_provider(
+    database: str,
+    weather_config,
+    *,
+    scene_analyzer=None,
+    lookback_minutes: int | None = None,
+    frame_count: int | None = None,
+):
+    return NwsRadarEvidenceProvider(
+        NwsRidgeRadarClient(),
+        RadarArtifactStore(weather_config.artifact_directory),
+        SQLiteRawWeatherStore(database),
+        lookback_minutes=(
+            lookback_minutes or weather_config.radar_lookback_minutes
+        ),
+        frame_count=frame_count or weather_config.radar_frame_count,
+        scene_analyzer=scene_analyzer,
+    )
 
 
 async def _investigate(
@@ -399,6 +658,7 @@ async def _investigate(
     llm_config,
     weather_config,
     vision_config,
+    vision_enabled: bool,
     model: str | None,
     tool_budget: int,
 ):
@@ -452,7 +712,7 @@ async def _investigate(
                             scene_analyzer=_build_scene_analyzer(
                                 llm_config,
                                 vision_config,
-                                enabled=vision_config.enabled,
+                                enabled=vision_enabled,
                                 cache_directory=(
                                     Path(weather_config.artifact_directory)
                                     / ".semantic-cache"
@@ -463,6 +723,92 @@ async def _investigate(
                     ),
                 )
             )
+    if weather_config.meteosat and profile.satellite_provider == "meteosat":
+        tools.append(
+            RegisteredEvidenceTool(
+                name="meteosat_region_sequence",
+                description=(
+                    "Collect a frozen-time EUMETSAT Meteosat MTG FCI regional "
+                    "sequence: Geo Colour and IR10.5 time series plus latest "
+                    "Cloud Type and Dust imagery. It archives annotated images "
+                    "and creates provider-neutral satellite_scene facts. "
+                    "Rendered brightness is not scalar radiation."
+                ),
+                provider=OptionalEvidenceProvider(
+                    _meteosat_provider(
+                        database,
+                        weather_config,
+                        scene_analyzer=_build_scene_analyzer(
+                            llm_config,
+                            vision_config,
+                            enabled=vision_enabled,
+                            cache_directory=(
+                                Path(weather_config.artifact_directory)
+                                / ".semantic-cache"
+                            ),
+                        ),
+                    ),
+                    "EUMETSAT EUMETView Meteosat",
+                ),
+            )
+        )
+    if weather_config.goes and profile.satellite_provider == "goes":
+        tools.append(
+            RegisteredEvidenceTool(
+                name="goes_region_sequence",
+                description=(
+                    "Collect a frozen NOAA GOES-East regional sequence: GeoColor "
+                    "and ABI band 13 infrared time series plus a latest ABI band 10 "
+                    "water-vapour image. It archives annotated images and creates "
+                    "provider-neutral satellite_scene facts. Rendered colours and "
+                    "brightness are not scalar radiation or calibrated cloud values."
+                ),
+                provider=OptionalEvidenceProvider(
+                    _goes_provider(
+                        database,
+                        weather_config,
+                        scene_analyzer=_build_scene_analyzer(
+                            llm_config,
+                            vision_config,
+                            enabled=vision_enabled,
+                            cache_directory=(
+                                Path(weather_config.artifact_directory)
+                                / ".semantic-cache"
+                            ),
+                        ),
+                    ),
+                    "NOAA NESDIS GOES-East",
+                ),
+            )
+        )
+    if weather_config.radar and profile.radar_site is not None:
+        tools.append(
+            RegisteredEvidenceTool(
+                name="radar_reflectivity_sequence",
+                description=(
+                    f"Collect and archive the recent {profile.radar_site} NWS RIDGE II "
+                    "base-reflectivity sequence for precipitation, convection and possible "
+                    "outflow-boundary screening. Reflectivity alone cannot prove surface "
+                    "cooling; inspect radar_scene semantic status and limitations."
+                ),
+                provider=OptionalEvidenceProvider(
+                    _radar_provider(
+                        database,
+                        weather_config,
+                        scene_analyzer=_build_radar_scene_analyzer(
+                            llm_config,
+                            vision_config,
+                            enabled=vision_enabled,
+                            cache_directory=(
+                                Path(weather_config.artifact_directory)
+                                / ".radar-semantic-cache"
+                            ),
+                        ),
+                    ),
+                    f"NOAA/NWS RIDGE II {profile.radar_site}",
+                ),
+            )
+        )
     repository = SQLiteWeatherRepository(database)
     service = WeatherInvestigationService(
         initial_provider=initial_provider,
@@ -502,6 +848,36 @@ def _build_scene_analyzer(
         ),
         semantic_cache=(
             FileSatelliteSemanticCache(cache_directory)
+            if cache_directory is not None
+            else None
+        ),
+    )
+
+
+def _build_radar_scene_analyzer(
+    llm_config,
+    vision_config,
+    *,
+    enabled: bool,
+    model_override: str | None = None,
+    cache_directory: Path | None = None,
+) -> CommonRadarSceneAnalyzer:
+    if not enabled:
+        return CommonRadarSceneAnalyzer()
+    resolved = vision_config.resolve_llm(llm_config)
+    analyst = OpenAIWeatherAnalyst.from_config(
+        resolved,
+        model_override=model_override,
+    )
+    return CommonRadarSceneAnalyzer(
+        OpenAIAgentsRadarVisionBackend(
+            analyst.model,
+            model_name=analyst.model_name,
+            max_assets=vision_config.max_assets,
+            image_detail=vision_config.image_detail,
+        ),
+        semantic_cache=(
+            FileRadarSemanticCache(cache_directory)
             if cache_directory is not None
             else None
         ),
@@ -588,19 +964,77 @@ def _compact_status(package, profile) -> str:
     groups = {
         "heating_chain_features",
         "baseline_comparison",
+        "temperature_outlook",
         "solar_window",
         "observed_heating_status",
         "recovery_capacity",
+        "satellite_region",
+        "satellite_scene",
+        "radar_region",
+        "radar_scene",
     }
-    selected = {
-        item.source_group: {
+    selected = {}
+    for item in package.items:
+        if item.source_group not in groups:
+            continue
+        values = item.values
+        if item.source_group == "satellite_region":
+            values = {
+                key: item.values.get(key)
+                for key in (
+                    "products",
+                    "frame_count",
+                    "lookback_minutes",
+                    "assumed_publication_lag_minutes",
+                    "product_summaries",
+                    "scene_analysis_evidence_id",
+                )
+            }
+        elif item.source_group == "satellite_scene":
+            values = {
+                key: item.values.get(key)
+                for key in (
+                    "analyzer_version",
+                    "products",
+                    "semantic_status",
+                    "semantic_backend",
+                    "semantic_interpretation",
+                    "limitations",
+                    "visual_assets",
+                )
+            }
+        elif item.source_group == "radar_region":
+            values = {
+                key: item.values.get(key)
+                for key in (
+                    "radar_site",
+                    "product",
+                    "lookback_minutes",
+                    "frame_count",
+                    "timestamp_basis",
+                    "contact_sheet_path",
+                    "scene_analysis_evidence_id",
+                )
+            }
+        elif item.source_group == "radar_scene":
+            values = {
+                key: item.values.get(key)
+                for key in (
+                    "analyzer_version",
+                    "radar_site",
+                    "frame_count",
+                    "semantic_status",
+                    "semantic_backend",
+                    "semantic_interpretation",
+                    "limitations",
+                    "visual_assets",
+                )
+            }
+        selected[item.source_group] = {
             "evidence_id": item.evidence_id,
             "summary": item.summary,
-            "values": item.values,
+            "values": values,
         }
-        for item in package.items
-        if item.source_group in groups
-    }
     missing = missing_evidence_requirements(package, profile)
     return json.dumps(
         {

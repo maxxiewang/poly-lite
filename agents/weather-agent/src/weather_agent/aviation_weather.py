@@ -154,7 +154,10 @@ class AviationWeatherEvidenceProvider:
 
 def normalize_metar(record: dict[str, Any], fetched_at: datetime) -> EvidenceItem:
     station = _record_station(record)
-    observed_at = _record_time(record, "reportTime", "obsTime")
+    # AWC reportTime may be rounded to the nominal top of hour while obsTime
+    # preserves the actual METAR minute (for example KDAL HH:53). Prefer the
+    # latter so receiptTime cannot appear to precede the observation.
+    observed_at = _record_time(record, "obsTime", "reportTime")
     available_at = _record_time(record, "receiptTime", fallback=fetched_at)
     raw_report = str(record.get("rawOb") or "").strip()
     if not raw_report:

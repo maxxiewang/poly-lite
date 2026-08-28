@@ -11,11 +11,41 @@ from weather_agent.prediction import (
     ObservedHeatingStatusEnricher,
     RecoveryCapacityEnricher,
     SolarHeatingWindowEnricher,
+    _radar_score,
 )
 from weather_agent.profiles import StationProfileRepository
 
 
 UTC = timezone.utc
+
+
+def test_radar_semantics_can_veto_or_support_recovery() -> None:
+    at = datetime(2026, 8, 28, 18, 0, tzinfo=UTC)
+
+    def package(focus, threat, echoes, outflow="NONE"):
+        return EvidencePackage(
+            station="KDAL",
+            as_of=at,
+            items=[
+                _item(
+                    "radar",
+                    "radar_scene",
+                    at,
+                    {
+                        "semantic_status": "SUCCEEDED",
+                        "semantic_interpretation": {
+                            "focus_precipitation": focus,
+                            "threat_to_focus": threat,
+                            "convective_echoes": echoes,
+                            "outflow_boundary_signal": outflow,
+                        },
+                    },
+                )
+            ],
+        )
+
+    assert _radar_score(package("HEAVY", "HIGH", "ORGANIZED")) == -2
+    assert _radar_score(package("NONE", "LOW", "NONE")) == 1
 
 
 def test_solar_window_shrinks_during_the_afternoon() -> None:
@@ -158,7 +188,7 @@ def test_lemd_watch_conditions_use_local_sources_and_late_peak() -> None:
     )[0].values
 
     assert not any("Himawari" in condition for condition in result["next_watch_conditions"])
-    assert any("METAR和TAF" in condition for condition in result["next_watch_conditions"])
+    assert any("Meteosat" in condition for condition in result["next_watch_conditions"])
     assert any("16时前" in condition for condition in result["next_watch_conditions"])
     assert any("风向" in condition for condition in result["next_watch_conditions"])
     assert any("露点" in condition for condition in result["next_watch_conditions"])

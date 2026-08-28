@@ -66,6 +66,17 @@ def test_lemd_instructions_do_not_treat_himawari_as_a_gap() -> None:
     assert "outside the registered Himawari" in instructions
     assert "coverage" in instructions
     assert "do not list its absence as an uncertainty" in instructions
+    assert "Meteosat" in instructions
+    assert "semantic_status=SUCCEEDED" in instructions
+
+
+def test_kdal_instructions_use_goes_scene_evidence() -> None:
+    instructions = build_investigator_instructions(
+        StationProfileRepository().load("KDAL")
+    )
+
+    assert "GOES satellite_scene" in instructions
+    assert "do not list its absence as an uncertainty" in instructions
 
 
 def test_unknown_proposal_evidence_ids_are_discarded_without_fuzzy_mapping() -> None:

@@ -28,13 +28,37 @@ def validate_proposal(
         and bool(proposal.supporting_evidence_ids)
         and not missing_requirements
     )
+    outlook = _latest_temperature_outlook(evidence)
+    outlook_fields = {}
+    if outlook is not None:
+        outlook_fields = {
+            "forecast_high_temperature_c": outlook.values.get(
+                "forecast_high_temperature_c"
+            ),
+            "forecast_high_temperature_lower_c": outlook.values.get(
+                "forecast_high_temperature_lower_c"
+            ),
+            "forecast_high_temperature_upper_c": outlook.values.get(
+                "forecast_high_temperature_upper_c"
+            ),
+            "temperature_outlook_sample_days": outlook.values.get("sample_days"),
+            "temperature_outlook_version": outlook.values.get("outlook_version"),
+        }
     return WeatherSignal(
         **proposal.model_dump(),
+        **outlook_fields,
         station=evidence.station,
         as_of=evidence.as_of,
         signal_eligible=signal_eligible,
         policy_version=profile.policy_version,
     )
+
+
+def _latest_temperature_outlook(evidence: EvidencePackage):
+    items = [
+        item for item in evidence.items if item.source_group == "temperature_outlook"
+    ]
+    return max(items, key=lambda item: item.available_at) if items else None
 
 
 def missing_evidence_requirements(
@@ -57,4 +81,11 @@ def missing_evidence_requirements(
         for product in required_products:
             if product not in present_products:
                 missing.add(f"{source_group}:{product}")
+    for source_group in profile.minimum_semantic_success_groups:
+        if not any(
+            item.source_group == source_group
+            and item.values.get("semantic_status") == "SUCCEEDED"
+            for item in evidence.items
+        ):
+            missing.add(f"{source_group}:semantic_success")
     return sorted(missing)

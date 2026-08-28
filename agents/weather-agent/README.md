@@ -5,6 +5,7 @@
 - `ZBAA`：北京首都国际机场
 - `ZHHH`：武汉天河国际机场
 - `LEMD`：马德里阿道弗·苏亚雷斯马德里-巴拉哈斯机场
+- `KDAL`：达拉斯爱田机场（Dallas Love Field，结算站不是KDFW）
 
 ## V1 目标
 
@@ -46,9 +47,12 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
-- ZBAA、ZHHH、LEMD 独立、版本化的 JSON 策略配置；
+- ZBAA、ZHHH、LEMD、KDAL 独立、版本化的 JSON 策略配置；
 - LEMD独立策略：当地07时历史锚点、延迟到16时附近的常见峰值、干燥边界层
-  支持、风向/露点突变监视，以及对Himawari亚太覆盖范围的显式排除；
+  支持、风向/露点突变监视、EUMETSAT Meteosat区域云图，以及对Himawari
+  亚太覆盖范围的显式排除；
+- KDAL独立策略：当地07时历史锚点、约16时的典型峰值、强辐射与混合层、
+  干湿气团转换、干线/冷池/阵风锋风险、NOAA GOES-East区域云图和KFWS雷达；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；
@@ -64,6 +68,8 @@ Python 质量检查
 - 对JAXA产品采用保守的20分钟可用延迟，并将缺测与负填充值作为缺测处理；
 - 从 NOAA NCEI Global Hourly 同步历史 `FM-15` METAR，以同机场、相近日序、
   同本地时刻的累计升温分布形成可审计基线；
+- 对KDAL按相近日序和同一本地时刻统计历史剩余升温量，以最新实测温度生成当日
+  最高温中心值和P25-P75区间；该数值由确定性代码生成，不由LLM猜测；
 - ZBAA太阳高度、日出/日落、剩余强辐射和有效升温分钟数；
 - 当前累计升温、历史位置和 `heating_debt_c`；
 - 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
@@ -138,6 +144,8 @@ python3.11 -m venv .venv
   --station ZBAA --lookback-minutes 60 --zoom 5
 .venv/bin/weather-agent baseline-sync --station ZBAA --database weather.sqlite3 \
   --years 2021 2022 2023 2024 2025
+.venv/bin/weather-agent baseline-sync --station KDAL --database weather.sqlite3 \
+  --years 2024 2025
 .venv/bin/weather-agent --config config/weather-agent.local.toml analyze --station ZBAA
 .venv/bin/weather-agent --config config/weather-agent.local.toml investigate \
   --station ZBAA --tool-budget 4
@@ -163,11 +171,38 @@ METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两�
 `data_quality`记录并继续处理METAR。LEMD不在Himawari覆盖范围内，代码会跳过该来源，
 不会把缺失的JAXA证据解释为无云或低辐射。
 
+LEMD改用EUMETSAT EUMETView的公开WMS接口获取Meteosat-12/MTG FCI图像：最近一小时
+的Geo Colour和IR10.5序列，以及最新Cloud Type和Dust快照。请求使用`CRS:84`明确
+经纬度轴顺序，所有原图、机场/邻站标注图、联系图、源URL和SHA-256都会归档。
+公共`satellite_scene`层计算机场焦点、八方向扇区和连续帧变化；启用`--vision`时，
+视觉模型会查看这些审计资产并输出云场形态与演变。渲染颜色或亮度不能当作定量
+云量、云温或`W/m²`辐射数据。
+
+KDAL使用NOAA NESDIS ArcGIS ImageServer获取GOES-East图像。采集器先查询过去24小时
+影像目录并锁定不可变的raster ID，再导出机场周边的GeoColor与ABI Band 13红外序列，
+以及最新ABI Band 10水汽图。原图、KDAL/KDFW/KRBD/KAFW标注图、联系图、源URL、
+raster ID和SHA-256都会归档；同样不得把渲染亮度解释成定量辐射或校准云温。
+
+KDAL同时使用NWS RIDGE II的KFWS标准反射率图。`radar-fetch`抓取最近10个独立帧，
+使用HTTP `Last-Modified`作为保守的发布时间代理，把循环覆盖的GIF立即转成不可变PNG，
+并保存原始帧、KDAL标注图、联系图、源URL和SHA-256。视觉层只判断机场降水、对流
+组织、可见演变、可能的出流边界和对机场威胁；反射率图本身不能证明冷池已经到站，
+必须再由METAR温度、露点和风向变化确认。
+
+KDAL的正式信号还要求`satellite_scene`和`radar_scene`均达到
+`semantic_status=SUCCEEDED`。仅下载到图像、视觉未配置或视觉调用失败时，证据仍会归档，
+但信号保持不可发布。
+
 `baseline-sync` 是显式的离线/低频同步，不会在每次实时分析时下载多年CSV。同步后，
-`fetch` 会自动用历史库生成 `baseline_comparison`：ZBAA/ZHHH从当地05时、LEMD从
+`fetch` 会自动用历史库生成 `baseline_comparison`：ZBAA/ZHHH从当地05时、LEMD/KDAL从
 当地07时锚点开始计算累计升温，与前些年相近日序（默认±21天）在同一时刻的
 P10/P25/中位数/P75/P90比较。
 默认至少需要20个有效历史机场日，否则不生成基线证据。
+
+KDAL还会生成`temperature_outlook`：对每个历史机场日找到与最新METAR本地时刻最接近
+的观测，计算该时刻到当日最高温的剩余升温量。今日最新温度分别加上历史P25、
+中位数和P75，得到中心50%最高温区间和中心值；结果永远不会低于今日已经观测到的
+最高温。该区间表达历史条件分布，不是保证范围，也不会用KDFW代替KDAL。
 
 `analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、Himawari、历史基线、
 确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
@@ -202,6 +237,19 @@ Web-Mercator 坐标。实现会显式转换 y 轴；不能把两者直接混用�
 
 ```bash
 weather-agent --config config/weather-agent.local.toml vision-check
+```
+
+LEMD可单独抓取并执行视觉识云：
+
+```bash
+weather-agent --config config/weather-agent.local.toml satellite-fetch \
+  --station LEMD --lookback-minutes 60 --vision
+weather-agent --config config/weather-agent.local.toml analyze \
+  --station LEMD --no-himawari --vision
+weather-agent --config config/weather-agent.local.toml satellite-fetch \
+  --station KDAL --lookback-minutes 60 --vision
+weather-agent --config config/weather-agent.local.toml radar-fetch \
+  --station KDAL --lookback-minutes 30 --frames 10 --vision
 ```
 
 该命令只发送一张128×128合成PNG，并返回 `semantic_status`、失败类别和结构化结果。
