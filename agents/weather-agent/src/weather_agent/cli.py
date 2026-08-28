@@ -12,6 +12,7 @@ from weather_agent.aviation_weather import (
     AviationWeatherEvidenceProvider,
 )
 from weather_agent.baseline import HistoricalHeatingBaselineEnricher
+from weather_agent.config import DEFAULT_CONFIG_PATH, load_config
 from weather_agent.evidence_pipeline import (
     CompositeEvidenceProvider,
     EnrichedEvidenceProvider,
@@ -23,19 +24,27 @@ from weather_agent.ncei_history import NceiGlobalHourlyClient, NceiMetarHistoryS
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.profiles import StationProfileRepository
+from weather_agent.prediction import (
+    ObservedHeatingStatusEnricher,
+    RecoveryCapacityEnricher,
+    SolarHeatingWindowEnricher,
+)
 from weather_agent.repository import SQLiteWeatherRepository
 from weather_agent.service import WeatherAnalysisService
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="weather-agent")
+    parser.add_argument(
+        "--config", default=str(DEFAULT_CONFIG_PATH), help="TOML configuration path"
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     sdk = subparsers.add_parser(
         "sdk-check", help="construct the OpenAI Agents SDK agent without an API call"
     )
     sdk.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
-    sdk.add_argument("--model", default="gpt-5.5")
+    sdk.add_argument("--model")
 
     profile = subparsers.add_parser("profile", help="print a station policy profile")
     profile.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
@@ -44,38 +53,57 @@ def _parser() -> argparse.ArgumentParser:
         "fetch", help="fetch and archive live METAR/TAF evidence without an LLM call"
     )
     fetch.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
-    fetch.add_argument("--hours", type=int, default=18)
-    fetch.add_argument("--database", default="weather.sqlite3")
+    fetch.add_argument("--hours", type=int)
+    fetch.add_argument("--database")
     fetch.add_argument(
         "--himawari",
         action=argparse.BooleanOptionalAction,
-        default=True,
-        help="include JAXA Himawari point-series evidence (default: enabled)",
+        default=None,
+        help="override the Himawari setting from config",
     )
 
     history = subparsers.add_parser(
         "baseline-sync", help="download prior-year NOAA NCEI airport METAR history"
     )
     history.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
-    history.add_argument("--database", default="weather.sqlite3")
+    history.add_argument("--database")
     history.add_argument("--years", type=int, nargs="+")
 
     analyze = subparsers.add_parser(
         "analyze", help="run the complete live evidence + OpenAI Agent pipeline"
     )
     analyze.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
-    analyze.add_argument("--database", default="weather.sqlite3")
-    analyze.add_argument("--hours", type=int, default=18)
-    analyze.add_argument("--model", default="gpt-5.5")
+    analyze.add_argument("--database")
+    analyze.add_argument("--hours", type=int)
+    analyze.add_argument("--model")
     analyze.add_argument(
-        "--himawari", action=argparse.BooleanOptionalAction, default=True
+        "--himawari", action=argparse.BooleanOptionalAction, default=None
+    )
+
+    status = subparsers.add_parser(
+        "status", help="show compact deterministic ZBAA prediction inputs without LLM"
+    )
+    status.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    status.add_argument("--database")
+    status.add_argument("--hours", type=int)
+    status.add_argument(
+        "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
     return parser
 
 
 def main() -> None:
     args = _parser().parse_args()
+    config = load_config(args.config)
     profile = StationProfileRepository().load(args.station)
+    database = getattr(args, "database", None) or config.weather.database
+    hours = getattr(args, "hours", None) or config.weather.metar_hours
+    himawari_override = getattr(args, "himawari", None)
+    himawari = (
+        config.weather.himawari
+        if himawari_override is None
+        else himawari_override
+    )
     if args.command == "profile":
         print(profile.model_dump_json(indent=2))
         return
@@ -84,13 +112,13 @@ def main() -> None:
             range(datetime.now(timezone.utc).year - 5, datetime.now(timezone.utc).year)
         )
         result = asyncio.run(
-            _sync_history(profile, args.database, sorted(set(years)))
+            _sync_history(profile, database, sorted(set(years)))
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return
     if args.command == "fetch":
         package = asyncio.run(
-            _fetch(args.station, args.hours, args.database, args.himawari)
+            _fetch(args.station, hours, database, himawari)
         )
         print(package.model_dump_json(indent=2))
         return
@@ -98,9 +126,10 @@ def main() -> None:
         run = asyncio.run(
             _analyze(
                 args.station,
-                args.hours,
-                args.database,
-                args.himawari,
+                hours,
+                database,
+                himawari,
+                config.llm,
                 args.model,
             )
         )
@@ -115,15 +144,26 @@ def main() -> None:
             )
         )
         return
+    if args.command == "status":
+        package = asyncio.run(
+            _fetch(args.station, hours, database, himawari)
+        )
+        print(_compact_status(package, profile))
+        return
 
-    agent = OpenAIWeatherAnalyst(model=args.model).build_agent(profile)
+    analyst = OpenAIWeatherAnalyst.from_config(
+        config.llm, model_override=args.model
+    )
+    agent = analyst.build_agent(profile)
     print(
         json.dumps(
             {
                 "sdk_object": f"{type(agent).__module__}.{type(agent).__name__}",
                 "station": profile.station,
                 "policy_version": profile.policy_version,
-                "model": agent.model,
+                "model": analyst.model_name,
+                "api_mode": analyst.api_mode,
+                "base_url": analyst.base_url,
                 "output_type": agent.output_type.__name__,
                 "tools": [tool.name for tool in agent.tools],
                 "network_call_made": False,
@@ -159,17 +199,22 @@ def _live_provider(database: str, hours: int, himawari: bool):
         [
             MetarHeatingFeatureEnricher(),
             HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
+            SolarHeatingWindowEnricher(),
+            ObservedHeatingStatusEnricher(),
+            RecoveryCapacityEnricher(),
         ],
     )
     return provider
 
 
 async def _analyze(
-    station: str, hours: int, database: str, himawari: bool, model: str
+    station: str, hours: int, database: str, himawari: bool, llm_config, model: str | None
 ):
     service = WeatherAnalysisService(
         evidence_provider=_live_provider(database, hours, himawari),
-        analyst=OpenAIWeatherAnalyst(model=model),
+        analyst=OpenAIWeatherAnalyst.from_config(
+            llm_config, model_override=model
+        ),
         repository=SQLiteWeatherRepository(database),
     )
     return await service.run(station, datetime.now(timezone.utc))
@@ -188,6 +233,40 @@ async def _sync_history(profile, database: str, years: list[int]):
         "imported_by_year": imported,
         "stored_records": store.count(profile.station),
     }
+
+
+def _compact_status(package, profile) -> str:
+    groups = {
+        "heating_chain_features",
+        "baseline_comparison",
+        "solar_window",
+        "observed_heating_status",
+        "recovery_capacity",
+    }
+    selected = {
+        item.source_group: {
+            "evidence_id": item.evidence_id,
+            "summary": item.summary,
+            "values": item.values,
+        }
+        for item in package.items
+        if item.source_group in groups
+    }
+    present_groups = {item.source_group for item in package.items}
+    missing = sorted(set(profile.minimum_evidence_groups) - present_groups)
+    return json.dumps(
+        {
+            "station": package.station,
+            "as_of": package.as_of.isoformat(),
+            "deterministic_prediction_inputs_ready": not missing,
+            "missing_required_evidence_groups": missing,
+            "inputs": selected,
+            "network_call_made": True,
+            "llm_call_made": False,
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
 
 
 if __name__ == "__main__":

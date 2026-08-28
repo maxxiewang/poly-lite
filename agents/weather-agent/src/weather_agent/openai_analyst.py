@@ -4,9 +4,20 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from typing import Any
 
-from agents import Agent, RunContextWrapper, Runner, function_tool
+from agents import (
+    Agent,
+    OpenAIChatCompletionsModel,
+    OpenAIResponsesModel,
+    RunContextWrapper,
+    Runner,
+    function_tool,
+    set_tracing_disabled,
+)
+from openai import AsyncOpenAI
 
+from weather_agent.config import LLMConfig
 from weather_agent.models import AnalysisProposal, AnalysisRequest
 from weather_agent.profiles import StationProfile
 
@@ -35,6 +46,27 @@ def inspect_evidence_group(
     return json.dumps(items, ensure_ascii=False, separators=(",", ":"))
 
 
+@function_tool
+def inspect_prediction_inputs(ctx: RunContextWrapper[WeatherRunContext]) -> str:
+    """Return deterministic observed-path, solar-window and recovery inputs."""
+    prediction_groups = {
+        "observed_heating_status",
+        "solar_window",
+        "recovery_capacity",
+    }
+    items = [
+        {
+            "evidence_id": item.evidence_id,
+            "source_group": item.source_group,
+            "summary": item.summary,
+            "values": item.values,
+        }
+        for item in ctx.context.request.evidence.items
+        if item.source_group in prediction_groups
+    ]
+    return json.dumps(items, ensure_ascii=False, separators=(",", ":"))
+
+
 def build_instructions(profile: StationProfile) -> str:
     profile_json = profile.model_dump_json(indent=2)
     return f"""You analyze the same-day airport temperature heating chain.
@@ -45,26 +77,115 @@ observation or evidence id. Keep current heating phase separate from the
 full-day path tendency. A recovering phase can still have a COLD path because
 of accumulated heating debt. Prefer UNRESOLVED and LOW predictability when the
 mechanism is not distinguishable. Cite supporting and counter evidence ids,
-state uncertainties, and give observable invalidation conditions.
+state uncertainties, and give observable invalidation conditions. Treat
+path_tendency as the predicted final same-day path, not merely the path already
+observed. Read observed_heating_status, solar_window, and recovery_capacity
+separately. Copy heating_debt_c from deterministic evidence; do not estimate it.
+Use recovery_capacity and hot_breakout_potential to describe the remaining
+future opportunity. Provide concrete next_watch_conditions for the next update.
 
 Station-specific policy:
 {profile_json}
 """
 
 
+def build_agent_input(request: AnalysisRequest) -> str:
+    """Send a compact catalog first; tools retain access to full frozen evidence."""
+    detailed_groups = {
+        "heating_chain_features",
+        "baseline_comparison",
+        "solar_window",
+        "observed_heating_status",
+        "recovery_capacity",
+    }
+    catalog = []
+    for item in request.evidence.items:
+        entry = {
+            "evidence_id": item.evidence_id,
+            "source_group": item.source_group,
+            "observed_at": item.observed_at.isoformat(),
+            "available_at": item.available_at.isoformat(),
+            "summary": item.summary,
+        }
+        if item.source_group in detailed_groups:
+            entry["values"] = item.values
+        catalog.append(entry)
+    return json.dumps(
+        {
+            "station": request.evidence.station,
+            "as_of": request.evidence.as_of.isoformat(),
+            "previous_state": (
+                request.previous_state.model_dump(mode="json")
+                if request.previous_state
+                else None
+            ),
+            "evidence_catalog": catalog,
+            "instruction": (
+                "Use inspect_evidence_group only when the catalog summary is "
+                "insufficient. Never cite an id absent from this catalog."
+            ),
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+
 class OpenAIWeatherAnalyst:
     """Thin SDK boundary; no business state is stored in an SDK session."""
 
-    def __init__(self, model: str = "gpt-5.5", max_turns: int = 4) -> None:
+    def __init__(
+        self,
+        model: str | Any = "gpt-5.5",
+        max_turns: int = 4,
+        *,
+        model_name: str | None = None,
+        api_mode: str = "responses",
+        base_url: str | None = None,
+    ) -> None:
         self.model = model
+        self.model_name = model_name or str(model)
         self.max_turns = max_turns
+        self.api_mode = api_mode
+        self.base_url = base_url
+
+    @classmethod
+    def from_config(
+        cls, config: LLMConfig, *, model_override: str | None = None
+    ) -> "OpenAIWeatherAnalyst":
+        model_name = model_override or config.model
+        client_options: dict[str, Any] = {
+            "api_key": config.require_api_key(),
+            "timeout": config.timeout_seconds,
+            "max_retries": config.max_retries,
+            "default_headers": {
+                "User-Agent": config.user_agent,
+                "Accept": "application/json",
+            },
+        }
+        if config.base_url:
+            client_options["base_url"] = config.base_url
+        client = AsyncOpenAI(**client_options)
+        if config.api_mode == "chat_completions":
+            sdk_model = OpenAIChatCompletionsModel(
+                model=model_name, openai_client=client
+            )
+        else:
+            sdk_model = OpenAIResponsesModel(model=model_name, openai_client=client)
+        set_tracing_disabled(not config.tracing_enabled)
+        return cls(
+            model=sdk_model,
+            model_name=model_name,
+            max_turns=config.max_turns,
+            api_mode=config.api_mode,
+            base_url=config.base_url,
+        )
 
     def build_agent(self, profile: StationProfile) -> Agent[WeatherRunContext]:
         return Agent[WeatherRunContext](
             name=f"{profile.station} Weather Analyst",
             instructions=build_instructions(profile),
             model=self.model,
-            tools=[inspect_evidence_group],
+            tools=[inspect_evidence_group, inspect_prediction_inputs],
             output_type=AnalysisProposal,
         )
 
@@ -73,7 +194,7 @@ class OpenAIWeatherAnalyst:
     ) -> AnalysisProposal:
         result = await Runner.run(
             self.build_agent(profile),
-            input=request.model_dump_json(indent=2),
+            input=build_agent_input(request),
             context=WeatherRunContext(request=request),
             max_turns=self.max_turns,
         )

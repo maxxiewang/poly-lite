@@ -20,6 +20,9 @@
   "minimum_evidence_groups": [
     "surface_observation",
     "radiation_cloud",
-    "baseline_comparison"
+    "baseline_comparison",
+    "solar_window",
+    "observed_heating_status",
+    "recovery_capacity"
   ]
 }

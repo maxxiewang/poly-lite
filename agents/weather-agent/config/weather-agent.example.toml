@@ -1,0 +1,17 @@
+[llm]
+# CC API若兼容OpenAI Chat Completions，保持下面两个配置。
+provider = "openai_compatible"
+api_mode = "chat_completions"
+base_url = "https://api-direct.ccapi.us/v1"
+api_key = "replace-with-your-key"
+model = "gpt-5.5"
+timeout_seconds = 180.0
+max_retries = 2
+max_turns = 4
+tracing_enabled = false
+user_agent = "weather-agent/0.1"
+
+[weather]
+database = "weather.sqlite3"
+metar_hours = 18
+himawari = true

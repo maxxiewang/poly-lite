@@ -38,6 +38,20 @@ class Predictability(str, Enum):
     HIGH = "HIGH"
 
 
+class ObservedPathStatus(str, Enum):
+    BELOW_BASELINE = "BELOW_BASELINE"
+    NEAR_BASELINE = "NEAR_BASELINE"
+    ABOVE_BASELINE = "ABOVE_BASELINE"
+    UNKNOWN = "UNKNOWN"
+
+
+class RecoveryLevel(str, Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    UNRESOLVED = "UNRESOLVED"
+
+
 class EvidenceItem(BaseModel):
     """One traceable observation or deterministic calculation."""
 
@@ -117,10 +131,15 @@ class AnalysisProposal(BaseModel):
     heating_phase: HeatingPhase
     dominant_mechanism: Optional[str] = None
     predictability: Predictability
+    observed_path_status: ObservedPathStatus = ObservedPathStatus.UNKNOWN
+    heating_debt_c: Optional[float] = None
+    recovery_capacity: RecoveryLevel = RecoveryLevel.UNRESOLVED
+    hot_breakout_potential: RecoveryLevel = RecoveryLevel.UNRESOLVED
     supporting_evidence_ids: list[str] = Field(default_factory=list)
     counter_evidence_ids: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
     invalidation_conditions: list[str] = Field(default_factory=list)
+    next_watch_conditions: list[str] = Field(default_factory=list)
     rationale: str = Field(min_length=1)
 
 

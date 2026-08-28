@@ -43,7 +43,7 @@ Python 质量检查
 
 ## 当前已经实现
 
-- 安装并直接使用 `openai-agents==0.8.4`；
+- 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
 - ZBAA、ZHHH 独立、版本化的 JSON 策略配置；
 - `EvidencePackage` 的冻结时刻和无前视校验；
@@ -61,6 +61,10 @@ Python 质量检查
 - 对JAXA产品采用保守的20分钟可用延迟，并将缺测与负填充值作为缺测处理；
 - 从 NOAA NCEI Global Hourly 同步历史 `FM-15` METAR，以同机场、相近日序、
   同本地时刻的累计升温分布形成可审计基线；
+- ZBAA太阳高度、日出/日落、剩余强辐射和有效升温分钟数；
+- 当前累计升温、历史位置和 `heating_debt_c`；
+- 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
+  偏热突破潜力及下一观察条件；
 - 离线单元/集成测试，不消耗模型 API。
 
 核心调用链：
@@ -75,18 +79,51 @@ WeatherAnalysisService
 
 ## 本地运行
 
+先复制并编辑本地配置：
+
+```bash
+cp config/weather-agent.example.toml config/weather-agent.local.toml
+```
+
+CC API若兼容OpenAI Chat Completions，配置如下：
+
+```toml
+[llm]
+provider = "openai_compatible"
+api_mode = "chat_completions"
+base_url = "https://api-direct.ccapi.us/v1"
+api_key = "你的CC密钥"
+model = "gpt-5.5"
+timeout_seconds = 180.0
+max_retries = 2
+max_turns = 4
+tracing_enabled = false
+user_agent = "weather-agent/0.1"
+
+[weather]
+database = "weather.sqlite3"
+metar_hours = 18
+himawari = true
+```
+
+当前仓库按私有仓库使用方式保留 `weather-agent.local.toml`。普通短请求可使用
+`https://ccapi.us/v1`；Weather Agent属于长输入和工具调用任务，按CCPAI文档使用
+`https://api-direct.ccapi.us/v1`。当前采用已验证的 `chat_completions` 和
+`gpt-5.5`。`user_agent` 用于避免网关误拦截OpenAI SDK默认请求标识。
+
 ```bash
 cd agents/weather-agent
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
 .venv/bin/pytest -q
-.venv/bin/weather-agent sdk-check --station ZBAA
+.venv/bin/weather-agent --config config/weather-agent.local.toml sdk-check --station ZBAA
 .venv/bin/weather-agent profile --station ZHHH
 .venv/bin/weather-agent fetch --station ZBAA --hours 6 --database weather.sqlite3
 .venv/bin/weather-agent fetch --station ZHHH --no-himawari
 .venv/bin/weather-agent baseline-sync --station ZBAA --database weather.sqlite3 \
   --years 2021 2022 2023 2024 2025
-.venv/bin/weather-agent analyze --station ZBAA --database weather.sqlite3
+.venv/bin/weather-agent --config config/weather-agent.local.toml analyze --station ZBAA
+.venv/bin/weather-agent status --station ZBAA --database weather.sqlite3
 ```
 
 `sdk-check` 会构造真实 SDK Agent 并打印其模型、结构化输出类型和工具，但不会
@@ -114,6 +151,10 @@ METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两�
 `analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、Himawari、历史基线、
 确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
 由部署环境提供 `OPENAI_API_KEY`。`fetch`、`sdk-check` 和全部测试均不会调用模型。
+
+`status` 是ZBAA本地预测检查入口：它联网更新数据并打印当前升温链、历史亏损、
+剩余太阳窗口和追回能力，但不调用LLM。若历史库或关键实时来源缺失，会明确列出
+`missing_required_evidence_groups`，不会给出伪完整信号。
 
 ## 下一条实施链
 

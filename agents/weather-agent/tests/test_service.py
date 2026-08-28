@@ -22,6 +22,9 @@ class FrozenEvidenceProvider:
             "surface_observation",
             "radiation_cloud",
             "baseline_comparison",
+            "solar_window",
+            "observed_heating_status",
+            "recovery_capacity",
         )
         return EvidencePackage(
             station=station,
