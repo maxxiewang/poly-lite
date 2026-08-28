@@ -7,8 +7,9 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zbaa = repository.load("ZBAA")
     zhhh = repository.load("zhhh")
 
-    assert zbaa.policy_version == "zbaa-v2"
-    assert zbaa.minimum_evidence_products["radiation_cloud"] == ["CLOT", "SWR"]
+    assert zbaa.policy_version == "zbaa-v3"
+    assert zbaa.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert zbaa.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert [airport.station for airport in zbaa.neighbor_airports] == [
         "ZBAD",
         "ZBTJ",

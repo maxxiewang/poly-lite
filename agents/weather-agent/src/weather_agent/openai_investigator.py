@@ -141,7 +141,8 @@ relevant evidence exists. A hypothesis must be falsifiable and cite only known
 evidence ids. Exact mechanism uncertainty does not imply low predictability
 when all plausible mechanisms support the same final path.
 
-Point-series SWR is calibrated scalar evidence. Regional rendered SWR PNG tiles
+surface_radiation SWR with qualifies_as_scalar_swr=true is quantitative scalar
+evidence. Regional rendered SWR PNG tiles
 are spatial imagery only and must never satisfy or be described as a scalar
 W/m^2 measurement. Use regional imagery to assess cloud morphology and rendered
 feature motion, and explicitly preserve the scalar-SWR gap when it remains.

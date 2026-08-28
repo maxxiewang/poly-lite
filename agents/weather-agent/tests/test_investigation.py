@@ -177,8 +177,11 @@ def test_dynamic_service_persists_signal_and_learning_trace(tmp_path) -> None:
                         ),
                         _item(
                             "satellite-swr",
-                            "radiation_cloud",
-                            values={"product": "SWR"},
+                            "surface_radiation",
+                            values={
+                                "product": "SWR",
+                                "qualifies_as_scalar_swr": True,
+                            },
                         ),
                     )
                 ),

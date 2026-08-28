@@ -49,6 +49,10 @@ def missing_evidence_requirements(
             for item in evidence.items
             if item.source_group == source_group
             and item.values.get("product") is not None
+            and (
+                source_group != "surface_radiation"
+                or item.values.get("qualifies_as_scalar_swr") is True
+            )
         }
         for product in required_products:
             if product not in present_products:

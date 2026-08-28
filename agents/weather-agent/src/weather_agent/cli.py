@@ -394,8 +394,9 @@ async def _investigate(
             RegisteredEvidenceTool(
                 name="himawari_point_series",
                 description=(
-                    "Collect JAXA Himawari 10-minute point series for shortwave "
-                    "radiation (SWR) and cloud optical thickness (CLOT) at the airport."
+                    "Collect JAXA Himawari cloud optical thickness plus quantitative "
+                    "airport-point SWR. If the time-series endpoint has no finite SWR, "
+                    "rebuild a recent series from the official map point-pick endpoint."
                 ),
                 provider=OptionalEvidenceProvider(
                     JaxaHimawariEvidenceProvider(

@@ -23,7 +23,7 @@ class FrozenEvidenceProvider:
         groups = (
             "surface_observation",
             "radiation_cloud",
-            "radiation_cloud",
+            "surface_radiation",
             "baseline_comparison",
             "solar_window",
             "observed_heating_status",
@@ -43,7 +43,10 @@ class FrozenEvidenceProvider:
                     values=(
                         {"product": "CLOT"}
                         if index == 2
-                        else {"product": "SWR"}
+                        else {
+                            "product": "SWR",
+                            "qualifies_as_scalar_swr": True,
+                        }
                         if index == 3
                         else {}
                     ),
@@ -81,7 +84,7 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v2"
+    assert run.signal.policy_version == "zbaa-v3"
     assert saved == run.state
     assert repository.count_signals() == 1
 
@@ -142,7 +145,7 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
                 source_group="radiation_cloud",
                 observed_at=as_of,
                 available_at=as_of,
-                summary="CLOT exists but SWR is absent.",
+                summary="CLOT exists but scalar SWR is absent.",
                 values={"product": "CLOT"},
             ),
         ],
@@ -158,6 +161,6 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
     signal = validate_proposal(proposal, evidence, profile)
 
     assert missing_evidence_requirements(evidence, profile) == [
-        "radiation_cloud:SWR"
+        "surface_radiation:SWR"
     ]
     assert signal.signal_eligible is False

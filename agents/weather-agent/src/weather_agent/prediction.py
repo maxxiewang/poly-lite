@@ -254,7 +254,9 @@ class RecoveryCapacityEnricher:
         )
         inputs = [observed_item, solar_item, features]
         inputs.extend(
-            item for item in package.items if item.source_group == "radiation_cloud"
+            item
+            for item in package.items
+            if item.source_group in {"radiation_cloud", "surface_radiation"}
         )
         return [
             EvidenceItem(
@@ -338,7 +340,7 @@ def _surface_cloud_score(values: dict[str, Any]) -> int:
 def _himawari_score(package: EvidencePackage) -> int:
     score = 0
     for item in package.items:
-        if item.source_group != "radiation_cloud":
+        if item.source_group not in {"radiation_cloud", "surface_radiation"}:
             continue
         product = item.values.get("product")
         latest = item.values.get("latest_value")
