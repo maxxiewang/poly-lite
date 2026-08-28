@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import math
+import sqlite3
 from datetime import date, datetime
 from enum import Enum
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -101,6 +103,93 @@ class TradePolicyConfig(BaseModel):
     entry_edge: float = Field(default=0.08, gt=0, lt=1)
     minimum_sample_days: int = Field(default=50, ge=1)
     required_confirmations: int = Field(default=2, ge=1)
+    require_nwp: bool = True
+
+
+class InvestmentRepository:
+    """Append-only forecasts and trade decisions; no order execution state."""
+
+    def __init__(self, database_path: str | Path) -> None:
+        self.database_path = str(database_path)
+        self._initialize()
+
+    def _connect(self):
+        return sqlite3.connect(self.database_path)
+
+    def _initialize(self) -> None:
+        with self._connect() as connection:
+            connection.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS frozen_weather_forecasts (
+                    forecast_id TEXT PRIMARY KEY,
+                    station TEXT NOT NULL,
+                    local_date TEXT NOT NULL,
+                    frozen_at TEXT NOT NULL,
+                    forecast_json TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS frozen_weather_station_date
+                ON frozen_weather_forecasts (station, local_date, frozen_at);
+                CREATE TABLE IF NOT EXISTS trade_signals (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    station TEXT NOT NULL,
+                    local_date TEXT NOT NULL,
+                    forecast_id TEXT NOT NULL,
+                    market_captured_at TEXT NOT NULL,
+                    signal_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS trade_signal_station_date
+                ON trade_signals (station, local_date, market_captured_at);
+                """
+            )
+
+    def save_forecast(self, forecast: FrozenWeatherForecast) -> None:
+        with self._connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO frozen_weather_forecasts (
+                    forecast_id, station, local_date, frozen_at, forecast_json
+                ) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(forecast_id) DO NOTHING
+                """,
+                (
+                    forecast.forecast_id,
+                    forecast.station,
+                    forecast.local_date.isoformat(),
+                    forecast.frozen_at.isoformat(),
+                    forecast.model_dump_json(),
+                ),
+            )
+
+    def save_trade_signal(self, signal: TradeSignal) -> int:
+        with self._connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO trade_signals (
+                    station, local_date, forecast_id, market_captured_at, signal_json
+                ) VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    signal.station,
+                    signal.local_date.isoformat(),
+                    signal.forecast_id,
+                    signal.market_captured_at.isoformat(),
+                    signal.model_dump_json(),
+                ),
+            )
+        return int(cursor.lastrowid)
+
+    def latest_trade_signal(self, station: str, local_date: date) -> TradeSignal | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT signal_json FROM trade_signals
+                WHERE station = ? AND local_date = ?
+                ORDER BY market_captured_at DESC, id DESC LIMIT 1
+                """,
+                (station, local_date.isoformat()),
+            ).fetchone()
+        return TradeSignal.model_validate_json(row[0]) if row else None
 
 
 def freeze_forecast_for_market(
@@ -189,7 +278,7 @@ def evaluate_investment_proposal(
         reasons.append("WEATHER_SIGNAL_INELIGIBLE")
     if forecast.predictability is Predictability.LOW:
         reasons.append("WEATHER_PREDICTABILITY_LOW")
-    if not forecast.nwp_ready:
+    if policy.require_nwp and not forecast.nwp_ready:
         reasons.append("NWP_NOT_READY")
     if not forecast.calibration_ready:
         reasons.append("PROBABILITY_CALIBRATION_NOT_READY")

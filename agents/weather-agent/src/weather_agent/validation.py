@@ -88,4 +88,36 @@ def missing_evidence_requirements(
             for item in evidence.items
         ):
             missing.add(f"{source_group}:semantic_success")
+    if _conditional_semantic_review_required(evidence):
+        for source_group in profile.conditional_semantic_success_groups:
+            if not any(
+                item.source_group == source_group
+                and item.values.get("semantic_status") == "SUCCEEDED"
+                for item in evidence.items
+            ):
+                missing.add(f"{source_group}:semantic_success")
     return sorted(missing)
+
+
+def _conditional_semantic_review_required(evidence: EvidencePackage) -> bool:
+    """Escalate visual interpretation when interruption mechanisms are present."""
+    for item in evidence.items:
+        if item.source_group == "forecast_context":
+            hazards = set(item.values.get("hazard_codes") or [])
+            if hazards & {
+                "CONVECTION",
+                "PRECIPITATION",
+                "HEATING_LIMITING_CLOUD",
+            }:
+                return True
+        elif item.source_group == "heating_chain_features":
+            if item.values.get("latest_precipitation_reported") is True:
+                return True
+            if float(item.values.get("latest_total_cloud_fraction_proxy") or 0) >= 0.75:
+                return True
+            if float(item.values.get("recent_elevated_cloud_fraction_change") or 0) >= 0.375:
+                return True
+        elif item.source_group == "upstream_surface_network":
+            if item.values.get("boundary_risk") == "ELEVATED":
+                return True
+    return False

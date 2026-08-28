@@ -68,6 +68,7 @@ def test_outlook_adds_historical_remaining_warming_to_current_temperature(
     assert evidence.values["forecast_high_temperature_lower_c"] == 36.0
     assert evidence.values["forecast_high_temperature_upper_c"] == 38.0
     assert evidence.values["sample_days"] == 5
+    assert evidence.values["forecast_sample_highs_c"] == [35.0, 36.0, 37.0, 38.0, 39.0]
 
 
 def test_outlook_never_forecasts_below_maximum_observed_so_far(tmp_path) -> None:

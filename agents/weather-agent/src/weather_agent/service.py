@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from weather_agent.models import AnalysisRequest, WeatherSignal, WeatherState
+from weather_agent.models import AnalysisRequest, EvidencePackage, WeatherSignal, WeatherState
 from weather_agent.ports import EvidenceProvider, WeatherAnalyst, WeatherRepository
 from weather_agent.profiles import StationProfileRepository
 from weather_agent.validation import validate_proposal
@@ -16,6 +16,7 @@ from weather_agent.validation import validate_proposal
 class AnalysisRun:
     signal: WeatherSignal
     state: WeatherState
+    evidence: EvidencePackage
 
 
 class WeatherAnalysisService:
@@ -53,4 +54,4 @@ class WeatherAnalysisService:
             last_updated_at=signal.as_of,
         )
         self.repository.save(signal, state)
-        return AnalysisRun(signal=signal, state=state)
+        return AnalysisRun(signal=signal, state=state, evidence=evidence)

@@ -8,6 +8,7 @@
   "ncei_station_id": "72258013960",
   "policy_version": "kdal-v1",
   "polymarket_city_name": "Dallas",
+  "nwp_required_for_trade": false,
   "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
   "satellite_provider": "goes",
@@ -40,16 +41,21 @@
     "solar_window",
     "observed_heating_status",
     "recovery_capacity",
+    "upstream_surface_network",
     "satellite_scene",
     "radar_scene"
   ],
-  "minimum_semantic_success_groups": [
+  "minimum_semantic_success_groups": [],
+  "conditional_semantic_success_groups": [
     "satellite_scene",
     "radar_scene"
   ],
   "neighbor_airports": [
     {"station": "KDFW", "latitude": 32.89683, "longitude": -97.03800},
     {"station": "KRBD", "latitude": 32.68086, "longitude": -96.86819},
-    {"station": "KAFW", "latitude": 32.98764, "longitude": -97.31881}
+    {"station": "KAFW", "latitude": 32.98764, "longitude": -97.31881},
+    {"station": "KADS", "latitude": 32.96341, "longitude": -96.83542},
+    {"station": "KHQZ", "latitude": 32.75138, "longitude": -96.52906},
+    {"station": "KTKI", "latitude": 33.18283, "longitude": -96.58989}
   ]
 }

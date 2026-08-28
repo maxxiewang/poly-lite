@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
+from agents.exceptions import ModelBehaviorError
 
 from weather_agent.aviation_weather import (
     AviationWeatherClient,
@@ -46,6 +47,16 @@ from weather_agent.meteosat_region import (
     EumetviewWmsClient,
     MeteosatArtifactStore,
 )
+from weather_agent.investment import (
+    InvestmentRepository,
+    TradePolicyConfig,
+    evaluate_investment_proposal,
+    freeze_forecast_for_market,
+)
+from weather_agent.neighbor_weather import (
+    NeighborMetarEvidenceProvider,
+    UpstreamSurfaceNetworkEnricher,
+)
 from weather_agent.models import SUPPORTED_STATIONS
 from weather_agent.ncei_history import NceiGlobalHourlyClient, NceiMetarHistoryStore
 from weather_agent.nws_radar import (
@@ -53,9 +64,17 @@ from weather_agent.nws_radar import (
     NwsRidgeRadarClient,
     RadarArtifactStore,
 )
+from weather_agent.nwp import (
+    NwsForecastClient,
+    NwsForecastEvidenceProvider,
+    OpenMeteoNwpEvidenceProvider,
+    OpenMeteoSingleRunClient,
+    nwp_guidance_ready,
+)
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.openai_investigator import OpenAIWeatherInvestigator
+from weather_agent.openai_investment import InvestmentHandoff, OpenAIInvestmentAnalyst
 from weather_agent.profiles import StationProfile, StationProfileRepository
 from weather_agent.polymarket_market import (
     PolymarketMarketStore,
@@ -181,6 +200,21 @@ def _parser() -> argparse.ArgumentParser:
         "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
     analyze.add_argument(
+        "--vision", action=argparse.BooleanOptionalAction, default=None
+    )
+
+    opportunity = subparsers.add_parser(
+        "opportunity",
+        help="run market-blind weather analysis then hand off to investment analysis",
+    )
+    opportunity.add_argument("--station", choices=STATION_CHOICES, required=True)
+    opportunity.add_argument("--database")
+    opportunity.add_argument("--hours", type=int)
+    opportunity.add_argument("--model")
+    opportunity.add_argument(
+        "--himawari", action=argparse.BooleanOptionalAction, default=None
+    )
+    opportunity.add_argument(
         "--vision", action=argparse.BooleanOptionalAction, default=None
     )
 
@@ -336,6 +370,25 @@ def main() -> None:
                 indent=2,
             )
         )
+        return
+    if args.command == "opportunity":
+        vision_enabled = (
+            config.vision.enabled if args.vision is None else args.vision
+        )
+        result = asyncio.run(
+            _opportunity(
+                args.station,
+                hours,
+                database,
+                himawari,
+                config.llm,
+                config.weather,
+                config.vision,
+                vision_enabled,
+                args.model,
+            )
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
         return
     if args.command == "investigate":
         vision_enabled = (
@@ -526,6 +579,33 @@ def _live_provider(
             AviationWeatherClient(), raw_store, metar_hours=hours
         )
     ]
+    if (
+        weather_config is not None
+        and weather_config.nwp
+        and profile.station == "KDAL"
+    ):
+        providers.append(
+            OptionalEvidenceProvider(
+                NwsForecastEvidenceProvider(NwsForecastClient()),
+                "NOAA/NWS hourly point forecast",
+            )
+        )
+    if weather_config is not None and weather_config.nwp:
+        providers.append(
+            OptionalEvidenceProvider(
+                OpenMeteoNwpEvidenceProvider(OpenMeteoSingleRunClient()),
+                "Open-Meteo explicit NWP runs",
+            )
+        )
+    if profile.station == "KDAL" and profile.neighbor_airports:
+        providers.append(
+            OptionalEvidenceProvider(
+                NeighborMetarEvidenceProvider(
+                    AviationWeatherClient(), raw_store, hours=min(6, hours)
+                ),
+                "Aviation Weather Center neighbor METAR network",
+            )
+        )
     if himawari and profile.himawari_supported:
         providers.append(
             OptionalEvidenceProvider(
@@ -584,6 +664,7 @@ def _live_provider(
 def _deterministic_enrichers(database: str):
     return [
         MetarHeatingFeatureEnricher(),
+        UpstreamSurfaceNetworkEnricher(),
         HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
         SameDayHighTemperatureOutlookEnricher(NceiMetarHistoryStore(database)),
         SolarHeatingWindowEnricher(),
@@ -633,6 +714,110 @@ async def _analyze(
         repository=SQLiteWeatherRepository(database),
     )
     return await service.run(station, datetime.now(timezone.utc))
+
+
+async def _opportunity(
+    station: str,
+    hours: int,
+    database: str,
+    himawari: bool,
+    llm_config,
+    weather_config,
+    vision_config,
+    vision_enabled: bool,
+    model: str | None,
+):
+    """Code-controlled handoff: freeze weather before any market request."""
+    weather_run = None
+    for attempt in range(2):
+        try:
+            weather_run = await _analyze(
+                station,
+                hours,
+                database,
+                himawari,
+                llm_config,
+                weather_config,
+                vision_config,
+                vision_enabled,
+                model,
+            )
+            break
+        except ModelBehaviorError:
+            if attempt == 1:
+                raise
+    assert weather_run is not None
+    outlook_items = [
+        item
+        for item in weather_run.evidence.items
+        if item.source_group == "temperature_outlook"
+    ]
+    if not outlook_items:
+        raise ValueError("temperature_outlook is required for investment handoff")
+    outlook = max(outlook_items, key=lambda item: item.available_at)
+    samples = outlook.values.get("forecast_sample_highs_c")
+    if not isinstance(samples, list) or not samples:
+        raise ValueError("temperature outlook has no forecast sample distribution")
+
+    profile = StationProfileRepository().load(station)
+    if not profile.polymarket_city_name:
+        raise ValueError(f"station has no Polymarket city mapping: {station}")
+    market = await PolymarketWeatherMarketClient().capture(
+        station=station,
+        city_name=profile.polymarket_city_name,
+        local_date=weather_run.state.local_date,
+    )
+    PolymarketMarketStore(database).save(market)
+    forecast = freeze_forecast_for_market(
+        weather_run.signal,
+        market,
+        [float(value) for value in samples],
+        nwp_ready=nwp_guidance_ready(
+            weather_run.evidence, weather_run.state.local_date
+        ),
+        calibration_ready=False,
+    )
+    repository = InvestmentRepository(database)
+    repository.save_forecast(forecast)
+    previous = repository.latest_trade_signal(station, forecast.local_date)
+    proposal = await OpenAIInvestmentAnalyst.from_config(
+        llm_config, model_override=model
+    ).analyze(
+        InvestmentHandoff(
+            weather_forecast=forecast,
+            weather_signal=weather_run.signal,
+            market_snapshot=market,
+            previous_trade_signal=previous,
+        )
+    )
+    selected_quote = next(
+        quote for quote in market.quotes if quote.bucket.label == proposal.bucket_label
+    )
+    confirmations = (
+        2
+        if previous is not None
+        and previous.bucket_label == proposal.bucket_label
+        and previous.side == proposal.side
+        else 1
+    )
+    trade_signal = evaluate_investment_proposal(
+        forecast,
+        market,
+        proposal,
+        fee_rate=selected_quote.taker_fee_rate,
+        confirmations=confirmations,
+        config=TradePolicyConfig(
+            require_nwp=profile.nwp_required_for_trade
+        ),
+    )
+    repository.save_trade_signal(trade_signal)
+    return {
+        "weather_signal": weather_run.signal.model_dump(mode="json"),
+        "frozen_weather_forecast": forecast.model_dump(mode="json"),
+        "investment_proposal": proposal.model_dump(mode="json"),
+        "trade_signal": trade_signal.model_dump(mode="json"),
+        "execution_enabled": False,
+    }
 
 
 def _meteosat_provider(database: str, weather_config, *, scene_analyzer=None):
@@ -703,6 +888,23 @@ async def _investigate(
         AviationWeatherClient(), raw_store, metar_hours=hours
     )
     tools = []
+    if profile.station == "KDAL" and profile.neighbor_airports:
+        tools.append(
+            RegisteredEvidenceTool(
+                name="neighbor_surface_network",
+                description=(
+                    "Collect recent METAR observations from configured nearby airports. "
+                    "Use them only to diagnose upstream air masses, fronts, drylines or "
+                    "outflow boundaries; never substitute them for the settlement station."
+                ),
+                provider=OptionalEvidenceProvider(
+                    NeighborMetarEvidenceProvider(
+                        AviationWeatherClient(), raw_store, hours=min(6, hours)
+                    ),
+                    "Aviation Weather Center neighbor METAR network",
+                ),
+            )
+        )
     if himawari and profile.himawari_supported:
         tools.append(
             RegisteredEvidenceTool(
@@ -1001,6 +1203,7 @@ def _compact_status(package, profile) -> str:
         "solar_window",
         "observed_heating_status",
         "recovery_capacity",
+        "upstream_surface_network",
         "satellite_region",
         "satellite_scene",
         "radar_region",

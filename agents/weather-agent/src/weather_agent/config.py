@@ -47,6 +47,7 @@ class WeatherRuntimeConfig(BaseModel):
 
     database: str = "weather.sqlite3"
     metar_hours: int = Field(default=18, ge=1, le=48)
+    nwp: bool = True
     himawari: bool = True
     himawari_region: bool = True
     himawari_region_lookback_minutes: int = Field(default=60, ge=20, le=180)

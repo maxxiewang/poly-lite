@@ -31,6 +31,7 @@ class StationProfile(BaseModel):
     ncei_station_id: str
     policy_version: str
     polymarket_city_name: str | None = None
+    nwp_required_for_trade: bool = False
     baseline_anchor_local_hour: int = Field(default=5, ge=0, le=22)
     himawari_supported: bool = True
     satellite_provider: Literal["himawari", "meteosat", "goes"] = "himawari"
@@ -46,6 +47,7 @@ class StationProfile(BaseModel):
     minimum_evidence_groups: list[str] = Field(default_factory=list)
     minimum_evidence_products: dict[str, list[str]] = Field(default_factory=dict)
     minimum_semantic_success_groups: list[str] = Field(default_factory=list)
+    conditional_semantic_success_groups: list[str] = Field(default_factory=list)
     neighbor_airports: list[NeighborAirport] = Field(default_factory=list)
 
 

@@ -23,6 +23,7 @@ image_detail = "high"
 [weather]
 database = "weather.sqlite3"
 metar_hours = 18
+nwp = true
 himawari = true
 himawari_region = true
 himawari_region_lookback_minutes = 60

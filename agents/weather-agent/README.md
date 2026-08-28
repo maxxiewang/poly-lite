@@ -152,6 +152,8 @@ python3.11 -m venv .venv
 .venv/bin/weather-agent --config config/weather-agent.local.toml analyze --station ZBAA
 .venv/bin/weather-agent --config config/weather-agent.local.toml market-fetch \
   --station KDAL --local-date 2026-08-28 --database weather.sqlite3
+.venv/bin/weather-agent --config config/weather-agent.local.toml opportunity \
+  --station KDAL --database weather.sqlite3 --no-himawari --vision
 .venv/bin/weather-agent --config config/weather-agent.local.toml investigate \
   --station ZBAA --tool-budget 4
 .venv/bin/weather-agent status --station ZBAA --database weather.sqlite3
@@ -165,6 +167,23 @@ python3.11 -m venv .venv
 METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两者都保留原始
 报文；完整原始 JSON 归档到 `raw_weather_records`，方便审计和重新解析。上游返回但
 发布时间晚于 `as_of` 的记录会归档，却不会进入该轮 `EvidencePackage`。
+TAF还会被确定性地拆成有效时段、变化类型、概率、风、云和天气现象，并标记对流、
+降水、限制升温的云层、强风和变化窗口；AMD/COR/CNL状态及可选的`TX`最高温组也会
+单独保留。TAF只调整天气情景与不确定性，不代替本站最高温模型。
+
+KDAL还会采集KDFW、KRBD、KAFW、KADS、KHQZ和KTKI的近期METAR，形成
+`upstream_surface_network`。代码按KDAL实测风向选择气象上游站，并比较温度、露点和
+风向差，只在“明显更冷且更湿或伴随风向差”的组合下标记边界风险。邻站记录始终
+标记为`settlement_observation=false`，不能替代KDAL结算观测；上游站缺温度时会回退
+到整个新鲜网络，而不会把缺测解释为稳定气团。
+
+启用`weather.nwp`后，weather-agent直接访问上游，不依赖旧Next.js服务。全球站点会
+采集Open-Meteo single-runs接口中的ECMWF IFS、DWD ICON Global和NOAA GFS显式运行；
+每个模型分别保存初始化时刻、保守可用时刻、逐小时温湿云雨风路径和当日最高温。
+选择逻辑只允许`run_available_at <= as_of`，禁止在回放中偷用后来发布的运行。KDAL
+另外采集NWS官方逐小时点预报作为独立业务参考。同一结算日至少两个独立、仍有未来
+路径的NWP产品才设置`nwp_ready=true`；KDAL把NWP作为背景质量信息而非绝对交易门槛，
+这也不会自动解除概率校准门禁。
 
 采集完成后，`MetarHeatingFeatureEnricher` 会增加一条
 `heating_chain_features` 证据，包括最近 90 分钟温度回归斜率、连续同温平台时长、
@@ -194,9 +213,9 @@ KDAL同时使用NWS RIDGE II的KFWS标准反射率图。`radar-fetch`抓取最�
 组织、可见演变、可能的出流边界和对机场威胁；反射率图本身不能证明冷池已经到站，
 必须再由METAR温度、露点和风向变化确认。
 
-KDAL的正式信号还要求`satellite_scene`和`radar_scene`均达到
-`semantic_status=SUCCEEDED`。仅下载到图像、视觉未配置或视觉调用失败时，证据仍会归档，
-但信号保持不可发布。
+KDAL仍要求采集`satellite_scene`和`radar_scene`。当TAF、本站METAR或周边站显示对流、
+降水、厚云增长或边界风险时，两者必须达到`semantic_status=SUCCEEDED`；晴空稳定日不再
+仅因视觉模型未配置而禁发。上游图像缺失本身仍是证据缺口。
 
 `baseline-sync` 是显式的离线/低频同步，不会在每次实时分析时下载多年CSV。同步后，
 `fetch` 会自动用历史库生成 `baseline_comparison`：ZBAA/ZHHH从当地05时、LEMD/KDAL从
@@ -219,6 +238,18 @@ LEMD、KDAL分别映射为Beijing、Wuhan、Madrid、Dallas，日期始终按站
 `polymarket_weather_quote_snapshots`。该市场组件不会直接注入第一阶段天气Agent：天气
 概率必须先在看不到盘口的情况下冻结，之后才能由独立交易决策阶段比较公平概率和
 可执行价格，避免盘口锚定。
+
+`opportunity`执行代码控制的两阶段handoff。第一阶段完整运行Weather Agent，并把NCEI
+历史剩余升温样本按市场的摄氏/华氏整数结算规则映射为互斥档位概率；该分布在请求
+Polymarket之前冻结并写入`frozen_weather_forecasts`。第二阶段Investment Agent只能读取
+冻结分布和随后捕获的可执行订单簿，提出一个候选档位、方向、逻辑和失效条件。最终
+价格、taker费、毛边际、净边际、样本门槛和连续确认均由Python重新计算，结果追加到
+`trade_signals`。当前`execution_enabled=false`，不会创建订单。
+
+第一阶段实现不把“方向偏热/偏冷”伪装成0.1度精确预测。LLM负责判断升温机制和分布
+方向；档位概率来自冻结历史样本及结算取整。正式`ENTER`还要求NWP输入、样本外概率
+校准、至少50个样本日、扣费净边际至少8个百分点和连续两轮同方向确认。任一门槛缺失
+时，即使原始价差很大也保持`WATCH`。
 
 `investigate` 是正在演进的Agent入口。它以固定 `as_of` 创建调查会话，初始只采集
 本站航空报文；Agent会看到当前缺失的必需证据组和可用工具目录，自行决定是否调用
@@ -275,8 +306,10 @@ weather-agent --config config/weather-agent.local.toml radar-fetch \
 
 ## 下一条实施链
 
-目前“分析和状态骨架”以及 METAR/TAF 生产采集已经能运行。下一阶段依次接入：
+目前METAR/TAF、显式运行NWP、卫星、雷达、历史升温基线和投资handoff均已进入独立
+weather-agent链路。下一阶段依次接入：
 
-1. 冻结时刻回放器，用历史日检验 `COLD/HOT/UNRESOLVED` 判断；
-2. 对JAXA产品实际发布延迟进行长期统计，替代当前保守固定值；
-3. 增加第二个独立辐射或卫星来源，评估缺测和偏差。
+1. 冻结时刻回放器，同时检验NWP站点偏差和`COLD/HOT/UNRESOLVED`判断；
+2. KDAL接入HRRR/NBM原生产品，与当前全球模式路径分开校准；
+3. 周边机场按风向和边界位置动态选择，而不是固定平均；
+4. 对JAXA产品实际发布延迟进行长期统计，替代当前保守固定值。

@@ -45,6 +45,7 @@ class HistoricalHeatingBaselineEnricher:
         if current_pair is None:
             return []
         current_anchor, current_target = current_pair
+        comparison_local_time = current_target[0]
         observed_rise = current_target[1] - current_anchor[1]
 
         history = self.store.fetch_before(profile.station, package.as_of)
@@ -58,7 +59,7 @@ class HistoricalHeatingBaselineEnricher:
         for local_date, observations in by_day.items():
             target = datetime.combine(
                 local_date,
-                time(as_of_local.hour, as_of_local.minute),
+                time(comparison_local_time.hour, comparison_local_time.minute),
                 tzinfo=timezone,
             )
             pair = _anchor_and_target(observations, target, anchor_local_hour)
@@ -95,7 +96,7 @@ class HistoricalHeatingBaselineEnricher:
                     "station": profile.station,
                     "baseline_version": "ncei-metar-seasonal-v1",
                     "anchor_local_hour": anchor_local_hour,
-                    "target_local_time": as_of_local.strftime("%H:%M"),
+                    "target_local_time": comparison_local_time.strftime("%H:%M"),
                     "season_window_days": self.season_window_days,
                     "sample_days": len(rises),
                     "sample_years": sorted({day.year for day, _ in samples}),

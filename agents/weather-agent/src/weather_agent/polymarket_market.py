@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 GAMMA_EVENTS_URL = "https://gamma-api.polymarket.com/events"
 CLOB_BOOK_URL = "https://clob.polymarket.com/book"
+CLOB_MARKET_URL = "https://clob.polymarket.com/clob-markets"
 
 
 class TemperatureBucket(BaseModel):
@@ -61,6 +62,7 @@ class WeatherMarketQuote(BaseModel):
     gamma_no_probability: float | None = None
     yes_book: OrderBookSnapshot
     no_book: OrderBookSnapshot
+    taker_fee_rate: float | None = Field(default=None, ge=0)
     volume: float | None = None
     liquidity: float | None = None
     accepting_orders: bool
@@ -90,11 +92,13 @@ class PolymarketWeatherMarketClient:
         *,
         gamma_events_url: str = GAMMA_EVENTS_URL,
         clob_book_url: str = CLOB_BOOK_URL,
+        clob_market_url: str = CLOB_MARKET_URL,
         timeout_seconds: float = 15.0,
     ) -> None:
         self._http_client = http_client
         self.gamma_events_url = gamma_events_url
         self.clob_book_url = clob_book_url
+        self.clob_market_url = clob_market_url
         self.timeout_seconds = timeout_seconds
 
     async def capture(
@@ -137,6 +141,9 @@ class PolymarketWeatherMarketClient:
                 for token_id in (identity["yes_token_id"], identity["no_token_id"])
             )
         )
+        fee_rates = await asyncio.gather(
+            *(self._fetch_fee_rate(client, identity["condition_id"]) for identity in identities)
+        )
         quotes = []
         for index, identity in enumerate(identities):
             market = identity.pop("market")
@@ -148,6 +155,7 @@ class PolymarketWeatherMarketClient:
                     gamma_no_probability=_number_at(probabilities, 1),
                     yes_book=books[index * 2],
                     no_book=books[index * 2 + 1],
+                    taker_fee_rate=fee_rates[index],
                     volume=_number(market.get("volumeNum") or market.get("volume")),
                     liquidity=_number(
                         market.get("liquidityNum") or market.get("liquidity")
@@ -223,6 +231,19 @@ class PolymarketWeatherMarketClient:
             min_order_size=_number(payload.get("min_order_size")),
         )
 
+    async def _fetch_fee_rate(
+        self, client: httpx.AsyncClient, condition_id: str | None
+    ) -> float | None:
+        if not condition_id:
+            return None
+        response = await client.get(
+            f"{self.clob_market_url.rstrip('/')}/{condition_id}",
+            headers={"Accept": "application/json"},
+        )
+        response.raise_for_status()
+        fee_details = response.json().get("fd")
+        return _number(fee_details.get("r")) if isinstance(fee_details, dict) else None
+
 
 class PolymarketMarketStore:
     """Append-only local market snapshots for price history and later replay."""
@@ -272,12 +293,24 @@ class PolymarketMarketStore:
                     no_best_bid REAL,
                     no_best_ask REAL,
                     no_best_ask_size REAL,
+                    taker_fee_rate REAL,
                     PRIMARY KEY (snapshot_id, market_id),
                     FOREIGN KEY (snapshot_id)
                         REFERENCES polymarket_weather_snapshots(id) ON DELETE CASCADE
                 )
                 """
             )
+            columns = {
+                row[1]
+                for row in connection.execute(
+                    "PRAGMA table_info(polymarket_weather_quote_snapshots)"
+                )
+            }
+            if "taker_fee_rate" not in columns:
+                connection.execute(
+                    "ALTER TABLE polymarket_weather_quote_snapshots "
+                    "ADD COLUMN taker_fee_rate REAL"
+                )
 
     def save(self, snapshot: WeatherMarketSnapshot) -> int:
         payload = snapshot.model_dump_json()
@@ -313,8 +346,9 @@ class PolymarketMarketStore:
                 INSERT OR REPLACE INTO polymarket_weather_quote_snapshots (
                     snapshot_id, market_id, bucket_label, yes_token_id, no_token_id,
                     gamma_yes_probability, yes_best_bid, yes_best_ask,
-                    yes_best_ask_size, no_best_bid, no_best_ask, no_best_ask_size
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    yes_best_ask_size, no_best_bid, no_best_ask, no_best_ask_size,
+                    taker_fee_rate
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     (
@@ -330,6 +364,7 @@ class PolymarketMarketStore:
                         quote.no_book.best_bid,
                         quote.no_book.best_ask,
                         quote.no_book.best_ask_size,
+                        quote.taker_fee_rate,
                     )
                     for quote in snapshot.quotes
                 ],

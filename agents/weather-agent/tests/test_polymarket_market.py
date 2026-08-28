@@ -70,6 +70,9 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
                     }
                 ],
             )
+        if request.url.host == "market.test":
+            assert request.url.path == "/clob-markets/condition-100"
+            return httpx.Response(200, json={"fd": {"r": 0.05, "e": 1, "to": True}})
         token_id = request.url.params["token_id"]
         if token_id == "yes-100":
             return httpx.Response(
@@ -101,6 +104,7 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
                 http,
                 gamma_events_url="https://gamma.test/events",
                 clob_book_url="https://clob.test/book",
+                clob_market_url="https://market.test/clob-markets",
             ).capture(
                 station="KDAL",
                 city_name="Dallas",
@@ -119,6 +123,7 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
     assert quote.yes_book.best_ask_size == 80
     assert quote.no_book.best_ask == 0.38
     assert quote.yes_book.spread == 0.02
+    assert quote.taker_fee_rate == 0.05
 
     store = PolymarketMarketStore(tmp_path / "market.sqlite3")
     snapshot_id = store.save(snapshot)

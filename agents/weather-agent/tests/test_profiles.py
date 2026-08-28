@@ -52,7 +52,8 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert kdal.radar_range_km == 230
     assert "satellite_scene" in kdal.minimum_evidence_groups
     assert "radar_scene" in kdal.minimum_evidence_groups
-    assert kdal.minimum_semantic_success_groups == [
+    assert kdal.minimum_semantic_success_groups == []
+    assert kdal.conditional_semantic_success_groups == [
         "satellite_scene",
         "radar_scene",
     ]
@@ -60,4 +61,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "KDFW",
         "KRBD",
         "KAFW",
+        "KADS",
+        "KHQZ",
+        "KTKI",
     ]

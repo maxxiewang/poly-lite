@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Protocol
@@ -75,12 +76,21 @@ class AviationWeatherClient:
         return FetchedRecords(records=payload, fetched_at=fetched_at)
 
     async def fetch_metars(self, station: str, hours: int = 6) -> FetchedRecords:
-        _validate_station(station)
+        return await self.fetch_metars_for_stations([station], hours)
+
+    async def fetch_metars_for_stations(
+        self, stations: list[str], hours: int = 6
+    ) -> FetchedRecords:
+        if not stations or len(stations) > 20:
+            raise ValueError("METAR station list must contain between 1 and 20 stations")
+        normalized = [station.upper() for station in stations]
+        for station in normalized:
+            _validate_icao(station)
         if not 1 <= hours <= 48:
             raise ValueError("METAR history must be between 1 and 48 hours")
         return await self._get(
             "/api/data/metar",
-            {"ids": station, "format": "json", "hours": hours},
+            {"ids": ",".join(normalized), "format": "json", "hours": hours},
         )
 
     async def fetch_tafs(self, station: str) -> FetchedRecords:
@@ -158,7 +168,11 @@ def normalize_metar(record: dict[str, Any], fetched_at: datetime) -> EvidenceIte
     # preserves the actual METAR minute (for example KDAL HH:53). Prefer the
     # latter so receiptTime cannot appear to precede the observation.
     observed_at = _record_time(record, "obsTime", "reportTime")
-    available_at = _record_time(record, "receiptTime", fallback=fetched_at)
+    source_receipt_at = _record_time(record, "receiptTime", fallback=fetched_at)
+    # AWC occasionally exposes a receipt timestamp a few minutes before the
+    # decoded observation time. Never let that inconsistency create impossible
+    # evidence chronology; retain the source value separately for audit.
+    available_at = max(observed_at, source_receipt_at)
     raw_report = str(record.get("rawOb") or "").strip()
     if not raw_report:
         raise ValueError("METAR record is missing rawOb")
@@ -182,7 +196,8 @@ def normalize_metar(record: dict[str, Any], fetched_at: datetime) -> EvidenceIte
             "weather": record.get("wxString"),
             "clouds": record.get("clouds") or [],
             "raw_report": raw_report,
-            "source_receipt_at": available_at.isoformat(),
+            "source_receipt_at": source_receipt_at.isoformat(),
+            "availability_adjusted_to_observation": source_receipt_at < observed_at,
             "retrieved_at": fetched_at.isoformat(),
         },
     )
@@ -195,23 +210,146 @@ def normalize_taf(record: dict[str, Any], fetched_at: datetime) -> EvidenceItem:
     raw_report = str(record.get("rawTAF") or "").strip()
     if not raw_report:
         raise ValueError("TAF record is missing rawTAF")
+    forecast_periods = normalize_taf_periods(record.get("fcsts") or [])
+    temperature_highs = parse_taf_temperature_highs(raw_report, issue_at)
+    report_type = taf_report_type(raw_report)
+    hazard_codes = sorted(
+        {
+            hazard
+            for period in forecast_periods
+            for hazard in period["hazard_codes"]
+        }
+    )
     return EvidenceItem(
         evidence_id=f"awc-taf:{station}:{_compact_time(issue_at)}",
         source="aviationweather.gov",
         source_group="forecast_context",
         observed_at=issue_at,
         available_at=available_at,
-        summary=f"{station} TAF issued at {issue_at.isoformat()}; {raw_report}",
+        summary=(
+            f"{station} TAF issued at {issue_at.isoformat()}; "
+            f"{len(forecast_periods)} structured periods; "
+            f"hazards={','.join(hazard_codes) if hazard_codes else 'none'}; {raw_report}"
+        ),
         values={
             "station": station,
             "raw_report": raw_report,
             "valid_from": _optional_epoch_iso(record.get("validTimeFrom")),
             "valid_to": _optional_epoch_iso(record.get("validTimeTo")),
-            "forecast_periods": record.get("fcsts") or [],
+            "forecast_periods": forecast_periods,
+            "hazard_codes": hazard_codes,
+            "report_type": report_type,
+            "temperature_highs": temperature_highs,
             "source_receipt_at": available_at.isoformat(),
             "retrieved_at": fetched_at.isoformat(),
         },
     )
+
+
+def normalize_taf_periods(periods: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Turn AWC decoded periods into stable, mechanism-oriented records."""
+    normalized: list[dict[str, Any]] = []
+    for period in periods:
+        if not isinstance(period, dict):
+            continue
+        start = _optional_epoch_iso(period.get("timeFrom"))
+        end = _optional_epoch_iso(period.get("timeTo"))
+        if start is None or end is None:
+            continue
+        weather = str(period.get("wxString") or "").upper()
+        clouds = period.get("clouds") if isinstance(period.get("clouds"), list) else []
+        hazard_codes: list[str] = []
+        if "TS" in weather or any(
+            isinstance(cloud, dict) and str(cloud.get("type") or "").upper() == "CB"
+            for cloud in clouds
+        ):
+            hazard_codes.append("CONVECTION")
+        if any(token in weather for token in ("RA", "SN", "DZ", "PL", "GR", "GS")):
+            hazard_codes.append("PRECIPITATION")
+        if any(
+            isinstance(cloud, dict)
+            and str(cloud.get("cover") or "").upper() in {"BKN", "OVC", "VV"}
+            for cloud in clouds
+        ):
+            hazard_codes.append("HEATING_LIMITING_CLOUD")
+        wind_speed = _optional_number(period.get("wspd"))
+        wind_gust = _optional_number(period.get("wgst"))
+        if (wind_gust is not None and wind_gust >= 20) or (
+            wind_speed is not None and wind_speed >= 20
+        ):
+            hazard_codes.append("STRONG_WIND")
+        change_type = str(period.get("fcstChange") or "BASE").upper()
+        if change_type in {"TEMPO", "PROB", "BECMG", "FM"}:
+            hazard_codes.append("CHANGE_WINDOW")
+        normalized.append(
+            {
+                "start": start,
+                "end": end,
+                "becoming_at": _optional_epoch_iso(period.get("timeBec")),
+                "change_type": change_type,
+                "probability_pct": _optional_number(period.get("probability")),
+                "wind_direction_deg": _optional_number(period.get("wdir")),
+                "wind_speed_kt": wind_speed,
+                "wind_gust_kt": wind_gust,
+                "visibility_sm": period.get("visib"),
+                "weather": weather or None,
+                "clouds": clouds,
+                "hazard_codes": hazard_codes,
+            }
+        )
+    return normalized
+
+
+def taf_report_type(raw_report: str) -> str:
+    normalized = raw_report.upper()
+    if re.search(r"\bCNL\b", normalized):
+        return "CNL"
+    if re.search(r"\bCOR\b", normalized):
+        return "COR"
+    if re.search(r"\bAMD\b", normalized):
+        return "AMD"
+    return "NORMAL"
+
+
+def parse_taf_temperature_highs(
+    raw_report: str, issue_at: datetime
+) -> list[dict[str, Any]]:
+    """Parse optional ICAO TX groups while preserving their UTC validity time."""
+    highs: list[dict[str, Any]] = []
+    pattern = re.compile(r"\bTX(M?\d{2})/(\d{2})(\d{2})Z\b", re.IGNORECASE)
+    for match in pattern.finditer(raw_report):
+        raw_temperature = match.group(1).upper()
+        temperature_c = (
+            -float(raw_temperature[1:])
+            if raw_temperature.startswith("M")
+            else float(raw_temperature)
+        )
+        valid_at = _resolve_taf_day_hour(
+            issue_at, int(match.group(2)), int(match.group(3))
+        )
+        highs.append(
+            {
+                "temperature_c": temperature_c,
+                "valid_at": valid_at.isoformat(),
+            }
+        )
+    return highs
+
+
+def _resolve_taf_day_hour(reference: datetime, day: int, hour: int) -> datetime:
+    reference_utc = reference.astimezone(timezone.utc)
+    candidates: list[datetime] = []
+    for month_offset in (-1, 0, 1):
+        month_index = reference_utc.year * 12 + reference_utc.month - 1 + month_offset
+        year, zero_based_month = divmod(month_index, 12)
+        month = zero_based_month + 1
+        try:
+            candidates.append(datetime(year, month, day, hour, tzinfo=timezone.utc))
+        except ValueError:
+            continue
+    if not candidates:
+        raise ValueError("TAF TX group has no valid calendar timestamp")
+    return min(candidates, key=lambda value: abs(value - reference_utc))
 
 
 def _validate_station(station: str) -> None:
@@ -221,8 +359,13 @@ def _validate_station(station: str) -> None:
 
 def _record_station(record: dict[str, Any]) -> str:
     station = str(record.get("icaoId") or "").upper()
-    _validate_station(station)
+    _validate_icao(station)
     return station
+
+
+def _validate_icao(station: str) -> None:
+    if not re.fullmatch(r"[A-Z0-9]{4}", station.upper()):
+        raise ValueError(f"invalid ICAO station: {station}")
 
 
 def _record_time(
@@ -257,3 +400,7 @@ def _compact_time(value: datetime) -> str:
 
 def _optional_epoch_iso(value: Any) -> str | None:
     return _parse_timestamp(value).isoformat() if value is not None else None
+
+
+def _optional_number(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) else None

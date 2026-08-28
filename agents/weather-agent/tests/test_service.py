@@ -166,7 +166,7 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
     assert signal.signal_eligible is False
 
 
-def test_kdal_requires_successful_satellite_and_radar_semantics() -> None:
+def test_kdal_requires_successful_satellite_and_radar_semantics_on_risk_days() -> None:
     as_of = datetime(2026, 8, 28, 18, 0, tzinfo=UTC)
     profile = StationProfileRepository().load("KDAL")
     items = [
@@ -177,11 +177,15 @@ def test_kdal_requires_successful_satellite_and_radar_semantics() -> None:
             observed_at=as_of,
             available_at=as_of,
             summary=group,
-            values={
-                "semantic_status": (
-                    "SUCCEEDED" if group == "satellite_scene" else "FAILED"
-                )
-            },
+                values=(
+                    {"hazard_codes": ["CONVECTION"]}
+                    if group == "forecast_context"
+                    else {
+                        "semantic_status": (
+                            "SUCCEEDED" if group == "satellite_scene" else "FAILED"
+                        )
+                    }
+                ),
         )
         for index, group in enumerate(profile.minimum_evidence_groups)
     ]

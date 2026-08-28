@@ -207,6 +207,10 @@ class RecoveryCapacityEnricher:
         score["dry_boundary_layer"] = _dry_boundary_layer_score(
             features.values, profile
         )
+        score["air_mass_transition"] = _air_mass_transition_score(
+            features.values, profile
+        )
+        score["surface_network"] = _surface_network_score(package)
         total = sum(score.values())
         if total >= 4:
             capacity = RecoveryLevel.HIGH
@@ -268,7 +272,12 @@ class RecoveryCapacityEnricher:
             item
             for item in package.items
             if item.source_group
-            in {"radiation_cloud", "surface_radiation", "radar_scene"}
+            in {
+                "radiation_cloud",
+                "surface_radiation",
+                "radar_scene",
+                "upstream_surface_network",
+            }
         )
         return [
             EvidenceItem(
@@ -428,6 +437,42 @@ def _dry_boundary_layer_score(
     return 0
 
 
+def _air_mass_transition_score(
+    values: dict[str, Any], profile: StationProfile
+) -> int:
+    wind_shift = values.get("recent_wind_direction_change_degrees")
+    dewpoint_change = values.get("recent_dewpoint_change_c")
+    slope = values.get("recent_temperature_slope_c_per_hour")
+    if (
+        isinstance(wind_shift, (int, float))
+        and wind_shift >= profile.wind_shift_watch_degrees
+        and (
+            isinstance(dewpoint_change, (int, float)) and dewpoint_change >= 1.5
+            or isinstance(slope, (int, float)) and slope <= 0
+        )
+    ):
+        return -2
+    if (
+        isinstance(dewpoint_change, (int, float))
+        and dewpoint_change <= -2
+        and not values.get("latest_precipitation_reported")
+        and float(values.get("latest_total_cloud_fraction_proxy") or 0) <= 0.375
+    ):
+        return 1
+    return 0
+
+
+def _surface_network_score(package: EvidencePackage) -> int:
+    item = _latest_group(package, "upstream_surface_network")
+    if item is None:
+        return 0
+    if item.values.get("boundary_risk") == "ELEVATED":
+        return -2
+    if item.values.get("warm_advection_support") == "PRESENT":
+        return 1
+    return 0
+
+
 def _full_recovery_likely(
     debt: float, capacity: RecoveryLevel, solar: SolarHeatingWindow
 ) -> bool:
@@ -468,6 +513,16 @@ def _watch_conditions(
         conditions.append(
             f"{profile.radar_site}雷达是否出现向机场接近的对流回波或出流边界信号"
         )
+    surface_network = _latest_group(package, "upstream_surface_network")
+    if surface_network is not None:
+        if surface_network.values.get("boundary_risk") == "ELEVATED":
+            conditions.append(
+                "周边站冷湿边界信号是否继续向KDAL传播，并由本站风温露点突变确认"
+            )
+        elif not surface_network.values.get("usable_upstream_stations"):
+            conditions.append(
+                "当前气象上游站缺少可用温度，下一轮周边METAR能否补齐上游气团证据"
+            )
     if observed.heating_debt_c > 1.5:
         conditions.append("累计升温亏损能否在强辐射窗口结束前收窄至1.5℃以内")
     if profile.expected_peak_local_hour_median is not None:

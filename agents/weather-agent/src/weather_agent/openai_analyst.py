@@ -53,6 +53,7 @@ def inspect_prediction_inputs(ctx: RunContextWrapper[WeatherRunContext]) -> str:
         "observed_heating_status",
         "solar_window",
         "recovery_capacity",
+        "upstream_surface_network",
         "satellite_region",
         "satellite_scene",
     }
@@ -131,6 +132,7 @@ def build_agent_input(request: AnalysisRequest) -> str:
         "solar_window",
         "observed_heating_status",
         "recovery_capacity",
+        "upstream_surface_network",
     }
     catalog = []
     for item in request.evidence.items:
@@ -142,7 +144,15 @@ def build_agent_input(request: AnalysisRequest) -> str:
             "summary": item.summary,
         }
         if item.source_group in detailed_groups:
-            entry["values"] = item.values
+            entry["values"] = (
+                {
+                    key: value
+                    for key, value in item.values.items()
+                    if key != "forecast_sample_highs_c"
+                }
+                if item.source_group == "temperature_outlook"
+                else item.values
+            )
         catalog.append(entry)
     return json.dumps(
         {

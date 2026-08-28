@@ -7,6 +7,7 @@ from weather_agent.aviation_weather import (
     AviationWeatherClient,
     AviationWeatherEvidenceProvider,
     normalize_metar,
+    normalize_taf,
 )
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.profiles import StationProfileRepository
@@ -127,3 +128,69 @@ def test_metar_prefers_exact_obs_time_over_rounded_report_time() -> None:
 
     assert item.observed_at == datetime(2026, 8, 28, 12, 53, tzinfo=UTC)
     assert item.available_at == datetime(2026, 8, 28, 12, 56, 28, tzinfo=UTC)
+
+
+def test_metar_clamps_inconsistent_early_receipt_to_observation_time() -> None:
+    item = normalize_metar(
+        {
+            "icaoId": "KADS",
+            "obsTime": "2026-08-28T15:47:00Z",
+            "receiptTime": "2026-08-28T15:40:55Z",
+            "temp": 32,
+            "rawOb": "METAR KADS 281547Z 10004KT 10SM SKC 32/20 A3008",
+        },
+        datetime(2026, 8, 28, 16, 0, tzinfo=UTC),
+    )
+
+    assert item.available_at == datetime(2026, 8, 28, 15, 47, tzinfo=UTC)
+    assert item.values["source_receipt_at"] == "2026-08-28T15:40:55+00:00"
+    assert item.values["availability_adjusted_to_observation"] is True
+
+
+def test_taf_periods_expose_mechanism_hazards() -> None:
+    record = _taf()
+    record["fcsts"] = [
+        {
+            "timeFrom": 1787929200,
+            "timeTo": 1787940000,
+            "fcstChange": "TEMPO",
+            "probability": 30,
+            "wdir": 180,
+            "wspd": 12,
+            "wgst": 24,
+            "wxString": "TSRA",
+            "clouds": [{"cover": "BKN", "base": 3000, "type": "CB"}],
+        }
+    ]
+
+    item = normalize_taf(
+        record, datetime(2026, 8, 28, 6, 1, tzinfo=UTC)
+    )
+
+    period = item.values["forecast_periods"][0]
+    assert set(period["hazard_codes"]) == {
+        "CONVECTION",
+        "PRECIPITATION",
+        "HEATING_LIMITING_CLOUD",
+        "STRONG_WIND",
+        "CHANGE_WINDOW",
+    }
+    assert item.values["hazard_codes"] == sorted(period["hazard_codes"])
+
+
+def test_taf_extracts_report_type_and_tx_groups() -> None:
+    record = _taf()
+    record["rawTAF"] = (
+        "TAF AMD ZBAA 280309Z 2806/2912 18003MPS 9999 NSC "
+        "TX35/2807Z TX33/2907Z"
+    )
+
+    item = normalize_taf(
+        record, datetime(2026, 8, 28, 6, 1, tzinfo=UTC)
+    )
+
+    assert item.values["report_type"] == "AMD"
+    assert item.values["temperature_highs"] == [
+        {"temperature_c": 35.0, "valid_at": "2026-08-28T07:00:00+00:00"},
+        {"temperature_c": 33.0, "valid_at": "2026-08-29T07:00:00+00:00"},
+    ]
