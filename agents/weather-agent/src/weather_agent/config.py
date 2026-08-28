@@ -26,7 +26,7 @@ class LLMConfig(BaseModel):
     model: str = Field(default="gpt-5.5", min_length=1)
     timeout_seconds: float = Field(default=120.0, gt=0)
     max_retries: int = Field(default=2, ge=0, le=10)
-    max_turns: int = Field(default=4, ge=1, le=20)
+    max_turns: int = Field(default=6, ge=1, le=20)
     tracing_enabled: bool = False
     user_agent: str = Field(default="weather-agent/0.1", min_length=1)
 
@@ -48,6 +48,52 @@ class WeatherRuntimeConfig(BaseModel):
     database: str = "weather.sqlite3"
     metar_hours: int = Field(default=18, ge=1, le=48)
     himawari: bool = True
+    himawari_region: bool = True
+    himawari_region_lookback_minutes: int = Field(default=60, ge=20, le=180)
+    himawari_region_zoom: int = Field(default=5, ge=3, le=7)
+    himawari_region_tile_radius: int = Field(default=1, ge=0, le=2)
+    artifact_directory: str = Field(default="weather-artifacts", min_length=1)
+
+
+class VisionConfig(BaseModel):
+    """Independent vision connection; fields can inherit from the analyst LLM."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    inherit_llm_connection: bool = True
+    provider: Literal["openai", "openai_compatible"] | None = None
+    api_mode: Literal["responses", "chat_completions"] | None = None
+    base_url: str | None = None
+    api_key: SecretStr | None = None
+    model: str | None = Field(default=None, min_length=1)
+    timeout_seconds: float | None = Field(default=None, gt=0)
+    max_retries: int | None = Field(default=None, ge=0, le=10)
+    tracing_enabled: bool | None = None
+    user_agent: str | None = Field(default=None, min_length=1)
+    max_assets: int = Field(default=5, ge=1, le=8)
+    image_detail: Literal["low", "high", "auto"] = "high"
+
+    def resolve_llm(self, inherited: LLMConfig) -> LLMConfig:
+        if self.inherit_llm_connection:
+            data = inherited.model_dump()
+        else:
+            data = {}
+        for field_name in (
+            "provider",
+            "api_mode",
+            "base_url",
+            "api_key",
+            "model",
+            "timeout_seconds",
+            "max_retries",
+            "tracing_enabled",
+            "user_agent",
+        ):
+            value = getattr(self, field_name)
+            if value is not None:
+                data[field_name] = value
+        return LLMConfig.model_validate(data)
 
 
 class WeatherAgentConfig(BaseModel):
@@ -55,6 +101,7 @@ class WeatherAgentConfig(BaseModel):
 
     llm: LLMConfig
     weather: WeatherRuntimeConfig = Field(default_factory=WeatherRuntimeConfig)
+    vision: VisionConfig = Field(default_factory=VisionConfig)
 
 
 def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> WeatherAgentConfig:

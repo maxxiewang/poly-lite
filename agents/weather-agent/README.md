@@ -102,7 +102,7 @@ api_key = "你的CC密钥"
 model = "gpt-5.5"
 timeout_seconds = 180.0
 max_retries = 2
-max_turns = 4
+max_turns = 6
 tracing_enabled = false
 user_agent = "weather-agent/0.1"
 
@@ -110,6 +110,11 @@ user_agent = "weather-agent/0.1"
 database = "weather.sqlite3"
 metar_hours = 18
 himawari = true
+himawari_region = true
+himawari_region_lookback_minutes = 60
+himawari_region_zoom = 5
+himawari_region_tile_radius = 1
+artifact_directory = "weather-artifacts"
 ```
 
 当前仓库按私有仓库使用方式保留 `weather-agent.local.toml`。普通短请求可使用
@@ -126,6 +131,8 @@ python3.11 -m venv .venv
 .venv/bin/weather-agent profile --station ZHHH
 .venv/bin/weather-agent fetch --station ZBAA --hours 6 --database weather.sqlite3
 .venv/bin/weather-agent fetch --station ZHHH --no-himawari
+.venv/bin/weather-agent --config config/weather-agent.local.toml satellite-fetch \
+  --station ZBAA --lookback-minutes 60 --zoom 5
 .venv/bin/weather-agent baseline-sync --station ZBAA --database weather.sqlite3 \
   --years 2021 2022 2023 2024 2025
 .venv/bin/weather-agent --config config/weather-agent.local.toml analyze --station ZBAA
@@ -165,6 +172,36 @@ METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两�
 `himawari_point_series`。工具返回的证据只能追加，不能改写既有事实；所有派生特征
 都会基于最新账本重建。最终仍经过与 `analyze` 相同的Python证据ID和发布资格校验。
 调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。
+
+动态工具目录还包含 `himawari_region_sequence`。该工具直接请求JAXA P-Tree区域
+图像接口，以机场为中心拼接 `3×3` TMS 瓦片，并在审阅图上标记主机场与城市
+配置中的邻近机场。VIS/TIR 保存完整 10 分钟序列及联系图；CLOT/CLTP/SWR
+从最近 20 分钟选择最新有效空间快照，以控制请求量并避开产品发布时差。原始拼图、
+标注图、SHA-256 和每个源 URL 都会归档，便于复核。
+
+JAXA 前端的 URL 使用 OpenLayers `{-y}` TMS 坐标，而机场定位使用标准 XYZ/
+Web-Mercator 坐标。实现会显式转换 y 轴；不能把两者直接混用。每帧还会记录机场
+像元、亮度变化和连续帧平移代理。这里的SWR是渲染图像，只作为空间形态证据，
+不能替代点位 `W/m²` 数值，也不会满足ZBAA的数值SWR发布门槛。
+
+卫星图分析本身位于公共 `satellite_scene` 层，不依赖JAXA或具体城市。该层固定输出
+机场焦点、八方向扇区、连续帧变化和质量限制，并可插入视觉模型后端。视觉后端只
+描述云场空间事实，不负责给出偏冷/偏热结论；城市Agent再结合本地规则、风和辐射
+证据进行判断。`semantic_status=SUCCEEDED` 才代表模型实际看过图片，
+`NOT_CONFIGURED/FAILED` 时只能使用确定性图像指标。视觉失败不会丢掉已有卫星证据。
+
+视觉连接独立配置在 `[vision]`。默认可用 `inherit_llm_connection=true` 复用主Agent
+的API连接，也可以设为 `false` 后单独填写 `provider/api_mode/base_url/api_key/model`，
+因此更换视觉API不会影响文本分析模型。先运行最小能力探测：
+
+```bash
+weather-agent --config config/weather-agent.local.toml vision-check
+```
+
+该命令只发送一张128×128合成PNG，并返回 `semantic_status`、失败类别和结构化结果。
+真实抓取可用 `satellite-fetch ... --vision` 临时开启，或在配置中设置
+`vision.enabled=true`。失败分为超时、鉴权、限流、不支持图片、不支持结构化输出、
+上游API错误和无效模型输出；任何失败都不会删除确定性场景事实。
 
 `status` 是ZBAA本地预测检查入口：它联网更新数据并打印当前升温链、历史亏损、
 剩余太阳窗口和追回能力，但不调用LLM。若历史库或关键实时来源缺失，会明确列出

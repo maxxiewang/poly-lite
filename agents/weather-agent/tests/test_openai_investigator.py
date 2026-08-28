@@ -9,7 +9,16 @@ from weather_agent.investigation import (
     compact_session_status,
 )
 from weather_agent.models import EvidencePackage
-from weather_agent.openai_investigator import OpenAIWeatherInvestigator
+from weather_agent.models import (
+    AnalysisProposal,
+    HeatingPhase,
+    PathTendency,
+    Predictability,
+)
+from weather_agent.openai_investigator import (
+    OpenAIWeatherInvestigator,
+    normalize_proposal_evidence_references,
+)
 from weather_agent.profiles import StationProfileRepository
 
 
@@ -46,3 +55,32 @@ def test_initial_status_exposes_missing_groups_and_registered_tools() -> None:
 
     assert "surface_observation" in status["missing_required_source_groups"]
     assert status["available_tools"] == []
+
+
+def test_unknown_proposal_evidence_ids_are_discarded_without_fuzzy_mapping() -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    as_of = datetime(2026, 8, 28, 2, 0, tzinfo=timezone.utc)
+    session = InvestigationSession(
+        station="ZBAA",
+        as_of=as_of,
+        profile=profile,
+        initial_evidence=EvidencePackage(station="ZBAA", as_of=as_of, items=[]),
+        registry=InvestigationToolRegistry(),
+        enrichers=[],
+    )
+    proposal = AnalysisProposal(
+        path_tendency=PathTendency.UNRESOLVED,
+        heating_phase=HeatingPhase.STALLED,
+        predictability=Predictability.LOW,
+        supporting_evidence_ids=["invented-id"],
+        counter_evidence_ids=[],
+        rationale="Insufficient evidence.",
+    )
+
+    normalized = normalize_proposal_evidence_references(proposal, session)
+
+    assert normalized.supporting_evidence_ids == []
+    assert "fuzzy ID correction" in normalized.uncertainties[-1]
+    assert session.trace.tool_calls[-1].tool_name == (
+        "normalize_proposal_evidence_references"
+    )

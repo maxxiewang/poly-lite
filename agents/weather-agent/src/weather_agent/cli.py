@@ -6,6 +6,11 @@ import argparse
 import asyncio
 import json
 from datetime import datetime, timezone
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PIL import Image, ImageDraw
 
 from weather_agent.aviation_weather import (
     AviationWeatherClient,
@@ -19,6 +24,11 @@ from weather_agent.evidence_pipeline import (
     OptionalEvidenceProvider,
 )
 from weather_agent.himawari import JaxaHimawariClient, JaxaHimawariEvidenceProvider
+from weather_agent.himawari_region import (
+    JaxaHimawariRegionClient,
+    JaxaHimawariRegionEvidenceProvider,
+    SatelliteArtifactStore,
+)
 from weather_agent.investigation import (
     InvestigationToolRegistry,
     RegisteredEvidenceTool,
@@ -36,6 +46,14 @@ from weather_agent.prediction import (
     SolarHeatingWindowEnricher,
 )
 from weather_agent.repository import SQLiteWeatherRepository
+from weather_agent.satellite_scene import (
+    CommonSatelliteSceneAnalyzer,
+    FileSatelliteSemanticCache,
+    OpenAIAgentsSatelliteVisionBackend,
+    SatelliteSceneRequest,
+    SceneFrameInput,
+    SceneVisualAsset,
+)
 from weather_agent.service import WeatherAnalysisService
 from weather_agent.validation import missing_evidence_requirements
 
@@ -68,6 +86,27 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="override the Himawari setting from config",
     )
+
+    satellite = subparsers.add_parser(
+        "satellite-fetch",
+        help="fetch and archive regional Himawari PNG sequences without an LLM call",
+    )
+    satellite.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    satellite.add_argument("--database")
+    satellite.add_argument("--lookback-minutes", type=int)
+    satellite.add_argument("--zoom", type=int)
+    satellite.add_argument("--tile-radius", type=int)
+    satellite.add_argument(
+        "--vision", action=argparse.BooleanOptionalAction, default=None
+    )
+    satellite.add_argument("--vision-model")
+
+    vision = subparsers.add_parser(
+        "vision-check",
+        help="probe the configured vision API with one small synthetic PNG",
+    )
+    vision.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
+    vision.add_argument("--model")
 
     history = subparsers.add_parser(
         "baseline-sync", help="download prior-year NOAA NCEI airport METAR history"
@@ -142,6 +181,37 @@ def main() -> None:
         )
         print(package.model_dump_json(indent=2))
         return
+    if args.command == "satellite-fetch":
+        vision_enabled = (
+            config.vision.enabled if args.vision is None else args.vision
+        )
+        package = asyncio.run(
+            _fetch_region(
+                args.station,
+                database,
+                config.weather.artifact_directory,
+                args.lookback_minutes
+                or config.weather.himawari_region_lookback_minutes,
+                args.zoom or config.weather.himawari_region_zoom,
+                (
+                    args.tile_radius
+                    if args.tile_radius is not None
+                    else config.weather.himawari_region_tile_radius
+                ),
+                config.llm,
+                config.vision,
+                vision_enabled,
+                args.vision_model,
+            )
+        )
+        print(package.model_dump_json(indent=2))
+        return
+    if args.command == "vision-check":
+        result = asyncio.run(
+            _vision_check(config.llm, config.vision, args.model)
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
     if args.command == "analyze":
         run = asyncio.run(
             _analyze(
@@ -172,6 +242,8 @@ def main() -> None:
                 database,
                 himawari,
                 config.llm,
+                config.weather,
+                config.vision,
                 args.model,
                 args.tool_budget,
             )
@@ -221,6 +293,37 @@ def main() -> None:
 async def _fetch(station: str, hours: int, database: str, himawari: bool):
     profile = StationProfileRepository().load(station)
     provider = _live_provider(database, hours, himawari)
+    return await provider.collect(station, datetime.now(timezone.utc), profile)
+
+
+async def _fetch_region(
+    station: str,
+    database: str,
+    artifact_directory: str,
+    lookback_minutes: int,
+    zoom: int,
+    tile_radius: int,
+    llm_config,
+    vision_config,
+    vision_enabled: bool,
+    vision_model: str | None,
+):
+    profile = StationProfileRepository().load(station)
+    provider = JaxaHimawariRegionEvidenceProvider(
+        JaxaHimawariRegionClient(),
+        SatelliteArtifactStore(artifact_directory),
+        SQLiteRawWeatherStore(database),
+        lookback_minutes=lookback_minutes,
+        zoom=zoom,
+        tile_radius=tile_radius,
+        scene_analyzer=_build_scene_analyzer(
+            llm_config,
+            vision_config,
+            enabled=vision_enabled,
+            model_override=vision_model,
+            cache_directory=Path(artifact_directory) / ".semantic-cache",
+        ),
+    )
     return await provider.collect(station, datetime.now(timezone.utc), profile)
 
 
@@ -274,6 +377,8 @@ async def _investigate(
     database: str,
     himawari: bool,
     llm_config,
+    weather_config,
+    vision_config,
     model: str | None,
     tool_budget: int,
 ):
@@ -300,6 +405,42 @@ async def _investigate(
                 ),
             )
         )
+        if weather_config.himawari_region:
+            tools.append(
+                RegisteredEvidenceTool(
+                    name="himawari_region_sequence",
+                    description=(
+                        "Collect and archive a frozen-time regional sequence of JAXA "
+                        "Himawari VIS, TIR, CLOT, cloud-type and rendered SWR PNG tiles. "
+                        "Use it for spatial cloud morphology and motion proxies. Rendered "
+                        "SWR imagery is not a calibrated scalar W/m^2 observation."
+                    ),
+                    provider=OptionalEvidenceProvider(
+                        JaxaHimawariRegionEvidenceProvider(
+                            JaxaHimawariRegionClient(),
+                            SatelliteArtifactStore(
+                                weather_config.artifact_directory
+                            ),
+                            raw_store,
+                            lookback_minutes=(
+                                weather_config.himawari_region_lookback_minutes
+                            ),
+                            zoom=weather_config.himawari_region_zoom,
+                            tile_radius=weather_config.himawari_region_tile_radius,
+                            scene_analyzer=_build_scene_analyzer(
+                                llm_config,
+                                vision_config,
+                                enabled=vision_config.enabled,
+                                cache_directory=(
+                                    Path(weather_config.artifact_directory)
+                                    / ".semantic-cache"
+                                ),
+                            ),
+                        ),
+                        "JAXA Himawari regional rendered tiles",
+                    ),
+                )
+            )
     repository = SQLiteWeatherRepository(database)
     service = WeatherInvestigationService(
         initial_provider=initial_provider,
@@ -313,6 +454,97 @@ async def _investigate(
         max_tool_calls=tool_budget,
     )
     return await service.run(station, datetime.now(timezone.utc))
+
+
+def _build_scene_analyzer(
+    llm_config,
+    vision_config,
+    *,
+    enabled: bool,
+    model_override: str | None = None,
+    cache_directory: Path | None = None,
+) -> CommonSatelliteSceneAnalyzer:
+    if not enabled:
+        return CommonSatelliteSceneAnalyzer()
+    resolved = vision_config.resolve_llm(llm_config)
+    analyst = OpenAIWeatherAnalyst.from_config(
+        resolved,
+        model_override=model_override,
+    )
+    return CommonSatelliteSceneAnalyzer(
+        OpenAIAgentsSatelliteVisionBackend(
+            analyst.model,
+            model_name=analyst.model_name,
+            max_assets=vision_config.max_assets,
+            image_detail=vision_config.image_detail,
+        ),
+        semantic_cache=(
+            FileSatelliteSemanticCache(cache_directory)
+            if cache_directory is not None
+            else None
+        ),
+    )
+
+
+async def _vision_check(llm_config, vision_config, model_override: str | None):
+    """Test modality and structured output without downloading weather data."""
+    observed_at = datetime.now(timezone.utc)
+    image = Image.new("RGBA", (128, 128), (20, 45, 80, 255))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((22, 35, 105, 91), fill=(235, 235, 235, 255))
+    draw.line((64, 52, 64, 76), fill=(255, 45, 45, 255), width=3)
+    draw.line((52, 64, 76, 64), fill=(255, 45, 45, 255), width=3)
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    png_bytes = buffer.getvalue()
+    with TemporaryDirectory(prefix="weather-vision-check-") as directory:
+        path = Path(directory) / "synthetic-scene.png"
+        path.write_bytes(png_bytes)
+        request = SatelliteSceneRequest(
+            station="VISION_CHECK",
+            as_of=observed_at,
+            frames=(
+                SceneFrameInput(
+                    product="VIS_TEST",
+                    observed_at=observed_at,
+                    png_bytes=png_bytes,
+                    focus_pixel_x=64,
+                    focus_pixel_y=64,
+                ),
+            ),
+            visual_assets=(
+                SceneVisualAsset(
+                    asset_id="synthetic-vision-check",
+                    role="capability_probe",
+                    product="VIS_TEST",
+                    path=path,
+                    observed_at=observed_at,
+                ),
+            ),
+        )
+        analyzer = _build_scene_analyzer(
+            llm_config,
+            vision_config,
+            enabled=True,
+            model_override=model_override,
+        )
+        result = await analyzer.analyze(request)
+    resolved = vision_config.resolve_llm(llm_config)
+    return {
+        "model": model_override or resolved.model,
+        "api_mode": resolved.api_mode,
+        "base_url": resolved.base_url,
+        "semantic_status": result.semantic_status,
+        "semantic_backend": result.semantic_backend,
+        "failure_category": result.semantic_failure_category,
+        "error_type": result.semantic_error_type,
+        "validation_warnings": result.semantic_validation_warnings,
+        "interpretation": (
+            result.semantic_interpretation.model_dump(mode="json")
+            if result.semantic_interpretation
+            else None
+        ),
+    }
 
 
 async def _sync_history(profile, database: str, years: list[int]):

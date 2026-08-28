@@ -141,6 +141,20 @@ relevant evidence exists. A hypothesis must be falsifiable and cite only known
 evidence ids. Exact mechanism uncertainty does not imply low predictability
 when all plausible mechanisms support the same final path.
 
+Point-series SWR is calibrated scalar evidence. Regional rendered SWR PNG tiles
+are spatial imagery only and must never satisfy or be described as a scalar
+W/m^2 measurement. Use regional imagery to assess cloud morphology and rendered
+feature motion, and explicitly preserve the scalar-SWR gap when it remains.
+Common satellite_scene evidence separates deterministic rendered-image facts
+from optional semantic vision. Only semantic_status=SUCCEEDED means a vision
+backend actually inspected the images. NOT_CONFIGURED or FAILED must never be
+described as model image recognition; deterministic sector metrics remain usable.
+If semantic_validation_warnings is non-empty, preserve those conflicts and do
+not use the semantic interpretation as sole support for a physical hypothesis.
+Whenever himawari_region_sequence succeeds, inspect the exact satellite_scene
+source group before recording the leading hypothesis. If its semantic result is
+not material, state why rather than silently ignoring a paid visual analysis.
+
 Return only AnalysisProposal. path_tendency predicts the final same-day path.
 Keep current heating_phase separate from final path. Copy deterministic values
 such as heating_debt_c; never estimate them. Include counter evidence,
@@ -216,4 +230,41 @@ class OpenAIWeatherInvestigator:
         output = result.final_output
         if not isinstance(output, AnalysisProposal):
             raise TypeError("Agents SDK returned an unexpected output type")
-        return output
+        return normalize_proposal_evidence_references(output, session)
+
+
+def normalize_proposal_evidence_references(
+    proposal: AnalysisProposal,
+    session: InvestigationSession,
+) -> AnalysisProposal:
+    """Discard unknown citations without guessing which evidence the model meant."""
+    known_ids = {item.evidence_id for item in session.snapshot().items}
+    cited_ids = set(
+        proposal.supporting_evidence_ids + proposal.counter_evidence_ids
+    )
+    unknown_ids = sorted(cited_ids - known_ids)
+    if not unknown_ids:
+        return proposal
+    session.record_action(
+        tool_name="normalize_proposal_evidence_references",
+        arguments={"discarded_unknown_evidence_ids": unknown_ids},
+    )
+    uncertainty = (
+        "The model returned unknown evidence references; Python discarded them "
+        "without attempting fuzzy ID correction."
+    )
+    return proposal.model_copy(
+        update={
+            "supporting_evidence_ids": [
+                evidence_id
+                for evidence_id in proposal.supporting_evidence_ids
+                if evidence_id in known_ids
+            ],
+            "counter_evidence_ids": [
+                evidence_id
+                for evidence_id in proposal.counter_evidence_ids
+                if evidence_id in known_ids
+            ],
+            "uncertainties": list(dict.fromkeys(proposal.uncertainties + [uncertainty])),
+        }
+    )
