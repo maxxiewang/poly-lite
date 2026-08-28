@@ -7,6 +7,7 @@
   "elevation_m": 609,
   "ncei_station_id": "08221099999",
   "policy_version": "lemd-v3",
+  "polymarket_city_name": "Madrid",
   "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
   "satellite_provider": "meteosat",

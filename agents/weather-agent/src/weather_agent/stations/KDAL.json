@@ -7,6 +7,7 @@
   "elevation_m": 147.5,
   "ncei_station_id": "72258013960",
   "policy_version": "kdal-v1",
+  "polymarket_city_name": "Dallas",
   "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
   "satellite_provider": "goes",

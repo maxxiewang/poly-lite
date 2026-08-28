@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
 
@@ -56,6 +57,10 @@ from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.openai_investigator import OpenAIWeatherInvestigator
 from weather_agent.profiles import StationProfile, StationProfileRepository
+from weather_agent.polymarket_market import (
+    PolymarketMarketStore,
+    PolymarketWeatherMarketClient,
+)
 from weather_agent.prediction import (
     ObservedHeatingStatusEnricher,
     RecoveryCapacityEnricher,
@@ -138,6 +143,18 @@ def _parser() -> argparse.ArgumentParser:
         "--vision", action=argparse.BooleanOptionalAction, default=None
     )
     radar.add_argument("--vision-model")
+
+    market = subparsers.add_parser(
+        "market-fetch",
+        help="discover the station city's Polymarket high-temperature event and CLOB books",
+    )
+    market.add_argument("--station", choices=STATION_CHOICES, required=True)
+    market.add_argument("--database")
+    market.add_argument(
+        "--local-date",
+        type=date.fromisoformat,
+        help="market local date in YYYY-MM-DD; defaults to the station's current date",
+    )
 
     vision = subparsers.add_parser(
         "vision-check",
@@ -269,6 +286,22 @@ def main() -> None:
             )
         )
         print(package.model_dump_json(indent=2))
+        return
+    if args.command == "market-fetch":
+        local_date = args.local_date or datetime.now(
+            ZoneInfo(profile.timezone)
+        ).date()
+        if not profile.polymarket_city_name:
+            raise ValueError(f"station has no Polymarket city mapping: {profile.station}")
+        snapshot = asyncio.run(
+            PolymarketWeatherMarketClient().capture(
+                station=profile.station,
+                city_name=profile.polymarket_city_name,
+                local_date=local_date,
+            )
+        )
+        PolymarketMarketStore(database).save(snapshot)
+        print(snapshot.model_dump_json(indent=2))
         return
     if args.command == "vision-check":
         result = asyncio.run(

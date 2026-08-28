@@ -18,9 +18,12 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "ZBSJ",
     ]
     assert zhhh.policy_version == "zhhh-v1"
+    assert zbaa.polymarket_city_name == "Beijing"
+    assert zhhh.polymarket_city_name == "Wuhan"
     assert zbaa.climate_notes != zhhh.climate_notes
     assert "降水后地表湿度与蒸发冷却" in zhhh.priority_mechanisms
     assert lemd.policy_version == "lemd-v3"
+    assert lemd.polymarket_city_name == "Madrid"
     assert lemd.timezone == "Europe/Madrid"
     assert lemd.ncei_station_id == "08221099999"
     assert lemd.elevation_m == 609
@@ -39,6 +42,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "LECU",
     ]
     assert kdal.policy_version == "kdal-v1"
+    assert kdal.polymarket_city_name == "Dallas"
     assert kdal.timezone == "America/Chicago"
     assert kdal.ncei_station_id == "72258013960"
     assert kdal.expected_peak_local_hour_median == 16

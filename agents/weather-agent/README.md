@@ -70,6 +70,9 @@ Python 质量检查
   同本地时刻的累计升温分布形成可审计基线；
 - 对KDAL按相近日序和同一本地时刻统计历史剩余升温量，以最新实测温度生成当日
   最高温中心值和P25-P75区间；该数值由确定性代码生成，不由LLM猜测；
+- 独立的Polymarket只读市场组件：按站点当地日期发现城市最高温事件，读取每个
+  Yes/No token的CLOB最优买卖价、挂单量、点差和最小订单参数，并追加归档到
+  weather-agent自己的SQLite；不依赖Next.js服务；
 - ZBAA太阳高度、日出/日落、剩余强辐射和有效升温分钟数；
 - 当前累计升温、历史位置和 `heating_debt_c`；
 - 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
@@ -147,6 +150,8 @@ python3.11 -m venv .venv
 .venv/bin/weather-agent baseline-sync --station KDAL --database weather.sqlite3 \
   --years 2024 2025
 .venv/bin/weather-agent --config config/weather-agent.local.toml analyze --station ZBAA
+.venv/bin/weather-agent --config config/weather-agent.local.toml market-fetch \
+  --station KDAL --local-date 2026-08-28 --database weather.sqlite3
 .venv/bin/weather-agent --config config/weather-agent.local.toml investigate \
   --station ZBAA --tool-budget 4
 .venv/bin/weather-agent status --station ZBAA --database weather.sqlite3
@@ -207,6 +212,13 @@ KDAL还会生成`temperature_outlook`：对每个历史机场日找到与最新M
 `analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、Himawari、历史基线、
 确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
 由部署环境提供 `OPENAI_API_KEY`。`fetch`、`sdk-check` 和全部测试均不会调用模型。
+
+`market-fetch`使用Gamma事件发现和公开CLOB订单簿，不需要钱包或交易密钥。ZBAA、ZHHH、
+LEMD、KDAL分别映射为Beijing、Wuhan、Madrid、Dallas，日期始终按站点本地日生成。
+快照写入`polymarket_weather_snapshots`，每个档位的可执行报价写入
+`polymarket_weather_quote_snapshots`。该市场组件不会直接注入第一阶段天气Agent：天气
+概率必须先在看不到盘口的情况下冻结，之后才能由独立交易决策阶段比较公平概率和
+可执行价格，避免盘口锚定。
 
 `investigate` 是正在演进的Agent入口。它以固定 `as_of` 创建调查会话，初始只采集
 本站航空报文；Agent会看到当前缺失的必需证据组和可用工具目录，自行决定是否调用

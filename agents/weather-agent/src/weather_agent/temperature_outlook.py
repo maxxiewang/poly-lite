@@ -28,6 +28,7 @@ class SameDayHighTemperatureOutlook(BaseModel):
     historical_remaining_warming_median_c: float
     historical_remaining_warming_p25_c: float
     historical_remaining_warming_p75_c: float
+    forecast_sample_highs_c: list[float]
     sample_days: int = Field(ge=1)
     sample_years: list[int]
     target_local_time: str
@@ -122,6 +123,10 @@ class SameDayHighTemperatureOutlookEnricher:
             historical_remaining_warming_median_c=round(remaining_median, 1),
             historical_remaining_warming_p25_c=round(remaining_p25, 1),
             historical_remaining_warming_p75_c=round(remaining_p75, 1),
+            forecast_sample_highs_c=[
+                round(max(maximum_so_far, latest_temperature + value), 1)
+                for value in remaining
+            ],
             sample_days=len(samples),
             sample_years=sorted({sample_day.year for sample_day, _ in samples}),
             target_local_time=latest_at.strftime("%H:%M"),

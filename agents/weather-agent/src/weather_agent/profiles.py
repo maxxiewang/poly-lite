@@ -30,6 +30,7 @@ class StationProfile(BaseModel):
     elevation_m: float | None = None
     ncei_station_id: str
     policy_version: str
+    polymarket_city_name: str | None = None
     baseline_anchor_local_hour: int = Field(default=5, ge=0, le=22)
     himawari_supported: bool = True
     satellite_provider: Literal["himawari", "meteosat", "goes"] = "himawari"
