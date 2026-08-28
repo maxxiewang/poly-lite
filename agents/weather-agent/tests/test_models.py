@@ -50,7 +50,8 @@ def test_evidence_package_rejects_lookahead() -> None:
         EvidencePackage(station="ZHHH", as_of=as_of, items=[future_item])
 
 
-def test_only_zbaa_and_zhhh_are_supported() -> None:
+def test_only_configured_airports_are_supported() -> None:
+    assert WeatherState(station="LEMD", local_date=date(2026, 8, 28)).station == "LEMD"
     with pytest.raises(ValidationError, match="unsupported station"):
         WeatherState(station="ZSPD", local_date=date(2026, 8, 28))
 

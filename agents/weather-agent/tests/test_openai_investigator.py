@@ -17,6 +17,7 @@ from weather_agent.models import (
 )
 from weather_agent.openai_investigator import (
     OpenAIWeatherInvestigator,
+    build_investigator_instructions,
     normalize_proposal_evidence_references,
 )
 from weather_agent.profiles import StationProfileRepository
@@ -55,6 +56,16 @@ def test_initial_status_exposes_missing_groups_and_registered_tools() -> None:
 
     assert "surface_observation" in status["missing_required_source_groups"]
     assert status["available_tools"] == []
+
+
+def test_lemd_instructions_do_not_treat_himawari_as_a_gap() -> None:
+    instructions = build_investigator_instructions(
+        StationProfileRepository().load("LEMD")
+    )
+
+    assert "outside the registered Himawari" in instructions
+    assert "coverage" in instructions
+    assert "do not list its absence as an uncertainty" in instructions
 
 
 def test_unknown_proposal_evidence_ids_are_discarded_without_fuzzy_mapping() -> None:

@@ -35,11 +35,12 @@ from weather_agent.investigation import (
 )
 from weather_agent.investigation_service import WeatherInvestigationService
 from weather_agent.metar_features import MetarHeatingFeatureEnricher
+from weather_agent.models import SUPPORTED_STATIONS
 from weather_agent.ncei_history import NceiGlobalHourlyClient, NceiMetarHistoryStore
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.openai_investigator import OpenAIWeatherInvestigator
-from weather_agent.profiles import StationProfileRepository
+from weather_agent.profiles import StationProfile, StationProfileRepository
 from weather_agent.prediction import (
     ObservedHeatingStatusEnricher,
     RecoveryCapacityEnricher,
@@ -58,6 +59,9 @@ from weather_agent.service import WeatherAnalysisService
 from weather_agent.validation import missing_evidence_requirements
 
 
+STATION_CHOICES = tuple(sorted(SUPPORTED_STATIONS))
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="weather-agent")
     parser.add_argument(
@@ -68,16 +72,16 @@ def _parser() -> argparse.ArgumentParser:
     sdk = subparsers.add_parser(
         "sdk-check", help="construct the OpenAI Agents SDK agent without an API call"
     )
-    sdk.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
+    sdk.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
     sdk.add_argument("--model")
 
     profile = subparsers.add_parser("profile", help="print a station policy profile")
-    profile.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
+    profile.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
 
     fetch = subparsers.add_parser(
         "fetch", help="fetch and archive live METAR/TAF evidence without an LLM call"
     )
-    fetch.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
+    fetch.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
     fetch.add_argument("--hours", type=int)
     fetch.add_argument("--database")
     fetch.add_argument(
@@ -91,7 +95,7 @@ def _parser() -> argparse.ArgumentParser:
         "satellite-fetch",
         help="fetch and archive regional Himawari PNG sequences without an LLM call",
     )
-    satellite.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    satellite.add_argument("--station", choices=STATION_CHOICES, required=True)
     satellite.add_argument("--database")
     satellite.add_argument("--lookback-minutes", type=int)
     satellite.add_argument("--zoom", type=int)
@@ -105,20 +109,20 @@ def _parser() -> argparse.ArgumentParser:
         "vision-check",
         help="probe the configured vision API with one small synthetic PNG",
     )
-    vision.add_argument("--station", choices=("ZBAA", "ZHHH"), default="ZBAA")
+    vision.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
     vision.add_argument("--model")
 
     history = subparsers.add_parser(
         "baseline-sync", help="download prior-year NOAA NCEI airport METAR history"
     )
-    history.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    history.add_argument("--station", choices=STATION_CHOICES, required=True)
     history.add_argument("--database")
     history.add_argument("--years", type=int, nargs="+")
 
     analyze = subparsers.add_parser(
         "analyze", help="run the complete live evidence + OpenAI Agent pipeline"
     )
-    analyze.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    analyze.add_argument("--station", choices=STATION_CHOICES, required=True)
     analyze.add_argument("--database")
     analyze.add_argument("--hours", type=int)
     analyze.add_argument("--model")
@@ -130,7 +134,7 @@ def _parser() -> argparse.ArgumentParser:
         "investigate",
         help="let the OpenAI Agent select bounded evidence tools dynamically",
     )
-    investigate.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    investigate.add_argument("--station", choices=STATION_CHOICES, required=True)
     investigate.add_argument("--database")
     investigate.add_argument("--hours", type=int)
     investigate.add_argument("--model")
@@ -140,9 +144,9 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     status = subparsers.add_parser(
-        "status", help="show compact deterministic ZBAA prediction inputs without LLM"
+        "status", help="show compact deterministic station inputs without LLM"
     )
-    status.add_argument("--station", choices=("ZBAA", "ZHHH"), required=True)
+    status.add_argument("--station", choices=STATION_CHOICES, required=True)
     status.add_argument("--database")
     status.add_argument("--hours", type=int)
     status.add_argument(
@@ -292,7 +296,7 @@ def main() -> None:
 
 async def _fetch(station: str, hours: int, database: str, himawari: bool):
     profile = StationProfileRepository().load(station)
-    provider = _live_provider(database, hours, himawari)
+    provider = _live_provider(database, hours, himawari, profile)
     return await provider.collect(station, datetime.now(timezone.utc), profile)
 
 
@@ -309,6 +313,10 @@ async def _fetch_region(
     vision_model: str | None,
 ):
     profile = StationProfileRepository().load(station)
+    if not profile.himawari_supported:
+        raise ValueError(
+            f"Himawari regional imagery is not available for station {station}"
+        )
     provider = JaxaHimawariRegionEvidenceProvider(
         JaxaHimawariRegionClient(),
         SatelliteArtifactStore(artifact_directory),
@@ -327,14 +335,16 @@ async def _fetch_region(
     return await provider.collect(station, datetime.now(timezone.utc), profile)
 
 
-def _live_provider(database: str, hours: int, himawari: bool):
+def _live_provider(
+    database: str, hours: int, himawari: bool, profile: StationProfile
+):
     raw_store = SQLiteRawWeatherStore(database)
     providers = [
         AviationWeatherEvidenceProvider(
             AviationWeatherClient(), raw_store, metar_hours=hours
         )
     ]
-    if himawari:
+    if himawari and profile.himawari_supported:
         providers.append(
             OptionalEvidenceProvider(
                 JaxaHimawariEvidenceProvider(JaxaHimawariClient(), raw_store),
@@ -359,10 +369,20 @@ def _deterministic_enrichers(database: str):
 
 
 async def _analyze(
-    station: str, hours: int, database: str, himawari: bool, llm_config, model: str | None
+    station: str,
+    hours: int,
+    database: str,
+    himawari: bool,
+    llm_config,
+    model: str | None,
 ):
     service = WeatherAnalysisService(
-        evidence_provider=_live_provider(database, hours, himawari),
+        evidence_provider=_live_provider(
+            database,
+            hours,
+            himawari,
+            StationProfileRepository().load(station),
+        ),
         analyst=OpenAIWeatherAnalyst.from_config(
             llm_config, model_override=model
         ),
@@ -384,12 +404,13 @@ async def _investigate(
 ):
     if tool_budget < 0:
         raise ValueError("tool budget cannot be negative")
+    profile = StationProfileRepository().load(station)
     raw_store = SQLiteRawWeatherStore(database)
     initial_provider = AviationWeatherEvidenceProvider(
         AviationWeatherClient(), raw_store, metar_hours=hours
     )
     tools = []
-    if himawari:
+    if himawari and profile.himawari_supported:
         tools.append(
             RegisteredEvidenceTool(
                 name="himawari_point_series",

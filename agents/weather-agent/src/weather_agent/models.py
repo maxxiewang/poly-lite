@@ -9,7 +9,7 @@ from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-SUPPORTED_STATIONS = frozenset({"ZBAA", "ZHHH"})
+SUPPORTED_STATIONS = frozenset({"ZBAA", "ZHHH", "LEMD"})
 
 
 class PathTendency(str, Enum):

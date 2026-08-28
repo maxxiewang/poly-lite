@@ -26,3 +26,11 @@ def test_predictability_is_defined_for_path_not_mechanism() -> None:
 
     assert "Predictability rates confidence in the final" in instructions
     assert "must not by itself lower path predictability" in instructions
+
+
+def test_lemd_analyst_does_not_treat_himawari_as_a_gap() -> None:
+    instructions = build_instructions(StationProfileRepository().load("LEMD"))
+
+    assert "never list" in instructions
+    assert "Himawari" in instructions
+    assert "METAR/TAF" in instructions

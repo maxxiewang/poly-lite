@@ -26,8 +26,14 @@ class StationProfile(BaseModel):
     timezone: str
     latitude: float
     longitude: float
+    elevation_m: float | None = None
     ncei_station_id: str
     policy_version: str
+    baseline_anchor_local_hour: int = Field(default=5, ge=0, le=22)
+    himawari_supported: bool = True
+    expected_peak_local_hour_median: int | None = Field(default=None, ge=0, le=23)
+    dry_heating_dewpoint_depression_c: float | None = Field(default=None, ge=0)
+    wind_shift_watch_degrees: float = Field(default=60, ge=0, le=180)
     climate_notes: list[str] = Field(default_factory=list)
     priority_mechanisms: list[str] = Field(default_factory=list)
     minimum_evidence_groups: list[str] = Field(default_factory=list)

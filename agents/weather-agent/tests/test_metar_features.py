@@ -10,7 +10,15 @@ from weather_agent.profiles import StationProfileRepository
 UTC = timezone.utc
 
 
-def _observation(at: datetime, temperature: int, weather: str = "") -> EvidenceItem:
+def _observation(
+    at: datetime,
+    temperature: int,
+    weather: str = "",
+    *,
+    dewpoint: int | None = None,
+    wind_direction: int = 180,
+    clouds: list[dict] | None = None,
+) -> EvidenceItem:
     return EvidenceItem(
         evidence_id=f"metar-{at.isoformat()}",
         source="fixture",
@@ -20,9 +28,10 @@ def _observation(at: datetime, temperature: int, weather: str = "") -> EvidenceI
         summary=f"Temperature {temperature} C",
         values={
             "temperature_c": temperature,
+            "dewpoint_c": dewpoint,
             "weather": weather,
-            "clouds": [{"cover": "OVC", "base": 4000}],
-            "wind_direction": 180,
+            "clouds": clouds or [{"cover": "OVC", "base": 4000}],
+            "wind_direction": wind_direction,
             "wind_speed": 3,
         },
     )
@@ -51,6 +60,41 @@ def test_metar_enricher_measures_slope_plateau_and_cloud_proxy() -> None:
     assert feature.values["latest_total_cloud_fraction_proxy"] == 1.0
     assert feature.values["latest_low_cloud_fraction_proxy"] == 1.0
     assert feature.values["latest_precipitation_reported"] is True
+
+
+def test_lemd_features_capture_dry_air_wind_shift_and_elevated_cloud() -> None:
+    start = datetime(2026, 8, 28, 10, 0, tzinfo=UTC)
+    observations = [
+        _observation(
+            start,
+            27,
+            dewpoint=11,
+            wind_direction=350,
+            clouds=[{"cover": "FEW", "base": 4000}],
+        ),
+        _observation(
+            start + timedelta(minutes=60),
+            30,
+            dewpoint=8,
+            wind_direction=70,
+            clouds=[{"cover": "BKN", "base": 12000}],
+        ),
+    ]
+    package = EvidencePackage(
+        station="LEMD",
+        as_of=start + timedelta(minutes=70),
+        items=observations,
+    )
+
+    feature = MetarHeatingFeatureEnricher().enrich(
+        package, StationProfileRepository().load("LEMD")
+    )[0]
+
+    assert feature.values["latest_dewpoint_depression_c"] == 22
+    assert feature.values["recent_dewpoint_change_c"] == -3
+    assert feature.values["recent_wind_direction_change_degrees"] == 80
+    assert feature.values["latest_elevated_cloud_fraction_proxy"] == 0.75
+    assert feature.values["recent_elevated_cloud_fraction_change"] == 0.75
 
 
 def test_pipeline_appends_deterministic_features() -> None:

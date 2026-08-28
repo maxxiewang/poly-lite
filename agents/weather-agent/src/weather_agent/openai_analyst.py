@@ -69,6 +69,13 @@ def inspect_prediction_inputs(ctx: RunContextWrapper[WeatherRunContext]) -> str:
 
 def build_instructions(profile: StationProfile) -> str:
     profile_json = profile.model_dump_json(indent=2)
+    coverage_guidance = ""
+    if not profile.himawari_supported:
+        coverage_guidance = """This station is outside registered Himawari
+coverage. Never request, require, or claim Himawari evidence, and never list
+its absence as an uncertainty, counter-signal, or evidence gap. Use METAR/TAF
+cloud and obscuration evidence until a suitable local source is registered.
+"""
     return f"""You analyze the same-day airport temperature heating chain.
 
 Return only the structured AnalysisProposal required by the output schema.
@@ -87,6 +94,8 @@ observed. Read observed_heating_status, solar_window, and recovery_capacity
 separately. Copy heating_debt_c from deterministic evidence; do not estimate it.
 Use recovery_capacity and hot_breakout_potential to describe the remaining
 future opportunity. Provide concrete next_watch_conditions for the next update.
+
+{coverage_guidance}
 
 Station-specific policy:
 {profile_json}

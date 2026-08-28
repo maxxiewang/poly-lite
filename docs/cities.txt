@@ -1,3 +1,34 @@
+第一梯队：最值得先训练成“专业站点分析员”
+
+这里的“★★★★★”是工程先验置信度，不是已经回测得到的预测准确率。
+
+排名  城市 / ICAO 先验  机制自由度  主要控制升温的东西  Agent最
+需要掌握1 北京 ZBAA ★★★★★ 低～中  云/SWR、低层气团、地表湿度  Cloud–Radiation H
+eating2 马德里 LEMD ★★★★★ 低  强太阳辐射、干边界层、暖冷平流  Dry Continental
+ Heating3 达拉斯 KDAL ★★★★★ 低～中  强辐射、混合层、暖平流；对流日除外  Hot Continenta
+l / Mixing4 安卡拉 LTAC ★★★★★ 低～中  高原干燥加热、云、平流  Plateau
+ Dry Heating5 奥斯汀 KAUS ★★★★½ 中低  强辐射、湿度变化、暖平流  Dry–Mo
+ist Transition6 华沙 EPWA ★★★★½ 中低  云/SWR、锋前暖平流、气团  Continental
+ Cloud/Advection7 武汉 ZHHH ★★★★½ 中低  云/SWR、高湿地表、季风气团  Hu
+mid Inland Heating8 勒克瑙 VILK ★★★★½ 中低  干热/季风转换、云、气溶胶 
+
+
+
+Monsoon–Dry Heating第二梯队：可以做，但必须先通过 
+Predictability Gate排名  城市 / ICAO
+ 先验  自由度  最大问题  当前适合的处理9 莫斯科 UU
+WW ★★★★  中  锋面/平流变化 非锋面日做10  亚特兰
+大 KATL ★★★★  中  午后对流  对流风险低时做11  
+巴黎 LFPB ★★★★  中  海洋性云系/锋面 稳定气团日做
+12  成都 ZUUU ★★★★  中  盆地低云/逆温 云场清晰时
+做13  重庆 ZUCK ★★★½  中  盆地+山地+湿热  主机制明确时做14
+  布宜诺斯艾利斯 SAEZ ★★★½  中  Pampas气团/锋面 稳定天气日做15  赫尔辛基 EFHK ★★★½  中  波罗的海+锋面 非海洋转换日做
+
+
+
+
+
+
 | 城市 | ICAO | 常规 METAR 报告时间（UTC） |
 | --- | --- | --- |
 | 惠灵顿 | NZWN | HH:00 / HH:30 |

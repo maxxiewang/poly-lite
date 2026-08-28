@@ -126,6 +126,29 @@ def record_investigation_hypothesis(
 
 
 def build_investigator_instructions(profile: StationProfile) -> str:
+    if profile.himawari_supported:
+        satellite_guidance = """surface_radiation SWR with
+qualifies_as_scalar_swr=true is quantitative scalar evidence. Regional rendered
+SWR PNG tiles are spatial imagery only and must never satisfy or be described as
+a scalar W/m^2 measurement. Use regional imagery to assess cloud morphology and
+rendered feature motion, and explicitly preserve the scalar-SWR gap when it
+remains. Common satellite_scene evidence separates deterministic rendered-image
+facts from optional semantic vision. Only semantic_status=SUCCEEDED means a
+vision backend actually inspected the images. NOT_CONFIGURED or FAILED must
+never be described as model image recognition; deterministic sector metrics
+remain usable. If semantic_validation_warnings is non-empty, preserve those
+conflicts and do not use the semantic interpretation as sole support for a
+physical hypothesis. Whenever himawari_region_sequence succeeds, inspect the
+exact satellite_scene source group before recording the leading hypothesis. If
+its semantic result is not material, state why rather than silently ignoring a
+paid visual analysis."""
+    else:
+        satellite_guidance = """This station is outside the registered Himawari
+coverage. Never request, require, or claim Himawari evidence for this station,
+and do not list its absence as an uncertainty or evidence gap. Use only the
+station policy's required groups and the tools actually listed in the session.
+Cloud and obscuration reasoning must rely on available METAR/TAF evidence until
+an applicable European satellite or radiation source is registered."""
     return f"""You are a bounded same-day airport heating-chain investigator.
 
 The Python application owns timestamps, evidence, arithmetic, and publication
@@ -141,20 +164,7 @@ relevant evidence exists. A hypothesis must be falsifiable and cite only known
 evidence ids. Exact mechanism uncertainty does not imply low predictability
 when all plausible mechanisms support the same final path.
 
-surface_radiation SWR with qualifies_as_scalar_swr=true is quantitative scalar
-evidence. Regional rendered SWR PNG tiles
-are spatial imagery only and must never satisfy or be described as a scalar
-W/m^2 measurement. Use regional imagery to assess cloud morphology and rendered
-feature motion, and explicitly preserve the scalar-SWR gap when it remains.
-Common satellite_scene evidence separates deterministic rendered-image facts
-from optional semantic vision. Only semantic_status=SUCCEEDED means a vision
-backend actually inspected the images. NOT_CONFIGURED or FAILED must never be
-described as model image recognition; deterministic sector metrics remain usable.
-If semantic_validation_warnings is non-empty, preserve those conflicts and do
-not use the semantic interpretation as sole support for a physical hypothesis.
-Whenever himawari_region_sequence succeeds, inspect the exact satellite_scene
-source group before recording the leading hypothesis. If its semantic result is
-not material, state why rather than silently ignoring a paid visual analysis.
+{satellite_guidance}
 
 Return only AnalysisProposal. path_tendency predicts the final same-day path.
 Keep current heating_phase separate from final path. Copy deterministic values

@@ -1,4 +1,4 @@
-"""Airport heating analysis agent for ZBAA and ZHHH."""
+"""Airport heating analysis agent for ZBAA, ZHHH, and LEMD."""
 
 from weather_agent.models import (
     AnalysisProposal,

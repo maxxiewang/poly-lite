@@ -1,9 +1,10 @@
 # Weather Agent
 
-面向机场当日升温链分析的独立 Python 服务。第一阶段只覆盖：
+面向机场当日升温链分析的独立 Python 服务。当前覆盖：
 
 - `ZBAA`：北京首都国际机场
 - `ZHHH`：武汉天河国际机场
+- `LEMD`：马德里阿道弗·苏亚雷斯马德里-巴拉哈斯机场
 
 ## V1 目标
 
@@ -36,7 +37,7 @@ Python 质量检查
 
 1. Python 负责数据、时间校验和确定性计算。
 2. Agents SDK 负责机制分析和必要的附加调查。
-3. 一个 Weather Agent 服务两个机场，机场差异由版本化分析策略表达。
+3. 一个 Weather Agent 服务多个机场，机场差异由版本化分析策略表达。
 4. 业务状态保存在自己的数据库，不依赖 Agent 会话作为事实来源。
 5. 准确度优先；证据不足时允许输出不可判断。
 6. 新经验先进入案例与回测，验证后才能升级生产策略。
@@ -45,7 +46,9 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
-- ZBAA、ZHHH 独立、版本化的 JSON 策略配置；
+- ZBAA、ZHHH、LEMD 独立、版本化的 JSON 策略配置；
+- LEMD独立策略：当地07时历史锚点、延迟到16时附近的常见峰值、干燥边界层
+  支持、风向/露点突变监视，以及对Himawari亚太覆盖范围的显式排除；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；
@@ -154,13 +157,16 @@ METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两�
 `heating_chain_features` 证据，包括最近 90 分钟温度回归斜率、连续同温平台时长、
 当日净升温、最高温、METAR 云量代理和降水标记。这些是确定性特征，不由模型估算。
 
-默认还会读取 JAXA Himawari Monitor P-Tree 的点位时间序列。有效SWR/CLOT记录进入
-`radiation_cloud`；`nan` 和产品填充值不会被解释成零辐射或无云。JAXA超时或返回
-异常时，管线会增加 `data_quality` 记录并继续处理METAR，但不会满足辐射云证据门槛。
+对覆盖范围内的站点，默认还会读取 JAXA Himawari Monitor P-Tree 的点位时间序列。
+有效CLOT进入`radiation_cloud`，合格的定量SWR进入`surface_radiation`；`nan`和产品
+填充值不会被解释成零辐射或无云。JAXA超时或返回异常时，管线会增加
+`data_quality`记录并继续处理METAR。LEMD不在Himawari覆盖范围内，代码会跳过该来源，
+不会把缺失的JAXA证据解释为无云或低辐射。
 
 `baseline-sync` 是显式的离线/低频同步，不会在每次实时分析时下载多年CSV。同步后，
-`fetch` 会自动用历史库生成 `baseline_comparison`：今天从本地05时锚点开始的累计
-升温，与前些年相近日序（默认±21天）在同一时刻的P10/P25/中位数/P75/P90比较。
+`fetch` 会自动用历史库生成 `baseline_comparison`：ZBAA/ZHHH从当地05时、LEMD从
+当地07时锚点开始计算累计升温，与前些年相近日序（默认±21天）在同一时刻的
+P10/P25/中位数/P75/P90比较。
 默认至少需要20个有效历史机场日，否则不生成基线证据。
 
 `analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、Himawari、历史基线、
@@ -203,7 +209,7 @@ weather-agent --config config/weather-agent.local.toml vision-check
 `vision.enabled=true`。失败分为超时、鉴权、限流、不支持图片、不支持结构化输出、
 上游API错误和无效模型输出；任何失败都不会删除确定性场景事实。
 
-`status` 是ZBAA本地预测检查入口：它联网更新数据并打印当前升温链、历史亏损、
+`status` 是站点确定性预测检查入口：它联网更新数据并打印当前升温链、历史亏损、
 剩余太阳窗口和追回能力，但不调用LLM。若历史库或关键实时来源缺失，会明确列出
 `missing_required_evidence_groups`，不会给出伪完整信号。
 

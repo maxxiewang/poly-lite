@@ -61,9 +61,31 @@ class MetarHeatingFeatureEnricher:
         recent_slope = _temperature_slope_per_hour(recent)
         plateau_minutes = _plateau_minutes(observations)
         latest_cloud = _cloud_metrics(latest.values.get("clouds") or [])
+        earliest_recent_cloud = _cloud_metrics(
+            recent[0].values.get("clouds") or []
+        )
         latest_weather = str(latest.values.get("weather") or "")
         precipitation = _has_precipitation(latest_weather)
         observation_gaps = _observation_gaps_minutes(observations)
+        latest_dewpoint = _number(latest.values.get("dewpoint_c"))
+        recent_dewpoints = [
+            _number(item.values.get("dewpoint_c")) for item in recent
+        ]
+        recent_dewpoints = [value for value in recent_dewpoints if value is not None]
+        latest_wind_direction = _number(latest.values.get("wind_direction"))
+        recent_wind_directions = [
+            _number(item.values.get("wind_direction")) for item in recent
+        ]
+        recent_wind_directions = [
+            value for value in recent_wind_directions if value is not None
+        ]
+        latest_wind_speed = _number(latest.values.get("wind_speed"))
+        recent_wind_speeds = [
+            _number(item.values.get("wind_speed")) for item in recent
+        ]
+        recent_wind_speeds = [
+            value for value in recent_wind_speeds if value is not None
+        ]
 
         values: dict[str, Any] = {
             "station": package.station,
@@ -82,10 +104,40 @@ class MetarHeatingFeatureEnricher:
             "plateau_minutes": plateau_minutes,
             "latest_total_cloud_fraction_proxy": latest_cloud["total"],
             "latest_low_cloud_fraction_proxy": latest_cloud["low"],
+            "latest_elevated_cloud_fraction_proxy": latest_cloud["elevated"],
+            "recent_total_cloud_fraction_change": round(
+                latest_cloud["total"] - earliest_recent_cloud["total"], 3
+            ),
+            "recent_elevated_cloud_fraction_change": round(
+                latest_cloud["elevated"] - earliest_recent_cloud["elevated"], 3
+            ),
             "latest_precipitation_reported": precipitation,
             "latest_weather": latest_weather or None,
-            "latest_wind_direction": latest.values.get("wind_direction"),
-            "latest_wind_speed": latest.values.get("wind_speed"),
+            "latest_dewpoint_c": latest_dewpoint,
+            "latest_dewpoint_depression_c": (
+                round(latest_temperature - latest_dewpoint, 2)
+                if latest_dewpoint is not None
+                else None
+            ),
+            "recent_dewpoint_change_c": (
+                round(recent_dewpoints[-1] - recent_dewpoints[0], 2)
+                if len(recent_dewpoints) >= 2
+                else None
+            ),
+            "latest_wind_direction": latest_wind_direction,
+            "latest_wind_speed": latest_wind_speed,
+            "recent_wind_direction_change_degrees": (
+                _angular_difference(
+                    recent_wind_directions[-1], recent_wind_directions[0]
+                )
+                if len(recent_wind_directions) >= 2
+                else None
+            ),
+            "recent_wind_speed_change": (
+                round(recent_wind_speeds[-1] - recent_wind_speeds[0], 2)
+                if len(recent_wind_speeds) >= 2
+                else None
+            ),
             "maximum_observation_gap_minutes": max(observation_gaps, default=0.0),
             "input_evidence_ids": [item.evidence_id for item in observations],
         }
@@ -99,6 +151,8 @@ class MetarHeatingFeatureEnricher:
             f"latest {latest_temperature:g} C, recent slope {slope_text}, "
             f"plateau {plateau_minutes:.0f} minutes, "
             f"cloud proxy {latest_cloud['total']:.3f}, "
+            f"dewpoint depression="
+            f"{values['latest_dewpoint_depression_c']!s} C, "
             f"precipitation={precipitation}."
         )
         return [
@@ -155,6 +209,7 @@ def _plateau_minutes(items: list[EvidenceItem]) -> float:
 def _cloud_metrics(clouds: list[dict[str, Any]]) -> dict[str, float]:
     fractions: list[float] = []
     low_fractions: list[float] = []
+    elevated_fractions: list[float] = []
     for layer in clouds:
         fraction = _CLOUD_FRACTION.get(str(layer.get("cover") or "").upper())
         if fraction is None:
@@ -163,10 +218,17 @@ def _cloud_metrics(clouds: list[dict[str, Any]]) -> dict[str, float]:
         base = _number(layer.get("base"))
         if base is not None and base <= 6500:
             low_fractions.append(fraction)
+        elif base is not None:
+            elevated_fractions.append(fraction)
     return {
         "total": max(fractions, default=0.0),
         "low": max(low_fractions, default=0.0),
+        "elevated": max(elevated_fractions, default=0.0),
     }
+
+
+def _angular_difference(left: float, right: float) -> float:
+    return round(abs((left - right + 180) % 360 - 180), 1)
 
 
 def _has_precipitation(weather: str) -> bool:

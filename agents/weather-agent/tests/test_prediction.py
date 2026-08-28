@@ -125,6 +125,50 @@ def test_late_cloudy_rainy_conditions_cannot_recover_large_debt() -> None:
     assert result["suggested_path_tendency"] == PathTendency.COLD.value
 
 
+def test_lemd_watch_conditions_use_local_sources_and_late_peak() -> None:
+    zbaa_package = _recovery_package(
+        debt=2.0,
+        strong_minutes=240,
+        effective_minutes=360,
+        slope=0.8,
+        cloud=0.0,
+        precipitation=False,
+        clot=2.0,
+        clot_change=-4.0,
+    )
+    package = EvidencePackage(
+        station="LEMD",
+        as_of=datetime(2026, 8, 28, 11, 0, tzinfo=UTC),
+        items=zbaa_package.items[:-1],
+    )
+    feature = next(
+        item for item in package.items if item.source_group == "heating_chain_features"
+    )
+    feature.values.update(
+        {
+            "latest_dewpoint_depression_c": 15,
+            "recent_dewpoint_change_c": -4,
+            "recent_wind_direction_change_degrees": 70,
+            "recent_elevated_cloud_fraction_change": 0.5,
+        }
+    )
+
+    result = RecoveryCapacityEnricher().enrich(
+        package, StationProfileRepository().load("LEMD")
+    )[0].values
+
+    assert not any("Himawari" in condition for condition in result["next_watch_conditions"])
+    assert any("METAR和TAF" in condition for condition in result["next_watch_conditions"])
+    assert any("16时前" in condition for condition in result["next_watch_conditions"])
+    assert any("风向" in condition for condition in result["next_watch_conditions"])
+    assert any("露点" in condition for condition in result["next_watch_conditions"])
+    assert any("中高云" in condition for condition in result["next_watch_conditions"])
+    assert result["score_breakdown"]["delayed_peak_guard"] == 1
+    assert result["score_breakdown"]["dry_boundary_layer"] == 1
+    assert result["typical_peak_guard_active"] is True
+    assert result["dry_boundary_layer_support"] is True
+
+
 def _recovery_package(
     *,
     debt,

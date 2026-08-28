@@ -1,4 +1,4 @@
-"""Deterministic real-time prediction inputs for the ZBAA Golden Case."""
+"""Deterministic real-time heating-path inputs for supported airports."""
 
 from __future__ import annotations
 
@@ -57,6 +57,8 @@ class RecoveryCapacityAssessment(BaseModel):
     heating_debt_c: float
     remaining_strong_heating_minutes: int
     remaining_effective_heating_minutes: int
+    typical_peak_guard_active: bool
+    dry_boundary_layer_support: bool
     next_watch_conditions: list[str]
 
 
@@ -198,6 +200,12 @@ class RecoveryCapacityEnricher:
             -1 if features.values.get("latest_precipitation_reported") else 0
         )
         score["himawari"] = _himawari_score(package)
+        score["delayed_peak_guard"] = _delayed_peak_guard_score(
+            package, profile, solar
+        )
+        score["dry_boundary_layer"] = _dry_boundary_layer_score(
+            features.values, profile
+        )
         total = sum(score.values())
         if total >= 4:
             capacity = RecoveryLevel.HIGH
@@ -239,7 +247,7 @@ class RecoveryCapacityEnricher:
         else:
             hot_potential = RecoveryLevel.LOW
 
-        watch = _watch_conditions(package, observed, solar)
+        watch = _watch_conditions(package, observed, solar, profile)
         assessment = RecoveryCapacityAssessment(
             capacity=capacity,
             hot_breakout_potential=hot_potential,
@@ -250,6 +258,8 @@ class RecoveryCapacityEnricher:
             heating_debt_c=observed.heating_debt_c,
             remaining_strong_heating_minutes=solar.remaining_strong_heating_minutes,
             remaining_effective_heating_minutes=solar.remaining_effective_heating_minutes,
+            typical_peak_guard_active=score["delayed_peak_guard"] > 0,
+            dry_boundary_layer_support=score["dry_boundary_layer"] > 0,
             next_watch_conditions=watch,
         )
         inputs = [observed_item, solar_item, features]
@@ -365,6 +375,36 @@ def _himawari_score(package: EvidencePackage) -> int:
     return max(-2, min(2, score))
 
 
+def _delayed_peak_guard_score(
+    package: EvidencePackage,
+    profile: StationProfile,
+    solar: SolarHeatingWindow,
+) -> int:
+    peak_hour = profile.expected_peak_local_hour_median
+    if peak_hour is None:
+        return 0
+    local = package.as_of.astimezone(ZoneInfo(profile.timezone))
+    if local.hour < peak_hour and solar.remaining_effective_heating_minutes >= 120:
+        return 1
+    return 0
+
+
+def _dry_boundary_layer_score(
+    values: dict[str, Any], profile: StationProfile
+) -> int:
+    threshold = profile.dry_heating_dewpoint_depression_c
+    depression = values.get("latest_dewpoint_depression_c")
+    if threshold is None or not isinstance(depression, (int, float)):
+        return 0
+    if (
+        depression >= threshold
+        and not values.get("latest_precipitation_reported")
+        and float(values.get("latest_total_cloud_fraction_proxy") or 0) <= 0.375
+    ):
+        return 1
+    return 0
+
+
 def _full_recovery_likely(
     debt: float, capacity: RecoveryLevel, solar: SolarHeatingWindow
 ) -> bool:
@@ -384,13 +424,35 @@ def _watch_conditions(
     package: EvidencePackage,
     observed: ObservedHeatingStatus,
     solar: SolarHeatingWindow,
+    profile: StationProfile,
 ) -> list[str]:
-    conditions = [
-        "下一份METAR的温度斜率是否明显加速",
-        "Himawari云光学厚度是否持续下降",
-    ]
+    conditions = ["下一份METAR的温度斜率是否明显加速"]
+    features = _latest_group(package, "heating_chain_features")
+    feature_values = features.values if features is not None else {}
+    if profile.himawari_supported:
+        conditions.append("Himawari云光学厚度是否持续下降")
+    else:
+        conditions.append("后续METAR和TAF是否显示高云、对流云或尘雾正在增加")
     if observed.heating_debt_c > 1.5:
         conditions.append("累计升温亏损能否在强辐射窗口结束前收窄至1.5℃以内")
+    if profile.expected_peak_local_hour_median is not None:
+        local_hour = package.as_of.astimezone(ZoneInfo(profile.timezone)).hour
+        if local_hour < profile.expected_peak_local_hour_median:
+            conditions.append(
+                f"当地典型峰值时段{profile.expected_peak_local_hour_median}时前"
+                "温度是否保持正斜率"
+            )
+    wind_shift = feature_values.get("recent_wind_direction_change_degrees")
+    if isinstance(wind_shift, (int, float)) and wind_shift >= profile.wind_shift_watch_degrees:
+        conditions.append("近期风向已明显转变，后续METAR温度和露点是否显示冷暖平流")
+    dewpoint_change = feature_values.get("recent_dewpoint_change_c")
+    if isinstance(dewpoint_change, (int, float)) and abs(dewpoint_change) >= 3:
+        conditions.append("近期露点变化是否延续并确认气团转换")
+    elevated_cloud_change = feature_values.get(
+        "recent_elevated_cloud_fraction_change"
+    )
+    if isinstance(elevated_cloud_change, (int, float)) and elevated_cloud_change >= 0.375:
+        conditions.append("新增中高云是否开始削弱后续短波升温")
     if solar.solar_noon_passed:
         conditions.append("太阳过中天后温度是否仍能维持正斜率")
     if any(

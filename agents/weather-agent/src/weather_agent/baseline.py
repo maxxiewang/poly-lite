@@ -20,7 +20,7 @@ class HistoricalHeatingBaselineEnricher:
         store: NceiMetarHistoryStore,
         *,
         season_window_days: int = 21,
-        anchor_local_hour: int = 5,
+        anchor_local_hour: int | None = None,
         minimum_sample_days: int = 20,
     ) -> None:
         self.store = store
@@ -33,9 +33,14 @@ class HistoricalHeatingBaselineEnricher:
     ) -> list[EvidenceItem]:
         timezone = ZoneInfo(profile.timezone)
         as_of_local = package.as_of.astimezone(timezone)
+        anchor_local_hour = (
+            self.anchor_local_hour
+            if self.anchor_local_hour is not None
+            else profile.baseline_anchor_local_hour
+        )
         current = _current_metars(package, timezone)
         current_pair = _anchor_and_target(
-            current, as_of_local, self.anchor_local_hour
+            current, as_of_local, anchor_local_hour
         )
         if current_pair is None:
             return []
@@ -56,7 +61,7 @@ class HistoricalHeatingBaselineEnricher:
                 time(as_of_local.hour, as_of_local.minute),
                 tzinfo=timezone,
             )
-            pair = _anchor_and_target(observations, target, self.anchor_local_hour)
+            pair = _anchor_and_target(observations, target, anchor_local_hour)
             if pair is not None:
                 samples.append((local_date, pair[1][1] - pair[0][1]))
         if len(samples) < self.minimum_sample_days:
@@ -89,7 +94,7 @@ class HistoricalHeatingBaselineEnricher:
                 values={
                     "station": profile.station,
                     "baseline_version": "ncei-metar-seasonal-v1",
-                    "anchor_local_hour": self.anchor_local_hour,
+                    "anchor_local_hour": anchor_local_hour,
                     "target_local_time": as_of_local.strftime("%H:%M"),
                     "season_window_days": self.season_window_days,
                     "sample_days": len(rises),

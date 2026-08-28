@@ -9,6 +9,7 @@ from weather_agent.profiles import StationProfileRepository
 
 UTC = timezone.utc
 CST = ZoneInfo("Asia/Shanghai")
+MADRID = ZoneInfo("Europe/Madrid")
 
 
 def test_ncei_csv_import_keeps_only_metar_and_decodes_temperature(tmp_path) -> None:
@@ -75,6 +76,43 @@ def test_historical_baseline_compares_accumulated_rise(tmp_path) -> None:
     assert evidence.values["baseline_median_rise_c"] == 6
     assert evidence.values["rise_anomaly_c"] == -3
     assert evidence.values["sample_days"] == 5
+
+
+def test_lemd_baseline_uses_station_specific_seven_am_anchor(tmp_path) -> None:
+    store = NceiMetarHistoryStore(tmp_path / "lemd-history.sqlite3")
+    historical_day = date(2025, 7, 15)
+    historical_anchor = datetime.combine(
+        historical_day, datetime.min.time(), tzinfo=MADRID
+    ) + timedelta(hours=7)
+    historical_target = historical_anchor + timedelta(hours=8)
+    store.upsert(
+        [
+            HistoricalMetar("LEMD", historical_anchor.astimezone(UTC), 18.0),
+            HistoricalMetar("LEMD", historical_target.astimezone(UTC), 32.0),
+        ]
+    )
+
+    current_day = date(2026, 7, 15)
+    current_anchor = datetime.combine(
+        current_day, datetime.min.time(), tzinfo=MADRID
+    ) + timedelta(hours=7)
+    current_target = current_anchor + timedelta(hours=8)
+    package = EvidencePackage(
+        station="LEMD",
+        as_of=current_target.astimezone(UTC) + timedelta(minutes=10),
+        items=[
+            _current_metar("lemd-anchor", current_anchor.astimezone(UTC), 20),
+            _current_metar("lemd-target", current_target.astimezone(UTC), 33),
+        ],
+    )
+
+    evidence = HistoricalHeatingBaselineEnricher(
+        store, minimum_sample_days=1
+    ).enrich(package, StationProfileRepository().load("LEMD"))[0]
+
+    assert evidence.values["anchor_local_hour"] == 7
+    assert evidence.values["observed_accumulated_rise_c"] == 13
+    assert evidence.values["baseline_median_rise_c"] == 14
 
 
 def _current_metar(evidence_id: str, observed_at: datetime, temperature: int):
