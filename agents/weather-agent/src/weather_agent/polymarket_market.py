@@ -383,6 +383,20 @@ class PolymarketMarketStore:
             ).fetchone()
         return WeatherMarketSnapshot.model_validate_json(row[0]) if row else None
 
+    def list_snapshots(
+        self, station: str, local_date: date
+    ) -> list[WeatherMarketSnapshot]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT payload_json FROM polymarket_weather_snapshots
+                WHERE station = ? AND local_date = ?
+                ORDER BY captured_at, id
+                """,
+                (station, local_date.isoformat()),
+            ).fetchall()
+        return [WeatherMarketSnapshot.model_validate_json(row[0]) for row in rows]
+
     def count(self, station: str | None = None) -> int:
         with self._connect() as connection:
             if station is None:

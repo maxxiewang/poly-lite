@@ -86,6 +86,12 @@ from weather_agent.prediction import (
     SolarHeatingWindowEnricher,
 )
 from weather_agent.repository import SQLiteWeatherRepository
+from weather_agent.replay import (
+    ReplayRepository,
+    VerifiedSettlement,
+    replay_frozen_forecasts,
+    summarize_replay_reports,
+)
 from weather_agent.radar_scene import (
     CommonRadarSceneAnalyzer,
     FileRadarSemanticCache,
@@ -217,6 +223,32 @@ def _parser() -> argparse.ArgumentParser:
     opportunity.add_argument(
         "--vision", action=argparse.BooleanOptionalAction, default=None
     )
+
+    replay = subparsers.add_parser(
+        "replay",
+        help="score frozen forecasts against a verified final settlement temperature",
+    )
+    replay.add_argument("--station", choices=STATION_CHOICES, required=True)
+    replay.add_argument("--database")
+    replay.add_argument("--local-date", type=date.fromisoformat, required=True)
+    settled_high = replay.add_mutually_exclusive_group(required=True)
+    settled_high.add_argument("--settled-high-c", type=float)
+    settled_high.add_argument("--settled-high-f", type=float)
+    replay.add_argument("--settlement-source", required=True)
+    replay.add_argument("--max-market-lag-minutes", type=int, default=30)
+    replay.add_argument("--entry-edge", type=float, default=0.08)
+    replay.add_argument(
+        "--assumed-fee-rate",
+        type=float,
+        help="explicit research override when archived quotes have no fee rate",
+    )
+
+    replay_summary = subparsers.add_parser(
+        "replay-summary",
+        help="aggregate the latest replay for each settled station-day",
+    )
+    replay_summary.add_argument("--station", choices=STATION_CHOICES, required=True)
+    replay_summary.add_argument("--database")
 
     investigate = subparsers.add_parser(
         "investigate",
@@ -389,6 +421,49 @@ def main() -> None:
             )
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        return
+    if args.command == "replay":
+        settled_high_c = (
+            args.settled_high_c
+            if args.settled_high_c is not None
+            else (args.settled_high_f - 32) * 5 / 9
+        )
+        settlement = VerifiedSettlement(
+            station=args.station,
+            local_date=args.local_date,
+            high_temperature_c=settled_high_c,
+            source=args.settlement_source,
+            verified_at=datetime.now(timezone.utc),
+        )
+        report = replay_frozen_forecasts(
+            InvestmentRepository(database).list_forecasts(
+                args.station, args.local_date
+            ),
+            PolymarketMarketStore(database).list_snapshots(
+                args.station, args.local_date
+            ),
+            settlement,
+            max_market_lag_minutes=args.max_market_lag_minutes,
+            entry_edge=args.entry_edge,
+            assumed_fee_rate=args.assumed_fee_rate,
+        )
+        replay_repository = ReplayRepository(database)
+        replay_repository.save_settlement(settlement)
+        report_id = replay_repository.save_report(report)
+        print(
+            json.dumps(
+                {"report_id": report_id, **report.model_dump(mode="json")},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    if args.command == "replay-summary":
+        replay_repository = ReplayRepository(database)
+        summary = summarize_replay_reports(
+            replay_repository.list_reports(args.station), args.station
+        )
+        print(summary.model_dump_json(indent=2))
         return
     if args.command == "investigate":
         vision_enabled = (
@@ -776,6 +851,7 @@ async def _opportunity(
             weather_run.evidence, weather_run.state.local_date
         ),
         calibration_ready=False,
+        evidence=weather_run.evidence,
     )
     repository = InvestmentRepository(database)
     repository.save_forecast(forecast)

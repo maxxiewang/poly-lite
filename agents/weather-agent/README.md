@@ -73,6 +73,9 @@ Python 质量检查
 - 独立的Polymarket只读市场组件：按站点当地日期发现城市最高温事件，读取每个
   Yes/No token的CLOB最优买卖价、挂单量、点差和最小订单参数，并追加归档到
   weather-agent自己的SQLite；不依赖Next.js服务；
+- KDAL机制驱动的影子概率层：在不改动正式公平概率的前提下，按升温路径、追回能力、
+  周边冷湿边界、本站降水和TAF中断风险对历史样本作可审计的秩权重敏感性分析；
+  影子结果固定标记为未校准、不可执行，供回放验证而不是直接下注；
 - ZBAA太阳高度、日出/日落、剩余强辐射和有效升温分钟数；
 - 当前累计升温、历史位置和 `heating_debt_c`；
 - 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
@@ -154,6 +157,11 @@ python3.11 -m venv .venv
   --station KDAL --local-date 2026-08-28 --database weather.sqlite3
 .venv/bin/weather-agent --config config/weather-agent.local.toml opportunity \
   --station KDAL --database weather.sqlite3 --no-himawari --vision
+.venv/bin/weather-agent --config config/weather-agent.local.toml replay \
+  --station KDAL --local-date 2026-08-28 --settled-high-f 100 \
+  --settlement-source "verified Polymarket resolution source" --database weather.sqlite3
+.venv/bin/weather-agent --config config/weather-agent.local.toml replay-summary \
+  --station KDAL --database weather.sqlite3
 .venv/bin/weather-agent --config config/weather-agent.local.toml investigate \
   --station ZBAA --tool-budget 4
 .venv/bin/weather-agent status --station ZBAA --database weather.sqlite3
@@ -247,9 +255,40 @@ Polymarket之前冻结并写入`frozen_weather_forecasts`。第二阶段Investme
 `trade_signals`。当前`execution_enabled=false`，不会创建订单。
 
 第一阶段实现不把“方向偏热/偏冷”伪装成0.1度精确预测。LLM负责判断升温机制和分布
-方向；档位概率来自冻结历史样本及结算取整。正式`ENTER`还要求NWP输入、样本外概率
+方向；基础档位概率来自冻结历史样本及结算取整。KDAL另外生成
+`shadow_adjustment`：`HOT/COLD`只对样本秩做温和或中等倾斜，冷湿边界或本站降水可
+触发强冷侧倾斜，TAF对流/降水/限温云只放宽尾部。没有明确方向机制时保持
+`NEUTRAL/NONE`，影子分布与基础分布一致，避免因普通观测噪声反复翻向。
+
+冻结阶段还会生成`primary_corridor`：从按温度排序的互斥档位中，选择覆盖至少60%
+概率的最短连续区间，并记录最高单档概率及其相对第二名的优势。只有最高单档概率
+至少50%、且领先第二名至少15个百分点，才设置`exact_bucket_resolved=true`。如果主
+走廊仍横跨相邻档位，说明系统只能判断温度范围，不能可靠分辨一两华氏度的盘口边界。
+此时Investment Agent必须对走廊内任何单档YES或NO建议`WATCH`，Python也会追加
+`ADJACENT_BUCKET_RESOLUTION_INSUFFICIENT`硬拒绝。`HOT/COLD`只描述相对历史路径，
+不能被解释为自动跨入下一高温/低温档。旧冻结快照没有该字段时，交易校验会从原始
+档位概率重新计算，不能绕过新门禁。
+
+影子层的`calibrated=false`和`execution_eligible=false`是硬约束；Investment Agent和
+Python交易规则仍只使用正式`bucket_probabilities`计算公平概率。只有经过冻结时刻回放，
+证明影子分布的Brier/log loss、校准度和交易摩擦后收益优于基础分布，才允许另起策略
+版本晋升。正式`ENTER`还要求NWP输入、样本外概率
 校准、至少50个样本日、扣费净边际至少8个百分点和连续两轮同方向确认。任一门槛缺失
 时，即使原始价差很大也保持`WATCH`。
+
+`replay`要求显式提供已经核验的最终结算温度和来源，不会把日内METAR最高值或邻站
+温度自动冒充市场结算。每个冻结预测只匹配其`frozen_at`之后、默认30分钟窗口内的
+第一份盘口快照；早于冻结时刻的快照不会进入评分。最终温度按当时市场自身的摄氏/
+华氏取整和档位边界映射为唯一赢家。结算写入`verified_weather_settlements`，同一
+机场日不能被另一组温度或来源静默覆盖；回放报告追加到`weather_replay_reports`。
+
+每次回放分别输出基础/影子分布的多分类Brier、log loss、最高概率档命中率，以及
+影子冷暖方向翻转数。研究交易模拟只交易互斥档位的YES份额：入场用best ask，退出用
+best bid，并计入归档费率；只有扣费净边际达到`--entry-edge`才换仓。缺费率时默认不
+伪造收益，可通过`--assumed-fee-rate`显式做敏感性实验；回放候选同样服从主概率走廊
+的单档解析门禁。`replay-summary`只选每个结算日
+最新一份报告，汇总跨日均值、top-label可靠度分箱/ECE、换仓次数和一份额模拟收益。
+这些是研究指标，不会自动把`calibration_ready`改成true。
 
 `investigate` 是正在演进的Agent入口。它以固定 `as_of` 创建调查会话，初始只采集
 本站航空报文；Agent会看到当前缺失的必需证据组和可用工具目录，自行决定是否调用
@@ -306,10 +345,11 @@ weather-agent --config config/weather-agent.local.toml radar-fetch \
 
 ## 下一条实施链
 
-目前METAR/TAF、显式运行NWP、卫星、雷达、历史升温基线和投资handoff均已进入独立
-weather-agent链路。下一阶段依次接入：
+目前METAR/TAF、显式运行NWP、卫星、雷达、历史升温基线、周边站动态上游选择、
+投资handoff、KDAL影子概率、冻结时刻回放和跨日可靠度汇总均已进入独立
+weather-agent链路。后续依次完成：
 
-1. 冻结时刻回放器，同时检验NWP站点偏差和`COLD/HOT/UNRESOLVED`判断；
-2. KDAL接入HRRR/NBM原生产品，与当前全球模式路径分开校准；
-3. 周边机场按风向和边界位置动态选择，而不是固定平均；
-4. 对JAXA产品实际发布延迟进行长期统计，替代当前保守固定值。
+1. 持续采集同一机场日的多轮冻结预测和盘口，并在日终录入核验结算；
+2. 累积足够结算日，比较基础/影子的样本外评分、ECE、换仓次数和摩擦后收益；
+3. 根据回放结果决定是否接入HRRR/NBM原生产品，并与全球模式分开校准；
+4. 预先确定晋升门槛，只有样本外结果通过才创建可执行概率策略新版本。

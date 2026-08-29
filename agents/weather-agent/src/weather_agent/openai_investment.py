@@ -35,6 +35,22 @@ edge, why it may exist now, the principal uncertainty, and observable
 invalidation conditions. Python independently recomputes price, fees, edge,
 eligibility, confirmations, and the final action after your proposal.
 
+The forecast may also contain shadow_adjustment. It is an uncalibrated,
+non-executable sensitivity analysis showing how weather mechanisms would tilt
+historical samples. You may discuss it as uncertainty or research context, but
+must use bucket_probabilities—not shadow_adjustment.bucket_probabilities—as the
+formal fair probabilities and must never claim the shadow values are tradable.
+
+The forecast also contains primary_corridor. It is the smallest contiguous set
+of temperature buckets carrying at least 60% of the frozen probability. When it
+contains multiple adjacent buckets and exact_bucket_resolved is false, the
+weather model has identified a useful temperature corridor but has not resolved
+the one- or two-degree market boundary. Recommend WATCH for every single-bucket
+trade inside that corridor, on either YES or NO. In particular, do not turn the
+inability to distinguish two adjacent central buckets into a NO thesis against
+one of them. HOT/COLD describes the path relative to baseline; it does not by
+itself imply the next hotter/colder market bucket.
+
 Do not claim a formal trade merely because raw model-market divergence is
 large. Treat missing NWP, missing calibration, missing fees, inadequate sample
 size, stale books, or insufficient confirmations as reasons to recommend WATCH.

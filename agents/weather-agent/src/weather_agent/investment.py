@@ -10,7 +10,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from weather_agent.models import Predictability, WeatherSignal
+from weather_agent.models import EvidencePackage, PathTendency, Predictability, WeatherSignal
 from weather_agent.polymarket_market import WeatherMarketQuote, WeatherMarketSnapshot
 
 
@@ -37,6 +37,54 @@ class BucketProbability(BaseModel):
     sample_count: int = Field(ge=0)
 
 
+class ShadowBucketProbability(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bucket_label: str
+    probability: float = Field(ge=0, le=1)
+    sample_weight: float = Field(ge=0)
+
+
+class ShadowDistributionAdjustment(BaseModel):
+    """Uncalibrated mechanism sensitivity; never used as executable fair value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    policy_version: str = "kdal-mechanism-shadow-v1"
+    direction: str
+    strength: str
+    uncertainty: str
+    reason_codes: list[str] = Field(default_factory=list)
+    effective_sample_size: float = Field(gt=0)
+    calibrated: bool = False
+    execution_eligible: bool = False
+    bucket_probabilities: list[ShadowBucketProbability]
+
+    @model_validator(mode="after")
+    def validate_shadow_distribution(self) -> "ShadowDistributionAdjustment":
+        total = sum(item.probability for item in self.bucket_probabilities)
+        if abs(total - 1.0) > 1e-6:
+            raise ValueError(f"shadow bucket probabilities must sum to 1, got {total}")
+        if self.calibrated or self.execution_eligible:
+            raise ValueError("shadow distribution cannot be executable or calibrated")
+        return self
+
+
+class PrimaryProbabilityCorridor(BaseModel):
+    """Smallest adjacent bucket corridor carrying the target forecast mass."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bucket_labels: list[str] = Field(min_length=1)
+    probability: float = Field(ge=0, le=1)
+    target_probability: float = Field(gt=0, le=1)
+    top_bucket_label: str
+    top_bucket_probability: float = Field(ge=0, le=1)
+    runner_up_probability: float = Field(ge=0, le=1)
+    top_bucket_margin: float = Field(ge=0, le=1)
+    exact_bucket_resolved: bool
+
+
 class FrozenWeatherForecast(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -51,6 +99,8 @@ class FrozenWeatherForecast(BaseModel):
     calibration_ready: bool = False
     sample_days: int = Field(ge=1)
     bucket_probabilities: list[BucketProbability]
+    primary_corridor: PrimaryProbabilityCorridor | None = None
+    shadow_adjustment: ShadowDistributionAdjustment | None = None
 
     @model_validator(mode="after")
     def validate_distribution(self) -> "FrozenWeatherForecast":
@@ -59,6 +109,10 @@ class FrozenWeatherForecast(BaseModel):
             raise ValueError(f"bucket probabilities must sum to 1, got {total}")
         if not self.market_blind:
             raise ValueError("weather forecast must be frozen before seeing market prices")
+        if self.primary_corridor is not None:
+            labels = {item.bucket_label for item in self.bucket_probabilities}
+            if not set(self.primary_corridor.bucket_labels).issubset(labels):
+                raise ValueError("primary corridor contains an unknown market bucket")
         return self
 
 
@@ -104,6 +158,7 @@ class TradePolicyConfig(BaseModel):
     minimum_sample_days: int = Field(default=50, ge=1)
     required_confirmations: int = Field(default=2, ge=1)
     require_nwp: bool = True
+    require_exact_resolution_inside_primary_corridor: bool = True
 
 
 class InvestmentRepository:
@@ -191,6 +246,21 @@ class InvestmentRepository:
             ).fetchone()
         return TradeSignal.model_validate_json(row[0]) if row else None
 
+    def list_forecasts(
+        self, station: str, local_date: date
+    ) -> list[FrozenWeatherForecast]:
+        """Return immutable forecasts in the order they became available."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT forecast_json FROM frozen_weather_forecasts
+                WHERE station = ? AND local_date = ?
+                ORDER BY frozen_at, forecast_id
+                """,
+                (station, local_date.isoformat()),
+            ).fetchall()
+        return [FrozenWeatherForecast.model_validate_json(row[0]) for row in rows]
+
 
 def freeze_forecast_for_market(
     signal: WeatherSignal,
@@ -199,23 +269,18 @@ def freeze_forecast_for_market(
     *,
     nwp_ready: bool = False,
     calibration_ready: bool = False,
+    evidence: EvidencePackage | None = None,
 ) -> FrozenWeatherForecast:
     if signal.station != market.station:
         raise ValueError("weather signal and market station must match")
     if not forecast_sample_highs_c:
         raise ValueError("forecast samples are required")
+    assignments = _assign_samples_to_buckets(forecast_sample_highs_c, market)
     counts = {quote.bucket.label: 0 for quote in market.quotes}
-    unmatched = 0
-    for temperature_c in forecast_sample_highs_c:
-        matched = False
-        for quote in market.quotes:
-            settlement_value = _settlement_value(temperature_c, quote)
-            if _contains(quote, settlement_value):
-                counts[quote.bucket.label] += 1
-                matched = True
-                break
-        if not matched:
-            unmatched += 1
+    unmatched = sum(label is None for label in assignments)
+    for label in assignments:
+        if label is not None:
+            counts[label] += 1
     if unmatched:
         raise ValueError(f"market buckets do not cover {unmatched} forecast samples")
     total = len(forecast_sample_highs_c)
@@ -238,7 +303,192 @@ def freeze_forecast_for_market(
         calibration_ready=calibration_ready,
         sample_days=total,
         bucket_probabilities=probabilities,
+        primary_corridor=build_primary_probability_corridor(probabilities),
+        shadow_adjustment=(
+            build_shadow_distribution_adjustment(
+                signal, evidence, market, forecast_sample_highs_c, assignments
+            )
+            if evidence is not None and signal.station == "KDAL"
+            else None
+        ),
     )
+
+
+def build_primary_probability_corridor(
+    probabilities: list[BucketProbability] | list[ShadowBucketProbability],
+    *,
+    target_probability: float = 0.60,
+    minimum_top_probability: float = 0.50,
+    minimum_top_margin: float = 0.15,
+) -> PrimaryProbabilityCorridor:
+    """Find the shortest adjacent interval that contains the target probability."""
+    if not probabilities:
+        raise ValueError("primary probability corridor requires buckets")
+    if not 0 < target_probability <= 1:
+        raise ValueError("target_probability must be between 0 and 1")
+    total = sum(item.probability for item in probabilities)
+    if abs(total - 1.0) > 1e-6:
+        raise ValueError("bucket probabilities must sum to 1 before corridor selection")
+
+    candidates: list[tuple[int, float, int, int]] = []
+    for start in range(len(probabilities)):
+        mass = 0.0
+        for end in range(start, len(probabilities)):
+            mass += probabilities[end].probability
+            if mass + 1e-12 >= target_probability:
+                candidates.append((end - start + 1, -mass, start, end))
+                break
+    if not candidates:
+        raise ValueError("no adjacent bucket corridor reaches the target probability")
+    _, negative_mass, start, end = min(candidates)
+    ordered = sorted(
+        probabilities, key=lambda item: item.probability, reverse=True
+    )
+    top = ordered[0]
+    runner_up = ordered[1].probability if len(ordered) > 1 else 0.0
+    margin = top.probability - runner_up
+    return PrimaryProbabilityCorridor(
+        bucket_labels=[item.bucket_label for item in probabilities[start : end + 1]],
+        probability=-negative_mass,
+        target_probability=target_probability,
+        top_bucket_label=top.bucket_label,
+        top_bucket_probability=top.probability,
+        runner_up_probability=runner_up,
+        top_bucket_margin=margin,
+        exact_bucket_resolved=(
+            top.probability >= minimum_top_probability
+            and margin >= minimum_top_margin
+        ),
+    )
+
+
+def build_shadow_distribution_adjustment(
+    signal: WeatherSignal,
+    evidence: EvidencePackage,
+    market: WeatherMarketSnapshot,
+    samples_c: list[float],
+    assignments: list[str | None] | None = None,
+) -> ShadowDistributionAdjustment:
+    """Produce an auditable sensitivity distribution without changing fair value."""
+    if signal.station != evidence.station or signal.station != market.station:
+        raise ValueError("shadow distribution station identity mismatch")
+    if not samples_c:
+        raise ValueError("shadow distribution requires samples")
+    assigned = assignments or _assign_samples_to_buckets(samples_c, market)
+    if any(label is None for label in assigned):
+        raise ValueError("market buckets do not cover shadow forecast samples")
+
+    direction, strength, uncertainty, reasons = _mechanism_shadow_policy(
+        signal, evidence
+    )
+    ordered = sorted(range(len(samples_c)), key=lambda index: (samples_c[index], index))
+    ranks = [0.5] * len(samples_c)
+    if len(samples_c) > 1:
+        for rank, index in enumerate(ordered):
+            ranks[index] = rank / (len(samples_c) - 1)
+    tilt_by_strength = {"NONE": 0.0, "MILD": 0.25, "MODERATE": 0.5, "STRONG": 0.85}
+    tilt = tilt_by_strength[strength]
+    sign = 1 if direction == "WARM" else -1 if direction == "COLD" else 0
+    spread = 0.35 if uncertainty == "WIDER" else -0.15 if uncertainty == "NARROWER" else 0.0
+    weights = []
+    for rank in ranks:
+        directional_weight = math.exp(sign * tilt * (rank - 0.5) * 2)
+        tail_weight = max(0.25, 1 + spread * (abs(rank - 0.5) * 2 - 0.5))
+        weights.append(directional_weight * tail_weight)
+
+    weight_by_bucket = {quote.bucket.label: 0.0 for quote in market.quotes}
+    for label, weight in zip(assigned, weights):
+        assert label is not None
+        weight_by_bucket[label] += weight
+    total_weight = sum(weights)
+    effective_sample_size = total_weight**2 / sum(weight**2 for weight in weights)
+    return ShadowDistributionAdjustment(
+        direction=direction,
+        strength=strength,
+        uncertainty=uncertainty,
+        reason_codes=reasons,
+        effective_sample_size=round(effective_sample_size, 2),
+        bucket_probabilities=[
+            ShadowBucketProbability(
+                bucket_label=quote.bucket.label,
+                probability=weight_by_bucket[quote.bucket.label] / total_weight,
+                sample_weight=round(weight_by_bucket[quote.bucket.label], 6),
+            )
+            for quote in market.quotes
+        ],
+    )
+
+
+def _mechanism_shadow_policy(
+    signal: WeatherSignal, evidence: EvidencePackage
+) -> tuple[str, str, str, list[str]]:
+    reasons: list[str] = []
+    boundary = _latest_group_values(evidence, "upstream_surface_network")
+    features = _latest_group_values(evidence, "heating_chain_features")
+    recovery = _latest_group_values(evidence, "recovery_capacity")
+    forecast_hazards = {
+        hazard
+        for item in evidence.items
+        if item.source_group == "forecast_context"
+        for hazard in item.values.get("hazard_codes") or []
+    }
+    if boundary.get("boundary_risk") == "ELEVATED":
+        reasons.append("UPSTREAM_COLD_MOIST_BOUNDARY")
+        return "COLD", "STRONG", "WIDER", reasons
+    if features.get("latest_precipitation_reported") is True:
+        reasons.append("FOCUS_PRECIPITATION_INTERRUPTION")
+        return "COLD", "STRONG", "WIDER", reasons
+
+    direction = {
+        PathTendency.HOT: "WARM",
+        PathTendency.COLD: "COLD",
+    }.get(signal.path_tendency, "NEUTRAL")
+    if direction != "NEUTRAL":
+        reasons.append(f"WEATHER_SIGNAL_{direction}")
+    strength = "MILD" if direction != "NEUTRAL" else "NONE"
+    if direction == "WARM" and recovery.get("hot_breakout_potential") == "HIGH":
+        strength = "MODERATE"
+        reasons.append("HOT_BREAKOUT_CAPACITY_HIGH")
+    elif direction == "COLD" and recovery.get("capacity") == "LOW":
+        strength = "MODERATE"
+        reasons.append("RECOVERY_CAPACITY_LOW")
+
+    uncertainty = "UNCHANGED"
+    if forecast_hazards & {"CONVECTION", "PRECIPITATION", "HEATING_LIMITING_CLOUD"}:
+        uncertainty = "WIDER"
+        reasons.append("TAF_INTERRUPTION_RISK")
+    elif (
+        direction == "WARM"
+        and recovery.get("capacity") == "HIGH"
+        and not forecast_hazards
+    ):
+        uncertainty = "NARROWER"
+        reasons.append("CLEAR_RECOVERY_CONSENSUS")
+    if not reasons:
+        reasons.append("NO_DIRECTIONAL_MECHANISM")
+    return direction, strength, uncertainty, reasons
+
+
+def _assign_samples_to_buckets(
+    samples_c: list[float], market: WeatherMarketSnapshot
+) -> list[str | None]:
+    assignments: list[str | None] = []
+    for temperature_c in samples_c:
+        label = None
+        for quote in market.quotes:
+            settlement_value = _settlement_value(temperature_c, quote)
+            if _contains(quote, settlement_value):
+                label = quote.bucket.label
+                break
+        assignments.append(label)
+    return assignments
+
+
+def _latest_group_values(evidence: EvidencePackage, source_group: str) -> dict:
+    items = [item for item in evidence.items if item.source_group == source_group]
+    if not items:
+        return {}
+    return max(items, key=lambda item: item.available_at).values
 
 
 def evaluate_investment_proposal(
@@ -284,6 +534,16 @@ def evaluate_investment_proposal(
         reasons.append("PROBABILITY_CALIBRATION_NOT_READY")
     if forecast.sample_days < policy.minimum_sample_days:
         reasons.append("INSUFFICIENT_SAMPLE_DAYS")
+    corridor = forecast.primary_corridor or build_primary_probability_corridor(
+        forecast.bucket_probabilities
+    )
+    if (
+        policy.require_exact_resolution_inside_primary_corridor
+        and proposal.bucket_label in corridor.bucket_labels
+        and len(corridor.bucket_labels) > 1
+        and not corridor.exact_bucket_resolved
+    ):
+        reasons.append("ADJACENT_BUCKET_RESOLUTION_INSUFFICIENT")
     if price is None:
         reasons.append("EXECUTABLE_ASK_MISSING")
     if fee_rate is None:
@@ -321,6 +581,23 @@ def _settlement_value(temperature_c: float, quote: WeatherMarketQuote) -> int:
     if unit == "C":
         return math.floor(temperature_c + 0.5)
     raise ValueError(f"unsupported or missing market temperature unit: {unit}")
+
+
+def settlement_bucket_label(
+    temperature_c: float, market: WeatherMarketSnapshot
+) -> str:
+    """Map a verified settlement temperature through the market's own rules."""
+    matches = []
+    for quote in market.quotes:
+        settlement_value = _settlement_value(temperature_c, quote)
+        if _contains(quote, settlement_value):
+            matches.append(quote.bucket.label)
+    if len(matches) != 1:
+        raise ValueError(
+            "market buckets must map the settlement temperature exactly once; "
+            f"matched={matches}"
+        )
+    return matches[0]
 
 
 def _contains(quote: WeatherMarketQuote, value: float) -> bool:
