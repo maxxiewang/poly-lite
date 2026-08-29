@@ -134,6 +134,10 @@ When nwp_consensus is present, use its consensus_center_c and consensus_models
 as numerical context. Treat outlier_models as a separate scenario rather than
 averaging them into the center. CONSENSUS_WITH_OUTLIER or DISAGREEMENT_HIGH must
 be stated as uncertainty and cannot by itself justify an exact market bucket.
+METAR CAVOK, NSC, NCD, or an empty clouds list is not evidence of a cloud-free
+column or strong surface shortwave radiation. Treat the total/elevated cloud
+state as unknown unless satellite, scalar radiation, or explicit cloud-layer
+evidence resolves it. Never cite CAVOK as positive radiative heating support.
 
 {coverage_guidance}
 {radar_guidance}

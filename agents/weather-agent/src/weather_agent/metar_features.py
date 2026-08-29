@@ -14,8 +14,6 @@ from weather_agent.profiles import StationProfile
 _CLOUD_FRACTION = {
     "SKC": 0.0,
     "CLR": 0.0,
-    "NSC": 0.0,
-    "NCD": 0.0,
     "FEW": 0.125,
     "SCT": 0.375,
     "BKN": 0.75,
@@ -87,6 +85,12 @@ class MetarHeatingFeatureEnricher:
             value for value in recent_wind_speeds if value is not None
         ]
 
+        total_cloud_change = _metric_change(
+            latest_cloud["total"], earliest_recent_cloud["total"]
+        )
+        elevated_cloud_change = _metric_change(
+            latest_cloud["elevated"], earliest_recent_cloud["elevated"]
+        )
         values: dict[str, Any] = {
             "station": package.station,
             "observation_count_today": len(observations),
@@ -105,12 +109,8 @@ class MetarHeatingFeatureEnricher:
             "latest_total_cloud_fraction_proxy": latest_cloud["total"],
             "latest_low_cloud_fraction_proxy": latest_cloud["low"],
             "latest_elevated_cloud_fraction_proxy": latest_cloud["elevated"],
-            "recent_total_cloud_fraction_change": round(
-                latest_cloud["total"] - earliest_recent_cloud["total"], 3
-            ),
-            "recent_elevated_cloud_fraction_change": round(
-                latest_cloud["elevated"] - earliest_recent_cloud["elevated"], 3
-            ),
+            "recent_total_cloud_fraction_change": total_cloud_change,
+            "recent_elevated_cloud_fraction_change": elevated_cloud_change,
             "latest_precipitation_reported": precipitation,
             "latest_weather": latest_weather or None,
             "latest_dewpoint_c": latest_dewpoint,
@@ -146,11 +146,16 @@ class MetarHeatingFeatureEnricher:
             if recent_slope is None
             else f"{recent_slope:+.2f} C/hour"
         )
+        cloud_text = (
+            "unknown"
+            if latest_cloud["total"] is None
+            else f"{latest_cloud['total']:.3f}"
+        )
         summary = (
             f"{package.station} deterministic METAR heating features: "
             f"latest {latest_temperature:g} C, recent slope {slope_text}, "
             f"plateau {plateau_minutes:.0f} minutes, "
-            f"cloud proxy {latest_cloud['total']:.3f}, "
+            f"cloud proxy {cloud_text}, "
             f"dewpoint depression="
             f"{values['latest_dewpoint_depression_c']!s} C, "
             f"precipitation={precipitation}."
@@ -206,7 +211,7 @@ def _plateau_minutes(items: list[EvidenceItem]) -> float:
     return round((latest.observed_at - plateau_start).total_seconds() / 60, 1)
 
 
-def _cloud_metrics(clouds: list[dict[str, Any]]) -> dict[str, float]:
+def _cloud_metrics(clouds: list[dict[str, Any]]) -> dict[str, float | None]:
     fractions: list[float] = []
     low_fractions: list[float] = []
     elevated_fractions: list[float] = []
@@ -221,10 +226,16 @@ def _cloud_metrics(clouds: list[dict[str, Any]]) -> dict[str, float]:
         elif base is not None:
             elevated_fractions.append(fraction)
     return {
-        "total": max(fractions, default=0.0),
-        "low": max(low_fractions, default=0.0),
-        "elevated": max(elevated_fractions, default=0.0),
+        "total": max(fractions) if fractions else None,
+        "low": max(low_fractions, default=0.0) if fractions else None,
+        "elevated": max(elevated_fractions, default=0.0) if fractions else None,
     }
+
+
+def _metric_change(latest: float | None, earliest: float | None) -> float | None:
+    if latest is None or earliest is None:
+        return None
+    return round(latest - earliest, 3)
 
 
 def _angular_difference(left: float, right: float) -> float:

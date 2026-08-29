@@ -6,6 +6,7 @@
 - `ZHHH`：武汉天河国际机场
 - `LEMD`：马德里阿道弗·苏亚雷斯马德里-巴拉哈斯机场
 - `KDAL`：达拉斯爱田机场（Dallas Love Field，结算站不是KDFW）
+- `SBGR`：圣保罗/瓜鲁柳斯国际机场（São Paulo/Guarulhos，Polymarket结算站）
 
 ## V1 目标
 
@@ -47,12 +48,14 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
-- ZBAA、ZHHH、LEMD、KDAL 独立、版本化的 JSON 策略配置；
+- ZBAA、ZHHH、LEMD、KDAL、SBGR 独立、版本化的 JSON 策略配置；
 - LEMD独立策略：当地07时历史锚点、延迟到16时附近的常见峰值、干燥边界层
   支持、风向/露点突变监视、EUMETSAT Meteosat区域云图，以及对Himawari
   亚太覆盖范围的显式排除；
 - KDAL独立策略：当地07时历史锚点、约16时的典型峰值、强辐射与混合层、
   干湿气团转换、干线/冷池/阵风锋风险、NOAA GOES-East区域云图和KFWS雷达；
+- SBGR独立策略：当地07时历史锚点、约16时的典型峰值、北到西北暖干内陆气流、
+  东到东南海洋回流、午后对流/冷池风险、GOES-East云图和周边机场传播验证；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；
@@ -62,7 +65,8 @@ Python 质量检查
 - 原始报文、完整上游 JSON、首次/末次获取时间的 SQLite 归档；
 - 按 `as_of` 排除当时尚未发布的航空报文；
 - 从当日 METAR 时序确定性计算近期升温斜率、平台时长、累计升温、观测间隔、
-  低云代理和降水标记，不让 LLM 自行做时序算术；
+  低云代理和降水标记，不让 LLM 自行做时序算术；CAVOK、NSC及空云层列表保持
+  “总云量未知”，不得转换成零云量或晴空辐射支持；
 - JAXA Himawari Monitor 10分钟点位时间序列：卫星短波辐射（SWR）与云光学厚度
   （CLOT），通过HTTP数据接口获取，不使用Browser截图；
 - 对JAXA产品采用保守的20分钟可用延迟，并将缺测与负填充值作为缺测处理；
@@ -181,7 +185,7 @@ TAF还会被确定性地拆成有效时段、变化类型、概率、风、云�
 
 所有配置了`neighbor_airports`的站点都会采集邻近机场近期METAR，形成
 `upstream_surface_network`；ZBAA使用ZBAD、ZBTJ、ZBSJ，KDAL使用KDFW、KRBD、KAFW、
-KADS、KHQZ和KTKI。代码按主站实测风向选择气象上游站，并比较温度、露点和
+KADS、KHQZ和KTKI，SBGR使用SBSP、SBKP、SBSJ和SBMT。代码按主站实测风向选择气象上游站，并比较温度、露点和
 风向差，只在“明显更冷且更湿或伴随风向差”的组合下标记边界风险。邻站记录始终
 标记为`settlement_observation=false`，不能替代主站结算观测；上游站缺温度时会回退
 到整个新鲜网络，而不会把缺测解释为稳定气团。
@@ -222,6 +226,10 @@ KDAL使用NOAA NESDIS ArcGIS ImageServer获取GOES-East图像。采集器先查�
 以及最新ABI Band 10水汽图。原图、KDAL/KDFW/KRBD/KAFW标注图、联系图、源URL、
 raster ID和SHA-256都会归档；同样不得把渲染亮度解释成定量辐射或校准云温。
 
+SBGR复用同一套GOES-East区域图像链，但按SBGR及其邻站坐标重新裁切和标注。巴西站点
+不会调用美国NWS RIDGE雷达；在巴西雷达源尚未独立接入前，Agent必须把雷达状态列为
+未观测，而不能把TAF雷暴概率描述成已经发生的对流或冷池。
+
 KDAL同时使用NWS RIDGE II的KFWS标准反射率图。`radar-fetch`抓取最近10个独立帧，
 使用HTTP `Last-Modified`作为保守的发布时间代理，把循环覆盖的GIF立即转成不可变PNG，
 并保存原始帧、KDAL标注图、联系图、源URL和SHA-256。视觉层只判断机场降水、对流
@@ -233,12 +241,12 @@ KDAL仍要求采集`satellite_scene`和`radar_scene`。当TAF、本站METAR或�
 仅因视觉模型未配置而禁发。上游图像缺失本身仍是证据缺口。
 
 `baseline-sync` 是显式的离线/低频同步，不会在每次实时分析时下载多年CSV。同步后，
-`fetch` 会自动用历史库生成 `baseline_comparison`：ZBAA/ZHHH从当地05时、LEMD/KDAL从
+`fetch` 会自动用历史库生成 `baseline_comparison`：ZBAA/ZHHH从当地05时、LEMD/KDAL/SBGR从
 当地07时锚点开始计算累计升温，与前些年相近日序（默认±21天）在同一时刻的
 P10/P25/中位数/P75/P90比较。
 默认至少需要20个有效历史机场日，否则不生成基线证据。
 
-KDAL还会生成`temperature_outlook`：对每个历史机场日找到与最新METAR本地时刻最接近
+KDAL和SBGR还会生成`temperature_outlook`：对每个历史机场日找到与最新METAR本地时刻最接近
 的观测，计算该时刻到当日最高温的剩余升温量。今日最新温度分别加上历史P25、
 中位数和P75，得到中心50%最高温区间和中心值；结果永远不会低于今日已经观测到的
 最高温。该区间表达历史条件分布，不是保证范围，也不会用KDFW代替KDAL。
@@ -248,7 +256,7 @@ KDAL还会生成`temperature_outlook`：对每个历史机场日找到与最新M
 由部署环境提供 `OPENAI_API_KEY`。`fetch`、`sdk-check` 和全部测试均不会调用模型。
 
 `market-fetch`使用Gamma事件发现和公开CLOB订单簿，不需要钱包或交易密钥。ZBAA、ZHHH、
-LEMD、KDAL分别映射为Beijing、Wuhan、Madrid、Dallas，日期始终按站点本地日生成。
+LEMD、KDAL、SBGR分别映射为Beijing、Wuhan、Madrid、Dallas、Sao Paulo，日期始终按站点本地日生成。
 快照写入`polymarket_weather_snapshots`，每个档位的可执行报价写入
 `polymarket_weather_quote_snapshots`。该市场组件不会直接注入第一阶段天气Agent：天气
 概率必须先在看不到盘口的情况下冻结，之后才能由独立交易决策阶段比较公平概率和
@@ -343,6 +351,10 @@ weather-agent --config config/weather-agent.local.toml satellite-fetch \
   --station KDAL --lookback-minutes 60 --vision
 weather-agent --config config/weather-agent.local.toml radar-fetch \
   --station KDAL --lookback-minutes 30 --frames 10 --vision
+weather-agent --config config/weather-agent.local.toml satellite-fetch \
+  --station SBGR --lookback-minutes 60 --vision
+weather-agent --config config/weather-agent.local.toml analyze \
+  --station SBGR --no-himawari --vision
 ```
 
 该命令只发送一张128×128合成PNG，并返回 `semantic_status`、失败类别和结构化结果。

@@ -185,6 +185,10 @@ Return only AnalysisProposal. path_tendency predicts the final same-day path.
 Keep current heating_phase separate from final path. Copy deterministic values
 such as heating_debt_c; never estimate them. Include counter evidence,
 uncertainties, observable invalidation conditions, and next-watch conditions.
+METAR CAVOK, NSC, NCD, or an empty clouds list is not evidence of a cloud-free
+column or strong surface shortwave radiation. Keep total and elevated cloud
+state unknown until satellite, scalar radiation, or explicit cloud-layer
+evidence resolves it, and never use CAVOK as positive radiative support.
 
 Station policy:
 {profile.model_dump_json(indent=2)}

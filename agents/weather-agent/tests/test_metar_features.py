@@ -30,7 +30,9 @@ def _observation(
             "temperature_c": temperature,
             "dewpoint_c": dewpoint,
             "weather": weather,
-            "clouds": clouds or [{"cover": "OVC", "base": 4000}],
+            "clouds": (
+                clouds if clouds is not None else [{"cover": "OVC", "base": 4000}]
+            ),
             "wind_direction": wind_direction,
             "wind_speed": 3,
         },
@@ -95,6 +97,33 @@ def test_lemd_features_capture_dry_air_wind_shift_and_elevated_cloud() -> None:
     assert feature.values["recent_wind_direction_change_degrees"] == 80
     assert feature.values["latest_elevated_cloud_fraction_proxy"] == 0.75
     assert feature.values["recent_elevated_cloud_fraction_change"] == 0.75
+
+
+def test_empty_or_nsc_cloud_report_remains_unknown_instead_of_clear() -> None:
+    start = datetime(2026, 8, 29, 13, 0, tzinfo=UTC)
+    observations = [
+        _observation(start, 29, clouds=[]),
+        _observation(
+            start + timedelta(hours=1),
+            31,
+            clouds=[{"cover": "NSC", "base": None}],
+        ),
+    ]
+    package = EvidencePackage(
+        station="SBGR",
+        as_of=start + timedelta(hours=1, minutes=5),
+        items=observations,
+    )
+
+    feature = MetarHeatingFeatureEnricher().enrich(
+        package, StationProfileRepository().load("SBGR")
+    )[0]
+
+    assert feature.values["latest_total_cloud_fraction_proxy"] is None
+    assert feature.values["latest_low_cloud_fraction_proxy"] is None
+    assert feature.values["latest_elevated_cloud_fraction_proxy"] is None
+    assert feature.values["recent_total_cloud_fraction_change"] is None
+    assert "cloud proxy unknown" in feature.summary
 
 
 def test_pipeline_appends_deterministic_features() -> None:

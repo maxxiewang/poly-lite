@@ -155,6 +155,25 @@ def test_late_cloudy_rainy_conditions_cannot_recover_large_debt() -> None:
     assert result["suggested_path_tendency"] == PathTendency.COLD.value
 
 
+def test_unknown_metar_cloud_state_does_not_add_clear_sky_support() -> None:
+    package = _recovery_package(
+        debt=1.0,
+        strong_minutes=150,
+        effective_minutes=300,
+        slope=1.0,
+        cloud=None,
+        precipitation=False,
+        clot=10.0,
+        clot_change=0.0,
+    )
+
+    result = RecoveryCapacityEnricher().enrich(
+        package, StationProfileRepository().load("ZBAA")
+    )[0].values
+
+    assert result["score_breakdown"]["surface_cloud"] == 0
+
+
 def test_lemd_watch_conditions_use_local_sources_and_late_peak() -> None:
     zbaa_package = _recovery_package(
         debt=2.0,

@@ -124,6 +124,36 @@ def test_regional_satellite_fetch_routes_kdal_to_goes(tmp_path, monkeypatch) -> 
     assert package.station == "KDAL"
 
 
+def test_regional_satellite_fetch_routes_sbgr_to_goes(tmp_path, monkeypatch) -> None:
+    class FixedProvider:
+        async def collect(self, station, as_of, profile):
+            assert profile.satellite_provider == "goes"
+            return EvidencePackage(station=station, as_of=as_of)
+
+    monkeypatch.setattr(
+        "weather_agent.cli._goes_provider",
+        lambda *args, **kwargs: FixedProvider(),
+    )
+    package = asyncio.run(
+        _fetch_region(
+            "SBGR",
+            str(tmp_path / "weather.sqlite3"),
+            str(tmp_path / "artifacts"),
+            60,
+            5,
+            1,
+            None,
+            None,
+            False,
+            None,
+            WeatherRuntimeConfig(),
+        )
+    )
+
+    assert "SBGR" in STATION_CHOICES
+    assert package.station == "SBGR"
+
+
 def test_radar_fetch_routes_kdal_to_registered_provider(tmp_path, monkeypatch) -> None:
     class FixedProvider:
         async def collect(self, station, as_of, profile):

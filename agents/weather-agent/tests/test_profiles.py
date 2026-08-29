@@ -8,6 +8,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zhhh = repository.load("zhhh")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
+    sbgr = repository.load("sbgr")
 
     assert zbaa.policy_version == "zbaa-v4"
     assert "satellite_region" in zbaa.minimum_evidence_groups
@@ -67,4 +68,21 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "KADS",
         "KHQZ",
         "KTKI",
+    ]
+    assert sbgr.policy_version == "sbgr-v1"
+    assert sbgr.polymarket_city_name == "Sao Paulo"
+    assert sbgr.timezone == "America/Sao_Paulo"
+    assert sbgr.ncei_station_id == "83746099999"
+    assert sbgr.elevation_m == 745
+    assert sbgr.expected_peak_local_hour_median == 16
+    assert sbgr.satellite_provider == "goes"
+    assert sbgr.radar_site is None
+    assert "temperature_outlook" in sbgr.minimum_evidence_groups
+    assert "satellite_scene" in sbgr.minimum_evidence_groups
+    assert sbgr.conditional_semantic_success_groups == ["satellite_scene"]
+    assert [airport.station for airport in sbgr.neighbor_airports] == [
+        "SBSP",
+        "SBKP",
+        "SBSJ",
+        "SBMT",
     ]

@@ -350,7 +350,10 @@ def _momentum_score(slope: float | None) -> int:
 
 
 def _surface_cloud_score(values: dict[str, Any]) -> int:
-    cloud = float(values.get("latest_total_cloud_fraction_proxy") or 0)
+    cloud = values.get("latest_total_cloud_fraction_proxy")
+    if not isinstance(cloud, (int, float)):
+        return 0
+    cloud = float(cloud)
     if cloud >= 0.75:
         return -1
     if cloud <= 0.375:
@@ -428,10 +431,11 @@ def _dry_boundary_layer_score(
     depression = values.get("latest_dewpoint_depression_c")
     if threshold is None or not isinstance(depression, (int, float)):
         return 0
+    cloud = values.get("latest_total_cloud_fraction_proxy")
     if (
         depression >= threshold
         and not values.get("latest_precipitation_reported")
-        and float(values.get("latest_total_cloud_fraction_proxy") or 0) <= 0.375
+        and (not isinstance(cloud, (int, float)) or cloud <= 0.375)
     ):
         return 1
     return 0
@@ -452,11 +456,12 @@ def _air_mass_transition_score(
         )
     ):
         return -2
+    cloud = values.get("latest_total_cloud_fraction_proxy")
     if (
         isinstance(dewpoint_change, (int, float))
         and dewpoint_change <= -2
         and not values.get("latest_precipitation_reported")
-        and float(values.get("latest_total_cloud_fraction_proxy") or 0) <= 0.375
+        and (not isinstance(cloud, (int, float)) or cloud <= 0.375)
     ):
         return 1
     return 0
@@ -517,7 +522,7 @@ def _watch_conditions(
     if surface_network is not None:
         if surface_network.values.get("boundary_risk") == "ELEVATED":
             conditions.append(
-                "周边站冷湿边界信号是否继续向KDAL传播，并由本站风温露点突变确认"
+                f"周边站冷湿边界信号是否继续向{profile.station}传播，并由本站风温露点突变确认"
             )
         elif not surface_network.values.get("usable_upstream_stations"):
             conditions.append(
