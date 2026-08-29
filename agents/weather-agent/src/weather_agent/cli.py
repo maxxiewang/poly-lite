@@ -41,6 +41,11 @@ from weather_agent.investigation import (
     RegisteredEvidenceTool,
 )
 from weather_agent.investigation_service import WeatherInvestigationService
+from weather_agent.learning import (
+    StationLearningRepository,
+    StationLearningService,
+    build_evidence_ablation_manifest,
+)
 from weather_agent.metar_features import MetarHeatingFeatureEnricher
 from weather_agent.meteosat_region import (
     EumetviewMeteosatEvidenceProvider,
@@ -65,6 +70,7 @@ from weather_agent.nws_radar import (
     RadarArtifactStore,
 )
 from weather_agent.nwp import (
+    NwpConsensusEnricher,
     NwsForecastClient,
     NwsForecastEvidenceProvider,
     OpenMeteoNwpEvidenceProvider,
@@ -107,7 +113,10 @@ from weather_agent.satellite_scene import (
     SceneVisualAsset,
 )
 from weather_agent.service import WeatherAnalysisService
-from weather_agent.validation import missing_evidence_requirements
+from weather_agent.validation import (
+    missing_evidence_requirements,
+    required_semantic_success_groups,
+)
 
 
 STATION_CHOICES = tuple(sorted(SUPPORTED_STATIONS))
@@ -249,6 +258,32 @@ def _parser() -> argparse.ArgumentParser:
     )
     replay_summary.add_argument("--station", choices=STATION_CHOICES, required=True)
     replay_summary.add_argument("--database")
+
+    learning_rebuild = subparsers.add_parser(
+        "learning-rebuild",
+        help="rebuild shadow-only station memory from settled signals",
+    )
+    learning_rebuild.add_argument("--station", choices=STATION_CHOICES, required=True)
+    learning_rebuild.add_argument("--database")
+
+    learning_summary = subparsers.add_parser(
+        "learning-summary",
+        help="show shadow-only station regime memories",
+    )
+    learning_summary.add_argument("--station", choices=STATION_CHOICES, required=True)
+    learning_summary.add_argument("--database")
+
+    ablation_manifest = subparsers.add_parser(
+        "ablation-manifest",
+        help="list frozen leave-one-evidence-group-out shadow cases",
+    )
+    ablation_manifest.add_argument(
+        "--station", choices=STATION_CHOICES, required=True
+    )
+    ablation_manifest.add_argument("--database")
+    ablation_manifest.add_argument(
+        "--local-date", type=date.fromisoformat, required=True
+    )
 
     investigate = subparsers.add_parser(
         "investigate",
@@ -450,9 +485,14 @@ def main() -> None:
         replay_repository = ReplayRepository(database)
         replay_repository.save_settlement(settlement)
         report_id = replay_repository.save_report(report)
+        learning = StationLearningService(database).rebuild(args.station)
         print(
             json.dumps(
-                {"report_id": report_id, **report.model_dump(mode="json")},
+                {
+                    "report_id": report_id,
+                    **report.model_dump(mode="json"),
+                    "station_learning": learning.model_dump(mode="json"),
+                },
                 ensure_ascii=False,
                 indent=2,
             )
@@ -464,6 +504,35 @@ def main() -> None:
             replay_repository.list_reports(args.station), args.station
         )
         print(summary.model_dump_json(indent=2))
+        return
+    if args.command == "learning-rebuild":
+        result = StationLearningService(database).rebuild(args.station)
+        print(result.model_dump_json(indent=2))
+        return
+    if args.command == "learning-summary":
+        learning_repository = StationLearningRepository(database)
+        memories = learning_repository.list_memories(args.station)
+        traces = learning_repository.list_day_traces(args.station)
+        print(
+            json.dumps(
+                {
+                    "station": args.station,
+                    "deployment_allowed": False,
+                    "settled_days": len(traces),
+                    "regime_memories": [
+                        memory.model_dump(mode="json") for memory in memories
+                    ],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return
+    if args.command == "ablation-manifest":
+        manifest = build_evidence_ablation_manifest(
+            database, args.station, args.local_date
+        )
+        print(manifest.model_dump_json(indent=2))
         return
     if args.command == "investigate":
         vision_enabled = (
@@ -672,7 +741,7 @@ def _live_provider(
                 "Open-Meteo explicit NWP runs",
             )
         )
-    if profile.station == "KDAL" and profile.neighbor_airports:
+    if profile.neighbor_airports:
         providers.append(
             OptionalEvidenceProvider(
                 NeighborMetarEvidenceProvider(
@@ -686,6 +755,27 @@ def _live_provider(
             OptionalEvidenceProvider(
                 JaxaHimawariEvidenceProvider(JaxaHimawariClient(), raw_store),
                 "JAXA Himawari Monitor P-Tree",
+            )
+        )
+    if (
+        himawari
+        and profile.himawari_supported
+        and weather_config is not None
+        and weather_config.himawari_region
+        and profile.satellite_provider == "himawari"
+    ):
+        providers.append(
+            OptionalEvidenceProvider(
+                JaxaHimawariRegionEvidenceProvider(
+                    JaxaHimawariRegionClient(),
+                    SatelliteArtifactStore(weather_config.artifact_directory),
+                    raw_store,
+                    lookback_minutes=weather_config.himawari_region_lookback_minutes,
+                    zoom=weather_config.himawari_region_zoom,
+                    tile_radius=weather_config.himawari_region_tile_radius,
+                    scene_analyzer=scene_analyzer,
+                ),
+                "JAXA Himawari regional imagery",
             )
         )
     if (
@@ -740,6 +830,7 @@ def _deterministic_enrichers(database: str):
     return [
         MetarHeatingFeatureEnricher(),
         UpstreamSurfaceNetworkEnricher(),
+        NwpConsensusEnricher(),
         HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
         SameDayHighTemperatureOutlookEnricher(NceiMetarHistoryStore(database)),
         SolarHeatingWindowEnricher(),
@@ -964,7 +1055,7 @@ async def _investigate(
         AviationWeatherClient(), raw_store, metar_hours=hours
     )
     tools = []
-    if profile.station == "KDAL" and profile.neighbor_airports:
+    if profile.neighbor_airports:
         tools.append(
             RegisteredEvidenceTool(
                 name="neighbor_surface_network",
@@ -1280,6 +1371,10 @@ def _compact_status(package, profile) -> str:
         "observed_heating_status",
         "recovery_capacity",
         "upstream_surface_network",
+        "nwp_consensus",
+        "radiation_cloud",
+        "surface_radiation",
+        "forecast_context",
         "satellite_region",
         "satellite_scene",
         "radar_region",
@@ -1342,16 +1437,60 @@ def _compact_status(package, profile) -> str:
                     "visual_assets",
                 )
             }
+        elif item.source_group in {"radiation_cloud", "surface_radiation"}:
+            values = {
+                key: item.values.get(key)
+                for key in (
+                    "product",
+                    "unit",
+                    "latest_value",
+                    "recent_six_point_mean",
+                    "recent_six_point_change",
+                    "quality_status",
+                    "qualifies_as_scalar_swr",
+                )
+            }
+        elif item.source_group == "forecast_context":
+            values = {
+                key: item.values.get(key)
+                for key in (
+                    "report_type",
+                    "valid_from",
+                    "valid_to",
+                    "hazard_codes",
+                    "temperature_highs",
+                )
+            }
         selected[item.source_group] = {
             "evidence_id": item.evidence_id,
             "summary": item.summary,
             "values": values,
         }
     missing = missing_evidence_requirements(package, profile)
+    collection_missing = [
+        requirement
+        for requirement in missing
+        if not requirement.endswith(":semantic_success")
+    ]
+    visual_groups = required_semantic_success_groups(package, profile)
+    visual_status = {
+        source_group: any(
+            item.source_group == source_group
+            and item.values.get("semantic_status") == "SUCCEEDED"
+            for item in package.items
+        )
+        for source_group in sorted(visual_groups)
+    }
     return json.dumps(
         {
             "station": package.station,
             "as_of": package.as_of.isoformat(),
+            "evidence_collection_ready": not collection_missing,
+            "visual_semantic_review_ready": (
+                all(visual_status.values()) if visual_status else True
+            ),
+            "visual_semantic_status_by_group": visual_status,
+            "formal_signal_inputs_ready": not missing,
             "deterministic_prediction_inputs_ready": not missing,
             "missing_required_evidence_groups": missing,
             "inputs": selected,

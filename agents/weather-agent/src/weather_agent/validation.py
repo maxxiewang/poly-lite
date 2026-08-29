@@ -22,11 +22,15 @@ def validate_proposal(
         raise ValueError("proposal cites unknown evidence: " + ", ".join(sorted(unknown)))
 
     missing_requirements = missing_evidence_requirements(evidence, profile)
+    semantic_citations_complete = _required_semantic_evidence_cited(
+        evidence, profile, cited
+    )
     signal_eligible = (
         proposal.path_tendency is not PathTendency.UNRESOLVED
         and proposal.predictability is not Predictability.LOW
         and bool(proposal.supporting_evidence_ids)
         and not missing_requirements
+        and semantic_citations_complete
     )
     outlook = _latest_temperature_outlook(evidence)
     outlook_fields = {}
@@ -52,6 +56,25 @@ def validate_proposal(
         signal_eligible=signal_eligible,
         policy_version=profile.policy_version,
     )
+
+
+def _required_semantic_evidence_cited(
+    evidence: EvidencePackage,
+    profile: StationProfile,
+    cited: set[str],
+) -> bool:
+    """Require formal proposals to cite every active semantic review group."""
+    required_groups = required_semantic_success_groups(evidence, profile)
+    for source_group in required_groups:
+        successful_ids = {
+            item.evidence_id
+            for item in evidence.items
+            if item.source_group == source_group
+            and item.values.get("semantic_status") == "SUCCEEDED"
+        }
+        if not successful_ids.intersection(cited):
+            return False
+    return True
 
 
 def _latest_temperature_outlook(evidence: EvidencePackage):
@@ -81,22 +104,24 @@ def missing_evidence_requirements(
         for product in required_products:
             if product not in present_products:
                 missing.add(f"{source_group}:{product}")
-    for source_group in profile.minimum_semantic_success_groups:
+    for source_group in required_semantic_success_groups(evidence, profile):
         if not any(
             item.source_group == source_group
             and item.values.get("semantic_status") == "SUCCEEDED"
             for item in evidence.items
         ):
             missing.add(f"{source_group}:semantic_success")
-    if _conditional_semantic_review_required(evidence):
-        for source_group in profile.conditional_semantic_success_groups:
-            if not any(
-                item.source_group == source_group
-                and item.values.get("semantic_status") == "SUCCEEDED"
-                for item in evidence.items
-            ):
-                missing.add(f"{source_group}:semantic_success")
     return sorted(missing)
+
+
+def required_semantic_success_groups(
+    evidence: EvidencePackage, profile: StationProfile
+) -> set[str]:
+    """Return semantic groups that are mandatory for this frozen snapshot."""
+    groups = set(profile.minimum_semantic_success_groups)
+    if _conditional_semantic_review_required(evidence):
+        groups.update(profile.conditional_semantic_success_groups)
+    return groups
 
 
 def _conditional_semantic_review_required(evidence: EvidencePackage) -> bool:

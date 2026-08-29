@@ -33,6 +33,112 @@ DEFAULT_NWP_MODELS = (
 )
 
 
+class NwpConsensusEnricher:
+    """Separate a robust model cluster from large same-day high outliers."""
+
+    def __init__(self, *, cluster_radius_c: float = 2.0) -> None:
+        if cluster_radius_c <= 0:
+            raise ValueError("cluster_radius_c must be positive")
+        self.cluster_radius_c = cluster_radius_c
+
+    def enrich(
+        self, package: EvidencePackage, profile: StationProfile
+    ) -> list[EvidenceItem]:
+        target_date = package.as_of.astimezone(ZoneInfo(profile.timezone)).date()
+        by_model: dict[str, EvidenceItem] = {}
+        for item in package.items:
+            if item.source_group != "nwp_guidance":
+                continue
+            if item.values.get("target_local_date") != target_date.isoformat():
+                continue
+            high = item.values.get("forecast_high_temperature_c")
+            model = item.values.get("model")
+            if not isinstance(high, (int, float)) or not isinstance(model, str):
+                continue
+            current = by_model.get(model)
+            if current is None or item.available_at > current.available_at:
+                by_model[model] = item
+        if not by_model:
+            return []
+
+        rows = sorted(
+            [
+                {
+                    "model": model,
+                    "model_label": item.values.get("model_label") or model,
+                    "forecast_high_temperature_c": float(
+                        item.values["forecast_high_temperature_c"]
+                    ),
+                    "run_initialized_at": item.values.get("run_initialized_at"),
+                    "run_available_at": item.values.get("run_available_at"),
+                    "evidence_id": item.evidence_id,
+                }
+                for model, item in by_model.items()
+            ],
+            key=lambda row: row["forecast_high_temperature_c"],
+        )
+        highs = [row["forecast_high_temperature_c"] for row in rows]
+        median = _median(highs)
+        cluster = [
+            row
+            for row in rows
+            if abs(row["forecast_high_temperature_c"] - median)
+            <= self.cluster_radius_c
+        ]
+        outliers = [row for row in rows if row not in cluster]
+        spread = max(highs) - min(highs)
+        if len(rows) < 2:
+            status = "INSUFFICIENT"
+        elif spread <= self.cluster_radius_c:
+            status = "CONSENSUS"
+        elif len(cluster) >= 2:
+            status = "CONSENSUS_WITH_OUTLIER"
+        else:
+            status = "DISAGREEMENT_HIGH"
+        center = (
+            _median([row["forecast_high_temperature_c"] for row in cluster])
+            if cluster
+            else None
+        )
+        values = {
+            "station": package.station,
+            "target_local_date": target_date.isoformat(),
+            "status": status,
+            "guidance_ready": len(cluster) >= 2,
+            "model_count": len(rows),
+            "consensus_model_count": len(cluster),
+            "cluster_radius_c": self.cluster_radius_c,
+            "consensus_center_c": round(center, 2) if center is not None else None,
+            "minimum_high_c": min(highs),
+            "maximum_high_c": max(highs),
+            "spread_c": round(spread, 2),
+            "consensus_models": [row["model"] for row in cluster],
+            "outlier_models": [row["model"] for row in outliers],
+            "models": rows,
+        }
+        available_at = max(item.available_at for item in by_model.values())
+        observed_at = max(item.observed_at for item in by_model.values())
+        return [
+            EvidenceItem(
+                evidence_id=(
+                    f"nwp-consensus:{package.station}:"
+                    f"{package.as_of.strftime('%Y%m%dT%H%M%S%z')}"
+                ),
+                source="weather-agent/nwp-consensus-v1",
+                source_group="nwp_consensus",
+                observed_at=observed_at,
+                available_at=available_at,
+                summary=(
+                    f"{package.station} NWP {status}: center "
+                    f"{values['consensus_center_c']} C from {len(cluster)}/{len(rows)} "
+                    f"models; spread {values['spread_c']} C; outliers="
+                    f"{','.join(values['outlier_models']) or 'none'}."
+                ),
+                values=values,
+            )
+        ]
+
+
 @dataclass(frozen=True)
 class NwsHourlyForecast:
     update_time: datetime
@@ -296,6 +402,15 @@ class OpenMeteoNwpEvidenceProvider:
 
 def nwp_guidance_ready(package: EvidencePackage, target_local_date: date) -> bool:
     """Require two usable independent same-day guidance products."""
+    consensus = [
+        item
+        for item in package.items
+        if item.source_group == "nwp_consensus"
+        and item.values.get("target_local_date") == target_local_date.isoformat()
+    ]
+    if consensus:
+        latest = max(consensus, key=lambda item: item.available_at)
+        return latest.values.get("guidance_ready") is True
     models: set[str] = set()
     for item in package.items:
         if item.source_group != "nwp_guidance":
@@ -312,6 +427,14 @@ def nwp_guidance_ready(package: EvidencePackage, target_local_date: date) -> boo
         if isinstance(model, str) and model:
             models.add(model)
     return len(models) >= 2
+
+
+def _median(values: list[float]) -> float:
+    ordered = sorted(values)
+    midpoint = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[midpoint]
+    return (ordered[midpoint - 1] + ordered[midpoint]) / 2
 
 
 def _latest_available_run(as_of: datetime, spec: NwpModelSpec) -> datetime:

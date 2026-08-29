@@ -5,7 +5,7 @@
   "latitude": 40.082,
   "longitude": 116.603,
   "ncei_station_id": "54511099999",
-  "policy_version": "zbaa-v3",
+  "policy_version": "zbaa-v4",
   "polymarket_city_name": "Beijing",
   "climate_notes": [
     "暖季需区分低云削弱短波、云后辐射恢复和边界层混合造成的升温再启动。",
@@ -21,6 +21,8 @@
   "minimum_evidence_groups": [
     "surface_observation",
     "radiation_cloud",
+    "satellite_region",
+    "satellite_scene",
     "baseline_comparison",
     "solar_window",
     "observed_heating_status",
@@ -30,6 +32,9 @@
     "radiation_cloud": ["CLOT"],
     "surface_radiation": ["SWR"]
   },
+  "minimum_semantic_success_groups": [
+    "satellite_scene"
+  ],
   "neighbor_airports": [
     {"station": "ZBAD", "latitude": 39.501, "longitude": 116.412},
     {"station": "ZBTJ", "latitude": 39.124, "longitude": 117.346},

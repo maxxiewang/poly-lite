@@ -9,6 +9,7 @@ import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -79,6 +80,9 @@ class WeatherMarketSnapshot(BaseModel):
     event_slug: str
     event_title: str
     event_url: str
+    event_description: str | None = None
+    resolution_source: str | None = None
+    resolution_station: str | None = None
     captured_at: datetime
     quotes: list[WeatherMarketQuote]
 
@@ -94,12 +98,20 @@ class PolymarketWeatherMarketClient:
         clob_book_url: str = CLOB_BOOK_URL,
         clob_market_url: str = CLOB_MARKET_URL,
         timeout_seconds: float = 15.0,
+        max_retries: int = 2,
+        max_concurrency: int = 5,
     ) -> None:
+        if max_retries < 0:
+            raise ValueError("max_retries must be non-negative")
+        if max_concurrency < 1:
+            raise ValueError("max_concurrency must be positive")
         self._http_client = http_client
         self.gamma_events_url = gamma_events_url
         self.clob_book_url = clob_book_url
         self.clob_market_url = clob_market_url
         self.timeout_seconds = timeout_seconds
+        self.max_retries = max_retries
+        self.max_concurrency = max_concurrency
 
     async def capture(
         self, *, station: str, city_name: str, local_date: date
@@ -115,7 +127,8 @@ class PolymarketWeatherMarketClient:
             return await self._capture(client, station, city_name, local_date, slug)
 
     async def _capture(self, client, station, city_name, local_date, slug):
-        response = await client.get(
+        response = await self._get(
+            client,
             self.gamma_events_url,
             params={"slug": slug},
             headers={"Accept": "application/json"},
@@ -134,15 +147,24 @@ class PolymarketWeatherMarketClient:
         ]
         parsed = [self._parse_market_identity(market) for market in candidates]
         identities = [identity for identity in parsed if identity is not None]
+        semaphore = asyncio.Semaphore(self.max_concurrency)
         books = await asyncio.gather(
             *(
-                self._fetch_book(client, token_id)
+                self._limited(semaphore, self._fetch_book, client, token_id)
                 for identity in identities
                 for token_id in (identity["yes_token_id"], identity["no_token_id"])
             )
         )
         fee_rates = await asyncio.gather(
-            *(self._fetch_fee_rate(client, identity["condition_id"]) for identity in identities)
+            *(
+                self._limited(
+                    semaphore,
+                    self._fetch_fee_rate,
+                    client,
+                    identity["condition_id"],
+                )
+                for identity in identities
+            )
         )
         quotes = []
         for index, identity in enumerate(identities):
@@ -166,6 +188,23 @@ class PolymarketWeatherMarketClient:
             )
         quotes.sort(key=_bucket_sort_key)
         captured_at = datetime.now(timezone.utc)
+        event_description = _optional_text(event.get("description"))
+        resolution_source = _optional_text(event.get("resolutionSource"))
+        if resolution_source is None:
+            resolution_source = next(
+                (
+                    value
+                    for market in candidates
+                    if (value := _optional_text(market.get("resolutionSource")))
+                ),
+                None,
+            )
+        resolution_station = _resolution_station(resolution_source)
+        if resolution_station is not None and resolution_station != station.upper():
+            raise ValueError(
+                "Polymarket resolution station does not match requested station: "
+                f"{resolution_station} != {station.upper()}"
+            )
         return WeatherMarketSnapshot(
             station=station,
             city_name=city_name,
@@ -174,6 +213,9 @@ class PolymarketWeatherMarketClient:
             event_slug=slug,
             event_title=str(event.get("title") or slug),
             event_url=f"https://polymarket.com/event/{slug}",
+            event_description=event_description,
+            resolution_source=resolution_source,
+            resolution_station=resolution_station,
             captured_at=captured_at,
             quotes=quotes,
         )
@@ -205,7 +247,8 @@ class PolymarketWeatherMarketClient:
     async def _fetch_book(
         self, client: httpx.AsyncClient, token_id: str
     ) -> OrderBookSnapshot:
-        response = await client.get(
+        response = await self._get(
+            client,
             self.clob_book_url,
             params={"token_id": token_id},
             headers={"Accept": "application/json"},
@@ -236,13 +279,28 @@ class PolymarketWeatherMarketClient:
     ) -> float | None:
         if not condition_id:
             return None
-        response = await client.get(
+        response = await self._get(
+            client,
             f"{self.clob_market_url.rstrip('/')}/{condition_id}",
             headers={"Accept": "application/json"},
         )
         response.raise_for_status()
         fee_details = response.json().get("fd")
         return _number(fee_details.get("r")) if isinstance(fee_details, dict) else None
+
+    async def _limited(self, semaphore, operation, *args):
+        async with semaphore:
+            return await operation(*args)
+
+    async def _get(self, client, url, **kwargs):
+        for attempt in range(self.max_retries + 1):
+            try:
+                return await client.get(url, **kwargs)
+            except (httpx.ConnectError, httpx.TimeoutException):
+                if attempt >= self.max_retries:
+                    raise
+                await asyncio.sleep(0.2 * (attempt + 1))
+        raise AssertionError("unreachable retry loop")
 
 
 class PolymarketMarketStore:
@@ -472,6 +530,21 @@ def _number(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
     return parsed if parsed == parsed else None
+
+
+def _optional_text(value: Any) -> str | None:
+    text = str(value).strip() if value is not None else ""
+    return text or None
+
+
+def _resolution_station(source: str | None) -> str | None:
+    if source is None:
+        return None
+    values = parse_qs(urlparse(source).query).get("site") or []
+    if not values:
+        return None
+    station = values[0].strip().upper()
+    return station if len(station) == 4 and station.isalnum() else None
 
 
 def _number_at(values: list[Any], index: int) -> float | None:

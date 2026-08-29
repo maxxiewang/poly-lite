@@ -37,6 +37,8 @@ def test_temperature_bucket_parser_handles_ranges_and_open_ends() -> None:
 
 
 def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> None:
+    attempts = {"yes-100": 0}
+
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "gamma.test":
             assert request.url.params["slug"] == (
@@ -48,6 +50,8 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
                     {
                         "id": "event-1",
                         "title": "Highest temperature in Dallas on August 28?",
+                        "description": "NOAA KDAL whole-degree settlement.",
+                        "resolutionSource": "https://www.weather.gov/wrh/timeseries?site=kdal",
                         "markets": [
                             {
                                 "id": "market-100",
@@ -75,6 +79,9 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
             return httpx.Response(200, json={"fd": {"r": 0.05, "e": 1, "to": True}})
         token_id = request.url.params["token_id"]
         if token_id == "yes-100":
+            attempts[token_id] += 1
+            if attempts[token_id] == 1:
+                raise httpx.ConnectTimeout("transient CLOB timeout", request=request)
             return httpx.Response(
                 200,
                 json={
@@ -115,6 +122,9 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
     quote = snapshot.quotes[0]
 
     assert snapshot.station == "KDAL"
+    assert snapshot.resolution_station == "KDAL"
+    assert snapshot.resolution_source.endswith("site=kdal")
+    assert snapshot.event_description == "NOAA KDAL whole-degree settlement."
     assert quote.gamma_yes_probability == 0.65
     assert quote.yes_token_id == "yes-100"
     assert quote.no_token_id == "no-100"
@@ -124,6 +134,7 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
     assert quote.no_book.best_ask == 0.38
     assert quote.yes_book.spread == 0.02
     assert quote.taker_fee_rate == 0.05
+    assert attempts["yes-100"] == 2
 
     store = PolymarketMarketStore(tmp_path / "market.sqlite3")
     snapshot_id = store.save(snapshot)

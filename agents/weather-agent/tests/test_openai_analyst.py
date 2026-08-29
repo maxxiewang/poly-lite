@@ -16,7 +16,9 @@ def test_builds_a_real_agents_sdk_agent_without_network_call() -> None:
         "inspect_evidence_group",
         "inspect_prediction_inputs",
     ]
-    assert "zbaa-v3" in agent.instructions
+    assert "zbaa-v4" in agent.instructions
+    assert "A formal signal requires successful semantic review" in agent.instructions
+    assert "cite at least one successful evidence id" in agent.instructions
 
 
 def test_predictability_is_defined_for_path_not_mechanism() -> None:

@@ -20,6 +20,7 @@ from weather_agent.ports import (
     WeatherRepository,
 )
 from weather_agent.profiles import StationProfileRepository
+from weather_agent.sequential import stabilize_weather_signal
 from weather_agent.validation import validate_proposal
 
 
@@ -72,18 +73,15 @@ class WeatherInvestigationService:
         )
         proposal = await self.investigator.investigate(session, previous_state)
         final_evidence = session.snapshot()
-        signal = validate_proposal(proposal, final_evidence, profile)
-        state = WeatherState(
-            station=profile.station,
-            local_date=local_date,
-            path_tendency=signal.path_tendency,
-            heating_phase=signal.heating_phase,
-            dominant_mechanism=signal.dominant_mechanism,
-            predictability=signal.predictability,
-            last_updated_at=signal.as_of,
+        raw_signal = validate_proposal(proposal, final_evidence, profile)
+        signal, state = stabilize_weather_signal(
+            raw_signal,
+            final_evidence,
+            local_date,
+            previous_state,
         )
         session.complete(signal.uncertainties)
-        self.repository.save(signal, state)
+        self.repository.save(signal, state, final_evidence)
         self.investigation_repository.save_investigation(session.trace)
         return InvestigationAnalysisRun(
             signal=signal,

@@ -24,6 +24,8 @@ class FrozenEvidenceProvider:
             "surface_observation",
             "radiation_cloud",
             "surface_radiation",
+            "satellite_region",
+            "satellite_scene",
             "baseline_comparison",
             "solar_window",
             "observed_heating_status",
@@ -48,6 +50,8 @@ class FrozenEvidenceProvider:
                             "qualifies_as_scalar_swr": True,
                         }
                         if index == 3
+                        else {"semantic_status": "SUCCEEDED"}
+                        if group == "satellite_scene"
                         else {}
                     ),
                 )
@@ -63,7 +67,7 @@ class FixedAnalyst:
             heating_phase=HeatingPhase.RECOVERING,
             dominant_mechanism="CLOUD_RADIATION",
             predictability=Predictability.HIGH,
-            supporting_evidence_ids=["evidence-1", "evidence-2"],
+            supporting_evidence_ids=["evidence-1", "evidence-2", "evidence-5"],
             counter_evidence_ids=["evidence-3"],
             uncertainties=["Cloud clearance durability"],
             invalidation_conditions=["Sustained above-baseline radiation"],
@@ -84,9 +88,10 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v3"
+    assert run.signal.policy_version == "zbaa-v4"
     assert saved == run.state
     assert repository.count_signals() == 1
+    assert repository.list_evidence_snapshots("ZBAA") == [run.evidence]
 
 
 def test_service_rejects_evidence_ids_invented_by_the_analyst(tmp_path) -> None:
@@ -114,11 +119,43 @@ def test_service_rejects_evidence_ids_invented_by_the_analyst(tmp_path) -> None:
     assert repository.count_signals() == 0
 
 
+def test_service_retries_unknown_evidence_once_on_same_snapshot(tmp_path) -> None:
+    class RecoveringAnalyst(FixedAnalyst):
+        calls = 0
+
+        async def analyze(self, request, profile):
+            self.calls += 1
+            proposal = await super().analyze(request, profile)
+            if self.calls == 1:
+                return proposal.model_copy(
+                    update={"supporting_evidence_ids": ["invented-first-attempt"]}
+                )
+            return proposal
+
+    analyst = RecoveringAnalyst()
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = WeatherAnalysisService(
+        evidence_provider=FrozenEvidenceProvider(),
+        analyst=analyst,
+        repository=repository,
+    )
+
+    run = asyncio.run(
+        service.run("ZBAA", datetime(2026, 8, 28, 5, 0, tzinfo=UTC))
+    )
+
+    assert analyst.calls == 2
+    assert run.signal.signal_eligible is True
+    assert repository.count_signals() == 1
+
+
 def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
     as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
     profile = StationProfileRepository().load("ZBAA")
     required_groups = [
         "surface_observation",
+        "satellite_region",
+        "satellite_scene",
         "baseline_comparison",
         "solar_window",
         "observed_heating_status",
@@ -136,6 +173,11 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
                     observed_at=as_of,
                     available_at=as_of,
                     summary=f"Fixture {group}",
+                    values=(
+                        {"semantic_status": "SUCCEEDED"}
+                        if group == "satellite_scene"
+                        else {}
+                    ),
                 )
                 for index, group in enumerate(required_groups, start=1)
             ],
@@ -164,6 +206,58 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
         "surface_radiation:SWR"
     ]
     assert signal.signal_eligible is False
+
+
+def test_zbaa_formal_signal_must_cite_successful_satellite_scene() -> None:
+    as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("ZBAA")
+    items = [
+        EvidenceItem(
+            evidence_id=f"required-{index}",
+            source="fixture",
+            source_group=group,
+            observed_at=as_of,
+            available_at=as_of,
+            summary=f"Fixture {group}",
+            values=(
+                {"product": "CLOT"}
+                if group == "radiation_cloud"
+                else {"product": "SWR", "qualifies_as_scalar_swr": True}
+                if group == "surface_radiation"
+                else {"semantic_status": "SUCCEEDED"}
+                if group == "satellite_scene"
+                else {}
+            ),
+        )
+        for index, group in enumerate(
+            [*profile.minimum_evidence_groups, "surface_radiation"], start=1
+        )
+    ]
+    evidence = EvidencePackage(station="ZBAA", as_of=as_of, items=items)
+    proposal = AnalysisProposal(
+        path_tendency=PathTendency.BASELINE,
+        heating_phase=HeatingPhase.HEATING,
+        predictability=Predictability.HIGH,
+        supporting_evidence_ids=["required-1"],
+        rationale="Surface observations alone do not complete visual review.",
+    )
+
+    signal = validate_proposal(proposal, evidence, profile)
+
+    assert missing_evidence_requirements(evidence, profile) == []
+    assert signal.signal_eligible is False
+
+    scene_id = next(
+        item.evidence_id for item in items if item.source_group == "satellite_scene"
+    )
+    cited_signal = validate_proposal(
+        proposal.model_copy(
+            update={"supporting_evidence_ids": ["required-1", scene_id]}
+        ),
+        evidence,
+        profile,
+    )
+    assert cited_signal.signal_eligible is True
 
 
 def test_kdal_requires_successful_satellite_and_radar_semantics_on_risk_days() -> None:

@@ -93,6 +93,17 @@ semantic_status=SUCCEEDED means vision interpreted radar images. Reflectivity
 alone cannot prove a surface cold pool or temperature change; require corroborating
 METAR wind, dewpoint or temperature changes before asserting airport arrival.
 """
+    semantic_guidance = ""
+    if profile.minimum_semantic_success_groups:
+        required_groups = ", ".join(profile.minimum_semantic_success_groups)
+        semantic_guidance = f"""A formal signal requires successful semantic review
+of these groups: {required_groups}. Inspect each required group, use only records
+with semantic_status=SUCCEEDED, and cite at least one successful evidence id from
+every required group in supporting_evidence_ids or counter_evidence_ids. Summarize
+what the imagery shows over the airport, relevant upstream sectors, its motion or
+persistence, and its limitations. A downloaded image or contact sheet without a
+successful semantic interpretation is not completed visual analysis.
+"""
     return f"""You analyze the same-day airport temperature heating chain.
 
 Return only the structured AnalysisProposal required by the output schema.
@@ -114,9 +125,19 @@ high-temperature baseline. Do not replace its values with an invented number;
 explain weather mechanisms that could invalidate or shift that baseline instead.
 Use recovery_capacity and hot_breakout_potential to describe the remaining
 future opportunity. Provide concrete next_watch_conditions for the next update.
+Treat observation_context as the deterministic delta from the previous run.
+Do not change path_tendency merely to vary wording or because confidence moved.
+When proposing a different path from previous_state, identify materially changed
+observations that invalidate the prior path. The application applies independent
+multi-run hysteresis after your proposal, so never claim a reversal is confirmed.
+When nwp_consensus is present, use its consensus_center_c and consensus_models
+as numerical context. Treat outlier_models as a separate scenario rather than
+averaging them into the center. CONSENSUS_WITH_OUTLIER or DISAGREEMENT_HIGH must
+be stated as uncertainty and cannot by itself justify an exact market bucket.
 
 {coverage_guidance}
 {radar_guidance}
+{semantic_guidance}
 
 Station-specific policy:
 {profile_json}
@@ -133,6 +154,7 @@ def build_agent_input(request: AnalysisRequest) -> str:
         "observed_heating_status",
         "recovery_capacity",
         "upstream_surface_network",
+        "nwp_consensus",
     }
     catalog = []
     for item in request.evidence.items:
@@ -161,6 +183,11 @@ def build_agent_input(request: AnalysisRequest) -> str:
             "previous_state": (
                 request.previous_state.model_dump(mode="json")
                 if request.previous_state
+                else None
+            ),
+            "observation_context": (
+                request.observation_context.model_dump(mode="json")
+                if request.observation_context
                 else None
             ),
             "evidence_catalog": catalog,

@@ -5,6 +5,7 @@ import httpx
 
 from weather_agent.nwp import (
     DEFAULT_NWP_MODELS,
+    NwpConsensusEnricher,
     OpenMeteoNwpEvidenceProvider,
     OpenMeteoSingleRunClient,
     nwp_guidance_ready,
@@ -91,3 +92,48 @@ def test_nwp_readiness_requires_two_independent_models() -> None:
     asyncio.run(http_client.aclose())
 
     assert not nwp_guidance_ready(package, AS_OF.date())
+
+
+def test_nwp_consensus_separates_a_large_outlier_from_two_model_cluster() -> None:
+    highs = {"ecmwf_ifs": 28.9, "icon_global": 28.7, "gfs_global": 32.9}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = request.url.params["models"]
+        high = highs[model]
+        return httpx.Response(
+            200,
+            json={
+                "hourly": {
+                    "time": [
+                        "2026-08-28T12:00",
+                        "2026-08-28T15:30",
+                        "2026-08-28T15:45",
+                    ],
+                    "temperature_2m": [high - 1, high, high - 0.5],
+                }
+            },
+        )
+
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="https://single-runs.test"
+    )
+    provider = OpenMeteoNwpEvidenceProvider(
+        OpenMeteoSingleRunClient(
+            http_client,
+            endpoint="https://single-runs.test/v1/forecast",
+            clock=lambda: datetime(2026, 8, 28, 15, 1, tzinfo=UTC),
+        )
+    )
+    profile = StationProfileRepository().load("ZBAA")
+    package = asyncio.run(provider.collect("ZBAA", AS_OF, profile))
+    asyncio.run(http_client.aclose())
+
+    consensus = NwpConsensusEnricher().enrich(package, profile)[0]
+    combined = package.model_copy(update={"items": [*package.items, consensus]})
+
+    assert consensus.values["status"] == "CONSENSUS_WITH_OUTLIER"
+    assert consensus.values["consensus_center_c"] == 28.8
+    assert consensus.values["spread_c"] == 4.2
+    assert consensus.values["consensus_models"] == ["icon_global", "ecmwf_ifs"]
+    assert consensus.values["outlier_models"] == ["gfs_global"]
+    assert nwp_guidance_ready(combined, AS_OF.date())

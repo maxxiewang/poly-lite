@@ -52,6 +52,17 @@ class RecoveryLevel(str, Enum):
     UNRESOLVED = "UNRESOLVED"
 
 
+class SignalTransition(str, Enum):
+    """Deterministic relationship between a proposal and the persisted path."""
+
+    INITIAL = "INITIAL"
+    STABLE = "STABLE"
+    STATE_UPDATE = "STATE_UPDATE"
+    PATH_CHANGE_PENDING = "PATH_CHANGE_PENDING"
+    PATH_CHANGE_CONFIRMED = "PATH_CHANGE_CONFIRMED"
+    INELIGIBLE_UPDATE = "INELIGIBLE_UPDATE"
+
+
 class EvidenceItem(BaseModel):
     """One traceable observation or deterministic calculation."""
 
@@ -112,6 +123,15 @@ class WeatherState(BaseModel):
     dominant_mechanism: Optional[str] = None
     predictability: Predictability = Predictability.LOW
     last_updated_at: Optional[datetime] = None
+    path_confirmation_count: int = Field(default=0, ge=0)
+    pending_path_tendency: Optional[PathTendency] = None
+    pending_path_confirmation_count: int = Field(default=0, ge=0)
+    evidence_signatures: dict[str, str] = Field(default_factory=dict)
+    last_supporting_evidence_ids: list[str] = Field(default_factory=list)
+    last_counter_evidence_ids: list[str] = Field(default_factory=list)
+    last_invalidation_conditions: list[str] = Field(default_factory=list)
+    last_rationale: Optional[str] = None
+    last_transition: SignalTransition = SignalTransition.INITIAL
 
     @model_validator(mode="after")
     def validate_station(self) -> "WeatherState":
@@ -155,6 +175,16 @@ class WeatherSignal(AnalysisProposal):
     forecast_high_temperature_upper_c: Optional[float] = None
     temperature_outlook_sample_days: Optional[int] = Field(default=None, ge=1)
     temperature_outlook_version: Optional[str] = None
+    proposed_path_tendency: Optional[PathTendency] = None
+    transition_status: SignalTransition = SignalTransition.INITIAL
+    path_confirmation_count: int = Field(default=0, ge=0)
+    pending_path_tendency: Optional[PathTendency] = None
+    pending_path_confirmation_count: int = Field(default=0, ge=0)
+    new_evidence_groups: list[str] = Field(default_factory=list)
+    material_new_evidence_groups: list[str] = Field(default_factory=list)
+    supporting_evidence_groups: list[str] = Field(default_factory=list)
+    counter_evidence_groups: list[str] = Field(default_factory=list)
+    continuity_reason: Optional[str] = None
 
     @model_validator(mode="after")
     def validate_identity(self) -> "WeatherSignal":
@@ -183,9 +213,25 @@ class AnalysisRequest(BaseModel):
 
     evidence: EvidencePackage
     previous_state: Optional[WeatherState] = None
+    observation_context: Optional["ObservationContext"] = None
 
     @model_validator(mode="after")
     def validate_station_alignment(self) -> "AnalysisRequest":
         if self.previous_state and self.previous_state.station != self.evidence.station:
             raise ValueError("previous state and evidence station must match")
         return self
+
+
+class ObservationContext(BaseModel):
+    """Deterministic evidence delta supplied to the analyst before inference."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    previous_updated_at: Optional[datetime] = None
+    elapsed_minutes: Optional[float] = Field(default=None, ge=0)
+    changed_evidence_groups: list[str] = Field(default_factory=list)
+    unchanged_evidence_groups: list[str] = Field(default_factory=list)
+    material_changed_groups: list[str] = Field(default_factory=list)
+    previous_path_tendency: Optional[PathTendency] = None
+    pending_path_tendency: Optional[PathTendency] = None
+    pending_path_confirmation_count: int = Field(default=0, ge=0)

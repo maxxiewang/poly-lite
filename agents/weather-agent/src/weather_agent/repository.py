@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from weather_agent.models import WeatherSignal, WeatherState
+from weather_agent.models import EvidencePackage, WeatherSignal, WeatherState
 from weather_agent.investigation import InvestigationTrace
 
 
@@ -39,6 +39,14 @@ class SQLiteWeatherRepository:
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
 
+                CREATE TABLE IF NOT EXISTS weather_evidence_snapshots (
+                    station TEXT NOT NULL,
+                    as_of TEXT NOT NULL,
+                    evidence_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (station, as_of)
+                );
+
                 CREATE TABLE IF NOT EXISTS weather_investigations (
                     investigation_id TEXT PRIMARY KEY,
                     station TEXT NOT NULL,
@@ -60,8 +68,16 @@ class SQLiteWeatherRepository:
             ).fetchone()
         return WeatherState.model_validate_json(row[0]) if row else None
 
-    def save(self, signal: WeatherSignal, state: WeatherState) -> None:
+    def save(
+        self,
+        signal: WeatherSignal,
+        state: WeatherState,
+        evidence: EvidencePackage | None = None,
+    ) -> None:
         """Append the signal and update the current state in one transaction."""
+        if evidence is not None:
+            if evidence.station != signal.station or evidence.as_of != signal.as_of:
+                raise ValueError("signal and evidence snapshot identity must match")
         with self._connect() as connection:
             connection.execute(
                 """
@@ -70,6 +86,20 @@ class SQLiteWeatherRepository:
                 """,
                 (signal.station, signal.as_of.isoformat(), signal.model_dump_json()),
             )
+            if evidence is not None:
+                connection.execute(
+                    """
+                    INSERT INTO weather_evidence_snapshots (
+                        station, as_of, evidence_json
+                    ) VALUES (?, ?, ?)
+                    ON CONFLICT(station, as_of) DO NOTHING
+                    """,
+                    (
+                        evidence.station,
+                        evidence.as_of.isoformat(),
+                        evidence.model_dump_json(),
+                    ),
+                )
             connection.execute(
                 """
                 INSERT INTO weather_states (station, local_date, state_json)
@@ -85,6 +115,30 @@ class SQLiteWeatherRepository:
         with self._connect() as connection:
             row = connection.execute("SELECT COUNT(*) FROM weather_signals").fetchone()
         return int(row[0])
+
+    def list_signals(self, station: str) -> list[WeatherSignal]:
+        """Return immutable validated signals in decision-time order."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT signal_json FROM weather_signals
+                WHERE station = ?
+                ORDER BY as_of, id
+                """,
+                (station,),
+            ).fetchall()
+        return [WeatherSignal.model_validate_json(row[0]) for row in rows]
+
+    def list_evidence_snapshots(self, station: str) -> list[EvidencePackage]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT evidence_json FROM weather_evidence_snapshots
+                WHERE station = ? ORDER BY as_of
+                """,
+                (station,),
+            ).fetchall()
+        return [EvidencePackage.model_validate_json(row[0]) for row in rows]
 
     def save_investigation(self, trace: InvestigationTrace) -> None:
         """Persist one immutable investigation trace for later learning."""

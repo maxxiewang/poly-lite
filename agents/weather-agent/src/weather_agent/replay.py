@@ -241,6 +241,18 @@ class ReplayRepository:
             ).fetchall()
         return [ReplayReport.model_validate_json(row[0]) for row in rows]
 
+    def list_settlements(self, station: str) -> list[VerifiedSettlement]:
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT settlement_json FROM verified_weather_settlements
+                WHERE station = ?
+                ORDER BY local_date
+                """,
+                (station,),
+            ).fetchall()
+        return [VerifiedSettlement.model_validate_json(row[0]) for row in rows]
+
 
 def replay_frozen_forecasts(
     forecasts: list[FrozenWeatherForecast],

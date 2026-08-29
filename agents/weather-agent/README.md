@@ -179,10 +179,11 @@ TAF还会被确定性地拆成有效时段、变化类型、概率、风、云�
 降水、限制升温的云层、强风和变化窗口；AMD/COR/CNL状态及可选的`TX`最高温组也会
 单独保留。TAF只调整天气情景与不确定性，不代替本站最高温模型。
 
-KDAL还会采集KDFW、KRBD、KAFW、KADS、KHQZ和KTKI的近期METAR，形成
-`upstream_surface_network`。代码按KDAL实测风向选择气象上游站，并比较温度、露点和
+所有配置了`neighbor_airports`的站点都会采集邻近机场近期METAR，形成
+`upstream_surface_network`；ZBAA使用ZBAD、ZBTJ、ZBSJ，KDAL使用KDFW、KRBD、KAFW、
+KADS、KHQZ和KTKI。代码按主站实测风向选择气象上游站，并比较温度、露点和
 风向差，只在“明显更冷且更湿或伴随风向差”的组合下标记边界风险。邻站记录始终
-标记为`settlement_observation=false`，不能替代KDAL结算观测；上游站缺温度时会回退
+标记为`settlement_observation=false`，不能替代主站结算观测；上游站缺温度时会回退
 到整个新鲜网络，而不会把缺测解释为稳定气团。
 
 启用`weather.nwp`后，weather-agent直接访问上游，不依赖旧Next.js服务。全球站点会
@@ -192,6 +193,12 @@ KDAL还会采集KDFW、KRBD、KAFW、KADS、KHQZ和KTKI的近期METAR，形成
 另外采集NWS官方逐小时点预报作为独立业务参考。同一结算日至少两个独立、仍有未来
 路径的NWP产品才设置`nwp_ready=true`；KDAL把NWP作为背景质量信息而非绝对交易门槛，
 这也不会自动解除概率校准门禁。
+
+显式NWP之后会生成`nwp_consensus`。代码以同一结算日各模型最高温的中位数为中心，
+默认在±2°C内形成共识簇，并输出`consensus_center_c`、模型总差、共识模型和离群模型。
+两个以上模型成簇但仍有远端模型时标记`CONSENSUS_WITH_OUTLIER`；不能形成双模型簇时
+标记`DISAGREEMENT_HIGH`。Agent必须把离群模型作为独立情景，不能与共识中心简单平均，
+也不能仅凭NWP分歧选择精确温度档。
 
 采集完成后，`MetarHeatingFeatureEnricher` 会增加一条
 `heating_chain_features` 证据，包括最近 90 分钟温度回归斜率、连续同温平台时长、
@@ -246,6 +253,10 @@ LEMD、KDAL分别映射为Beijing、Wuhan、Madrid、Dallas，日期始终按站
 `polymarket_weather_quote_snapshots`。该市场组件不会直接注入第一阶段天气Agent：天气
 概率必须先在看不到盘口的情况下冻结，之后才能由独立交易决策阶段比较公平概率和
 可执行价格，避免盘口锚定。
+
+市场快照同时归档事件`description`、`resolutionSource`及从NOAA URL解析出的结算站。
+若来源URL明确给出四字符站点但与请求站不一致，采集立即失败，不能把城市市场静默
+映射到错误机场。旧快照没有这些新增字段时仍可读取。
 
 `opportunity`执行代码控制的两阶段handoff。第一阶段完整运行Weather Agent，并把NCEI
 历史剩余升温样本按市场的摄氏/华氏整数结算规则映射为互斥档位概率；该分布在请求
@@ -339,9 +350,74 @@ weather-agent --config config/weather-agent.local.toml radar-fetch \
 `vision.enabled=true`。失败分为超时、鉴权、限流、不支持图片、不支持结构化输出、
 上游API错误和无效模型输出；任何失败都不会删除确定性场景事实。
 
-`status` 是站点确定性预测检查入口：它联网更新数据并打印当前升温链、历史亏损、
-剩余太阳窗口和追回能力，但不调用LLM。若历史库或关键实时来源缺失，会明确列出
-`missing_required_evidence_groups`，不会给出伪完整信号。
+`status` 是站点预测输入检查入口：它联网更新数据并打印当前升温链、历史亏损、
+剩余太阳窗口和追回能力，但不调用LLM。输出会分别列出
+`evidence_collection_ready`、`visual_semantic_review_ready` 和
+`formal_signal_inputs_ready`；若历史库、关键实时来源或必须的视觉识云缺失，会明确
+列出 `missing_required_evidence_groups`，不会给出伪完整信号。
+
+ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式信号硬门槛。
+常规 `analyze`/`opportunity` 会自动抓取机场及上游区域的 VIS/TIR/CLOT/SWR 场景，
+不再要求先手工运行 `satellite-fetch`。只有 `satellite_scene` 的
+`semantic_status=SUCCEEDED`，且分析结论实际引用该证据，信号才可标记为正式；只有
+点位 CLOT/SWR、只下载了图片、或视觉后端失败时，仍可输出观察结果，但
+`signal_eligible=false`。正式运行北京分析应启用视觉：
+
+```bash
+weather-agent --config config/weather-agent.local.toml analyze --station ZBAA --vision
+```
+
+### 连续观测与反复反转控制
+
+`analyze`和`investigate`不是相互独立的一次性问答。系统按机场本地日期保存上一轮
+已验证路径、论点、失效条件、证据组指纹和待确认方向。每轮会先生成
+`observation_context`，明确哪些证据组真正发生了变化，再交给Weather Agent判断。
+
+大模型可以提出与上一轮不同的`proposed_path_tendency`，但不能直接覆盖正式路径。
+默认必须连续两轮出现 materially changed 的观测证据，路径才从
+`PATH_CHANGE_PENDING`晋升为`PATH_CHANGE_CONFIRMED`。第一轮待确认期间保留上一条
+已验证路径并设置`signal_eligible=false`，因此不会触发投资handoff。只有加热阶段、
+机制描述或置信度变化而方向不变时，记录为`STATE_UPDATE`，不会被误认为反手信号。
+重复抓取完全相同的证据不会增加确认次数。
+
+模型若引用不存在的证据ID，代码不会猜测或模糊映射；它会在同一冻结证据上重试
+一次，第二次仍失败才拒绝该轮。这让大模型负责机制理解，同时由确定性层控制证据
+真实性、状态连续性和交易资格。
+
+### Station Learning Memory
+
+录入核验结算并执行`replay`后，系统会自动重建该站的影子学习记忆。每一轮历史
+信号会按站点当地时间与最终最高温对齐，并归入“季节 × 当地时段 × 主机制”组合，
+统计路径命中率、中心温度绝对误差、区间覆盖率、待确认/已确认反转次数，以及被
+正式引用的证据组在这些信号中的表现。
+
+```bash
+weather-agent --config config/weather-agent.local.toml learning-rebuild --station ZBAA
+weather-agent --config config/weather-agent.local.toml learning-summary --station ZBAA
+```
+
+证据组统计只是观测相关性，不宣称某工具具有因果贡献。记忆默认
+`SHADOW_ONLY`；同一机制组合至少积累20个结算日和50轮信号后，只能变成
+`REVIEW_CANDIDATE`，`deployment_allowed`仍固定为`false`。它不会自动改写站点规则、
+概率或生产Prompt。后续必须通过时间点回放、证据消融和样本外比较，才能决定是否
+人工晋升。
+
+从启用连续学习开始，每个正式分析会把完整`EvidencePackage`与信号、状态放在同一
+SQLite事务中归档。学习重建会比较相邻时间点的中心预测、最终绝对误差和路径变化，
+形成`InformationIncrement`。如果误差从1.5°C降到0.5°C，记录为+1.0°C改善；同一轮
+多个证据组同时变化时标记`attribution_confounded=true`，不会把改善全部归因于卫星
+或某一个工具。
+
+可以查看某个结算日所有可复现的留一证据组消融case：
+
+```bash
+weather-agent --config config/weather-agent.local.toml ablation-manifest \
+  --station ZBAA --local-date 2026-08-29
+```
+
+manifest只定义冻结输入和被移除的`source_group`，并指出该移除是否破坏站点正式信号
+硬门槛。它不生成虚假的反事实结果：真正的消融必须固定Agent版本、Prompt、概率映射
+和随机性，对每个case重新运行；在完成这些配对运行前，`causal_claim_allowed=false`。
 
 ## 下一条实施链
 

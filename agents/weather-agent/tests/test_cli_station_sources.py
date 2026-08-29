@@ -7,7 +7,9 @@ from weather_agent.cli import (
     _live_provider,
 )
 from weather_agent.config import WeatherRuntimeConfig
+from weather_agent.himawari_region import JaxaHimawariRegionEvidenceProvider
 from weather_agent.models import EvidencePackage
+from weather_agent.neighbor_weather import NeighborMetarEvidenceProvider
 from weather_agent.profiles import StationProfileRepository
 
 
@@ -16,7 +18,51 @@ def test_cli_exposes_lemd_and_skips_himawari_outside_coverage(tmp_path) -> None:
     provider = _live_provider(str(tmp_path / "weather.sqlite3"), 18, True, profile)
 
     assert "LEMD" in STATION_CHOICES
-    assert len(provider.base_provider.providers) == 1
+    assert len(provider.base_provider.providers) == 2
+
+
+def test_zbaa_live_pipeline_activates_configured_neighbor_network(tmp_path) -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    provider = _live_provider(
+        str(tmp_path / "weather.sqlite3"), 18, False, profile
+    )
+
+    optional_providers = [
+        item.provider
+        for item in provider.base_provider.providers
+        if hasattr(item, "provider")
+    ]
+    assert any(
+        isinstance(item, NeighborMetarEvidenceProvider)
+        for item in optional_providers
+    )
+
+
+def test_zbaa_live_pipeline_automatically_includes_regional_himawari(
+    tmp_path,
+) -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+        himawari_region=True,
+    )
+    provider = _live_provider(
+        str(tmp_path / "weather.sqlite3"),
+        18,
+        True,
+        profile,
+        runtime,
+    )
+
+    optional_providers = [
+        item.provider
+        for item in provider.base_provider.providers
+        if hasattr(item, "provider")
+    ]
+    assert any(
+        isinstance(item, JaxaHimawariRegionEvidenceProvider)
+        for item in optional_providers
+    )
 
 
 def test_regional_satellite_fetch_routes_lemd_to_meteosat(

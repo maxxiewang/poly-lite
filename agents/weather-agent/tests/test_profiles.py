@@ -9,7 +9,10 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
 
-    assert zbaa.policy_version == "zbaa-v3"
+    assert zbaa.policy_version == "zbaa-v4"
+    assert "satellite_region" in zbaa.minimum_evidence_groups
+    assert "satellite_scene" in zbaa.minimum_evidence_groups
+    assert zbaa.minimum_semantic_success_groups == ["satellite_scene"]
     assert zbaa.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
     assert zbaa.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert [airport.station for airport in zbaa.neighbor_airports] == [

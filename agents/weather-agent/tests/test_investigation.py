@@ -140,7 +140,12 @@ class DynamicFixtureInvestigator:
             heating_phase=HeatingPhase.STALLED,
             dominant_mechanism="CLOUD_RADIATION",
             predictability=Predictability.HIGH,
-            supporting_evidence_ids=["evidence-1", "satellite-clot", "satellite-swr"],
+            supporting_evidence_ids=[
+                "evidence-1",
+                "satellite-clot",
+                "satellite-swr",
+                "satellite-scene",
+            ],
             counter_evidence_ids=[],
             uncertainties=["Cloud clearance timing"],
             invalidation_conditions=["Sustained clearing"],
@@ -182,6 +187,12 @@ def test_dynamic_service_persists_signal_and_learning_trace(tmp_path) -> None:
                                 "product": "SWR",
                                 "qualifies_as_scalar_swr": True,
                             },
+                        ),
+                        _item("satellite-region", "satellite_region"),
+                        _item(
+                            "satellite-scene",
+                            "satellite_scene",
+                            values={"semantic_status": "SUCCEEDED"},
                         ),
                     )
                 ),

@@ -39,7 +39,12 @@ class WeatherInvestigator(Protocol):
 class WeatherRepository(Protocol):
     def load_state(self, station: str, local_date: date) -> WeatherState | None: ...
 
-    def save(self, signal: WeatherSignal, state: WeatherState) -> None: ...
+    def save(
+        self,
+        signal: WeatherSignal,
+        state: WeatherState,
+        evidence: EvidencePackage | None = None,
+    ) -> None: ...
 
 
 class InvestigationRepository(Protocol):
