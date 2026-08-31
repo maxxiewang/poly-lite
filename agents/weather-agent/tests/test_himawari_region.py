@@ -1,16 +1,19 @@
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 
 import httpx
-from PIL import Image, ImageDraw
+import pytest
+from PIL import Image, ImageDraw, ImageFont
 
 from weather_agent.himawari_region import (
     HimawariRegionFrame,
     JaxaHimawariRegionClient,
     JaxaHimawariRegionEvidenceProvider,
     SatelliteArtifactStore,
+    _gather_cancel_on_error,
+    _png_placeholder_reason,
     estimate_translation_proxy,
     web_mercator_tile_position,
 )
@@ -25,6 +28,31 @@ def _png_bytes(*, shift: int = 0, transparent: bool = False) -> bytes:
     if not transparent:
         draw = ImageDraw.Draw(image)
         draw.rectangle((60 + shift, 70, 120 + shift, 130), fill=(240, 240, 240, 255))
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def _solid_black_png() -> bytes:
+    image = Image.new("RGBA", (256, 256), (0, 0, 0, 255))
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def _no_data_png() -> bytes:
+    image = Image.new("RGBA", (256, 256), (0, 0, 0, 255))
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default(size=24)
+    box = draw.textbbox((0, 0), "NO DATA", font=font)
+    width = box[2] - box[0]
+    height = box[3] - box[1]
+    draw.text(
+        ((256 - width) // 2, (256 - height) // 2),
+        "NO DATA",
+        fill=(255, 255, 255, 255),
+        font=font,
+    )
     output = BytesIO()
     image.save(output, format="PNG")
     return output.getvalue()
@@ -74,6 +102,224 @@ def test_region_client_skips_blank_png_frames() -> None:
     assert frames[0].station_pixel_y == 26
 
 
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (_solid_black_png(), "SOLID_BLACK"),
+        (_no_data_png(), "NO_DATA_BANNER"),
+    ],
+)
+def test_region_client_rejects_http_200_placeholder_images(
+    content: bytes, reason: str
+) -> None:
+    assert _png_placeholder_reason(content) == reason
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "image/png"},
+            content=content,
+            request=request,
+        )
+
+    http_client = httpx.AsyncClient(
+        base_url="https://example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    client = JaxaHimawariRegionClient(http_client, base_url="https://example.test")
+    frames = asyncio.run(
+        client.fetch_sequence(
+            products=("CLOT",),
+            start=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            end=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            latitude=40.082,
+            longitude=116.603,
+            zoom=5,
+            tile_radius=0,
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert frames == []
+
+
+def test_region_client_retries_transient_transport_failure() -> None:
+    request_count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal request_count
+        request_count += 1
+        if request_count == 1:
+            raise httpx.ConnectError("temporary connect failure", request=request)
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "image/png"},
+            content=_png_bytes(),
+            request=request,
+        )
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    http_client = httpx.AsyncClient(
+        base_url="https://example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    client = JaxaHimawariRegionClient(
+        http_client,
+        base_url="https://example.test",
+        sleep=no_sleep,
+        random_source=lambda: 0.0,
+    )
+    frames = asyncio.run(
+        client.fetch_sequence(
+            products=("VIS",),
+            start=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            end=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            latitude=40.082,
+            longitude=116.603,
+            zoom=5,
+            tile_radius=0,
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert request_count == 2
+    assert frames[0].retry_count == 1
+
+
+def test_region_client_retries_known_anyio_connect_aggregation_failure() -> None:
+    request_count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal request_count
+        request_count += 1
+        if request_count == 1:
+            raise ValueError("second argument (exceptions) must be a non-empty sequence")
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "image/png"},
+            content=_png_bytes(),
+            request=request,
+        )
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    http_client = httpx.AsyncClient(
+        base_url="https://example.test", transport=httpx.MockTransport(handler)
+    )
+    client = JaxaHimawariRegionClient(
+        http_client, sleep=no_sleep, random_source=lambda: 0.0
+    )
+    frames = asyncio.run(
+        client.fetch_sequence(
+            products=("VIS",),
+            start=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            end=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            latitude=40.082,
+            longitude=116.603,
+            zoom=5,
+            tile_radius=0,
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert request_count == 2
+    assert frames[0].retry_count == 1
+
+
+def test_region_client_retries_retryable_http_status() -> None:
+    request_count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal request_count
+        request_count += 1
+        if request_count == 1:
+            return httpx.Response(503, headers={"Retry-After": "0"}, request=request)
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "image/png"},
+            content=_png_bytes(),
+            request=request,
+        )
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    http_client = httpx.AsyncClient(
+        base_url="https://example.test", transport=httpx.MockTransport(handler)
+    )
+    client = JaxaHimawariRegionClient(http_client, sleep=no_sleep)
+    frames = asyncio.run(
+        client.fetch_sequence(
+            products=("VIS",),
+            start=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            end=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            latitude=40.082,
+            longitude=116.603,
+            zoom=5,
+            tile_radius=0,
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert request_count == 2
+    assert frames[0].retry_count == 1
+
+
+def test_region_client_does_not_retry_non_retryable_http_status() -> None:
+    request_count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal request_count
+        request_count += 1
+        return httpx.Response(403, request=request)
+
+    http_client = httpx.AsyncClient(
+        base_url="https://example.test", transport=httpx.MockTransport(handler)
+    )
+    client = JaxaHimawariRegionClient(http_client)
+
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(
+            client.fetch_sequence(
+                products=("VIS",),
+                start=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+                end=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+                latitude=40.082,
+                longitude=116.603,
+                zoom=5,
+                tile_radius=0,
+            )
+        )
+    asyncio.run(http_client.aclose())
+
+    assert request_count == 1
+
+
+def test_cancel_on_error_drains_sibling_tasks() -> None:
+    sibling_cancelled = False
+
+    async def failing() -> None:
+        await asyncio.sleep(0)
+        raise RuntimeError("boom")
+
+    async def sibling() -> None:
+        nonlocal sibling_cancelled
+        try:
+            await asyncio.sleep(60)
+        finally:
+            sibling_cancelled = True
+
+    async def run() -> None:
+        with pytest.raises(RuntimeError, match="boom"):
+            await _gather_cancel_on_error(failing(), sibling())
+
+    asyncio.run(run())
+    assert sibling_cancelled is True
+
+
 def test_region_client_builds_centered_three_by_three_mosaic() -> None:
     requested_tiles = []
 
@@ -116,6 +362,41 @@ def test_region_client_builds_centered_three_by_three_mosaic() -> None:
     assert set(requested_tiles) == {
         (x, y) for x in (25, 26, 27) for y in (18, 19, 20)
     }
+
+
+def test_region_client_accepts_audited_partial_mosaic_above_coverage_floor() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        tile = (int(request.url.params["x"]), int(request.url.params["y"]))
+        if tile == (25, 18):
+            return httpx.Response(503, request=request)
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "image/png"},
+            content=_png_bytes(),
+            request=request,
+        )
+
+    http_client = httpx.AsyncClient(
+        base_url="https://example.test", transport=httpx.MockTransport(handler)
+    )
+    client = JaxaHimawariRegionClient(http_client, max_attempts=1)
+    frames = asyncio.run(
+        client.fetch_sequence(
+            products=("VIS",),
+            start=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            end=datetime(2026, 8, 28, 0, 10, tzinfo=UTC),
+            latitude=40.082,
+            longitude=116.603,
+            zoom=5,
+            tile_radius=1,
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert len(frames) == 1
+    assert frames[0].valid_tile_count == 8
+    assert frames[0].failed_tile_count == 1
+    assert len(frames[0].source_urls) == 8
 
 
 def test_translation_proxy_detects_eastward_feature_motion() -> None:
@@ -176,6 +457,31 @@ class RecordingRawStore:
         self.records.append(kwargs)
 
 
+class FallbackRegionClient:
+    async def fetch_sequence(self, **kwargs):
+        if not kwargs["products"]:
+            return []
+        observed_at = kwargs["end"] - timedelta(minutes=10)
+        return [
+            HimawariRegionFrame(
+                product=product,
+                observed_at=observed_at,
+                fetched_at=datetime(2026, 8, 28, 0, 50, tzinfo=UTC),
+                zoom=5,
+                tile_x=26,
+                tile_y=12,
+                tile_radius=0,
+                valid_tile_count=1,
+                expected_tile_count=1,
+                station_pixel_x=93,
+                station_pixel_y=26,
+                png_bytes=_png_bytes(),
+                source_urls=(f"https://example.test/{product}.png",),
+            )
+            for product in kwargs["products"]
+        ]
+
+
 def test_region_provider_saves_artifacts_and_marks_images_non_scalar(tmp_path) -> None:
     profile = StationProfileRepository().load("ZBAA")
     raw_store = RecordingRawStore()
@@ -215,3 +521,36 @@ def test_region_provider_saves_artifacts_and_marks_images_non_scalar(tmp_path) -
         Path(frame["annotated_artifact_path"]).is_file()
         for frame in evidence.values["frames"]
     )
+
+
+def test_region_provider_reports_snapshot_fallback_and_data_age(tmp_path) -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    provider = JaxaHimawariRegionEvidenceProvider(
+        FallbackRegionClient(),
+        SatelliteArtifactStore(tmp_path / "artifacts"),
+        sequence_products=(),
+        snapshot_products=("SWR",),
+        lookback_minutes=20,
+        snapshot_fallback_minutes=30,
+        zoom=5,
+        tile_radius=0,
+    )
+
+    package = asyncio.run(
+        provider.collect(
+            "ZBAA", datetime(2026, 8, 28, 0, 50, tzinfo=UTC), profile
+        )
+    )
+    values = package.items[0].values
+    summary = values["product_summaries"]["SWR"]
+
+    assert values["requested_latest_observed_at"] == "2026-08-28T00:30:00+00:00"
+    assert values["freshness_by_product"] == {"SWR": "FALLBACK"}
+    assert values["data_quality_status"] == "USABLE_WITH_FALLBACK"
+    assert values["endpoint_contract"] == (
+        "UNDOCUMENTED_RENDERED_TILE_CGI_BEST_EFFORT"
+    )
+    assert values["unavailable_products"] == []
+    assert summary["fallback_steps"] == 1
+    assert summary["fallback_minutes"] == 10
+    assert summary["data_age_minutes"] == 30

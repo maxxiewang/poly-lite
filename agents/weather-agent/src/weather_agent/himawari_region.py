@@ -5,17 +5,25 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import math
+import random
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
 from statistics import mean
-from typing import Callable, Iterable
+from typing import Awaitable, Callable, Iterable
 
 import httpx
 from PIL import Image, ImageChops, ImageDraw, ImageStat, UnidentifiedImageError
 
 from weather_agent.aviation_weather import RawWeatherStore
+from weather_agent.jaxa_resilience import (
+    RETRYABLE_HTTP_STATUS as _RETRYABLE_HTTP_STATUS,
+    RetryBudget as _RetryBudget,
+    gather_cancel_on_error as _gather_cancel_on_error,
+    is_retryable_transport_error as _is_retryable_transport_error,
+    retry_after_seconds as _retry_after_seconds,
+)
 from weather_agent.models import EvidenceItem, EvidencePackage
 from weather_agent.profiles import StationProfile
 from weather_agent.satellite_scene import (
@@ -28,6 +36,17 @@ from weather_agent.satellite_scene import (
 
 JAXA_BASE_URL = "https://www.eorc.jaxa.jp"
 JAXA_TILE_BASE_PATH = "/cgi-bin/ptree/tilemap"
+_KNOWN_PLACEHOLDER_SHA256 = {
+    "54e11226d37944f410956e9a2918ad4bb090485f1c9f5d2150172e06b291ff5c": (
+        "SOLID_BLACK"
+    ),
+    "a3e1427a2db30793999e0b50353cc119154deb63eb5ba62202493551a28add60": (
+        "NO_DATA_BANNER"
+    ),
+    "70a213096a8a3aa52d8b05ee5ff5f8d14305a01d51f9305d2555880a4a2b458c": (
+        "TRANSPARENT"
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -81,11 +100,25 @@ class HimawariRegionFrame:
     station_pixel_y: int
     png_bytes: bytes
     source_urls: tuple[str, ...]
+    retry_count: int = 0
+    placeholder_tile_count: int = 0
+    failed_tile_count: int = 0
 
     @property
     def source_url(self) -> str:
         """Retain the original single-URL convenience for callers."""
         return self.source_urls[0]
+
+
+@dataclass(frozen=True)
+class _TileFetchOutcome:
+    offset_x: int
+    offset_y: int
+    png_bytes: bytes | None
+    source_url: str | None
+    status: str
+    attempts: int = 0
+    detail: str | None = None
 
 
 class JaxaHimawariRegionClient:
@@ -97,12 +130,32 @@ class JaxaHimawariRegionClient:
         *,
         base_url: str = JAXA_BASE_URL,
         timeout_seconds: float = 30.0,
+        max_connections: int = 4,
+        max_attempts: int = 3,
+        retry_backoff_seconds: float = 0.5,
+        max_retry_requests: int = 24,
+        minimum_tile_coverage: float = 0.75,
         clock: Callable[[], datetime] | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        random_source: Callable[[], float] = random.random,
     ) -> None:
+        if max_connections < 1:
+            raise ValueError("JAXA max_connections must be positive")
+        if max_attempts < 1:
+            raise ValueError("JAXA max_attempts must be positive")
+        if not 0 < minimum_tile_coverage <= 1:
+            raise ValueError("minimum_tile_coverage must be in (0, 1]")
         self._http_client = http_client
         self.base_url = base_url
         self.timeout_seconds = timeout_seconds
+        self.max_connections = max_connections
+        self.max_attempts = max_attempts
+        self.retry_backoff_seconds = retry_backoff_seconds
+        self.max_retry_requests = max_retry_requests
+        self.minimum_tile_coverage = minimum_tile_coverage
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self._sleep = sleep
+        self._random_source = random_source
 
     async def fetch_sequence(
         self,
@@ -128,48 +181,52 @@ class JaxaHimawariRegionClient:
         if not 0 <= tile_radius <= 2:
             raise ValueError("Himawari tile radius must be between 0 and 2")
         timestamps = _ten_minute_range(start, end)
-        semaphore = asyncio.Semaphore(8)
-        if self._http_client is not None:
-            frames = await asyncio.gather(
-                *(
-                    self._fetch_frame(
-                        self._http_client,
-                        product=product,
-                        observed_at=observed_at,
-                        latitude=latitude,
-                        longitude=longitude,
-                        zoom=zoom,
-                        tile_radius=tile_radius,
-                        semaphore=semaphore,
-                    )
-                    for product in selected
-                    for observed_at in timestamps
-                )
+        semaphore = asyncio.Semaphore(self.max_connections)
+        initial_request_count = (
+            len(selected) * len(timestamps) * (2 * tile_radius + 1) ** 2
+        )
+        retry_budget = _RetryBudget(
+            min(
+                self.max_retry_requests,
+                max(self.max_attempts - 1, math.ceil(initial_request_count * 0.25)),
             )
+        )
+        def frame_requests(client: httpx.AsyncClient):
+            return tuple(
+                self._fetch_frame(
+                    client,
+                    product=product,
+                    observed_at=observed_at,
+                    latitude=latitude,
+                    longitude=longitude,
+                    zoom=zoom,
+                    tile_radius=tile_radius,
+                    semaphore=semaphore,
+                    retry_budget=retry_budget,
+                )
+                for product in selected
+                for observed_at in timestamps
+            )
+
+        if self._http_client is not None:
+            frames = await _gather_cancel_on_error(*frame_requests(self._http_client))
         else:
             async with httpx.AsyncClient(
                 base_url=self.base_url,
-                timeout=self.timeout_seconds,
+                timeout=httpx.Timeout(
+                    self.timeout_seconds,
+                    connect=min(5.0, self.timeout_seconds),
+                    write=min(5.0, self.timeout_seconds),
+                    pool=min(5.0, self.timeout_seconds),
+                ),
                 follow_redirects=True,
                 headers={"Accept": "image/png", "User-Agent": "weather-agent/0.1"},
-                limits=httpx.Limits(max_connections=8),
+                limits=httpx.Limits(
+                    max_connections=self.max_connections,
+                    max_keepalive_connections=self.max_connections,
+                ),
             ) as client:
-                frames = await asyncio.gather(
-                    *(
-                        self._fetch_frame(
-                            client,
-                            product=product,
-                            observed_at=observed_at,
-                            latitude=latitude,
-                            longitude=longitude,
-                            zoom=zoom,
-                            tile_radius=tile_radius,
-                            semaphore=semaphore,
-                        )
-                        for product in selected
-                        for observed_at in timestamps
-                    )
-                )
+                frames = await _gather_cancel_on_error(*frame_requests(client))
         return sorted(
             [frame for frame in frames if frame is not None],
             key=lambda frame: (frame.product, frame.observed_at),
@@ -186,6 +243,7 @@ class JaxaHimawariRegionClient:
         zoom: int,
         tile_radius: int,
         semaphore: asyncio.Semaphore,
+        retry_budget: _RetryBudget,
     ) -> HimawariRegionFrame | None:
         config = PRODUCTS[product]
         tile_x, tile_y, pixel_x, pixel_y = web_mercator_tile_position(
@@ -195,11 +253,11 @@ class JaxaHimawariRegionClient:
         tile_count = 2 * tile_radius + 1
         tiles = 2**zoom
 
-        async def fetch_tile(offset_x: int, offset_y: int):
+        async def fetch_tile(offset_x: int, offset_y: int) -> _TileFetchOutcome:
             request_x = (tile_x + offset_x) % tiles
             standard_y = tile_y + offset_y
             if not 0 <= standard_y < tiles:
-                return offset_x, offset_y, None, None
+                return _TileFetchOutcome(offset_x, offset_y, None, None, "OUT_OF_RANGE")
             # JAXA's OpenLayers template uses {-y}: TMS y increases northward,
             # unlike the southward XYZ/Web-Mercator y used for station lookup.
             request_y = tiles - standard_y - 1
@@ -210,34 +268,45 @@ class JaxaHimawariRegionClient:
                 "date": observed_at.astimezone(timezone.utc).strftime("%Y%m%d%H%M"),
                 **config.params,
             }
-            async with semaphore:
-                response = await client.get(path, params=params)
-            response.raise_for_status()
-            content_type = response.headers.get("content-type", "").split(";", 1)[0]
-            if content_type != "image/png":
-                raise ValueError(f"JAXA {product} tile did not return PNG")
-            if _is_blank_png(response.content):
-                return offset_x, offset_y, None, str(response.url)
-            return offset_x, offset_y, response.content, str(response.url)
+            return await self._fetch_tile_with_retry(
+                client,
+                path=path,
+                params=params,
+                product=product,
+                offset_x=offset_x,
+                offset_y=offset_y,
+                semaphore=semaphore,
+                retry_budget=retry_budget,
+            )
 
-        components = await asyncio.gather(
+        components = await _gather_cancel_on_error(
             *(
                 fetch_tile(offset_x, offset_y)
                 for offset_y in range(-tile_radius, tile_radius + 1)
                 for offset_x in range(-tile_radius, tile_radius + 1)
             )
         )
-        valid = [component for component in components if component[2] is not None]
-        if not valid:
+        valid = [component for component in components if component.status == "VALID"]
+        center = next(
+            component
+            for component in components
+            if component.offset_x == 0 and component.offset_y == 0
+        )
+        required_tiles = math.ceil(tile_count**2 * self.minimum_tile_coverage)
+        if center.status != "VALID" or len(valid) < required_tiles:
             return None
         mosaic = Image.new("RGBA", (tile_count * 256, tile_count * 256), (0, 0, 0, 0))
-        for offset_x, offset_y, png_bytes, _ in valid:
-            tile = Image.open(BytesIO(png_bytes)).convert("RGBA")
+        for component in valid:
+            assert component.png_bytes is not None
+            tile = Image.open(BytesIO(component.png_bytes)).convert("RGBA")
             if tile.size != (256, 256):
                 raise ValueError(f"JAXA {product} tile has unexpected dimensions")
             mosaic.alpha_composite(
                 tile,
-                ((offset_x + tile_radius) * 256, (offset_y + tile_radius) * 256),
+                (
+                    (component.offset_x + tile_radius) * 256,
+                    (component.offset_y + tile_radius) * 256,
+                ),
             )
         output = BytesIO()
         mosaic.save(output, format="PNG")
@@ -258,11 +327,112 @@ class JaxaHimawariRegionClient:
             station_pixel_y=tile_radius * 256 + pixel_y,
             png_bytes=output.getvalue(),
             source_urls=tuple(
-                source_url
-                for _, _, _, source_url in components
-                if source_url is not None
+                component.source_url
+                for component in valid
+                if component.source_url is not None
             ),
+            retry_count=sum(max(0, component.attempts - 1) for component in components),
+            placeholder_tile_count=sum(
+                component.status == "PLACEHOLDER" for component in components
+            ),
+            failed_tile_count=sum(component.status == "FAILED" for component in components),
         )
+
+    async def _fetch_tile_with_retry(
+        self,
+        client: httpx.AsyncClient,
+        *,
+        path: str,
+        params: dict[str, str | int],
+        product: str,
+        offset_x: int,
+        offset_y: int,
+        semaphore: asyncio.Semaphore,
+        retry_budget: _RetryBudget,
+    ) -> _TileFetchOutcome:
+        last_url: str | None = None
+        for attempt in range(1, self.max_attempts + 1):
+            try:
+                async with semaphore:
+                    response = await client.get(path, params=params)
+                last_url = str(response.url)
+                if response.status_code in _RETRYABLE_HTTP_STATUS:
+                    if await self._prepare_retry(attempt, retry_budget, response):
+                        continue
+                    return _TileFetchOutcome(
+                        offset_x,
+                        offset_y,
+                        None,
+                        last_url,
+                        "FAILED",
+                        attempt,
+                        f"HTTP_{response.status_code}",
+                    )
+                response.raise_for_status()
+                content_type = response.headers.get("content-type", "").split(";", 1)[0]
+                if content_type != "image/png":
+                    return _TileFetchOutcome(
+                        offset_x,
+                        offset_y,
+                        None,
+                        last_url,
+                        "FAILED",
+                        attempt,
+                        "NON_PNG_RESPONSE",
+                    )
+                placeholder = _png_placeholder_reason(response.content)
+                if placeholder is not None:
+                    return _TileFetchOutcome(
+                        offset_x,
+                        offset_y,
+                        None,
+                        last_url,
+                        "PLACEHOLDER",
+                        attempt,
+                        placeholder,
+                    )
+                return _TileFetchOutcome(
+                    offset_x,
+                    offset_y,
+                    response.content,
+                    last_url,
+                    "VALID",
+                    attempt,
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                if not _is_retryable_transport_error(error):
+                    raise
+                if await self._prepare_retry(attempt, retry_budget):
+                    continue
+                return _TileFetchOutcome(
+                    offset_x,
+                    offset_y,
+                    None,
+                    last_url,
+                    "FAILED",
+                    attempt,
+                    type(error).__name__,
+                )
+        raise AssertionError("unreachable retry loop")
+
+    async def _prepare_retry(
+        self,
+        attempt: int,
+        retry_budget: _RetryBudget,
+        response: httpx.Response | None = None,
+    ) -> bool:
+        if attempt >= self.max_attempts or not await retry_budget.claim():
+            return False
+        retry_after = _retry_after_seconds(response) if response is not None else None
+        if retry_after is None:
+            ceiling = self.retry_backoff_seconds * (2 ** (attempt - 1))
+            delay = ceiling * self._random_source()
+        else:
+            delay = retry_after
+        await self._sleep(min(10.0, max(0.0, delay)))
+        return True
 
 
 class SatelliteArtifactStore:
@@ -388,10 +558,13 @@ class JaxaHimawariRegionEvidenceProvider:
         zoom: int = 5,
         tile_radius: int = 1,
         assumed_publication_lag_minutes: int = 20,
+        snapshot_fallback_minutes: int = 30,
         scene_analyzer: CommonSatelliteSceneAnalyzer | None = None,
     ) -> None:
         if lookback_minutes < 20:
             raise ValueError("region lookback must be at least 20 minutes")
+        if snapshot_fallback_minutes < 0 or snapshot_fallback_minutes % 10:
+            raise ValueError("snapshot fallback must be a non-negative multiple of 10")
         self.client = client
         self.artifact_store = artifact_store
         self.raw_store = raw_store
@@ -401,6 +574,7 @@ class JaxaHimawariRegionEvidenceProvider:
         self.zoom = zoom
         self.tile_radius = tile_radius
         self.publication_lag = timedelta(minutes=assumed_publication_lag_minutes)
+        self.snapshot_fallback = timedelta(minutes=snapshot_fallback_minutes)
         self.scene_analyzer = scene_analyzer or CommonSatelliteSceneAnalyzer()
 
     async def collect(
@@ -410,7 +584,7 @@ class JaxaHimawariRegionEvidenceProvider:
             raise ValueError("station and profile must match")
         end = _floor_ten_minutes(as_of - self.publication_lag)
         start = end - self.lookback
-        sequence_frames, snapshot_frames = await asyncio.gather(
+        sequence_frames, snapshot_frames = await _gather_cancel_on_error(
             self.client.fetch_sequence(
                 products=self.sequence_products,
                 start=start,
@@ -422,7 +596,7 @@ class JaxaHimawariRegionEvidenceProvider:
             ),
             self.client.fetch_sequence(
                 products=self.snapshot_products,
-                start=end - timedelta(minutes=20),
+                start=end - self.snapshot_fallback,
                 end=end,
                 latitude=profile.latitude,
                 longitude=profile.longitude,
@@ -469,6 +643,12 @@ class JaxaHimawariRegionEvidenceProvider:
                 "tile_radius": frame.tile_radius,
                 "valid_tile_count": frame.valid_tile_count,
                 "expected_tile_count": frame.expected_tile_count,
+                "tile_coverage_fraction": round(
+                    frame.valid_tile_count / frame.expected_tile_count, 4
+                ),
+                "retry_count": frame.retry_count,
+                "placeholder_tile_count": frame.placeholder_tile_count,
+                "failed_tile_count": frame.failed_tile_count,
                 **metrics,
             }
             records.append(record)
@@ -491,6 +671,36 @@ class JaxaHimawariRegionEvidenceProvider:
         for product, product_frames in grouped.items():
             ordered = sorted(product_frames, key=lambda frame: frame.observed_at)
             summary = sequence_image_metrics(ordered, profile.latitude)
+            latest_for_product = ordered[-1]
+            fallback_minutes = max(
+                0,
+                int((end - latest_for_product.observed_at).total_seconds() / 60),
+            )
+            data_age_minutes = max(
+                0,
+                int((as_of - latest_for_product.observed_at).total_seconds() / 60),
+            )
+            if fallback_minutes == 0:
+                freshness = "CURRENT"
+            elif fallback_minutes <= int(self.snapshot_fallback.total_seconds() / 60):
+                freshness = "FALLBACK"
+            else:
+                freshness = "STALE"
+            summary.update(
+                {
+                    "requested_latest_observed_at": end.isoformat(),
+                    "selected_latest_observed_at": latest_for_product.observed_at.isoformat(),
+                    "fallback_minutes": fallback_minutes,
+                    "fallback_steps": fallback_minutes // 10,
+                    "data_age_minutes": data_age_minutes,
+                    "freshness": freshness,
+                    "retry_count": sum(frame.retry_count for frame in ordered),
+                    "placeholder_tile_count": sum(
+                        frame.placeholder_tile_count for frame in ordered
+                    ),
+                    "failed_tile_count": sum(frame.failed_tile_count for frame in ordered),
+                }
+            )
             if product in self.sequence_products:
                 ordered_paths = [
                     path
@@ -548,6 +758,18 @@ class JaxaHimawariRegionEvidenceProvider:
         latest_observed_at = max(frame.observed_at for frame in frames)
         available_at = latest_observed_at + self.publication_lag
         available_products = sorted(grouped)
+        requested_products = sorted(set(self.sequence_products + self.snapshot_products))
+        unavailable_products = sorted(set(requested_products) - set(available_products))
+        freshness_by_product = {
+            product: summary["freshness"]
+            for product, summary in product_summaries.items()
+        }
+        if unavailable_products or "STALE" in freshness_by_product.values():
+            data_quality_status = "DEGRADED"
+        elif "FALLBACK" in freshness_by_product.values():
+            data_quality_status = "USABLE_WITH_FALLBACK"
+        else:
+            data_quality_status = "CURRENT"
         region_evidence_id = (
             f"jaxa-himawari-region:{station}:"
             f"{latest_observed_at.strftime('%Y%m%dT%H%M%SZ')}"
@@ -600,6 +822,15 @@ class JaxaHimawariRegionEvidenceProvider:
                         "lookback_minutes": int(self.lookback.total_seconds() / 60),
                         "sequence_products": list(self.sequence_products),
                         "snapshot_products": list(self.snapshot_products),
+                        "requested_products": requested_products,
+                        "unavailable_products": unavailable_products,
+                        "requested_latest_observed_at": end.isoformat(),
+                        "snapshot_fallback_minutes": int(
+                            self.snapshot_fallback.total_seconds() / 60
+                        ),
+                        "freshness_by_product": freshness_by_product,
+                        "data_quality_status": data_quality_status,
+                        "endpoint_contract": "UNDOCUMENTED_RENDERED_TILE_CGI_BEST_EFFORT",
                         "tile_radius": self.tile_radius,
                         "assumed_publication_lag_minutes": int(
                             self.publication_lag.total_seconds() / 60
@@ -798,13 +1029,62 @@ def _translation_error(
     return mean(ImageStat.Stat(ImageChops.difference(left, right)).mean)
 
 
-def _is_blank_png(data: bytes) -> bool:
+def _png_placeholder_reason(data: bytes) -> str | None:
+    """Recognize JAXA's successful-HTTP missing-data PNG variants."""
+
+    known_reason = _KNOWN_PLACEHOLDER_SHA256.get(hashlib.sha256(data).hexdigest())
+    if known_reason is not None:
+        return known_reason
     try:
         image = Image.open(BytesIO(data)).convert("RGBA")
         image.load()
     except (UnidentifiedImageError, OSError) as error:
         raise ValueError("JAXA tile returned an invalid PNG") from error
-    return image.getchannel("A").getbbox() is None
+    if image.size != (256, 256):
+        raise ValueError("JAXA tile has unexpected PNG dimensions")
+    alpha = image.getchannel("A")
+    if alpha.getbbox() is None:
+        return "TRANSPARENT"
+
+    colors = image.getcolors(maxcolors=33)
+    if colors is not None and len(colors) == 1:
+        red, green, blue, _ = colors[0][1]
+        if max(red, green, blue) <= 3:
+            return "SOLID_BLACK"
+
+    # Cloud endpoints also return a small, low-color black tile with centered
+    # white "NO DATA" lettering. Detect its visual structure rather than only
+    # a brittle file hash, since PNG encoding metadata may change.
+    if len(data) <= 4096:
+        luminance = image.convert("RGB").convert("L")
+        bright = luminance.point(lambda value: 255 if value >= 220 else 0)
+        bright_bbox = bright.getbbox()
+        if bright_bbox is not None:
+            left, top, right, bottom = bright_bbox
+            bright_count = bright.histogram()[255]
+            width = right - left
+            height = bottom - top
+            centered = (
+                abs((left + right) / 2 - 128) <= 24
+                and abs((top + bottom) / 2 - 128) <= 24
+            )
+            dark_fraction = luminance.histogram()[:16]
+            dark_fraction = sum(dark_fraction) / (256 * 256)
+            if (
+                centered
+                and dark_fraction >= 0.9
+                and 72 <= width <= 220
+                and 8 <= height <= 60
+                and 80 <= bright_count <= 5000
+            ):
+                return "NO_DATA_BANNER"
+    return None
+
+
+def _is_blank_png(data: bytes) -> bool:
+    """Backward-compatible wrapper for all known missing-data tile images."""
+
+    return _png_placeholder_reason(data) is not None
 
 
 def _draw_label(

@@ -1646,6 +1646,10 @@ def _compact_status(package, profile) -> str:
                     "frame_count",
                     "lookback_minutes",
                     "assumed_publication_lag_minutes",
+                    "requested_latest_observed_at",
+                    "unavailable_products",
+                    "freshness_by_product",
+                    "data_quality_status",
                     "product_summaries",
                     "scene_analysis_evidence_id",
                 )
@@ -1701,6 +1705,10 @@ def _compact_status(package, profile) -> str:
                     "recent_six_point_change",
                     "quality_status",
                     "qualifies_as_scalar_swr",
+                    "freshness",
+                    "data_age_minutes",
+                    "maximum_data_age_minutes",
+                    "supplier_retry_count",
                 )
             }
         elif item.source_group == "forecast_context":
