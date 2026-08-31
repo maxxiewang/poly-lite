@@ -58,6 +58,11 @@ Investigate in this order:
 
 Every assertion must cite exact ids from the frozen evidence catalog. UNKNOWN
 is the correct status when evidence is absent; never fill a section by guessing.
+For each assessment, status describes the finding's effect on additional heating
+and strict threshold crossing: SUPPORTIVE favors crossing, LIMITING opposes it,
+MIXED contains material effects in both directions, and NOT_APPLICABLE means the
+mechanism is irrelevant to the frozen task. It is not a label for whether a
+hypothesis itself is true; use alternative_explanations for that.
 Use the inspection tools when a catalog summary is insufficient. Do not predict
 an exact daily maximum. End with a short causal chain, unresolved questions,
 overall evidence quality, and a concrete reason why the investigation can stop

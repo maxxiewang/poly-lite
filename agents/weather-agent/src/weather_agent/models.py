@@ -215,7 +215,7 @@ class AnalysisProposal(BaseModel):
 
 
 class CaseFileAssessment(BaseModel):
-    """One neutral, evidence-bound finding in the scientific case file."""
+    """One neutral finding; status is its effect on strict threshold crossing."""
 
     model_config = ConfigDict(extra="forbid")
 

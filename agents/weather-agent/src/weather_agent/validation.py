@@ -87,7 +87,9 @@ def validate_proposal(
     )
     threshold_signal_eligible = (
         threshold_question is not None
-        and signal_eligible
+        and bool(proposal.supporting_evidence_ids)
+        and not missing_requirements
+        and semantic_citations_complete
         and proposal.threshold_verdict is not ThresholdVerdict.NO_RECOMMENDATION
         and proposal.threshold_predictability is not Predictability.LOW
     )

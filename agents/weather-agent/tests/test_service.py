@@ -550,3 +550,64 @@ def test_equal_integer_report_does_not_cross_strict_threshold() -> None:
     assert question.already_crossed is False
     assert question.required_reported_temperature_c == 30
     assert question.remaining_warming_required_c == 1.0
+
+
+def test_threshold_eligibility_is_independent_of_path_direction() -> None:
+    as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("ZBAA")
+    groups = (
+        "surface_observation",
+        "radiation_cloud",
+        "surface_radiation",
+        "satellite_region",
+        "satellite_scene",
+        "baseline_comparison",
+        "solar_window",
+        "observed_heating_status",
+        "recovery_capacity",
+    )
+    evidence = EvidencePackage(
+        station="ZBAA",
+        as_of=as_of,
+        items=[
+            EvidenceItem(
+                evidence_id=f"required-{index}",
+                source="fixture",
+                source_group=group,
+                observed_at=as_of,
+                available_at=as_of,
+                summary=f"Fixture {group}",
+                values=(
+                    {"product": "CLOT"}
+                    if group == "radiation_cloud"
+                    else {"product": "SWR", "qualifies_as_scalar_swr": True}
+                    if group == "surface_radiation"
+                    else {"semantic_status": "SUCCEEDED"}
+                    if group == "satellite_scene"
+                    else {}
+                ),
+            )
+            for index, group in enumerate(groups, start=1)
+        ],
+    )
+    proposal = AnalysisProposal(
+        path_tendency=PathTendency.UNRESOLVED,
+        heating_phase=HeatingPhase.HEATING,
+        predictability=Predictability.LOW,
+        supporting_evidence_ids=["required-1", "required-5"],
+        rationale="The relative path is unresolved.",
+        threshold_c=29,
+        threshold_verdict=ThresholdVerdict.EXCEEDS_THRESHOLD,
+        threshold_predictability=Predictability.HIGH,
+        threshold_rationale="The lower threshold can still be decided.",
+    )
+
+    signal = validate_proposal(
+        proposal,
+        evidence,
+        profile,
+        threshold_question=ThresholdQuestion(threshold_c=29),
+    )
+
+    assert signal.signal_eligible is False
+    assert signal.threshold_signal_eligible is True
