@@ -23,6 +23,8 @@ image_detail = "high"
 [weather]
 database = "weather.sqlite3"
 metar_hours = 18
+investigation_tool_budget = 6
+workflow_stage_timeout_seconds = 360.0
 nwp = true
 himawari = true
 himawari_region = true

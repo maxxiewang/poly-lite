@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -137,6 +138,7 @@ class RegisteredEvidenceTool:
     name: str
     description: str
     provider: InvestigationEvidenceProvider
+    produces_source_groups: frozenset[str] = frozenset()
 
 
 class InvestigationToolRegistry:
@@ -160,6 +162,15 @@ class InvestigationToolRegistry:
         return [
             {"name": tool.name, "description": tool.description}
             for tool in self._tools.values()
+        ]
+
+    def covering(self, requirements: list[str]) -> list[str]:
+        """Return tools needed for deterministic profile requirements."""
+        required_groups = {item.split(":", 1)[0] for item in requirements}
+        return [
+            tool.name
+            for tool in self._tools.values()
+            if required_groups.intersection(tool.produces_source_groups)
         ]
 
 
@@ -304,6 +315,14 @@ class InvestigationSession:
             ),
             "prediction_inputs": _prediction_input_summary(snapshot),
         }
+
+    async def collect_many(self, tool_names: list[str]) -> dict[str, dict[str, Any]]:
+        """Collect independent required tools concurrently within one budget."""
+        unique_names = list(dict.fromkeys(tool_names))
+        results = await asyncio.gather(
+            *(self.collect(name) for name in unique_names)
+        )
+        return dict(zip(unique_names, results, strict=True))
 
     def complete(self, unresolved_questions: list[str] | None = None) -> None:
         self.trace.completed_at = self.clock()

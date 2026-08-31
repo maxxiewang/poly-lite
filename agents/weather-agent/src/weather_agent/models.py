@@ -283,6 +283,7 @@ class InvestigationCaseFile(BaseModel):
 
     station: str
     as_of: datetime
+    investigation_id: Optional[str] = None
     case_file_version: str = Field(min_length=1)
     task: "ThresholdQuestion"
     evidence_ids: list[str] = Field(default_factory=list)
@@ -372,6 +373,18 @@ class ThresholdDecisionTrace(BaseModel):
         if self.final_proposal.threshold_verdict is None:
             raise ValueError("final proposal must contain a threshold recommendation")
         return self
+
+
+class WorkflowStageTiming(BaseModel):
+    """Observable wall-clock timing for one production workflow stage."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    stage: str = Field(min_length=1)
+    started_at: datetime
+    completed_at: datetime
+    duration_seconds: float = Field(ge=0)
+    status: Literal["SUCCEEDED", "FAILED", "TIMED_OUT"]
 
 
 class HeatingDecisionTrace(BaseModel):

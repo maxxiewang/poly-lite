@@ -12,6 +12,8 @@ from weather_agent.models import (
     AnalysisRequest,
     InvestigationCaseFile,
     InvestigationFindings,
+    ThresholdQuestion,
+    WeatherState,
 )
 from weather_agent.openai_analyst import (
     OpenAIWeatherAnalyst,
@@ -21,6 +23,17 @@ from weather_agent.openai_analyst import (
     inspect_prediction_inputs,
 )
 from weather_agent.profiles import StationProfile
+from weather_agent.investigation import (
+    HypothesisStatus,
+    InvestigationSession,
+    compact_session_status,
+)
+from weather_agent.openai_investigator import (
+    InvestigatorRunContext,
+    collect_investigation_evidence,
+    inspect_investigation_evidence,
+    list_investigation_tools,
+)
 
 
 CASE_FILE_VERSION = "scientific-case-file-v1"
@@ -33,6 +46,12 @@ same-day airport reported-METAR temperature threshold task.
 You do not decide the final threshold recommendation and you do not advocate
 either side. Produce only InvestigationFindings. The Python application binds
 the station, as_of time, strict-GT task, and complete evidence-id allowlist.
+
+When an investigation tool catalog is supplied, begin with the basic evidence,
+form competing explanations, and call only tools that can materially distinguish
+them. Reinspect newly added source groups after each useful collection. Do not
+call a successful tool twice. Stop when the evidence is sufficient to compare
+the two threshold scenarios or when the supplied tool budget is exhausted.
 
 Investigate in this order:
 1. Confirm the observed temperature phenomenon and reject sensor-lock claims
@@ -118,6 +137,22 @@ class OpenAIScientificWeatherInvestigator:
             output_type=InvestigationFindings,
         )
 
+    def build_session_agent(
+        self, profile: StationProfile
+    ) -> Agent[InvestigatorRunContext]:
+        """Build the production investigator with bounded evidence tools."""
+        return Agent[InvestigatorRunContext](
+            name=f"{profile.station} Scientific Weather Investigator",
+            instructions=build_scientific_investigator_instructions(profile),
+            model=self.model,
+            tools=[
+                list_investigation_tools,
+                collect_investigation_evidence,
+                inspect_investigation_evidence,
+            ],
+            output_type=InvestigationFindings,
+        )
+
     async def investigate(
         self, request: AnalysisRequest, profile: StationProfile
     ) -> InvestigationCaseFile:
@@ -160,3 +195,70 @@ class OpenAIScientificWeatherInvestigator:
                     "investigation cites unknown evidence: " + ", ".join(unknown_ids)
                 )
         raise AssertionError("unreachable scientific-investigation retry state")
+
+    async def investigate_session(
+        self,
+        session: InvestigationSession,
+        threshold_question: ThresholdQuestion,
+        previous_state: WeatherState | None,
+    ) -> InvestigationCaseFile:
+        """Dynamically collect evidence, then freeze one neutral case file."""
+        payload = json.loads(compact_session_status(session))
+        payload["threshold_question"] = threshold_question.model_dump(mode="json")
+        payload["previous_state"] = (
+            previous_state.model_dump(mode="json") if previous_state else None
+        )
+        payload["instruction"] = (
+            "Investigate the strict-GT task. Use the bounded evidence tools only "
+            "when they can distinguish live physical hypotheses, then produce "
+            "the neutral findings. Do not issue the final threshold recommendation."
+        )
+        context = InvestigatorRunContext(session=session)
+        for attempt in range(2):
+            result = await self.run_agent(
+                self.build_session_agent(session.profile),
+                input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+                context=context,
+                max_turns=self.max_turns,
+            )
+            findings = result.final_output
+            if not isinstance(findings, InvestigationFindings):
+                raise TypeError("Agents SDK returned unexpected investigation output")
+            snapshot = session.snapshot()
+            known_ids = {item.evidence_id for item in snapshot.items}
+            unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
+            if not unknown_ids:
+                for index, explanation in enumerate(
+                    findings.alternative_explanations, start=1
+                ):
+                    session.record_hypothesis(
+                        hypothesis_id=f"case-file-alternative-{index}",
+                        statement=explanation.explanation,
+                        status=HypothesisStatus(explanation.status.value),
+                        supporting_evidence_ids=explanation.supporting_evidence_ids,
+                        counter_evidence_ids=explanation.counter_evidence_ids,
+                    )
+                return InvestigationCaseFile(
+                    station=session.trace.station,
+                    as_of=session.trace.as_of,
+                    investigation_id=session.trace.investigation_id,
+                    case_file_version=CASE_FILE_VERSION,
+                    task=threshold_question,
+                    evidence_ids=sorted(known_ids),
+                    findings=findings,
+                )
+            payload = json.loads(compact_session_status(session))
+            payload["threshold_question"] = threshold_question.model_dump(mode="json")
+            payload["previous_state"] = (
+                previous_state.model_dump(mode="json") if previous_state else None
+            )
+            payload["validation_feedback"] = (
+                "Unknown evidence ids: "
+                + ", ".join(unknown_ids)
+                + ". Inspect the current evidence and copy ids exactly."
+            )
+            if attempt == 1:
+                raise ValueError(
+                    "investigation cites unknown evidence: " + ", ".join(unknown_ids)
+                )
+        raise AssertionError("unreachable dynamic-investigation retry state")

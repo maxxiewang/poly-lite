@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import sys
 from datetime import date, datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -82,6 +83,9 @@ from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.openai_debate_analyst import OpenAIThresholdDebateAnalyst
 from weather_agent.openai_investigator import OpenAIWeatherInvestigator
 from weather_agent.openai_investment import InvestmentHandoff, OpenAIInvestmentAnalyst
+from weather_agent.openai_scientific_investigator import (
+    OpenAIScientificWeatherInvestigator,
+)
 from weather_agent.profiles import StationProfile, StationProfileRepository
 from weather_agent.polymarket_market import (
     PolymarketMarketStore,
@@ -113,7 +117,11 @@ from weather_agent.satellite_scene import (
     SceneFrameInput,
     SceneVisualAsset,
 )
-from weather_agent.service import WeatherAnalysisService
+from weather_agent.service import (
+    ScientificThresholdWorkflowService,
+    WeatherAnalysisService,
+)
+from weather_agent.shadow import run_shadow_tick
 from weather_agent.validation import (
     missing_evidence_requirements,
     required_semantic_success_groups,
@@ -221,6 +229,29 @@ def _parser() -> argparse.ArgumentParser:
         "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
     analyze.add_argument(
+        "--vision", action=argparse.BooleanOptionalAction, default=None
+    )
+
+    shadow_tick = subparsers.add_parser(
+        "shadow-tick",
+        help="run one due frozen-time threshold snapshot with SQLite deduplication",
+    )
+    shadow_tick.add_argument("--station", choices=STATION_CHOICES, required=True)
+    shadow_tick.add_argument("--database")
+    shadow_tick.add_argument("--hours", type=int)
+    shadow_tick.add_argument("--model")
+    shadow_tick.add_argument("--threshold-c", type=float, required=True)
+    shadow_tick.add_argument(
+        "--local-time",
+        action="append",
+        dest="local_times",
+        help="repeatable HH:MM station-local slot; defaults to 08:00 through 12:00",
+    )
+    shadow_tick.add_argument("--grace-minutes", type=int, default=15)
+    shadow_tick.add_argument(
+        "--himawari", action=argparse.BooleanOptionalAction, default=None
+    )
+    shadow_tick.add_argument(
         "--vision", action=argparse.BooleanOptionalAction, default=None
     )
 
@@ -444,11 +475,53 @@ def main() -> None:
                         if run.decision_trace
                         else None
                     ),
+                    "investigation_trace": (
+                        run.investigation_trace.model_dump(mode="json")
+                        if run.investigation_trace
+                        else None
+                    ),
+                    "workflow_timings": [
+                        item.model_dump(mode="json")
+                        for item in run.workflow_timings
+                    ],
                 },
                 ensure_ascii=False,
                 indent=2,
             )
         )
+        return
+    if args.command == "shadow-tick":
+        if args.grace_minutes < 1:
+            raise ValueError("grace-minutes must be positive")
+        vision_enabled = (
+            config.vision.enabled if args.vision is None else args.vision
+        )
+        repository = SQLiteWeatherRepository(database)
+        result = asyncio.run(
+            run_shadow_tick(
+                station=args.station,
+                timezone_name=profile.timezone,
+                threshold_c=args.threshold_c,
+                local_times=args.local_times
+                or ["08:00", "09:00", "10:00", "11:00", "12:00"],
+                grace_minutes=args.grace_minutes,
+                now=datetime.now(timezone.utc),
+                repository=repository,
+                run_forecast=lambda: _analyze(
+                    args.station,
+                    hours,
+                    database,
+                    himawari,
+                    config.llm,
+                    config.weather,
+                    config.vision,
+                    vision_enabled,
+                    args.model,
+                    args.threshold_c,
+                ),
+            )
+        )
+        print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
         return
     if args.command == "opportunity":
         vision_enabled = (
@@ -586,7 +659,7 @@ def main() -> None:
     analyst = _build_weather_analyst(profile, config.llm, args.model)
     agents = (
         (
-            analyst.investigator.build_agent(profile),
+            analyst.investigator.build_session_agent(profile),
             *analyst.build_agents(profile),
         )
         if isinstance(analyst, OpenAIThresholdDebateAnalyst)
@@ -866,6 +939,99 @@ def _deterministic_enrichers(database: str):
     ]
 
 
+def _dynamic_investigation_registry(
+    database: str,
+    hours: int,
+    himawari: bool,
+    profile: StationProfile,
+    weather_config,
+    scene_analyzer=None,
+    radar_scene_analyzer=None,
+) -> InvestigationToolRegistry:
+    """Expose the configured non-core live providers as bounded Agent tools."""
+    live = _live_provider(
+        database,
+        hours,
+        himawari,
+        profile,
+        weather_config,
+        scene_analyzer,
+        radar_scene_analyzer,
+    )
+    tools: list[RegisteredEvidenceTool] = []
+    for optional in live.base_provider.providers[1:]:
+        provider = optional.provider
+        if isinstance(provider, NeighborMetarEvidenceProvider):
+            name = "neighbor_surface_network"
+            produces = frozenset({"neighbor_surface_observation"})
+            description = (
+                "Collect configured neighboring-airport METAR observations to "
+                "test regional consistency, advection, fronts, or outflow."
+            )
+        elif isinstance(provider, JaxaHimawariEvidenceProvider):
+            name = "himawari_point_series"
+            produces = frozenset({"radiation_cloud", "surface_radiation"})
+            description = (
+                "Collect quantitative airport-point JAXA SWR and cloud optical "
+                "thickness to test the surface-energy and cloud hypotheses."
+            )
+        elif isinstance(provider, JaxaHimawariRegionEvidenceProvider):
+            name = "himawari_region_sequence"
+            produces = frozenset({"satellite_region", "satellite_scene"})
+            description = (
+                "Collect regional Himawari VIS/TIR/CLOT/cloud-type/SWR imagery "
+                "and optional semantic vision for cloud morphology and motion."
+            )
+        elif isinstance(provider, OpenMeteoNwpEvidenceProvider):
+            name = "nwp_explicit_runs"
+            produces = frozenset({"nwp_guidance"})
+            description = (
+                "Collect frozen explicit ECMWF/ICON/GFS runs for future cloud, "
+                "wind, air-mass, precipitation, and temperature scenarios."
+            )
+        elif isinstance(provider, NwsForecastEvidenceProvider):
+            name = "nwp_official_hourly"
+            produces = frozenset({"nwp_guidance"})
+            description = (
+                "Collect the official NWS hourly point forecast as an additional "
+                "future weather scenario for supported US stations."
+            )
+        elif isinstance(provider, EumetviewMeteosatEvidenceProvider):
+            name = "meteosat_region_sequence"
+            produces = frozenset({"satellite_region", "satellite_scene"})
+            description = (
+                "Collect regional Meteosat imagery and optional semantic vision "
+                "for cloud morphology and motion."
+            )
+        elif isinstance(provider, NoaaGoesEvidenceProvider):
+            name = "goes_region_sequence"
+            produces = frozenset({"satellite_region", "satellite_scene"})
+            description = (
+                "Collect regional GOES imagery and optional semantic vision for "
+                "cloud morphology and motion."
+            )
+        elif isinstance(provider, NwsRadarEvidenceProvider):
+            name = "radar_reflectivity_sequence"
+            produces = frozenset({"radar_region", "radar_scene"})
+            description = (
+                "Collect recent radar reflectivity and optional semantic vision "
+                "to test precipitation, convection, cold-pool, or outflow risk."
+            )
+        else:  # pragma: no cover - all configured providers are mapped explicitly
+            raise TypeError(
+                f"unmapped dynamic evidence provider: {type(provider).__name__}"
+            )
+        tools.append(
+            RegisteredEvidenceTool(
+                name=name,
+                description=description,
+                provider=optional,
+                produces_source_groups=produces,
+            )
+        )
+    return InvestigationToolRegistry(tools)
+
+
 async def _analyze(
     station: str,
     hours: int,
@@ -901,6 +1067,44 @@ async def _analyze(
             Path(weather_config.artifact_directory) / ".radar-semantic-cache"
         ),
     )
+    analyst = _build_weather_analyst(profile, llm_config, model)
+    repository = SQLiteWeatherRepository(database)
+    if profile.decision_architecture == "scientific_threshold_debate":
+        assert threshold_c is not None
+        if not isinstance(analyst, OpenAIThresholdDebateAnalyst):
+            raise TypeError("scientific profile requires threshold debate analyst")
+        raw_store = SQLiteRawWeatherStore(database)
+        service = ScientificThresholdWorkflowService(
+            initial_provider=AviationWeatherEvidenceProvider(
+                AviationWeatherClient(), raw_store, metar_hours=hours
+            ),
+            registry=_dynamic_investigation_registry(
+                database,
+                hours,
+                himawari,
+                profile,
+                weather_config,
+                scene_analyzer,
+                radar_scene_analyzer,
+            ),
+            enrichers=_deterministic_enrichers(database),
+            investigator=analyst.investigator,
+            analyst=analyst,
+            repository=repository,
+            investigation_repository=repository,
+            max_tool_calls=weather_config.investigation_tool_budget,
+            stage_timeout_seconds=weather_config.workflow_stage_timeout_seconds,
+            event_sink=lambda event: print(
+                json.dumps(event, ensure_ascii=False),
+                file=sys.stderr,
+                flush=True,
+            ),
+        )
+        return await service.run(
+            station,
+            datetime.now(timezone.utc),
+            threshold_c=threshold_c,
+        )
     service = WeatherAnalysisService(
         evidence_provider=_live_provider(
             database,
@@ -911,8 +1115,8 @@ async def _analyze(
             scene_analyzer,
             radar_scene_analyzer,
         ),
-        analyst=_build_weather_analyst(profile, llm_config, model),
-        repository=SQLiteWeatherRepository(database),
+        analyst=analyst,
+        repository=repository,
     )
     return await service.run(
         station, datetime.now(timezone.utc), threshold_c=threshold_c

@@ -23,11 +23,13 @@ V1 不做自动交易，不覆盖其他机场，也不允许 Agent 自动修改�
 ## 总体边界
 
 ```text
-数据与现有模型
+基础 METAR / TAF
       ↓
-Python 构建冻结 Evidence 与严格 GT 任务
+Python 建立追加式账本与严格 GT 任务
       ↓
-Scientific Weather Investigator 形成中立 CaseFile
+Scientific Weather Investigator 提出假设并按需调用证据工具
+      ↓
+冻结最终 Evidence 与中立 CaseFile
       ↓
 超过/不超过阈值 Scenario Researchers 并行立论
       ↓
@@ -96,8 +98,8 @@ Python 质量检查
 - 当前累计升温、历史位置和 `heating_debt_c`；
 - 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
   偏热突破潜力及下一观察条件；
-- `investigate` 动态调查入口：先冻结本站METAR/TAF，再由Agent在调用预算内选择
-  注册证据工具；当前首个按需工具为JAXA Himawari点位序列；
+- ZBAA正式`analyze`已使用动态调查：先冻结本站METAR/TAF，再由Investigator在
+  调用预算内选择邻站、JAXA点位SWR/CLOT、区域卫星/视觉和显式NWP工具；
 - 追加式原始证据账本；每次新增证据后重新生成确定性派生快照，避免追回能力使用
   旧的卫星状态；
 - 保存调查ID、初始/最终证据、物理假设、工具成功/失败/跳过记录和未解决问题，
@@ -108,8 +110,9 @@ Python 质量检查
 
 ```text
 WeatherAnalysisService
-  ├─ EvidenceProvider.collect()        # 冻结原始与确定性派生证据
-  ├─ Scientific Weather Investigator   # 形成中立 InvestigationCaseFile
+  ├─ EvidenceProvider.collect()        # 初始只冻结基础航空证据
+  ├─ InvestigationSession              # 追加式账本和工具预算
+  ├─ Scientific Weather Investigator   # 动态取证并形成中立CaseFile
   ├─ Threshold Scenario Researchers    # 严格超过/不超过并行情景
   ├─ Threshold Decision Manager        # 只做天气阈值建议
   ├─ validate_proposal()               # 确定性 Python 规则
@@ -142,6 +145,7 @@ user_agent = "weather-agent/0.1"
 [weather]
 database = "weather.sqlite3"
 metar_hours = 18
+investigation_tool_budget = 6
 himawari = true
 himawari_region = true
 himawari_region_lookback_minutes = 60
@@ -324,14 +328,14 @@ best bid，并计入归档费率；只有扣费净边际达到`--entry-edge`才�
 最新一份报告，汇总跨日均值、top-label可靠度分箱/ECE、换仓次数和一份额模拟收益。
 这些是研究指标，不会自动把`calibration_ready`改成true。
 
-`investigate` 是按需工具采集的实验入口。它以固定 `as_of` 创建调查会话，初始只采集
+`investigate` 保留为独立的按需工具调试入口。它以固定 `as_of` 创建调查会话，初始只采集
 本站航空报文；Agent会看到当前缺失的必需证据组和可用工具目录，自行决定是否调用
 `himawari_point_series`。工具返回的证据只能追加，不能改写既有事实；所有派生特征
 都会基于最新账本重建。最终仍经过与 `analyze` 相同的Python证据ID和发布资格校验。
 调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。ZBAA正式阈值
-链目前由`analyze --threshold-c ...`运行：实时证据先完整冻结，再由
-`ScientificWeatherInvestigator`形成CaseFile；后续可把这套按需采集会话合并到正式
-Investigator，但不能让两侧研究员各自调用数据工具。
+链也已复用同一个`InvestigationSession`：`analyze --threshold-c ...`先冻结基础航空
+证据，再由`ScientificWeatherInvestigator`按需追加邻站、点位辐射、区域卫星/视觉和
+NWP证据，最后冻结CaseFile。两侧研究员始终没有数据工具，不能各自追加或重解释证据。
 
 动态工具目录还包含 `himawari_region_sequence`。该工具直接请求JAXA P-Tree区域
 图像接口，以机场为中心拼接 `3×3` TMS 瓦片，并在审阅图上标记主机场与城市

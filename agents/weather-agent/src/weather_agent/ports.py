@@ -11,7 +11,9 @@ from weather_agent.models import (
     AnalysisRequest,
     EvidencePackage,
     HeatingDecisionTrace,
+    InvestigationCaseFile,
     ThresholdDecisionTrace,
+    ThresholdQuestion,
     WeatherSignal,
     WeatherState,
 )
@@ -37,6 +39,15 @@ class WeatherInvestigator(Protocol):
     async def investigate(
         self, session: InvestigationSession, previous_state: WeatherState | None
     ) -> AnalysisProposal: ...
+
+
+class ScientificWeatherInvestigator(Protocol):
+    async def investigate_session(
+        self,
+        session: InvestigationSession,
+        threshold_question: ThresholdQuestion,
+        previous_state: WeatherState | None,
+    ) -> InvestigationCaseFile: ...
 
 
 class WeatherRepository(Protocol):

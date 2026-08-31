@@ -69,6 +69,18 @@ class SQLiteWeatherRepository:
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     PRIMARY KEY (station, as_of, strategy_version)
                 );
+
+                CREATE TABLE IF NOT EXISTS weather_shadow_slots (
+                    station TEXT NOT NULL,
+                    local_date TEXT NOT NULL,
+                    local_time TEXT NOT NULL,
+                    threshold_c REAL NOT NULL,
+                    status TEXT NOT NULL,
+                    signal_as_of TEXT,
+                    error_type TEXT,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (station, local_date, local_time, threshold_c)
+                );
                 """
             )
 
@@ -234,3 +246,76 @@ class SQLiteWeatherRepository:
                 "SELECT COUNT(*) FROM weather_investigations"
             ).fetchone()
         return int(row[0])
+
+    def claim_shadow_slot(
+        self, station: str, local_date: date, local_time: str, threshold_c: float
+    ) -> bool:
+        """Atomically claim one due shadow slot; failed slots may be retried."""
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT status FROM weather_shadow_slots
+                WHERE station = ? AND local_date = ? AND local_time = ?
+                  AND threshold_c = ?
+                """,
+                (station, local_date.isoformat(), local_time, threshold_c),
+            ).fetchone()
+            if row and row[0] in {"RUNNING", "SUCCEEDED"}:
+                return False
+            connection.execute(
+                """
+                INSERT INTO weather_shadow_slots (
+                    station, local_date, local_time, threshold_c, status
+                ) VALUES (?, ?, ?, ?, 'RUNNING')
+                ON CONFLICT(station, local_date, local_time, threshold_c)
+                DO UPDATE SET status = 'RUNNING', error_type = NULL,
+                              updated_at = CURRENT_TIMESTAMP
+                """,
+                (station, local_date.isoformat(), local_time, threshold_c),
+            )
+        return True
+
+    def finish_shadow_slot(
+        self,
+        station: str,
+        local_date: date,
+        local_time: str,
+        threshold_c: float,
+        *,
+        signal_as_of: str | None = None,
+        error_type: str | None = None,
+    ) -> None:
+        status = "FAILED" if error_type else "SUCCEEDED"
+        with self._connect() as connection:
+            connection.execute(
+                """
+                UPDATE weather_shadow_slots
+                SET status = ?, signal_as_of = ?, error_type = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE station = ? AND local_date = ? AND local_time = ?
+                  AND threshold_c = ?
+                """,
+                (
+                    status,
+                    signal_as_of,
+                    error_type,
+                    station,
+                    local_date.isoformat(),
+                    local_time,
+                    threshold_c,
+                ),
+            )
+
+    def list_shadow_slots(self, station: str) -> list[dict[str, object]]:
+        with self._connect() as connection:
+            connection.row_factory = sqlite3.Row
+            rows = connection.execute(
+                """
+                SELECT station, local_date, local_time, threshold_c, status,
+                       signal_as_of, error_type
+                FROM weather_shadow_slots
+                WHERE station = ? ORDER BY local_date, local_time, threshold_c
+                """,
+                (station,),
+            ).fetchall()
+        return [dict(row) for row in rows]

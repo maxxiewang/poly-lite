@@ -3,8 +3,15 @@ import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+from weather_agent.investigation import (
+    InvestigationSession,
+    InvestigationToolRegistry,
+    RegisteredEvidenceTool,
+)
 from weather_agent.models import (
     AnalysisRequest,
+    AlternativeExplanation,
+    AlternativeExplanationStatus,
     CaseFileAssessment,
     EvidenceAssessmentStatus,
     EvidenceItem,
@@ -116,3 +123,83 @@ def test_scientific_investigator_retries_unknown_evidence_id() -> None:
 
     assert calls == 2
     assert case_file.findings.surface_energy.supporting_evidence_ids == ["known"]
+
+
+def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> None:
+    class SatelliteProvider:
+        async def collect(self, station, as_of, profile):
+            return EvidencePackage(
+                station=station,
+                as_of=as_of,
+                items=[
+                    EvidenceItem(
+                        evidence_id="dynamic-swr",
+                        source="fixture",
+                        source_group="surface_radiation",
+                        observed_at=as_of,
+                        available_at=as_of,
+                        summary="Dynamically collected scalar SWR.",
+                        values={
+                            "product": "SWR",
+                            "qualifies_as_scalar_swr": True,
+                        },
+                    )
+                ],
+            )
+
+    profile = StationProfileRepository().load("ZBAA")
+    session = InvestigationSession(
+        station="ZBAA",
+        as_of=AS_OF,
+        profile=profile,
+        initial_evidence=_request().evidence,
+        registry=InvestigationToolRegistry(
+            [
+                RegisteredEvidenceTool(
+                    name="satellite",
+                    description="Collect scalar SWR.",
+                    provider=SatelliteProvider(),
+                )
+            ]
+        ),
+        enrichers=[],
+        max_tool_calls=1,
+    )
+
+    async def fake_run(agent, *, input, context, max_turns):
+        result = await context.session.collect("satellite")
+        assert result["status"] == "SUCCEEDED"
+        findings = _findings("dynamic-swr").model_copy(
+            update={
+                "alternative_explanations": [
+                    AlternativeExplanation(
+                        explanation="Cloud suppression",
+                        status=AlternativeExplanationStatus.WEAKENED,
+                        rationale="Scalar SWR is strong.",
+                        counter_evidence_ids=["dynamic-swr"],
+                    )
+                ]
+            }
+        )
+        return SimpleNamespace(final_output=findings)
+
+    investigator = OpenAIScientificWeatherInvestigator(
+        OpenAIWeatherAnalyst(model="test-model"), run_agent=fake_run
+    )
+    case_file = asyncio.run(
+        investigator.investigate_session(
+            session,
+            ThresholdQuestion(
+                threshold_c=29,
+                current_max_temperature_c=28,
+                remaining_warming_required_c=2,
+            ),
+            None,
+        )
+    )
+
+    assert case_file.investigation_id == session.trace.investigation_id
+    assert "dynamic-swr" in case_file.evidence_ids
+    assert session.trace.tool_calls[0].tool_name == "satellite"
+    assert session.trace.hypotheses[0].statement == "Cloud suppression"
+    assert session.trace.hypotheses[0].status.value == "WEAKENED"
