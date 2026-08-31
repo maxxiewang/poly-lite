@@ -21,7 +21,8 @@
 | 机场 | 当前正式 `analyze` 架构 | 迁移状态 |
 | --- | --- | --- |
 | ZBAA | `scientific_threshold_debate`，必须传 `--threshold-c` | 已使用 Investigator → CaseFile → 双侧研究 → Manager |
-| KDAL、LEMD、ZHHH、SBGR | 默认 `single_analyst` | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
+| SBGR | `scientific_threshold_debate`，sbgr-v2，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
+| KDAL、LEMD、ZHHH | 默认 `single_analyst` | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
 | 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
 
 当前 CLI 使用站点参数和实际调用时刻，尚无通用自然语言任务解析或任意日期的
@@ -66,7 +67,7 @@ Python 质量检查
 按同口径核验日终结果，回放和评估
 ```
 
-这是公共目标流程；ZBAA 已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
+这是公共目标流程；ZBAA、SBGR 已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
 手动调用和 `shadow-tick` 都只是启动任务的方式，投资分析是独立下游。
 
 基本原则：
@@ -82,7 +83,7 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
-- ZBAA启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
+- ZBAA、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
   证据整理为中立、结构化、冻结的`InvestigationCaseFile`；
 - `EXCEEDS_THRESHOLD`与`DOES_NOT_EXCEED_THRESHOLD`研究员只读取同一CaseFile，
   不直接重解释原始卫星图或各自挑选原始数据；
@@ -97,6 +98,8 @@ Python 质量检查
   干湿气团转换、干线/冷池/阵风锋风险、NOAA GOES-East区域云图和KFWS雷达；
 - SBGR独立策略：当地07时历史锚点、约16时的典型峰值、北到西北暖干内陆气流、
   东到东南海洋回流、午后对流/冷池风险、GOES-East云图和周边机场传播验证；
+- SBGR从`sbgr-v2`起复用公共科学阈值链；保留风险日必须成功识云、稳定日允许
+  无视觉语义的条件门槛，不引入北京专属的JAXA CLOT/SWR要求，也不虚构巴西雷达源；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；
@@ -129,6 +132,10 @@ Python 质量检查
   JAXA点位SWR/CLOT、区域卫星/视觉和显式NWP，随后由Investigator形成中立案卷；
 - 当前站点已配置的外部证据由Python在调查前并行预取；模型负责判断证据相关性、
   比较竞争假设，仅在来源失败或出现新缺口时追加工具调用，避免串行LLM取数往返；
+- 仅有来源错误、空结果或未返回声明来源组的采集记为失败，允许在预算内补采；
+  重复返回的相同证据只保存一次，同ID不同内容仍拒绝覆盖；
+- 阈值上下文分别保存当日最高与当前温度：剩余升温从当前温度计算，已跨越则为零，
+  当前温度未知且尚未跨越时保持未知；
 - Investigator输出通过证据ID校验后，Python把替代解释写入假设账本；模型不再调用
   “记录假设”工具，因此不会因格式错误产生无意义的失败工具轮次；
 - 调查输入直接携带证据ID/来源组/摘要索引和工具目录，不再让模型先调用“列出工具”
@@ -142,7 +149,7 @@ Python 质量检查
   为后续城市案例学习提供可审计素材；
 - 离线单元/集成测试，不消耗模型 API。
 
-当前 ZBAA 正式科学阈值调用链：
+当前 ZBAA、SBGR 正式科学阈值调用链：
 
 ```text
 ScientificThresholdWorkflowService
@@ -158,7 +165,7 @@ ScientificThresholdWorkflowService
 ```
 
 调查工具与假设轨迹另由 `save_investigation()` 保存；当前两次保存不是同一事务。
-其他机场仍走 `WeatherAnalysisService` 的旧单分析员路径，不能作为新机场接入模板。
+KDAL、LEMD、ZHHH 仍走 `WeatherAnalysisService` 的旧单分析员路径，不能作为新机场接入模板。
 
 ## 本地运行
 
@@ -440,7 +447,7 @@ weather-agent --config config/weather-agent.local.toml radar-fetch \
 weather-agent --config config/weather-agent.local.toml satellite-fetch \
   --station SBGR --lookback-minutes 60 --vision
 weather-agent --config config/weather-agent.local.toml analyze \
-  --station SBGR --no-himawari --vision
+  --station SBGR --threshold-c 29 --no-himawari --vision
 ```
 
 该命令只发送一张128×128合成PNG，并返回 `semantic_status`、失败类别和结构化结果。
@@ -468,13 +475,14 @@ weather-agent --config config/weather-agent.local.toml analyze \
   --station ZBAA --threshold-c 29 --vision
 ```
 
-当前 `opportunity` 尚未传递阈值任务，不能直接用于 ZBAA 新入口；`investigate` 虽用于
-工具调试，仍会写入信号与机场日状态，调试应使用独立数据库。不要将两者理解为已经
-统一或无副作用的任务入口。
+`opportunity` 现支持 `--threshold-c` 并传给同一天气入口；ZBAA、SBGR 必须显式传入，
+其他站点仍可省略。投资阶段的档位概率与门槛未改变，不会把二元阈值建议直接变成
+可交易概率。`investigate` 虽用于工具调试，仍会写入信号与机场日状态，调试应使用
+独立数据库；正式科学阈值任务请使用 `analyze`。
 
 ### 连续观测与反复反转控制
 
-ZBAA每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
+ZBAA、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
 `scientific-threshold-debate-v1`版本写入`weather_decision_traces`。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent

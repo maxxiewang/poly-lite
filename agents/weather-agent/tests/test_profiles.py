@@ -71,7 +71,8 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "KHQZ",
         "KTKI",
     ]
-    assert sbgr.policy_version == "sbgr-v1"
+    assert sbgr.policy_version == "sbgr-v2"
+    assert sbgr.decision_architecture == "scientific_threshold_debate"
     assert sbgr.polymarket_city_name == "Sao Paulo"
     assert sbgr.timezone == "America/Sao_Paulo"
     assert sbgr.ncei_station_id == "83746099999"

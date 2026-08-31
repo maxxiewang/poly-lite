@@ -12,6 +12,7 @@ from weather_agent.investigation import (
     ToolCallStatus,
 )
 from weather_agent.investigation_service import WeatherInvestigationService
+from weather_agent.evidence_pipeline import OptionalEvidenceProvider
 from weather_agent.models import (
     AnalysisProposal,
     EvidenceItem,
@@ -156,6 +157,60 @@ def test_parallel_collection_cannot_overspend_tool_budget() -> None:
     assert sum(
         call.status is ToolCallStatus.SUCCEEDED for call in session.trace.tool_calls
     ) == 1
+
+
+@pytest.mark.parametrize("failure", ["timeout", "empty", "partial"])
+def test_retry_keeps_partial_facts_and_does_not_treat_failure_as_success(failure):
+    region = _item("region", "satellite_region")
+    scene = _item("scene", "satellite_scene", values={"semantic_status": "SUCCEEDED"})
+
+    class RecoveringProvider:
+        calls = 0
+
+        async def collect(self, station, as_of, profile):
+            self.calls += 1
+            if self.calls < 3:
+                if failure == "timeout":
+                    raise TimeoutError("fixture timeout")
+                return _package(region) if failure == "partial" else _package()
+            return _package(region, scene)
+
+    provider = RecoveringProvider()
+    session = InvestigationSession(
+        station="ZBAA", as_of=AS_OF,
+        profile=StationProfileRepository().load("ZBAA"),
+        initial_evidence=_package(_item("surface", "surface_observation")),
+        registry=InvestigationToolRegistry([RegisteredEvidenceTool(
+            name="satellite", description="Recovering fixture",
+            provider=OptionalEvidenceProvider(provider, "fixture-source"),
+            produces_source_groups=frozenset({"satellite_region", "satellite_scene"}),
+        )]), enrichers=[], max_tool_calls=3,
+    )
+
+    async def exercise():
+        return [await session.collect("satellite") for _ in range(4)]
+
+    results = asyncio.run(exercise())
+    assert [result["status"] for result in results] == ["FAILED", "FAILED", "SUCCEEDED", "SKIPPED"]
+    assert provider.calls == 3
+    assert session.remaining_tool_calls == 0
+    ids = [item.evidence_id for item in session.snapshot().items]
+    assert ids.count("region") == ids.count("scene") == 1
+    assert ids.count("surface") == 1
+    if failure == "timeout":
+        assert session.trace.tool_calls[0].error_type == "TimeoutError"
+        assert len([item for item in session.snapshot().items if item.source_group == "data_quality"]) == 1
+
+
+def test_retry_cannot_overwrite_an_existing_fact():
+    ledger = EvidenceLedger("ZBAA", AS_OF)
+    original = _item("surface", "surface_observation", values={"temperature_c": 26})
+    ledger.append(_package(original))
+    assert ledger.append(_package(original), allow_identical=True) == []
+    changed = original.model_copy(update={"values": {"temperature_c": 30}})
+    with pytest.raises(ValueError, match="conflicting ledger evidence"):
+        ledger.append(_package(_item("new", "radiation_cloud"), changed), allow_identical=True)
+    assert ledger.raw_package().items == [original]
 
 
 class DynamicFixtureInvestigator:

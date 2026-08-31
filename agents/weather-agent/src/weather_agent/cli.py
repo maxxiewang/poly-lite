@@ -264,6 +264,11 @@ def _parser() -> argparse.ArgumentParser:
     opportunity.add_argument("--hours", type=int)
     opportunity.add_argument("--model")
     opportunity.add_argument(
+        "--threshold-c",
+        type=float,
+        help="strict-GT weather task; required for scientific threshold stations",
+    )
+    opportunity.add_argument(
         "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
     opportunity.add_argument(
@@ -538,6 +543,7 @@ def main() -> None:
                 config.vision,
                 vision_enabled,
                 args.model,
+                threshold_c=args.threshold_c,
             )
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -1145,6 +1151,7 @@ async def _opportunity(
     vision_config,
     vision_enabled: bool,
     model: str | None,
+    threshold_c: float | None = None,
 ):
     """Code-controlled handoff: freeze weather before any market request."""
     weather_run = None
@@ -1160,6 +1167,7 @@ async def _opportunity(
                 vision_config,
                 vision_enabled,
                 model,
+                threshold_c=threshold_c,
             )
             break
         except ModelBehaviorError:

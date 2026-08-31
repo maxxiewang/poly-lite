@@ -340,12 +340,16 @@ def build_threshold_question(
 ) -> ThresholdQuestion:
     """Build deterministic context for one reported-METAR threshold event."""
     current_max = None
+    current_temperature = None
     samples: list[float] = []
     for item in evidence.items:
         if item.source_group == "heating_chain_features":
             value = item.values.get("maximum_temperature_c_so_far")
             if isinstance(value, (int, float)):
                 current_max = float(value)
+            latest = item.values.get("latest_temperature_c")
+            if isinstance(latest, (int, float)):
+                current_temperature = float(latest)
         elif item.source_group == "temperature_outlook":
             raw_samples = item.values.get("forecast_sample_highs_c") or []
             samples = [
@@ -356,20 +360,22 @@ def build_threshold_question(
     question = ThresholdQuestion(
         threshold_c=threshold_c,
         current_max_temperature_c=current_max,
+        current_temperature_c=current_temperature,
         historical_sample_days=len(samples) or None,
     )
     required_report = question.required_reported_temperature_c
     assert required_report is not None
+    already_crossed = current_max is not None and current_max > threshold_c
     return question.model_copy(
         update={
             "remaining_warming_required_c": (
-                round(max(0.0, required_report - current_max), 3)
-                if current_max is not None
+                0.0
+                if already_crossed
+                else round(max(0.0, required_report - current_temperature), 3)
+                if current_temperature is not None
                 else None
             ),
-            "already_crossed": (
-                current_max is not None and current_max > threshold_c
-            ),
+            "already_crossed": already_crossed,
             "historical_cross_rate": (
                 round(sum(value > threshold_c for value in samples) / len(samples), 6)
                 if samples

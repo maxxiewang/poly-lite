@@ -1,6 +1,8 @@
 import asyncio
 from datetime import datetime, timezone
 
+import pytest
+
 from weather_agent.models import (
     AnalysisProposal,
     AnalystDecision,
@@ -503,7 +505,10 @@ def test_build_threshold_question_uses_frozen_metar_and_historical_samples() -> 
                 observed_at=as_of,
                 available_at=as_of,
                 summary="Current maximum 28 C.",
-                values={"maximum_temperature_c_so_far": 28.0},
+                values={
+                    "maximum_temperature_c_so_far": 28.0,
+                    "latest_temperature_c": 28.0,
+                },
             ),
             EvidenceItem(
                 evidence_id="outlook",
@@ -540,7 +545,10 @@ def test_equal_integer_report_does_not_cross_strict_threshold() -> None:
                 observed_at=as_of,
                 available_at=as_of,
                 summary="Current maximum equals the threshold.",
-                values={"maximum_temperature_c_so_far": 29.0},
+                values={
+                    "maximum_temperature_c_so_far": 29.0,
+                    "latest_temperature_c": 29.0,
+                },
             )
         ],
     )
@@ -550,6 +558,26 @@ def test_equal_integer_report_does_not_cross_strict_threshold() -> None:
     assert question.already_crossed is False
     assert question.required_reported_temperature_c == 30
     assert question.remaining_warming_required_c == 1.0
+
+
+@pytest.mark.parametrize(
+    "maximum,latest,crossed,remaining",
+    [(29, 26, False, 4), (30, 26, True, 0), (29, None, False, None)],
+)
+def test_threshold_recovery_uses_current_temperature(maximum, latest, crossed, remaining):
+    as_of = datetime(2026, 8, 31, 18, 0, tzinfo=UTC)
+    evidence = EvidencePackage(station="SBGR", as_of=as_of, items=[
+        EvidenceItem(
+            evidence_id="features", source="fixture",
+            source_group="heating_chain_features", observed_at=as_of,
+            available_at=as_of, summary="Cooling after an earlier maximum",
+            values={"maximum_temperature_c_so_far": maximum, "latest_temperature_c": latest},
+        )
+    ])
+    question = build_threshold_question(evidence, 29)
+    assert question.current_temperature_c == latest
+    assert question.already_crossed is crossed
+    assert question.remaining_warming_required_c == remaining
 
 
 def test_threshold_eligibility_is_independent_of_path_direction() -> None:

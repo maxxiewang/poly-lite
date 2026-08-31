@@ -100,23 +100,32 @@ class EvidenceLedger:
         self.as_of = as_of
         self._items: dict[str, EvidenceItem] = {}
 
-    def append(self, package: EvidencePackage) -> list[str]:
+    def append(
+        self, package: EvidencePackage, *, allow_identical: bool = False
+    ) -> list[str]:
         if package.station != self.station or package.as_of != self.as_of:
             raise ValueError("evidence package identity mismatch")
         duplicate_ids = set(self._items) & {
             item.evidence_id for item in package.items
         }
-        if duplicate_ids:
+        if duplicate_ids and not allow_identical:
             raise ValueError(
                 "duplicate ledger evidence ids: " + ", ".join(sorted(duplicate_ids))
             )
+        additions = []
         for item in package.items:
             if item.available_at > self.as_of:
                 raise ValueError(
                     f"evidence was not available at as_of: {item.evidence_id}"
                 )
+            if item.evidence_id in duplicate_ids:
+                if item != self._items[item.evidence_id]:
+                    raise ValueError(f"conflicting ledger evidence: {item.evidence_id}")
+            else:
+                additions.append(item)
+        for item in additions:
             self._items[item.evidence_id] = item
-        return [item.evidence_id for item in package.items]
+        return [item.evidence_id for item in additions]
 
     @property
     def evidence_ids(self) -> list[str]:
@@ -291,7 +300,25 @@ class InvestigationSession:
             package = await tool.provider.collect(
                 self.trace.station, self.trace.as_of, self.profile
             )
-            added_ids = self.ledger.append(package)
+            # Retries may return the same partial observations or failure record.
+            # Keep identical facts once, but never overwrite an existing fact.
+            added_ids = self.ledger.append(package, allow_identical=True)
+            collected_groups = {
+                item.source_group for item in package.items
+                if item.source_group != "data_quality"
+            }
+            collection_error = None
+            if not collected_groups:
+                collection_error = next(
+                    (
+                        str(item.values["error_type"])
+                        for item in package.items
+                        if item.values.get("error_type")
+                    ),
+                    "NoUsableEvidence",
+                )
+            elif tool.produces_source_groups - collected_groups:
+                collection_error = "IncompleteEvidence"
         except asyncio.CancelledError:
             async with self._budget_lock:
                 self._in_flight_tool_names.discard(tool_name)
@@ -325,13 +352,18 @@ class InvestigationSession:
                 call_id=call_id,
                 tool_name=tool_name,
                 started_at=started_at,
-                status=ToolCallStatus.SUCCEEDED,
+                status=(
+                    ToolCallStatus.FAILED if collection_error
+                    else ToolCallStatus.SUCCEEDED
+                ),
                 consumes_budget=True,
                 added_evidence_ids=added_ids,
+                error_type=collection_error,
             )
         snapshot = self.snapshot()
         return {
-            "status": "SUCCEEDED",
+            "status": "FAILED" if collection_error else "SUCCEEDED",
+            "error_type": collection_error,
             "added_evidence_ids": added_ids,
             "present_source_groups": sorted(
                 {item.source_group for item in snapshot.items}

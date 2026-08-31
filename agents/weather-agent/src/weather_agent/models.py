@@ -501,6 +501,7 @@ class ThresholdQuestion(BaseModel):
     )
     required_reported_temperature_c: Optional[int] = None
     current_max_temperature_c: Optional[float] = None
+    current_temperature_c: Optional[float] = None
     remaining_warming_required_c: Optional[float] = None
     already_crossed: bool = False
     historical_cross_rate: Optional[float] = Field(default=None, ge=0, le=1)
