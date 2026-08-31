@@ -88,10 +88,13 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
     investigator = OpenAIScientificWeatherInvestigator(
         OpenAIWeatherAnalyst(model="test-model"), run_agent=fake_run
     )
+    profile = StationProfileRepository().load("ZBAA")
+    assert {tool.name for tool in investigator.build_session_agent(profile).tools} == {
+        "collect_investigation_evidence",
+        "inspect_investigation_evidence",
+    }
     case_file = asyncio.run(
-        investigator.investigate(
-            _request(), StationProfileRepository().load("ZBAA")
-        )
+        investigator.investigate(_request(), profile)
     )
 
     assert case_file.station == "ZBAA"

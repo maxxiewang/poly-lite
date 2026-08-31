@@ -165,15 +165,22 @@ class ScientificThresholdWorkflowService:
             registry=self.registry,
             enrichers=self.enrichers,
             max_tool_calls=self.max_tool_calls,
+            event_sink=self.event_sink,
         )
         initial_evidence = session.snapshot()
         required_tools = self.registry.covering(
             missing_evidence_requirements(initial_evidence, profile)
         )
-        if required_tools:
+        # Data acquisition is deterministic infrastructure. Fetch every
+        # configured station source in parallel so the investigator spends its
+        # model turns comparing mechanisms, not serially discovering cheap APIs.
+        prefetch_tools = list(
+            dict.fromkeys([*required_tools, *self.registry.names()])
+        )[: self.max_tool_calls]
+        if prefetch_tools:
             await _run_stage(
-                "required_evidence_prefetch",
-                session.collect_many(required_tools),
+                "configured_evidence_prefetch",
+                session.collect_many(prefetch_tools),
                 timings,
                 self.stage_timeout_seconds,
                 self.event_sink,

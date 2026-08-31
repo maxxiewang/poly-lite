@@ -250,19 +250,9 @@ class SQLiteWeatherRepository:
     def claim_shadow_slot(
         self, station: str, local_date: date, local_time: str, threshold_c: float
     ) -> bool:
-        """Atomically claim one due shadow slot; failed slots may be retried."""
+        """Atomically claim a slot; failed or stale running slots may retry."""
         with self._connect() as connection:
-            row = connection.execute(
-                """
-                SELECT status FROM weather_shadow_slots
-                WHERE station = ? AND local_date = ? AND local_time = ?
-                  AND threshold_c = ?
-                """,
-                (station, local_date.isoformat(), local_time, threshold_c),
-            ).fetchone()
-            if row and row[0] in {"RUNNING", "SUCCEEDED"}:
-                return False
-            connection.execute(
+            cursor = connection.execute(
                 """
                 INSERT INTO weather_shadow_slots (
                     station, local_date, local_time, threshold_c, status
@@ -270,10 +260,16 @@ class SQLiteWeatherRepository:
                 ON CONFLICT(station, local_date, local_time, threshold_c)
                 DO UPDATE SET status = 'RUNNING', error_type = NULL,
                               updated_at = CURRENT_TIMESTAMP
+                WHERE weather_shadow_slots.status = 'FAILED'
+                   OR (
+                       weather_shadow_slots.status = 'RUNNING'
+                       AND weather_shadow_slots.updated_at
+                           <= datetime('now', '-30 minutes')
+                   )
                 """,
                 (station, local_date.isoformat(), local_time, threshold_c),
             )
-        return True
+        return cursor.rowcount == 1
 
     def finish_shadow_slot(
         self,

@@ -32,7 +32,6 @@ from weather_agent.openai_investigator import (
     InvestigatorRunContext,
     collect_investigation_evidence,
     inspect_investigation_evidence,
-    list_investigation_tools,
 )
 
 
@@ -146,7 +145,6 @@ class OpenAIScientificWeatherInvestigator:
             instructions=build_scientific_investigator_instructions(profile),
             model=self.model,
             tools=[
-                list_investigation_tools,
                 collect_investigation_evidence,
                 inspect_investigation_evidence,
             ],

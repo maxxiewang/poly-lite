@@ -124,6 +124,40 @@ def test_session_collects_registered_evidence_and_records_hypothesis() -> None:
     }
 
 
+def test_parallel_collection_cannot_overspend_tool_budget() -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    registry = InvestigationToolRegistry(
+        [
+            RegisteredEvidenceTool(
+                name=name,
+                description=f"{name} fixture",
+                provider=FixedProvider(_package(_item(f"{name}-1", name))),
+            )
+            for name in ("satellite", "neighbors")
+        ]
+    )
+    session = InvestigationSession(
+        station="ZBAA",
+        as_of=AS_OF,
+        profile=profile,
+        initial_evidence=_package(_item("surface-1", "surface_observation")),
+        registry=registry,
+        enrichers=[],
+        max_tool_calls=1,
+    )
+
+    results = asyncio.run(session.collect_many(["satellite", "neighbors"]))
+
+    assert sorted(result["status"] for result in results.values()) == [
+        "SKIPPED",
+        "SUCCEEDED",
+    ]
+    assert session.remaining_tool_calls == 0
+    assert sum(
+        call.status is ToolCallStatus.SUCCEEDED for call in session.trace.tool_calls
+    ) == 1
+
+
 class DynamicFixtureInvestigator:
     async def investigate(self, session, previous_state):
         result = await session.collect("satellite")

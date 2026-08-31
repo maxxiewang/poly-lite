@@ -164,6 +164,9 @@ class InvestigationToolRegistry:
             for tool in self._tools.values()
         ]
 
+    def names(self) -> list[str]:
+        return list(self._tools)
+
     def covering(self, requirements: list[str]) -> list[str]:
         """Return tools needed for deterministic profile requirements."""
         required_groups = {item.split(":", 1)[0] for item in requirements}
@@ -188,11 +191,15 @@ class InvestigationSession:
         enrichers: list[EvidenceEnricher],
         max_tool_calls: int = 4,
         clock: Callable[[], datetime] | None = None,
+        event_sink: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
         self.profile = profile
         self.registry = registry
         self.enrichers = enrichers
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.event_sink = event_sink
+        self._budget_lock = asyncio.Lock()
+        self._in_flight_tool_names: set[str] = set()
         self.ledger = EvidenceLedger(station, as_of)
         initial_ids = self.ledger.append(initial_evidence)
         started_at = self.clock()
@@ -254,55 +261,74 @@ class InvestigationSession:
     async def collect(self, tool_name: str) -> dict[str, Any]:
         started_at = self.clock()
         call_id = str(uuid4())
-        already_called = any(
-            call.tool_name == tool_name and call.status is ToolCallStatus.SUCCEEDED
-            for call in self.trace.tool_calls
-        )
-        if already_called:
-            self._record_call(
-                call_id=call_id,
-                tool_name=tool_name,
-                started_at=started_at,
-                status=ToolCallStatus.SKIPPED,
-                consumes_budget=True,
+        async with self._budget_lock:
+            already_called = any(
+                call.tool_name == tool_name
+                and call.status is ToolCallStatus.SUCCEEDED
+                for call in self.trace.tool_calls
             )
-            return {"status": "SKIPPED", "reason": "tool already succeeded"}
-        if self.remaining_tool_calls <= 0:
-            self._record_call(
-                call_id=call_id,
-                tool_name=tool_name,
-                started_at=started_at,
-                status=ToolCallStatus.SKIPPED,
-                consumes_budget=True,
-            )
-            return {"status": "SKIPPED", "reason": "tool budget exhausted"}
+            if already_called or tool_name in self._in_flight_tool_names:
+                self._record_call(
+                    call_id=call_id,
+                    tool_name=tool_name,
+                    started_at=started_at,
+                    status=ToolCallStatus.SKIPPED,
+                    consumes_budget=True,
+                )
+                return {"status": "SKIPPED", "reason": "tool already succeeded"}
+            if self.remaining_tool_calls <= len(self._in_flight_tool_names):
+                self._record_call(
+                    call_id=call_id,
+                    tool_name=tool_name,
+                    started_at=started_at,
+                    status=ToolCallStatus.SKIPPED,
+                    consumes_budget=True,
+                )
+                return {"status": "SKIPPED", "reason": "tool budget exhausted"}
+            self._in_flight_tool_names.add(tool_name)
         try:
             tool = self.registry.get(tool_name)
             package = await tool.provider.collect(
                 self.trace.station, self.trace.as_of, self.profile
             )
             added_ids = self.ledger.append(package)
+        except asyncio.CancelledError:
+            async with self._budget_lock:
+                self._in_flight_tool_names.discard(tool_name)
+                self._record_call(
+                    call_id=call_id,
+                    tool_name=tool_name,
+                    started_at=started_at,
+                    status=ToolCallStatus.FAILED,
+                    consumes_budget=True,
+                    error_type="CancelledError",
+                )
+            raise
         except Exception as error:
-            self._record_call(
-                call_id=call_id,
-                tool_name=tool_name,
-                started_at=started_at,
-                status=ToolCallStatus.FAILED,
-                consumes_budget=True,
-                error_type=type(error).__name__,
-            )
+            async with self._budget_lock:
+                self._in_flight_tool_names.discard(tool_name)
+                self._record_call(
+                    call_id=call_id,
+                    tool_name=tool_name,
+                    started_at=started_at,
+                    status=ToolCallStatus.FAILED,
+                    consumes_budget=True,
+                    error_type=type(error).__name__,
+                )
             return {
                 "status": "FAILED",
                 "error_type": type(error).__name__,
             }
-        self._record_call(
-            call_id=call_id,
-            tool_name=tool_name,
-            started_at=started_at,
-            status=ToolCallStatus.SUCCEEDED,
-            consumes_budget=True,
-            added_evidence_ids=added_ids,
-        )
+        async with self._budget_lock:
+            self._in_flight_tool_names.discard(tool_name)
+            self._record_call(
+                call_id=call_id,
+                tool_name=tool_name,
+                started_at=started_at,
+                status=ToolCallStatus.SUCCEEDED,
+                consumes_budget=True,
+                added_evidence_ids=added_ids,
+            )
         snapshot = self.snapshot()
         return {
             "status": "SUCCEEDED",
@@ -363,19 +389,31 @@ class InvestigationSession:
         added_evidence_ids: list[str] | None = None,
         error_type: str | None = None,
     ) -> None:
-        self.trace.tool_calls.append(
-            ToolCallRecord(
-                call_id=call_id,
-                tool_name=tool_name,
-                started_at=started_at,
-                finished_at=self.clock(),
-                status=status,
-                consumes_budget=consumes_budget,
-                arguments=arguments or {"station": self.trace.station},
-                added_evidence_ids=added_evidence_ids or [],
-                error_type=error_type,
-            )
+        record = ToolCallRecord(
+            call_id=call_id,
+            tool_name=tool_name,
+            started_at=started_at,
+            finished_at=self.clock(),
+            status=status,
+            consumes_budget=consumes_budget,
+            arguments=arguments or {"station": self.trace.station},
+            added_evidence_ids=added_evidence_ids or [],
+            error_type=error_type,
         )
+        self.trace.tool_calls.append(record)
+        if self.event_sink:
+            self.event_sink(
+                {
+                    "event": "tool_call_completed",
+                    "tool_name": tool_name,
+                    "status": status.value,
+                    "duration_seconds": round(
+                        (record.finished_at - record.started_at).total_seconds(), 3
+                    ),
+                    "added_evidence_count": len(record.added_evidence_ids),
+                    "error_type": error_type,
+                }
+            )
 
 
 def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
@@ -408,10 +446,27 @@ def compact_session_status(session: InvestigationSession) -> str:
             "station": session.trace.station,
             "as_of": session.trace.as_of.isoformat(),
             "available_tools": session.registry.catalog(),
+            "evidence_tool_history": [
+                {
+                    "tool_name": call.tool_name,
+                    "status": call.status.value,
+                    "error_type": call.error_type,
+                }
+                for call in session.trace.tool_calls
+                if call.consumes_budget
+            ],
             "remaining_tool_calls": session.remaining_tool_calls,
             "present_source_groups": sorted(
                 {item.source_group for item in snapshot.items}
             ),
+            "evidence_catalog": [
+                {
+                    "evidence_id": item.evidence_id,
+                    "source_group": item.source_group,
+                    "summary": item.summary,
+                }
+                for item in snapshot.items
+            ],
             "missing_required_source_groups": sorted(
                 missing_evidence_requirements(snapshot, session.profile)
             ),

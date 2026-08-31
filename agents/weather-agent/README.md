@@ -98,8 +98,17 @@ Python 质量检查
 - 当前累计升温、历史位置和 `heating_debt_c`；
 - 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
   偏热突破潜力及下一观察条件；
-- ZBAA正式`analyze`已使用动态调查：先冻结本站METAR/TAF，再由Investigator在
-  调用预算内选择邻站、JAXA点位SWR/CLOT、区域卫星/视觉和显式NWP工具；
+- ZBAA正式`analyze`已使用科学调查：先冻结本站METAR/TAF，再并行采集邻站、
+  JAXA点位SWR/CLOT、区域卫星/视觉和显式NWP，随后由Investigator形成中立案卷；
+- 当前站点已配置的外部证据由Python在调查前并行预取；模型负责判断证据相关性、
+  比较竞争假设，仅在来源失败或出现新缺口时追加工具调用，避免串行LLM取数往返；
+- Investigator输出通过证据ID校验后，Python把替代解释写入假设账本；模型不再调用
+  “记录假设”工具，因此不会因格式错误产生无意义的失败工具轮次；
+- 调查输入直接携带证据ID/来源组/摘要索引和工具目录，不再让模型先调用“列出工具”
+  才知道已有材料；只有需要原始字段时才调用按来源组检查工具；
+- 完整阈值链输出逐阶段耗时，向stderr发送阶段和单工具结构化事件，并对每阶段设置硬超时；
+- `shadow-tick`按机场当地时间运行冻结快照，并用SQLite原子抢占和去重；失败任务及
+  超过30分钟的僵死任务可重试，已成功时点不会重复调用模型；
 - 追加式原始证据账本；每次新增证据后重新生成确定性派生快照，避免追回能力使用
   旧的卫星状态；
 - 保存调查ID、初始/最终证据、物理假设、工具成功/失败/跳过记录和未解决问题，
@@ -146,6 +155,7 @@ user_agent = "weather-agent/0.1"
 database = "weather.sqlite3"
 metar_hours = 18
 investigation_tool_budget = 6
+workflow_stage_timeout_seconds = 360.0
 himawari = true
 himawari_region = true
 himawari_region_lookback_minutes = 60
@@ -176,6 +186,9 @@ python3.11 -m venv .venv
   --years 2024 2025
 .venv/bin/weather-agent --config config/weather-agent.local.toml analyze \
   --station ZBAA --threshold-c 29 --vision
+.venv/bin/weather-agent --config config/weather-agent.local.toml shadow-tick \
+  --station ZBAA --threshold-c 29 --local-time 08:00 --local-time 09:00 \
+  --local-time 10:00 --local-time 11:00 --local-time 12:00 --vision
 .venv/bin/weather-agent --config config/weather-agent.local.toml market-fetch \
   --station KDAL --local-date 2026-08-28 --database weather.sqlite3
 .venv/bin/weather-agent --config config/weather-agent.local.toml opportunity \
@@ -334,8 +347,14 @@ best bid，并计入归档费率；只有扣费净边际达到`--entry-edge`才�
 都会基于最新账本重建。最终仍经过与 `analyze` 相同的Python证据ID和发布资格校验。
 调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。ZBAA正式阈值
 链也已复用同一个`InvestigationSession`：`analyze --threshold-c ...`先冻结基础航空
-证据，再由`ScientificWeatherInvestigator`按需追加邻站、点位辐射、区域卫星/视觉和
-NWP证据，最后冻结CaseFile。两侧研究员始终没有数据工具，不能各自追加或重解释证据。
+证据，再由Python并行预取已配置的邻站、点位辐射、区域卫星/视觉和NWP证据；
+`ScientificWeatherInvestigator`判断证据意义并在失败或新缺口时按需重试，最后冻结
+CaseFile。两侧研究员始终没有数据工具，不能各自追加或重解释证据。
+
+`shadow-tick`是供系统cron、systemd timer或现有Next.js调度器每1—5分钟调用的幂等入口。
+它只运行落在宽限窗口内的当地时点，不补写已经错过的历史时点；默认时点为当地
+08:00、09:00、10:00、11:00和12:00。命令本身不安装操作系统定时器。每个
+“机场×当地日期×当地时点×阈值”在SQLite中只会成功一次，并保存实际信号的`as_of`。
 
 动态工具目录还包含 `himawari_region_sequence`。该工具直接请求JAXA P-Tree区域
 图像接口，以机场为中心拼接 `3×3` TMS 瓦片，并在审阅图上标记主机场与城市

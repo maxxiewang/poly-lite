@@ -1,6 +1,8 @@
 import asyncio
 from datetime import datetime, timezone
 
+import pytest
+
 from weather_agent.investigation import (
     InvestigationToolRegistry,
     RegisteredEvidenceTool,
@@ -23,7 +25,7 @@ from weather_agent.models import (
     ThresholdVerdict,
 )
 from weather_agent.repository import SQLiteWeatherRepository
-from weather_agent.service import ScientificThresholdWorkflowService
+from weather_agent.service import ScientificThresholdWorkflowService, _run_stage
 
 
 UTC = timezone.utc
@@ -81,6 +83,15 @@ class SatelliteProvider:
                     {"semantic_status": "SUCCEEDED"},
                 ),
             ],
+        )
+
+
+class BackgroundProvider:
+    async def collect(self, station, as_of, profile):
+        return EvidencePackage(
+            station=station,
+            as_of=as_of,
+            items=[_item("nwp", "nwp_guidance")],
         )
 
 
@@ -181,7 +192,13 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
                             "satellite_scene",
                         }
                     ),
-                )
+                ),
+                RegisteredEvidenceTool(
+                    name="background",
+                    description="Collect optional background guidance.",
+                    provider=BackgroundProvider(),
+                    produces_source_groups=frozenset({"nwp_guidance"}),
+                ),
             ]
         ),
         enrichers=[],
@@ -189,7 +206,7 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
         analyst=ThresholdAnalyst(),
         repository=repository,
         investigation_repository=repository,
-        max_tool_calls=1,
+        max_tool_calls=2,
     )
 
     run = asyncio.run(service.run("ZBAA", AS_OF, threshold_c=29))
@@ -198,6 +215,11 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
     assert run.investigation_trace.completed_at is not None
     assert run.investigation_trace.tool_calls[0].tool_name == "satellite"
     assert run.investigation_trace.tool_calls[0].status.value == "SUCCEEDED"
+    assert {
+        item.tool_name
+        for item in run.investigation_trace.tool_calls
+        if item.status.value == "SUCCEEDED"
+    } == {"satellite", "background"}
     assert run.decision_trace is not None
     assert (
         run.decision_trace.investigation_case_file.investigation_id
@@ -207,7 +229,22 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
     assert repository.count_investigations() == 1
     assert [item.stage for item in run.workflow_timings] == [
         "initial_evidence",
-        "required_evidence_prefetch",
+        "configured_evidence_prefetch",
         "scientific_investigation",
         "threshold_debate",
     ]
+
+
+def test_stage_timeout_is_logged_and_cancels_work() -> None:
+    timings = []
+    events = []
+
+    async def slow_operation():
+        await asyncio.sleep(1)
+
+    with pytest.raises(asyncio.TimeoutError):
+        asyncio.run(_run_stage("slow", slow_operation(), timings, 0.001, events.append))
+
+    assert timings[0].stage == "slow"
+    assert timings[0].status == "TIMED_OUT"
+    assert events[-1]["status"] == "TIMED_OUT"
