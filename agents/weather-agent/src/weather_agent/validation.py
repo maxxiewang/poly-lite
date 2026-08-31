@@ -3,23 +3,76 @@
 from weather_agent.models import (
     AnalysisProposal,
     EvidencePackage,
+    HeatingDecisionTrace,
     PathTendency,
     Predictability,
+    ThresholdQuestion,
+    ThresholdDecisionTrace,
+    ThresholdVerdict,
     WeatherSignal,
 )
 from weather_agent.profiles import StationProfile
+
+
+def validate_decision_trace(
+    trace: HeatingDecisionTrace | ThresholdDecisionTrace,
+    evidence: EvidencePackage,
+) -> None:
+    """Reject debate records that do not belong to or cite the frozen snapshot."""
+    if trace.station != evidence.station or trace.as_of != evidence.as_of:
+        raise ValueError("decision trace and evidence snapshot identity must match")
+    available = {item.evidence_id for item in evidence.items}
+    if isinstance(trace, ThresholdDecisionTrace):
+        if trace.investigation_case_file.evidence_ids != sorted(available):
+            raise ValueError("case file evidence snapshot does not match decision evidence")
+        cited = set(
+            trace.exceeds_case.supporting_evidence_ids
+            + trace.exceeds_case.counter_evidence_ids
+            + trace.does_not_exceed_case.supporting_evidence_ids
+            + trace.does_not_exceed_case.counter_evidence_ids
+        )
+    else:
+        cited = set(
+            trace.hot_case.supporting_evidence_ids
+            + trace.hot_case.counter_evidence_ids
+            + trace.cold_case.supporting_evidence_ids
+            + trace.cold_case.counter_evidence_ids
+        )
+    unknown = cited - available
+    if unknown:
+        raise ValueError(
+            "decision trace cites unknown evidence: " + ", ".join(sorted(unknown))
+        )
 
 
 def validate_proposal(
     proposal: AnalysisProposal,
     evidence: EvidencePackage,
     profile: StationProfile,
+    *,
+    threshold_question: ThresholdQuestion | None = None,
 ) -> WeatherSignal:
     available = {item.evidence_id for item in evidence.items}
     cited = set(proposal.supporting_evidence_ids + proposal.counter_evidence_ids)
     unknown = cited - available
     if unknown:
         raise ValueError("proposal cites unknown evidence: " + ", ".join(sorted(unknown)))
+
+    if threshold_question is not None:
+        if proposal.threshold_c != threshold_question.threshold_c:
+            raise ValueError("proposal threshold does not match the frozen question")
+        if proposal.threshold_verdict is None:
+            raise ValueError("proposal is missing threshold_verdict")
+        if proposal.threshold_predictability is None:
+            raise ValueError("proposal is missing threshold_predictability")
+        if not proposal.threshold_rationale:
+            raise ValueError("proposal is missing threshold_rationale")
+        if (
+            threshold_question.already_crossed
+            and proposal.threshold_verdict
+            is not ThresholdVerdict.EXCEEDS_THRESHOLD
+        ):
+            raise ValueError("an already crossed threshold must have a YES verdict")
 
     missing_requirements = missing_evidence_requirements(evidence, profile)
     semantic_citations_complete = _required_semantic_evidence_cited(
@@ -31,6 +84,12 @@ def validate_proposal(
         and bool(proposal.supporting_evidence_ids)
         and not missing_requirements
         and semantic_citations_complete
+    )
+    threshold_signal_eligible = (
+        threshold_question is not None
+        and signal_eligible
+        and proposal.threshold_verdict is not ThresholdVerdict.NO_RECOMMENDATION
+        and proposal.threshold_predictability is not Predictability.LOW
     )
     outlook = _latest_temperature_outlook(evidence)
     outlook_fields = {}
@@ -54,6 +113,7 @@ def validate_proposal(
         station=evidence.station,
         as_of=evidence.as_of,
         signal_eligible=signal_eligible,
+        threshold_signal_eligible=threshold_signal_eligible,
         policy_version=profile.policy_version,
     )
 

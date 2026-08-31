@@ -194,6 +194,11 @@ def build_agent_input(request: AnalysisRequest) -> str:
                 if request.observation_context
                 else None
             ),
+            "threshold_question": (
+                request.threshold_question.model_dump(mode="json")
+                if request.threshold_question
+                else None
+            ),
             "evidence_catalog": catalog,
             "instruction": (
                 "Use inspect_evidence_group only when the catalog summary is "

@@ -5,7 +5,8 @@
   "latitude": 40.082,
   "longitude": 116.603,
   "ncei_station_id": "54511099999",
-  "policy_version": "zbaa-v4",
+  "policy_version": "zbaa-v5",
+  "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Beijing",
   "climate_notes": [
     "暖季需区分低云削弱短波、云后辐射恢复和边界层混合造成的升温再启动。",

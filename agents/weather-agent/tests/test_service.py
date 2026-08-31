@@ -3,14 +3,27 @@ from datetime import datetime, timezone
 
 from weather_agent.models import (
     AnalysisProposal,
+    AnalystDecision,
+    CaseFileAssessment,
+    DirectionalHeatingCase,
+    EvidenceAssessmentStatus,
     EvidenceItem,
     EvidencePackage,
     HeatingPhase,
+    HeatingDecisionTrace,
+    InvestigationCaseFile,
+    InvestigationFindings,
     PathTendency,
     Predictability,
+    ThresholdDecisionTrace,
+    ThresholdQuestion,
+    ThresholdScenarioCase,
+    ThresholdScenarioSide,
+    ThresholdVerdict,
 )
 from weather_agent.repository import SQLiteWeatherRepository
 from weather_agent.service import WeatherAnalysisService
+from weather_agent.service import build_threshold_question
 from weather_agent.profiles import StationProfileRepository
 from weather_agent.validation import missing_evidence_requirements, validate_proposal
 
@@ -88,10 +101,151 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v4"
+    assert run.signal.policy_version == "zbaa-v5"
     assert saved == run.state
     assert repository.count_signals() == 1
     assert repository.list_evidence_snapshots("ZBAA") == [run.evidence]
+
+
+def test_service_persists_the_hot_cold_decision_trace(tmp_path) -> None:
+    class DebateAnalyst(FixedAnalyst):
+        async def analyze(self, request, profile):
+            proposal = await super().analyze(request, profile)
+            case_fields = {
+                "case_strength": Predictability.MEDIUM,
+                "mechanism_chain": ["evidence", "path"],
+                "counter_evidence_ids": [],
+                "strongest_counterargument": "The other path remains possible.",
+            }
+            return AnalystDecision(
+                proposal=proposal,
+                trace=HeatingDecisionTrace(
+                    station=profile.station,
+                    as_of=request.evidence.as_of,
+                    strategy_version="test-debate-v1",
+                    hot_case=DirectionalHeatingCase(
+                        stance=PathTendency.HOT,
+                        thesis="Radiation could support recovery.",
+                        supporting_evidence_ids=["evidence-3"],
+                        **case_fields,
+                    ),
+                    cold_case=DirectionalHeatingCase(
+                        stance=PathTendency.COLD,
+                        thesis="Cloud could preserve the heating debt.",
+                        supporting_evidence_ids=["evidence-2"],
+                        **case_fields,
+                    ),
+                    final_proposal=proposal,
+                ),
+            )
+
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = WeatherAnalysisService(
+        evidence_provider=FrozenEvidenceProvider(),
+        analyst=DebateAnalyst(),
+        repository=repository,
+    )
+
+    run = asyncio.run(
+        service.run("ZBAA", datetime(2026, 8, 28, 5, 0, tzinfo=UTC))
+    )
+
+    traces = repository.list_decision_traces("ZBAA")
+    assert run.decision_trace == traces[0]
+    assert traces[0].hot_case.stance is PathTendency.HOT
+    assert traces[0].cold_case.stance is PathTendency.COLD
+
+
+def test_service_persists_scientific_case_file_and_threshold_trace(tmp_path) -> None:
+    class ScientificThresholdAnalyst:
+        async def analyze(self, request, profile):
+            question = request.threshold_question
+            assert question is not None
+            assessment = CaseFileAssessment(
+                status=EvidenceAssessmentStatus.SUPPORTIVE,
+                finding="The frozen observations support continued heating.",
+                confidence=Predictability.MEDIUM,
+                supporting_evidence_ids=["evidence-1"],
+            )
+            case_file = InvestigationCaseFile(
+                station=profile.station,
+                as_of=request.evidence.as_of,
+                case_file_version="test-case-v1",
+                task=question,
+                evidence_ids=sorted(
+                    item.evidence_id for item in request.evidence.items
+                ),
+                findings=InvestigationFindings(
+                    phenomenon=assessment,
+                    regional_consistency=assessment,
+                    normal_comparison=assessment,
+                    surface_energy=assessment,
+                    cloud_attribution=assessment,
+                    independent_verification=assessment,
+                    background_modifiers=assessment,
+                    remaining_heating_assessment=assessment,
+                    causal_chain=["observed heating", "strict crossing remains plausible"],
+                    evidence_quality=Predictability.MEDIUM,
+                    stop_reason="Both threshold scenarios can be compared.",
+                ),
+            )
+            proposal = AnalysisProposal(
+                path_tendency=PathTendency.HOT,
+                heating_phase=HeatingPhase.HEATING,
+                predictability=Predictability.MEDIUM,
+                supporting_evidence_ids=["evidence-1", "evidence-5"],
+                rationale="Observed heating remains active.",
+                threshold_c=question.threshold_c,
+                threshold_verdict=ThresholdVerdict.EXCEEDS_THRESHOLD,
+                threshold_predictability=Predictability.MEDIUM,
+                threshold_rationale="A valid 30 C report remains plausible.",
+            )
+            common = {
+                "case_strength": Predictability.MEDIUM,
+                "mechanism_chain": ["case-file fact", "threshold outcome"],
+                "supporting_evidence_ids": ["evidence-1"],
+                "strongest_counterargument": "The opposite side remains possible.",
+            }
+            return AnalystDecision(
+                proposal=proposal,
+                trace=ThresholdDecisionTrace(
+                    station=profile.station,
+                    as_of=request.evidence.as_of,
+                    strategy_version="test-threshold-v1",
+                    investigation_case_file=case_file,
+                    exceeds_case=ThresholdScenarioCase(
+                        side=ThresholdScenarioSide.EXCEEDS_THRESHOLD,
+                        thesis="Heating continues to 30 C.",
+                        **common,
+                    ),
+                    does_not_exceed_case=ThresholdScenarioCase(
+                        side=ThresholdScenarioSide.DOES_NOT_EXCEED_THRESHOLD,
+                        thesis="Heating stalls at or below 29 C.",
+                        **common,
+                    ),
+                    final_proposal=proposal,
+                ),
+            )
+
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = WeatherAnalysisService(
+        evidence_provider=FrozenEvidenceProvider(),
+        analyst=ScientificThresholdAnalyst(),
+        repository=repository,
+    )
+
+    run = asyncio.run(
+        service.run(
+            "ZBAA",
+            datetime(2026, 8, 28, 5, 0, tzinfo=UTC),
+            threshold_c=29,
+        )
+    )
+
+    saved = repository.list_decision_traces("ZBAA")
+    assert saved == [run.decision_trace]
+    assert isinstance(saved[0], ThresholdDecisionTrace)
+    assert saved[0].investigation_case_file.task.operator == ">"
 
 
 def test_service_rejects_evidence_ids_invented_by_the_analyst(tmp_path) -> None:
@@ -334,3 +488,65 @@ def test_validation_copies_deterministic_temperature_outlook_to_signal() -> None
     assert signal.forecast_high_temperature_lower_c == 36.0
     assert signal.forecast_high_temperature_upper_c == 38.0
     assert signal.temperature_outlook_sample_days == 42
+
+
+def test_build_threshold_question_uses_frozen_metar_and_historical_samples() -> None:
+    as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
+    evidence = EvidencePackage(
+        station="ZBAA",
+        as_of=as_of,
+        items=[
+            EvidenceItem(
+                evidence_id="features",
+                source="fixture",
+                source_group="heating_chain_features",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="Current maximum 28 C.",
+                values={"maximum_temperature_c_so_far": 28.0},
+            ),
+            EvidenceItem(
+                evidence_id="outlook",
+                source="fixture",
+                source_group="temperature_outlook",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="Historical sample highs.",
+                values={"forecast_sample_highs_c": [28.0, 29.0, 30.0, 31.0]},
+            ),
+        ],
+    )
+
+    question = build_threshold_question(evidence, 29.0)
+
+    assert question.already_crossed is False
+    assert question.operator == ">"
+    assert question.required_reported_temperature_c == 30
+    assert question.remaining_warming_required_c == 2.0
+    assert question.historical_cross_rate == 0.5
+    assert question.historical_sample_days == 4
+
+
+def test_equal_integer_report_does_not_cross_strict_threshold() -> None:
+    as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
+    evidence = EvidencePackage(
+        station="ZBAA",
+        as_of=as_of,
+        items=[
+            EvidenceItem(
+                evidence_id="features",
+                source="fixture",
+                source_group="heating_chain_features",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="Current maximum equals the threshold.",
+                values={"maximum_temperature_c_so_far": 29.0},
+            )
+        ],
+    )
+
+    question = build_threshold_question(evidence, 29.0)
+
+    assert question.already_crossed is False
+    assert question.required_reported_temperature_c == 30
+    assert question.remaining_warming_required_c == 1.0

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Any, Optional
+from math import floor
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -36,6 +37,51 @@ class Predictability(str, Enum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
+
+
+class ThresholdVerdict(str, Enum):
+    """Weather-only recommendation for a strict threshold event.
+
+    YES/NO/UNCERTAIN remain aliases for source compatibility. New serialized
+    records use neutral weather language so the downstream trading application
+    cannot mistake this object for an order instruction.
+    """
+
+    EXCEEDS_THRESHOLD = "EXCEEDS_THRESHOLD"
+    DOES_NOT_EXCEED_THRESHOLD = "DOES_NOT_EXCEED_THRESHOLD"
+    NO_RECOMMENDATION = "NO_RECOMMENDATION"
+    YES = "EXCEEDS_THRESHOLD"
+    NO = "DOES_NOT_EXCEED_THRESHOLD"
+    UNCERTAIN = "NO_RECOMMENDATION"
+
+    @classmethod
+    def _missing_(cls, value: object) -> "ThresholdVerdict | None":
+        legacy = {
+            "YES": cls.EXCEEDS_THRESHOLD,
+            "NO": cls.DOES_NOT_EXCEED_THRESHOLD,
+            "UNCERTAIN": cls.NO_RECOMMENDATION,
+        }
+        return legacy.get(value) if isinstance(value, str) else None
+
+
+class EvidenceAssessmentStatus(str, Enum):
+    SUPPORTIVE = "SUPPORTIVE"
+    LIMITING = "LIMITING"
+    MIXED = "MIXED"
+    UNKNOWN = "UNKNOWN"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+
+
+class AlternativeExplanationStatus(str, Enum):
+    OPEN = "OPEN"
+    SUPPORTED = "SUPPORTED"
+    WEAKENED = "WEAKENED"
+    REJECTED = "REJECTED"
+
+
+class ThresholdScenarioSide(str, Enum):
+    EXCEEDS_THRESHOLD = "EXCEEDS_THRESHOLD"
+    DOES_NOT_EXCEED_THRESHOLD = "DOES_NOT_EXCEED_THRESHOLD"
 
 
 class ObservedPathStatus(str, Enum):
@@ -161,6 +207,205 @@ class AnalysisProposal(BaseModel):
     invalidation_conditions: list[str] = Field(default_factory=list)
     next_watch_conditions: list[str] = Field(default_factory=list)
     rationale: str = Field(min_length=1)
+    threshold_c: Optional[float] = None
+    threshold_verdict: Optional[ThresholdVerdict] = None
+    threshold_predictability: Optional[Predictability] = None
+    plausible_crossing_window: Optional[str] = None
+    threshold_rationale: Optional[str] = None
+
+
+class CaseFileAssessment(BaseModel):
+    """One neutral, evidence-bound finding in the scientific case file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: EvidenceAssessmentStatus
+    finding: str = Field(min_length=1)
+    confidence: Predictability
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+
+
+class AlternativeExplanation(BaseModel):
+    """A competing physical explanation and its current evidentiary status."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    explanation: str = Field(min_length=1)
+    status: AlternativeExplanationStatus
+    rationale: str = Field(min_length=1)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+
+
+class InvestigationFindings(BaseModel):
+    """LLM-produced scientific findings before Python binds task identity."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    phenomenon: CaseFileAssessment
+    regional_consistency: CaseFileAssessment
+    normal_comparison: CaseFileAssessment
+    surface_energy: CaseFileAssessment
+    cloud_attribution: CaseFileAssessment
+    independent_verification: CaseFileAssessment
+    background_modifiers: CaseFileAssessment
+    remaining_heating_assessment: CaseFileAssessment
+    alternative_explanations: list[AlternativeExplanation] = Field(default_factory=list)
+    causal_chain: list[str] = Field(min_length=1)
+    unresolved_questions: list[str] = Field(default_factory=list)
+    evidence_quality: Predictability
+    stop_reason: str = Field(min_length=1)
+
+
+class DirectionalHeatingCase(BaseModel):
+    """One deliberately directional but evidence-bound heating-chain argument."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    stance: Literal[PathTendency.HOT, PathTendency.COLD]
+    case_strength: Predictability
+    thesis: str = Field(min_length=1)
+    mechanism_chain: list[str] = Field(default_factory=list)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+    strongest_counterargument: str = Field(min_length=1)
+    uncertainties: list[str] = Field(default_factory=list)
+    failure_conditions: list[str] = Field(default_factory=list)
+    threshold_verdict: Optional[ThresholdVerdict] = None
+    threshold_argument: Optional[str] = None
+
+
+class InvestigationCaseFile(BaseModel):
+    """Frozen neutral facts shared by both threshold scenario researchers."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    station: str
+    as_of: datetime
+    case_file_version: str = Field(min_length=1)
+    task: "ThresholdQuestion"
+    evidence_ids: list[str] = Field(default_factory=list)
+    findings: InvestigationFindings
+
+    @model_validator(mode="after")
+    def validate_case_file(self) -> "InvestigationCaseFile":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.as_of.tzinfo is None:
+            raise ValueError("as_of must be timezone-aware")
+        available = set(self.evidence_ids)
+        cited: set[str] = set()
+        assessments = [
+            self.findings.phenomenon,
+            self.findings.regional_consistency,
+            self.findings.normal_comparison,
+            self.findings.surface_energy,
+            self.findings.cloud_attribution,
+            self.findings.independent_verification,
+            self.findings.background_modifiers,
+            self.findings.remaining_heating_assessment,
+        ]
+        for assessment in assessments:
+            cited.update(assessment.supporting_evidence_ids)
+            cited.update(assessment.counter_evidence_ids)
+        for explanation in self.findings.alternative_explanations:
+            cited.update(explanation.supporting_evidence_ids)
+            cited.update(explanation.counter_evidence_ids)
+        unknown = cited - available
+        if unknown:
+            raise ValueError(
+                "case file cites unknown evidence: " + ", ".join(sorted(unknown))
+            )
+        return self
+
+
+class ThresholdScenarioCase(BaseModel):
+    """One evidence-bound scenario for one side of a strict GT threshold."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    side: ThresholdScenarioSide
+    case_strength: Predictability
+    thesis: str = Field(min_length=1)
+    mechanism_chain: list[str] = Field(default_factory=list)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+    required_future_conditions: list[str] = Field(default_factory=list)
+    strongest_counterargument: str = Field(min_length=1)
+    failure_conditions: list[str] = Field(default_factory=list)
+    uncertainties: list[str] = Field(default_factory=list)
+
+
+class ThresholdDecisionTrace(BaseModel):
+    """Auditable investigation and threshold debate behind one recommendation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    station: str
+    as_of: datetime
+    strategy_version: str = Field(min_length=1)
+    investigation_case_file: InvestigationCaseFile
+    exceeds_case: ThresholdScenarioCase
+    does_not_exceed_case: ThresholdScenarioCase
+    final_proposal: AnalysisProposal
+
+    @model_validator(mode="after")
+    def validate_trace(self) -> "ThresholdDecisionTrace":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.as_of.tzinfo is None:
+            raise ValueError("as_of must be timezone-aware")
+        if self.investigation_case_file.station != self.station:
+            raise ValueError("case file and trace station must match")
+        if self.investigation_case_file.as_of != self.as_of:
+            raise ValueError("case file and trace as_of must match")
+        if self.exceeds_case.side is not ThresholdScenarioSide.EXCEEDS_THRESHOLD:
+            raise ValueError("exceeds_case has the wrong side")
+        if (
+            self.does_not_exceed_case.side
+            is not ThresholdScenarioSide.DOES_NOT_EXCEED_THRESHOLD
+        ):
+            raise ValueError("does_not_exceed_case has the wrong side")
+        if self.final_proposal.threshold_c != self.investigation_case_file.task.threshold_c:
+            raise ValueError("final proposal threshold must match the case-file task")
+        if self.final_proposal.threshold_verdict is None:
+            raise ValueError("final proposal must contain a threshold recommendation")
+        return self
+
+
+class HeatingDecisionTrace(BaseModel):
+    """Auditable hot/cold debate material behind one final proposal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    station: str
+    as_of: datetime
+    strategy_version: str = Field(min_length=1)
+    hot_case: DirectionalHeatingCase
+    cold_case: DirectionalHeatingCase
+    final_proposal: AnalysisProposal
+
+    @model_validator(mode="after")
+    def validate_trace(self) -> "HeatingDecisionTrace":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.as_of.tzinfo is None:
+            raise ValueError("as_of must be timezone-aware")
+        if self.hot_case.stance is not PathTendency.HOT:
+            raise ValueError("hot_case must use the HOT stance")
+        if self.cold_case.stance is not PathTendency.COLD:
+            raise ValueError("cold_case must use the COLD stance")
+        return self
+
+
+class AnalystDecision(BaseModel):
+    """Optional richer analyst return value accepted by the application service."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    proposal: AnalysisProposal
+    trace: HeatingDecisionTrace | ThresholdDecisionTrace
 
 
 class WeatherSignal(AnalysisProposal):
@@ -169,6 +414,7 @@ class WeatherSignal(AnalysisProposal):
     station: str
     as_of: datetime
     signal_eligible: bool
+    threshold_signal_eligible: bool = False
     policy_version: str = Field(min_length=1)
     forecast_high_temperature_c: Optional[float] = None
     forecast_high_temperature_lower_c: Optional[float] = None
@@ -214,11 +460,49 @@ class AnalysisRequest(BaseModel):
     evidence: EvidencePackage
     previous_state: Optional[WeatherState] = None
     observation_context: Optional["ObservationContext"] = None
+    threshold_question: Optional["ThresholdQuestion"] = None
+    investigation_case_file: Optional[InvestigationCaseFile] = None
 
     @model_validator(mode="after")
     def validate_station_alignment(self) -> "AnalysisRequest":
         if self.previous_state and self.previous_state.station != self.evidence.station:
             raise ValueError("previous state and evidence station must match")
+        if self.investigation_case_file is not None:
+            if self.investigation_case_file.station != self.evidence.station:
+                raise ValueError("case file and evidence station must match")
+            if self.investigation_case_file.as_of != self.evidence.as_of:
+                raise ValueError("case file and evidence as_of must match")
+        return self
+
+
+class ThresholdQuestion(BaseModel):
+    """Frozen binary event definition and deterministic threshold context."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    threshold_c: float
+    operator: Literal[">"] = ">"
+    event_definition: str = (
+        "maximum valid reported METAR temperature for the station local date "
+        "is strictly greater than threshold_c"
+    )
+    required_reported_temperature_c: Optional[int] = None
+    current_max_temperature_c: Optional[float] = None
+    remaining_warming_required_c: Optional[float] = None
+    already_crossed: bool = False
+    historical_cross_rate: Optional[float] = Field(default=None, ge=0, le=1)
+    historical_sample_days: Optional[int] = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def derive_required_report(self) -> "ThresholdQuestion":
+        required = floor(self.threshold_c) + 1
+        if self.required_reported_temperature_c is None:
+            self.required_reported_temperature_c = required
+        elif self.required_reported_temperature_c != required:
+            raise ValueError(
+                "required_reported_temperature_c must be the smallest integer "
+                "strictly greater than threshold_c"
+            )
         return self
 
 

@@ -1,0 +1,312 @@
+"""Case-file-driven threshold debate for same-day airport temperature tasks."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from agents import Agent, Runner
+
+from weather_agent.config import LLMConfig
+from weather_agent.models import (
+    AnalysisProposal,
+    AnalysisRequest,
+    AnalystDecision,
+    InvestigationCaseFile,
+    ThresholdDecisionTrace,
+    ThresholdScenarioCase,
+    ThresholdScenarioSide,
+    ThresholdVerdict,
+)
+from weather_agent.openai_analyst import OpenAIWeatherAnalyst
+from weather_agent.openai_scientific_investigator import (
+    OpenAIScientificWeatherInvestigator,
+    cited_evidence_ids,
+)
+from weather_agent.profiles import StationProfile
+
+
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v1"
+
+
+def build_scenario_instructions(
+    profile: StationProfile, side: ThresholdScenarioSide
+) -> str:
+    if side is ThresholdScenarioSide.EXCEEDS_THRESHOLD:
+        role = "strictly-exceeds-threshold scenario researcher"
+        objective = (
+            "Construct the strongest physically coherent scenario in which the "
+            "daily reported METAR maximum is strictly greater than threshold_c."
+        )
+    else:
+        role = "does-not-exceed-threshold scenario researcher"
+        objective = (
+            "Construct the strongest physically coherent scenario in which the "
+            "daily reported METAR maximum remains less than or equal to threshold_c."
+        )
+    return f"""You are the {role} for {profile.station}.
+
+{objective}
+
+Return only ThresholdScenarioCase and set side={side.value}. You receive one
+neutral frozen InvestigationCaseFile, not raw observations. Accept its findings
+as the shared factual record. Do not reinterpret unseen satellite pixels, invent
+new observations, or cite an evidence id that the case file did not cite.
+
+This is scenario construction, not a vote and not a forced conclusion. If the
+assigned side needs several unsupported future developments, set case_strength
+LOW and list those developments under required_future_conditions. Distinguish
+observed facts from future conditions. State the strongest counterargument and
+observable failure conditions fairly. Do not output a final verdict or an exact
+maximum temperature.
+
+Station profile:
+{profile.model_dump_json(indent=2)}
+"""
+
+
+def build_threshold_manager_instructions(profile: StationProfile) -> str:
+    return f"""You are the neutral Threshold Decision Manager for
+{profile.station}. Return only AnalysisProposal.
+
+You receive one frozen scientific case file plus an EXCEEDS_THRESHOLD scenario
+and a DOES_NOT_EXCEED_THRESHOLD scenario. Decide the strict-GT weather event;
+you do not make a trading or order decision.
+
+Use these output values:
+- EXCEEDS_THRESHOLD when the maximum valid reported METAR temperature is more
+  likely to be strictly greater than threshold_c.
+- DOES_NOT_EXCEED_THRESHOLD when it is more likely to remain less than or equal
+  to threshold_c.
+- NO_RECOMMENDATION when decisive evidence is missing, the two live scenarios
+  remain balanced, or predictability is LOW.
+
+Respect task.operator='>' exactly. For an integer reported-METAR task, use the
+case file's required_reported_temperature_c. For example, >29 C requires at
+least one valid 30 C report; 29 C is not a crossing.
+
+Judge evidence quality, causal consistency, timing, remaining heating required,
+required future conditions, and falsifiability. Do not count arguments, reward
+eloquence, or infer confidence from the assigned side. Cite only evidence ids
+already cited in the case file. Preserve important counter-evidence and
+unresolved questions. threshold_predictability expresses confidence in the
+binary weather recommendation, not confidence in an exact maximum.
+
+Also provide the secondary heating-chain diagnosis fields in AnalysisProposal:
+path_tendency, heating_phase, mechanism, recovery state, invalidation/watch
+conditions and rationale. HOT does not automatically mean exceeds; COLD does
+not automatically mean does-not-exceed.
+
+Station profile:
+{profile.model_dump_json(indent=2)}
+"""
+
+
+def build_case_file_input(case_file: InvestigationCaseFile) -> str:
+    return json.dumps(
+        {"investigation_case_file": case_file.model_dump(mode="json")},
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+
+class OpenAIThresholdDebateAnalyst:
+    """Investigate first, then run two threshold scenarios and one manager."""
+
+    def __init__(
+        self,
+        base_analyst: OpenAIWeatherAnalyst,
+        *,
+        investigator: OpenAIScientificWeatherInvestigator | None = None,
+        run_agent: Callable[..., Awaitable[Any]] | None = None,
+    ) -> None:
+        self.base_analyst = base_analyst
+        self.investigator = investigator or OpenAIScientificWeatherInvestigator(
+            base_analyst
+        )
+        self.run_agent = run_agent or Runner.run
+        self.model = base_analyst.model
+        self.model_name = base_analyst.model_name
+        self.max_turns = base_analyst.max_turns
+        self.api_mode = base_analyst.api_mode
+        self.base_url = base_analyst.base_url
+
+    @classmethod
+    def from_config(
+        cls, config: LLMConfig, *, model_override: str | None = None
+    ) -> "OpenAIThresholdDebateAnalyst":
+        return cls(
+            OpenAIWeatherAnalyst.from_config(config, model_override=model_override)
+        )
+
+    def build_scenario_agent(
+        self, profile: StationProfile, side: ThresholdScenarioSide
+    ) -> Agent[None]:
+        return Agent(
+            name=f"{profile.station} {side.value} Scenario Researcher",
+            instructions=build_scenario_instructions(profile, side),
+            model=self.model,
+            output_type=ThresholdScenarioCase,
+        )
+
+    def build_manager_agent(self, profile: StationProfile) -> Agent[None]:
+        return Agent(
+            name=f"{profile.station} Threshold Decision Manager",
+            instructions=build_threshold_manager_instructions(profile),
+            model=self.model,
+            output_type=AnalysisProposal,
+        )
+
+    def build_agents(
+        self, profile: StationProfile
+    ) -> tuple[Agent[None], Agent[None], Agent[None]]:
+        return (
+            self.build_scenario_agent(
+                profile, ThresholdScenarioSide.EXCEEDS_THRESHOLD
+            ),
+            self.build_scenario_agent(
+                profile, ThresholdScenarioSide.DOES_NOT_EXCEED_THRESHOLD
+            ),
+            self.build_manager_agent(profile),
+        )
+
+    async def analyze(
+        self, request: AnalysisRequest, profile: StationProfile
+    ) -> AnalystDecision:
+        if request.threshold_question is None:
+            raise ValueError("threshold debate requires --threshold-c")
+        case_file = request.investigation_case_file
+        if case_file is None:
+            case_file = await self.investigator.investigate(request, profile)
+        frozen_request = request.model_copy(
+            update={"investigation_case_file": case_file}
+        )
+        base_input = build_case_file_input(case_file)
+        exceeds_agent, does_not_exceed_agent, manager_agent = self.build_agents(profile)
+        exceeds_case, does_not_exceed_case = await asyncio.gather(
+            self._run_scenario(
+                exceeds_agent,
+                ThresholdScenarioSide.EXCEEDS_THRESHOLD,
+                base_input,
+                case_file,
+            ),
+            self._run_scenario(
+                does_not_exceed_agent,
+                ThresholdScenarioSide.DOES_NOT_EXCEED_THRESHOLD,
+                base_input,
+                case_file,
+            ),
+        )
+        manager_payload = json.loads(build_case_file_input(case_file))
+        manager_payload["threshold_scenarios"] = {
+            "exceeds": exceeds_case.model_dump(mode="json"),
+            "does_not_exceed": does_not_exceed_case.model_dump(mode="json"),
+        }
+        proposal = await self._run_manager(
+            manager_agent, manager_payload, case_file, frozen_request
+        )
+        trace = ThresholdDecisionTrace(
+            station=profile.station,
+            as_of=request.evidence.as_of,
+            strategy_version=THRESHOLD_DEBATE_STRATEGY_VERSION,
+            investigation_case_file=case_file,
+            exceeds_case=exceeds_case,
+            does_not_exceed_case=does_not_exceed_case,
+            final_proposal=proposal,
+        )
+        return AnalystDecision(proposal=proposal, trace=trace)
+
+    async def _run_scenario(
+        self,
+        agent: Agent[None],
+        expected_side: ThresholdScenarioSide,
+        base_input: str,
+        case_file: InvestigationCaseFile,
+    ) -> ThresholdScenarioCase:
+        payload = json.loads(base_input)
+        allowed_ids = cited_evidence_ids(case_file.findings)
+        for attempt in range(2):
+            result = await self.run_agent(
+                agent,
+                input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+                max_turns=self.max_turns,
+            )
+            scenario = result.final_output
+            if not isinstance(scenario, ThresholdScenarioCase):
+                raise TypeError("Agents SDK returned unexpected scenario output")
+            cited = set(
+                scenario.supporting_evidence_ids + scenario.counter_evidence_ids
+            )
+            unknown_ids = sorted(cited - allowed_ids)
+            problems: list[str] = []
+            if scenario.side is not expected_side:
+                problems.append(f"side must be {expected_side.value}")
+            if unknown_ids:
+                problems.append(
+                    "ids not cited in case file: " + ", ".join(unknown_ids)
+                )
+            if not problems:
+                return scenario
+            payload["validation_feedback"] = "; ".join(problems)
+            if attempt == 1:
+                raise ValueError("invalid threshold scenario: " + "; ".join(problems))
+        raise AssertionError("unreachable scenario retry state")
+
+    async def _run_manager(
+        self,
+        agent: Agent[None],
+        payload: dict[str, Any],
+        case_file: InvestigationCaseFile,
+        request: AnalysisRequest,
+    ) -> AnalysisProposal:
+        allowed_ids = cited_evidence_ids(case_file.findings)
+        question = request.threshold_question
+        assert question is not None
+        for attempt in range(2):
+            result = await self.run_agent(
+                agent,
+                input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+                max_turns=self.max_turns,
+            )
+            proposal = result.final_output
+            if not isinstance(proposal, AnalysisProposal):
+                raise TypeError("Agents SDK returned unexpected manager output")
+            cited = set(
+                proposal.supporting_evidence_ids + proposal.counter_evidence_ids
+            )
+            unknown_ids = sorted(cited - allowed_ids)
+            problems: list[str] = []
+            if unknown_ids:
+                problems.append(
+                    "ids not cited in case file: " + ", ".join(unknown_ids)
+                )
+            if proposal.threshold_c != question.threshold_c:
+                problems.append(f"threshold_c must equal {question.threshold_c}")
+            if proposal.threshold_verdict is None:
+                problems.append("threshold_verdict is required")
+            if proposal.threshold_predictability is None:
+                problems.append("threshold_predictability is required")
+            if not proposal.threshold_rationale:
+                problems.append("threshold_rationale is required")
+            if (
+                question.already_crossed
+                and proposal.threshold_verdict
+                is not ThresholdVerdict.EXCEEDS_THRESHOLD
+            ):
+                problems.append("already_crossed requires EXCEEDS_THRESHOLD")
+            if not problems:
+                return proposal
+            payload["validation_feedback"] = (
+                "; ".join(problems)
+                + ". Respect strict operator > and copy evidence ids exactly."
+            )
+            if attempt == 1:
+                raise ValueError("invalid manager output: " + "; ".join(problems))
+        raise AssertionError("unreachable manager retry state")
+
+
+# Transitional import name for callers created before the architecture was
+# generalized. It now runs the same station-agnostic threshold pipeline.
+OpenAIZBAADebateAnalyst = OpenAIThresholdDebateAnalyst

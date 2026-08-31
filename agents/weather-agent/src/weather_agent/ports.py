@@ -6,9 +6,12 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, Protocol
 
 from weather_agent.models import (
+    AnalystDecision,
     AnalysisProposal,
     AnalysisRequest,
     EvidencePackage,
+    HeatingDecisionTrace,
+    ThresholdDecisionTrace,
     WeatherSignal,
     WeatherState,
 )
@@ -27,7 +30,7 @@ class EvidenceProvider(Protocol):
 class WeatherAnalyst(Protocol):
     async def analyze(
         self, request: AnalysisRequest, profile: StationProfile
-    ) -> AnalysisProposal: ...
+    ) -> AnalysisProposal | AnalystDecision: ...
 
 
 class WeatherInvestigator(Protocol):
@@ -44,6 +47,7 @@ class WeatherRepository(Protocol):
         signal: WeatherSignal,
         state: WeatherState,
         evidence: EvidencePackage | None = None,
+        decision_trace: HeatingDecisionTrace | ThresholdDecisionTrace | None = None,
     ) -> None: ...
 
 

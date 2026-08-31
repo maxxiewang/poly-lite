@@ -10,7 +10,9 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
 
-    assert zbaa.policy_version == "zbaa-v4"
+    assert zbaa.policy_version == "zbaa-v5"
+    assert zbaa.decision_architecture == "scientific_threshold_debate"
+    assert zhhh.decision_architecture == "single_analyst"
     assert "satellite_region" in zbaa.minimum_evidence_groups
     assert "satellite_scene" in zbaa.minimum_evidence_groups
     assert zbaa.minimum_semantic_success_groups == ["satellite_scene"]

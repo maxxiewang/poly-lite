@@ -10,7 +10,8 @@
 
 ## V1 目标
 
-Weather Agent 不负责重新发明天气数据和最高温模型。它在现有数据与模型之上，判断：
+Weather Agent 不负责重新发明天气数据和最高温模型。它在现有数据与模型之上，针对
+一次输入的严格大于阈值任务（例如“ZBAA今日是否 >29℃”，需要METAR至少报30℃）判断：
 
 - 当日升温路径更接近正常、偏冷、偏热，还是暂时不可判断；
 - 当前处于持续升温、停滞、恢复或接近封顶阶段；
@@ -24,13 +25,17 @@ V1 不做自动交易，不覆盖其他机场，也不允许 Agent 自动修改�
 ```text
 数据与现有模型
       ↓
-Python 构建 Evidence
+Python 构建冻结 Evidence 与严格 GT 任务
       ↓
-OpenAI Agents SDK 分析
+Scientific Weather Investigator 形成中立 CaseFile
+      ↓
+超过/不超过阈值 Scenario Researchers 并行立论
+      ↓
+Threshold Decision Manager 裁决天气建议
       ↓
 Python 质量检查
       ↓
-保存 Weather Signal 与 Airport-Day 状态
+保存 Weather Signal、决策轨迹与 Airport-Day 状态
       ↓
 日终回放和评估
 ```
@@ -48,6 +53,13 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
+- ZBAA启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
+  证据整理为中立、结构化、冻结的`InvestigationCaseFile`；
+- `EXCEEDS_THRESHOLD`与`DOES_NOT_EXCEED_THRESHOLD`研究员只读取同一CaseFile，
+  不直接重解释原始卫星图或各自挑选原始数据；
+- 两侧情景必须列出直接证据、必要未来条件、最强反证与可观测失效条件；研究员
+  不输出最终投票，只有Threshold Decision Manager输出天气建议；
+- 阈值语义固定为严格`>`：`>29℃`要求本站当日有效METAR至少一次报告`30℃`；
 - ZBAA、ZHHH、LEMD、KDAL、SBGR 独立、版本化的 JSON 策略配置；
 - LEMD独立策略：当地07时历史锚点、延迟到16时附近的常见峰值、干燥边界层
   支持、风向/露点突变监视、EUMETSAT Meteosat区域云图，以及对Himawari
@@ -96,10 +108,12 @@ Python 质量检查
 
 ```text
 WeatherAnalysisService
-  ├─ EvidenceProvider.collect()        # 下一阶段接真实数据源
-  ├─ OpenAIWeatherAnalyst.analyze()    # OpenAI Agents SDK
+  ├─ EvidenceProvider.collect()        # 冻结原始与确定性派生证据
+  ├─ Scientific Weather Investigator   # 形成中立 InvestigationCaseFile
+  ├─ Threshold Scenario Researchers    # 严格超过/不超过并行情景
+  ├─ Threshold Decision Manager        # 只做天气阈值建议
   ├─ validate_proposal()               # 确定性 Python 规则
-  └─ SQLiteWeatherRepository.save()    # 自有业务状态
+  └─ SQLiteWeatherRepository.save()    # 信号、证据、案卷、辩论轨迹和业务状态
 ```
 
 ## 本地运行
@@ -156,7 +170,8 @@ python3.11 -m venv .venv
   --years 2021 2022 2023 2024 2025
 .venv/bin/weather-agent baseline-sync --station KDAL --database weather.sqlite3 \
   --years 2024 2025
-.venv/bin/weather-agent --config config/weather-agent.local.toml analyze --station ZBAA
+.venv/bin/weather-agent --config config/weather-agent.local.toml analyze \
+  --station ZBAA --threshold-c 29 --vision
 .venv/bin/weather-agent --config config/weather-agent.local.toml market-fetch \
   --station KDAL --local-date 2026-08-28 --database weather.sqlite3
 .venv/bin/weather-agent --config config/weather-agent.local.toml opportunity \
@@ -309,11 +324,14 @@ best bid，并计入归档费率；只有扣费净边际达到`--entry-edge`才�
 最新一份报告，汇总跨日均值、top-label可靠度分箱/ECE、换仓次数和一份额模拟收益。
 这些是研究指标，不会自动把`calibration_ready`改成true。
 
-`investigate` 是正在演进的Agent入口。它以固定 `as_of` 创建调查会话，初始只采集
+`investigate` 是按需工具采集的实验入口。它以固定 `as_of` 创建调查会话，初始只采集
 本站航空报文；Agent会看到当前缺失的必需证据组和可用工具目录，自行决定是否调用
 `himawari_point_series`。工具返回的证据只能追加，不能改写既有事实；所有派生特征
 都会基于最新账本重建。最终仍经过与 `analyze` 相同的Python证据ID和发布资格校验。
-调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。
+调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。ZBAA正式阈值
+链目前由`analyze --threshold-c ...`运行：实时证据先完整冻结，再由
+`ScientificWeatherInvestigator`形成CaseFile；后续可把这套按需采集会话合并到正式
+Investigator，但不能让两侧研究员各自调用数据工具。
 
 动态工具目录还包含 `himawari_region_sequence`。该工具直接请求JAXA P-Tree区域
 图像接口，以机场为中心拼接 `3×3` TMS 瓦片，并在审阅图上标记主机场与城市
@@ -368,7 +386,8 @@ weather-agent --config config/weather-agent.local.toml analyze \
 `formal_signal_inputs_ready`；若历史库、关键实时来源或必须的视觉识云缺失，会明确
 列出 `missing_required_evidence_groups`，不会给出伪完整信号。
 
-ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式信号硬门槛。
+ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式信号硬门槛；
+`zbaa-v5`进一步启用科学案卷与严格GT阈值裁决。
 常规 `analyze`/`opportunity` 会自动抓取机场及上游区域的 VIS/TIR/CLOT/SWR 场景，
 不再要求先手工运行 `satellite-fetch`。只有 `satellite_scene` 的
 `semantic_status=SUCCEEDED`，且分析结论实际引用该证据，信号才可标记为正式；只有
@@ -376,10 +395,17 @@ ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式
 `signal_eligible=false`。正式运行北京分析应启用视觉：
 
 ```bash
-weather-agent --config config/weather-agent.local.toml analyze --station ZBAA --vision
+weather-agent --config config/weather-agent.local.toml analyze \
+  --station ZBAA --threshold-c 29 --vision
 ```
 
 ### 连续观测与反复反转控制
+
+ZBAA每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
+`InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
+`scientific-threshold-debate-v1`版本写入`weather_decision_traces`。两侧研究员只能
+引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent
+反思的输入，不会在当轮自行修改站点策略。
 
 `analyze`和`investigate`不是相互独立的一次性问答。系统按机场本地日期保存上一轮
 已验证路径、论点、失效条件、证据组指纹和待确认方向。每轮会先生成

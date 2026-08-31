@@ -79,6 +79,7 @@ from weather_agent.nwp import (
 )
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
+from weather_agent.openai_debate_analyst import OpenAIThresholdDebateAnalyst
 from weather_agent.openai_investigator import OpenAIWeatherInvestigator
 from weather_agent.openai_investment import InvestmentHandoff, OpenAIInvestmentAnalyst
 from weather_agent.profiles import StationProfile, StationProfileRepository
@@ -211,6 +212,11 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("--database")
     analyze.add_argument("--hours", type=int)
     analyze.add_argument("--model")
+    analyze.add_argument(
+        "--threshold-c",
+        type=float,
+        help="judge whether the station-local daily maximum reported METAR is strictly > this value",
+    )
     analyze.add_argument(
         "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
@@ -425,6 +431,7 @@ def main() -> None:
                 config.vision,
                 vision_enabled,
                 args.model,
+                args.threshold_c,
             )
         )
         print(
@@ -432,6 +439,11 @@ def main() -> None:
                 {
                     "signal": run.signal.model_dump(mode="json"),
                     "state": run.state.model_dump(mode="json"),
+                    "decision_trace": (
+                        run.decision_trace.model_dump(mode="json")
+                        if run.decision_trace
+                        else None
+                    ),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -571,21 +583,36 @@ def main() -> None:
         print(_compact_status(package, profile))
         return
 
-    analyst = OpenAIWeatherAnalyst.from_config(
-        config.llm, model_override=args.model
+    analyst = _build_weather_analyst(profile, config.llm, args.model)
+    agents = (
+        (
+            analyst.investigator.build_agent(profile),
+            *analyst.build_agents(profile),
+        )
+        if isinstance(analyst, OpenAIThresholdDebateAnalyst)
+        else (analyst.build_agent(profile),)
     )
-    agent = analyst.build_agent(profile)
     print(
         json.dumps(
             {
-                "sdk_object": f"{type(agent).__module__}.{type(agent).__name__}",
+                "sdk_objects": [
+                    f"{type(agent).__module__}.{type(agent).__name__}"
+                    for agent in agents
+                ],
                 "station": profile.station,
                 "policy_version": profile.policy_version,
+                "decision_architecture": profile.decision_architecture,
                 "model": analyst.model_name,
                 "api_mode": analyst.api_mode,
                 "base_url": analyst.base_url,
-                "output_type": agent.output_type.__name__,
-                "tools": [tool.name for tool in agent.tools],
+                "agents": [
+                    {
+                        "name": agent.name,
+                        "output_type": agent.output_type.__name__,
+                        "tools": [tool.name for tool in agent.tools],
+                    }
+                    for agent in agents
+                ],
                 "network_call_made": False,
             },
             ensure_ascii=False,
@@ -849,7 +876,17 @@ async def _analyze(
     vision_config,
     vision_enabled: bool,
     model: str | None,
+    threshold_c: float | None = None,
 ):
+    profile = StationProfileRepository().load(station)
+    if (
+        profile.decision_architecture == "scientific_threshold_debate"
+        and threshold_c is None
+    ):
+        raise ValueError(
+            f"{station} scientific threshold analysis requires --threshold-c; "
+            "the event is interpreted as strictly greater than that value"
+        )
     scene_analyzer = _build_scene_analyzer(
         llm_config,
         vision_config,
@@ -874,12 +911,24 @@ async def _analyze(
             scene_analyzer,
             radar_scene_analyzer,
         ),
-        analyst=OpenAIWeatherAnalyst.from_config(
-            llm_config, model_override=model
-        ),
+        analyst=_build_weather_analyst(profile, llm_config, model),
         repository=SQLiteWeatherRepository(database),
     )
-    return await service.run(station, datetime.now(timezone.utc))
+    return await service.run(
+        station, datetime.now(timezone.utc), threshold_c=threshold_c
+    )
+
+
+def _build_weather_analyst(profile: StationProfile, llm_config, model: str | None):
+    """Select a versioned station decision architecture without LLM routing."""
+    if profile.decision_architecture in {
+        "hot_cold_debate",
+        "scientific_threshold_debate",
+    }:
+        return OpenAIThresholdDebateAnalyst.from_config(
+            llm_config, model_override=model
+        )
+    return OpenAIWeatherAnalyst.from_config(llm_config, model_override=model)
 
 
 async def _opportunity(

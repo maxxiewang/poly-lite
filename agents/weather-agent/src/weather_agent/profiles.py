@@ -30,6 +30,11 @@ class StationProfile(BaseModel):
     elevation_m: float | None = None
     ncei_station_id: str
     policy_version: str
+    decision_architecture: Literal[
+        "single_analyst", "hot_cold_debate", "scientific_threshold_debate"
+    ] = (
+        "single_analyst"
+    )
     polymarket_city_name: str | None = None
     nwp_required_for_trade: bool = False
     baseline_anchor_local_hour: int = Field(default=5, ge=0, le=22)

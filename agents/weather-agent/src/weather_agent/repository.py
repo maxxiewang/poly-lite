@@ -6,7 +6,13 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from weather_agent.models import EvidencePackage, WeatherSignal, WeatherState
+from weather_agent.models import (
+    EvidencePackage,
+    HeatingDecisionTrace,
+    ThresholdDecisionTrace,
+    WeatherSignal,
+    WeatherState,
+)
 from weather_agent.investigation import InvestigationTrace
 
 
@@ -54,6 +60,15 @@ class SQLiteWeatherRepository:
                     trace_json TEXT NOT NULL,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
+
+                CREATE TABLE IF NOT EXISTS weather_decision_traces (
+                    station TEXT NOT NULL,
+                    as_of TEXT NOT NULL,
+                    strategy_version TEXT NOT NULL,
+                    trace_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (station, as_of, strategy_version)
+                );
                 """
             )
 
@@ -73,11 +88,18 @@ class SQLiteWeatherRepository:
         signal: WeatherSignal,
         state: WeatherState,
         evidence: EvidencePackage | None = None,
+        decision_trace: HeatingDecisionTrace | ThresholdDecisionTrace | None = None,
     ) -> None:
         """Append the signal and update the current state in one transaction."""
         if evidence is not None:
             if evidence.station != signal.station or evidence.as_of != signal.as_of:
                 raise ValueError("signal and evidence snapshot identity must match")
+        if decision_trace is not None:
+            if (
+                decision_trace.station != signal.station
+                or decision_trace.as_of != signal.as_of
+            ):
+                raise ValueError("signal and decision trace identity must match")
         with self._connect() as connection:
             connection.execute(
                 """
@@ -98,6 +120,21 @@ class SQLiteWeatherRepository:
                         evidence.station,
                         evidence.as_of.isoformat(),
                         evidence.model_dump_json(),
+                    ),
+                )
+            if decision_trace is not None:
+                connection.execute(
+                    """
+                    INSERT INTO weather_decision_traces (
+                        station, as_of, strategy_version, trace_json
+                    ) VALUES (?, ?, ?, ?)
+                    ON CONFLICT(station, as_of, strategy_version) DO NOTHING
+                    """,
+                    (
+                        decision_trace.station,
+                        decision_trace.as_of.isoformat(),
+                        decision_trace.strategy_version,
+                        decision_trace.model_dump_json(),
                     ),
                 )
             connection.execute(
@@ -139,6 +176,27 @@ class SQLiteWeatherRepository:
                 (station,),
             ).fetchall()
         return [EvidencePackage.model_validate_json(row[0]) for row in rows]
+
+    def list_decision_traces(
+        self, station: str
+    ) -> list[HeatingDecisionTrace | ThresholdDecisionTrace]:
+        """Return immutable debate records in decision-time order."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT trace_json FROM weather_decision_traces
+                WHERE station = ? ORDER BY as_of, strategy_version
+                """,
+                (station,),
+            ).fetchall()
+        traces: list[HeatingDecisionTrace | ThresholdDecisionTrace] = []
+        for row in rows:
+            payload = row[0]
+            if '"investigation_case_file"' in payload:
+                traces.append(ThresholdDecisionTrace.model_validate_json(payload))
+            else:
+                traces.append(HeatingDecisionTrace.model_validate_json(payload))
+        return traces
 
     def save_investigation(self, trace: InvestigationTrace) -> None:
         """Persist one immutable investigation trace for later learning."""
