@@ -1,12 +1,32 @@
 # Weather Agent
 
-面向机场当日升温链分析的独立 Python 服务。当前覆盖：
+按天气分析任务启动的独立 Python 服务，例如“KDAL 当地今天最高温是否严格 >35℃”。
+程序根据已配置机场组织证据与调查；METAR/TAF 是证据来源，不是业务任务入口。当前覆盖：
 
 - `ZBAA`：北京首都国际机场
 - `ZHHH`：武汉天河国际机场
 - `LEMD`：马德里阿道弗·苏亚雷斯马德里-巴拉哈斯机场
 - `KDAL`：达拉斯爱田机场（Dallas Love Field，结算站不是KDFW）
 - `SBGR`：圣保罗/瓜鲁柳斯国际机场（São Paulo/Guarulhos，Polymarket结算站）
+
+## 公共协议与接入规范
+
+新增机场、迁移机场或调整工作流前，先读
+[机场接入与公共分析契约](docs/airport-onboarding.md) 和
+[仓库 AGENTS.md](../../AGENTS.md)。契约固定任务驱动的公共流程，机场差异通过
+身份、证据策略和气候机制配置表达；详细文档包含代码入口、验收清单和交付模板。
+
+目标是所有支持机场复用同一科学阈值链，当前迁移状态如下，不能将目标误认为已经实现：
+
+| 机场 | 当前正式 `analyze` 架构 | 迁移状态 |
+| --- | --- | --- |
+| ZBAA | `scientific_threshold_debate`，必须传 `--threshold-c` | 已使用 Investigator → CaseFile → 双侧研究 → Manager |
+| KDAL、LEMD、ZHHH、SBGR | 默认 `single_analyst` | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
+| 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
+
+当前 CLI 使用站点参数和实际调用时刻，尚无通用自然语言任务解析或任意日期的
+`analyze` 接口。任务状态、旧入口和评价闭环的已知差异详见接入契约。
+文档约束不会自动切换现有机场架构或替代代码验收。
 
 ## V1 目标
 
@@ -18,14 +38,18 @@ Weather Agent 不负责重新发明天气数据和最高温模型。它在现有
 - 哪种天气机制最能解释当前偏离；
 - 哪些新证据会推翻当前判断。
 
-V1 不做自动交易，不覆盖其他机场，也不允许 Agent 自动修改生产策略。
+V1 不做自动交易，不接受尚未配置的机场，也不允许 Agent 自动修改生产策略。
 
 ## 总体边界
 
 ```text
-基础 METAR / TAF
+结构化天气任务：机场 + 当地日期 + 严格阈值与观测口径
       ↓
-Python 建立追加式账本与严格 GT 任务
+Python 解析任务、加载 Station Profile
+      ↓
+Python 根据机场策略和运行配置选择工具、必需证据与预算
+      ↓
+采集基础观测 / 并行预取配置来源，建立证据账本与确定性特征
       ↓
 Scientific Weather Investigator 提出假设并按需调用证据工具
       ↓
@@ -39,8 +63,11 @@ Python 质量检查
       ↓
 保存 Weather Signal、决策轨迹与 Airport-Day 状态
       ↓
-日终回放和评估
+按同口径核验日终结果，回放和评估
 ```
+
+这是公共目标流程；ZBAA 已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
+手动调用和 `shadow-tick` 都只是启动任务的方式，投资分析是独立下游。
 
 基本原则：
 
@@ -115,18 +142,23 @@ Python 质量检查
   为后续城市案例学习提供可审计素材；
 - 离线单元/集成测试，不消耗模型 API。
 
-核心调用链：
+当前 ZBAA 正式科学阈值调用链：
 
 ```text
-WeatherAnalysisService
+ScientificThresholdWorkflowService
+  ├─ station + threshold_c + as_of     # 绑定机场当地日期和严格 GT 任务
   ├─ EvidenceProvider.collect()        # 初始只冻结基础航空证据
   ├─ InvestigationSession              # 追加式账本和工具预算
+  ├─ configured_evidence_prefetch      # Python 并行预取配置来源
   ├─ Scientific Weather Investigator   # 动态取证并形成中立CaseFile
   ├─ Threshold Scenario Researchers    # 严格超过/不超过并行情景
   ├─ Threshold Decision Manager        # 只做天气阈值建议
   ├─ validate_proposal()               # 确定性 Python 规则
   └─ SQLiteWeatherRepository.save()    # 信号、证据、案卷、辩论轨迹和业务状态
 ```
+
+调查工具与假设轨迹另由 `save_investigation()` 保存；当前两次保存不是同一事务。
+其他机场仍走 `WeatherAnalysisService` 的旧单分析员路径，不能作为新机场接入模板。
 
 ## 本地运行
 
@@ -424,7 +456,8 @@ weather-agent --config config/weather-agent.local.toml analyze \
 
 ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式信号硬门槛；
 `zbaa-v5`进一步启用科学案卷与严格GT阈值裁决。
-常规 `analyze`/`opportunity` 会自动抓取机场及上游区域的 VIS/TIR/CLOT/SWR 场景，
+ZBAA 的 `analyze --threshold-c ...` 在相应来源启用时会自动抓取机场及上游区域的
+VIS/TIR/CLOT/SWR 场景，
 不再要求先手工运行 `satellite-fetch`。只有 `satellite_scene` 的
 `semantic_status=SUCCEEDED`，且分析结论实际引用该证据，信号才可标记为正式；只有
 点位 CLOT/SWR、只下载了图片、或视觉后端失败时，仍可输出观察结果，但
@@ -434,6 +467,10 @@ ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式
 weather-agent --config config/weather-agent.local.toml analyze \
   --station ZBAA --threshold-c 29 --vision
 ```
+
+当前 `opportunity` 尚未传递阈值任务，不能直接用于 ZBAA 新入口；`investigate` 虽用于
+工具调试，仍会写入信号与机场日状态，调试应使用独立数据库。不要将两者理解为已经
+统一或无副作用的任务入口。
 
 ### 连续观测与反复反转控制
 
