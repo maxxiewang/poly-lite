@@ -1,0 +1,89 @@
+"""Provider-specific JSON Schema compatibility without weakening validation."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+from typing import Any
+from urllib.parse import urlparse
+
+from agents.agent_output import AgentOutputSchema, AgentOutputSchemaBase
+
+
+def compatible_agent_output_type(
+    output_type: type[Any],
+    *,
+    base_url: str | None,
+) -> type[Any] | AgentOutputSchemaBase:
+    """Return the native type unless the provider needs a schema dialect shim."""
+    if not _is_deepseek_endpoint(base_url):
+        return output_type
+    return DeepSeekCompatibleOutputSchema(output_type)
+
+
+class DeepSeekCompatibleOutputSchema(AgentOutputSchemaBase):
+    """Keep SDK validation while making nullable refs acceptable to DeepSeek.
+
+    Pydantic represents an optional referenced model as ``anyOf`` containing a
+    pure ``$ref`` branch and a null branch. DeepSeek Responses supports
+    ``anyOf`` but currently rejects a pure ref branch as lacking an explicit
+    type. Inlining only those branches preserves the same JSON Schema meaning
+    and leaves final parsing/validation with the SDK's original Pydantic schema.
+    """
+
+    def __init__(self, output_type: type[Any]) -> None:
+        self._delegate = AgentOutputSchema(output_type)
+        self._schema = _inline_anyof_definition_refs(
+            self._delegate.json_schema()
+        )
+
+    def is_plain_text(self) -> bool:
+        return self._delegate.is_plain_text()
+
+    def name(self) -> str:
+        return self._delegate.name()
+
+    def json_schema(self) -> dict[str, Any]:
+        return deepcopy(self._schema)
+
+    def is_strict_json_schema(self) -> bool:
+        return self._delegate.is_strict_json_schema()
+
+    def validate_json(self, json_str: str) -> Any:
+        return self._delegate.validate_json(json_str)
+
+
+def _inline_anyof_definition_refs(schema: dict[str, Any]) -> dict[str, Any]:
+    transformed = deepcopy(schema)
+    definitions = transformed.get("$defs", {})
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            branches = node.get("anyOf")
+            if isinstance(branches, list):
+                for index, branch in enumerate(branches):
+                    if not (
+                        isinstance(branch, dict)
+                        and set(branch) == {"$ref"}
+                        and isinstance(branch["$ref"], str)
+                        and branch["$ref"].startswith("#/$defs/")
+                    ):
+                        continue
+                    definition_name = branch["$ref"].rsplit("/", 1)[-1]
+                    definition = definitions.get(definition_name)
+                    if isinstance(definition, dict):
+                        branches[index] = deepcopy(definition)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(transformed)
+    return transformed
+
+
+def _is_deepseek_endpoint(base_url: str | None) -> bool:
+    if not base_url:
+        return False
+    hostname = (urlparse(base_url).hostname or "").lower()
+    return hostname == "api.deepseek.com"

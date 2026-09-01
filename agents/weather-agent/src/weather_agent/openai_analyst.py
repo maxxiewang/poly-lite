@@ -21,6 +21,7 @@ from weather_agent.config import LLMConfig
 from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.models import AnalysisProposal, AnalysisRequest
 from weather_agent.profiles import StationProfile
+from weather_agent.structured_output import compatible_agent_output_type
 
 
 @dataclass(frozen=True)
@@ -273,7 +274,9 @@ class OpenAIWeatherAnalyst:
             instructions=build_instructions(profile),
             model=self.model,
             tools=[inspect_evidence_group, inspect_prediction_inputs],
-            output_type=AnalysisProposal,
+            output_type=compatible_agent_output_type(
+                AnalysisProposal, base_url=self.base_url
+            ),
         )
 
     async def analyze(

@@ -18,6 +18,7 @@ from weather_agent.investigation import (
 from weather_agent.models import AnalysisProposal, WeatherState
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.profiles import StationProfile
+from weather_agent.structured_output import compatible_agent_output_type
 
 
 @dataclass(frozen=True)
@@ -239,7 +240,9 @@ class OpenAIWeatherInvestigator:
                 inspect_investigation_evidence,
                 record_investigation_hypothesis,
             ],
-            output_type=AnalysisProposal,
+            output_type=compatible_agent_output_type(
+                AnalysisProposal, base_url=self.base_url
+            ),
         )
 
     async def investigate(

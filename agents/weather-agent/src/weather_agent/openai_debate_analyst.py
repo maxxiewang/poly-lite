@@ -27,6 +27,7 @@ from weather_agent.openai_scientific_investigator import (
 )
 from weather_agent.profiles import StationProfile
 from weather_agent.llm_resilience import run_with_transient_model_retry
+from weather_agent.structured_output import compatible_agent_output_type
 
 
 THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v2"
@@ -162,7 +163,9 @@ class OpenAIThresholdDebateAnalyst:
             name=f"{profile.station} {side.value} Scenario Researcher",
             instructions=build_scenario_instructions(profile, side),
             model=self.model,
-            output_type=ThresholdScenarioCase,
+            output_type=compatible_agent_output_type(
+                ThresholdScenarioCase, base_url=self.base_url
+            ),
         )
 
     def build_manager_agent(self, profile: StationProfile) -> Agent[None]:
@@ -170,7 +173,9 @@ class OpenAIThresholdDebateAnalyst:
             name=f"{profile.station} Threshold Decision Manager",
             instructions=build_threshold_manager_instructions(profile),
             model=self.model,
-            output_type=AnalysisProposal,
+            output_type=compatible_agent_output_type(
+                AnalysisProposal, base_url=self.base_url
+            ),
         )
 
     def build_agents(

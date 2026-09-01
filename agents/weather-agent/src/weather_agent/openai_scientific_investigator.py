@@ -29,6 +29,7 @@ from weather_agent.openai_analyst import (
 )
 from weather_agent.profiles import StationProfile
 from weather_agent.llm_resilience import run_with_transient_model_retry
+from weather_agent.structured_output import compatible_agent_output_type
 from weather_agent.investigation import (
     HypothesisStatus,
     InvestigationSession,
@@ -170,7 +171,9 @@ class OpenAIScientificWeatherInvestigator:
             instructions=build_scientific_investigator_instructions(profile),
             model=self.model,
             tools=[inspect_evidence_group, inspect_prediction_inputs],
-            output_type=InvestigationFindings,
+            output_type=compatible_agent_output_type(
+                InvestigationFindings, base_url=self.base_analyst.base_url
+            ),
         )
 
     def build_session_agent(
@@ -185,7 +188,9 @@ class OpenAIScientificWeatherInvestigator:
                 collect_investigation_evidence,
                 inspect_investigation_evidence,
             ],
-            output_type=InvestigationFindings,
+            output_type=compatible_agent_output_type(
+                InvestigationFindings, base_url=self.base_analyst.base_url
+            ),
         )
 
     async def investigate(
