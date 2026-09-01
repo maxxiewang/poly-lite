@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
-from agents import Agent, Runner
+from agents import Agent, ModelSettings, Runner
 
 from weather_agent.config import LLMConfig
 from weather_agent.investment import FrozenWeatherForecast, InvestmentProposal, TradeSignal
 from weather_agent.models import WeatherSignal
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.polymarket_market import WeatherMarketSnapshot
+from weather_agent.structured_output import compatible_agent_output_type
 
 
 @dataclass(frozen=True)
@@ -64,10 +65,20 @@ InvestmentProposal."""
 
 
 class OpenAIInvestmentAnalyst:
-    def __init__(self, model, *, model_name: str, max_turns: int = 4) -> None:
+    def __init__(
+        self,
+        model,
+        *,
+        model_name: str,
+        max_turns: int = 4,
+        base_url: str | None = None,
+        model_settings: ModelSettings | None = None,
+    ) -> None:
         self.model = model
         self.model_name = model_name
         self.max_turns = max_turns
+        self.base_url = base_url
+        self.model_settings = model_settings or ModelSettings()
 
     @classmethod
     def from_config(
@@ -78,6 +89,8 @@ class OpenAIInvestmentAnalyst:
             analyst.model,
             model_name=analyst.model_name,
             max_turns=min(analyst.max_turns, 4),
+            base_url=analyst.base_url,
+            model_settings=analyst.model_settings,
         )
 
     def build_agent(self) -> Agent:
@@ -89,7 +102,10 @@ class OpenAIInvestmentAnalyst:
             ),
             instructions=build_investment_instructions(),
             model=self.model,
-            output_type=InvestmentProposal,
+            model_settings=self.model_settings,
+            output_type=compatible_agent_output_type(
+                InvestmentProposal, base_url=self.base_url
+            ),
         )
 
     async def analyze(self, handoff: InvestmentHandoff) -> InvestmentProposal:

@@ -1,4 +1,10 @@
-from weather_agent.openai_investment import build_investment_instructions
+from agents import ModelSettings
+from agents.agent_output import AgentOutputSchemaBase
+
+from weather_agent.openai_investment import (
+    OpenAIInvestmentAnalyst,
+    build_investment_instructions,
+)
 
 
 def test_investment_prompt_preserves_market_blind_forecast_and_side_aware_logic() -> None:
@@ -13,3 +19,17 @@ def test_investment_prompt_preserves_market_blind_forecast_and_side_aware_logic(
     assert "Recommend WATCH for every single-bucket" in instructions
     assert "HOT/COLD describes the path relative to baseline" in instructions
     assert "next hotter/colder market bucket" in instructions
+
+
+def test_deepseek_investment_agent_preserves_model_settings() -> None:
+    analyst = OpenAIInvestmentAnalyst(
+        "fake-model",
+        model_name="deepseek-v4-pro",
+        base_url="https://api.deepseek.com",
+        model_settings=ModelSettings(max_tokens=2048),
+    )
+
+    agent = analyst.build_agent()
+
+    assert agent.model_settings.max_tokens == 2048
+    assert isinstance(agent.output_type, AgentOutputSchemaBase)

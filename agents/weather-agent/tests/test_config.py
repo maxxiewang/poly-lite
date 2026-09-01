@@ -3,7 +3,7 @@ from agents import OpenAIChatCompletionsModel
 import pytest
 from pydantic import ValidationError
 
-from weather_agent.config import ApiConfig, load_config
+from weather_agent.config import ApiConfig, LLMConfig, load_config
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.profiles import StationProfileRepository
 
@@ -81,6 +81,84 @@ max_assets = 3
     assert resolved.model == "vision-model"
     assert resolved.require_api_key() == "vision-secret"
     assert config.vision.max_assets == 3
+
+
+def test_deepseek_config_uses_responses_and_dedicated_secret(tmp_path) -> None:
+    path = tmp_path / "weather-agent.toml"
+    path.write_text(
+        """
+[llm]
+provider = "openai_compatible"
+api_mode = "responses"
+base_url = "https://api.deepseek.com"
+api_key = "unused-other-provider-secret"
+model = "deepseek-v4-pro"
+reasoning_effort = "low"
+max_output_tokens = 12000
+
+[deepseek]
+deepseek_api_key = "deepseek-secret"
+
+[vision]
+enabled = true
+inherit_llm_connection = true
+model = "deepseek-v4-flash-vision-exp"
+reasoning_effort = "low"
+max_output_tokens = 4096
+""".strip(),
+        encoding="utf-8",
+    )
+
+    config = load_config(path)
+    resolved_vision = config.vision.resolve_llm(config.llm)
+
+    assert config.llm.require_api_key() == "deepseek-secret"
+    assert config.llm.api_mode == "responses"
+    assert resolved_vision.model == "deepseek-v4-flash-vision-exp"
+    assert resolved_vision.max_output_tokens == 4096
+    assert "deepseek-secret" not in repr(config)
+
+
+def test_deepseek_rejects_chat_completions_and_unsupported_effort() -> None:
+    with pytest.raises(ValidationError, match="require api_mode='responses'"):
+        LLMConfig(
+            provider="openai_compatible",
+            api_mode="chat_completions",
+            base_url="https://api.deepseek.com",
+            model="deepseek-v4-pro",
+        )
+
+    with pytest.raises(ValidationError, match="reasoning_effort must be"):
+        LLMConfig(
+            provider="openai_compatible",
+            api_mode="responses",
+            base_url="https://api.deepseek.com",
+            model="deepseek-v4-pro",
+            reasoning_effort="minimal",
+        )
+
+
+def test_deepseek_enabled_vision_requires_the_vision_model(tmp_path) -> None:
+    path = tmp_path / "weather-agent.toml"
+    path.write_text(
+        """
+[llm]
+provider = "openai_compatible"
+api_mode = "responses"
+base_url = "https://api.deepseek.com"
+api_key = "deepseek-secret"
+model = "deepseek-v4-pro"
+
+[vision]
+enabled = true
+inherit_llm_connection = true
+model = "deepseek-v4-pro"
+""".strip(),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValidationError, match="DeepSeek vision requires"):
+        load_config(path)
 
 
 def test_api_defaults_to_loopback_without_authentication() -> None:

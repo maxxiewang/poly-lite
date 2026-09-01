@@ -2,11 +2,14 @@ import asyncio
 from datetime import datetime, timezone
 from io import BytesIO
 
+from agents import ModelSettings
+from agents.agent_output import AgentOutputSchemaBase
 from PIL import Image, ImageDraw
 
 from weather_agent.satellite_scene import (
     CommonSatelliteSceneAnalyzer,
     FileSatelliteSemanticCache,
+    OpenAIAgentsSatelliteVisionBackend,
     SatelliteSceneRequest,
     SatelliteSemanticInterpretation,
     SceneFrameInput,
@@ -15,6 +18,20 @@ from weather_agent.satellite_scene import (
 
 
 UTC = timezone.utc
+
+
+def test_deepseek_satellite_backend_preserves_settings_and_schema() -> None:
+    backend = OpenAIAgentsSatelliteVisionBackend(
+        "fake-model",
+        model_name="deepseek-v4-flash-vision-exp",
+        base_url="https://api.deepseek.com",
+        model_settings=ModelSettings(max_tokens=1024),
+    )
+
+    agent = backend.build_agent()
+
+    assert agent.model_settings.max_tokens == 1024
+    assert isinstance(agent.output_type, AgentOutputSchemaBase)
 
 
 def _scene_png(*, focus_value: int, east_value: int = 40) -> bytes:

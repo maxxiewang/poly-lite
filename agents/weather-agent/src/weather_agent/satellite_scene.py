@@ -11,10 +11,11 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from agents import Agent, Runner
+from agents import Agent, ModelSettings, Runner
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 from pydantic import BaseModel, ConfigDict, Field
 from weather_agent.llm_resilience import run_with_transient_model_retry
+from weather_agent.structured_output import compatible_agent_output_type
 
 
 SCENE_ANALYZER_VERSION = "satellite-scene-v1"
@@ -289,6 +290,8 @@ class OpenAIAgentsSatelliteVisionBackend:
         image_detail: Literal["low", "high", "auto"] = "high",
         max_attempts: int = 2,
         retry_backoff_seconds: float = 1.0,
+        base_url: str | None = None,
+        model_settings: ModelSettings | None = None,
     ) -> None:
         self.model = model
         self.model_name = model_name
@@ -297,6 +300,19 @@ class OpenAIAgentsSatelliteVisionBackend:
         self.image_detail = image_detail
         self.max_attempts = max_attempts
         self.retry_backoff_seconds = retry_backoff_seconds
+        self.base_url = base_url
+        self.model_settings = model_settings or ModelSettings()
+
+    def build_agent(self) -> Agent:
+        return Agent(
+            name="Common Satellite Scene Interpreter",
+            instructions=_vision_instructions(),
+            model=self.model,
+            model_settings=self.model_settings,
+            output_type=compatible_agent_output_type(
+                SatelliteSemanticInterpretation, base_url=self.base_url
+            ),
+        )
 
     async def analyze(
         self,
@@ -306,12 +322,7 @@ class OpenAIAgentsSatelliteVisionBackend:
         selected_assets = request.visual_assets[: self.max_assets]
         if not selected_assets:
             raise ValueError("vision backend requires visual assets")
-        agent = Agent(
-            name="Common Satellite Scene Interpreter",
-            instructions=_vision_instructions(),
-            model=self.model,
-            output_type=SatelliteSemanticInterpretation,
-        )
+        agent = self.build_agent()
         manifest = [
             {
                 "asset_id": asset.asset_id,

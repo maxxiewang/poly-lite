@@ -10,7 +10,16 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - Python 3.10 fallback
     import tomli as tomllib
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
+from pydantic import (
+    AliasChoices,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    model_validator,
+)
+
+from weather_agent.structured_output import is_deepseek_endpoint
 
 
 DEFAULT_CONFIG_PATH = Path("config/weather-agent.local.toml")
@@ -40,6 +49,17 @@ class LLMConfig(BaseModel):
     def validate_compatible_endpoint(self) -> "LLMConfig":
         if self.provider == "openai_compatible" and not self.base_url:
             raise ValueError("openai_compatible provider requires llm.base_url")
+        if is_deepseek_endpoint(self.base_url):
+            if self.api_mode != "responses":
+                raise ValueError(
+                    "DeepSeek structured outputs require api_mode='responses'; "
+                    "its Chat Completions endpoint does not accept json_schema"
+                )
+            if self.reasoning_effort in {"none", "minimal"}:
+                raise ValueError(
+                    "DeepSeek reasoning_effort must be low, medium, high, xhigh, "
+                    "max, or omitted"
+                )
         return self
 
     def require_api_key(self) -> str:
@@ -151,6 +171,16 @@ class VisionConfig(BaseModel):
         return LLMConfig.model_validate(data)
 
 
+class DeepSeekCredentials(BaseModel):
+    """Optional dedicated credential block for the official DeepSeek endpoint."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    api_key: SecretStr = Field(
+        validation_alias=AliasChoices("api_key", "deepseek_api_key")
+    )
+
+
 class WeatherAgentConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -158,6 +188,28 @@ class WeatherAgentConfig(BaseModel):
     weather: WeatherRuntimeConfig = Field(default_factory=WeatherRuntimeConfig)
     vision: VisionConfig = Field(default_factory=VisionConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
+    deepseek: DeepSeekCredentials | None = Field(
+        default=None,
+        validation_alias=AliasChoices("deepseek", "deepSeek"),
+    )
+
+    @model_validator(mode="after")
+    def resolve_deepseek_connection(self) -> "WeatherAgentConfig":
+        if is_deepseek_endpoint(self.llm.base_url) and self.deepseek is not None:
+            self.llm = self.llm.model_copy(
+                update={"api_key": self.deepseek.api_key}
+            )
+        if self.vision.enabled:
+            resolved_vision = self.vision.resolve_llm(self.llm)
+            if (
+                is_deepseek_endpoint(resolved_vision.base_url)
+                and resolved_vision.model != "deepseek-v4-flash-vision-exp"
+            ):
+                raise ValueError(
+                    "DeepSeek vision requires "
+                    "model='deepseek-v4-flash-vision-exp'"
+                )
+        return self
 
 
 def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> WeatherAgentConfig:

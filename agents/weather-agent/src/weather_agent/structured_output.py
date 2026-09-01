@@ -15,7 +15,7 @@ def compatible_agent_output_type(
     base_url: str | None,
 ) -> type[Any] | AgentOutputSchemaBase:
     """Return the native type unless the provider needs a schema dialect shim."""
-    if not _is_deepseek_endpoint(base_url):
+    if not is_deepseek_endpoint(base_url):
         return output_type
     return DeepSeekCompatibleOutputSchema(output_type)
 
@@ -82,7 +82,8 @@ def _inline_anyof_definition_refs(schema: dict[str, Any]) -> dict[str, Any]:
     return transformed
 
 
-def _is_deepseek_endpoint(base_url: str | None) -> bool:
+def is_deepseek_endpoint(base_url: str | None) -> bool:
+    """Return whether an OpenAI-compatible connection targets DeepSeek."""
     if not base_url:
         return False
     hostname = (urlparse(base_url).hostname or "").lower()

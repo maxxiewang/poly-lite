@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 
 from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
+from weather_agent.structured_output import compatible_agent_output_type
 
 
 class TextModelCapabilityResult(BaseModel):
@@ -35,7 +36,10 @@ async def probe_text_model(
             "so set strict_gt_example_is_true to true."
         ),
         model=analyst.model,
-        output_type=TextModelCapabilityResult,
+        model_settings=analyst.model_settings,
+        output_type=compatible_agent_output_type(
+            TextModelCapabilityResult, base_url=analyst.base_url
+        ),
     )
     result = await run_with_transient_model_retry(
         lambda: run_agent(

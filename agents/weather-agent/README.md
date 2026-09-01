@@ -245,6 +245,39 @@ artifact_directory = "weather-artifacts"
 `https://api-direct.ccapi.us/v1`。当前采用已验证的 `chat_completions` 和
 `gpt-5.5`。`user_agent` 用于避免网关误拦截OpenAI SDK默认请求标识。
 
+DeepSeek官方接口必须使用Responses模式，因为本服务的结构化Agent依赖
+`json_schema`，而DeepSeek Chat Completions目前只提供`json_object`。密钥可以直接放在
+`[llm].api_key`，也可以放在独立的`[deepseek]`段；连接到官方DeepSeek端点时，后者
+优先，便于本地保留多个供应商凭据：
+
+```toml
+[llm]
+provider = "openai_compatible"
+api_mode = "responses"
+base_url = "https://api.deepseek.com"
+model = "deepseek-v4-pro"
+reasoning_effort = "low"
+max_output_tokens = 12000
+timeout_seconds = 180.0
+max_retries = 2
+max_turns = 6
+tracing_enabled = false
+
+[deepseek]
+api_key = "你的DeepSeek密钥"
+
+[vision]
+enabled = true
+inherit_llm_connection = true
+model = "deepseek-v4-flash-vision-exp"
+reasoning_effort = "low"
+max_output_tokens = 4096
+image_detail = "low"
+```
+
+DeepSeek官方端点若配置`chat_completions`、`reasoning_effort=none/minimal`，或给已启用
+的视觉链使用非视觉模型，配置加载会直接拒绝，避免等到正式任务中途才失败。
+
 ```bash
 cd agents/weather-agent
 python3.11 -m venv .venv

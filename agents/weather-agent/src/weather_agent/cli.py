@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
+from agents.agent_output import AgentOutputSchemaBase
 from agents.exceptions import ModelBehaviorError
 
 from weather_agent.aviation_weather import (
@@ -771,7 +772,7 @@ def main() -> None:
                 "agents": [
                     {
                         "name": agent.name,
-                        "output_type": agent.output_type.__name__,
+                        "output_type": _output_type_name(agent.output_type),
                         "tools": [tool.name for tool in agent.tools],
                     }
                     for agent in agents
@@ -782,6 +783,12 @@ def main() -> None:
             indent=2,
         )
     )
+
+
+def _output_type_name(output_type) -> str:
+    if isinstance(output_type, AgentOutputSchemaBase):
+        return output_type.name()
+    return getattr(output_type, "__name__", str(output_type))
 
 
 async def _fetch(
@@ -1607,6 +1614,8 @@ def _build_scene_analyzer(
             image_detail=vision_config.image_detail,
             max_attempts=resolved.stage_max_attempts,
             retry_backoff_seconds=resolved.stage_retry_backoff_seconds,
+            base_url=analyst.base_url,
+            model_settings=analyst.model_settings,
         ),
         semantic_cache=(
             FileSatelliteSemanticCache(cache_directory)
@@ -1639,6 +1648,8 @@ def _build_radar_scene_analyzer(
             image_detail=vision_config.image_detail,
             max_attempts=resolved.stage_max_attempts,
             retry_backoff_seconds=resolved.stage_retry_backoff_seconds,
+            base_url=analyst.base_url,
+            model_settings=analyst.model_settings,
         ),
         semantic_cache=(
             FileRadarSemanticCache(cache_directory)

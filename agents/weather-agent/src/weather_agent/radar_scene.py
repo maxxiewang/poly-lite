@@ -10,9 +10,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from agents import Agent, Runner
+from agents import Agent, ModelSettings, Runner
 from pydantic import BaseModel, ConfigDict, Field
 from weather_agent.llm_resilience import run_with_transient_model_retry
+from weather_agent.structured_output import compatible_agent_output_type
 
 from weather_agent.satellite_scene import classify_vision_failure
 
@@ -226,6 +227,8 @@ class OpenAIAgentsRadarVisionBackend:
         image_detail: Literal["low", "high", "auto"] = "high",
         max_attempts: int = 2,
         retry_backoff_seconds: float = 1.0,
+        base_url: str | None = None,
+        model_settings: ModelSettings | None = None,
     ) -> None:
         self.model = model
         self.model_name = model_name
@@ -234,15 +237,23 @@ class OpenAIAgentsRadarVisionBackend:
         self.image_detail = image_detail
         self.max_attempts = max_attempts
         self.retry_backoff_seconds = retry_backoff_seconds
+        self.base_url = base_url
+        self.model_settings = model_settings or ModelSettings()
 
-    async def analyze(self, request: RadarSceneRequest) -> RadarSemanticInterpretation:
-        selected = request.visual_assets[-self.max_assets :]
-        agent = Agent(
+    def build_agent(self) -> Agent:
+        return Agent(
             name="Common Weather Radar Scene Interpreter",
             instructions=_vision_instructions(),
             model=self.model,
-            output_type=RadarSemanticInterpretation,
+            model_settings=self.model_settings,
+            output_type=compatible_agent_output_type(
+                RadarSemanticInterpretation, base_url=self.base_url
+            ),
         )
+
+    async def analyze(self, request: RadarSceneRequest) -> RadarSemanticInterpretation:
+        selected = request.visual_assets[-self.max_assets :]
+        agent = self.build_agent()
         content: list[dict[str, Any]] = [
             {
                 "type": "input_text",

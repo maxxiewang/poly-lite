@@ -3,6 +3,8 @@ from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
 import httpx
+from agents import ModelSettings
+from agents.agent_output import AgentOutputSchemaBase
 from PIL import Image
 
 from weather_agent.nws_radar import (
@@ -13,9 +15,24 @@ from weather_agent.nws_radar import (
     _airport_pixel,
 )
 from weather_agent.profiles import StationProfileRepository
+from weather_agent.radar_scene import OpenAIAgentsRadarVisionBackend
 
 
 UTC = timezone.utc
+
+
+def test_deepseek_radar_backend_preserves_settings_and_schema() -> None:
+    backend = OpenAIAgentsRadarVisionBackend(
+        "fake-model",
+        model_name="deepseek-v4-flash-vision-exp",
+        base_url="https://api.deepseek.com",
+        model_settings=ModelSettings(max_tokens=1024),
+    )
+
+    agent = backend.build_agent()
+
+    assert agent.model_settings.max_tokens == 1024
+    assert isinstance(agent.output_type, AgentOutputSchemaBase)
 
 
 def _gif() -> bytes:
