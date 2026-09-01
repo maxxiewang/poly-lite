@@ -64,6 +64,20 @@ class ThresholdVerdict(str, Enum):
         return legacy.get(value) if isinstance(value, str) else None
 
 
+class WeatherTaskAnswer(str, Enum):
+    """Plain answer to the frozen weather event, never an order instruction."""
+
+    YES = "YES"
+    NO = "NO"
+
+
+class TaskPublicationStatus(str, Enum):
+    """Whether Python permits downstream use of the weather recommendation."""
+
+    RELEASED = "RELEASED"
+    WITHHELD = "WITHHELD"
+
+
 class EvidenceAssessmentStatus(str, Enum):
     SUPPORTIVE = "SUPPORTIVE"
     LIMITING = "LIMITING"
@@ -678,6 +692,7 @@ class ThresholdTaskIdentity(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     task_id: str = Field(min_length=1)
+    request_id: Optional[str] = Field(default=None, min_length=1, max_length=200)
     station: str
     local_date: date
     as_of: datetime
@@ -739,6 +754,68 @@ class ThresholdQuestion(BaseModel):
                 raise ValueError(
                     "task identity event definition must match the question"
                 )
+        return self
+
+
+class TaskEvidenceReference(BaseModel):
+    """Compact evidence explanation exposed to the calling application."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    evidence_id: str = Field(min_length=1)
+    source_group: str = Field(min_length=1)
+    role: EvidenceRole
+    summary: str = Field(min_length=1)
+
+
+class TaskDecisionReport(BaseModel):
+    """Task-centered response and audit index returned to the caller."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(min_length=1, max_length=200)
+    task_id: str = Field(min_length=1)
+    station: str
+    local_date: date
+    as_of: datetime
+    threshold_c: float
+    operator: Literal[">"] = ">"
+    required_reported_temperature_c: int
+    answer: Optional[WeatherTaskAnswer] = None
+    verdict: ThresholdVerdict
+    predictability: Predictability
+    publication_status: TaskPublicationStatus
+    decision_reason: str = Field(min_length=1)
+    publication_reason: str = Field(min_length=1)
+    publication_checks: list[str] = Field(default_factory=list)
+    publication_failures: list[str] = Field(default_factory=list)
+    supporting_evidence: list[TaskEvidenceReference] = Field(default_factory=list)
+    counter_evidence: list[TaskEvidenceReference] = Field(default_factory=list)
+    watch_conditions: list[str] = Field(default_factory=list)
+    invalidation_conditions: list[str] = Field(default_factory=list)
+    station_policy_version: str = Field(min_length=1)
+    case_file_version: str = Field(min_length=1)
+    decision_strategy_version: str = Field(min_length=1)
+    model_name: str = Field(min_length=1)
+    investigation_id: str = Field(min_length=1)
+    duration_seconds: float = Field(ge=0)
+    settlement_status: Literal["PENDING"] = "PENDING"
+
+    @model_validator(mode="after")
+    def validate_release_semantics(self) -> "TaskDecisionReport":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.as_of.tzinfo is None:
+            raise ValueError("report as_of must be timezone-aware")
+        if self.publication_status is TaskPublicationStatus.RELEASED:
+            if self.answer is None:
+                raise ValueError("released report requires YES or NO answer")
+            if self.verdict is ThresholdVerdict.NO_RECOMMENDATION:
+                raise ValueError("released report requires a directional verdict")
+            if self.publication_failures:
+                raise ValueError("released report cannot contain publication failures")
+        elif self.answer is not None:
+            raise ValueError("withheld report must not expose YES or NO answer")
         return self
 
 

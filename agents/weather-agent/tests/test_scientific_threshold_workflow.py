@@ -133,6 +133,12 @@ class DynamicScientificInvestigator:
 
 
 class ThresholdAnalyst:
+    def __init__(
+        self,
+        verdict=ThresholdVerdict.EXCEEDS_THRESHOLD,
+    ):
+        self.verdict = verdict
+
     async def analyze(self, request, profile):
         case_file = request.investigation_case_file
         question = request.threshold_question
@@ -144,7 +150,7 @@ class ThresholdAnalyst:
             supporting_evidence_ids=["surface", "scene"],
             rationale="The frozen case file supports continued heating.",
             threshold_c=question.threshold_c,
-            threshold_verdict=ThresholdVerdict.EXCEEDS_THRESHOLD,
+            threshold_verdict=self.verdict,
             threshold_predictability=Predictability.MEDIUM,
             threshold_rationale="The strict crossing scenario is stronger.",
         )
@@ -176,7 +182,9 @@ class ThresholdAnalyst:
         )
 
 
-def _scientific_service(repository):
+def _scientific_service(
+    repository, verdict=ThresholdVerdict.EXCEEDS_THRESHOLD
+):
     return ScientificThresholdWorkflowService(
         initial_provider=InitialProvider(),
         registry=InvestigationToolRegistry(
@@ -204,7 +212,7 @@ def _scientific_service(repository):
         ),
         enrichers=[],
         investigator=DynamicScientificInvestigator(),
-        analyst=ThresholdAnalyst(),
+        analyst=ThresholdAnalyst(verdict),
         repository=repository,
         investigation_repository=repository,
         max_tool_calls=2,
@@ -215,7 +223,14 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
     repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
     service = _scientific_service(repository)
 
-    run = asyncio.run(service.run("ZBAA", AS_OF, threshold_c=29))
+    run = asyncio.run(
+        service.run(
+            "ZBAA",
+            AS_OF,
+            threshold_c=29,
+            request_id="nextjs:zbaa:2026-08-31:gt29",
+        )
+    )
 
     assert run.investigation_trace is not None
     assert run.investigation_trace.completed_at is not None
@@ -236,15 +251,41 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
     assert task_identity.task_id == run.investigation_trace.investigation_id
     assert task_identity.threshold_c == 29
     assert run.signal.task_id == task_identity.task_id
+    assert run.task_report is not None
+    assert run.task_report.request_id == "nextjs:zbaa:2026-08-31:gt29"
+    assert run.task_report.answer.value == "YES"
+    assert run.task_report.publication_status.value == "RELEASED"
+    assert run.task_report.decision_reason
+    assert run.task_report.publication_reason
     assert "scene" in run.decision_trace.investigation_case_file.evidence_ids
     assert repository.count_investigations() == 1
     assert repository.list_analysis_tasks("ZBAA") == [task_identity]
+    assert repository.list_task_reports("ZBAA") == [run.task_report]
+    assert repository.find_task_reports("nextjs:zbaa:2026-08-31:gt29") == [
+        run.task_report
+    ]
     assert [item.stage for item in run.workflow_timings] == [
         "initial_evidence",
         "configured_evidence_prefetch",
         "scientific_investigation",
         "threshold_debate",
     ]
+
+
+def test_task_report_maps_does_not_exceed_to_released_no(tmp_path) -> None:
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = _scientific_service(
+        repository, ThresholdVerdict.DOES_NOT_EXCEED_THRESHOLD
+    )
+
+    run = asyncio.run(
+        service.run("ZBAA", AS_OF, threshold_c=29, request_id="nextjs-no-case")
+    )
+
+    assert run.task_report is not None
+    assert run.task_report.answer.value == "NO"
+    assert run.task_report.verdict is ThresholdVerdict.DOES_NOT_EXCEED_THRESHOLD
+    assert run.task_report.publication_status.value == "RELEASED"
 
 
 def test_success_artifacts_roll_back_if_atomic_investigation_insert_fails(
@@ -268,6 +309,7 @@ def test_success_artifacts_roll_back_if_atomic_investigation_insert_fails(
 
     assert repository.count_signals() == 0
     assert repository.count_investigations() == 0
+    assert repository.list_task_reports("ZBAA") == []
     assert repository.list_analysis_tasks("ZBAA") == []
     assert repository.list_decision_traces("ZBAA") == []
     assert repository.list_evidence_snapshots("ZBAA") == []

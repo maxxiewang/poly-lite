@@ -26,3 +26,8 @@ himawari_region_lookback_minutes = 60
 himawari_region_zoom = 5
 himawari_region_tile_radius = 1
 artifact_directory = "weather-artifacts"
+
+[api]
+host = "127.0.0.1"
+port = 8088
+max_concurrent_tasks = 2

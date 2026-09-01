@@ -12,6 +12,7 @@ from weather_agent.models import (
     EvidencePackage,
     HeatingDecisionTrace,
     InvestigationCaseFile,
+    TaskDecisionReport,
     ThresholdDecisionTrace,
     ThresholdQuestion,
     WeatherSignal,
@@ -60,6 +61,7 @@ class WeatherRepository(Protocol):
         evidence: EvidencePackage | None = None,
         decision_trace: HeatingDecisionTrace | ThresholdDecisionTrace | None = None,
         investigation_trace: InvestigationTrace | None = None,
+        task_report: TaskDecisionReport | None = None,
     ) -> None: ...
 
 

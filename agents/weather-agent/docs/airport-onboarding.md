@@ -119,8 +119,15 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
   渲染图亮度不是定量 SWR。视觉 `SUCCEEDED` 也不自动证明图像新鲜或产品完整。
 - `HOT/COLD` 是相对路径诊断；`threshold_verdict` 是二元天气事件判断。
   `signal_eligible` 与 `threshold_signal_eligible` 不得混用，投资资格另行计算。
+- 调用方主报告只在`threshold_signal_eligible=true`时暴露`answer=YES/NO`：YES表示
+  严格超过，NO表示不超过。证据不足、低置信度或无方向建议必须是
+  `publication_status=WITHHELD`且`answer=null`，不得为了简化调用方把弃权映射为NO。
 - 正式调用需关联任务、证据、案卷、双方情景、最终裁决和版本。失败调查也应可审计；
   调试入口不得无意覆盖正式状态，重试不得造成重复发布或跨任务状态串用。
+- HTTP外壳只负责提交、状态、鉴权和结果交付，不得复制或绕过公共科学阈值链。
+  API只接受已完成`scientific_threshold_debate`接入验收的机场；`request_id`是调用方
+  幂等键，同键不得改机场或阈值。HTTP成功、工作流成功、天气建议正式发布是三层
+  状态，必须分别表达，`WITHHELD`和`FAILED`都不得折叠为`NO`。
 - 日终核验与学习只能生成可评估材料，不自动修改策略或启用交易。天气阶段不读取
   盘口；市场结算来源如与 METAR 天气任务不同，必须单独确认口径再评价。
 

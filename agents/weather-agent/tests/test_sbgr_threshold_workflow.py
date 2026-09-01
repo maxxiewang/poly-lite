@@ -261,6 +261,10 @@ def test_sbgr_missing_required_inputs_remain_ineligible(sbgr_harness, missing):
     run = asyncio.run(harness.run())
     assert not run.signal.threshold_signal_eligible
     assert run.decision_trace is not None
+    assert run.task_report is not None
+    assert run.task_report.answer is None
+    assert run.task_report.publication_status.value == "WITHHELD"
+    assert run.task_report.publication_failures
 
 
 def test_sbgr_stable_day_keeps_conditional_visual_policy(sbgr_harness):

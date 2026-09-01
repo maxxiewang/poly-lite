@@ -73,6 +73,26 @@ class WeatherRuntimeConfig(BaseModel):
     artifact_directory: str = Field(default="weather-artifacts", min_length=1)
 
 
+class ApiConfig(BaseModel):
+    """Thin HTTP task shell; weather policy remains outside this layer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    host: str = Field(default="127.0.0.1", min_length=1)
+    port: int = Field(default=8088, ge=1, le=65535)
+    max_concurrent_tasks: int = Field(default=2, ge=1, le=32)
+    api_key: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def require_auth_for_external_bind(self) -> "ApiConfig":
+        local_hosts = {"127.0.0.1", "localhost", "::1"}
+        if self.host not in local_hosts and (
+            self.api_key is None or not self.api_key.get_secret_value().strip()
+        ):
+            raise ValueError("api.api_key is required for a non-loopback host")
+        return self
+
+
 class VisionConfig(BaseModel):
     """Independent vision connection; fields can inherit from the analyst LLM."""
 
@@ -120,6 +140,7 @@ class WeatherAgentConfig(BaseModel):
     llm: LLMConfig
     weather: WeatherRuntimeConfig = Field(default_factory=WeatherRuntimeConfig)
     vision: VisionConfig = Field(default_factory=VisionConfig)
+    api: ApiConfig = Field(default_factory=ApiConfig)
 
 
 def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> WeatherAgentConfig:

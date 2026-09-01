@@ -90,15 +90,13 @@ def validate_proposal(
         and semantic_citations_complete
         and live_grounding_complete
     )
-    threshold_signal_eligible = (
-        threshold_question is not None
-        and bool(proposal.supporting_evidence_ids)
-        and not missing_requirements
-        and semantic_citations_complete
-        and live_grounding_complete
-        and proposal.threshold_verdict is not ThresholdVerdict.NO_RECOMMENDATION
-        and proposal.threshold_predictability is not Predictability.LOW
+    publication_failures = threshold_publication_failures(
+        proposal,
+        evidence,
+        profile,
+        threshold_question=threshold_question,
     )
+    threshold_signal_eligible = threshold_question is not None and not publication_failures
     outlook = _latest_temperature_outlook(evidence)
     outlook_fields = {}
     if outlook is not None:
@@ -130,6 +128,54 @@ def validate_proposal(
         threshold_signal_eligible=threshold_signal_eligible,
         policy_version=profile.policy_version,
     )
+
+
+def threshold_publication_failures(
+    proposal: AnalysisProposal,
+    evidence: EvidencePackage,
+    profile: StationProfile,
+    *,
+    threshold_question: ThresholdQuestion | None,
+) -> list[str]:
+    """Return stable reasons why a weather YES/NO must be withheld."""
+    if threshold_question is None:
+        return ["THRESHOLD_TASK_MISSING"]
+    failures: list[str] = []
+    if not proposal.supporting_evidence_ids:
+        failures.append("SUPPORTING_EVIDENCE_MISSING")
+    failures.extend(
+        f"MISSING_REQUIREMENT:{requirement}"
+        for requirement in missing_evidence_requirements(evidence, profile)
+    )
+    cited = set(proposal.supporting_evidence_ids + proposal.counter_evidence_ids)
+    if not _required_semantic_evidence_cited(evidence, profile, cited):
+        failures.append("REQUIRED_SEMANTIC_EVIDENCE_NOT_CITED")
+    if not has_formal_signal_grounding(
+        evidence.items, proposal.supporting_evidence_ids
+    ):
+        failures.append("LIVE_GROUNDING_EVIDENCE_NOT_CITED")
+    if proposal.threshold_verdict in {None, ThresholdVerdict.NO_RECOMMENDATION}:
+        failures.append("DIRECTIONAL_RECOMMENDATION_MISSING")
+    if proposal.threshold_predictability in {None, Predictability.LOW}:
+        failures.append("THRESHOLD_PREDICTABILITY_LOW")
+    return failures
+
+
+def threshold_publication_checks(failures: list[str]) -> list[str]:
+    """Expose human-readable successful gates without duplicating business logic."""
+    failed = set(failures)
+    checks = ["STRICT_GT_TASK_VALIDATED"]
+    if not any(item.startswith("MISSING_REQUIREMENT:") for item in failures):
+        checks.append("REQUIRED_EVIDENCE_COMPLETE")
+    if "REQUIRED_SEMANTIC_EVIDENCE_NOT_CITED" not in failed:
+        checks.append("REQUIRED_SEMANTIC_EVIDENCE_CITED")
+    if "LIVE_GROUNDING_EVIDENCE_NOT_CITED" not in failed:
+        checks.append("LIVE_GROUNDING_EVIDENCE_CITED")
+    if "DIRECTIONAL_RECOMMENDATION_MISSING" not in failed:
+        checks.append("DIRECTIONAL_RECOMMENDATION_PRESENT")
+    if "THRESHOLD_PREDICTABILITY_LOW" not in failed:
+        checks.append("THRESHOLD_PREDICTABILITY_NOT_LOW")
+    return checks
 
 
 def _required_semantic_evidence_cited(

@@ -10,6 +10,7 @@ from pathlib import Path
 from weather_agent.models import (
     EvidencePackage,
     HeatingDecisionTrace,
+    TaskDecisionReport,
     ThresholdDecisionTrace,
     ThresholdTaskIdentity,
     WeatherSignal,
@@ -101,6 +102,19 @@ class SQLiteWeatherRepository:
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     PRIMARY KEY (station, local_date, local_time, threshold_c)
                 );
+
+                CREATE TABLE IF NOT EXISTS weather_task_reports (
+                    task_id TEXT PRIMARY KEY,
+                    request_id TEXT NOT NULL,
+                    station TEXT NOT NULL,
+                    local_date TEXT NOT NULL,
+                    as_of TEXT NOT NULL,
+                    threshold_c REAL NOT NULL,
+                    answer TEXT,
+                    publication_status TEXT NOT NULL,
+                    report_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
                 """
             )
             self._migrate_signal_task_identity(connection)
@@ -115,6 +129,12 @@ class SQLiteWeatherRepository:
                 """
                 CREATE INDEX IF NOT EXISTS weather_decision_trace_station_time
                 ON weather_decision_traces (station, as_of, strategy_version)
+                """
+            )
+            connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS weather_task_report_request
+                ON weather_task_reports (request_id, created_at)
                 """
             )
 
@@ -208,6 +228,7 @@ class SQLiteWeatherRepository:
         evidence: EvidencePackage | None = None,
         decision_trace: HeatingDecisionTrace | ThresholdDecisionTrace | None = None,
         investigation_trace: InvestigationTrace | None = None,
+        task_report: TaskDecisionReport | None = None,
     ) -> None:
         """Append the signal and update the current state in one transaction."""
         if evidence is not None:
@@ -224,6 +245,21 @@ class SQLiteWeatherRepository:
             raise ValueError("signal and threshold task identity must match")
         if signal.task_id is not None and task_identity is None:
             raise ValueError("task-bound signal requires a threshold task identity")
+        if task_report is not None:
+            if signal.task_id != task_report.task_id:
+                raise ValueError("signal and task report identity must match")
+            if (
+                signal.station != task_report.station
+                or signal.as_of != task_report.as_of
+            ):
+                raise ValueError("signal and task report snapshot must match")
+            if task_identity is None:
+                raise ValueError("task report requires a threshold task identity")
+            if (
+                task_identity.request_id is not None
+                and task_identity.request_id != task_report.request_id
+            ):
+                raise ValueError("task identity and report request id must match")
         if investigation_trace is not None:
             if investigation_trace.completed_at is None:
                 raise ValueError("cannot persist an incomplete investigation")
@@ -313,6 +349,26 @@ class SQLiteWeatherRepository:
             )
             if investigation_trace is not None:
                 self._insert_investigation(connection, investigation_trace)
+            if task_report is not None:
+                connection.execute(
+                    """
+                    INSERT INTO weather_task_reports (
+                        task_id, request_id, station, local_date, as_of,
+                        threshold_c, answer, publication_status, report_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        task_report.task_id,
+                        task_report.request_id,
+                        task_report.station,
+                        task_report.local_date.isoformat(),
+                        task_report.as_of.isoformat(),
+                        task_report.threshold_c,
+                        task_report.answer.value if task_report.answer else None,
+                        task_report.publication_status.value,
+                        task_report.model_dump_json(),
+                    ),
+                )
 
     def count_signals(self) -> int:
         """Small operational helper used by smoke tests and health checks."""
@@ -373,6 +429,30 @@ class SQLiteWeatherRepository:
                 (station,),
             ).fetchall()
         return [ThresholdTaskIdentity.model_validate_json(row[0]) for row in rows]
+
+    def list_task_reports(self, station: str) -> list[TaskDecisionReport]:
+        """Return task-centered caller reports in decision-time order."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT report_json FROM weather_task_reports
+                WHERE station = ? ORDER BY as_of, task_id
+                """,
+                (station,),
+            ).fetchall()
+        return [TaskDecisionReport.model_validate_json(row[0]) for row in rows]
+
+    def find_task_reports(self, request_id: str) -> list[TaskDecisionReport]:
+        """Resolve all attempts carrying one caller correlation id."""
+        with self._connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT report_json FROM weather_task_reports
+                WHERE request_id = ? ORDER BY as_of, task_id
+                """,
+                (request_id,),
+            ).fetchall()
+        return [TaskDecisionReport.model_validate_json(row[0]) for row in rows]
 
     def save_investigation(self, trace: InvestigationTrace) -> None:
         """Persist one finished investigation, including failed runs."""

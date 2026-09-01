@@ -47,3 +47,11 @@ radar = true
 radar_lookback_minutes = 30
 radar_frame_count = 10
 artifact_directory = "weather-artifacts"
+
+[api]
+# Keep loopback when Next.js and Weather Agent run on the same host.
+host = "127.0.0.1"
+port = 8088
+max_concurrent_tasks = 2
+# Required when host is not loopback. Send as Authorization: Bearer <key>.
+# api_key = "replace-with-a-service-secret"

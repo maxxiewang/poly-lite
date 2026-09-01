@@ -107,6 +107,11 @@ Python 质量检查
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；历史基线与NWP只能作为参考/指导，
   正式方向性信号还必须引用当日观测、观测派生、遥感或区域实况证据；
+- 科学阈值任务额外生成一份面向调用方的`TaskDecisionReport`：只有通过Python发布
+  门槛时才把严格阈值天气事件映射为顶层`answer=YES/NO`；证据不足时固定为
+  `answer=null`与`publication_status=WITHHELD`，绝不把弃权或故障伪装成`NO`；
+- 调用方可传`--request-id`，该关联ID随任务、报告和SQLite审计记录返回；内部完整
+  Evidence、CaseFile和辩论轨迹继续保存，但Next.js无需解析这些对象才能取得主答案；
 - SQLite 保存 append-only 信号和机场日最新状态；
 - 普通 Python 应用服务串起证据、Agent、校验和持久化；
 - Aviation Weather Center 的 METAR/TAF 异步 JSON 采集与标准化；
@@ -255,6 +260,115 @@ python3.11 -m venv .venv
   --station ZBAA --tool-budget 4
 .venv/bin/weather-agent status --station ZBAA --database weather.sqlite3
 ```
+
+## HTTP任务接口
+
+生产调用方不需要执行CLI或理解内部多个Agent。启动薄HTTP外壳后，Next.js只提交一个
+结构化天气任务，再按`task_id`读取结果：
+
+```bash
+.venv/bin/weather-agent --config config/weather-agent.local.toml serve
+```
+
+默认监听`127.0.0.1:8088`。同机调用可以保持无鉴权；一旦将`api.host`设为非回环
+地址，配置校验会强制要求`api.api_key`，调用方使用
+`Authorization: Bearer <api_key>`。`GET /healthz`只表示HTTP进程可访问，不表示供应商、
+视觉模型或某个机场的正式证据已经就绪。
+
+提交严格阈值任务：
+
+```http
+POST /v1/weather/tasks
+Content-Type: application/json
+
+{
+  "request_id": "nextjs-zbaa-20260901-gt29",
+  "station": "ZBAA",
+  "threshold_c": 29
+}
+```
+
+首次提交返回`202 Accepted`和一个持久化任务资源，例如：
+
+```json
+{
+  "task_id": "f7be9a50-93e3-4dc7-95cc-e13204b31176",
+  "request_id": "nextjs-zbaa-20260901-gt29",
+  "station": "ZBAA",
+  "threshold_c": 29.0,
+  "status": "QUEUED",
+  "created_at": "2026-09-01T03:00:00Z",
+  "started_at": null,
+  "completed_at": null,
+  "answer": null,
+  "publication_status": null,
+  "report": null,
+  "error": null,
+  "status_url": "/v1/weather/tasks/f7be9a50-93e3-4dc7-95cc-e13204b31176"
+}
+```
+
+调用方轮询`GET /v1/weather/tasks/{task_id}`。状态固定为
+`QUEUED → RUNNING → SUCCEEDED`，执行故障则进入`FAILED`。`SUCCEEDED`只代表科学工作流
+已正常完成；下游仍必须检查正式发布语义：
+
+```text
+SUCCEEDED + RELEASED + YES  = Weather Agent建议严格超过阈值
+SUCCEEDED + RELEASED + NO   = Weather Agent建议不超过阈值
+SUCCEEDED + WITHHELD + null = 分析完成但证据不足，不得当作NO
+FAILED + error              = 工作流故障，没有天气建议
+```
+
+同一个`request_id`和相同任务体重复POST会返回`200 OK`及原`task_id`，不会再次调用模型；
+同一`request_id`若改了机场或阈值则返回`409 REQUEST_ID_CONFLICT`。故障后若业务决定重试，
+应生成新的`request_id`，保留原失败任务用于审计。
+
+Next.js可以只封装提交和轮询，不需要知道Investigator、CaseFile或双侧研究员：
+
+```ts
+type WeatherAnswer = "YES" | "NO";
+
+const submitted = await fetch(`${WEATHER_AGENT_URL}/v1/weather/tasks`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    ...(WEATHER_AGENT_KEY
+      ? { Authorization: `Bearer ${WEATHER_AGENT_KEY}` }
+      : {}),
+  },
+  body: JSON.stringify({ request_id, station: "ZBAA", threshold_c: 29 }),
+});
+if (!submitted.ok) throw new Error(`weather submit failed: ${submitted.status}`);
+let task = await submitted.json();
+
+while (task.status === "QUEUED" || task.status === "RUNNING") {
+  await new Promise(resolve => setTimeout(resolve, 2_000));
+  const polled = await fetch(`${WEATHER_AGENT_URL}${task.status_url}`, {
+    headers: WEATHER_AGENT_KEY
+      ? { Authorization: `Bearer ${WEATHER_AGENT_KEY}` }
+      : {},
+  });
+  if (!polled.ok) throw new Error(`weather poll failed: ${polled.status}`);
+  task = await polled.json();
+}
+
+if (task.status !== "SUCCEEDED" || task.publication_status !== "RELEASED") {
+  return { action: "DO_NOT_ORDER", weatherTask: task };
+}
+const answer = task.answer as WeatherAnswer;
+return {
+  action: answer === "YES" ? "CONTINUE_TO_ORDER_RULES" : "DO_NOT_ORDER",
+  answer,
+  weatherTask: task,
+};
+```
+
+这个外壳没有复制天气分析逻辑：后台直接调用与`analyze`相同的
+`ScientificThresholdWorkflowService`，完整报告和内部审计仍写入Weather Agent自己的
+SQLite。HTTP任务状态也持久化在同一数据库。目前执行器是单进程、有并发上限的
+in-process worker；服务重启时未完成任务会明确标记`FAILED/SERVICE_RESTARTED`，不会
+永久停在`RUNNING`。未来如需多实例或崩溃后自动续跑，可在不改变HTTP合同的前提下把
+执行器替换为持久化队列。
 
 `sdk-check` 会构造真实 SDK Agent 并打印其模型、结构化输出类型和工具，但不会
 联网或消耗 API。真正调用模型时，由部署环境提供 `OPENAI_API_KEY`；密钥不写入
@@ -489,8 +603,24 @@ VIS/TIR/CLOT/SWR 场景，
 
 ```bash
 weather-agent --config config/weather-agent.local.toml analyze \
-  --station ZBAA --threshold-c 29 --vision
+  --station ZBAA --threshold-c 29 --vision \
+  --request-id nextjs-zbaa-20260901-gt29
 ```
+
+CLI JSON顶层明确返回`answer`、`publication_status`与完整`task_report`。语义固定为：
+
+```text
+RELEASED + YES  = 天气Agent正式建议当日最高有效METAR严格超过阈值
+RELEASED + NO   = 天气Agent正式建议不超过阈值
+WITHHELD + null = 工作流完成但证据/引用/置信度不足，不形成YES/NO
+进程失败        = 没有天气结果
+```
+
+`TaskDecisionReport`同时区分`decision_reason`（为什么判断YES/NO）与
+`publication_reason`（为什么Python允许发布或扣留），并附关键支持/反证、观察条件、
+失效条件和各层版本。相同报告原子写入`weather_task_reports`。`YES/NO`只回答天气事件，
+不是订单指令；调用方若使用它驱动后续流程，至少必须同时检查
+`publication_status=RELEASED`，市场和风险规则仍由调用方负责。
 
 `opportunity` 现支持 `--threshold-c` 并传给同一天气入口；ZBAA、SBGR 必须显式传入，
 其他站点仍可省略。投资阶段的档位概率与门槛未改变，不会把二元阈值建议直接变成

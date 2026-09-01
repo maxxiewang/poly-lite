@@ -23,6 +23,7 @@ from weather_agent.models import (
     AnalystDecision,
     EvidencePackage,
     HeatingDecisionTrace,
+    TaskDecisionReport,
     ThresholdDecisionTrace,
     ThresholdQuestion,
     ThresholdTaskIdentity,
@@ -38,6 +39,7 @@ from weather_agent.ports import (
     WeatherRepository,
 )
 from weather_agent.profiles import StationProfile, StationProfileRepository
+from weather_agent.task_reporting import build_task_decision_report
 from weather_agent.sequential import (
     build_observation_context,
     stabilize_weather_signal,
@@ -59,6 +61,7 @@ class AnalysisRun:
     evidence: EvidencePackage
     decision_trace: HeatingDecisionTrace | ThresholdDecisionTrace | None = None
     investigation_trace: InvestigationTrace | None = None
+    task_report: TaskDecisionReport | None = None
     workflow_timings: tuple[WorkflowStageTiming, ...] = ()
 
 
@@ -145,18 +148,27 @@ class ScientificThresholdWorkflowService:
         self.event_sink = event_sink
 
     async def run(
-        self, station: str, as_of: datetime, *, threshold_c: float
+        self,
+        station: str,
+        as_of: datetime,
+        *,
+        threshold_c: float,
+        request_id: str | None = None,
+        task_id: str | None = None,
     ) -> AnalysisRun:
         if as_of.tzinfo is None:
             raise ValueError("as_of must be timezone-aware")
+        if request_id is not None and not request_id.strip():
+            raise ValueError("request_id cannot be blank")
         profile = self.profiles.load(station)
         local_date = as_of.astimezone(ZoneInfo(profile.timezone)).date()
         previous_state = self.repository.load_state(profile.station, local_date)
         timings: list[WorkflowStageTiming] = []
-        investigation_id = str(uuid4())
+        investigation_id = task_id or str(uuid4())
         investigation_started_at = datetime.now(timezone.utc)
         task_identity = ThresholdTaskIdentity(
             task_id=investigation_id,
+            request_id=request_id or investigation_id,
             station=profile.station,
             local_date=local_date,
             as_of=as_of,
@@ -279,6 +291,16 @@ class ScientificThresholdWorkflowService:
                 local_date,
                 previous_state,
             )
+            task_report = build_task_decision_report(
+                signal,
+                evidence,
+                decision_trace,
+                profile,
+                model_name=str(
+                    getattr(self.analyst, "model_name", type(self.analyst).__name__)
+                ),
+                workflow_timings=timings,
+            )
             session.complete(case_file.findings.unresolved_questions)
             failure_boundary = "persistence"
             self.repository.save(
@@ -287,6 +309,7 @@ class ScientificThresholdWorkflowService:
                 evidence,
                 decision_trace,
                 investigation_trace=session.trace,
+                task_report=task_report,
             )
         except BaseException as error:
             session.fail(
@@ -306,6 +329,7 @@ class ScientificThresholdWorkflowService:
             evidence=evidence,
             decision_trace=decision_trace,
             investigation_trace=session.trace.model_copy(deep=True),
+            task_report=task_report,
             workflow_timings=tuple(timings),
         )
 

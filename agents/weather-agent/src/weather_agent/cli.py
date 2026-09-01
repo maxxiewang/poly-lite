@@ -144,6 +144,12 @@ def _parser() -> argparse.ArgumentParser:
     sdk.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
     sdk.add_argument("--model")
 
+    serve = subparsers.add_parser(
+        "serve", help="run the asynchronous Weather Agent HTTP task API"
+    )
+    serve.add_argument("--host", help="override api.host from TOML")
+    serve.add_argument("--port", type=int, help="override api.port from TOML")
+
     profile = subparsers.add_parser("profile", help="print a station policy profile")
     profile.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
 
@@ -220,6 +226,10 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("--database")
     analyze.add_argument("--hours", type=int)
     analyze.add_argument("--model")
+    analyze.add_argument(
+        "--request-id",
+        help="caller correlation id returned in the task report",
+    )
     analyze.add_argument(
         "--threshold-c",
         type=float,
@@ -358,6 +368,19 @@ def _parser() -> argparse.ArgumentParser:
 def main() -> None:
     args = _parser().parse_args()
     config = load_config(args.config)
+    if args.command == "serve":
+        import uvicorn
+
+        from weather_agent.api import create_app
+
+        host = args.host or config.api.host
+        port = args.port or config.api.port
+        api_config = type(config.api).model_validate(
+            {**config.api.model_dump(), "host": host, "port": port}
+        )
+        config = config.model_copy(update={"api": api_config})
+        uvicorn.run(create_app(config), host=host, port=port)
+        return
     profile = StationProfileRepository().load(args.station)
     database = getattr(args, "database", None) or config.weather.database
     hours = getattr(args, "hours", None) or config.weather.metar_hours
@@ -468,12 +491,28 @@ def main() -> None:
                 vision_enabled,
                 args.model,
                 args.threshold_c,
+                args.request_id,
             )
         )
         print(
             json.dumps(
                 {
                     "signal": run.signal.model_dump(mode="json"),
+                    "answer": (
+                        run.task_report.answer.value
+                        if run.task_report and run.task_report.answer
+                        else None
+                    ),
+                    "publication_status": (
+                        run.task_report.publication_status.value
+                        if run.task_report
+                        else None
+                    ),
+                    "task_report": (
+                        run.task_report.model_dump(mode="json")
+                        if run.task_report
+                        else None
+                    ),
                     "state": run.state.model_dump(mode="json"),
                     "decision_trace": (
                         run.decision_trace.model_dump(mode="json")
@@ -1049,6 +1088,8 @@ async def _analyze(
     vision_enabled: bool,
     model: str | None,
     threshold_c: float | None = None,
+    request_id: str | None = None,
+    task_id: str | None = None,
 ):
     profile = StationProfileRepository().load(station)
     if (
@@ -1110,6 +1151,8 @@ async def _analyze(
             station,
             datetime.now(timezone.utc),
             threshold_c=threshold_c,
+            request_id=request_id,
+            task_id=task_id,
         )
     service = WeatherAnalysisService(
         evidence_provider=_live_provider(

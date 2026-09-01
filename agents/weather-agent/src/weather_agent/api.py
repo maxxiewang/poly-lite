@@ -1,0 +1,214 @@
+"""Thin asynchronous HTTP shell around the existing Weather Agent workflow."""
+
+from __future__ import annotations
+
+import asyncio
+import secrets
+from collections.abc import Awaitable, Callable
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
+
+from weather_agent.api_tasks import (
+    IdempotencyConflictError,
+    WeatherApiTask,
+    WeatherApiTaskRepository,
+    WeatherTaskSubmission,
+    safe_task_error,
+)
+from weather_agent.config import WeatherAgentConfig
+from weather_agent.models import TaskDecisionReport
+from weather_agent.profiles import StationProfileRepository
+
+
+WeatherTaskRunner = Callable[
+    [WeatherTaskSubmission, str], Awaitable[TaskDecisionReport]
+]
+
+
+class InProcessWeatherTaskWorker:
+    """Bounded executor; replaceable by an external queue without changing HTTP."""
+
+    def __init__(
+        self,
+        repository: WeatherApiTaskRepository,
+        runner: WeatherTaskRunner,
+        *,
+        max_concurrent_tasks: int,
+    ) -> None:
+        self.repository = repository
+        self.runner = runner
+        self.semaphore = asyncio.Semaphore(max_concurrent_tasks)
+        self.tasks: set[asyncio.Task[None]] = set()
+
+    def schedule(self, submission: WeatherTaskSubmission, task_id: str) -> None:
+        task = asyncio.create_task(
+            self._execute(submission, task_id),
+            name=f"weather-task:{task_id}",
+        )
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+
+    async def _execute(
+        self, submission: WeatherTaskSubmission, task_id: str
+    ) -> None:
+        async with self.semaphore:
+            if not self.repository.mark_running(task_id):
+                return
+            try:
+                report = await self.runner(submission, task_id)
+                self.repository.complete(task_id, report)
+            except asyncio.CancelledError:
+                self.repository.fail(
+                    task_id,
+                    "SERVICE_SHUTDOWN",
+                    "Weather Agent service stopped before task completion; submit a new request_id to retry.",
+                )
+                raise
+            except Exception as error:
+                code, message = safe_task_error(error)
+                self.repository.fail(task_id, code, message)
+
+    async def shutdown(self) -> None:
+        for task in tuple(self.tasks):
+            task.cancel()
+        if self.tasks:
+            await asyncio.gather(*tuple(self.tasks), return_exceptions=True)
+
+
+def create_app(
+    config: WeatherAgentConfig,
+    *,
+    runner: WeatherTaskRunner | None = None,
+) -> FastAPI:
+    repository = WeatherApiTaskRepository(config.weather.database)
+    task_runner = runner or _default_runner(config)
+    worker = InProcessWeatherTaskWorker(
+        repository,
+        task_runner,
+        max_concurrent_tasks=config.api.max_concurrent_tasks,
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        repository.fail_unfinished_after_restart()
+        app.state.task_repository = repository
+        app.state.task_worker = worker
+        yield
+        await worker.shutdown()
+
+    app = FastAPI(
+        title="Weather Agent API",
+        version="1.0.0",
+        lifespan=lifespan,
+    )
+    require_auth = _auth_dependency(config)
+
+    @app.get("/healthz", include_in_schema=False)
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.post(
+        "/v1/weather/tasks",
+        response_model=WeatherApiTask,
+        dependencies=[Depends(require_auth)],
+        summary="Submit one strict airport-temperature threshold task",
+    )
+    async def submit_task(submission: WeatherTaskSubmission):
+        profile = StationProfileRepository().load(submission.station)
+        if profile.decision_architecture != "scientific_threshold_debate":
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "STATION_NOT_ONBOARDED",
+                    "message": (
+                        f"{submission.station} has not completed the scientific "
+                        "threshold workflow onboarding"
+                    ),
+                },
+            )
+        try:
+            task, created = repository.create_or_get(submission)
+        except IdempotencyConflictError as error:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "REQUEST_ID_CONFLICT", "message": str(error)},
+            ) from error
+        if created:
+            worker.schedule(submission, task.task_id)
+        return JSONResponse(
+            status_code=202 if created else 200,
+            content=task.model_dump(mode="json"),
+        )
+
+    @app.get(
+        "/v1/weather/tasks/{task_id}",
+        response_model=WeatherApiTask,
+        dependencies=[Depends(require_auth)],
+        summary="Read task status and the final weather report",
+    )
+    async def get_task(task_id: str) -> WeatherApiTask:
+        task = repository.get(task_id)
+        if task is None:
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "TASK_NOT_FOUND", "message": "Weather task not found"},
+            )
+        return task
+
+    return app
+
+
+def _auth_dependency(config: WeatherAgentConfig):
+    expected = (
+        config.api.api_key.get_secret_value()
+        if config.api.api_key is not None
+        else None
+    )
+
+    async def require_auth(authorization: str | None = Header(default=None)) -> None:
+        if expected is None:
+            return
+        prefix = "Bearer "
+        supplied = (
+            authorization[len(prefix) :]
+            if authorization is not None and authorization.startswith(prefix)
+            else ""
+        )
+        if not secrets.compare_digest(supplied, expected):
+            raise HTTPException(
+                status_code=401,
+                detail={"code": "UNAUTHORIZED", "message": "Invalid bearer token"},
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    return require_auth
+
+
+def _default_runner(config: WeatherAgentConfig) -> WeatherTaskRunner:
+    async def run(
+        submission: WeatherTaskSubmission, task_id: str
+    ) -> TaskDecisionReport:
+        # Lazy import prevents the CLI's `serve` command from creating an import cycle.
+        from weather_agent.cli import _analyze
+
+        result = await _analyze(
+            submission.station,
+            config.weather.metar_hours,
+            config.weather.database,
+            config.weather.himawari,
+            config.llm,
+            config.weather,
+            config.vision,
+            config.vision.enabled,
+            None,
+            threshold_c=submission.threshold_c,
+            request_id=submission.request_id,
+            task_id=task_id,
+        )
+        if result.task_report is None:
+            raise TypeError("scientific threshold workflow returned no task report")
+        return result.task_report
+
+    return run

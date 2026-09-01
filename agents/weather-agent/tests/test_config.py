@@ -1,6 +1,9 @@
 from agents import OpenAIChatCompletionsModel
 
-from weather_agent.config import load_config
+import pytest
+from pydantic import ValidationError
+
+from weather_agent.config import ApiConfig, load_config
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.profiles import StationProfileRepository
 
@@ -72,3 +75,21 @@ max_assets = 3
     assert resolved.model == "vision-model"
     assert resolved.require_api_key() == "vision-secret"
     assert config.vision.max_assets == 3
+
+
+def test_api_defaults_to_loopback_without_authentication() -> None:
+    config = ApiConfig()
+
+    assert config.host == "127.0.0.1"
+    assert config.port == 8088
+    assert config.max_concurrent_tasks == 2
+    assert config.api_key is None
+
+
+def test_api_requires_authentication_when_binding_externally() -> None:
+    with pytest.raises(ValidationError, match="api.api_key is required"):
+        ApiConfig(host="0.0.0.0")
+
+    config = ApiConfig(host="0.0.0.0", api_key="service-secret")
+    assert config.api_key is not None
+    assert config.api_key.get_secret_value() == "service-secret"
