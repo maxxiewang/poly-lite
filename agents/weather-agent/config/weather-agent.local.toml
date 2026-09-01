@@ -36,3 +36,6 @@ artifact_directory = "weather-artifacts"
 host = "127.0.0.1"
 port = 8088
 max_concurrent_tasks = 2
+
+[deepSeek]
+deepseek_api_key="sk-62256fb0b8df493ebdd589fdd61ac535"
