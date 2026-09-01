@@ -1,7 +1,8 @@
 # 机场接入与公共分析契约
 
 契约版本：`weather-analysis-contract-v1`。初始代码基线：`e2936bc`；
-当前现状已包含 SBGR v2 迁入，见 [迁入记录](sbgr-migration.md)。
+当前现状已包含SBGR v2和ZHHH v2迁入，见[SBGR迁入记录](sbgr-migration.md)与
+[ZHHH迁入记录](zhhh-migration.md)。
 
 本文规定新增机场和迁移既有机场时必须遵守的公共流程、扩展边界和验收方法。
 它是仓库开发契约，不是已经实现的 API 或自动化检查器。现有实现与目标的差异见
@@ -140,7 +141,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | ZBAA | `scientific_threshold_debate`，zbaa-v5 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
 | KDAL | 默认 `single_analyst` | GOES-East、KFWS 雷达；启用 NWP 时有 NWS 小时预报和显式运行 | 否 |
 | LEMD | 默认 `single_analyst` | Meteosat/MTG，启用时采显式 NWP | 否 |
-| ZHHH | 默认 `single_analyst` | Himawari，按运行开关采集 | 否 |
+| ZHHH | `scientific_threshold_debate`，zhhh-v2 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站、显式NWP | 是，必须传`--threshold-c`；离线验收通过 |
 | SBGR | `scientific_threshold_debate`，sbgr-v2 | GOES-East、邻站、显式 NWP；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
 | 未配置机场 | 不支持 | 不猜测来源 | 拒绝 `unsupported station` |
 
@@ -149,14 +150,14 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 1. CLI 接受 `--station` 等结构化参数，尚无通用自然语言城市任务解析器。
    `analyze` 使用实际调用时刻及机场当地今天；不能把本文中的日期契约理解为已支持
    任意历史/未来日期参数，也不能悄悄把用户指定的日期改成今天。
-2. ZBAA、SBGR 已使用通用科学工作流，KDAL、LEMD、ZHHH 尚未迁移。新接入及迁移站应显式使用
+2. ZBAA、ZHHH、SBGR已使用通用科学工作流，KDAL、LEMD尚未迁移。新接入及迁移站应显式使用
    `scientific_threshold_debate` 并完成下述验收；仅改一个配置字段不算完成。
 3. 路由仍有部分 Python 特例，例如 KDAL 的 NWS 分支；这些是应逐步收敛的实现现状，
    不能据此声称所有来源选择已完全配置化。
 4. 旧 `investigate` 仍会写入信号和机场日状态，不是无副作用调试接口。
    `opportunity` 已支持显式传递阈值给 `_analyze`，科学站点必须传 `--threshold-c`；
    投资概率、市场与执行资格仍是独立下游，没有用阈值裁决替代概率。
-5. `WeatherState` 主要记录可跨阈值复用的机场日冷暖路径。ZBAA、SBGR正式科学链已为
+5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、SBGR正式科学链已为
    每轮建立`ThresholdTaskIdentity`，同一`as_of`的不同阈值分别保存任务、信号、调查
    和裁决轨迹；尚未完成的是跨轮阈值裁决状态机及命中、弃权、翻转专用评价。
 6. 本次迁入已共享修复剩余升温计算，以及空结果、仅错误记录、缺声明来源组被记为

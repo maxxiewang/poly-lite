@@ -93,6 +93,32 @@ def test_zbaa_dynamic_registry_exposes_configured_sources_as_agent_tools(
     }
 
 
+def test_zhhh_dynamic_registry_uses_wuhan_himawari_and_neighbor_plan(
+    tmp_path,
+) -> None:
+    profile = StationProfileRepository().load("ZHHH")
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+        nwp=True,
+        himawari_region=True,
+    )
+
+    registry = _dynamic_investigation_registry(
+        str(tmp_path / "weather.sqlite3"),
+        18,
+        True,
+        profile,
+        runtime,
+    )
+
+    assert {item["name"] for item in registry.catalog()} == {
+        "neighbor_surface_network",
+        "himawari_point_series",
+        "himawari_region_sequence",
+        "nwp_explicit_runs",
+    }
+
+
 def test_regional_satellite_fetch_routes_lemd_to_meteosat(
     tmp_path, monkeypatch
 ) -> None:

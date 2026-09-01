@@ -12,7 +12,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
 
     assert zbaa.policy_version == "zbaa-v5"
     assert zbaa.decision_architecture == "scientific_threshold_debate"
-    assert zhhh.decision_architecture == "single_analyst"
+    assert zhhh.decision_architecture == "scientific_threshold_debate"
     assert "satellite_region" in zbaa.minimum_evidence_groups
     assert "satellite_scene" in zbaa.minimum_evidence_groups
     assert zbaa.minimum_semantic_success_groups == ["satellite_scene"]
@@ -23,9 +23,20 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "ZBTJ",
         "ZBSJ",
     ]
-    assert zhhh.policy_version == "zhhh-v1"
+    assert zhhh.policy_version == "zhhh-v2"
     assert zbaa.polymarket_city_name == "Beijing"
     assert zhhh.polymarket_city_name == "Wuhan"
+    assert zhhh.elevation_m == 33
+    assert zhhh.satellite_provider == "himawari"
+    assert zhhh.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert zhhh.minimum_evidence_products["surface_radiation"] == ["SWR"]
+    assert zhhh.minimum_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" in zhhh.minimum_evidence_groups
+    assert [airport.station for airport in zhhh.neighbor_airports] == [
+        "ZHEC",
+        "ZSOF",
+        "ZGHA",
+    ]
     assert zbaa.climate_notes != zhhh.climate_notes
     assert "降水后地表湿度与蒸发冷却" in zhhh.priority_mechanisms
     assert lemd.policy_version == "lemd-v3"

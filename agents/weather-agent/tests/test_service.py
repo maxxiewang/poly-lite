@@ -335,7 +335,7 @@ def test_service_rejects_evidence_ids_invented_by_the_analyst(tmp_path) -> None:
     )
 
     try:
-        asyncio.run(service.run("ZHHH", datetime(2026, 8, 28, 5, 0, tzinfo=UTC)))
+        asyncio.run(service.run("KDAL", datetime(2026, 8, 28, 5, 0, tzinfo=UTC)))
     except ValueError as error:
         assert "unknown evidence" in str(error)
     else:
@@ -712,7 +712,21 @@ def test_threshold_eligibility_is_independent_of_path_direction() -> None:
 
 def test_threshold_signal_cannot_be_published_from_baseline_and_nwp_alone() -> None:
     as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
-    profile = StationProfileRepository().load("ZHHH")
+    # This test isolates the cross-airport grounding rule; it deliberately uses
+    # a minimal synthetic evidence policy instead of depending on ZHHH's full
+    # production policy.
+    profile = StationProfileRepository().load("ZHHH").model_copy(
+        update={
+            "minimum_evidence_groups": [
+                "surface_observation",
+                "radiation_cloud",
+                "baseline_comparison",
+            ],
+            "minimum_evidence_products": {"radiation_cloud": ["CLOT"]},
+            "minimum_semantic_success_groups": [],
+            "conditional_semantic_success_groups": [],
+        }
+    )
     evidence = EvidencePackage(
         station="ZHHH",
         as_of=as_of,

@@ -69,7 +69,9 @@ def _report(
         ),
         publication_checks=["evidence requirements checked"],
         publication_failures=[] if released else ["missing live radiation evidence"],
-        station_policy_version="zbaa-v5",
+        station_policy_version=(
+            "zhhh-v2" if submission.station == "ZHHH" else "zbaa-v5"
+        ),
         case_file_version="scientific-case-file-v2",
         decision_strategy_version="threshold-debate-v1",
         model_name="test-model",
@@ -194,6 +196,31 @@ def test_server_rejects_airport_not_onboarded_to_scientific_chain(tmp_path) -> N
 
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "STATION_NOT_ONBOARDED"
+
+
+def test_server_accepts_zhhh_after_scientific_workflow_onboarding(tmp_path) -> None:
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    with TestClient(app) as client:
+        created = client.post(
+            "/v1/weather/tasks",
+            json={
+                "request_id": "next-zhhh-20260901-gt30",
+                "station": "ZHHH",
+                "threshold_c": 30,
+            },
+            headers=headers,
+        )
+        terminal = _wait_for_terminal(client, created.json()["task_id"])
+
+    assert created.status_code == 202
+    assert terminal["station"] == "ZHHH"
+    assert terminal["threshold_c"] == 30
+    assert terminal["status"] == "SUCCEEDED"
+    assert terminal["publication_status"] == "RELEASED"
 
 
 def test_restart_marks_unfinished_in_process_work_failed(tmp_path) -> None:
