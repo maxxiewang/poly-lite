@@ -295,6 +295,18 @@ class InvestigationCaseFile(BaseModel):
             raise ValueError(f"unsupported station: {self.station}")
         if self.as_of.tzinfo is None:
             raise ValueError("as_of must be timezone-aware")
+        if self.task.identity is not None:
+            if self.task.identity.station != self.station:
+                raise ValueError("task identity and case file station must match")
+            if self.task.identity.as_of != self.as_of:
+                raise ValueError("task identity and case file as_of must match")
+            if (
+                self.investigation_id is not None
+                and self.task.identity.task_id != self.investigation_id
+            ):
+                raise ValueError(
+                    "task identity and case file investigation id must match"
+                )
         available = set(self.evidence_ids)
         cited: set[str] = set()
         assessments = [
@@ -426,6 +438,7 @@ class WeatherSignal(AnalysisProposal):
 
     station: str
     as_of: datetime
+    task_id: Optional[str] = None
     signal_eligible: bool
     threshold_signal_eligible: bool = False
     policy_version: str = Field(min_length=1)
@@ -488,6 +501,34 @@ class AnalysisRequest(BaseModel):
         return self
 
 
+class ThresholdTaskIdentity(BaseModel):
+    """Python-owned identity for one frozen strict-threshold investigation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    task_id: str = Field(min_length=1)
+    station: str
+    local_date: date
+    as_of: datetime
+    threshold_c: float
+    operator: Literal[">"] = ">"
+    event_definition: str = (
+        "maximum valid reported METAR temperature for the station local date "
+        "is strictly greater than threshold_c"
+    )
+    temperature_unit: Literal["C"] = "C"
+    observation_source: Literal["METAR"] = "METAR"
+    policy_version: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_identity(self) -> "ThresholdTaskIdentity":
+        if self.station not in SUPPORTED_STATIONS:
+            raise ValueError(f"unsupported station: {self.station}")
+        if self.as_of.tzinfo is None:
+            raise ValueError("task as_of must be timezone-aware")
+        return self
+
+
 class ThresholdQuestion(BaseModel):
     """Frozen binary event definition and deterministic threshold context."""
 
@@ -506,6 +547,7 @@ class ThresholdQuestion(BaseModel):
     already_crossed: bool = False
     historical_cross_rate: Optional[float] = Field(default=None, ge=0, le=1)
     historical_sample_days: Optional[int] = Field(default=None, ge=1)
+    identity: Optional[ThresholdTaskIdentity] = None
 
     @model_validator(mode="after")
     def derive_required_report(self) -> "ThresholdQuestion":
@@ -517,6 +559,15 @@ class ThresholdQuestion(BaseModel):
                 "required_reported_temperature_c must be the smallest integer "
                 "strictly greater than threshold_c"
             )
+        if self.identity is not None:
+            if self.identity.threshold_c != self.threshold_c:
+                raise ValueError("task identity threshold must match the question")
+            if self.identity.operator != self.operator:
+                raise ValueError("task identity operator must match the question")
+            if self.identity.event_definition != self.event_definition:
+                raise ValueError(
+                    "task identity event definition must match the question"
+                )
         return self
 
 

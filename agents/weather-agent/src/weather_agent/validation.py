@@ -114,6 +114,12 @@ def validate_proposal(
         **outlook_fields,
         station=evidence.station,
         as_of=evidence.as_of,
+        task_id=(
+            threshold_question.identity.task_id
+            if threshold_question is not None
+            and threshold_question.identity is not None
+            else None
+        ),
         signal_eligible=signal_eligible,
         threshold_signal_eligible=threshold_signal_eligible,
         policy_version=profile.policy_version,

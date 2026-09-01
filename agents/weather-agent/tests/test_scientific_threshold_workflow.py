@@ -1,9 +1,11 @@
 import asyncio
+import sqlite3
 from datetime import datetime, timezone
 
 import pytest
 
 from weather_agent.investigation import (
+    InvestigationRunStatus,
     InvestigationToolRegistry,
     RegisteredEvidenceTool,
 )
@@ -174,9 +176,8 @@ class ThresholdAnalyst:
         )
 
 
-def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -> None:
-    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
-    service = ScientificThresholdWorkflowService(
+def _scientific_service(repository):
+    return ScientificThresholdWorkflowService(
         initial_provider=InitialProvider(),
         registry=InvestigationToolRegistry(
             [
@@ -209,6 +210,11 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
         max_tool_calls=2,
     )
 
+
+def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -> None:
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = _scientific_service(repository)
+
     run = asyncio.run(service.run("ZBAA", AS_OF, threshold_c=29))
 
     assert run.investigation_trace is not None
@@ -225,14 +231,46 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
         run.decision_trace.investigation_case_file.investigation_id
         == run.investigation_trace.investigation_id
     )
+    task_identity = run.decision_trace.investigation_case_file.task.identity
+    assert task_identity is not None
+    assert task_identity.task_id == run.investigation_trace.investigation_id
+    assert task_identity.threshold_c == 29
+    assert run.signal.task_id == task_identity.task_id
     assert "scene" in run.decision_trace.investigation_case_file.evidence_ids
     assert repository.count_investigations() == 1
+    assert repository.list_analysis_tasks("ZBAA") == [task_identity]
     assert [item.stage for item in run.workflow_timings] == [
         "initial_evidence",
         "configured_evidence_prefetch",
         "scientific_investigation",
         "threshold_debate",
     ]
+
+
+def test_success_artifacts_roll_back_if_atomic_investigation_insert_fails(
+    tmp_path,
+) -> None:
+    database = tmp_path / "weather.sqlite3"
+    repository = SQLiteWeatherRepository(database)
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            CREATE TRIGGER reject_investigation_fixture
+            BEFORE INSERT ON weather_investigations
+            BEGIN
+                SELECT RAISE(ABORT, 'fixture audit failure');
+            END
+            """
+        )
+
+    with pytest.raises(sqlite3.IntegrityError, match="fixture audit failure"):
+        asyncio.run(_scientific_service(repository).run("ZBAA", AS_OF, threshold_c=29))
+
+    assert repository.count_signals() == 0
+    assert repository.count_investigations() == 0
+    assert repository.list_analysis_tasks("ZBAA") == []
+    assert repository.list_decision_traces("ZBAA") == []
+    assert repository.list_evidence_snapshots("ZBAA") == []
 
 
 def test_stage_timeout_is_logged_and_cancels_work() -> None:
@@ -248,3 +286,33 @@ def test_stage_timeout_is_logged_and_cancels_work() -> None:
     assert timings[0].stage == "slow"
     assert timings[0].status == "TIMED_OUT"
     assert events[-1]["status"] == "TIMED_OUT"
+
+
+def test_initial_collection_failure_persists_task_bound_audit(tmp_path) -> None:
+    class FailingInitialProvider:
+        async def collect(self, station, as_of, profile):
+            raise TimeoutError("offline initial evidence failure")
+
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = ScientificThresholdWorkflowService(
+        initial_provider=FailingInitialProvider(),
+        registry=InvestigationToolRegistry(),
+        enrichers=[],
+        investigator=DynamicScientificInvestigator(),
+        analyst=ThresholdAnalyst(),
+        repository=repository,
+        investigation_repository=repository,
+    )
+
+    with pytest.raises(TimeoutError, match="offline initial evidence failure"):
+        asyncio.run(service.run("ZBAA", AS_OF, threshold_c=29))
+
+    assert repository.count_signals() == 0
+    failed = repository.list_investigations("ZBAA")
+    assert len(failed) == 1
+    assert failed[0].status is InvestigationRunStatus.FAILED
+    assert failed[0].error_type == "TimeoutError"
+    assert failed[0].failed_stage == "initial_evidence"
+    assert failed[0].task_identity is not None
+    assert failed[0].task_identity.threshold_c == 29
+    assert repository.list_analysis_tasks("ZBAA") == [failed[0].task_identity]

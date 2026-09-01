@@ -202,6 +202,42 @@ def test_retry_keeps_partial_facts_and_does_not_treat_failure_as_success(failure
         assert len([item for item in session.snapshot().items if item.source_group == "data_quality"]) == 1
 
 
+def test_retry_succeeds_when_calls_return_complementary_partial_groups():
+    region = _item("region", "satellite_region")
+    scene = _item("scene", "satellite_scene", values={"semantic_status": "SUCCEEDED"})
+
+    class ComplementaryProvider:
+        calls = 0
+
+        async def collect(self, station, as_of, profile):
+            self.calls += 1
+            return _package(region if self.calls == 1 else scene)
+
+    provider = ComplementaryProvider()
+    session = InvestigationSession(
+        station="ZBAA", as_of=AS_OF,
+        profile=StationProfileRepository().load("ZBAA"),
+        initial_evidence=_package(_item("surface", "surface_observation")),
+        registry=InvestigationToolRegistry([RegisteredEvidenceTool(
+            name="satellite", description="Complementary fixture",
+            provider=provider,
+            produces_source_groups=frozenset({"satellite_region", "satellite_scene"}),
+        )]), enrichers=[], max_tool_calls=2,
+    )
+
+    async def exercise():
+        return [await session.collect("satellite") for _ in range(2)]
+
+    results = asyncio.run(exercise())
+    assert [result["status"] for result in results] == ["FAILED", "SUCCEEDED"]
+    assert results[0]["error_type"] == "IncompleteEvidence"
+    assert results[1]["error_type"] is None
+    assert provider.calls == 2
+    assert {
+        item.source_group for item in session.snapshot().items
+    } >= {"satellite_region", "satellite_scene"}
+
+
 def test_retry_cannot_overwrite_an_existing_fact():
     ledger = EvidenceLedger("ZBAA", AS_OF)
     original = _item("surface", "surface_observation", values={"temperature_c": 26})

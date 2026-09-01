@@ -59,6 +59,7 @@ class WeatherRepository(Protocol):
         state: WeatherState,
         evidence: EvidencePackage | None = None,
         decision_trace: HeatingDecisionTrace | ThresholdDecisionTrace | None = None,
+        investigation_trace: InvestigationTrace | None = None,
     ) -> None: ...
 
 

@@ -13,7 +13,12 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from weather_agent.evidence_pipeline import EvidenceEnricher, apply_evidence_enrichers
-from weather_agent.models import EvidenceItem, EvidencePackage, SUPPORTED_STATIONS
+from weather_agent.models import (
+    EvidenceItem,
+    EvidencePackage,
+    SUPPORTED_STATIONS,
+    ThresholdTaskIdentity,
+)
 from weather_agent.profiles import StationProfile
 from weather_agent.validation import missing_evidence_requirements
 
@@ -35,6 +40,12 @@ class ToolCallStatus(str, Enum):
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
     SKIPPED = "SKIPPED"
+
+
+class InvestigationRunStatus(str, Enum):
+    RUNNING = "RUNNING"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
 
 
 class InvestigationHypothesis(BaseModel):
@@ -69,8 +80,12 @@ class InvestigationTrace(BaseModel):
     investigation_id: str = Field(min_length=1)
     station: str
     as_of: datetime
+    task_identity: ThresholdTaskIdentity | None = None
     started_at: datetime
     completed_at: datetime | None = None
+    status: InvestigationRunStatus = InvestigationRunStatus.SUCCEEDED
+    error_type: str | None = None
+    failed_stage: str | None = None
     max_tool_calls: int = Field(default=4, ge=0)
     initial_evidence_ids: list[str] = Field(default_factory=list)
     final_evidence_ids: list[str] = Field(default_factory=list)
@@ -85,6 +100,30 @@ class InvestigationTrace(BaseModel):
         for value in (self.as_of, self.started_at, self.completed_at):
             if value is not None and value.tzinfo is None:
                 raise ValueError("investigation timestamps must be timezone-aware")
+        if self.task_identity is not None:
+            if self.task_identity.task_id != self.investigation_id:
+                raise ValueError("task and investigation ids must match")
+            if self.task_identity.station != self.station:
+                raise ValueError("task and investigation stations must match")
+            if self.task_identity.as_of != self.as_of:
+                raise ValueError("task and investigation as_of must match")
+        if self.status is InvestigationRunStatus.RUNNING:
+            if (
+                self.completed_at is not None
+                or self.error_type is not None
+                or self.failed_stage is not None
+            ):
+                raise ValueError("running investigation cannot be completed or failed")
+        elif self.completed_at is None:
+            raise ValueError("finished investigation requires completed_at")
+        if self.status is InvestigationRunStatus.FAILED and not self.error_type:
+            raise ValueError("failed investigation requires error_type")
+        if self.status is InvestigationRunStatus.SUCCEEDED and (
+            self.error_type or self.failed_stage
+        ):
+            raise ValueError(
+                "successful investigation cannot contain failure metadata"
+            )
         return self
 
 
@@ -199,6 +238,9 @@ class InvestigationSession:
         registry: InvestigationToolRegistry,
         enrichers: list[EvidenceEnricher],
         max_tool_calls: int = 4,
+        investigation_id: str | None = None,
+        task_identity: ThresholdTaskIdentity | None = None,
+        started_at: datetime | None = None,
         clock: Callable[[], datetime] | None = None,
         event_sink: Callable[[dict[str, Any]], None] | None = None,
     ) -> None:
@@ -211,12 +253,15 @@ class InvestigationSession:
         self._in_flight_tool_names: set[str] = set()
         self.ledger = EvidenceLedger(station, as_of)
         initial_ids = self.ledger.append(initial_evidence)
-        started_at = self.clock()
+        trace_started_at = started_at or self.clock()
+        trace_investigation_id = investigation_id or str(uuid4())
         self.trace = InvestigationTrace(
-            investigation_id=str(uuid4()),
+            investigation_id=trace_investigation_id,
             station=station,
             as_of=as_of,
-            started_at=started_at,
+            task_identity=task_identity,
+            started_at=trace_started_at,
+            status=InvestigationRunStatus.RUNNING,
             max_tool_calls=max_tool_calls,
             initial_evidence_ids=initial_ids,
         )
@@ -307,6 +352,11 @@ class InvestigationSession:
                 item.source_group for item in package.items
                 if item.source_group != "data_quality"
             }
+            accumulated_groups = {
+                item.source_group
+                for item in self.ledger.raw_package().items
+                if item.source_group != "data_quality"
+            }
             collection_error = None
             if not collected_groups:
                 collection_error = next(
@@ -317,7 +367,7 @@ class InvestigationSession:
                     ),
                     "NoUsableEvidence",
                 )
-            elif tool.produces_source_groups - collected_groups:
+            elif tool.produces_source_groups - accumulated_groups:
                 collection_error = "IncompleteEvidence"
         except asyncio.CancelledError:
             async with self._budget_lock:
@@ -384,11 +434,24 @@ class InvestigationSession:
 
     def complete(self, unresolved_questions: list[str] | None = None) -> None:
         self.trace.completed_at = self.clock()
+        self.trace.status = InvestigationRunStatus.SUCCEEDED
+        self.trace.error_type = None
+        self.trace.failed_stage = None
         self.trace.final_evidence_ids = [
             item.evidence_id for item in self.snapshot().items
         ]
         if unresolved_questions is not None:
             self.trace.unresolved_questions = unresolved_questions
+
+    def fail(self, error_type: str, *, failed_stage: str | None = None) -> None:
+        """Freeze an auditable failed investigation without creating a signal."""
+        self.trace.completed_at = self.clock()
+        self.trace.status = InvestigationRunStatus.FAILED
+        self.trace.error_type = error_type
+        self.trace.failed_stage = failed_stage
+        self.trace.final_evidence_ids = [
+            item.evidence_id for item in self.snapshot().items
+        ]
 
     def record_action(
         self,

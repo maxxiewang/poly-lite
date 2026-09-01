@@ -10,6 +10,7 @@ import pytest
 
 from weather_agent import cli
 from weather_agent.config import LLMConfig, VisionConfig, WeatherRuntimeConfig
+from weather_agent.investigation import InvestigationRunStatus
 from weather_agent.models import (
     AnalysisProposal, AlternativeExplanation, AlternativeExplanationStatus,
     CaseFileAssessment, EvidenceAssessmentStatus, EvidenceItem, EvidencePackage,
@@ -251,21 +252,42 @@ def test_sbgr_investigator_retries_failed_goes_prefetch(sbgr_harness):
 
 def test_sbgr_repeated_calls_freeze_distinct_threshold_tasks(sbgr_harness):
     first = asyncio.run(sbgr_harness.run(29))
-    sbgr_harness.clock.now += timedelta(minutes=10)
     second = asyncio.run(sbgr_harness.run(30))
     assert first.signal.threshold_c == 29
     assert second.signal.threshold_c == 30
     assert second.decision_trace.investigation_case_file.task.required_reported_temperature_c == 31
     assert first.investigation_trace.investigation_id != second.investigation_trace.investigation_id
-    assert second.signal.as_of > first.signal.as_of
-    assert SQLiteWeatherRepository(sbgr_harness.database).count_signals() == 2
+    assert second.signal.as_of == first.signal.as_of
+    assert first.signal.task_id == first.investigation_trace.investigation_id
+    assert second.signal.task_id == second.investigation_trace.investigation_id
+    repository = SQLiteWeatherRepository(sbgr_harness.database)
+    assert repository.count_signals() == repository.count_investigations() == 2
+    tasks = repository.list_analysis_tasks("SBGR")
+    assert {task.threshold_c for task in tasks} == {29, 30}
+    assert len({task.task_id for task in tasks}) == 2
+    traces = repository.list_decision_traces("SBGR")
+    assert {
+        trace.investigation_case_file.task.threshold_c for trace in traces
+    } == {29, 30}
+    # Physical evidence may be shared at an identical station/as_of; final
+    # threshold tasks, investigations, signals and decisions remain distinct.
+    assert len(repository.list_evidence_snapshots("SBGR")) == 1
 
 
 def test_sbgr_rejects_invented_scenario_evidence(sbgr_harness):
     sbgr_harness.options.invented_citation = True
     with pytest.raises(ValueError, match="invalid threshold scenario"):
         asyncio.run(sbgr_harness.run())
-    assert SQLiteWeatherRepository(sbgr_harness.database).count_signals() == 0
+    repository = SQLiteWeatherRepository(sbgr_harness.database)
+    assert repository.count_signals() == 0
+    assert repository.count_investigations() == 1
+    failed = repository.list_investigations("SBGR")[0]
+    assert failed.status is InvestigationRunStatus.FAILED
+    assert failed.error_type == "ValueError"
+    assert failed.failed_stage == "threshold_debate"
+    assert failed.task_identity is not None
+    assert failed.task_identity.threshold_c == 29
+    assert repository.list_analysis_tasks("SBGR") == [failed.task_identity]
 
 
 def test_sbgr_requires_threshold_before_any_io(sbgr_harness):

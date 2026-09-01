@@ -8,11 +8,13 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, TypeVar
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from weather_agent.evidence_pipeline import EvidenceEnricher
 from weather_agent.investigation import (
     InvestigationSession,
+    InvestigationRunStatus,
     InvestigationToolRegistry,
     InvestigationTrace,
 )
@@ -23,6 +25,7 @@ from weather_agent.models import (
     HeatingDecisionTrace,
     ThresholdDecisionTrace,
     ThresholdQuestion,
+    ThresholdTaskIdentity,
     WeatherSignal,
     WeatherState,
     WorkflowStageTiming,
@@ -150,13 +153,44 @@ class ScientificThresholdWorkflowService:
         local_date = as_of.astimezone(ZoneInfo(profile.timezone)).date()
         previous_state = self.repository.load_state(profile.station, local_date)
         timings: list[WorkflowStageTiming] = []
-        initial = await _run_stage(
-            "initial_evidence",
-            self.initial_provider.collect(profile.station, as_of, profile),
-            timings,
-            self.stage_timeout_seconds,
-            self.event_sink,
+        investigation_id = str(uuid4())
+        investigation_started_at = datetime.now(timezone.utc)
+        task_identity = ThresholdTaskIdentity(
+            task_id=investigation_id,
+            station=profile.station,
+            local_date=local_date,
+            as_of=as_of,
+            threshold_c=threshold_c,
+            policy_version=profile.policy_version,
         )
+        try:
+            initial = await _run_stage(
+                "initial_evidence",
+                self.initial_provider.collect(profile.station, as_of, profile),
+                timings,
+                self.stage_timeout_seconds,
+                self.event_sink,
+            )
+        except BaseException as error:
+            failed_trace = InvestigationTrace(
+                investigation_id=investigation_id,
+                station=profile.station,
+                as_of=as_of,
+                task_identity=task_identity,
+                started_at=investigation_started_at,
+                completed_at=datetime.now(timezone.utc),
+                status=InvestigationRunStatus.FAILED,
+                error_type=type(error).__name__,
+                failed_stage=_failed_stage(timings),
+                max_tool_calls=self.max_tool_calls,
+            )
+            _persist_failed_investigation(
+                self.investigation_repository,
+                failed_trace,
+                error,
+                self.event_sink,
+            )
+            raise
         session = InvestigationSession(
             station=profile.station,
             as_of=as_of,
@@ -165,74 +199,107 @@ class ScientificThresholdWorkflowService:
             registry=self.registry,
             enrichers=self.enrichers,
             max_tool_calls=self.max_tool_calls,
+            investigation_id=investigation_id,
+            task_identity=task_identity,
+            started_at=investigation_started_at,
             event_sink=self.event_sink,
         )
-        initial_evidence = session.snapshot()
-        required_tools = self.registry.covering(
-            missing_evidence_requirements(initial_evidence, profile)
-        )
-        # Data acquisition is deterministic infrastructure. Fetch every
-        # configured station source in parallel so the investigator spends its
-        # model turns comparing mechanisms, not serially discovering cheap APIs.
-        prefetch_tools = list(
-            dict.fromkeys([*required_tools, *self.registry.names()])
-        )[: self.max_tool_calls]
-        if prefetch_tools:
-            await _run_stage(
-                "configured_evidence_prefetch",
-                session.collect_many(prefetch_tools),
+        try:
+            failure_boundary = "configured_evidence_prefetch"
+            initial_evidence = session.snapshot()
+            required_tools = self.registry.covering(
+                missing_evidence_requirements(initial_evidence, profile)
+            )
+            # Data acquisition is deterministic infrastructure. Fetch every
+            # configured station source in parallel so the investigator spends its
+            # model turns comparing mechanisms, not serially discovering cheap APIs.
+            prefetch_tools = list(
+                dict.fromkeys([*required_tools, *self.registry.names()])
+            )[: self.max_tool_calls]
+            if prefetch_tools:
+                await _run_stage(
+                    "configured_evidence_prefetch",
+                    session.collect_many(prefetch_tools),
+                    timings,
+                    self.stage_timeout_seconds,
+                    self.event_sink,
+                )
+                initial_evidence = session.snapshot()
+            failure_boundary = "scientific_investigation"
+            initial_question = build_threshold_question(
+                initial_evidence, threshold_c, identity=task_identity
+            )
+            case_file = await _run_stage(
+                "scientific_investigation",
+                self.investigator.investigate_session(
+                    session, initial_question, previous_state
+                ),
                 timings,
                 self.stage_timeout_seconds,
                 self.event_sink,
             )
-            initial_evidence = session.snapshot()
-        initial_question = build_threshold_question(initial_evidence, threshold_c)
-        case_file = await _run_stage(
-            "scientific_investigation",
-            self.investigator.investigate_session(
-                session, initial_question, previous_state
-            ),
-            timings,
-            self.stage_timeout_seconds,
-            self.event_sink,
-        )
-        evidence = session.snapshot()
-        final_question = build_threshold_question(evidence, threshold_c)
-        case_file = case_file.model_copy(
-            update={
-                "task": final_question,
-                "evidence_ids": sorted(
-                    item.evidence_id for item in evidence.items
+            failure_boundary = "threshold_debate"
+            evidence = session.snapshot()
+            final_question = build_threshold_question(
+                evidence, threshold_c, identity=task_identity
+            )
+            case_file = case_file.model_copy(
+                update={
+                    "investigation_id": session.trace.investigation_id,
+                    "task": final_question,
+                    "evidence_ids": sorted(
+                        item.evidence_id for item in evidence.items
+                    ),
+                }
+            )
+            request = AnalysisRequest(
+                evidence=evidence,
+                previous_state=previous_state,
+                observation_context=build_observation_context(
+                    evidence, previous_state
                 ),
-            }
-        )
-        request = AnalysisRequest(
-            evidence=evidence,
-            previous_state=previous_state,
-            observation_context=build_observation_context(
-                evidence, previous_state
-            ),
-            threshold_question=final_question,
-            investigation_case_file=case_file,
-        )
-        raw_signal, decision_trace = await _run_stage(
-            "threshold_debate",
-            _analyze_frozen_request(self.analyst, request, profile),
-            timings,
-            self.stage_timeout_seconds,
-            self.event_sink,
-        )
-        if not isinstance(decision_trace, ThresholdDecisionTrace):
-            raise TypeError("scientific threshold workflow requires a threshold trace")
-        signal, state = stabilize_weather_signal(
-            raw_signal,
-            evidence,
-            local_date,
-            previous_state,
-        )
-        session.complete(case_file.findings.unresolved_questions)
-        self.repository.save(signal, state, evidence, decision_trace)
-        self.investigation_repository.save_investigation(session.trace)
+                threshold_question=final_question,
+                investigation_case_file=case_file,
+            )
+            raw_signal, decision_trace = await _run_stage(
+                "threshold_debate",
+                _analyze_frozen_request(self.analyst, request, profile),
+                timings,
+                self.stage_timeout_seconds,
+                self.event_sink,
+            )
+            failure_boundary = "python_validation"
+            if not isinstance(decision_trace, ThresholdDecisionTrace):
+                raise TypeError(
+                    "scientific threshold workflow requires a threshold trace"
+                )
+            signal, state = stabilize_weather_signal(
+                raw_signal,
+                evidence,
+                local_date,
+                previous_state,
+            )
+            session.complete(case_file.findings.unresolved_questions)
+            failure_boundary = "persistence"
+            self.repository.save(
+                signal,
+                state,
+                evidence,
+                decision_trace,
+                investigation_trace=session.trace,
+            )
+        except BaseException as error:
+            session.fail(
+                type(error).__name__,
+                failed_stage=_failed_stage(timings) or failure_boundary,
+            )
+            _persist_failed_investigation(
+                self.investigation_repository,
+                session.trace,
+                error,
+                self.event_sink,
+            )
+            raise
         return AnalysisRun(
             signal=signal,
             state=state,
@@ -257,6 +324,9 @@ async def _run_stage(
     status = "SUCCEEDED"
     try:
         return await asyncio.wait_for(operation, timeout=timeout_seconds)
+    except asyncio.CancelledError:
+        status = "FAILED"
+        raise
     except asyncio.TimeoutError:
         status = "TIMED_OUT"
         raise
@@ -336,7 +406,10 @@ async def _analyze_frozen_request(
 
 
 def build_threshold_question(
-    evidence: EvidencePackage, threshold_c: float
+    evidence: EvidencePackage,
+    threshold_c: float,
+    *,
+    identity: ThresholdTaskIdentity | None = None,
 ) -> ThresholdQuestion:
     """Build deterministic context for one reported-METAR threshold event."""
     current_max = None
@@ -362,6 +435,7 @@ def build_threshold_question(
         current_max_temperature_c=current_max,
         current_temperature_c=current_temperature,
         historical_sample_days=len(samples) or None,
+        identity=identity,
     )
     required_report = question.required_reported_temperature_c
     assert required_report is not None
@@ -382,4 +456,42 @@ def build_threshold_question(
                 else None
             ),
         }
+    )
+
+
+def _persist_failed_investigation(
+    repository: InvestigationRepository,
+    trace: InvestigationTrace,
+    original_error: BaseException,
+    event_sink: Callable[[dict[str, Any]], None] | None,
+) -> None:
+    """Preserve the original workflow error if audit persistence also fails."""
+    try:
+        repository.save_investigation(trace)
+    except Exception as audit_error:
+        message = (
+            "failed to persist investigation audit: "
+            f"{type(audit_error).__name__}: {audit_error}"
+        )
+        add_note = getattr(original_error, "add_note", None)
+        if add_note is not None:
+            add_note(message)
+        if event_sink is not None:
+            event_sink(
+                {
+                    "event": "investigation_audit_failed",
+                    "investigation_id": trace.investigation_id,
+                    "error_type": type(audit_error).__name__,
+                }
+            )
+
+
+def _failed_stage(timings: list[WorkflowStageTiming]) -> str | None:
+    return next(
+        (
+            timing.stage
+            for timing in reversed(timings)
+            if timing.status != "SUCCEEDED"
+        ),
+        None,
     )

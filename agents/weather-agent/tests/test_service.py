@@ -1,4 +1,5 @@
 import asyncio
+import sqlite3
 from datetime import datetime, timezone
 
 import pytest
@@ -156,6 +157,74 @@ def test_service_persists_the_hot_cold_decision_trace(tmp_path) -> None:
     assert run.decision_trace == traces[0]
     assert traces[0].hot_case.stance is PathTendency.HOT
     assert traces[0].cold_case.stance is PathTendency.COLD
+
+
+def test_repository_migrates_legacy_decision_trace_identity(tmp_path) -> None:
+    database = tmp_path / "weather.sqlite3"
+    as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
+    proposal = AnalysisProposal(
+        path_tendency=PathTendency.COLD,
+        heating_phase=HeatingPhase.STALLED,
+        predictability=Predictability.MEDIUM,
+        rationale="Legacy trace fixture.",
+    )
+    common = {
+        "case_strength": Predictability.MEDIUM,
+        "thesis": "Legacy directional case.",
+        "strongest_counterargument": "The opposite path remains possible.",
+    }
+    trace = HeatingDecisionTrace(
+        station="ZBAA",
+        as_of=as_of,
+        strategy_version="legacy-v1",
+        hot_case=DirectionalHeatingCase(
+            stance=PathTendency.HOT,
+            **common,
+        ),
+        cold_case=DirectionalHeatingCase(
+            stance=PathTendency.COLD,
+            **common,
+        ),
+        final_proposal=proposal,
+    )
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            CREATE TABLE weather_decision_traces (
+                station TEXT NOT NULL,
+                as_of TEXT NOT NULL,
+                strategy_version TEXT NOT NULL,
+                trace_json TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (station, as_of, strategy_version)
+            )
+            """
+        )
+        connection.execute(
+            """
+            INSERT INTO weather_decision_traces (
+                station, as_of, strategy_version, trace_json
+            ) VALUES (?, ?, ?, ?)
+            """,
+            (
+                trace.station,
+                trace.as_of.isoformat(),
+                trace.strategy_version,
+                trace.model_dump_json(),
+            ),
+        )
+
+    repository = SQLiteWeatherRepository(database)
+
+    assert repository.list_decision_traces("ZBAA") == [trace]
+    with sqlite3.connect(database) as connection:
+        columns = {
+            row[1]
+            for row in connection.execute(
+                "PRAGMA table_info(weather_decision_traces)"
+            )
+        }
+    assert {"decision_trace_id", "task_id", "threshold_c"} <= columns
 
 
 def test_service_persists_scientific_case_file_and_threshold_trace(tmp_path) -> None:

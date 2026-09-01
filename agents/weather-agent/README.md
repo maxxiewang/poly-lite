@@ -133,7 +133,11 @@ Python 质量检查
 - 当前站点已配置的外部证据由Python在调查前并行预取；模型负责判断证据相关性、
   比较竞争假设，仅在来源失败或出现新缺口时追加工具调用，避免串行LLM取数往返；
 - 仅有来源错误、空结果或未返回声明来源组的采集记为失败，允许在预算内补采；
-  重复返回的相同证据只保存一次，同ID不同内容仍拒绝覆盖；
+  多轮分别返回互补来源组时按累计账本判断完成；重复返回的相同证据只保存一次，
+  同ID不同内容仍拒绝覆盖；
+- 正式科学阈值任务由Python生成`ThresholdTaskIdentity`，绑定调查ID、机场、当地日期、
+  `as_of`、严格阈值口径和站点策略版本；同一冻结时刻的不同阈值分别保存任务、信号、
+  调查和裁决轨迹，机场日物理证据与冷暖路径状态仍可复用；
 - 阈值上下文分别保存当日最高与当前温度：剩余升温从当前温度计算，已跨越则为零，
   当前温度未知且尚未跨越时保持未知；
 - Investigator输出通过证据ID校验后，Python把替代解释写入假设账本；模型不再调用
@@ -147,13 +151,16 @@ Python 质量检查
   旧的卫星状态；
 - 保存调查ID、初始/最终证据、物理假设、工具成功/失败/跳过记录和未解决问题，
   为后续城市案例学习提供可审计素材；
+- 正式科学链成功时，任务、信号、证据、裁决、机场日状态和调查轨迹在同一SQLite
+  事务提交；采集、调查、辩论或持久化失败时不发布信号，并单独保存失败阶段、错误
+  类型和当时已取得的证据目录；
 - 离线单元/集成测试，不消耗模型 API。
 
 当前 ZBAA、SBGR 正式科学阈值调用链：
 
 ```text
 ScientificThresholdWorkflowService
-  ├─ station + threshold_c + as_of     # 绑定机场当地日期和严格 GT 任务
+  ├─ ThresholdTaskIdentity             # 绑定调查ID、机场当地日、as_of、严格GT与策略
   ├─ EvidenceProvider.collect()        # 初始只冻结基础航空证据
   ├─ InvestigationSession              # 追加式账本和工具预算
   ├─ configured_evidence_prefetch      # Python 并行预取配置来源
@@ -164,8 +171,11 @@ ScientificThresholdWorkflowService
   └─ SQLiteWeatherRepository.save()    # 信号、证据、案卷、辩论轨迹和业务状态
 ```
 
-调查工具与假设轨迹另由 `save_investigation()` 保存；当前两次保存不是同一事务。
+正式科学链的调查轨迹由同一次 `SQLiteWeatherRepository.save()` 原子保存；独立
+`save_investigation()`只用于失败审计和旧调试入口。
 KDAL、LEMD、ZHHH 仍走 `WeatherAnalysisService` 的旧单分析员路径，不能作为新机场接入模板。
+旧SQLite中的裁决轨迹表会在仓库初始化时保留记录并迁移到任务感知的新结构；旧记录
+只填充原记录能够确定的身份字段，不伪造缺失的历史任务信息。
 
 ## 本地运行
 
@@ -491,6 +501,8 @@ ZBAA、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中�
 `analyze`和`investigate`不是相互独立的一次性问答。系统按机场本地日期保存上一轮
 已验证路径、论点、失效条件、证据组指纹和待确认方向。每轮会先生成
 `observation_context`，明确哪些证据组真正发生了变化，再交给Weather Agent判断。
+这里复用的是机场日物理路径，不是上一阈值的最终裁决；每个正式科学阈值任务都有
+独立`task_id`，即使机场和`as_of`相同也不会覆盖另一阈值的裁决轨迹。
 
 大模型可以提出与上一轮不同的`proposed_path_tendency`，但不能直接覆盖正式路径。
 默认必须连续两轮出现 materially changed 的观测证据，路径才从
