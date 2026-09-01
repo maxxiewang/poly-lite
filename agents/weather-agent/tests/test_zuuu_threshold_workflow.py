@@ -40,14 +40,14 @@ AS_OF = datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
 STATION_PLANS = {
     "ZUUU": {
         "city": "Chengdu",
-        "policy_version": "zuuu-v1",
+        "policy_version": "zuuu-v2",
         "threshold_c": 31,
         "neighbors": ["ZUTF", "ZUCK", "ZUGY"],
         "mechanism": "低云、雾霾和盆地逆温的消散时刻",
     },
     "ZUCK": {
         "city": "Chongqing",
-        "policy_version": "zuck-v1",
+        "policy_version": "zuck-v2",
         "threshold_c": 34,
         "neighbors": ["ZUUU", "ZUTF", "ZUGY"],
         "mechanism": "丘陵河谷风、边界层混合与局地热储存",
@@ -211,7 +211,11 @@ def basin_harness(request, monkeypatch, tmp_path):
             station=station,
             as_of=as_of,
             items=[
-                _item("basin-region", "satellite_region"),
+                _item(
+                    "basin-region",
+                    "satellite_region",
+                    {"data_quality_status": "CURRENT"},
+                ),
                 _item(
                     "basin-scene",
                     "satellite_scene",

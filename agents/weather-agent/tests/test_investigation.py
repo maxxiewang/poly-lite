@@ -313,7 +313,11 @@ def test_dynamic_service_persists_signal_and_learning_trace(tmp_path) -> None:
                                 "qualifies_as_scalar_swr": True,
                             },
                         ),
-                        _item("satellite-region", "satellite_region"),
+                            _item(
+                                "satellite-region",
+                                "satellite_region",
+                                values={"data_quality_status": "CURRENT"},
+                            ),
                         _item(
                             "satellite-scene",
                             "satellite_scene",

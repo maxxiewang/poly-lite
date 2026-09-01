@@ -78,7 +78,11 @@ class SatelliteProvider:
                     "surface_radiation",
                     {"product": "SWR", "qualifies_as_scalar_swr": True},
                 ),
-                _item("region", "satellite_region"),
+                _item(
+                    "region",
+                    "satellite_region",
+                    {"data_quality_status": "CURRENT"},
+                ),
                 _item(
                     "scene",
                     "satellite_scene",

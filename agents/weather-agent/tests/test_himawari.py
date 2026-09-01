@@ -249,3 +249,36 @@ def test_himawari_provider_does_not_publish_stale_clot_as_current() -> None:
     assert [item.values["product"] for item in package.items] == ["SWR"]
     assert package.items[0].values["data_age_minutes"] == 30
     assert package.items[0].values["freshness"] == "CURRENT"
+
+
+def test_himawari_provider_labels_supplier_lag_as_bounded_fallback() -> None:
+    fallback_timestamp_ms = int(
+        datetime(2026, 8, 28, 4, 50, tzinfo=UTC).timestamp() * 1000
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        product = request.url.params["prod"]
+        value = 500.0 if product == "SWR" else 8.5
+        return httpx.Response(200, text=f"{fallback_timestamp_ms},{value}\n")
+
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="https://jaxa.test"
+    )
+    provider = JaxaHimawariEvidenceProvider(JaxaHimawariClient(http_client))
+    package = asyncio.run(
+        provider.collect(
+            "ZBAA",
+            datetime(2026, 8, 28, 5, 45, tzinfo=UTC),
+            StationProfileRepository().load("ZBAA"),
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert {item.values["freshness"] for item in package.items} == {"FALLBACK"}
+    assert {item.values["data_quality_status"] for item in package.items} == {
+        "USABLE_WITH_FALLBACK"
+    }
+    assert {item.values["data_age_minutes"] for item in package.items} == {55}
+    assert {item.values["maximum_data_age_minutes"] for item in package.items} == {
+        70
+    }

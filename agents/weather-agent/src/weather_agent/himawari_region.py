@@ -760,13 +760,28 @@ class JaxaHimawariRegionEvidenceProvider:
         available_products = sorted(grouped)
         requested_products = sorted(set(self.sequence_products + self.snapshot_products))
         unavailable_products = sorted(set(requested_products) - set(available_products))
+        quality_required_products = sorted(
+            set(self.sequence_products)
+            | ({"SWR"} if "SWR" in self.snapshot_products else set())
+        )
+        unavailable_quality_required_products = sorted(
+            set(quality_required_products) - set(available_products)
+        )
         freshness_by_product = {
             product: summary["freshness"]
             for product, summary in product_summaries.items()
         }
-        if unavailable_products or "STALE" in freshness_by_product.values():
+        required_freshness = {
+            product: freshness_by_product[product]
+            for product in quality_required_products
+            if product in freshness_by_product
+        }
+        if (
+            unavailable_quality_required_products
+            or "STALE" in required_freshness.values()
+        ):
             data_quality_status = "DEGRADED"
-        elif "FALLBACK" in freshness_by_product.values():
+        elif "FALLBACK" in required_freshness.values():
             data_quality_status = "USABLE_WITH_FALLBACK"
         else:
             data_quality_status = "CURRENT"
@@ -824,6 +839,10 @@ class JaxaHimawariRegionEvidenceProvider:
                         "snapshot_products": list(self.snapshot_products),
                         "requested_products": requested_products,
                         "unavailable_products": unavailable_products,
+                        "quality_required_products": quality_required_products,
+                        "unavailable_quality_required_products": (
+                            unavailable_quality_required_products
+                        ),
                         "requested_latest_observed_at": end.isoformat(),
                         "snapshot_fallback_minutes": int(
                             self.snapshot_fallback.total_seconds() / 60

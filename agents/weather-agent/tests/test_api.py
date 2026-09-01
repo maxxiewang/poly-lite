@@ -70,13 +70,13 @@ def _report(
         publication_checks=["evidence requirements checked"],
         publication_failures=[] if released else ["missing live radiation evidence"],
         station_policy_version=(
-            "zhhh-v2"
+            "zhhh-v3"
             if submission.station == "ZHHH"
-            else "zuuu-v1"
+            else "zuuu-v2"
             if submission.station == "ZUUU"
-            else "zuck-v1"
+            else "zuck-v2"
             if submission.station == "ZUCK"
-            else "zbaa-v5"
+            else "zbaa-v6"
         ),
         case_file_version="scientific-case-file-v2",
         decision_strategy_version="threshold-debate-v1",

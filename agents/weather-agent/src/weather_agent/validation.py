@@ -210,6 +210,11 @@ def missing_evidence_requirements(
     """Return stable group/product requirement labels absent from a snapshot."""
     present_groups = {item.source_group for item in evidence.items}
     missing = set(profile.minimum_evidence_groups) - present_groups
+    clear_sky_clot_substitution = _clear_sky_clot_substitution_eligible(
+        evidence, profile
+    )
+    if clear_sky_clot_substitution:
+        missing.discard("radiation_cloud")
     for source_group, required_products in profile.minimum_evidence_products.items():
         present_products = {
             str(item.values.get("product"))
@@ -222,8 +227,24 @@ def missing_evidence_requirements(
             )
         }
         for product in required_products:
+            if (
+                source_group == "radiation_cloud"
+                and product == "CLOT"
+                and clear_sky_clot_substitution
+            ):
+                continue
             if product not in present_products:
                 missing.add(f"{source_group}:{product}")
+    for (
+        source_group,
+        allowed_statuses,
+    ) in profile.allowed_data_quality_statuses_by_group.items():
+        if not any(
+            item.source_group == source_group
+            and item.values.get("data_quality_status") in allowed_statuses
+            for item in evidence.items
+        ):
+            missing.add(f"{source_group}:acceptable_data_quality")
     for source_group in required_semantic_success_groups(evidence, profile):
         if not any(
             item.source_group == source_group
@@ -232,6 +253,47 @@ def missing_evidence_requirements(
         ):
             missing.add(f"{source_group}:semantic_success")
     return sorted(missing)
+
+
+def _clear_sky_clot_substitution_eligible(
+    evidence: EvidencePackage, profile: StationProfile
+) -> bool:
+    """Allow a strict, independently constrained clear-sky substitute for CLOT.
+
+    JAXA CLOT has no valid point value over many clear pixels. Absence alone is
+    never interpreted as clear sky: a current regional scene, successful HIGH
+    confidence visual review, and calibrated scalar SWR must all agree.
+    """
+    if not profile.allow_clear_sky_clot_substitution:
+        return False
+    allowed_region_statuses = set(
+        profile.allowed_data_quality_statuses_by_group.get("satellite_region", [])
+    )
+    region_ready = any(
+        item.source_group == "satellite_region"
+        and item.values.get("data_quality_status") in allowed_region_statuses
+        and {"VIS", "TIR"}.issubset(set(item.values.get("products") or []))
+        for item in evidence.items
+    )
+    scalar_swr_ready = any(
+        item.source_group == "surface_radiation"
+        and item.values.get("product") == "SWR"
+        and item.values.get("qualifies_as_scalar_swr") is True
+        for item in evidence.items
+    )
+    scene_clear = any(
+        item.source_group == "satellite_scene"
+        and item.values.get("semantic_status") == "SUCCEEDED"
+        and not item.values.get("semantic_validation_warnings")
+        and (item.values.get("semantic_interpretation") or {}).get(
+            "focus_obstruction"
+        )
+        == "CLEAR"
+        and (item.values.get("semantic_interpretation") or {}).get("confidence")
+        == "HIGH"
+        for item in evidence.items
+    )
+    return region_ready and scalar_swr_ready and scene_clear
 
 
 def required_semantic_success_groups(

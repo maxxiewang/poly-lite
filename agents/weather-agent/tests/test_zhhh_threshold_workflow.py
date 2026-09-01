@@ -207,7 +207,12 @@ def zhhh_harness(monkeypatch, tmp_path):
             station=station,
             as_of=as_of,
             items=[
-                _item(as_of, "wuhan-region", "satellite_region"),
+                _item(
+                    as_of,
+                    "wuhan-region",
+                    "satellite_region",
+                    {"data_quality_status": "CURRENT"},
+                ),
                 _item(
                     as_of,
                     "wuhan-scene",
@@ -414,7 +419,7 @@ def test_zhhh_formal_entry_runs_public_scientific_threshold_chain(zhhh_harness):
     assert task.current_temperature_c == 29
     assert task.remaining_warming_required_c == 2
     assert run.state.local_date == date(2026, 9, 1)
-    assert run.signal.policy_version == "zhhh-v2"
+    assert run.signal.policy_version == "zhhh-v3"
     assert run.signal.threshold_signal_eligible
     assert run.task_report is not None
     assert run.task_report.answer.value == "YES"

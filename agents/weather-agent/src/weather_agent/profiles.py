@@ -51,6 +51,10 @@ class StationProfile(BaseModel):
     priority_mechanisms: list[str] = Field(default_factory=list)
     minimum_evidence_groups: list[str] = Field(default_factory=list)
     minimum_evidence_products: dict[str, list[str]] = Field(default_factory=dict)
+    allowed_data_quality_statuses_by_group: dict[str, list[str]] = Field(
+        default_factory=dict
+    )
+    allow_clear_sky_clot_substitution: bool = False
     minimum_semantic_success_groups: list[str] = Field(default_factory=list)
     conditional_semantic_success_groups: list[str] = Field(default_factory=list)
     neighbor_airports: list[NeighborAirport] = Field(default_factory=list)

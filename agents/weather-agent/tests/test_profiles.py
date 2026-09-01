@@ -12,7 +12,11 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
 
-    assert zbaa.policy_version == "zbaa-v5"
+    assert zbaa.policy_version == "zbaa-v6"
+    assert zbaa.allowed_data_quality_statuses_by_group["satellite_region"] == [
+        "CURRENT",
+        "USABLE_WITH_FALLBACK",
+    ]
     assert zbaa.decision_architecture == "scientific_threshold_debate"
     assert zhhh.decision_architecture == "scientific_threshold_debate"
     assert "satellite_region" in zbaa.minimum_evidence_groups
@@ -25,7 +29,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "ZBTJ",
         "ZBSJ",
     ]
-    assert zhhh.policy_version == "zhhh-v2"
+    assert zhhh.policy_version == "zhhh-v3"
     assert zbaa.polymarket_city_name == "Beijing"
     assert zhhh.polymarket_city_name == "Wuhan"
     assert zhhh.elevation_m == 33
@@ -41,7 +45,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zbaa.climate_notes != zhhh.climate_notes
     assert "降水后地表湿度与蒸发冷却" in zhhh.priority_mechanisms
-    assert zuuu.policy_version == "zuuu-v1"
+    assert zuuu.policy_version == "zuuu-v2"
     assert zuuu.decision_architecture == "scientific_threshold_debate"
     assert zuuu.polymarket_city_name == "Chengdu"
     assert zuuu.timezone == "Asia/Shanghai"
@@ -59,7 +63,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zuuu.climate_notes != zhhh.climate_notes
     assert "低云、雾霾和盆地逆温的消散时刻" in zuuu.priority_mechanisms
-    assert zuck.policy_version == "zuck-v1"
+    assert zuck.policy_version == "zuck-v2"
     assert zuck.decision_architecture == "scientific_threshold_debate"
     assert zuck.polymarket_city_name == "Chongqing"
     assert zuck.timezone == "Asia/Shanghai"

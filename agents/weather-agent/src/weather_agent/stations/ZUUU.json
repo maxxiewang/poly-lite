@@ -6,7 +6,7 @@
   "longitude": 103.95,
   "elevation_m": 494,
   "ncei_station_id": "56294099999",
-  "policy_version": "zuuu-v1",
+  "policy_version": "zuuu-v2",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Chengdu",
   "himawari_supported": true,
@@ -43,6 +43,10 @@
     "radiation_cloud": ["CLOT"],
     "surface_radiation": ["SWR"]
   },
+  "allowed_data_quality_statuses_by_group": {
+    "satellite_region": ["CURRENT", "USABLE_WITH_FALLBACK"]
+  },
+  "allow_clear_sky_clot_substitution": true,
   "minimum_semantic_success_groups": [
     "satellite_scene"
   ],

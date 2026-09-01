@@ -68,6 +68,8 @@ class FrozenEvidenceProvider:
                         if index == 3
                         else {"semantic_status": "SUCCEEDED"}
                         if group == "satellite_scene"
+                        else {"data_quality_status": "CURRENT"}
+                        if group == "satellite_region"
                         else {}
                     ),
                 )
@@ -104,7 +106,7 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v5"
+    assert run.signal.policy_version == "zbaa-v6"
     assert saved == run.state
     assert repository.count_signals() == 1
     assert repository.list_evidence_snapshots("ZBAA") == [run.evidence]
@@ -398,10 +400,12 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
                     observed_at=as_of,
                     available_at=as_of,
                     summary=f"Fixture {group}",
-                    values=(
-                        {"semantic_status": "SUCCEEDED"}
-                        if group == "satellite_scene"
-                        else {}
+                        values=(
+                            {"semantic_status": "SUCCEEDED"}
+                            if group == "satellite_scene"
+                            else {"data_quality_status": "CURRENT"}
+                            if group == "satellite_region"
+                            else {}
                     ),
                 )
                 for index, group in enumerate(required_groups, start=1)
@@ -433,6 +437,126 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
     assert signal.signal_eligible is False
 
 
+def test_himawari_region_quality_is_a_deterministic_publication_gate() -> None:
+    as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("ZBAA")
+    evidence = asyncio.run(
+        FrozenEvidenceProvider().collect("ZBAA", as_of, profile)
+    )
+    region_index = next(
+        index
+        for index, item in enumerate(evidence.items)
+        if item.source_group == "satellite_region"
+    )
+
+    assert missing_evidence_requirements(evidence, profile) == []
+
+    fallback_items = list(evidence.items)
+    fallback_items[region_index] = fallback_items[region_index].model_copy(
+        update={"values": {"data_quality_status": "USABLE_WITH_FALLBACK"}}
+    )
+    fallback = evidence.model_copy(update={"items": fallback_items})
+    assert missing_evidence_requirements(fallback, profile) == []
+
+    degraded_items = list(evidence.items)
+    degraded_items[region_index] = degraded_items[region_index].model_copy(
+        update={"values": {"data_quality_status": "DEGRADED"}}
+    )
+    degraded = evidence.model_copy(update={"items": degraded_items})
+    assert missing_evidence_requirements(degraded, profile) == [
+        "satellite_region:acceptable_data_quality"
+    ]
+
+
+def test_high_confidence_clear_scene_can_substitute_for_sparse_clot_value() -> None:
+    as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("ZBAA")
+    evidence = EvidencePackage(
+        station="ZBAA",
+        as_of=as_of,
+        items=[
+            EvidenceItem(
+                evidence_id="region",
+                source="fixture",
+                source_group="satellite_region",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="Current VIS/TIR scene; cloud retrieval is sparse.",
+                values={
+                    "products": ["VIS", "TIR", "SWR"],
+                    "data_quality_status": "CURRENT",
+                    "unavailable_products": ["CLOT", "CLTP"],
+                },
+            ),
+            EvidenceItem(
+                evidence_id="scene",
+                source="fixture",
+                source_group="satellite_scene",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="High-confidence clear focus.",
+                values={
+                    "semantic_status": "SUCCEEDED",
+                    "semantic_validation_warnings": [],
+                    "semantic_interpretation": {
+                        "focus_obstruction": "CLEAR",
+                        "confidence": "HIGH",
+                    },
+                },
+            ),
+            EvidenceItem(
+                evidence_id="swr",
+                source="fixture",
+                source_group="surface_radiation",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="Calibrated point SWR.",
+                values={
+                    "product": "SWR",
+                    "qualifies_as_scalar_swr": True,
+                },
+            ),
+        ],
+    )
+    reduced_profile = profile.model_copy(
+        update={
+            "minimum_evidence_groups": [
+                "radiation_cloud",
+                "surface_radiation",
+                "satellite_region",
+                "satellite_scene",
+            ]
+        }
+    )
+
+    assert missing_evidence_requirements(evidence, reduced_profile) == []
+
+    uncertain_scene = evidence.model_copy(
+        update={
+            "items": [
+                item.model_copy(
+                    update={
+                        "values": {
+                            **item.values,
+                            "semantic_interpretation": {
+                                "focus_obstruction": "CLEAR",
+                                "confidence": "MEDIUM",
+                            },
+                        }
+                    }
+                )
+                if item.source_group == "satellite_scene"
+                else item
+                for item in evidence.items
+            ]
+        }
+    )
+    assert missing_evidence_requirements(uncertain_scene, reduced_profile) == [
+        "radiation_cloud",
+        "radiation_cloud:CLOT",
+    ]
+
+
 def test_zbaa_formal_signal_must_cite_successful_satellite_scene() -> None:
     as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
     profile = StationProfileRepository().load("ZBAA")
@@ -451,6 +575,8 @@ def test_zbaa_formal_signal_must_cite_successful_satellite_scene() -> None:
                 if group == "surface_radiation"
                 else {"semantic_status": "SUCCEEDED"}
                 if group == "satellite_scene"
+                else {"data_quality_status": "CURRENT"}
+                if group == "satellite_region"
                 else {}
             ),
         )
@@ -679,9 +805,11 @@ def test_threshold_eligibility_is_independent_of_path_direction() -> None:
                     if group == "radiation_cloud"
                     else {"product": "SWR", "qualifies_as_scalar_swr": True}
                     if group == "surface_radiation"
-                    else {"semantic_status": "SUCCEEDED"}
-                    if group == "satellite_scene"
-                    else {}
+                        else {"semantic_status": "SUCCEEDED"}
+                        if group == "satellite_scene"
+                        else {"data_quality_status": "CURRENT"}
+                        if group == "satellite_region"
+                        else {}
                 ),
             )
             for index, group in enumerate(groups, start=1)
@@ -723,10 +851,11 @@ def test_threshold_signal_cannot_be_published_from_baseline_and_nwp_alone() -> N
                 "baseline_comparison",
             ],
             "minimum_evidence_products": {"radiation_cloud": ["CLOT"]},
-            "minimum_semantic_success_groups": [],
-            "conditional_semantic_success_groups": [],
-        }
-    )
+                "minimum_semantic_success_groups": [],
+                "conditional_semantic_success_groups": [],
+                "allowed_data_quality_statuses_by_group": {},
+            }
+        )
     evidence = EvidencePackage(
         station="ZHHH",
         as_of=as_of,

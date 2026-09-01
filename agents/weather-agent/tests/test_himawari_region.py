@@ -482,6 +482,12 @@ class FallbackRegionClient:
         ]
 
 
+class MissingOptionalCloudRegionClient(FixedRegionClient):
+    async def fetch_sequence(self, **kwargs):
+        frames = await super().fetch_sequence(**kwargs)
+        return [frame for frame in frames if frame.product not in {"CLOT", "CLTP"}]
+
+
 def test_region_provider_saves_artifacts_and_marks_images_non_scalar(tmp_path) -> None:
     profile = StationProfileRepository().load("ZBAA")
     raw_store = RecordingRawStore()
@@ -554,3 +560,29 @@ def test_region_provider_reports_snapshot_fallback_and_data_age(tmp_path) -> Non
     assert summary["fallback_steps"] == 1
     assert summary["fallback_minutes"] == 10
     assert summary["data_age_minutes"] == 30
+
+
+def test_region_quality_does_not_treat_sparse_cloud_products_as_core_frames(
+    tmp_path,
+) -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    provider = JaxaHimawariRegionEvidenceProvider(
+        MissingOptionalCloudRegionClient(),
+        SatelliteArtifactStore(tmp_path / "artifacts"),
+        lookback_minutes=20,
+        snapshot_fallback_minutes=30,
+        zoom=5,
+        tile_radius=0,
+    )
+
+    package = asyncio.run(
+        provider.collect(
+            "ZBAA", datetime(2026, 8, 28, 0, 50, tzinfo=UTC), profile
+        )
+    )
+    values = package.items[0].values
+
+    assert values["unavailable_products"] == ["CLOT", "CLTP"]
+    assert values["quality_required_products"] == ["SWR", "TIR", "VIS"]
+    assert values["unavailable_quality_required_products"] == []
+    assert values["data_quality_status"] == "CURRENT"

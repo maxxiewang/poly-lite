@@ -332,7 +332,8 @@ class JaxaHimawariEvidenceProvider:
         *,
         assumed_publication_lag_minutes: int = 20,
         snapshot_fallback_lookback_minutes: int = 120,
-        maximum_data_age_minutes: int = 40,
+        current_data_age_minutes: int = 40,
+        maximum_data_age_minutes: int = 70,
     ) -> None:
         self.client = client
         self.raw_store = raw_store
@@ -340,7 +341,10 @@ class JaxaHimawariEvidenceProvider:
         self.snapshot_fallback_lookback = timedelta(
             minutes=snapshot_fallback_lookback_minutes
         )
+        self.current_data_age = timedelta(minutes=current_data_age_minutes)
         self.maximum_data_age = timedelta(minutes=maximum_data_age_minutes)
+        if self.current_data_age > self.maximum_data_age:
+            raise ValueError("current data age cannot exceed maximum data age")
 
     async def collect(
         self, station: str, as_of: datetime, profile: StationProfile
@@ -431,7 +435,19 @@ class JaxaHimawariEvidenceProvider:
                 "UNDOCUMENTED_P_TREE_CGI_BEST_EFFORT"
             )
             item.values["data_age_minutes"] = data_age_minutes
-            item.values["freshness"] = "CURRENT"
+            freshness = (
+                "CURRENT"
+                if data_age_minutes
+                <= int(self.current_data_age.total_seconds() / 60)
+                else "FALLBACK"
+            )
+            item.values["freshness"] = freshness
+            item.values["data_quality_status"] = (
+                "CURRENT" if freshness == "CURRENT" else "USABLE_WITH_FALLBACK"
+            )
+            item.values["current_data_age_minutes"] = int(
+                self.current_data_age.total_seconds() / 60
+            )
             item.values["maximum_data_age_minutes"] = int(
                 self.maximum_data_age.total_seconds() / 60
             )

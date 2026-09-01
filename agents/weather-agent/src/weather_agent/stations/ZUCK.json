@@ -6,7 +6,7 @@
   "longitude": 106.639,
   "elevation_m": 416,
   "ncei_station_id": "57516099999",
-  "policy_version": "zuck-v1",
+  "policy_version": "zuck-v2",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Chongqing",
   "himawari_supported": true,
@@ -43,6 +43,10 @@
     "radiation_cloud": ["CLOT"],
     "surface_radiation": ["SWR"]
   },
+  "allowed_data_quality_statuses_by_group": {
+    "satellite_region": ["CURRENT", "USABLE_WITH_FALLBACK"]
+  },
+  "allow_clear_sky_clot_substitution": true,
   "minimum_semantic_success_groups": [
     "satellite_scene"
   ],
