@@ -15,8 +15,7 @@ from weather_agent.models import (
     AnalysisProposal, AlternativeExplanation, AlternativeExplanationStatus,
     CausalConclusionStatus, CaseFileAssessment, EvidenceAssessmentStatus,
     EvidenceItem, EvidencePackage, HeatingPhase, HypothesisCategory,
-    InvestigationFindings, MechanismHypothesis, ObservedPathStatus,
-    ObservedPhenomenonAssessment, PathTendency, Predictability,
+    InvestigationFindings, MechanismHypothesis, PathTendency, Predictability,
     ThresholdScenarioCase, ThresholdScenarioSide, ThresholdVerdict,
 )
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
@@ -32,21 +31,10 @@ def _item(as_of, name, group, values=None):
 
 
 class BackgroundFixture:
-    """Historical/solar results are fixtures; observed features stay real."""
-
-    def __init__(self, missing_baseline=False):
-        self.missing_baseline = missing_baseline
+    """Solar geometry is deterministic; observed features stay real."""
 
     def enrich(self, package, profile):
-        values = {
-            "baseline_comparison": {},
-            "solar_window": {},
-            "observed_heating_status": {},
-            "recovery_capacity": {},
-            "temperature_outlook": {"forecast_sample_highs_c": [28, 29, 30, 31]},
-        }
-        if self.missing_baseline:
-            values.pop("baseline_comparison")
+        values = {"solar_window": {}}
         return [_item(package.as_of, group, group, data) for group, data in values.items()]
 
 
@@ -55,7 +43,7 @@ def sbgr_harness(monkeypatch, tmp_path):
     clock = SimpleNamespace(now=datetime(2026, 8, 31, 1, 30, tzinfo=timezone.utc))
     options = SimpleNamespace(
         semantic="SUCCEEDED", risk=True, flaky_goes=False,
-        missing_baseline=False, missing_neighbors=False, invented_citation=False,
+        missing_neighbors=False, invented_citation=False,
     )
     calls = []
     sources = []
@@ -141,7 +129,7 @@ def sbgr_harness(monkeypatch, tmp_path):
             )]
             return SimpleNamespace(final_output=InvestigationFindings(
                 **{name: assessment for name in (
-                    "phenomenon", "regional_consistency", "normal_comparison",
+                    "phenomenon", "regional_consistency",
                     "surface_energy", "cloud_attribution", "independent_verification",
                     "background_modifiers", "remaining_heating_assessment",
                 )},
@@ -149,14 +137,6 @@ def sbgr_harness(monkeypatch, tmp_path):
                     explanation="Marine inflow", status=AlternativeExplanationStatus.OPEN,
                     rationale="Requires further observations", supporting_evidence_ids=["current"],
                 )],
-                observed_phenomenon=ObservedPhenomenonAssessment(
-                    path_status=ObservedPathStatus.BELOW_BASELINE,
-                    finding="Observed cooling is real in the offline fixture",
-                    confidence=Predictability.MEDIUM,
-                    reference_quality=Predictability.MEDIUM,
-                    reference_description="Offline same-day baseline fixture",
-                    supporting_evidence_ids=["current"],
-                ),
                 competing_hypotheses=hypotheses,
                 causal_conclusion_status=CausalConclusionStatus.PARTIAL,
                 causal_chain=["Observed cooling", "Future recovery is uncertain"],
@@ -198,7 +178,7 @@ def sbgr_harness(monkeypatch, tmp_path):
     monkeypatch.setattr("weather_agent.openai_debate_analyst.Runner.run", fake_run)
     monkeypatch.setattr(cli, "_deterministic_enrichers", lambda database: [
         cli.MetarHeatingFeatureEnricher(), cli.UpstreamSurfaceNetworkEnricher(),
-        BackgroundFixture(options.missing_baseline),
+        BackgroundFixture(),
     ])
 
     async def run(threshold=29):
@@ -229,7 +209,7 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     assert not task.already_crossed
     assert run.state.local_date == date(2026, 8, 30)
     assert run.signal.threshold_signal_eligible
-    assert run.signal.policy_version == "sbgr-v2"
+    assert run.signal.policy_version == "sbgr-v3"
     assert any(
         item.statement == "Marine inflow"
         for item in run.investigation_trace.hypotheses
@@ -241,13 +221,11 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     assert [stage.status for stage in run.workflow_timings] == ["SUCCEEDED"] * 4
 
 
-@pytest.mark.parametrize("missing", ["goes", "baseline", "neighbors", "semantic"])
+@pytest.mark.parametrize("missing", ["goes", "neighbors", "semantic"])
 def test_sbgr_missing_required_inputs_remain_ineligible(sbgr_harness, missing):
     harness = sbgr_harness
     if missing == "goes":
         harness.runtime.goes = False
-    elif missing == "baseline":
-        harness.options.missing_baseline = True
     elif missing == "neighbors":
         harness.options.missing_neighbors = True
     else:
@@ -322,28 +300,5 @@ def test_sbgr_requires_threshold_before_any_io(sbgr_harness):
         asyncio.run(sbgr_harness.run(None))
     assert not sbgr_harness.sources
     assert not sbgr_harness.calls
+# The removed automatic investment handoff has no SBGR-specific acceptance path.
 
-
-@pytest.mark.parametrize(
-    "station", ["SBGR", "ZBAA", "ZHHH", "ZUUU", "ZUCK", "LEMD", "KDAL"]
-)
-def test_opportunity_forwards_explicit_weather_task(monkeypatch, station):
-    args = cli._parser().parse_args([
-        "opportunity", "--station", station, "--threshold-c", "29",
-    ])
-    seen = []
-
-    class EndAtWeatherBoundary(Exception):
-        pass
-
-    async def capture(*positional, **kwargs):
-        seen.append((positional[0], kwargs["threshold_c"]))
-        raise EndAtWeatherBoundary
-
-    monkeypatch.setattr(cli, "_analyze", capture)
-    with pytest.raises(EndAtWeatherBoundary):
-        asyncio.run(cli._opportunity(
-            args.station, 18, "unused", False, None, None, None, False, None,
-            threshold_c=args.threshold_c,
-        ))
-    assert seen == [(station, 29)]

@@ -68,8 +68,8 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | --- | --- | --- |
 | Python 任务与工具路由 | 校验站点和日期、选择已注册来源、设置预算及超时 | 让模型猜坐标、时区、结算站、卫星覆盖或雷达站 |
 | 采集器与派生器 | 归档原始证据、时间校验、确定性升温/太阳/历史特征 | 用缺测冒充零值，或让模型代做数值计算 |
-| Scientific Investigator | 先判定路径偏离是否真实及参考质量，再检验正常波动H0、限温、增温、观测/质量等竞争假设；检查区域、能量、云、背景和剩余升温 | 见到偏冷/偏热描述就寻找配套原因，提前替任一侧站队，输出最终交易决定，修改证据或策略 |
-| CaseFile | 绑定任务、冻结时刻、Python证据角色、现象分类、竞争假设、因果结论状态与未知项 | 把历史资料当今日事实，把相关证据冒充独立验证，或在因果未决时强迫生成因果链 |
+| Scientific Investigator | 汇总当前现象，再检验正常波动H0、限温、增温、观测/质量等竞争假设；检查区域、能量、云、背景和剩余升温 | 见到偏冷/偏热描述就寻找配套原因，提前替任一侧站队，输出最终交易决定，修改证据或策略 |
+| CaseFile | 绑定任务、冻结时刻、Python证据角色、当前现象、竞争假设、因果结论状态与未知项 | 把气候常识当今日事实，把相关证据冒充独立验证，或在因果未决时强迫生成因果链 |
 | 两侧研究员 | 只读同一案卷，列支持证据、必要未来条件、最强反证和失效条件 | 自行取数、重看原始图像、增加案卷未引用的证据、投最终票 |
 | Threshold Manager | 比较两侧证据与因果链，输出超过、不超过或无建议及理由 | 按论点数量投票，读取盘口，编造精确最高温或概率 |
 | Python 校验与存储 | 校验证据引用和资格、处理状态、保存可审计结果 | 为得到结论而放宽门槛，或把模型输出直接当作正式信号 |
@@ -78,12 +78,12 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 决定进一步调查什么。并行预取是减少等待的执行策略，不是每个机场都必须采同样
 的数据。工具顺序可以优化，但不能跳过公共角色及冻结、校验边界。
 
-当前公共案卷版本为`scientific-case-file-v2`。它必须包含四类假设：
+当前公共案卷版本为`scientific-case-file-v3`。它必须包含四类假设：
 `NORMAL_VARIABILITY`（H0）、`HEATING_LIMITING`、`HEATING_ENHANCING`和
 `OBSERVATION_OR_DATA_QUALITY`。若证据不能区分这些解释，允许因果状态为
-`UNRESOLVED`并留下空因果链。Python按来源组固定证据角色；历史基线可调整先验或
-提供背景，但不能单独使正式信号获得发布资格。旧V1案卷仅为读取兼容，不是
-新机场模板。当前阈值裁决版本为`scientific-threshold-debate-v2`。
+`UNRESOLVED`并留下空因果链。Python按来源组固定证据角色。当前正式链不读取历史
+升温基线、历史最高温展望或其派生状态。当前阈值裁决版本为
+`scientific-threshold-debate-v3`。
 
 ## 3. 机场差异只通过三个扩展面表达
 
@@ -92,9 +92,9 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 
 | 扩展面 | 当前字段或位置 | 接入要求 |
 | --- | --- | --- |
-| Station Profile：机场身份 | `station`、坐标、海拔、`timezone`、`ncei_station_id`、`neighbor_airports`、市场城市映射 | 核验观测/结算站及来源，邻站只能作为区域证据 |
+| Station Profile：机场身份 | `station`、坐标、海拔、`timezone`、`neighbor_airports`、市场城市映射 | 核验观测/结算站及来源，邻站只能作为区域证据 |
 | Evidence Policy：证据策略 | `satellite_provider`、`himawari_supported`、雷达字段、`minimum_evidence_groups/products`、语义门槛；供应商路由与运行开关 | 根据覆盖选择来源，明确必需/条件必需/辅助证据，定义缺测、陈旧和失败处理 |
-| Climate Policy：气候机制 | `climate_notes`、`priority_mechanisms`、历史锚点、峰值时段、露点差和风向阈值 | 说明城市/季节优先检查的机制与证据，不把气候先验当作今天已发生的事实 |
+| Climate Policy：气候机制 | `climate_notes`、`priority_mechanisms`、峰值时段、露点差和风向阈值 | 说明城市/季节优先检查的机制与证据，不把气候先验当作今天已发生的事实 |
 
 新机场须显式核验时区、覆盖和关键默认值，不能依赖默认 `himawari_supported=true`
 等字段而误用供应商。复制既有 JSON 只能作为字段参考，不能继承未经核验的机场事实。
@@ -140,13 +140,13 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 
 | 机场 | 当前 `decision_architecture` | 主要区域来源路由 | 正式 `analyze` 是否走完整科学阈值链 |
 | --- | --- | --- | --- |
-| ZBAA | `scientific_threshold_debate`，zbaa-v6 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
-| KDAL | 默认 `single_analyst` | GOES-East、KFWS 雷达 | 否 |
-| LEMD | `scientific_threshold_debate`，lemd-v4 | Meteosat/MTG、邻站 | 是；离线链与真实白天完整模型链通过 |
-| ZHHH | `scientific_threshold_debate`，zhhh-v3 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站 | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
-| ZUUU | `scientific_threshold_debate`，zuuu-v2 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站 | 是；离线链和历史基线通过，完整真实模型链待验收 |
-| ZUCK | `scientific_threshold_debate`，zuck-v2 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站 | 是；离线链和历史基线通过，完整真实模型链待验收 |
-| SBGR | `scientific_threshold_debate`，sbgr-v2 | GOES-East、邻站；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
+| ZBAA | `scientific_threshold_debate`，zbaa-v7 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
+| KDAL | 默认 `single_analyst`，kdal-v2 | GOES-East、KFWS 雷达 | 否 |
+| LEMD | `scientific_threshold_debate`，lemd-v5 | Meteosat/MTG、邻站 | 是；离线链与真实白天完整模型链通过 |
+| ZHHH | `scientific_threshold_debate`，zhhh-v4 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站 | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
+| ZUUU | `scientific_threshold_debate`，zuuu-v3 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站 | 是；离线链通过，完整真实模型链待验收 |
+| ZUCK | `scientific_threshold_debate`，zuck-v3 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站 | 是；离线链通过，完整真实模型链待验收 |
+| SBGR | `scientific_threshold_debate`，sbgr-v3 | GOES-East、邻站；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
 | 未配置机场 | 不支持 | 不猜测来源 | 拒绝 `unsupported station` |
 
 成都、重庆接入序列已经完成，当前没有排定下一座机场。后续新增仍须逐站执行第6、7节，
@@ -162,8 +162,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 3. 路由仍有部分 Python 特例，例如 KDAL 的 NWS 分支；这些是应逐步收敛的实现现状，
    不能据此声称所有来源选择已完全配置化。
 4. 旧 `investigate` 仍会写入信号和机场日状态，不是无副作用调试接口。
-   `opportunity` 已支持显式传递阈值给 `_analyze`，科学站点必须传 `--threshold-c`；
-   投资概率、市场与执行资格仍是独立下游，没有用阈值裁决替代概率。
+   自动`opportunity`入口已删除；市场、概率与执行资格仍是独立下游。
 5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR正式科学链已为
    每轮建立`ThresholdTaskIdentity`，同一`as_of`的不同阈值分别保存任务、信号、调查
    和裁决轨迹；尚未完成的是跨轮阈值裁决状态机及命中、弃权、翻转专用评价。

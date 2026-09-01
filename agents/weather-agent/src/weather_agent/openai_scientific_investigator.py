@@ -14,7 +14,7 @@ from weather_agent.models import (
     InvestigationFindings,
     ThresholdQuestion,
     WeatherState,
-    investigation_findings_v2_problems,
+    investigation_findings_v3_problems,
 )
 from weather_agent.evidence_roles import (
     build_evidence_catalog,
@@ -42,7 +42,7 @@ from weather_agent.openai_investigator import (
 )
 
 
-CASE_FILE_VERSION = "scientific-case-file-v2"
+CASE_FILE_VERSION = "scientific-case-file-v3"
 
 def build_scientific_investigator_instructions(profile: StationProfile) -> str:
     return f"""You are the neutral Scientific Weather Investigator for a
@@ -61,28 +61,23 @@ sufficient to compare the two threshold scenarios or when the Python-supplied
 tool budget is exhausted.
 
 Investigate in this order:
-1. First decide whether there is a meaningful observed phenomenon at all.
-   Populate observed_phenomenon with BELOW_BASELINE, NEAR_BASELINE,
-   ABOVE_BASELINE, or UNKNOWN, and separately grade the quality of the chosen
-   reference. A historical baseline is a noisy reference, not ground truth.
-   Reject sensor-lock claims unless the observations truly support one.
+1. First characterize the observed temperature path from the live station
+   sequence. Reject sensor-lock claims unless the observations support one.
 2. Check regional consistency using configured neighboring stations when that
    evidence exists.
-3. Compare the path with a normal or similar-day baseline without using any
-   observation that became available after as_of.
-4. Quantify surface energy using scalar SWR when available. A rendered SWR PNG
+3. Quantify surface energy using scalar SWR when available. A rendered SWR PNG
    is spatial imagery, not a scalar W/m^2 measurement.
-5. Attribute an energy anomaly to cloud only when cloud products, imagery, or
+4. Attribute an energy anomaly to cloud only when cloud products, imagery, or
    direct radiation evidence support it. CAVOK/NSC/NCD never proves a clear
    atmospheric column.
-6. Seek independent verification. Distinguish a genuinely independent channel
+5. Seek independent verification. Distinguish a genuinely independent channel
    or provider from two fields produced by the same upstream algorithm.
-7. Assess background modifiers such as air mass, wind shift, boundary-layer
+6. Assess background modifiers such as air mass, wind shift, boundary-layer
    mixing, precipitation/cold pool, and surface moisture only when evidence
    exists.
-8. Evaluate the remaining heating requirement and effective solar window for
+7. Evaluate the remaining heating requirement and effective solar window for
    the exact strict-GT task.
-9. Populate competing_hypotheses. It must include at least these four distinct
+8. Populate competing_hypotheses. It must include at least these four distinct
    categories: NORMAL_VARIABILITY (the mandatory H0), HEATING_LIMITING,
    HEATING_ENHANCING, and OBSERVATION_OR_DATA_QUALITY. For each, state expected
    observable signatures, supporting and counter evidence, and missing evidence;
@@ -94,8 +89,8 @@ Investigate in this order:
 Evidence roles are assigned by Python in the catalog. DIRECT_OBSERVATION and
 REMOTE_SENSING describe today's atmosphere; DETERMINISTIC_DERIVATION is a
 reproducible calculation; REGIONAL_CORROBORATION checks spatial consistency.
-HISTORICAL_REFERENCE and FORECAST_GUIDANCE are context. They may adjust a
-hypothesis but cannot alone establish today's phenomenon or causal mechanism.
+FORECAST_GUIDANCE is context. It cannot alone establish today's phenomenon or
+causal mechanism.
 
 Every assertion must cite exact ids from the frozen evidence catalog. UNKNOWN
 is the correct status when evidence is absent; never fill a section by guessing.
@@ -128,7 +123,6 @@ def cited_evidence_ids(findings: InvestigationFindings) -> set[str]:
     assessments = [
         findings.phenomenon,
         findings.regional_consistency,
-        findings.normal_comparison,
         findings.surface_energy,
         findings.cloud_attribution,
         findings.independent_verification,
@@ -141,9 +135,6 @@ def cited_evidence_ids(findings: InvestigationFindings) -> set[str]:
     for explanation in findings.alternative_explanations:
         cited.update(explanation.supporting_evidence_ids)
         cited.update(explanation.counter_evidence_ids)
-    if findings.observed_phenomenon is not None:
-        cited.update(findings.observed_phenomenon.supporting_evidence_ids)
-        cited.update(findings.observed_phenomenon.counter_evidence_ids)
     for hypothesis in findings.competing_hypotheses:
         cited.update(hypothesis.supporting_evidence_ids)
         cited.update(hypothesis.counter_evidence_ids)
@@ -231,7 +222,7 @@ class OpenAIScientificWeatherInvestigator:
             if not isinstance(findings, InvestigationFindings):
                 raise TypeError("Agents SDK returned unexpected investigation output")
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
-            problems = investigation_findings_v2_problems(findings)
+            problems = investigation_findings_v3_problems(findings)
             if unknown_ids:
                 problems.append("unknown evidence ids: " + ", ".join(unknown_ids))
             if not problems:
@@ -287,7 +278,7 @@ class OpenAIScientificWeatherInvestigator:
             snapshot = session.snapshot()
             known_ids = {item.evidence_id for item in snapshot.items}
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
-            problems = investigation_findings_v2_problems(findings)
+            problems = investigation_findings_v3_problems(findings)
             if unknown_ids:
                 problems.append("unknown evidence ids: " + ", ".join(unknown_ids))
             if not problems:

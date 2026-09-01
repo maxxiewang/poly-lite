@@ -5,8 +5,7 @@
   "latitude": 30.576,
   "longitude": 103.95,
   "elevation_m": 494,
-  "ncei_station_id": "56294099999",
-  "policy_version": "zuuu-v2",
+  "policy_version": "zuuu-v3",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Chengdu",
   "himawari_supported": true,
@@ -33,10 +32,7 @@
     "surface_radiation",
     "satellite_region",
     "satellite_scene",
-    "baseline_comparison",
     "solar_window",
-    "observed_heating_status",
-    "recovery_capacity",
     "upstream_surface_network"
   ],
   "minimum_evidence_products": {

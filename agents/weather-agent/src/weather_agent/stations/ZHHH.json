@@ -5,8 +5,7 @@
   "latitude": 30.783,
   "longitude": 114.205,
   "elevation_m": 33,
-  "ncei_station_id": "57494099999",
-  "policy_version": "zhhh-v3",
+  "policy_version": "zhhh-v4",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Wuhan",
   "himawari_supported": true,
@@ -32,10 +31,7 @@
     "surface_radiation",
     "satellite_region",
     "satellite_scene",
-    "baseline_comparison",
     "solar_window",
-    "observed_heating_status",
-    "recovery_capacity",
     "upstream_surface_network"
   ],
   "minimum_evidence_products": {

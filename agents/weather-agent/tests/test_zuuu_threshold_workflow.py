@@ -24,8 +24,6 @@ from weather_agent.models import (
     HypothesisCategory,
     InvestigationFindings,
     MechanismHypothesis,
-    ObservedPathStatus,
-    ObservedPhenomenonAssessment,
     PathTendency,
     Predictability,
     ThresholdScenarioCase,
@@ -40,14 +38,14 @@ AS_OF = datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
 STATION_PLANS = {
     "ZUUU": {
         "city": "Chengdu",
-        "policy_version": "zuuu-v2",
+        "policy_version": "zuuu-v3",
         "threshold_c": 31,
         "neighbors": ["ZUTF", "ZUCK", "ZUGY"],
         "mechanism": "低云、雾霾和盆地逆温的消散时刻",
     },
     "ZUCK": {
         "city": "Chongqing",
-        "policy_version": "zuck-v2",
+        "policy_version": "zuck-v3",
         "threshold_c": 34,
         "neighbors": ["ZUUU", "ZUTF", "ZUGY"],
         "mechanism": "丘陵河谷风、边界层混合与局地热储存",
@@ -72,14 +70,7 @@ class BasinBackgroundFixture:
         self.options = options
 
     def enrich(self, package, profile):
-        groups = {
-            "baseline_comparison": {},
-            "solar_window": {},
-            "observed_heating_status": {},
-            "recovery_capacity": {},
-        }
-        if self.options.missing_baseline:
-            groups.pop("baseline_comparison")
+        groups = {"solar_window": {}}
         return [
             _item(f"basin-{group}", group, values)
             for group, values in groups.items()
@@ -91,7 +82,6 @@ def basin_harness(request, monkeypatch, tmp_path):
     station = request.param
     plan = STATION_PLANS[station]
     options = SimpleNamespace(
-        missing_baseline=False,
         missing_neighbors=False,
         missing_swr=False,
         missing_taf=False,
@@ -262,7 +252,6 @@ def basin_harness(request, monkeypatch, tmp_path):
                         for name in (
                             "phenomenon",
                             "regional_consistency",
-                            "normal_comparison",
                             "surface_energy",
                             "cloud_attribution",
                             "independent_verification",
@@ -270,14 +259,6 @@ def basin_harness(request, monkeypatch, tmp_path):
                             "remaining_heating_assessment",
                         )
                     },
-                    observed_phenomenon=ObservedPhenomenonAssessment(
-                        path_status=ObservedPathStatus.NEAR_BASELINE,
-                        finding=f"The observed {plan['city']} path is measurable.",
-                        confidence=Predictability.MEDIUM,
-                        reference_quality=Predictability.MEDIUM,
-                        reference_description="Offline historical fixture.",
-                        supporting_evidence_ids=["focus-current"],
-                    ),
                     competing_hypotheses=hypotheses,
                     causal_conclusion_status=CausalConclusionStatus.PARTIAL,
                     causal_chain=[
@@ -434,15 +415,13 @@ def test_basin_station_formal_entry_runs_public_scientific_chain(basin_harness):
 
 @pytest.mark.parametrize(
     "missing",
-    ["baseline", "neighbors", "swr", "taf", "region", "semantic"],
+    ["neighbors", "swr", "taf", "region", "semantic"],
 )
 @pytest.mark.parametrize("basin_harness", ["ZUUU", "ZUCK"], indirect=True)
 def test_basin_station_missing_required_inputs_withhold_answer(
     basin_harness, missing
 ):
-    if missing == "baseline":
-        basin_harness.options.missing_baseline = True
-    elif missing == "neighbors":
+    if missing == "neighbors":
         basin_harness.options.missing_neighbors = True
     elif missing == "swr":
         basin_harness.options.missing_swr = True

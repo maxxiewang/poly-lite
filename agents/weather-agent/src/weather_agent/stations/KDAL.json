@@ -5,10 +5,8 @@
   "latitude": 32.83839,
   "longitude": -96.83583,
   "elevation_m": 147.5,
-  "ncei_station_id": "72258013960",
-  "policy_version": "kdal-v1",
+  "policy_version": "kdal-v2",
   "polymarket_city_name": "Dallas",
-  "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
   "satellite_provider": "goes",
   "expected_peak_local_hour_median": 16,
@@ -35,11 +33,7 @@
   "minimum_evidence_groups": [
     "surface_observation",
     "forecast_context",
-    "baseline_comparison",
-    "temperature_outlook",
     "solar_window",
-    "observed_heating_status",
-    "recovery_capacity",
     "upstream_surface_network",
     "satellite_scene",
     "radar_scene"

@@ -12,8 +12,6 @@ _ROLE_BY_SOURCE_GROUP: dict[str, EvidenceRole] = {
     "surface_radiation": EvidenceRole.DIRECT_OBSERVATION,
     "heating_chain_features": EvidenceRole.DETERMINISTIC_DERIVATION,
     "solar_window": EvidenceRole.DETERMINISTIC_DERIVATION,
-    "observed_heating_status": EvidenceRole.DETERMINISTIC_DERIVATION,
-    "recovery_capacity": EvidenceRole.DETERMINISTIC_DERIVATION,
     "radiation_cloud": EvidenceRole.REMOTE_SENSING,
     "satellite_region": EvidenceRole.REMOTE_SENSING,
     "satellite_scene": EvidenceRole.REMOTE_SENSING,
@@ -22,8 +20,6 @@ _ROLE_BY_SOURCE_GROUP: dict[str, EvidenceRole] = {
     "neighbor_surface_observation": EvidenceRole.REGIONAL_CORROBORATION,
     "upstream_surface_network": EvidenceRole.REGIONAL_CORROBORATION,
     "forecast_context": EvidenceRole.FORECAST_GUIDANCE,
-    "baseline_comparison": EvidenceRole.HISTORICAL_REFERENCE,
-    "temperature_outlook": EvidenceRole.HISTORICAL_REFERENCE,
     "data_quality": EvidenceRole.DATA_QUALITY,
 }
 
@@ -35,7 +31,6 @@ FORMAL_SIGNAL_GROUNDING_GROUPS = frozenset(
         "surface_observation",
         "surface_radiation",
         "heating_chain_features",
-        "observed_heating_status",
         "radiation_cloud",
         "satellite_region",
         "satellite_scene",

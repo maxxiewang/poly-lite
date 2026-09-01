@@ -58,10 +58,7 @@ class InitialProvider:
                     "heating_chain_features",
                     {"maximum_temperature_c_so_far": 28.0},
                 ),
-                _item("baseline", "baseline_comparison"),
                 _item("solar", "solar_window"),
-                _item("observed", "observed_heating_status"),
-                _item("recovery", "recovery_capacity"),
             ],
         )
 
@@ -122,7 +119,6 @@ class DynamicScientificInvestigator:
             findings=InvestigationFindings(
                 phenomenon=assessment,
                 regional_consistency=assessment,
-                normal_comparison=assessment,
                 surface_energy=assessment,
                 cloud_attribution=assessment,
                 independent_verification=assessment,

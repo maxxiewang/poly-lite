@@ -29,9 +29,6 @@ def _signal(
     at: datetime,
     *,
     path: PathTendency,
-    lower: float,
-    center: float,
-    upper: float,
     transition: SignalTransition,
     proposed: PathTendency | None = None,
 ) -> WeatherSignal:
@@ -52,11 +49,6 @@ def _signal(
         counter_evidence_groups=["upstream_surface_network"],
         material_new_evidence_groups=["surface_observation", "satellite_scene"],
         rationale="Fixture settled signal.",
-        forecast_high_temperature_lower_c=lower,
-        forecast_high_temperature_c=center,
-        forecast_high_temperature_upper_c=upper,
-        temperature_outlook_sample_days=59,
-        temperature_outlook_version="fixture-v1",
     )
 
 
@@ -102,9 +94,6 @@ def test_learning_memory_rebuilds_from_settled_signals_without_deployment(
         _signal(
             first_at,
             path=PathTendency.HOT,
-            lower=28.0,
-            center=29.0,
-            upper=29.0,
             transition=SignalTransition.INITIAL,
         ),
     )
@@ -113,9 +102,6 @@ def test_learning_memory_rebuilds_from_settled_signals_without_deployment(
         _signal(
             first_at + timedelta(hours=1),
             path=PathTendency.BASELINE,
-            lower=29.0,
-            center=30.0,
-            upper=30.0,
             transition=SignalTransition.PATH_CHANGE_CONFIRMED,
         ),
     )
@@ -148,9 +134,6 @@ def test_learning_memory_rebuilds_from_settled_signals_without_deployment(
     assert memory.mechanism_family == "CLOUD_RADIATION"
     assert memory.deployment_status is LearningDeploymentStatus.REVIEW_CANDIDATE
     assert memory.deployment_allowed is False
-    assert memory.persisted_path_accuracy == 1.0
-    assert memory.mean_absolute_error_c == 0.5
-    assert memory.interval_coverage == 0.5
     assert memory.archived_evidence_snapshot_rate == 1.0
     satellite = next(
         item
@@ -159,7 +142,6 @@ def test_learning_memory_rebuilds_from_settled_signals_without_deployment(
         and item.role is EvidenceRole.SUPPORTING
     )
     assert satellite.signal_appearances == 2
-    assert satellite.path_correct_rate == 1.0
     satellite_increment = next(
         item
         for item in memory.evidence_increment_reliability
@@ -168,7 +150,6 @@ def test_learning_memory_rebuilds_from_settled_signals_without_deployment(
     assert satellite_increment.increment_episodes == 1
     assert satellite_increment.isolated_change_episodes == 0
     assert satellite_increment.confounded_change_episodes == 1
-    assert satellite_increment.mean_error_improvement_c == 1.0
     assert satellite_increment.causal_claim_allowed is False
     assert traces[0].effective_path_flips == 1
     assert traces[0].confirmed_path_changes == 1
@@ -198,9 +179,6 @@ def test_learning_rebuild_is_idempotent(tmp_path) -> None:
         _signal(
             at,
             path=PathTendency.BASELINE,
-            lower=29.0,
-            center=30.0,
-            upper=31.0,
             transition=SignalTransition.INITIAL,
         ),
     )

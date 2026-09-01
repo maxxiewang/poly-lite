@@ -1,33 +1,32 @@
-# ZHHH v3 科学阈值工作流迁入记录
+# ZHHH v4 科学阈值工作流迁入记录
 
-状态：**公共链、历史基线及真实JAXA天气来源已验证；当前配置的兼容模型端点未通过完整生产验收，预测效果尚未验证。**
+状态：**公共链及真实JAXA天气来源已验证；当前配置的兼容模型端点未通过完整生产验收，预测效果尚未验证。**
 
 ## 任务与公共架构
 
 - 机场：ZHHH武汉天河国际机场；时区`Asia/Shanghai`；使用机场当地日期。
 - 事件：本站当日有效METAR最高温是否严格超过显式摄氏度阈值；例如`>30℃`
   要求至少报告31℃。
-- 站点策略从`zhhh-v1`迁入公共链，当前为`zhhh-v3`；架构从默认`single_analyst`迁入
+- 站点策略从`zhhh-v1`迁入公共链，当前为`zhhh-v4`；架构从默认`single_analyst`迁入
   `scientific_threshold_debate`。
 - 正式入口复用`ScientificThresholdWorkflowService`：Scientific Investigator冻结
-  CaseFile V2，两个无取数工具的阈值研究员只读同一案卷，Threshold Manager裁决，
+  CaseFile V3，两个无取数工具的阈值研究员只读同一案卷，Threshold Manager裁决，
   Python执行严格GT、引用、证据质量与发布资格校验。
 - 未新增武汉专属Investigator、研究员、Manager或编排服务；武汉差异只进入版本化
   Station Profile、证据要求和气候机制说明。
 
 ## 武汉证据计划
 
-| 类别 | ZHHH v3策略 |
+| 类别 | ZHHH v4策略 |
 | --- | --- |
 | 本站事实 | ZHHH METAR时序和TAF；TAF只提供未来情景，不替代本站实测 |
 | 定量能量 | JAXA Himawari点位CLOT和合格的标量SWR；负填充值、陈旧值和渲染PNG不能满足定量门槛 |
 | 区域云场 | Himawari区域VIS/TIR/云产品序列和公共`satellite_scene`视觉分析 |
 | 区域地面 | ZHEC、ZSOF、ZGHA邻站METAR及公共上游网络派生；邻站不替代ZHHH结算观测 |
-| 历史与太阳 | NCEI相近日序基线、太阳窗口、本站升温状态和追回能力；历史只是参考，不是今日事实 |
+| 时间几何 | 太阳窗口；其余升温判断来自本站实时METAR、能量、云场和区域实况 |
 
-ZHHH v3把`surface_observation`、`forecast_context`、`radiation_cloud`、
-`surface_radiation`、`satellite_region`、`satellite_scene`、`baseline_comparison`、
-`solar_window`、`observed_heating_status`、`recovery_capacity`和
+ZHHH v4把`surface_observation`、`forecast_context`、`radiation_cloud`、
+`surface_radiation`、`satellite_region`、`satellite_scene`、`solar_window`和
 `upstream_surface_network`设为正式任务必需证据。标量SWR是硬产品门槛；CLOT通常仍需
 存在，只有点位SWR合格、VIS/TIR新鲜且视觉高置信确认机场焦点晴空时，Python才允许
 清空场景替代缺失CLOT；
@@ -105,7 +104,7 @@ Content-Type: application/json
 - Python并行预取本站航空、邻站、JAXA点位和Himawari区域图工具；
 - 四个模型角色使用同一冻结CaseFile，两侧研究员没有取数工具；
 - 武汉当地日期、严格GT下一整数、从当前温度计算剩余升温和任务审计正确；
-- 缺TAF、基线、邻站网络、标量SWR、区域图或视觉语义时均扣留YES/NO；
+- 缺TAF、邻站网络、标量SWR、区域图或视觉语义时均扣留YES/NO；
 - 同一冻结时刻的不同阈值生成不同任务，不串用最终裁决；
 - 缺阈值在任何外部采集或模型调用前拒绝。
 
@@ -114,8 +113,6 @@ HTTP测试另外验证ZHHH已被任务接口接受；来源路由测试验证武
 
 ## 2026-09-01真实链路验收
 
-- 2021—2025 NCEI历史已同步到配置数据库；ZHHH共39,907条，实时任务生成184个
-  有效相近日序样本的基线。
 - 真实航空、邻站和JAXA点位链成功；连接池排队超时修复后，点位工具在
   验收任务中3.6秒完成。
 - 真实Himawari区域VIS/TIR/SWR/CLOT/CLTP图序列可下载；自适应2×2拼图把机场从瓦片

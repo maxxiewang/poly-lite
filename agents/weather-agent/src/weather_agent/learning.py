@@ -38,11 +38,6 @@ class InformationIncrement(BaseModel):
     to_as_of: datetime
     elapsed_minutes: float = Field(ge=0)
     material_changed_groups: list[str] = Field(default_factory=list)
-    forecast_revision_c: float | None = None
-    absolute_forecast_revision_c: float | None = Field(default=None, ge=0)
-    error_before_c: float | None = Field(default=None, ge=0)
-    error_after_c: float | None = Field(default=None, ge=0)
-    error_improvement_c: float | None = None
     persisted_path_changed: bool
     proposed_path_changed: bool
     both_evidence_snapshots_archived: bool
@@ -59,14 +54,8 @@ class SettledSignalEvaluation(BaseModel):
     season: str
     mechanism_family: str
     settled_high_temperature_c: float
-    forecast_high_temperature_c: float | None = None
-    absolute_error_c: float | None = Field(default=None, ge=0)
-    interval_hit: bool | None = None
-    realized_path_tendency: PathTendency | None = None
     persisted_path_tendency: PathTendency
     proposed_path_tendency: PathTendency
-    persisted_path_correct: bool | None = None
-    proposed_path_correct: bool | None = None
     signal_eligible: bool
     transition_status: SignalTransition
     supporting_evidence_groups: list[str] = Field(default_factory=list)
@@ -100,9 +89,6 @@ class EvidenceGroupReliability(BaseModel):
     role: EvidenceRole
     signal_appearances: int = Field(ge=0)
     settled_days: int = Field(ge=0)
-    evaluable_path_signals: int = Field(ge=0)
-    path_correct_rate: float | None = Field(default=None, ge=0, le=1)
-    mean_absolute_error_c: float | None = Field(default=None, ge=0)
 
 
 class EvidenceIncrementReliability(BaseModel):
@@ -112,9 +98,6 @@ class EvidenceIncrementReliability(BaseModel):
     increment_episodes: int = Field(ge=0)
     isolated_change_episodes: int = Field(ge=0)
     confounded_change_episodes: int = Field(ge=0)
-    positive_error_improvement_rate: float | None = Field(default=None, ge=0, le=1)
-    mean_error_improvement_c: float | None = None
-    mean_absolute_forecast_revision_c: float | None = Field(default=None, ge=0)
     causal_claim_allowed: bool = False
 
 
@@ -131,11 +114,6 @@ class StationRegimeMemory(BaseModel):
     settled_days: int = Field(ge=0)
     signal_count: int = Field(ge=0)
     eligible_signal_count: int = Field(ge=0)
-    evaluable_path_signals: int = Field(ge=0)
-    persisted_path_accuracy: float | None = Field(default=None, ge=0, le=1)
-    proposed_path_accuracy: float | None = Field(default=None, ge=0, le=1)
-    mean_absolute_error_c: float | None = Field(default=None, ge=0)
-    interval_coverage: float | None = Field(default=None, ge=0, le=1)
     pending_path_changes: int = Field(ge=0)
     confirmed_path_changes: int = Field(ge=0)
     evidence_group_reliability: list[EvidenceGroupReliability] = Field(
@@ -465,21 +443,6 @@ def _evaluate_signal(
     *,
     snapshot_archived: bool,
 ) -> SettledSignalEvaluation:
-    lower = signal.forecast_high_temperature_lower_c
-    center = signal.forecast_high_temperature_c
-    upper = signal.forecast_high_temperature_upper_c
-    realized_path = None
-    interval_hit = None
-    absolute_error = None
-    if lower is not None and center is not None and upper is not None:
-        if settlement.high_temperature_c < lower:
-            realized_path = PathTendency.COLD
-        elif settlement.high_temperature_c > upper:
-            realized_path = PathTendency.HOT
-        else:
-            realized_path = PathTendency.BASELINE
-        interval_hit = lower <= settlement.high_temperature_c <= upper
-        absolute_error = abs(settlement.high_temperature_c - center)
     proposed = signal.proposed_path_tendency or signal.path_tendency
     local_at = signal.as_of.astimezone(ZoneInfo(timezone_name))
     return SettledSignalEvaluation(
@@ -490,18 +453,8 @@ def _evaluate_signal(
         season=_season(local_at.month),
         mechanism_family=_mechanism_family(signal.dominant_mechanism),
         settled_high_temperature_c=settlement.high_temperature_c,
-        forecast_high_temperature_c=center,
-        absolute_error_c=(round(absolute_error, 4) if absolute_error is not None else None),
-        interval_hit=interval_hit,
-        realized_path_tendency=realized_path,
         persisted_path_tendency=signal.path_tendency,
         proposed_path_tendency=proposed,
-        persisted_path_correct=(
-            signal.path_tendency is realized_path if realized_path is not None else None
-        ),
-        proposed_path_correct=(
-            proposed is realized_path if realized_path is not None else None
-        ),
         signal_eligible=signal.signal_eligible,
         transition_status=signal.transition_status,
         supporting_evidence_groups=signal.supporting_evidence_groups,
@@ -529,7 +482,6 @@ def _build_regime_memories(
     for key, items in sorted(grouped.items()):
         station, season, hour_band, mechanism = key
         settled_days = len({item.local_date for item in items})
-        evaluable = [item for item in items if item.realized_path_tendency is not None]
         review_ready = (
             settled_days >= minimum_review_days
             and len(items) >= minimum_review_signals
@@ -550,23 +502,6 @@ def _build_regime_memories(
                 settled_days=settled_days,
                 signal_count=len(items),
                 eligible_signal_count=sum(item.signal_eligible for item in items),
-                evaluable_path_signals=len(evaluable),
-                persisted_path_accuracy=_mean_bool(
-                    [item.persisted_path_correct for item in evaluable]
-                ),
-                proposed_path_accuracy=_mean_bool(
-                    [item.proposed_path_correct for item in evaluable]
-                ),
-                mean_absolute_error_c=_mean(
-                    [
-                        item.absolute_error_c
-                        for item in items
-                        if item.absolute_error_c is not None
-                    ]
-                ),
-                interval_coverage=_mean_bool(
-                    [item.interval_hit for item in items if item.interval_hit is not None]
-                ),
                 pending_path_changes=sum(
                     item.transition_status is SignalTransition.PATH_CHANGE_PENDING
                     for item in items
@@ -604,26 +539,12 @@ def _evidence_group_reliability(
     for (source_group, role), observations in sorted(
         grouped.items(), key=lambda value: (value[0][0], value[0][1].value)
     ):
-        evaluable = [
-            item for item in observations if item.persisted_path_correct is not None
-        ]
         reliability.append(
             EvidenceGroupReliability(
                 source_group=source_group,
                 role=role,
                 signal_appearances=len(observations),
                 settled_days=len({item.local_date for item in observations}),
-                evaluable_path_signals=len(evaluable),
-                path_correct_rate=_mean_bool(
-                    [item.persisted_path_correct for item in evaluable]
-                ),
-                mean_absolute_error_c=_mean(
-                    [
-                        item.absolute_error_c
-                        for item in observations
-                        if item.absolute_error_c is not None
-                    ]
-                ),
             )
         )
     return reliability
@@ -641,16 +562,6 @@ def _evidence_increment_reliability(
             grouped[source_group].append(increment)
     output = []
     for source_group, increments in sorted(grouped.items()):
-        improvements = [
-            item.error_improvement_c
-            for item in increments
-            if item.error_improvement_c is not None
-        ]
-        revisions = [
-            item.absolute_forecast_revision_c
-            for item in increments
-            if item.absolute_forecast_revision_c is not None
-        ]
         output.append(
             EvidenceIncrementReliability(
                 source_group=source_group,
@@ -661,11 +572,6 @@ def _evidence_increment_reliability(
                 confounded_change_episodes=sum(
                     item.attribution_confounded for item in increments
                 ),
-                positive_error_improvement_rate=_mean_bool(
-                    [value > 0 for value in improvements]
-                ),
-                mean_error_improvement_c=_mean(improvements),
-                mean_absolute_forecast_revision_c=_mean(revisions),
                 causal_claim_allowed=False,
             )
         )
@@ -676,18 +582,6 @@ def _information_increment(
     previous: SettledSignalEvaluation,
     current: SettledSignalEvaluation,
 ) -> InformationIncrement:
-    revision = None
-    if (
-        previous.forecast_high_temperature_c is not None
-        and current.forecast_high_temperature_c is not None
-    ):
-        revision = (
-            current.forecast_high_temperature_c
-            - previous.forecast_high_temperature_c
-        )
-    improvement = None
-    if previous.absolute_error_c is not None and current.absolute_error_c is not None:
-        improvement = previous.absolute_error_c - current.absolute_error_c
     return InformationIncrement(
         from_as_of=previous.as_of,
         to_as_of=current.as_of,
@@ -695,15 +589,6 @@ def _information_increment(
             0.0, (current.as_of - previous.as_of).total_seconds() / 60
         ),
         material_changed_groups=current.material_new_evidence_groups,
-        forecast_revision_c=(round(revision, 6) if revision is not None else None),
-        absolute_forecast_revision_c=(
-            round(abs(revision), 6) if revision is not None else None
-        ),
-        error_before_c=previous.absolute_error_c,
-        error_after_c=current.absolute_error_c,
-        error_improvement_c=(
-            round(improvement, 6) if improvement is not None else None
-        ),
         persisted_path_changed=(
             previous.persisted_path_tendency is not current.persisted_path_tendency
         ),

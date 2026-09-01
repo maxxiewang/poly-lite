@@ -12,7 +12,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
 
-    assert zbaa.policy_version == "zbaa-v6"
+    assert zbaa.policy_version == "zbaa-v7"
     assert zbaa.allowed_data_quality_statuses_by_group["satellite_region"] == [
         "CURRENT",
         "USABLE_WITH_FALLBACK",
@@ -29,7 +29,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "ZBTJ",
         "ZBSJ",
     ]
-    assert zhhh.policy_version == "zhhh-v3"
+    assert zhhh.policy_version == "zhhh-v4"
     assert zbaa.polymarket_city_name == "Beijing"
     assert zhhh.polymarket_city_name == "Wuhan"
     assert zhhh.elevation_m == 33
@@ -45,11 +45,10 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zbaa.climate_notes != zhhh.climate_notes
     assert "降水后地表湿度与蒸发冷却" in zhhh.priority_mechanisms
-    assert zuuu.policy_version == "zuuu-v2"
+    assert zuuu.policy_version == "zuuu-v3"
     assert zuuu.decision_architecture == "scientific_threshold_debate"
     assert zuuu.polymarket_city_name == "Chengdu"
     assert zuuu.timezone == "Asia/Shanghai"
-    assert zuuu.ncei_station_id == "56294099999"
     assert zuuu.elevation_m == 494
     assert zuuu.satellite_provider == "himawari"
     assert zuuu.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
@@ -63,11 +62,10 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zuuu.climate_notes != zhhh.climate_notes
     assert "低云、雾霾和盆地逆温的消散时刻" in zuuu.priority_mechanisms
-    assert zuck.policy_version == "zuck-v2"
+    assert zuck.policy_version == "zuck-v3"
     assert zuck.decision_architecture == "scientific_threshold_debate"
     assert zuck.polymarket_city_name == "Chongqing"
     assert zuck.timezone == "Asia/Shanghai"
-    assert zuck.ncei_station_id == "57516099999"
     assert zuck.elevation_m == 416
     assert zuck.satellite_provider == "himawari"
     assert zuck.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
@@ -81,13 +79,11 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zuck.climate_notes != zuuu.climate_notes
     assert "丘陵河谷风、边界层混合与局地热储存" in zuck.priority_mechanisms
-    assert lemd.policy_version == "lemd-v4"
+    assert lemd.policy_version == "lemd-v5"
     assert lemd.decision_architecture == "scientific_threshold_debate"
     assert lemd.polymarket_city_name == "Madrid"
     assert lemd.timezone == "Europe/Madrid"
-    assert lemd.ncei_station_id == "08221099999"
     assert lemd.elevation_m == 609
-    assert lemd.baseline_anchor_local_hour == 7
     assert lemd.expected_peak_local_hour_median == 16
     assert lemd.dry_heating_dewpoint_depression_c == 12
     assert lemd.wind_shift_watch_degrees == 45
@@ -103,10 +99,9 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "LEGT",
         "LECU",
     ]
-    assert kdal.policy_version == "kdal-v1"
+    assert kdal.policy_version == "kdal-v2"
     assert kdal.polymarket_city_name == "Dallas"
     assert kdal.timezone == "America/Chicago"
-    assert kdal.ncei_station_id == "72258013960"
     assert kdal.expected_peak_local_hour_median == 16
     assert kdal.himawari_supported is False
     assert kdal.satellite_provider == "goes"
@@ -127,16 +122,14 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "KHQZ",
         "KTKI",
     ]
-    assert sbgr.policy_version == "sbgr-v2"
+    assert sbgr.policy_version == "sbgr-v3"
     assert sbgr.decision_architecture == "scientific_threshold_debate"
     assert sbgr.polymarket_city_name == "Sao Paulo"
     assert sbgr.timezone == "America/Sao_Paulo"
-    assert sbgr.ncei_station_id == "83746099999"
     assert sbgr.elevation_m == 745
     assert sbgr.expected_peak_local_hour_median == 16
     assert sbgr.satellite_provider == "goes"
     assert sbgr.radar_site is None
-    assert "temperature_outlook" in sbgr.minimum_evidence_groups
     assert "satellite_scene" in sbgr.minimum_evidence_groups
     assert sbgr.conditional_semantic_success_groups == ["satellite_scene"]
     assert [airport.station for airport in sbgr.neighbor_airports] == [

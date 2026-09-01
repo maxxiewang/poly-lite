@@ -6,10 +6,8 @@ from weather_agent.models import (
     EvidenceItem,
     EvidencePackage,
     HeatingPhase,
-    ObservedPathStatus,
     PathTendency,
     Predictability,
-    RecoveryLevel,
     WeatherSignal,
     WeatherState,
 )
@@ -20,10 +18,8 @@ __all__ = [
     "EvidenceItem",
     "EvidencePackage",
     "HeatingPhase",
-    "ObservedPathStatus",
     "PathTendency",
     "Predictability",
-    "RecoveryLevel",
     "WeatherSignal",
     "WeatherState",
 ]

@@ -23,8 +23,6 @@ from weather_agent.models import (
     HypothesisCategory,
     InvestigationFindings,
     MechanismHypothesis,
-    ObservedPathStatus,
-    ObservedPhenomenonAssessment,
     PathTendency,
     Predictability,
     ThresholdScenarioCase,
@@ -48,18 +46,8 @@ def _item(as_of, name, group, values=None):
 
 
 class BackgroundFixture:
-    def __init__(self, missing_baseline=False):
-        self.missing_baseline = missing_baseline
-
     def enrich(self, package, profile):
-        groups = {
-            "baseline_comparison": {},
-            "solar_window": {},
-            "observed_heating_status": {},
-            "recovery_capacity": {},
-        }
-        if self.missing_baseline:
-            groups.pop("baseline_comparison")
+        groups = {"solar_window": {}}
         return [
             _item(package.as_of, group, group, values)
             for group, values in groups.items()
@@ -75,7 +63,6 @@ def lemd_harness(monkeypatch, tmp_path):
         semantic="SUCCEEDED",
         risk=True,
         flaky_meteosat=False,
-        missing_baseline=False,
     )
     calls = []
     sources = []
@@ -226,7 +213,6 @@ def lemd_harness(monkeypatch, tmp_path):
                         for name in (
                             "phenomenon",
                             "regional_consistency",
-                            "normal_comparison",
                             "surface_energy",
                             "cloud_attribution",
                             "independent_verification",
@@ -242,14 +228,6 @@ def lemd_harness(monkeypatch, tmp_path):
                             supporting_evidence_ids=["current"],
                         )
                     ],
-                    observed_phenomenon=ObservedPhenomenonAssessment(
-                        path_status=ObservedPathStatus.NEAR_BASELINE,
-                        finding="The offline path remains near its reference",
-                        confidence=Predictability.MEDIUM,
-                        reference_quality=Predictability.MEDIUM,
-                        reference_description="Offline Madrid baseline fixture",
-                        supporting_evidence_ids=["current"],
-                    ),
                     competing_hypotheses=hypotheses,
                     causal_conclusion_status=CausalConclusionStatus.PARTIAL,
                     causal_chain=[
@@ -326,7 +304,7 @@ def lemd_harness(monkeypatch, tmp_path):
         lambda database: [
             cli.MetarHeatingFeatureEnricher(),
             cli.UpstreamSurfaceNetworkEnricher(),
-            BackgroundFixture(options.missing_baseline),
+            BackgroundFixture(),
         ],
     )
 
@@ -375,7 +353,7 @@ def test_lemd_formal_entry_runs_shared_scientific_chain(lemd_harness):
     assert task.current_temperature_c == 30
     assert task.remaining_warming_required_c == 2
     assert run.state.local_date == date(2026, 8, 31)
-    assert run.signal.policy_version == "lemd-v4"
+    assert run.signal.policy_version == "lemd-v5"
     assert run.signal.threshold_signal_eligible
     assert run.task_report.publication_status.value == "RELEASED"
     repository = SQLiteWeatherRepository(lemd_harness.database)
@@ -383,12 +361,10 @@ def test_lemd_formal_entry_runs_shared_scientific_chain(lemd_harness):
     assert len(repository.list_decision_traces("LEMD")) == 1
 
 
-@pytest.mark.parametrize("missing", ["meteosat", "baseline", "semantic"])
+@pytest.mark.parametrize("missing", ["meteosat", "semantic"])
 def test_lemd_required_inputs_withhold_publication(lemd_harness, missing):
     if missing == "meteosat":
         lemd_harness.runtime.meteosat = False
-    elif missing == "baseline":
-        lemd_harness.options.missing_baseline = True
     else:
         lemd_harness.options.semantic = "FAILED"
 

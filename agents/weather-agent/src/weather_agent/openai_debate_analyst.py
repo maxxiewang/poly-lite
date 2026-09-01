@@ -30,7 +30,7 @@ from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v2"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v3"
 
 
 def build_scenario_instructions(
@@ -57,9 +57,9 @@ neutral frozen InvestigationCaseFile, not raw observations. Accept its findings
 as the shared factual record. Do not reinterpret unseen satellite pixels, invent
 new observations, or cite an evidence id that the case file did not cite.
 
-Use the Python-assigned evidence roles in evidence_catalog. Historical references
-and forecast guidance may constrain a scenario but cannot by themselves establish
-today's path or causal mechanism. Treat causal_conclusion_status=UNRESOLVED as a
+Use the Python-assigned evidence roles in evidence_catalog. Forecast guidance may
+constrain a scenario but cannot by itself establish today's path or causal
+mechanism. Treat causal_conclusion_status=UNRESOLVED as a
 real limitation, not an invitation to complete the story yourself.
 
 This is scenario construction, not a vote and not a forced conclusion. If the
@@ -107,15 +107,15 @@ with Z. Leave it null when the frozen evidence cannot support a useful window.
 Apply the evidence hierarchy in the frozen catalog. A formal directional
 recommendation must be grounded in cited live observations, deterministic
 derivations from those observations, remote sensing, or regional corroboration.
-HISTORICAL_REFERENCE and FORECAST_GUIDANCE are contextual and cannot alone
-justify EXCEEDS_THRESHOLD or DOES_NOT_EXCEED_THRESHOLD. If the observed
+FORECAST_GUIDANCE is contextual and cannot alone justify EXCEEDS_THRESHOLD or
+DOES_NOT_EXCEED_THRESHOLD. If the observed
 phenomenon or causal attribution remains unresolved and neither threshold
 scenario has a clear observational advantage, return NO_RECOMMENDATION.
 
 Also provide the secondary heating-chain diagnosis fields in AnalysisProposal:
-path_tendency, heating_phase, mechanism, recovery state, invalidation/watch
-conditions and rationale. HOT does not automatically mean exceeds; COLD does
-not automatically mean does-not-exceed.
+path_tendency, heating_phase, mechanism, invalidation/watch conditions and
+rationale. HOT does not automatically mean exceeds; COLD does not automatically
+mean does-not-exceed.
 
 Station profile:
 {profile.model_dump_json(indent=2)}

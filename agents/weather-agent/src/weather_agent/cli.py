@@ -14,13 +14,11 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageDraw
 from agents.agent_output import AgentOutputSchemaBase
-from agents.exceptions import ModelBehaviorError
 
 from weather_agent.aviation_weather import (
     AviationWeatherClient,
     AviationWeatherEvidenceProvider,
 )
-from weather_agent.baseline import HistoricalHeatingBaselineEnricher
 from weather_agent.config import DEFAULT_CONFIG_PATH, WeatherRuntimeConfig, load_config
 from weather_agent.evidence_pipeline import (
     CompositeEvidenceProvider,
@@ -57,15 +55,12 @@ from weather_agent.meteosat_region import (
 )
 from weather_agent.investment import (
     InvestmentRepository,
-    evaluate_investment_proposal,
-    freeze_forecast_for_market,
 )
 from weather_agent.neighbor_weather import (
     NeighborMetarEvidenceProvider,
     UpstreamSurfaceNetworkEnricher,
 )
 from weather_agent.models import SUPPORTED_STATIONS
-from weather_agent.ncei_history import NceiGlobalHourlyClient, NceiMetarHistoryStore
 from weather_agent.nws_radar import (
     NwsRadarEvidenceProvider,
     NwsRidgeRadarClient,
@@ -75,7 +70,6 @@ from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.openai_debate_analyst import OpenAIThresholdDebateAnalyst
 from weather_agent.openai_investigator import OpenAIWeatherInvestigator
-from weather_agent.openai_investment import InvestmentHandoff, OpenAIInvestmentAnalyst
 from weather_agent.openai_scientific_investigator import (
     OpenAIScientificWeatherInvestigator,
 )
@@ -84,11 +78,7 @@ from weather_agent.polymarket_market import (
     PolymarketMarketStore,
     PolymarketWeatherMarketClient,
 )
-from weather_agent.prediction import (
-    ObservedHeatingStatusEnricher,
-    RecoveryCapacityEnricher,
-    SolarHeatingWindowEnricher,
-)
+from weather_agent.prediction import SolarHeatingWindowEnricher
 from weather_agent.repository import SQLiteWeatherRepository
 from weather_agent.replay import (
     ReplayRepository,
@@ -101,7 +91,6 @@ from weather_agent.radar_scene import (
     FileRadarSemanticCache,
     OpenAIAgentsRadarVisionBackend,
 )
-from weather_agent.temperature_outlook import SameDayHighTemperatureOutlookEnricher
 from weather_agent.satellite_scene import (
     CommonSatelliteSceneAnalyzer,
     FileSatelliteSemanticCache,
@@ -212,13 +201,6 @@ def _parser() -> argparse.ArgumentParser:
     vision.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
     vision.add_argument("--model")
 
-    history = subparsers.add_parser(
-        "baseline-sync", help="download prior-year NOAA NCEI airport METAR history"
-    )
-    history.add_argument("--station", choices=STATION_CHOICES, required=True)
-    history.add_argument("--database")
-    history.add_argument("--years", type=int, nargs="+")
-
     analyze = subparsers.add_parser(
         "analyze", help="run the complete live evidence + OpenAI Agent pipeline"
     )
@@ -262,26 +244,6 @@ def _parser() -> argparse.ArgumentParser:
         "--himawari", action=argparse.BooleanOptionalAction, default=None
     )
     shadow_tick.add_argument(
-        "--vision", action=argparse.BooleanOptionalAction, default=None
-    )
-
-    opportunity = subparsers.add_parser(
-        "opportunity",
-        help="run market-blind weather analysis then hand off to investment analysis",
-    )
-    opportunity.add_argument("--station", choices=STATION_CHOICES, required=True)
-    opportunity.add_argument("--database")
-    opportunity.add_argument("--hours", type=int)
-    opportunity.add_argument("--model")
-    opportunity.add_argument(
-        "--threshold-c",
-        type=float,
-        help="strict-GT weather task; required for scientific threshold stations",
-    )
-    opportunity.add_argument(
-        "--himawari", action=argparse.BooleanOptionalAction, default=None
-    )
-    opportunity.add_argument(
         "--vision", action=argparse.BooleanOptionalAction, default=None
     )
 
@@ -427,15 +389,6 @@ def main() -> None:
                 indent=2,
             )
         )
-        return
-    if args.command == "baseline-sync":
-        years = args.years or list(
-            range(datetime.now(timezone.utc).year - 5, datetime.now(timezone.utc).year)
-        )
-        result = asyncio.run(
-            _sync_history(profile, database, sorted(set(years)))
-        )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
         return
     if args.command == "fetch":
         package = asyncio.run(
@@ -603,26 +556,6 @@ def main() -> None:
             )
         )
         print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
-        return
-    if args.command == "opportunity":
-        vision_enabled = (
-            config.vision.enabled if args.vision is None else args.vision
-        )
-        result = asyncio.run(
-            _opportunity(
-                args.station,
-                hours,
-                database,
-                himawari,
-                config.llm,
-                config.weather,
-                config.vision,
-                vision_enabled,
-                args.model,
-                threshold_c=args.threshold_c,
-            )
-        )
-        print(json.dumps(result, ensure_ascii=False, indent=2))
         return
     if args.command == "replay":
         settled_high_c = (
@@ -1006,11 +939,7 @@ def _deterministic_enrichers(database: str):
     return [
         MetarHeatingFeatureEnricher(),
         UpstreamSurfaceNetworkEnricher(),
-        HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
-        SameDayHighTemperatureOutlookEnricher(NceiMetarHistoryStore(database)),
         SolarHeatingWindowEnricher(),
-        ObservedHeatingStatusEnricher(),
-        RecoveryCapacityEnricher(),
     ]
 
 
@@ -1198,107 +1127,6 @@ def _build_weather_analyst(profile: StationProfile, llm_config, model: str | Non
             llm_config, model_override=model
         )
     return OpenAIWeatherAnalyst.from_config(llm_config, model_override=model)
-
-
-async def _opportunity(
-    station: str,
-    hours: int,
-    database: str,
-    himawari: bool,
-    llm_config,
-    weather_config,
-    vision_config,
-    vision_enabled: bool,
-    model: str | None,
-    threshold_c: float | None = None,
-):
-    """Code-controlled handoff: freeze weather before any market request."""
-    weather_run = None
-    for attempt in range(2):
-        try:
-            weather_run = await _analyze(
-                station,
-                hours,
-                database,
-                himawari,
-                llm_config,
-                weather_config,
-                vision_config,
-                vision_enabled,
-                model,
-                threshold_c=threshold_c,
-            )
-            break
-        except ModelBehaviorError:
-            if attempt == 1:
-                raise
-    assert weather_run is not None
-    outlook_items = [
-        item
-        for item in weather_run.evidence.items
-        if item.source_group == "temperature_outlook"
-    ]
-    if not outlook_items:
-        raise ValueError("temperature_outlook is required for investment handoff")
-    outlook = max(outlook_items, key=lambda item: item.available_at)
-    samples = outlook.values.get("forecast_sample_highs_c")
-    if not isinstance(samples, list) or not samples:
-        raise ValueError("temperature outlook has no forecast sample distribution")
-
-    profile = StationProfileRepository().load(station)
-    if not profile.polymarket_city_name:
-        raise ValueError(f"station has no Polymarket city mapping: {station}")
-    market = await PolymarketWeatherMarketClient().capture(
-        station=station,
-        city_name=profile.polymarket_city_name,
-        local_date=weather_run.state.local_date,
-    )
-    PolymarketMarketStore(database).save(market)
-    forecast = freeze_forecast_for_market(
-        weather_run.signal,
-        market,
-        [float(value) for value in samples],
-        calibration_ready=False,
-        evidence=weather_run.evidence,
-    )
-    repository = InvestmentRepository(database)
-    repository.save_forecast(forecast)
-    previous = repository.latest_trade_signal(station, forecast.local_date)
-    proposal = await OpenAIInvestmentAnalyst.from_config(
-        llm_config, model_override=model
-    ).analyze(
-        InvestmentHandoff(
-            weather_forecast=forecast,
-            weather_signal=weather_run.signal,
-            market_snapshot=market,
-            previous_trade_signal=previous,
-        )
-    )
-    selected_quote = next(
-        quote for quote in market.quotes if quote.bucket.label == proposal.bucket_label
-    )
-    confirmations = (
-        2
-        if previous is not None
-        and previous.bucket_label == proposal.bucket_label
-        and previous.side == proposal.side
-        else 1
-    )
-    trade_signal = evaluate_investment_proposal(
-        forecast,
-        market,
-        proposal,
-        fee_rate=selected_quote.taker_fee_rate,
-        confirmations=confirmations,
-    )
-    repository.save_trade_signal(trade_signal)
-    return {
-        "weather_signal": weather_run.signal.model_dump(mode="json"),
-        "frozen_weather_forecast": forecast.model_dump(mode="json"),
-        "investment_proposal": proposal.model_dump(mode="json"),
-        "trade_signal": trade_signal.model_dump(mode="json"),
-        "execution_enabled": False,
-    }
 
 
 def _meteosat_provider(database: str, weather_config, *, scene_analyzer=None):
@@ -1672,29 +1500,10 @@ async def _vision_check(llm_config, vision_config, model_override: str | None):
     }
 
 
-async def _sync_history(profile, database: str, years: list[int]):
-    client = NceiGlobalHourlyClient()
-    store = NceiMetarHistoryStore(database)
-    imported = {}
-    for year in years:
-        csv_text = await client.fetch_year(profile.ncei_station_id, year)
-        imported[str(year)] = store.import_ncei_csv(profile.station, year, csv_text)
-    return {
-        "station": profile.station,
-        "ncei_station_id": profile.ncei_station_id,
-        "imported_by_year": imported,
-        "stored_records": store.count(profile.station),
-    }
-
-
 def _compact_status(package, profile) -> str:
     groups = {
         "heating_chain_features",
-        "baseline_comparison",
-        "temperature_outlook",
         "solar_window",
-        "observed_heating_status",
-        "recovery_capacity",
         "upstream_surface_network",
         "radiation_cloud",
         "surface_radiation",

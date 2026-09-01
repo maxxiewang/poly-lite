@@ -28,7 +28,6 @@ class StationProfile(BaseModel):
     latitude: float
     longitude: float
     elevation_m: float | None = None
-    ncei_station_id: str
     policy_version: str
     decision_architecture: Literal[
         "single_analyst", "hot_cold_debate", "scientific_threshold_debate"
@@ -36,7 +35,6 @@ class StationProfile(BaseModel):
         "single_analyst"
     )
     polymarket_city_name: str | None = None
-    baseline_anchor_local_hour: int = Field(default=5, ge=0, le=22)
     himawari_supported: bool = True
     satellite_provider: Literal["himawari", "meteosat", "goes"] = "himawari"
     expected_peak_local_hour_median: int | None = Field(default=None, ge=0, le=23)

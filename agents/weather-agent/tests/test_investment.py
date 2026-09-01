@@ -228,12 +228,12 @@ def test_hot_mechanism_creates_non_executable_warm_shadow_distribution() -> None
     shadow = forecast.shadow_adjustment
     assert shadow is not None
     assert shadow.direction == "WARM"
-    assert shadow.strength == "MODERATE"
+    assert shadow.strength == "MILD"
     assert shadow.calibrated is False
     assert shadow.execution_eligible is False
-    baseline_hot = forecast.bucket_probabilities[-1].probability
+    base_hot = forecast.bucket_probabilities[-1].probability
     shadow_hot = shadow.bucket_probabilities[-1].probability
-    assert shadow_hot > baseline_hot
+    assert shadow_hot > base_hot
 
 
 def test_upstream_boundary_overrides_hot_signal_in_shadow_only() -> None:
@@ -251,7 +251,7 @@ def test_upstream_boundary_overrides_hot_signal_in_shadow_only() -> None:
     assert shadow.strength == "STRONG"
     assert "UPSTREAM_COLD_MOIST_BOUNDARY" in shadow.reason_codes
     assert shadow.bucket_probabilities[-1].probability < 1 / 3
-    # Formal fair probabilities remain the unadjusted historical distribution.
+    # Formal fair probabilities remain the unadjusted caller-supplied distribution.
     assert forecast.bucket_probabilities[-1].probability == 1 / 3
 
 
@@ -289,7 +289,7 @@ def _signal() -> WeatherSignal:
         station="KDAL",
         as_of=AT,
         signal_eligible=True,
-        policy_version="kdal-v1",
+        policy_version="kdal-v2",
     )
 
 
@@ -316,10 +316,6 @@ def _mechanism_evidence(*, boundary: bool = False) -> EvidencePackage:
             item(
                 "heating_chain_features",
                 {"latest_precipitation_reported": False},
-            ),
-            item(
-                "recovery_capacity",
-                {"capacity": "HIGH", "hot_breakout_potential": "HIGH"},
             ),
             item("forecast_context", {"hazard_codes": []}),
         ],

@@ -24,8 +24,6 @@ from weather_agent.models import (
     HypothesisCategory,
     InvestigationFindings,
     MechanismHypothesis,
-    ObservedPathStatus,
-    ObservedPhenomenonAssessment,
     PathTendency,
     Predictability,
     ThresholdScenarioCase,
@@ -53,14 +51,7 @@ class WuhanBackgroundFixture:
         self.options = options
 
     def enrich(self, package, profile):
-        groups = {
-            "baseline_comparison": {},
-            "solar_window": {},
-            "observed_heating_status": {},
-            "recovery_capacity": {},
-        }
-        if self.options.missing_baseline:
-            groups.pop("baseline_comparison")
+        groups = {"solar_window": {}}
         return [
             _item(package.as_of, f"wuhan-{group}", group, values)
             for group, values in groups.items()
@@ -73,7 +64,6 @@ def zhhh_harness(monkeypatch, tmp_path):
         now=datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
     )
     options = SimpleNamespace(
-        missing_baseline=False,
         missing_neighbors=False,
         missing_swr=False,
         missing_taf=False,
@@ -258,7 +248,6 @@ def zhhh_harness(monkeypatch, tmp_path):
                         for name in (
                             "phenomenon",
                             "regional_consistency",
-                            "normal_comparison",
                             "surface_energy",
                             "cloud_attribution",
                             "independent_verification",
@@ -266,14 +255,6 @@ def zhhh_harness(monkeypatch, tmp_path):
                             "remaining_heating_assessment",
                         )
                     },
-                    observed_phenomenon=ObservedPhenomenonAssessment(
-                        path_status=ObservedPathStatus.NEAR_BASELINE,
-                        finding="The observed Wuhan path is measurable.",
-                        confidence=Predictability.MEDIUM,
-                        reference_quality=Predictability.MEDIUM,
-                        reference_description="Offline historical fixture.",
-                        supporting_evidence_ids=["zhhh-current"],
-                    ),
                     competing_hypotheses=hypotheses,
                     causal_conclusion_status=CausalConclusionStatus.PARTIAL,
                     causal_chain=[
@@ -407,7 +388,7 @@ def test_zhhh_formal_entry_runs_public_scientific_threshold_chain(zhhh_harness):
     assert task.current_temperature_c == 29
     assert task.remaining_warming_required_c == 2
     assert run.state.local_date == date(2026, 9, 1)
-    assert run.signal.policy_version == "zhhh-v3"
+    assert run.signal.policy_version == "zhhh-v4"
     assert run.signal.threshold_signal_eligible
     assert run.task_report is not None
     assert run.task_report.answer.value == "YES"
@@ -423,12 +404,10 @@ def test_zhhh_formal_entry_runs_public_scientific_threshold_chain(zhhh_harness):
 
 @pytest.mark.parametrize(
     "missing",
-    ["baseline", "neighbors", "swr", "taf", "region", "semantic"],
+    ["neighbors", "swr", "taf", "region", "semantic"],
 )
 def test_zhhh_missing_required_inputs_withhold_yes_no(zhhh_harness, missing):
-    if missing == "baseline":
-        zhhh_harness.options.missing_baseline = True
-    elif missing == "neighbors":
+    if missing == "neighbors":
         zhhh_harness.options.missing_neighbors = True
     elif missing == "swr":
         zhhh_harness.options.missing_swr = True

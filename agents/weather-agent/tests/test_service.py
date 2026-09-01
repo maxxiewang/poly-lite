@@ -42,10 +42,7 @@ class FrozenEvidenceProvider:
             "surface_radiation",
             "satellite_region",
             "satellite_scene",
-            "baseline_comparison",
             "solar_window",
-            "observed_heating_status",
-            "recovery_capacity",
         )
         return EvidencePackage(
             station=station,
@@ -106,7 +103,7 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v6"
+    assert run.signal.policy_version == "zbaa-v7"
     assert saved == run.state
     assert repository.count_signals() == 1
     assert repository.list_evidence_snapshots("ZBAA") == [run.evidence]
@@ -251,7 +248,6 @@ def test_service_persists_scientific_case_file_and_threshold_trace(tmp_path) -> 
                 findings=InvestigationFindings(
                     phenomenon=assessment,
                     regional_consistency=assessment,
-                    normal_comparison=assessment,
                     surface_energy=assessment,
                     cloud_attribution=assessment,
                     independent_verification=assessment,
@@ -383,10 +379,7 @@ def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:
         "surface_observation",
         "satellite_region",
         "satellite_scene",
-        "baseline_comparison",
         "solar_window",
-        "observed_heating_status",
-        "recovery_capacity",
     ]
     evidence = EvidencePackage(
         station="ZBAA",
@@ -641,53 +634,7 @@ def test_kdal_requires_successful_satellite_and_radar_semantics_on_risk_days() -
     ]
 
 
-def test_validation_copies_deterministic_temperature_outlook_to_signal() -> None:
-    as_of = datetime(2026, 8, 28, 18, 0, tzinfo=UTC)
-    profile = StationProfileRepository().load("KDAL")
-    items = [
-        EvidenceItem(
-            evidence_id=f"required-{index}",
-            source="fixture",
-            source_group=group,
-            observed_at=as_of,
-            available_at=as_of,
-            summary=group,
-            values=(
-                {
-                    "forecast_high_temperature_c": 37.0,
-                    "forecast_high_temperature_lower_c": 36.0,
-                    "forecast_high_temperature_upper_c": 38.0,
-                    "sample_days": 42,
-                    "outlook_version": "test-v1",
-                }
-                if group == "temperature_outlook"
-                else {"semantic_status": "SUCCEEDED"}
-                if group in {"satellite_scene", "radar_scene"}
-                else {}
-            ),
-        )
-        for index, group in enumerate(profile.minimum_evidence_groups)
-    ]
-    proposal = AnalysisProposal(
-        path_tendency=PathTendency.BASELINE,
-        heating_phase=HeatingPhase.HEATING,
-        predictability=Predictability.HIGH,
-        supporting_evidence_ids=["required-0"],
-        rationale="Baseline warming continues.",
-    )
-
-    signal = validate_proposal(
-        proposal, EvidencePackage(station="KDAL", as_of=as_of, items=items), profile
-    )
-
-    assert signal.signal_eligible is True
-    assert signal.forecast_high_temperature_c == 37.0
-    assert signal.forecast_high_temperature_lower_c == 36.0
-    assert signal.forecast_high_temperature_upper_c == 38.0
-    assert signal.temperature_outlook_sample_days == 42
-
-
-def test_build_threshold_question_uses_frozen_metar_and_historical_samples() -> None:
+def test_build_threshold_question_uses_only_frozen_metar() -> None:
     as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
     evidence = EvidencePackage(
         station="ZBAA",
@@ -705,15 +652,6 @@ def test_build_threshold_question_uses_frozen_metar_and_historical_samples() -> 
                     "latest_temperature_c": 28.0,
                 },
             ),
-            EvidenceItem(
-                evidence_id="outlook",
-                source="fixture",
-                source_group="temperature_outlook",
-                observed_at=as_of,
-                available_at=as_of,
-                summary="Historical sample highs.",
-                values={"forecast_sample_highs_c": [28.0, 29.0, 30.0, 31.0]},
-            ),
         ],
     )
 
@@ -723,8 +661,6 @@ def test_build_threshold_question_uses_frozen_metar_and_historical_samples() -> 
     assert question.operator == ">"
     assert question.required_reported_temperature_c == 30
     assert question.remaining_warming_required_c == 2.0
-    assert question.historical_cross_rate == 0.5
-    assert question.historical_sample_days == 4
 
 
 def test_equal_integer_report_does_not_cross_strict_threshold() -> None:
@@ -784,10 +720,7 @@ def test_threshold_eligibility_is_independent_of_path_direction() -> None:
         "surface_radiation",
         "satellite_region",
         "satellite_scene",
-        "baseline_comparison",
         "solar_window",
-        "observed_heating_status",
-        "recovery_capacity",
     )
     evidence = EvidencePackage(
         station="ZBAA",
@@ -848,7 +781,7 @@ def test_threshold_signal_cannot_be_published_from_context_alone() -> None:
             "minimum_evidence_groups": [
                 "surface_observation",
                 "radiation_cloud",
-                "baseline_comparison",
+                "forecast_context",
             ],
             "minimum_evidence_products": {"radiation_cloud": ["CLOT"]},
                 "minimum_semantic_success_groups": [],
@@ -872,7 +805,6 @@ def test_threshold_signal_cannot_be_published_from_context_alone() -> None:
             for evidence_id, source_group in (
                 ("surface", "surface_observation"),
                 ("cloud", "radiation_cloud"),
-                ("baseline", "baseline_comparison"),
                 ("taf", "forecast_context"),
             )
         ],
@@ -881,7 +813,7 @@ def test_threshold_signal_cannot_be_published_from_context_alone() -> None:
         path_tendency=PathTendency.COLD,
         heating_phase=HeatingPhase.STALLED,
         predictability=Predictability.MEDIUM,
-        supporting_evidence_ids=["baseline", "taf"],
+        supporting_evidence_ids=["taf"],
         rationale="Only contextual guidance supports this proposal.",
         threshold_c=29,
         threshold_verdict=ThresholdVerdict.DOES_NOT_EXCEED_THRESHOLD,
@@ -897,7 +829,7 @@ def test_threshold_signal_cannot_be_published_from_context_alone() -> None:
     )
     grounded = validate_proposal(
         proposal.model_copy(
-            update={"supporting_evidence_ids": ["surface", "baseline", "taf"]}
+            update={"supporting_evidence_ids": ["surface", "cloud", "taf"]}
         ),
         evidence,
         profile,

@@ -5,8 +5,7 @@
   "latitude": 29.718,
   "longitude": 106.639,
   "elevation_m": 416,
-  "ncei_station_id": "57516099999",
-  "policy_version": "zuck-v2",
+  "policy_version": "zuck-v3",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Chongqing",
   "himawari_supported": true,
@@ -33,10 +32,7 @@
     "surface_radiation",
     "satellite_region",
     "satellite_scene",
-    "baseline_comparison",
     "solar_window",
-    "observed_heating_status",
-    "recovery_capacity",
     "upstream_surface_network"
   ],
   "minimum_evidence_products": {

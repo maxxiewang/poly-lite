@@ -52,11 +52,9 @@ def inspect_evidence_group(
 
 @function_tool
 def inspect_prediction_inputs(ctx: RunContextWrapper[WeatherRunContext]) -> str:
-    """Return deterministic observed-path, solar-window and recovery inputs."""
+    """Return deterministic live-path and solar-window inputs."""
     prediction_groups = {
-        "observed_heating_status",
         "solar_window",
-        "recovery_capacity",
         "upstream_surface_network",
         "satellite_region",
         "satellite_scene",
@@ -122,12 +120,7 @@ Use UNRESOLVED and LOW predictability only when the final path direction itself
 is materially unresolved. Cite supporting and counter evidence ids, state
 uncertainties, and give observable invalidation conditions. Treat
 path_tendency as the predicted final same-day path, not merely the path already
-observed. Read observed_heating_status, solar_window, and recovery_capacity
-separately. Copy heating_debt_c from deterministic evidence; do not estimate it.
-Use temperature_outlook when present as the deterministic historical numerical
-high-temperature baseline. Do not replace its values with an invented number;
-explain weather mechanisms that could invalidate or shift that baseline instead.
-Use recovery_capacity and hot_breakout_potential to describe the remaining
+observed. Use the live METAR sequence and solar_window to describe the remaining
 future opportunity. Provide concrete next_watch_conditions for the next update.
 Treat observation_context as the deterministic delta from the previous run.
 Do not change path_tendency merely to vary wording or because confidence moved.
@@ -152,11 +145,7 @@ def build_agent_input(request: AnalysisRequest) -> str:
     """Send a compact catalog first; tools retain access to full frozen evidence."""
     detailed_groups = {
         "heating_chain_features",
-        "baseline_comparison",
-        "temperature_outlook",
         "solar_window",
-        "observed_heating_status",
-        "recovery_capacity",
         "upstream_surface_network",
     }
     catalog = []
@@ -169,15 +158,7 @@ def build_agent_input(request: AnalysisRequest) -> str:
             "summary": item.summary,
         }
         if item.source_group in detailed_groups:
-            entry["values"] = (
-                {
-                    key: value
-                    for key, value in item.values.items()
-                    if key != "forecast_sample_highs_c"
-                }
-                if item.source_group == "temperature_outlook"
-                else item.values
-            )
+            entry["values"] = item.values
         catalog.append(entry)
     return json.dumps(
         {

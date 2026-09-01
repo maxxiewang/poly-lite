@@ -16,7 +16,7 @@ SUPPORTED_STATIONS = frozenset(
 
 
 class PathTendency(str, Enum):
-    """Expected daily temperature path relative to the frozen baseline."""
+    """Qualitative direction inferred from the current frozen live evidence."""
 
     BASELINE = "BASELINE"
     COLD = "COLD"
@@ -100,13 +100,6 @@ class ThresholdScenarioSide(str, Enum):
     DOES_NOT_EXCEED_THRESHOLD = "DOES_NOT_EXCEED_THRESHOLD"
 
 
-class ObservedPathStatus(str, Enum):
-    BELOW_BASELINE = "BELOW_BASELINE"
-    NEAR_BASELINE = "NEAR_BASELINE"
-    ABOVE_BASELINE = "ABOVE_BASELINE"
-    UNKNOWN = "UNKNOWN"
-
-
 class CausalConclusionStatus(str, Enum):
     """How far the frozen evidence supports a physical causal explanation."""
 
@@ -133,16 +126,8 @@ class EvidenceRole(str, Enum):
     REMOTE_SENSING = "REMOTE_SENSING"
     REGIONAL_CORROBORATION = "REGIONAL_CORROBORATION"
     FORECAST_GUIDANCE = "FORECAST_GUIDANCE"
-    HISTORICAL_REFERENCE = "HISTORICAL_REFERENCE"
     DATA_QUALITY = "DATA_QUALITY"
     OTHER = "OTHER"
-
-
-class RecoveryLevel(str, Enum):
-    LOW = "LOW"
-    MEDIUM = "MEDIUM"
-    HIGH = "HIGH"
-    UNRESOLVED = "UNRESOLVED"
 
 
 class SignalTransition(str, Enum):
@@ -186,7 +171,6 @@ class EvidencePackage(BaseModel):
     station: str
     as_of: datetime
     items: list[EvidenceItem] = Field(default_factory=list)
-    baseline_model_version: Optional[str] = None
 
     @model_validator(mode="after")
     def validate_snapshot(self) -> "EvidencePackage":
@@ -244,10 +228,6 @@ class AnalysisProposal(BaseModel):
     heating_phase: HeatingPhase
     dominant_mechanism: Optional[str] = None
     predictability: Predictability
-    observed_path_status: ObservedPathStatus = ObservedPathStatus.UNKNOWN
-    heating_debt_c: Optional[float] = None
-    recovery_capacity: RecoveryLevel = RecoveryLevel.UNRESOLVED
-    hot_breakout_potential: RecoveryLevel = RecoveryLevel.UNRESOLVED
     supporting_evidence_ids: list[str] = Field(default_factory=list)
     counter_evidence_ids: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
@@ -281,20 +261,6 @@ class AlternativeExplanation(BaseModel):
     explanation: str = Field(min_length=1)
     status: AlternativeExplanationStatus
     rationale: str = Field(min_length=1)
-    supporting_evidence_ids: list[str] = Field(default_factory=list)
-    counter_evidence_ids: list[str] = Field(default_factory=list)
-
-
-class ObservedPhenomenonAssessment(BaseModel):
-    """Explicitly classifies whether a meaningful path anomaly is observed."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    path_status: ObservedPathStatus
-    finding: str = Field(min_length=1)
-    confidence: Predictability
-    reference_quality: Predictability
-    reference_description: str = Field(min_length=1)
     supporting_evidence_ids: list[str] = Field(default_factory=list)
     counter_evidence_ids: list[str] = Field(default_factory=list)
 
@@ -336,13 +302,11 @@ class InvestigationFindings(BaseModel):
 
     phenomenon: CaseFileAssessment
     regional_consistency: CaseFileAssessment
-    normal_comparison: CaseFileAssessment
     surface_energy: CaseFileAssessment
     cloud_attribution: CaseFileAssessment
     independent_verification: CaseFileAssessment
     background_modifiers: CaseFileAssessment
     remaining_heating_assessment: CaseFileAssessment
-    observed_phenomenon: Optional[ObservedPhenomenonAssessment] = None
     competing_hypotheses: list[MechanismHypothesis] = Field(default_factory=list)
     causal_conclusion_status: Optional[CausalConclusionStatus] = None
     alternative_explanations: list[AlternativeExplanation] = Field(default_factory=list)
@@ -354,13 +318,11 @@ class InvestigationFindings(BaseModel):
     stop_reason: str = Field(min_length=1)
 
 
-def investigation_findings_v2_problems(
+def investigation_findings_v3_problems(
     findings: InvestigationFindings,
 ) -> list[str]:
-    """Validate the scientific invariants added by CaseFile V2."""
+    """Validate the scientific invariants required by the current CaseFile."""
     problems: list[str] = []
-    if findings.observed_phenomenon is None:
-        problems.append("observed_phenomenon classification is required")
     categories = {item.category for item in findings.competing_hypotheses}
     required_categories = {
         HypothesisCategory.NORMAL_VARIABILITY,
@@ -386,16 +348,6 @@ def investigation_findings_v2_problems(
     elif not findings.causal_chain:
         problems.append("ESTABLISHED or PARTIAL cause requires a causal_chain")
     if causal_status is CausalConclusionStatus.ESTABLISHED:
-        phenomenon = findings.observed_phenomenon
-        if phenomenon is None or phenomenon.path_status not in {
-            ObservedPathStatus.BELOW_BASELINE,
-            ObservedPathStatus.ABOVE_BASELINE,
-        }:
-            problems.append(
-                "ESTABLISHED cause requires a classified below/above-baseline anomaly"
-            )
-        elif phenomenon.confidence is Predictability.LOW:
-            problems.append("ESTABLISHED cause requires non-LOW anomaly confidence")
         hypotheses_by_category = {
             item.category: item for item in findings.competing_hypotheses
         }
@@ -477,8 +429,10 @@ class InvestigationCaseFile(BaseModel):
                     "task identity and case file investigation id must match"
                 )
         available = set(self.evidence_ids)
-        is_v2 = self.case_file_version.startswith("scientific-case-file-v2")
-        if is_v2:
+        is_current_scientific = self.case_file_version.startswith(
+            ("scientific-case-file-v2", "scientific-case-file-v3")
+        )
+        if is_current_scientific:
             catalog_ids = [item.evidence_id for item in self.evidence_catalog]
             if len(catalog_ids) != len(set(catalog_ids)):
                 raise ValueError("case file evidence catalog contains duplicate ids")
@@ -486,14 +440,15 @@ class InvestigationCaseFile(BaseModel):
                 raise ValueError(
                     "case file evidence catalog must describe the frozen snapshot"
                 )
-            findings_problems = investigation_findings_v2_problems(self.findings)
+            findings_problems = investigation_findings_v3_problems(self.findings)
             if findings_problems:
-                raise ValueError("invalid v2 findings: " + "; ".join(findings_problems))
+                raise ValueError(
+                    "invalid scientific findings: " + "; ".join(findings_problems)
+                )
         cited: set[str] = set()
         assessments = [
             self.findings.phenomenon,
             self.findings.regional_consistency,
-            self.findings.normal_comparison,
             self.findings.surface_energy,
             self.findings.cloud_attribution,
             self.findings.independent_verification,
@@ -506,9 +461,6 @@ class InvestigationCaseFile(BaseModel):
         for explanation in self.findings.alternative_explanations:
             cited.update(explanation.supporting_evidence_ids)
             cited.update(explanation.counter_evidence_ids)
-        if self.findings.observed_phenomenon is not None:
-            cited.update(self.findings.observed_phenomenon.supporting_evidence_ids)
-            cited.update(self.findings.observed_phenomenon.counter_evidence_ids)
         for hypothesis in self.findings.competing_hypotheses:
             cited.update(hypothesis.supporting_evidence_ids)
             cited.update(hypothesis.counter_evidence_ids)
@@ -629,11 +581,6 @@ class WeatherSignal(AnalysisProposal):
     signal_eligible: bool
     threshold_signal_eligible: bool = False
     policy_version: str = Field(min_length=1)
-    forecast_high_temperature_c: Optional[float] = None
-    forecast_high_temperature_lower_c: Optional[float] = None
-    forecast_high_temperature_upper_c: Optional[float] = None
-    temperature_outlook_sample_days: Optional[int] = Field(default=None, ge=1)
-    temperature_outlook_version: Optional[str] = None
     proposed_path_tendency: Optional[PathTendency] = None
     transition_status: SignalTransition = SignalTransition.INITIAL
     path_confirmation_count: int = Field(default=0, ge=0)
@@ -651,17 +598,6 @@ class WeatherSignal(AnalysisProposal):
             raise ValueError(f"unsupported station: {self.station}")
         if self.as_of.tzinfo is None:
             raise ValueError("as_of must be timezone-aware")
-        temperatures = (
-            self.forecast_high_temperature_lower_c,
-            self.forecast_high_temperature_c,
-            self.forecast_high_temperature_upper_c,
-        )
-        if any(value is not None for value in temperatures):
-            if any(value is None for value in temperatures):
-                raise ValueError("temperature outlook requires lower, central and upper")
-            lower, central, upper = temperatures
-            if not lower <= central <= upper:
-                raise ValueError("temperature outlook must be ordered lower <= central <= upper")
         return self
 
 
@@ -733,8 +669,6 @@ class ThresholdQuestion(BaseModel):
     current_temperature_c: Optional[float] = None
     remaining_warming_required_c: Optional[float] = None
     already_crossed: bool = False
-    historical_cross_rate: Optional[float] = Field(default=None, ge=0, le=1)
-    historical_sample_days: Optional[int] = Field(default=None, ge=1)
     identity: Optional[ThresholdTaskIdentity] = None
 
     @model_validator(mode="after")

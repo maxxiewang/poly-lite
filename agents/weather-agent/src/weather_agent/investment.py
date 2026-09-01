@@ -421,7 +421,6 @@ def _mechanism_shadow_policy(
     reasons: list[str] = []
     boundary = _latest_group_values(evidence, "upstream_surface_network")
     features = _latest_group_values(evidence, "heating_chain_features")
-    recovery = _latest_group_values(evidence, "recovery_capacity")
     forecast_hazards = {
         hazard
         for item in evidence.items
@@ -442,24 +441,10 @@ def _mechanism_shadow_policy(
     if direction != "NEUTRAL":
         reasons.append(f"WEATHER_SIGNAL_{direction}")
     strength = "MILD" if direction != "NEUTRAL" else "NONE"
-    if direction == "WARM" and recovery.get("hot_breakout_potential") == "HIGH":
-        strength = "MODERATE"
-        reasons.append("HOT_BREAKOUT_CAPACITY_HIGH")
-    elif direction == "COLD" and recovery.get("capacity") == "LOW":
-        strength = "MODERATE"
-        reasons.append("RECOVERY_CAPACITY_LOW")
-
     uncertainty = "UNCHANGED"
     if forecast_hazards & {"CONVECTION", "PRECIPITATION", "HEATING_LIMITING_CLOUD"}:
         uncertainty = "WIDER"
         reasons.append("TAF_INTERRUPTION_RISK")
-    elif (
-        direction == "WARM"
-        and recovery.get("capacity") == "HIGH"
-        and not forecast_hazards
-    ):
-        uncertainty = "NARROWER"
-        reasons.append("CLEAR_RECOVERY_CONSENSUS")
     if not reasons:
         reasons.append("NO_DIRECTIONAL_MECHANISM")
     return direction, strength, uncertainty, reasons

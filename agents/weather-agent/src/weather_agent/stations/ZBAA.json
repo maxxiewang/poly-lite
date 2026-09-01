@@ -4,8 +4,7 @@
   "timezone": "Asia/Shanghai",
   "latitude": 40.082,
   "longitude": 116.603,
-  "ncei_station_id": "54511099999",
-  "policy_version": "zbaa-v6",
+  "policy_version": "zbaa-v7",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Beijing",
   "climate_notes": [
@@ -24,10 +23,7 @@
     "radiation_cloud",
     "satellite_region",
     "satellite_scene",
-    "baseline_comparison",
-    "solar_window",
-    "observed_heating_status",
-    "recovery_capacity"
+    "solar_window"
   ],
   "minimum_evidence_products": {
     "radiation_cloud": ["CLOT"],

@@ -514,10 +514,7 @@ class InvestigationSession:
 def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
     groups = {
         "heating_chain_features",
-        "baseline_comparison",
         "solar_window",
-        "observed_heating_status",
-        "recovery_capacity",
         "satellite_region",
         "satellite_scene",
     }

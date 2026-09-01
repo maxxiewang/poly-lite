@@ -38,7 +38,7 @@ eligibility, confirmations, and the final action after your proposal.
 
 The forecast may also contain shadow_adjustment. It is an uncalibrated,
 non-executable sensitivity analysis showing how weather mechanisms would tilt
-historical samples. You may discuss it as uncertainty or research context, but
+the caller-supplied frozen samples. You may discuss it as uncertainty or research context, but
 must use bucket_probabilities—not shadow_adjustment.bucket_probabilities—as the
 formal fair probabilities and must never claim the shadow values are tradable.
 
@@ -49,7 +49,7 @@ weather model has identified a useful temperature corridor but has not resolved
 the one- or two-degree market boundary. Recommend WATCH for every single-bucket
 trade inside that corridor, on either YES or NO. In particular, do not turn the
 inability to distinguish two adjacent central buckets into a NO thesis against
-one of them. HOT/COLD describes the path relative to baseline; it does not by
+one of them. HOT/COLD describes a qualitative live path tendency; it does not by
 itself imply the next hotter/colder market bucket.
 
 Do not claim a formal trade merely because raw model-market divergence is

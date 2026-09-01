@@ -282,10 +282,7 @@ class DynamicFixtureInvestigator:
 def test_dynamic_service_persists_signal_and_learning_trace(tmp_path) -> None:
     initial_groups = (
         "surface_observation",
-        "baseline_comparison",
         "solar_window",
-        "observed_heating_status",
-        "recovery_capacity",
     )
     initial = _package(
         *[

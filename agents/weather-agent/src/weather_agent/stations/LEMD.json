@@ -5,11 +5,9 @@
   "latitude": 40.46667,
   "longitude": -3.55556,
   "elevation_m": 609,
-  "ncei_station_id": "08221099999",
-  "policy_version": "lemd-v4",
+  "policy_version": "lemd-v5",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Madrid",
-  "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
   "satellite_provider": "meteosat",
   "expected_peak_local_hour_median": 16,
@@ -17,7 +15,7 @@
   "wind_shift_watch_degrees": 45,
   "climate_notes": [
     "机场海拔约609米，暖季通常干燥、日照强，稳定晴空日的辐射升温具有较强延续性。",
-    "历史模型显示日最高温明显晚于北京，首个最高温时刻中位数约为当地16时；太阳过中天不代表升温即将结束。",
+    "马德里暖季日最高温通常出现在午后；太阳过中天不代表升温即将结束，仍须按实时温度、云、风和剩余太阳窗口判断。",
     "低湿晴空下短时平台不应过早判为封顶，应结合后续温度斜率、露点、风向和剩余太阳窗口判断。",
     "高云或对流云增加、尘雾、降水以及风场突变是打断线性升温路径的主要风险。",
     "Himawari不覆盖马德里；使用EUMETSAT Meteosat MTG FCI区域图像。渲染颜色和亮度不是定量辐射，只有语义状态成功时才能引用视觉识云结论。"
@@ -32,10 +30,7 @@
   "minimum_evidence_groups": [
     "surface_observation",
     "forecast_context",
-    "baseline_comparison",
     "solar_window",
-    "observed_heating_status",
-    "recovery_capacity",
     "satellite_scene"
   ],
   "minimum_semantic_success_groups": [],

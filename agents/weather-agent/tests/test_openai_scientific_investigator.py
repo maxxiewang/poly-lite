@@ -20,8 +20,6 @@ from weather_agent.models import (
     InvestigationFindings,
     HypothesisCategory,
     MechanismHypothesis,
-    ObservedPathStatus,
-    ObservedPhenomenonAssessment,
     Predictability,
     ThresholdQuestion,
 )
@@ -64,20 +62,11 @@ def _findings(evidence_id: str) -> InvestigationFindings:
     return InvestigationFindings(
         phenomenon=assessment,
         regional_consistency=assessment,
-        normal_comparison=assessment,
         surface_energy=assessment,
         cloud_attribution=assessment,
         independent_verification=assessment,
         background_modifiers=assessment,
         remaining_heating_assessment=assessment,
-        observed_phenomenon=ObservedPhenomenonAssessment(
-            path_status=ObservedPathStatus.UNKNOWN,
-            finding="The path cannot yet be classified strongly.",
-            confidence=Predictability.LOW,
-            reference_quality=Predictability.LOW,
-            reference_description="Sparse fixture reference.",
-            supporting_evidence_ids=[evidence_id],
-        ),
         competing_hypotheses=hypotheses,
         causal_conclusion_status=CausalConclusionStatus.PARTIAL,
         causal_chain=["observed energy", "remaining threshold opportunity"],
@@ -135,7 +124,7 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
     assert case_file.task.operator == ">"
     assert case_file.task.required_reported_temperature_c == 30
     assert case_file.evidence_ids == ["known"]
-    assert case_file.case_file_version == "scientific-case-file-v2"
+    assert case_file.case_file_version == "scientific-case-file-v3"
     assert case_file.evidence_catalog[0].role.value == "DIRECT_OBSERVATION"
     assert "evidence_catalog" in seen_payload
     assert seen_payload["evidence_catalog"][0]["evidence_role"] == "DIRECT_OBSERVATION"

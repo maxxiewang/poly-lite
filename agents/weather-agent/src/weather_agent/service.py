@@ -438,7 +438,6 @@ def build_threshold_question(
     """Build deterministic context for one reported-METAR threshold event."""
     current_max = None
     current_temperature = None
-    samples: list[float] = []
     for item in evidence.items:
         if item.source_group == "heating_chain_features":
             value = item.values.get("maximum_temperature_c_so_far")
@@ -447,18 +446,10 @@ def build_threshold_question(
             latest = item.values.get("latest_temperature_c")
             if isinstance(latest, (int, float)):
                 current_temperature = float(latest)
-        elif item.source_group == "temperature_outlook":
-            raw_samples = item.values.get("forecast_sample_highs_c") or []
-            samples = [
-                float(value)
-                for value in raw_samples
-                if isinstance(value, (int, float))
-            ]
     question = ThresholdQuestion(
         threshold_c=threshold_c,
         current_max_temperature_c=current_max,
         current_temperature_c=current_temperature,
-        historical_sample_days=len(samples) or None,
         identity=identity,
     )
     required_report = question.required_reported_temperature_c
@@ -474,11 +465,6 @@ def build_threshold_question(
                 else None
             ),
             "already_crossed": already_crossed,
-            "historical_cross_rate": (
-                round(sum(value > threshold_c for value in samples) / len(samples), 6)
-                if samples
-                else None
-            ),
         }
     )
 
