@@ -7,7 +7,10 @@
 - 机场：SBGR；时区：`America/Sao_Paulo`，使用机场当地日期。
 - 事件：本站当日有效 METAR 最高温严格超过显式摄氏度阈值；例如 `>29℃` 要求报告30℃。
 - 站点策略：`sbgr-v1` → `sbgr-v2`，显式设置 `scientific_threshold_debate`。
-- 公共决策版本：沿用 `scientific-threshold-debate-v1`；案卷沿用 `scientific-case-file-v1`。
+- 接入时公共版本为`scientific-threshold-debate-v1`/`scientific-case-file-v1`；当前已随
+  全机场公共协议升级到`scientific-threshold-debate-v2`/`scientific-case-file-v2`，
+  没有增加SBGR专属编排。V2强制现象分类、正常波动H0及冷热/质量竞争假设，并允许
+  因果未决；旧V1记录保持只读兼容。
 - 复用 `ScientificThresholdWorkflowService` 和全部公共模型角色，没有新增 SBGR 专属
   编排、Investigator、研究员或 Manager。共享修复未改变公共角色和事件口径。
 - 机场坐标、历史站号、邻站和气候参数均沿用既有 v1 配置，本次未重新对外核验。

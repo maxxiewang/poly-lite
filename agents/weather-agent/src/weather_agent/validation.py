@@ -12,6 +12,7 @@ from weather_agent.models import (
     WeatherSignal,
 )
 from weather_agent.profiles import StationProfile
+from weather_agent.evidence_roles import has_formal_signal_grounding
 
 
 def validate_decision_trace(
@@ -78,18 +79,23 @@ def validate_proposal(
     semantic_citations_complete = _required_semantic_evidence_cited(
         evidence, profile, cited
     )
+    live_grounding_complete = has_formal_signal_grounding(
+        evidence.items, proposal.supporting_evidence_ids
+    )
     signal_eligible = (
         proposal.path_tendency is not PathTendency.UNRESOLVED
         and proposal.predictability is not Predictability.LOW
         and bool(proposal.supporting_evidence_ids)
         and not missing_requirements
         and semantic_citations_complete
+        and live_grounding_complete
     )
     threshold_signal_eligible = (
         threshold_question is not None
         and bool(proposal.supporting_evidence_ids)
         and not missing_requirements
         and semantic_citations_complete
+        and live_grounding_complete
         and proposal.threshold_verdict is not ThresholdVerdict.NO_RECOMMENDATION
         and proposal.threshold_predictability is not Predictability.LOW
     )

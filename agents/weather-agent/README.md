@@ -52,7 +52,7 @@ Python 根据机场策略和运行配置选择工具、必需证据与预算
       ↓
 采集基础观测 / 并行预取配置来源，建立证据账本与确定性特征
       ↓
-Scientific Weather Investigator 提出假设并按需调用证据工具
+Scientific Weather Investigator 先判定是否存在异常，再检验竞争假设并按需取证
       ↓
 冻结最终 Evidence 与中立 CaseFile
       ↓
@@ -84,7 +84,10 @@ Python 质量检查
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
 - ZBAA、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
-  证据整理为中立、结构化、冻结的`InvestigationCaseFile`；
+  证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V2强制显式
+  判断路径是否真的偏离，并同时保留正常波动、限温、增温和观测/数据质量四类假设；
+- CaseFile V2允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
+  结构化输出而强迫模型编写原因；旧`scientific-case-file-v1`记录仍可读取；
 - `EXCEEDS_THRESHOLD`与`DOES_NOT_EXCEED_THRESHOLD`研究员只读取同一CaseFile，
   不直接重解释原始卫星图或各自挑选原始数据；
 - 两侧情景必须列出直接证据、必要未来条件、最强反证与可观测失效条件；研究员
@@ -102,7 +105,8 @@ Python 质量检查
   无视觉语义的条件门槛，不引入北京专属的JAXA CLOT/SWR要求，也不虚构巴西雷达源；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
-- Python 校验证据 ID、最低证据组和信号发布资格；
+- Python 校验证据 ID、最低证据组和信号发布资格；历史基线与NWP只能作为参考/指导，
+  正式方向性信号还必须引用当日观测、观测派生、遥感或区域实况证据；
 - SQLite 保存 append-only 信号和机场日最新状态；
 - 普通 Python 应用服务串起证据、Agent、校验和持久化；
 - Aviation Weather Center 的 METAR/TAF 异步 JSON 采集与标准化；
@@ -401,7 +405,10 @@ best bid，并计入归档费率；只有扣费净边际达到`--entry-edge`才�
 链也已复用同一个`InvestigationSession`：`analyze --threshold-c ...`先冻结基础航空
 证据，再由Python并行预取已配置的邻站、点位辐射、区域卫星/视觉和NWP证据；
 `ScientificWeatherInvestigator`判断证据意义并在失败或新缺口时按需重试，最后冻结
-CaseFile。两侧研究员始终没有数据工具，不能各自追加或重解释证据。
+CaseFile。Python同时为案卷证据标注`DIRECT_OBSERVATION`、
+`DETERMINISTIC_DERIVATION`、`REMOTE_SENSING`、`REGIONAL_CORROBORATION`、
+`FORECAST_GUIDANCE`或`HISTORICAL_REFERENCE`等角色；角色不由模型自评。两侧研究员
+始终没有数据工具，不能各自追加或重解释证据。
 
 `shadow-tick`是供系统cron、systemd timer或现有Next.js调度器每1—5分钟调用的幂等入口。
 它只运行落在宽限窗口内的当地时点，不补写已经错过的历史时点；默认时点为当地
@@ -494,7 +501,8 @@ weather-agent --config config/weather-agent.local.toml analyze \
 
 ZBAA、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
-`scientific-threshold-debate-v1`版本写入`weather_decision_traces`。两侧研究员只能
+`scientific-threshold-debate-v2`版本写入`weather_decision_traces`；对应新案卷为
+`scientific-case-file-v2`。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent
 反思的输入，不会在当轮自行修改站点策略。
 

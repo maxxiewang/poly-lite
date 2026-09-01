@@ -13,8 +13,10 @@ from weather_agent.config import LLMConfig, VisionConfig, WeatherRuntimeConfig
 from weather_agent.investigation import InvestigationRunStatus
 from weather_agent.models import (
     AnalysisProposal, AlternativeExplanation, AlternativeExplanationStatus,
-    CaseFileAssessment, EvidenceAssessmentStatus, EvidenceItem, EvidencePackage,
-    HeatingPhase, InvestigationFindings, PathTendency, Predictability,
+    CausalConclusionStatus, CaseFileAssessment, EvidenceAssessmentStatus,
+    EvidenceItem, EvidencePackage, HeatingPhase, HypothesisCategory,
+    InvestigationFindings, MechanismHypothesis, ObservedPathStatus,
+    ObservedPhenomenonAssessment, PathTendency, Predictability,
     ThresholdScenarioCase, ThresholdScenarioSide, ThresholdVerdict,
 )
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
@@ -128,6 +130,20 @@ def sbgr_harness(monkeypatch, tmp_path):
                 status=EvidenceAssessmentStatus.MIXED, finding="Offline evidence fixture",
                 confidence=Predictability.MEDIUM, supporting_evidence_ids=ids,
             )
+            hypotheses = [MechanismHypothesis(
+                hypothesis_id=category.value.lower(), category=category,
+                statement=f"Evaluate {category.value} for SBGR",
+                status=AlternativeExplanationStatus.OPEN,
+                threshold_effect=EvidenceAssessmentStatus.MIXED,
+                expected_signatures=["A future observation distinguishes this case"],
+                rationale="Offline fixture retains the competing explanation",
+                supporting_evidence_ids=["current"],
+            ) for category in (
+                HypothesisCategory.NORMAL_VARIABILITY,
+                HypothesisCategory.HEATING_LIMITING,
+                HypothesisCategory.HEATING_ENHANCING,
+                HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+            )]
             return SimpleNamespace(final_output=InvestigationFindings(
                 **{name: assessment for name in (
                     "phenomenon", "regional_consistency", "normal_comparison",
@@ -138,6 +154,16 @@ def sbgr_harness(monkeypatch, tmp_path):
                     explanation="Marine inflow", status=AlternativeExplanationStatus.OPEN,
                     rationale="Requires further observations", supporting_evidence_ids=["current"],
                 )],
+                observed_phenomenon=ObservedPhenomenonAssessment(
+                    path_status=ObservedPathStatus.BELOW_BASELINE,
+                    finding="Observed cooling is real in the offline fixture",
+                    confidence=Predictability.MEDIUM,
+                    reference_quality=Predictability.MEDIUM,
+                    reference_description="Offline same-day baseline fixture",
+                    supporting_evidence_ids=["current"],
+                ),
+                competing_hypotheses=hypotheses,
+                causal_conclusion_status=CausalConclusionStatus.PARTIAL,
                 causal_chain=["Observed cooling", "Future recovery is uncertain"],
                 evidence_quality=Predictability.MEDIUM, stop_reason="Compare the two scenarios",
             ))
@@ -210,7 +236,10 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     assert run.state.local_date == date(2026, 8, 30)
     assert run.signal.threshold_signal_eligible
     assert run.signal.policy_version == "sbgr-v2"
-    assert run.investigation_trace.hypotheses[0].statement == "Marine inflow"
+    assert any(
+        item.statement == "Marine inflow"
+        for item in run.investigation_trace.hypotheses
+    )
     repo = SQLiteWeatherRepository(harness.database)
     assert repo.count_signals() == repo.count_investigations() == 1
     assert len(repo.list_decision_traces("SBGR")) == 1

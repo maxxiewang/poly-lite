@@ -91,6 +91,37 @@ class ObservedPathStatus(str, Enum):
     UNKNOWN = "UNKNOWN"
 
 
+class CausalConclusionStatus(str, Enum):
+    """How far the frozen evidence supports a physical causal explanation."""
+
+    ESTABLISHED = "ESTABLISHED"
+    PARTIAL = "PARTIAL"
+    UNRESOLVED = "UNRESOLVED"
+
+
+class HypothesisCategory(str, Enum):
+    """Required competing explanation families in a scientific case file."""
+
+    NORMAL_VARIABILITY = "NORMAL_VARIABILITY"
+    HEATING_LIMITING = "HEATING_LIMITING"
+    HEATING_ENHANCING = "HEATING_ENHANCING"
+    OBSERVATION_OR_DATA_QUALITY = "OBSERVATION_OR_DATA_QUALITY"
+    OTHER = "OTHER"
+
+
+class EvidenceRole(str, Enum):
+    """Python-assigned epistemic role; never inferred by the LLM."""
+
+    DIRECT_OBSERVATION = "DIRECT_OBSERVATION"
+    DETERMINISTIC_DERIVATION = "DETERMINISTIC_DERIVATION"
+    REMOTE_SENSING = "REMOTE_SENSING"
+    REGIONAL_CORROBORATION = "REGIONAL_CORROBORATION"
+    FORECAST_GUIDANCE = "FORECAST_GUIDANCE"
+    HISTORICAL_REFERENCE = "HISTORICAL_REFERENCE"
+    DATA_QUALITY = "DATA_QUALITY"
+    OTHER = "OTHER"
+
+
 class RecoveryLevel(str, Enum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
@@ -238,6 +269,50 @@ class AlternativeExplanation(BaseModel):
     counter_evidence_ids: list[str] = Field(default_factory=list)
 
 
+class ObservedPhenomenonAssessment(BaseModel):
+    """Explicitly classifies whether a meaningful path anomaly is observed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path_status: ObservedPathStatus
+    finding: str = Field(min_length=1)
+    confidence: Predictability
+    reference_quality: Predictability
+    reference_description: str = Field(min_length=1)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+
+
+class MechanismHypothesis(BaseModel):
+    """One falsifiable member of the frozen competing-hypothesis set."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hypothesis_id: str = Field(min_length=1)
+    category: HypothesisCategory
+    statement: str = Field(min_length=1)
+    status: AlternativeExplanationStatus
+    threshold_effect: EvidenceAssessmentStatus
+    expected_signatures: list[str] = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+    missing_evidence: list[str] = Field(default_factory=list)
+
+
+class EvidenceCatalogEntry(BaseModel):
+    """Frozen, Python-classified metadata for evidence exposed to the agents."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    evidence_id: str = Field(min_length=1)
+    source: str = Field(min_length=1)
+    source_group: str = Field(min_length=1)
+    role: EvidenceRole
+    observed_at: datetime
+    available_at: datetime
+
+
 class InvestigationFindings(BaseModel):
     """LLM-produced scientific findings before Python binds task identity."""
 
@@ -251,11 +326,88 @@ class InvestigationFindings(BaseModel):
     independent_verification: CaseFileAssessment
     background_modifiers: CaseFileAssessment
     remaining_heating_assessment: CaseFileAssessment
+    observed_phenomenon: Optional[ObservedPhenomenonAssessment] = None
+    competing_hypotheses: list[MechanismHypothesis] = Field(default_factory=list)
+    causal_conclusion_status: Optional[CausalConclusionStatus] = None
     alternative_explanations: list[AlternativeExplanation] = Field(default_factory=list)
-    causal_chain: list[str] = Field(min_length=1)
+    # V1 required a causal story even when evidence was unresolved. V2 validates
+    # this conditionally and permits an empty chain for an unresolved cause.
+    causal_chain: list[str] = Field(default_factory=list)
     unresolved_questions: list[str] = Field(default_factory=list)
     evidence_quality: Predictability
     stop_reason: str = Field(min_length=1)
+
+
+def investigation_findings_v2_problems(
+    findings: InvestigationFindings,
+) -> list[str]:
+    """Validate the scientific invariants added by CaseFile V2."""
+    problems: list[str] = []
+    if findings.observed_phenomenon is None:
+        problems.append("observed_phenomenon classification is required")
+    categories = {item.category for item in findings.competing_hypotheses}
+    required_categories = {
+        HypothesisCategory.NORMAL_VARIABILITY,
+        HypothesisCategory.HEATING_LIMITING,
+        HypothesisCategory.HEATING_ENHANCING,
+        HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+    }
+    missing_categories = required_categories - categories
+    if missing_categories:
+        problems.append(
+            "missing competing hypothesis categories: "
+            + ", ".join(sorted(item.value for item in missing_categories))
+        )
+    hypothesis_ids = [item.hypothesis_id for item in findings.competing_hypotheses]
+    if len(hypothesis_ids) != len(set(hypothesis_ids)):
+        problems.append("competing hypothesis ids must be unique")
+    causal_status = findings.causal_conclusion_status
+    if causal_status is None:
+        problems.append("causal_conclusion_status is required")
+    elif causal_status is CausalConclusionStatus.UNRESOLVED:
+        if findings.causal_chain:
+            problems.append("UNRESOLVED cause requires an empty causal_chain")
+    elif not findings.causal_chain:
+        problems.append("ESTABLISHED or PARTIAL cause requires a causal_chain")
+    if causal_status is CausalConclusionStatus.ESTABLISHED:
+        phenomenon = findings.observed_phenomenon
+        if phenomenon is None or phenomenon.path_status not in {
+            ObservedPathStatus.BELOW_BASELINE,
+            ObservedPathStatus.ABOVE_BASELINE,
+        }:
+            problems.append(
+                "ESTABLISHED cause requires a classified below/above-baseline anomaly"
+            )
+        elif phenomenon.confidence is Predictability.LOW:
+            problems.append("ESTABLISHED cause requires non-LOW anomaly confidence")
+        hypotheses_by_category = {
+            item.category: item for item in findings.competing_hypotheses
+        }
+        directional = [
+            hypotheses_by_category.get(HypothesisCategory.HEATING_LIMITING),
+            hypotheses_by_category.get(HypothesisCategory.HEATING_ENHANCING),
+        ]
+        if not any(
+            item is not None
+            and item.status is AlternativeExplanationStatus.SUPPORTED
+            for item in directional
+        ):
+            problems.append(
+                "ESTABLISHED cause requires a supported limiting or enhancing hypothesis"
+            )
+        for category in (
+            HypothesisCategory.NORMAL_VARIABILITY,
+            HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+        ):
+            hypothesis = hypotheses_by_category.get(category)
+            if hypothesis is not None and hypothesis.status not in {
+                AlternativeExplanationStatus.WEAKENED,
+                AlternativeExplanationStatus.REJECTED,
+            }:
+                problems.append(
+                    f"ESTABLISHED cause requires {category.value} to be weakened or rejected"
+                )
+    return problems
 
 
 class DirectionalHeatingCase(BaseModel):
@@ -287,6 +439,7 @@ class InvestigationCaseFile(BaseModel):
     case_file_version: str = Field(min_length=1)
     task: "ThresholdQuestion"
     evidence_ids: list[str] = Field(default_factory=list)
+    evidence_catalog: list[EvidenceCatalogEntry] = Field(default_factory=list)
     findings: InvestigationFindings
 
     @model_validator(mode="after")
@@ -308,6 +461,18 @@ class InvestigationCaseFile(BaseModel):
                     "task identity and case file investigation id must match"
                 )
         available = set(self.evidence_ids)
+        is_v2 = self.case_file_version.startswith("scientific-case-file-v2")
+        if is_v2:
+            catalog_ids = [item.evidence_id for item in self.evidence_catalog]
+            if len(catalog_ids) != len(set(catalog_ids)):
+                raise ValueError("case file evidence catalog contains duplicate ids")
+            if set(catalog_ids) != available:
+                raise ValueError(
+                    "case file evidence catalog must describe the frozen snapshot"
+                )
+            findings_problems = investigation_findings_v2_problems(self.findings)
+            if findings_problems:
+                raise ValueError("invalid v2 findings: " + "; ".join(findings_problems))
         cited: set[str] = set()
         assessments = [
             self.findings.phenomenon,
@@ -325,6 +490,12 @@ class InvestigationCaseFile(BaseModel):
         for explanation in self.findings.alternative_explanations:
             cited.update(explanation.supporting_evidence_ids)
             cited.update(explanation.counter_evidence_ids)
+        if self.findings.observed_phenomenon is not None:
+            cited.update(self.findings.observed_phenomenon.supporting_evidence_ids)
+            cited.update(self.findings.observed_phenomenon.counter_evidence_ids)
+        for hypothesis in self.findings.competing_hypotheses:
+            cited.update(hypothesis.supporting_evidence_ids)
+            cited.update(hypothesis.counter_evidence_ids)
         unknown = cited - available
         if unknown:
             raise ValueError(

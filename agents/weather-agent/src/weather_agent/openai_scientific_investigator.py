@@ -14,6 +14,11 @@ from weather_agent.models import (
     InvestigationFindings,
     ThresholdQuestion,
     WeatherState,
+    investigation_findings_v2_problems,
+)
+from weather_agent.evidence_roles import (
+    build_evidence_catalog,
+    evidence_role_for_source_group,
 )
 from weather_agent.openai_analyst import (
     OpenAIWeatherAnalyst,
@@ -35,8 +40,7 @@ from weather_agent.openai_investigator import (
 )
 
 
-CASE_FILE_VERSION = "scientific-case-file-v1"
-
+CASE_FILE_VERSION = "scientific-case-file-v2"
 
 def build_scientific_investigator_instructions(profile: StationProfile) -> str:
     return f"""You are the neutral Scientific Weather Investigator for a
@@ -53,8 +57,11 @@ call a successful tool twice. Stop when the evidence is sufficient to compare
 the two threshold scenarios or when the supplied tool budget is exhausted.
 
 Investigate in this order:
-1. Confirm the observed temperature phenomenon and reject sensor-lock claims
-   unless the observations truly support one.
+1. First decide whether there is a meaningful observed phenomenon at all.
+   Populate observed_phenomenon with BELOW_BASELINE, NEAR_BASELINE,
+   ABOVE_BASELINE, or UNKNOWN, and separately grade the quality of the chosen
+   reference. A historical baseline is a noisy reference, not ground truth.
+   Reject sensor-lock claims unless the observations truly support one.
 2. Check regional consistency using configured neighboring stations when that
    evidence exists.
 3. Compare the path with a normal or similar-day baseline without using any
@@ -71,8 +78,21 @@ Investigate in this order:
    exists.
 8. Evaluate the remaining heating requirement and effective solar window for
    the exact strict-GT task.
-9. Explicitly assess plausible alternative explanations as OPEN, SUPPORTED,
-   WEAKENED, or REJECTED.
+9. Populate competing_hypotheses. It must include at least these four distinct
+   categories: NORMAL_VARIABILITY (the mandatory H0), HEATING_LIMITING,
+   HEATING_ENHANCING, and OBSERVATION_OR_DATA_QUALITY. For each, state expected
+   observable signatures, supporting and counter evidence, and missing evidence;
+   classify it OPEN, SUPPORTED, WEAKENED, or REJECTED. Add OTHER hypotheses only
+   when they are physically material. ESTABLISHED attribution additionally
+   requires a supported limiting/enhancing hypothesis while H0 and data-quality
+   explanations are weakened or rejected.
+
+Evidence roles are assigned by Python in the catalog. DIRECT_OBSERVATION and
+REMOTE_SENSING describe today's atmosphere; DETERMINISTIC_DERIVATION is a
+reproducible calculation; REGIONAL_CORROBORATION checks spatial consistency.
+HISTORICAL_REFERENCE and FORECAST_GUIDANCE are context. They may adjust a
+hypothesis but cannot alone establish today's phenomenon or causal mechanism.
+NWP fields or ensemble members are not independent verification of one another.
 
 Every assertion must cite exact ids from the frozen evidence catalog. UNKNOWN
 is the correct status when evidence is absent; never fill a section by guessing.
@@ -80,11 +100,15 @@ For each assessment, status describes the finding's effect on additional heating
 and strict threshold crossing: SUPPORTIVE favors crossing, LIMITING opposes it,
 MIXED contains material effects in both directions, and NOT_APPLICABLE means the
 mechanism is irrelevant to the frozen task. It is not a label for whether a
-hypothesis itself is true; use alternative_explanations for that.
+hypothesis itself is true; use competing_hypotheses for that.
 Use the inspection tools when a catalog summary is insufficient. Do not predict
-an exact daily maximum. End with a short causal chain, unresolved questions,
-overall evidence quality, and a concrete reason why the investigation can stop
-at the current as_of time.
+an exact daily maximum. Set causal_conclusion_status to ESTABLISHED only when a
+coherent mechanism is directly supported and alternatives are materially
+weakened; use PARTIAL when only part of the chain is supported; otherwise use
+UNRESOLVED. UNRESOLVED is a valid scientific result and must have an empty
+causal_chain. Never invent a cause merely to fill that field. End with unresolved
+questions, overall evidence quality, and a concrete reason why the investigation
+can stop at the current as_of time.
 
 Station profile and local mechanisms:
 {profile.model_dump_json(indent=2)}
@@ -109,7 +133,19 @@ def cited_evidence_ids(findings: InvestigationFindings) -> set[str]:
     for explanation in findings.alternative_explanations:
         cited.update(explanation.supporting_evidence_ids)
         cited.update(explanation.counter_evidence_ids)
+    if findings.observed_phenomenon is not None:
+        cited.update(findings.observed_phenomenon.supporting_evidence_ids)
+        cited.update(findings.observed_phenomenon.counter_evidence_ids)
+    for hypothesis in findings.competing_hypotheses:
+        cited.update(hypothesis.supporting_evidence_ids)
+        cited.update(hypothesis.counter_evidence_ids)
     return cited
+
+
+def _annotate_catalog_roles(payload: dict[str, Any]) -> None:
+    for entry in payload.get("evidence_catalog", []):
+        source_group = str(entry.get("source_group", ""))
+        entry["evidence_role"] = evidence_role_for_source_group(source_group).value
 
 
 class OpenAIScientificWeatherInvestigator:
@@ -158,6 +194,7 @@ class OpenAIScientificWeatherInvestigator:
             raise ValueError("scientific threshold investigation requires a task")
         context = WeatherRunContext(request=request)
         payload = json.loads(build_agent_input(request))
+        _annotate_catalog_roles(payload)
         payload["instruction"] = (
             "Create a neutral scientific case file. Inspect evidence as needed; "
             "do not issue the final threshold recommendation."
@@ -174,24 +211,22 @@ class OpenAIScientificWeatherInvestigator:
             if not isinstance(findings, InvestigationFindings):
                 raise TypeError("Agents SDK returned unexpected investigation output")
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
-            if not unknown_ids:
+            problems = investigation_findings_v2_problems(findings)
+            if unknown_ids:
+                problems.append("unknown evidence ids: " + ", ".join(unknown_ids))
+            if not problems:
                 return InvestigationCaseFile(
                     station=request.evidence.station,
                     as_of=request.evidence.as_of,
                     case_file_version=CASE_FILE_VERSION,
                     task=request.threshold_question,
                     evidence_ids=sorted(known_ids),
+                    evidence_catalog=build_evidence_catalog(request.evidence.items),
                     findings=findings,
                 )
-            payload["validation_feedback"] = (
-                "Unknown evidence ids: "
-                + ", ".join(unknown_ids)
-                + ". Copy ids exactly from evidence_catalog or remove the claim."
-            )
+            payload["validation_feedback"] = "; ".join(problems)
             if attempt == 1:
-                raise ValueError(
-                    "investigation cites unknown evidence: " + ", ".join(unknown_ids)
-                )
+                raise ValueError("invalid v2 investigation findings: " + "; ".join(problems))
         raise AssertionError("unreachable scientific-investigation retry state")
 
     async def investigate_session(
@@ -202,6 +237,7 @@ class OpenAIScientificWeatherInvestigator:
     ) -> InvestigationCaseFile:
         """Dynamically collect evidence, then freeze one neutral case file."""
         payload = json.loads(compact_session_status(session))
+        _annotate_catalog_roles(payload)
         payload["threshold_question"] = threshold_question.model_dump(mode="json")
         payload["previous_state"] = (
             previous_state.model_dump(mode="json") if previous_state else None
@@ -225,7 +261,18 @@ class OpenAIScientificWeatherInvestigator:
             snapshot = session.snapshot()
             known_ids = {item.evidence_id for item in snapshot.items}
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
-            if not unknown_ids:
+            problems = investigation_findings_v2_problems(findings)
+            if unknown_ids:
+                problems.append("unknown evidence ids: " + ", ".join(unknown_ids))
+            if not problems:
+                for hypothesis in findings.competing_hypotheses:
+                    session.record_hypothesis(
+                        hypothesis_id=hypothesis.hypothesis_id,
+                        statement=hypothesis.statement,
+                        status=HypothesisStatus(hypothesis.status.value),
+                        supporting_evidence_ids=hypothesis.supporting_evidence_ids,
+                        counter_evidence_ids=hypothesis.counter_evidence_ids,
+                    )
                 for index, explanation in enumerate(
                     findings.alternative_explanations, start=1
                 ):
@@ -243,20 +290,16 @@ class OpenAIScientificWeatherInvestigator:
                     case_file_version=CASE_FILE_VERSION,
                     task=threshold_question,
                     evidence_ids=sorted(known_ids),
+                    evidence_catalog=build_evidence_catalog(snapshot.items),
                     findings=findings,
                 )
             payload = json.loads(compact_session_status(session))
+            _annotate_catalog_roles(payload)
             payload["threshold_question"] = threshold_question.model_dump(mode="json")
             payload["previous_state"] = (
                 previous_state.model_dump(mode="json") if previous_state else None
             )
-            payload["validation_feedback"] = (
-                "Unknown evidence ids: "
-                + ", ".join(unknown_ids)
-                + ". Inspect the current evidence and copy ids exactly."
-            )
+            payload["validation_feedback"] = "; ".join(problems)
             if attempt == 1:
-                raise ValueError(
-                    "investigation cites unknown evidence: " + ", ".join(unknown_ids)
-                )
+                raise ValueError("invalid v2 investigation findings: " + "; ".join(problems))
         raise AssertionError("unreachable dynamic-investigation retry state")

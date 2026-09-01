@@ -12,11 +12,16 @@ from weather_agent.models import (
     AnalysisRequest,
     AlternativeExplanation,
     AlternativeExplanationStatus,
+    CausalConclusionStatus,
     CaseFileAssessment,
     EvidenceAssessmentStatus,
     EvidenceItem,
     EvidencePackage,
     InvestigationFindings,
+    HypothesisCategory,
+    MechanismHypothesis,
+    ObservedPathStatus,
+    ObservedPhenomenonAssessment,
     Predictability,
     ThresholdQuestion,
 )
@@ -38,6 +43,24 @@ def _findings(evidence_id: str) -> InvestigationFindings:
         confidence=Predictability.MEDIUM,
         supporting_evidence_ids=[evidence_id],
     )
+    hypotheses = [
+        MechanismHypothesis(
+            hypothesis_id=category.value.lower(),
+            category=category,
+            statement=f"Test {category.value} against the frozen evidence.",
+            status=AlternativeExplanationStatus.OPEN,
+            threshold_effect=EvidenceAssessmentStatus.MIXED,
+            expected_signatures=["A distinguishable observed signature."],
+            rationale="The fixture keeps every required explanation live.",
+            supporting_evidence_ids=[evidence_id],
+        )
+        for category in (
+            HypothesisCategory.NORMAL_VARIABILITY,
+            HypothesisCategory.HEATING_LIMITING,
+            HypothesisCategory.HEATING_ENHANCING,
+            HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+        )
+    ]
     return InvestigationFindings(
         phenomenon=assessment,
         regional_consistency=assessment,
@@ -47,6 +70,16 @@ def _findings(evidence_id: str) -> InvestigationFindings:
         independent_verification=assessment,
         background_modifiers=assessment,
         remaining_heating_assessment=assessment,
+        observed_phenomenon=ObservedPhenomenonAssessment(
+            path_status=ObservedPathStatus.UNKNOWN,
+            finding="The path cannot yet be classified strongly.",
+            confidence=Predictability.LOW,
+            reference_quality=Predictability.LOW,
+            reference_description="Sparse fixture reference.",
+            supporting_evidence_ids=[evidence_id],
+        ),
+        competing_hypotheses=hypotheses,
+        causal_conclusion_status=CausalConclusionStatus.PARTIAL,
         causal_chain=["observed energy", "remaining threshold opportunity"],
         unresolved_questions=["Cloud evolution"],
         evidence_quality=Predictability.MEDIUM,
@@ -102,7 +135,10 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
     assert case_file.task.operator == ">"
     assert case_file.task.required_reported_temperature_c == 30
     assert case_file.evidence_ids == ["known"]
+    assert case_file.case_file_version == "scientific-case-file-v2"
+    assert case_file.evidence_catalog[0].role.value == "DIRECT_OBSERVATION"
     assert "evidence_catalog" in seen_payload
+    assert seen_payload["evidence_catalog"][0]["evidence_role"] == "DIRECT_OBSERVATION"
 
 
 def test_scientific_investigator_retries_unknown_evidence_id() -> None:
@@ -204,5 +240,5 @@ def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> N
     assert case_file.investigation_id == session.trace.investigation_id
     assert "dynamic-swr" in case_file.evidence_ids
     assert session.trace.tool_calls[0].tool_name == "satellite"
-    assert session.trace.hypotheses[0].statement == "Cloud suppression"
-    assert session.trace.hypotheses[0].status.value == "WEAKENED"
+    recorded = {item.statement: item for item in session.trace.hypotheses}
+    assert recorded["Cloud suppression"].status.value == "WEAKENED"

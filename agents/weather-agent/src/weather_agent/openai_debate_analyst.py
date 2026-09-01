@@ -28,7 +28,7 @@ from weather_agent.openai_scientific_investigator import (
 from weather_agent.profiles import StationProfile
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v1"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v2"
 
 
 def build_scenario_instructions(
@@ -54,6 +54,11 @@ Return only ThresholdScenarioCase and set side={side.value}. You receive one
 neutral frozen InvestigationCaseFile, not raw observations. Accept its findings
 as the shared factual record. Do not reinterpret unseen satellite pixels, invent
 new observations, or cite an evidence id that the case file did not cite.
+
+Use the Python-assigned evidence roles in evidence_catalog. Historical references
+and forecast guidance may constrain a scenario but cannot by themselves establish
+today's path or causal mechanism. Treat causal_conclusion_status=UNRESOLVED as a
+real limitation, not an invitation to complete the story yourself.
 
 This is scenario construction, not a vote and not a forced conclusion. If the
 assigned side needs several unsupported future developments, set case_strength
@@ -93,6 +98,14 @@ eloquence, or infer confidence from the assigned side. Cite only evidence ids
 already cited in the case file. Preserve important counter-evidence and
 unresolved questions. threshold_predictability expresses confidence in the
 binary weather recommendation, not confidence in an exact maximum.
+
+Apply the evidence hierarchy in the frozen catalog. A formal directional
+recommendation must be grounded in cited live observations, deterministic
+derivations from those observations, remote sensing, or regional corroboration.
+HISTORICAL_REFERENCE and FORECAST_GUIDANCE are contextual and cannot alone
+justify EXCEEDS_THRESHOLD or DOES_NOT_EXCEED_THRESHOLD. If the observed
+phenomenon or causal attribution remains unresolved and neither threshold
+scenario has a clear observational advantage, return NO_RECOMMENDATION.
 
 Also provide the secondary heating-chain diagnosis fields in AnalysisProposal:
 path_tendency, heating_phase, mechanism, recovery state, invalidation/watch

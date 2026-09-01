@@ -708,3 +708,59 @@ def test_threshold_eligibility_is_independent_of_path_direction() -> None:
 
     assert signal.signal_eligible is False
     assert signal.threshold_signal_eligible is True
+
+
+def test_threshold_signal_cannot_be_published_from_baseline_and_nwp_alone() -> None:
+    as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("ZHHH")
+    evidence = EvidencePackage(
+        station="ZHHH",
+        as_of=as_of,
+        items=[
+            EvidenceItem(
+                evidence_id=evidence_id,
+                source="fixture",
+                source_group=source_group,
+                observed_at=as_of,
+                available_at=as_of,
+                summary=f"Fixture {source_group}",
+                values={"product": "CLOT"} if source_group == "radiation_cloud" else {},
+            )
+            for evidence_id, source_group in (
+                ("surface", "surface_observation"),
+                ("cloud", "radiation_cloud"),
+                ("baseline", "baseline_comparison"),
+                ("nwp", "nwp_consensus"),
+            )
+        ],
+    )
+    proposal = AnalysisProposal(
+        path_tendency=PathTendency.COLD,
+        heating_phase=HeatingPhase.STALLED,
+        predictability=Predictability.MEDIUM,
+        supporting_evidence_ids=["baseline", "nwp"],
+        rationale="Only contextual guidance supports this proposal.",
+        threshold_c=29,
+        threshold_verdict=ThresholdVerdict.DOES_NOT_EXCEED_THRESHOLD,
+        threshold_predictability=Predictability.MEDIUM,
+        threshold_rationale="Context alone is insufficient for publication.",
+    )
+
+    contextual_only = validate_proposal(
+        proposal,
+        evidence,
+        profile,
+        threshold_question=ThresholdQuestion(threshold_c=29),
+    )
+    grounded = validate_proposal(
+        proposal.model_copy(
+            update={"supporting_evidence_ids": ["surface", "baseline", "nwp"]}
+        ),
+        evidence,
+        profile,
+        threshold_question=ThresholdQuestion(threshold_c=29),
+    )
+
+    assert missing_evidence_requirements(evidence, profile) == []
+    assert contextual_only.threshold_signal_eligible is False
+    assert grounded.threshold_signal_eligible is True
