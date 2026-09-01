@@ -94,10 +94,6 @@ def sbgr_harness(monkeypatch, tmp_path):
             for airport in profile.neighbor_airports
         ]))
 
-    async def nwp(self, station, as_of, profile):
-        sources.append("nwp")
-        return EvidencePackage(station=station, as_of=as_of, items=[_item(as_of, "nwp", "nwp_guidance")])
-
     async def goes(self, station, as_of, profile):
         sources.append("goes")
         assert profile.satellite_provider == "goes" and profile.radar_site is None
@@ -118,7 +114,6 @@ def sbgr_harness(monkeypatch, tmp_path):
             assert {t["name"] for t in payload["available_tools"]} == {
                 name for name, enabled in (
                     ("neighbor_surface_network", True),
-                    ("nwp_explicit_runs", runtime.nwp),
                     ("goes_region_sequence", runtime.goes),
                 ) if enabled
             }
@@ -197,7 +192,6 @@ def sbgr_harness(monkeypatch, tmp_path):
     monkeypatch.setattr(httpx.AsyncClient, "request", no_network)
     monkeypatch.setattr(cli.AviationWeatherEvidenceProvider, "collect", aviation)
     monkeypatch.setattr(cli.NeighborMetarEvidenceProvider, "collect", neighbors)
-    monkeypatch.setattr(cli.OpenMeteoNwpEvidenceProvider, "collect", nwp)
     monkeypatch.setattr(cli.NoaaGoesEvidenceProvider, "collect", goes)
     monkeypatch.setattr(cli.OpenAIWeatherAnalyst, "from_config", classmethod(
         lambda cls, *args, **kwargs: OpenAIWeatherAnalyst(model="offline-fixture")))
@@ -221,7 +215,7 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     harness = sbgr_harness
     run = asyncio.run(harness.run())
     assert harness.sources[0] == "aviation"
-    assert set(harness.sources) == {"aviation", "neighbors", "nwp", "goes"}
+    assert set(harness.sources) == {"aviation", "neighbors", "goes"}
     assert len(harness.calls) == 4
     assert "Scientific Weather Investigator" in harness.calls[0][0]
     assert "Threshold Decision Manager" in harness.calls[-1][0]
@@ -331,7 +325,7 @@ def test_sbgr_requires_threshold_before_any_io(sbgr_harness):
 
 
 @pytest.mark.parametrize(
-    "station", ["SBGR", "ZBAA", "ZHHH", "ZUUU", "ZUCK", "KDAL"]
+    "station", ["SBGR", "ZBAA", "ZHHH", "ZUUU", "ZUCK", "LEMD", "KDAL"]
 )
 def test_opportunity_forwards_explicit_weather_task(monkeypatch, station):
     args = cli._parser().parse_args([

@@ -72,7 +72,6 @@ def test_zbaa_dynamic_registry_exposes_configured_sources_as_agent_tools(
     profile = StationProfileRepository().load("ZBAA")
     runtime = WeatherRuntimeConfig(
         artifact_directory=str(tmp_path / "artifacts"),
-        nwp=True,
         himawari_region=True,
     )
 
@@ -89,7 +88,6 @@ def test_zbaa_dynamic_registry_exposes_configured_sources_as_agent_tools(
         "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
-        "nwp_explicit_runs",
     }
 
 
@@ -99,7 +97,6 @@ def test_zhhh_dynamic_registry_uses_wuhan_himawari_and_neighbor_plan(
     profile = StationProfileRepository().load("ZHHH")
     runtime = WeatherRuntimeConfig(
         artifact_directory=str(tmp_path / "artifacts"),
-        nwp=True,
         himawari_region=True,
     )
 
@@ -115,7 +112,27 @@ def test_zhhh_dynamic_registry_uses_wuhan_himawari_and_neighbor_plan(
         "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
-        "nwp_explicit_runs",
+    }
+
+
+def test_lemd_dynamic_registry_uses_meteosat_and_neighbor_plan(tmp_path) -> None:
+    profile = StationProfileRepository().load("LEMD")
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+        meteosat=True,
+    )
+
+    registry = _dynamic_investigation_registry(
+        str(tmp_path / "weather.sqlite3"),
+        18,
+        True,
+        profile,
+        runtime,
+    )
+
+    assert {item["name"] for item in registry.catalog()} == {
+        "neighbor_surface_network",
+        "meteosat_region_sequence",
     }
 
 
@@ -125,7 +142,6 @@ def test_zuuu_dynamic_registry_uses_chengdu_himawari_and_neighbor_plan(
     profile = StationProfileRepository().load("ZUUU")
     runtime = WeatherRuntimeConfig(
         artifact_directory=str(tmp_path / "artifacts"),
-        nwp=True,
         himawari_region=True,
     )
 
@@ -142,7 +158,6 @@ def test_zuuu_dynamic_registry_uses_chengdu_himawari_and_neighbor_plan(
         "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
-        "nwp_explicit_runs",
     }
 
 
@@ -152,7 +167,6 @@ def test_zuck_dynamic_registry_uses_chongqing_himawari_and_neighbor_plan(
     profile = StationProfileRepository().load("ZUCK")
     runtime = WeatherRuntimeConfig(
         artifact_directory=str(tmp_path / "artifacts"),
-        nwp=True,
         himawari_region=True,
     )
 
@@ -169,7 +183,6 @@ def test_zuck_dynamic_registry_uses_chongqing_himawari_and_neighbor_plan(
         "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
-        "nwp_explicit_runs",
     }
 
 

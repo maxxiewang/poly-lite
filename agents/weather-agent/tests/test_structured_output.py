@@ -1,7 +1,16 @@
+import pytest
 from agents.agent_output import AgentOutputSchemaBase
+from agents.exceptions import ModelBehaviorError
+from pydantic import BaseModel, ConfigDict
 
 from weather_agent.models import AnalysisProposal, InvestigationFindings
 from weather_agent.structured_output import compatible_agent_output_type
+
+
+class _TinyOutput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: int
 
 
 def test_native_provider_keeps_pydantic_output_type() -> None:
@@ -40,3 +49,26 @@ def test_deepseek_inlines_definition_refs_only_inside_anyof() -> None:
         for branch in branches
     )
     assert "$defs" in schema
+
+
+def test_deepseek_validates_one_markdown_wrapped_json_object() -> None:
+    result = compatible_agent_output_type(
+        _TinyOutput, base_url="https://api.deepseek.com"
+    )
+
+    parsed = result.validate_json(
+        'I have completed the task.\n```json\n{"value": 7}\n```'
+    )
+
+    assert parsed == _TinyOutput(value=7)
+
+
+def test_deepseek_does_not_guess_between_multiple_json_blocks() -> None:
+    result = compatible_agent_output_type(
+        _TinyOutput, base_url="https://api.deepseek.com"
+    )
+
+    with pytest.raises(ModelBehaviorError):
+        result.validate_json(
+            '```json\n{"value": 7}\n```\n```json\n{"value": 8}\n```'
+        )

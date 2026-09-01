@@ -1,9 +1,10 @@
 # 机场接入与公共分析契约
 
 契约版本：`weather-analysis-contract-v1`。初始代码基线：`e2936bc`；
-当前现状已包含SBGR v2、ZHHH v3迁入及ZUUU/ZUCK v2接入，见
+当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
-[ZUUU接入记录](zuuu-onboarding.md)、[ZUCK接入记录](zuck-onboarding.md)。
+[LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
+[ZUCK接入记录](zuck-onboarding.md)。
 
 本文规定新增机场和迁移既有机场时必须遵守的公共流程、扩展边界和验收方法。
 它是仓库开发契约，不是已经实现的 API 或自动化检查器。现有实现与目标的差异见
@@ -68,7 +69,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | Python 任务与工具路由 | 校验站点和日期、选择已注册来源、设置预算及超时 | 让模型猜坐标、时区、结算站、卫星覆盖或雷达站 |
 | 采集器与派生器 | 归档原始证据、时间校验、确定性升温/太阳/历史特征 | 用缺测冒充零值，或让模型代做数值计算 |
 | Scientific Investigator | 先判定路径偏离是否真实及参考质量，再检验正常波动H0、限温、增温、观测/质量等竞争假设；检查区域、能量、云、背景和剩余升温 | 见到偏冷/偏热描述就寻找配套原因，提前替任一侧站队，输出最终交易决定，修改证据或策略 |
-| CaseFile | 绑定任务、冻结时刻、Python证据角色、现象分类、竞争假设、因果结论状态与未知项 | 把历史/NWP当今日事实，把相关证据冒充独立验证，或在因果未决时强迫生成因果链 |
+| CaseFile | 绑定任务、冻结时刻、Python证据角色、现象分类、竞争假设、因果结论状态与未知项 | 把历史资料当今日事实，把相关证据冒充独立验证，或在因果未决时强迫生成因果链 |
 | 两侧研究员 | 只读同一案卷，列支持证据、必要未来条件、最强反证和失效条件 | 自行取数、重看原始图像、增加案卷未引用的证据、投最终票 |
 | Threshold Manager | 比较两侧证据与因果链，输出超过、不超过或无建议及理由 | 按论点数量投票，读取盘口，编造精确最高温或概率 |
 | Python 校验与存储 | 校验证据引用和资格、处理状态、保存可审计结果 | 为得到结论而放宽门槛，或把模型输出直接当作正式信号 |
@@ -80,8 +81,8 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 当前公共案卷版本为`scientific-case-file-v2`。它必须包含四类假设：
 `NORMAL_VARIABILITY`（H0）、`HEATING_LIMITING`、`HEATING_ENHANCING`和
 `OBSERVATION_OR_DATA_QUALITY`。若证据不能区分这些解释，允许因果状态为
-`UNRESOLVED`并留下空因果链。Python按来源组固定证据角色；历史基线和NWP可调整
-先验或提供背景，但不能单独使正式信号获得发布资格。旧V1案卷仅为读取兼容，不是
+`UNRESOLVED`并留下空因果链。Python按来源组固定证据角色；历史基线可调整先验或
+提供背景，但不能单独使正式信号获得发布资格。旧V1案卷仅为读取兼容，不是
 新机场模板。当前阈值裁决版本为`scientific-threshold-debate-v2`。
 
 ## 3. 机场差异只通过三个扩展面表达
@@ -99,7 +100,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 等字段而误用供应商。复制既有 JSON 只能作为字段参考，不能继承未经核验的机场事实。
 新增事实和阈值依据应记录官方来源或历史统计方法、核验日期及限制。
 
-运行配置会影响实际启用的来源，例如 `weather.nwp`、卫星和视觉开关。机场配置
+运行配置会影响实际启用的来源，例如卫星、雷达和视觉开关。机场配置
 表示需要什么，部署配置表示本轮能调用什么；关闭必需来源必须显式留下缺口，
 不能把“未启用”解释为“不再必需”。不能向用户保证所有配置来源每轮一定可用。
 
@@ -117,7 +118,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
   跳过须有明确记录，不静默回退为另一套单模型决策。
 - 必需证据质量与引用不合格时，不能发布正式阈值信号；保留观察结果、不确定性
   和缺口。哪些降级可用、哪些禁发要写入策略与确定性校验，不只交给 Prompt。
-- 邻站温度不是本站结算观测；TAF/NWP 是预报背景；CAVOK/NSC/空云层不是总云量为零；
+- 邻站温度不是本站结算观测；TAF是预报背景；CAVOK/NSC/空云层不是总云量为零；
   渲染图亮度不是定量 SWR。视觉 `SUCCEEDED` 也不自动证明图像新鲜或产品完整。
 - `HOT/COLD` 是相对路径诊断；`threshold_verdict` 是二元天气事件判断。
   `signal_eligible` 与 `threshold_signal_eligible` 不得混用，投资资格另行计算。
@@ -140,12 +141,12 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | 机场 | 当前 `decision_architecture` | 主要区域来源路由 | 正式 `analyze` 是否走完整科学阈值链 |
 | --- | --- | --- | --- |
 | ZBAA | `scientific_threshold_debate`，zbaa-v6 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
-| KDAL | 默认 `single_analyst` | GOES-East、KFWS 雷达；启用 NWP 时有 NWS 小时预报和显式运行 | 否 |
-| LEMD | 默认 `single_analyst` | Meteosat/MTG，启用时采显式 NWP | 否 |
-| ZHHH | `scientific_threshold_debate`，zhhh-v3 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站、显式NWP | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
-| ZUUU | `scientific_threshold_debate`，zuuu-v2 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站、显式NWP | 是；离线链和历史基线通过，完整真实模型链待验收 |
-| ZUCK | `scientific_threshold_debate`，zuck-v2 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站、显式NWP | 是；离线链和历史基线通过，完整真实模型链待验收 |
-| SBGR | `scientific_threshold_debate`，sbgr-v2 | GOES-East、邻站、显式 NWP；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
+| KDAL | 默认 `single_analyst` | GOES-East、KFWS 雷达 | 否 |
+| LEMD | `scientific_threshold_debate`，lemd-v4 | Meteosat/MTG、邻站 | 是；离线链与真实白天完整模型链通过 |
+| ZHHH | `scientific_threshold_debate`，zhhh-v3 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站 | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
+| ZUUU | `scientific_threshold_debate`，zuuu-v2 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站 | 是；离线链和历史基线通过，完整真实模型链待验收 |
+| ZUCK | `scientific_threshold_debate`，zuck-v2 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站 | 是；离线链和历史基线通过，完整真实模型链待验收 |
+| SBGR | `scientific_threshold_debate`，sbgr-v2 | GOES-East、邻站；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
 | 未配置机场 | 不支持 | 不猜测来源 | 拒绝 `unsupported station` |
 
 成都、重庆接入序列已经完成，当前没有排定下一座机场。后续新增仍须逐站执行第6、7节，
@@ -156,14 +157,14 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 1. CLI 接受 `--station` 等结构化参数，尚无通用自然语言城市任务解析器。
    `analyze` 使用实际调用时刻及机场当地今天；不能把本文中的日期契约理解为已支持
    任意历史/未来日期参数，也不能悄悄把用户指定的日期改成今天。
-2. ZBAA、ZHHH、ZUUU、ZUCK、SBGR已使用通用科学工作流，KDAL、LEMD尚未迁移。新接入及迁移站应显式使用
+2. ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR已使用通用科学工作流，KDAL尚未迁移。新接入及迁移站应显式使用
    `scientific_threshold_debate` 并完成下述验收；仅改一个配置字段不算完成。
 3. 路由仍有部分 Python 特例，例如 KDAL 的 NWS 分支；这些是应逐步收敛的实现现状，
    不能据此声称所有来源选择已完全配置化。
 4. 旧 `investigate` 仍会写入信号和机场日状态，不是无副作用调试接口。
    `opportunity` 已支持显式传递阈值给 `_analyze`，科学站点必须传 `--threshold-c`；
    投资概率、市场与执行资格仍是独立下游，没有用阈值裁决替代概率。
-5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、ZUUU、ZUCK、SBGR正式科学链已为
+5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR正式科学链已为
    每轮建立`ThresholdTaskIdentity`，同一`as_of`的不同阈值分别保存任务、信号、调查
    和裁决轨迹；尚未完成的是跨轮阈值裁决状态机及命中、弃权、翻转专用评价。
 6. 本次迁入已共享修复剩余升温计算，以及空结果、仅错误记录、缺声明来源组被记为
@@ -219,10 +220,10 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | 严格阈值 | 等于阈值不算跨越；整数任务要求下一整数；已跨越不能因降温反转；追回需求从当前温度计算 | `test_service.py` |
 | 来源路由 | 选择正确卫星、雷达与邻站；不调用覆盖外或不适用的来源；关闭必需来源仍报告缺口 | `test_cli_station_sources.py` |
 | 动态调查 | Python 预取与 Agent 补采均受预算；失败可有界重试；空结果不当成功；互补部分结果按累计账本收敛；新证据触发派生重算 | `test_investigation.py`、`test_openai_scientific_investigator.py` |
-| 时间与质量 | 未来/陈旧/缺测产品不误满足门槛；NWP 发布时刻正确；视觉失败或陈旧图像不冒充有效识云 | 对应 provider 测试、`test_service.py` |
+| 时间与质量 | 未来/陈旧/缺测产品不误满足门槛；视觉失败或陈旧图像不冒充有效识云 | 对应 provider 测试、`test_service.py` |
 | 模型能力 | 文本端点能稳定返回结构化结果，视觉端点能读取测试图；超时、502和畸形JSON有限重试后明确失败，不映射为NO | `model-check`、`vision-check`和一轮真实正式任务（显式付费验收） |
 | 完整公共链 | 正式入口实际经过 Investigator、CaseFile、两侧、Manager、Python 校验；两侧无取数工具并共用案卷 | `test_scientific_threshold_workflow.py`、`test_openai_debate_analyst.py` |
-| 引用与资格 | 虚构 ID 拒绝；研究员/Manager 引用限于案卷；缺必需证据、必要引用或当日实况锚点时阈值资格为 false；历史/NWP不能独立发布 | `test_service.py`、辩论与调查器测试 |
+| 引用与资格 | 虚构 ID 拒绝；研究员/Manager 引用限于案卷；缺必需证据、必要引用或当日实况锚点时阈值资格为 false；历史资料不能独立发布 | `test_service.py`、辩论与调查器测试 |
 | 科学案卷 | 显式现象分类及参考质量；四类竞争假设齐全；因果未决不强填因果链；旧V1记录可读 | `test_models.py`、`test_openai_scientific_investigator.py` |
 | 多轮与审计 | 相同任务能解释维持/变化；不同任务不污染状态；成功和失败可追踪；调试不污染正式状态；重试不重复发布 | `test_sequential.py`、`test_shadow.py`、工作流测试，按需要补充 |
 | 阈值评价 | 按同一观测口径与核验结果评价命中、弃权及跨轮变化；不拿档位回放冒充阈值验证 | `test_replay.py`、`test_learning.py`，需补充阈值专用覆盖 |
@@ -269,5 +270,5 @@ Linux/macOS 对应解释器为 `.venv/bin/python`。上述命令运行现有离�
 不要把架构变化隐藏在某个城市的 Prompt 或 JSON 中。
 
 SBGR、ZHHH、ZUUU和ZUCK已提供从正式入口开始的跨来源离线验收实例；
-后续 KDAL 或 LEMD 迁移继续保留各站自己的证据与气候策略。北京提供公共角色与流程
+后续 KDAL 迁移继续保留自己的证据与气候策略。北京提供公共角色与流程
 的实现参考，不提供所有城市通用的气象假设。

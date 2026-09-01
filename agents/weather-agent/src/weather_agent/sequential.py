@@ -26,7 +26,6 @@ MATERIAL_OBSERVATION_GROUPS = frozenset(
         "radar_scene",
         "upstream_surface_network",
         "forecast_context",
-        "nwp_consensus",
     }
 )
 

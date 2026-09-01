@@ -24,7 +24,6 @@
 | 区域云场 | Himawari区域VIS/TIR/云产品序列和公共`satellite_scene`视觉分析 |
 | 区域地面 | ZHEC、ZSOF、ZGHA邻站METAR及公共上游网络派生；邻站不替代ZHHH结算观测 |
 | 历史与太阳 | NCEI相近日序基线、太阳窗口、本站升温状态和追回能力；历史只是参考，不是今日事实 |
-| 未来背景 | 启用时采集显式NWP运行；模型共识不能单独发布YES/NO |
 
 ZHHH v3把`surface_observation`、`forecast_context`、`radiation_cloud`、
 `surface_radiation`、`satellite_region`、`satellite_scene`、`baseline_comparison`、
@@ -60,8 +59,8 @@ ZHHH正式`analyze`、`shadow-tick`和HTTP任务入口现在都会选择公共�
 单分析员样例的引用已移除。
 
 仓库不存在独立的武汉旧Agent模块可安全删除。`WeatherAnalysisService`和
-`OpenAIWeatherAnalyst`仍被KDAL、LEMD使用，同时后者也是公共辩论分析器的模型适配
-基础，因此本次没有为了“删除旧代码”而破坏其他机场。待KDAL、LEMD也完成迁移后，
+本记录实施时`OpenAIWeatherAnalyst`仍被KDAL、LEMD使用，同时后者也是公共辩论分析器的模型适配
+基础，因此当时没有为了“删除旧代码”而破坏其他机场。LEMD后续已迁入公共科学链；待KDAL完成迁移后，
 才能单独审计并删除整个旧入口。
 
 ## 调用方式
@@ -103,7 +102,7 @@ Content-Type: application/json
 新增的`tests/test_zhhh_threshold_workflow.py`从正式`cli._analyze`入口验证：
 
 - 实际选择公共Scientific Investigator、两个阈值研究员和Threshold Manager；
-- Python并行预取本站航空、邻站、JAXA点位、Himawari区域图和显式NWP工具；
+- Python并行预取本站航空、邻站、JAXA点位和Himawari区域图工具；
 - 四个模型角色使用同一冻结CaseFile，两侧研究员没有取数工具；
 - 武汉当地日期、严格GT下一整数、从当前温度计算剩余升温和任务审计正确；
 - 缺TAF、基线、邻站网络、标量SWR、区域图或视觉语义时均扣留YES/NO；
@@ -111,13 +110,13 @@ Content-Type: application/json
 - 缺阈值在任何外部采集或模型调用前拒绝。
 
 HTTP测试另外验证ZHHH已被任务接口接受；来源路由测试验证武汉只注册邻站、Himawari
-点位、Himawari区域图和显式NWP工具，不调用Meteosat、GOES或美国雷达。
+点位和Himawari区域图工具，不调用Meteosat、GOES或美国雷达。
 
 ## 2026-09-01真实链路验收
 
 - 2021—2025 NCEI历史已同步到配置数据库；ZHHH共39,907条，实时任务生成184个
   有效相近日序样本的基线。
-- 真实航空、邻站、显式NWP和JAXA点位链成功；连接池排队超时修复后，点位工具在
+- 真实航空、邻站和JAXA点位链成功；连接池排队超时修复后，点位工具在
   验收任务中3.6秒完成。
 - 真实Himawari区域VIS/TIR/SWR/CLOT/CLTP图序列可下载；自适应2×2拼图把机场从瓦片
   边缘移到图像内部。视觉语义曾成功完成，但兼容模型端点在其他轮次发生超时。

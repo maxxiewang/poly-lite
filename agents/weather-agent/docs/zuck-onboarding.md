@@ -52,7 +52,7 @@ ZUCK没有复制ZUUU。重庆优先检验：
 `upstream_surface_network`。
 
 合格标量SWR和成功的视觉语义是硬门槛。CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR +
-高置信视觉晴空”的公共确定性规则替代。CAVOK/NSC、渲染图亮度、TAF、NWP、
+高置信视觉晴空”的公共确定性规则替代。CAVOK/NSC、渲染图亮度、TAF、
 历史基线或远端邻站都不能独自发布YES/NO。缺失任一必需证据时工作流仍可保存调查，
 但返回`WITHHELD + answer=null`。
 
@@ -91,7 +91,7 @@ Content-Type: application/json
 
 - ZUCK正式入口生成Scientific Investigator、两侧研究员和Threshold Manager；
 - 两侧研究员没有取数工具，四角色共享同一冻结CaseFile；
-- Python预取ZUCK航空报文、ZUUU/ZUTF/ZUGY邻站、JAXA点位、Himawari区域图和显式NWP；
+- Python预取ZUCK航空报文、ZUUU/ZUTF/ZUGY邻站、JAXA点位和Himawari区域图；
 - 重庆当地日期、严格GT下一整数、剩余升温和任务审计正确；
 - 缺TAF、历史基线、区域网络、标量SWR、区域图或视觉语义时扣留答案；
 - 缺阈值时在采集和模型调用前拒绝。

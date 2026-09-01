@@ -4,11 +4,11 @@ api_mode = "responses"
 base_url = "https://api.deepseek.com"
 api_key = "sk-ydrq0JWfNuu6psKAhKNfBrqtXz7Zuy510XvcjuVYXbLK38Ps"
 model = "deepseek-v4-pro"
-reasoning_effort = "low"
+reasoning_effort = "none"
 max_output_tokens = 12000
-timeout_seconds = 60.0
+timeout_seconds = 180.0
 max_retries = 0
-max_turns = 6
+max_turns = 8
 tracing_enabled = false
 user_agent = "weather-agent/0.1"
 

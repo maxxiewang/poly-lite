@@ -36,7 +36,6 @@ class StationProfile(BaseModel):
         "single_analyst"
     )
     polymarket_city_name: str | None = None
-    nwp_required_for_trade: bool = False
     baseline_anchor_local_hour: int = Field(default=5, ge=0, le=22)
     himawari_supported: bool = True
     satellite_provider: Literal["himawari", "meteosat", "goes"] = "himawari"

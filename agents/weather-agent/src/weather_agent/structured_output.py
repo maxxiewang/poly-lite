@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import re
 from typing import Any
 from urllib.parse import urlparse
 
@@ -49,7 +50,24 @@ class DeepSeekCompatibleOutputSchema(AgentOutputSchemaBase):
         return self._delegate.is_strict_json_schema()
 
     def validate_json(self, json_str: str) -> Any:
-        return self._delegate.validate_json(json_str)
+        fenced_payload = _single_fenced_json_object(json_str)
+        return self._delegate.validate_json(fenced_payload or json_str)
+
+
+_FENCED_JSON_OBJECT = re.compile(
+    r"```(?:json)?\s*(\{.*?\})\s*```", re.IGNORECASE | re.DOTALL
+)
+
+
+def _single_fenced_json_object(text: str) -> str | None:
+    """Extract one DeepSeek markdown-wrapped object, never guess among outputs."""
+    matches = list(_FENCED_JSON_OBJECT.finditer(text))
+    if len(matches) != 1:
+        return None
+    outside = text[: matches[0].start()] + text[matches[0].end() :]
+    if "```" in outside:
+        return None
+    return matches[0].group(1)
 
 
 def _inline_anyof_definition_refs(schema: dict[str, Any]) -> dict[str, Any]:

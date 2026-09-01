@@ -838,7 +838,7 @@ def test_threshold_eligibility_is_independent_of_path_direction() -> None:
     assert signal.threshold_signal_eligible is True
 
 
-def test_threshold_signal_cannot_be_published_from_baseline_and_nwp_alone() -> None:
+def test_threshold_signal_cannot_be_published_from_context_alone() -> None:
     as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
     # This test isolates the cross-airport grounding rule; it deliberately uses
     # a minimal synthetic evidence policy instead of depending on ZHHH's full
@@ -873,7 +873,7 @@ def test_threshold_signal_cannot_be_published_from_baseline_and_nwp_alone() -> N
                 ("surface", "surface_observation"),
                 ("cloud", "radiation_cloud"),
                 ("baseline", "baseline_comparison"),
-                ("nwp", "nwp_consensus"),
+                ("taf", "forecast_context"),
             )
         ],
     )
@@ -881,7 +881,7 @@ def test_threshold_signal_cannot_be_published_from_baseline_and_nwp_alone() -> N
         path_tendency=PathTendency.COLD,
         heating_phase=HeatingPhase.STALLED,
         predictability=Predictability.MEDIUM,
-        supporting_evidence_ids=["baseline", "nwp"],
+        supporting_evidence_ids=["baseline", "taf"],
         rationale="Only contextual guidance supports this proposal.",
         threshold_c=29,
         threshold_verdict=ThresholdVerdict.DOES_NOT_EXCEED_THRESHOLD,
@@ -897,7 +897,7 @@ def test_threshold_signal_cannot_be_published_from_baseline_and_nwp_alone() -> N
     )
     grounded = validate_proposal(
         proposal.model_copy(
-            update={"supporting_evidence_ids": ["surface", "baseline", "nwp"]}
+            update={"supporting_evidence_ids": ["surface", "baseline", "taf"]}
         ),
         evidence,
         profile,

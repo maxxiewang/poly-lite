@@ -27,7 +27,8 @@
 | ZUUU | `scientific_threshold_debate`，zuuu-v2，必须传 `--threshold-c` | 公共链、历史基线及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuuu-onboarding.md) |
 | ZUCK | `scientific_threshold_debate`，zuck-v2，必须传 `--threshold-c` | 公共链、历史基线及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuck-onboarding.md) |
 | SBGR | `scientific_threshold_debate`，sbgr-v2，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
-| KDAL、LEMD | 默认 `single_analyst` | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
+| LEMD | `scientific_threshold_debate`，lemd-v4，必须传 `--threshold-c` | 公共链、真实白天来源、DeepSeek视觉及完整模型链已验收；[迁入记录](docs/lemd-migration.md) |
+| KDAL | 默认 `single_analyst` | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
 | 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
 
 成都、重庆接入序列现已完成。后续机场尚未排定；新增时仍须按
@@ -75,7 +76,7 @@ Python 质量检查
 按同口径核验日终结果，回放和评估
 ```
 
-这是公共目标流程；ZBAA、ZHHH、ZUUU、ZUCK、SBGR已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
+这是公共目标流程；ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
 手动调用和 `shadow-tick` 都只是启动任务的方式，投资分析是独立下游。
 
 基本原则：
@@ -91,7 +92,7 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
-- ZBAA、ZHHH、ZUUU、ZUCK、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
+- ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
   证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V2强制显式
   判断路径是否真的偏离，并同时保留正常波动、限温、增温和观测/数据质量四类假设；
 - CaseFile V2允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
@@ -105,6 +106,8 @@ Python 质量检查
 - LEMD独立策略：当地07时历史锚点、延迟到16时附近的常见峰值、干燥边界层
   支持、风向/露点突变监视、EUMETSAT Meteosat区域云图，以及对Himawari
   亚太覆盖范围的显式排除；
+- LEMD从`lemd-v4`起复用公共科学阈值链；保留Meteosat、邻站和晚峰机制，并在
+  云雨、对流或边界风险日要求视觉语义成功，不引入北京专属CLOT/SWR门槛；
 - KDAL独立策略：当地07时历史锚点、约16时的典型峰值、强辐射与混合层、
   干湿气团转换、干线/冷池/阵风锋风险、NOAA GOES-East区域云图和KFWS雷达；
 - SBGR独立策略：当地07时历史锚点、约16时的典型峰值、北到西北暖干内陆气流、
@@ -120,7 +123,7 @@ Python 质量检查
   云隙短波和午后对流，以ZUUU/ZUTF西侧及ZUGY南侧报文作为方向性区域佐证；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
-- Python 校验证据 ID、最低证据组和信号发布资格；历史基线与NWP只能作为参考/指导，
+- Python 校验证据 ID、最低证据组和信号发布资格；历史基线只能作为参考，
   正式方向性信号还必须引用当日观测、观测派生、遥感或区域实况证据；
 - 科学阈值任务额外生成一份面向调用方的`TaskDecisionReport`：只有通过Python发布
   门槛时才把严格阈值天气事件映射为顶层`answer=YES/NO`；证据不足时固定为
@@ -153,7 +156,7 @@ Python 质量检查
 - 综合剩余太阳窗口、温度动量、METAR云雨和Himawari产品的追回能力、偏冷/正常/
   偏热突破潜力及下一观察条件；
 - ZBAA正式`analyze`已使用科学调查：先冻结本站METAR/TAF，再并行采集邻站、
-  JAXA点位SWR/CLOT、区域卫星/视觉和显式NWP，随后由Investigator形成中立案卷；
+  JAXA点位SWR/CLOT和区域卫星/视觉，随后由Investigator形成中立案卷；
 - 当前站点已配置的外部证据由Python在调查前并行预取；模型负责判断证据相关性、
   比较竞争假设，仅在来源失败或出现新缺口时追加工具调用，避免串行LLM取数往返；
 - 仅有来源错误、空结果或未返回声明来源组的采集记为失败，允许在预算内补采；
@@ -180,7 +183,7 @@ Python 质量检查
   类型和当时已取得的证据目录；
 - 离线单元/集成测试，不消耗模型 API。
 
-当前 ZBAA、ZHHH、ZUUU、ZUCK、SBGR 正式科学阈值调用链：
+当前 ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR 正式科学阈值调用链：
 
 ```text
 ScientificThresholdWorkflowService
@@ -197,7 +200,7 @@ ScientificThresholdWorkflowService
 
 正式科学链的调查轨迹由同一次 `SQLiteWeatherRepository.save()` 原子保存；独立
 `save_investigation()`只用于失败审计和旧调试入口。
-KDAL、LEMD仍走`WeatherAnalysisService`的旧单分析员路径，不能作为新机场接入模板。
+KDAL仍走`WeatherAnalysisService`的旧单分析员路径，不能作为新机场接入模板。
 旧SQLite中的裁决轨迹表会在仓库初始化时保留记录并迁移到任务感知的新结构；旧记录
 只填充原记录能够确定的身份字段，不伪造缺失的历史任务信息。
 
@@ -256,11 +259,12 @@ provider = "openai_compatible"
 api_mode = "responses"
 base_url = "https://api.deepseek.com"
 model = "deepseek-v4-pro"
-reasoning_effort = "low"
+# none关闭思考并节省长工具链输出预算；复杂任务可改为low并相应提高上限。
+reasoning_effort = "none"
 max_output_tokens = 12000
 timeout_seconds = 180.0
 max_retries = 2
-max_turns = 6
+max_turns = 8
 tracing_enabled = false
 
 [deepseek]
@@ -275,8 +279,9 @@ max_output_tokens = 4096
 image_detail = "low"
 ```
 
-DeepSeek官方端点若配置`chat_completions`、`reasoning_effort=none/minimal`，或给已启用
-的视觉链使用非视觉模型，配置加载会直接拒绝，避免等到正式任务中途才失败。
+DeepSeek Responses接受`none/minimal/low/medium/high/xhigh/max`；其中`none`关闭思考，
+且`max_output_tokens`同时包含可见输出和推理token。官方端点若配置`chat_completions`，
+或给已启用的视觉链使用非视觉模型，配置加载会直接拒绝，避免等到正式任务中途才失败。
 
 ```bash
 cd agents/weather-agent
@@ -443,19 +448,9 @@ KADS、KHQZ和KTKI，SBGR使用SBSP、SBKP、SBSJ和SBMT。代码按主站实测
 标记为`settlement_observation=false`，不能替代主站结算观测；上游站缺温度时会回退
 到整个新鲜网络，而不会把缺测解释为稳定气团。
 
-启用`weather.nwp`后，weather-agent直接访问上游，不依赖旧Next.js服务。全球站点会
-采集Open-Meteo single-runs接口中的ECMWF IFS、DWD ICON Global和NOAA GFS显式运行；
-每个模型分别保存初始化时刻、保守可用时刻、逐小时温湿云雨风路径和当日最高温。
-选择逻辑只允许`run_available_at <= as_of`，禁止在回放中偷用后来发布的运行。KDAL
-另外采集NWS官方逐小时点预报作为独立业务参考。同一结算日至少两个独立、仍有未来
-路径的NWP产品才设置`nwp_ready=true`；KDAL把NWP作为背景质量信息而非绝对交易门槛，
-这也不会自动解除概率校准门禁。
-
-显式NWP之后会生成`nwp_consensus`。代码以同一结算日各模型最高温的中位数为中心，
-默认在±2°C内形成共识簇，并输出`consensus_center_c`、模型总差、共识模型和离群模型。
-两个以上模型成簇但仍有远端模型时标记`CONSENSUS_WITH_OUTLIER`；不能形成双模型簇时
-标记`DISAGREEMENT_HIGH`。Agent必须把离群模型作为独立情景，不能与共识中心简单平均，
-也不能仅凭NWP分歧选择精确温度档。
+Weather Agent不采集或使用数值天气预报（NWP）。NWP不进入Investigator、冻结CaseFile、
+两侧研究或Manager裁决，也不作为天气发布或投资资格门槛。正式分析以当日METAR/TAF、
+观测派生、卫星/雷达、区域实况和历史观测资料为证据边界。
 
 采集完成后，`MetarHeatingFeatureEnricher` 会增加一条
 `heating_chain_features` 证据，包括最近 90 分钟温度回归斜率、连续同温平台时长、
@@ -550,8 +545,8 @@ Polymarket之前冻结并写入`frozen_weather_forecasts`。第二阶段Investme
 影子层的`calibrated=false`和`execution_eligible=false`是硬约束；Investment Agent和
 Python交易规则仍只使用正式`bucket_probabilities`计算公平概率。只有经过冻结时刻回放，
 证明影子分布的Brier/log loss、校准度和交易摩擦后收益优于基础分布，才允许另起策略
-版本晋升。正式`ENTER`还要求NWP输入、样本外概率
-校准、至少50个样本日、扣费净边际至少8个百分点和连续两轮同方向确认。任一门槛缺失
+版本晋升。正式`ENTER`还要求样本外概率校准、至少50个样本日、扣费净边际至少8个
+百分点和连续两轮同方向确认。任一门槛缺失
 时，即使原始价差很大也保持`WATCH`。
 
 `replay`要求显式提供已经核验的最终结算温度和来源，不会把日内METAR最高值或邻站
@@ -574,7 +569,7 @@ best bid，并计入归档费率；只有扣费净边际达到`--entry-edge`才�
 都会基于最新账本重建。最终仍经过与 `analyze` 相同的Python证据ID和发布资格校验。
 调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。ZBAA正式阈值
 链也已复用同一个`InvestigationSession`：`analyze --threshold-c ...`先冻结基础航空
-证据，再由Python并行预取已配置的邻站、点位辐射、区域卫星/视觉和NWP证据；
+证据，再由Python并行预取已配置的邻站、点位辐射和区域卫星/视觉证据；
 `ScientificWeatherInvestigator`判断证据意义并在失败或新缺口时按需重试，最后冻结
 CaseFile。Python同时为案卷证据标注`DIRECT_OBSERVATION`、
 `DETERMINISTIC_DERIVATION`、`REMOTE_SENSING`、`REGIONAL_CORROBORATION`、
@@ -680,14 +675,14 @@ WITHHELD + null = 工作流完成但证据/引用/置信度不足，不形成YES
 不是订单指令；调用方若使用它驱动后续流程，至少必须同时检查
 `publication_status=RELEASED`，市场和风险规则仍由调用方负责。
 
-`opportunity`现支持`--threshold-c`并传给同一天气入口；ZBAA、ZHHH、ZUUU、ZUCK、SBGR必须显式传入，
+`opportunity`现支持`--threshold-c`并传给同一天气入口；ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR必须显式传入，
 其他站点仍可省略。投资阶段的档位概率与门槛未改变，不会把二元阈值建议直接变成
 可交易概率。`investigate` 虽用于工具调试，仍会写入信号与机场日状态，调试应使用
 独立数据库；正式科学阈值任务请使用 `analyze`。
 
 ### 连续观测与反复反转控制
 
-ZBAA、ZHHH、ZUUU、ZUCK、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
+ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
 `scientific-threshold-debate-v2`版本写入`weather_decision_traces`；对应新案卷为
 `scientific-case-file-v2`。两侧研究员只能
@@ -748,7 +743,7 @@ manifest只定义冻结输入和被移除的`source_group`，并指出该移除�
 
 ## 下一条实施链
 
-目前METAR/TAF、显式运行NWP、卫星、雷达、历史升温基线、周边站动态上游选择、
+目前METAR/TAF、卫星、雷达、历史升温基线、周边站动态上游选择、
 投资handoff、KDAL影子概率、冻结时刻回放和跨日可靠度汇总均已进入独立
 weather-agent链路。后续依次完成：
 

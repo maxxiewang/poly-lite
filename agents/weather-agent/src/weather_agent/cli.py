@@ -57,7 +57,6 @@ from weather_agent.meteosat_region import (
 )
 from weather_agent.investment import (
     InvestmentRepository,
-    TradePolicyConfig,
     evaluate_investment_proposal,
     freeze_forecast_for_market,
 )
@@ -71,14 +70,6 @@ from weather_agent.nws_radar import (
     NwsRadarEvidenceProvider,
     NwsRidgeRadarClient,
     RadarArtifactStore,
-)
-from weather_agent.nwp import (
-    NwpConsensusEnricher,
-    NwsForecastClient,
-    NwsForecastEvidenceProvider,
-    OpenMeteoNwpEvidenceProvider,
-    OpenMeteoSingleRunClient,
-    nwp_guidance_ready,
 )
 from weather_agent.observation_store import SQLiteRawWeatherStore
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
@@ -925,24 +916,6 @@ def _live_provider(
             AviationWeatherClient(), raw_store, metar_hours=hours
         )
     ]
-    if (
-        weather_config is not None
-        and weather_config.nwp
-        and profile.station == "KDAL"
-    ):
-        providers.append(
-            OptionalEvidenceProvider(
-                NwsForecastEvidenceProvider(NwsForecastClient()),
-                "NOAA/NWS hourly point forecast",
-            )
-        )
-    if weather_config is not None and weather_config.nwp:
-        providers.append(
-            OptionalEvidenceProvider(
-                OpenMeteoNwpEvidenceProvider(OpenMeteoSingleRunClient()),
-                "Open-Meteo explicit NWP runs",
-            )
-        )
     if profile.neighbor_airports:
         providers.append(
             OptionalEvidenceProvider(
@@ -1033,7 +1006,6 @@ def _deterministic_enrichers(database: str):
     return [
         MetarHeatingFeatureEnricher(),
         UpstreamSurfaceNetworkEnricher(),
-        NwpConsensusEnricher(),
         HistoricalHeatingBaselineEnricher(NceiMetarHistoryStore(database)),
         SameDayHighTemperatureOutlookEnricher(NceiMetarHistoryStore(database)),
         SolarHeatingWindowEnricher(),
@@ -1084,20 +1056,6 @@ def _dynamic_investigation_registry(
             description = (
                 "Collect regional Himawari VIS/TIR/CLOT/cloud-type/SWR imagery "
                 "and optional semantic vision for cloud morphology and motion."
-            )
-        elif isinstance(provider, OpenMeteoNwpEvidenceProvider):
-            name = "nwp_explicit_runs"
-            produces = frozenset({"nwp_guidance"})
-            description = (
-                "Collect frozen explicit ECMWF/ICON/GFS runs for future cloud, "
-                "wind, air-mass, precipitation, and temperature scenarios."
-            )
-        elif isinstance(provider, NwsForecastEvidenceProvider):
-            name = "nwp_official_hourly"
-            produces = frozenset({"nwp_guidance"})
-            description = (
-                "Collect the official NWS hourly point forecast as an additional "
-                "future weather scenario for supported US stations."
             )
         elif isinstance(provider, EumetviewMeteosatEvidenceProvider):
             name = "meteosat_region_sequence"
@@ -1300,9 +1258,6 @@ async def _opportunity(
         weather_run.signal,
         market,
         [float(value) for value in samples],
-        nwp_ready=nwp_guidance_ready(
-            weather_run.evidence, weather_run.state.local_date
-        ),
         calibration_ready=False,
         evidence=weather_run.evidence,
     )
@@ -1335,9 +1290,6 @@ async def _opportunity(
         proposal,
         fee_rate=selected_quote.taker_fee_rate,
         confirmations=confirmations,
-        config=TradePolicyConfig(
-            require_nwp=profile.nwp_required_for_trade
-        ),
     )
     repository.save_trade_signal(trade_signal)
     return {
@@ -1744,7 +1696,6 @@ def _compact_status(package, profile) -> str:
         "observed_heating_status",
         "recovery_capacity",
         "upstream_surface_network",
-        "nwp_consensus",
         "radiation_cloud",
         "surface_radiation",
         "forecast_context",

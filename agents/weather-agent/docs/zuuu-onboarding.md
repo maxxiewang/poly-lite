@@ -55,7 +55,7 @@
 
 合格标量SWR是硬门槛；CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR + 高置信视觉晴空”的
 公共确定性规则替代。Himawari区域场景必须完成视觉语义分析且被
-正式结论引用。CAVOK、NSC、渲染图亮度、NWP或历史基线都不能单独证明辐射充分并发布
+正式结论引用。CAVOK、NSC、渲染图亮度或历史基线都不能单独证明辐射充分并发布
 YES/NO。缺任一必需证据时允许完成调查，但返回`WITHHELD + answer=null`。
 
 ## 调用方式
@@ -98,7 +98,7 @@ HTTP幂等、状态轮询和`RELEASED + YES/NO`语义与北京、武汉完全相
 
 - 正式`cli._analyze`实际构造Scientific Investigator、两个无取数工具的阈值研究员和
   Threshold Manager；四角色只读同一冻结CaseFile；
-- Python预取航空报文、ZUTF/ZUCK/ZUGY邻站、JAXA点位、Himawari区域图和显式NWP；
+- Python预取航空报文、ZUTF/ZUCK/ZUGY邻站、JAXA点位和Himawari区域图；
 - 成都当地日期、严格GT下一整数、从当前温度计算剩余升温和SQLite任务审计正确；
 - 缺TAF、历史基线、区域网络、标量SWR、区域图或视觉语义时均扣留YES/NO；
 - 未提供阈值时在任何采集和模型调用前拒绝。

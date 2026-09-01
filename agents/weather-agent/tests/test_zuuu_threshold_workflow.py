@@ -103,7 +103,6 @@ def basin_harness(request, monkeypatch, tmp_path):
     llm = LLMConfig(provider="openai", model="offline-fixture")
     runtime = WeatherRuntimeConfig(
         artifact_directory=str(tmp_path / "artifacts"),
-        nwp=True,
         himawari=True,
         himawari_region=True,
     )
@@ -173,14 +172,6 @@ def basin_harness(request, monkeypatch, tmp_path):
         ]
         return EvidencePackage(station=station, as_of=as_of, items=items)
 
-    async def nwp(self, station, as_of, profile):
-        sources.append("nwp")
-        return EvidencePackage(
-            station=station,
-            as_of=as_of,
-            items=[_item("basin-nwp", "nwp_guidance")],
-        )
-
     async def point(self, station, as_of, profile):
         sources.append("point")
         items = [
@@ -233,7 +224,6 @@ def basin_harness(request, monkeypatch, tmp_path):
             expected_tools = {
                 "neighbor_surface_network",
                 "himawari_point_series",
-                "nwp_explicit_runs",
             }
             if runtime.himawari_region:
                 expected_tools.add("himawari_region_sequence")
@@ -349,7 +339,6 @@ def basin_harness(request, monkeypatch, tmp_path):
     monkeypatch.setattr(httpx.AsyncClient, "request", no_network)
     monkeypatch.setattr(cli.AviationWeatherEvidenceProvider, "collect", aviation)
     monkeypatch.setattr(cli.NeighborMetarEvidenceProvider, "collect", neighbors)
-    monkeypatch.setattr(cli.OpenMeteoNwpEvidenceProvider, "collect", nwp)
     monkeypatch.setattr(cli.JaxaHimawariEvidenceProvider, "collect", point)
     monkeypatch.setattr(cli.JaxaHimawariRegionEvidenceProvider, "collect", region)
     monkeypatch.setattr(
@@ -410,7 +399,6 @@ def test_basin_station_formal_entry_runs_public_scientific_chain(basin_harness):
     assert set(basin_harness.sources) == {
         "aviation",
         "neighbors",
-        "nwp",
         "point",
         "region",
     }

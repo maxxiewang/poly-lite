@@ -55,11 +55,6 @@ class LLMConfig(BaseModel):
                     "DeepSeek structured outputs require api_mode='responses'; "
                     "its Chat Completions endpoint does not accept json_schema"
                 )
-            if self.reasoning_effort in {"none", "minimal"}:
-                raise ValueError(
-                    "DeepSeek reasoning_effort must be low, medium, high, xhigh, "
-                    "max, or omitted"
-                )
         return self
 
     def require_api_key(self) -> str:
@@ -75,7 +70,6 @@ class WeatherRuntimeConfig(BaseModel):
     metar_hours: int = Field(default=18, ge=1, le=48)
     investigation_tool_budget: int = Field(default=6, ge=0, le=12)
     workflow_stage_timeout_seconds: float = Field(default=360.0, gt=0, le=900)
-    nwp: bool = True
     himawari: bool = True
     himawari_region: bool = True
     himawari_region_lookback_minutes: int = Field(default=60, ge=20, le=180)

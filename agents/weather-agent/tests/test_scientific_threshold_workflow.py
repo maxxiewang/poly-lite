@@ -97,7 +97,7 @@ class BackgroundProvider:
         return EvidencePackage(
             station=station,
             as_of=as_of,
-            items=[_item("nwp", "nwp_guidance")],
+            items=[_item("taf", "forecast_context")],
         )
 
 
@@ -210,7 +210,7 @@ def _scientific_service(
                     name="background",
                     description="Collect optional background guidance.",
                     provider=BackgroundProvider(),
-                    produces_source_groups=frozenset({"nwp_guidance"}),
+                    produces_source_groups=frozenset({"forecast_context"}),
                 ),
             ]
         ),

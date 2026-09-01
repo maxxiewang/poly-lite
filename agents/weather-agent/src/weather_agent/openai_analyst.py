@@ -134,10 +134,6 @@ Do not change path_tendency merely to vary wording or because confidence moved.
 When proposing a different path from previous_state, identify materially changed
 observations that invalidate the prior path. The application applies independent
 multi-run hysteresis after your proposal, so never claim a reversal is confirmed.
-When nwp_consensus is present, use its consensus_center_c and consensus_models
-as numerical context. Treat outlier_models as a separate scenario rather than
-averaging them into the center. CONSENSUS_WITH_OUTLIER or DISAGREEMENT_HIGH must
-be stated as uncertainty and cannot by itself justify an exact market bucket.
 METAR CAVOK, NSC, NCD, or an empty clouds list is not evidence of a cloud-free
 column or strong surface shortwave radiation. Treat the total/elevated cloud
 state as unknown unless satellite, scalar radiation, or explicit cloud-layer
@@ -162,7 +158,6 @@ def build_agent_input(request: AnalysisRequest) -> str:
         "observed_heating_status",
         "recovery_capacity",
         "upstream_surface_network",
-        "nwp_consensus",
     }
     catalog = []
     for item in request.evidence.items:

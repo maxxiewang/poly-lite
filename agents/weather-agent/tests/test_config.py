@@ -3,7 +3,7 @@ from agents import OpenAIChatCompletionsModel
 import pytest
 from pydantic import ValidationError
 
-from weather_agent.config import ApiConfig, LLMConfig, load_config
+from weather_agent.config import ApiConfig, LLMConfig, WeatherRuntimeConfig, load_config
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.profiles import StationProfileRepository
 
@@ -119,7 +119,7 @@ max_output_tokens = 4096
     assert "deepseek-secret" not in repr(config)
 
 
-def test_deepseek_rejects_chat_completions_and_unsupported_effort() -> None:
+def test_deepseek_rejects_chat_completions_and_accepts_responses_efforts() -> None:
     with pytest.raises(ValidationError, match="require api_mode='responses'"):
         LLMConfig(
             provider="openai_compatible",
@@ -128,14 +128,18 @@ def test_deepseek_rejects_chat_completions_and_unsupported_effort() -> None:
             model="deepseek-v4-pro",
         )
 
-    with pytest.raises(ValidationError, match="reasoning_effort must be"):
-        LLMConfig(
+    for effort in ("none", "minimal", "low", "high", "max"):
+        config = LLMConfig(
             provider="openai_compatible",
             api_mode="responses",
             base_url="https://api.deepseek.com",
+            api_key="test",
             model="deepseek-v4-pro",
-            reasoning_effort="minimal",
+            reasoning_effort=effort,
         )
+        analyst = OpenAIWeatherAnalyst.from_config(config)
+        assert analyst.model_settings.reasoning is not None
+        assert analyst.model_settings.reasoning.effort == effort
 
 
 def test_deepseek_enabled_vision_requires_the_vision_model(tmp_path) -> None:
@@ -168,6 +172,11 @@ def test_api_defaults_to_loopback_without_authentication() -> None:
     assert config.port == 8088
     assert config.max_concurrent_tasks == 2
     assert config.api_key is None
+
+
+def test_weather_runtime_rejects_removed_numerical_forecast_switch() -> None:
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        WeatherRuntimeConfig(nwp=True)
 
 
 def test_api_requires_authentication_when_binding_externally() -> None:

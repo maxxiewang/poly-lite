@@ -95,7 +95,6 @@ class FrozenWeatherForecast(BaseModel):
     weather_signal_eligible: bool
     predictability: Predictability
     market_blind: bool = True
-    nwp_ready: bool = False
     calibration_ready: bool = False
     sample_days: int = Field(ge=1)
     bucket_probabilities: list[BucketProbability]
@@ -157,7 +156,6 @@ class TradePolicyConfig(BaseModel):
     entry_edge: float = Field(default=0.08, gt=0, lt=1)
     minimum_sample_days: int = Field(default=50, ge=1)
     required_confirmations: int = Field(default=2, ge=1)
-    require_nwp: bool = True
     require_exact_resolution_inside_primary_corridor: bool = True
 
 
@@ -267,7 +265,6 @@ def freeze_forecast_for_market(
     market: WeatherMarketSnapshot,
     forecast_sample_highs_c: list[float],
     *,
-    nwp_ready: bool = False,
     calibration_ready: bool = False,
     evidence: EvidencePackage | None = None,
 ) -> FrozenWeatherForecast:
@@ -299,7 +296,6 @@ def freeze_forecast_for_market(
         frozen_at=signal.as_of,
         weather_signal_eligible=signal.signal_eligible,
         predictability=signal.predictability,
-        nwp_ready=nwp_ready,
         calibration_ready=calibration_ready,
         sample_days=total,
         bucket_probabilities=probabilities,
@@ -528,8 +524,6 @@ def evaluate_investment_proposal(
         reasons.append("WEATHER_SIGNAL_INELIGIBLE")
     if forecast.predictability is Predictability.LOW:
         reasons.append("WEATHER_PREDICTABILITY_LOW")
-    if policy.require_nwp and not forecast.nwp_ready:
-        reasons.append("NWP_NOT_READY")
     if not forecast.calibration_ready:
         reasons.append("PROBABILITY_CALIBRATION_NOT_READY")
     if forecast.sample_days < policy.minimum_sample_days:

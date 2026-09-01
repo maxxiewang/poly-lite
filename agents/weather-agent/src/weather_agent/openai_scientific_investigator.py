@@ -55,8 +55,10 @@ the station, as_of time, strict-GT task, and complete evidence-id allowlist.
 When an investigation tool catalog is supplied, begin with the basic evidence,
 form competing explanations, and call only tools that can materially distinguish
 them. Reinspect newly added source groups after each useful collection. Do not
-call a successful tool twice. Stop when the evidence is sufficient to compare
-the two threshold scenarios or when the supplied tool budget is exhausted.
+call a collection tool whose evidence_tool_history status is SUCCEEDED or
+SKIPPED; those statuses are terminal for this run. Stop when the evidence is
+sufficient to compare the two threshold scenarios or when the Python-supplied
+tool budget is exhausted.
 
 Investigate in this order:
 1. First decide whether there is a meaningful observed phenomenon at all.
@@ -94,10 +96,14 @@ REMOTE_SENSING describe today's atmosphere; DETERMINISTIC_DERIVATION is a
 reproducible calculation; REGIONAL_CORROBORATION checks spatial consistency.
 HISTORICAL_REFERENCE and FORECAST_GUIDANCE are context. They may adjust a
 hypothesis but cannot alone establish today's phenomenon or causal mechanism.
-NWP fields or ensemble members are not independent verification of one another.
 
 Every assertion must cite exact ids from the frozen evidence catalog. UNKNOWN
 is the correct status when evidence is absent; never fill a section by guessing.
+Keep the final InvestigationFindings compact and machine-safe: use one concise
+sentence per prose field, normally cite no more than three strongest ids per
+list, emit exactly the four mandatory hypotheses unless another is materially
+necessary, and keep causal/unresolved/signature lists to the fewest useful
+items. Return only the schema object, without markdown or commentary.
 For each assessment, status describes the finding's effect on additional heating
 and strict threshold crossing: SUPPORTIVE favors crossing, LIMITING opposes it,
 MIXED contains material effects in both directions, and NOT_APPLICABLE means the

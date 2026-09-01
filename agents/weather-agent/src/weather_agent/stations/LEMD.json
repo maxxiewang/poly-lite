@@ -6,7 +6,8 @@
   "longitude": -3.55556,
   "elevation_m": 609,
   "ncei_station_id": "08221099999",
-  "policy_version": "lemd-v3",
+  "policy_version": "lemd-v4",
+  "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Madrid",
   "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
@@ -35,6 +36,10 @@
     "solar_window",
     "observed_heating_status",
     "recovery_capacity",
+    "satellite_scene"
+  ],
+  "minimum_semantic_success_groups": [],
+  "conditional_semantic_success_groups": [
     "satellite_scene"
   ],
   "neighbor_airports": [

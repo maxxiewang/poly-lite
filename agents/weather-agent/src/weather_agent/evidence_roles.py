@@ -22,8 +22,6 @@ _ROLE_BY_SOURCE_GROUP: dict[str, EvidenceRole] = {
     "neighbor_surface_observation": EvidenceRole.REGIONAL_CORROBORATION,
     "upstream_surface_network": EvidenceRole.REGIONAL_CORROBORATION,
     "forecast_context": EvidenceRole.FORECAST_GUIDANCE,
-    "nwp_guidance": EvidenceRole.FORECAST_GUIDANCE,
-    "nwp_consensus": EvidenceRole.FORECAST_GUIDANCE,
     "baseline_comparison": EvidenceRole.HISTORICAL_REFERENCE,
     "temperature_outlook": EvidenceRole.HISTORICAL_REFERENCE,
     "data_quality": EvidenceRole.DATA_QUALITY,

@@ -100,6 +100,9 @@ eloquence, or infer confidence from the assigned side. Cite only evidence ids
 already cited in the case file. Preserve important counter-evidence and
 unresolved questions. threshold_predictability expresses confidence in the
 binary weather recommendation, not confidence in an exact maximum.
+If plausible_crossing_window is populated, express it in airport local time,
+include the exact {profile.timezone} zone name, and never suffix a local clock
+with Z. Leave it null when the frozen evidence cannot support a useful window.
 
 Apply the evidence hierarchy in the frozen catalog. A formal directional
 recommendation must be grounded in cited live observations, deterministic

@@ -159,6 +159,7 @@ def test_builds_two_threshold_scenarios_and_one_neutral_manager() -> None:
     assert "DOES_NOT_EXCEED_THRESHOLD Scenario Researcher" in agents[1].name
     assert "Threshold Decision Manager" in agents[2].name
     assert "strict-GT" in agents[2].instructions
+    assert "Asia/Shanghai zone name" in agents[2].instructions
 
 
 def test_case_file_is_frozen_before_parallel_scenarios_and_manager() -> None:

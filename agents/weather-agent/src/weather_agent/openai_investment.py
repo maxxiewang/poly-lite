@@ -53,7 +53,7 @@ one of them. HOT/COLD describes the path relative to baseline; it does not by
 itself imply the next hotter/colder market bucket.
 
 Do not claim a formal trade merely because raw model-market divergence is
-large. Treat missing NWP, missing calibration, missing fees, inadequate sample
+large. Treat missing calibration, missing fees, inadequate sample
 size, stale books, or insufficient confirmations as reasons to recommend WATCH.
 Avoid switching sides merely because adjacent bucket probabilities change
 slightly. A previous trade signal is context for stability, not permission to

@@ -9,7 +9,6 @@
   "policy_version": "sbgr-v2",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Sao Paulo",
-  "nwp_required_for_trade": false,
   "baseline_anchor_local_hour": 7,
   "himawari_supported": false,
   "satellite_provider": "goes",

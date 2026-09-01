@@ -7,7 +7,6 @@ from weather_agent.investment import (
     InvestmentAction,
     InvestmentProposal,
     TradeSide,
-    TradePolicyConfig,
     evaluate_investment_proposal,
     freeze_forecast_for_market,
 )
@@ -54,7 +53,7 @@ def test_adjacent_primary_corridor_blocks_single_bucket_trade_on_both_sides() ->
     market = _four_bucket_market()
     samples = [36.3] * 5 + [36.8] * 18 + [38.0] * 23 + [39.0] * 17
     forecast = freeze_forecast_for_market(
-        _signal(), market, samples, nwp_ready=True, calibration_ready=True
+        _signal(), market, samples, calibration_ready=True
     )
 
     assert forecast.primary_corridor.bucket_labels == ["98-99°F", "100-101°F"]
@@ -82,7 +81,6 @@ def test_unresolved_corridor_does_not_block_a_bucket_outside_the_corridor() -> N
         _signal(),
         market,
         [36.3] * 5 + [36.8] * 18 + [38.0] * 23 + [39.0] * 17,
-        nwp_ready=True,
         calibration_ready=True,
     )
     proposal = InvestmentProposal(
@@ -107,7 +105,6 @@ def test_old_forecast_without_corridor_is_recomputed_before_policy_evaluation() 
         _signal(),
         market,
         [36.3] * 5 + [36.8] * 18 + [38.0] * 23 + [39.0] * 17,
-        nwp_ready=True,
         calibration_ready=True,
     )
     payload = current.model_dump(mode="json", exclude={"primary_corridor"})
@@ -141,7 +138,7 @@ def test_policy_keeps_large_raw_edge_on_watch_until_formal_gates_pass() -> None:
         recommended_action=InvestmentAction.ENTER,
         thesis="The market overweights the hot bucket.",
         why_now="The frozen weather distribution differs from the executable book.",
-        invalidation_conditions=["Subsequent NWP supports the hot bucket."],
+        invalidation_conditions=["Subsequent observations support the hot bucket."],
     )
 
     signal = evaluate_investment_proposal(
@@ -157,7 +154,6 @@ def test_policy_keeps_large_raw_edge_on_watch_until_formal_gates_pass() -> None:
     assert signal.gross_edge > 0.40
     assert signal.action is InvestmentAction.WATCH
     assert signal.trade_signal_eligible is False
-    assert "NWP_NOT_READY" in signal.rejection_reasons
     assert "PROBABILITY_CALIBRATION_NOT_READY" in signal.rejection_reasons
     assert "FEE_RATE_MISSING" in signal.rejection_reasons
     assert "SIGNAL_CONFIRMATIONS_INSUFFICIENT" in signal.rejection_reasons
@@ -169,7 +165,6 @@ def test_policy_emits_enter_only_after_all_gates_pass() -> None:
         _signal(),
         market,
         [36.8] * 40 + [37.4] * 10 + [38.0] * 13,
-        nwp_ready=True,
         calibration_ready=True,
     )
     proposal = InvestmentProposal(
@@ -194,7 +189,7 @@ def test_policy_emits_enter_only_after_all_gates_pass() -> None:
     assert result.net_edge is not None and result.net_edge > 0.08
 
 
-def test_station_policy_can_treat_nwp_as_non_blocking_context() -> None:
+def test_trade_policy_has_no_forecast_model_readiness_gate() -> None:
     market = _market()
     forecast = freeze_forecast_for_market(
         _signal(),
@@ -206,8 +201,8 @@ def test_station_policy_can_treat_nwp_as_non_blocking_context() -> None:
         bucket_label="100-101°F",
         side=TradeSide.NO,
         recommended_action=InvestmentAction.ENTER,
-        thesis="Observed heating chain is sufficient without NWP.",
-        why_now="The station policy treats NWP as context.",
+        thesis="The observed heating chain and calibration support the trade.",
+        why_now="All retained policy gates pass.",
     )
 
     result = evaluate_investment_proposal(
@@ -216,10 +211,8 @@ def test_station_policy_can_treat_nwp_as_non_blocking_context() -> None:
         proposal,
         fee_rate=0.05,
         confirmations=2,
-        config=TradePolicyConfig(require_nwp=False),
     )
 
-    assert "NWP_NOT_READY" not in result.rejection_reasons
     assert result.trade_signal_eligible is True
 
 

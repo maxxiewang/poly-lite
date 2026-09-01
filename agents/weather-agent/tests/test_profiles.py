@@ -81,7 +81,8 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zuck.climate_notes != zuuu.climate_notes
     assert "丘陵河谷风、边界层混合与局地热储存" in zuck.priority_mechanisms
-    assert lemd.policy_version == "lemd-v3"
+    assert lemd.policy_version == "lemd-v4"
+    assert lemd.decision_architecture == "scientific_threshold_debate"
     assert lemd.polymarket_city_name == "Madrid"
     assert lemd.timezone == "Europe/Madrid"
     assert lemd.ncei_station_id == "08221099999"
@@ -95,6 +96,8 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert "forecast_context" in lemd.minimum_evidence_groups
     assert "satellite_scene" in lemd.minimum_evidence_groups
     assert "radiation_cloud" not in lemd.minimum_evidence_groups
+    assert lemd.minimum_semantic_success_groups == []
+    assert lemd.conditional_semantic_success_groups == ["satellite_scene"]
     assert [airport.station for airport in lemd.neighbor_airports] == [
         "LETO",
         "LEGT",
