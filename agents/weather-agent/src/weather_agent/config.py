@@ -24,6 +24,10 @@ class LLMConfig(BaseModel):
     base_url: str | None = None
     api_key: SecretStr | None = None
     model: str = Field(default="gpt-5.5", min_length=1)
+    reasoning_effort: Literal[
+        "none", "minimal", "low", "medium", "high", "xhigh", "max"
+    ] | None = None
+    max_output_tokens: int | None = Field(default=None, ge=512, le=65536)
     timeout_seconds: float = Field(default=120.0, gt=0)
     max_retries: int = Field(default=2, ge=0, le=10)
     stage_max_attempts: int = Field(default=2, ge=1, le=4)
@@ -108,6 +112,10 @@ class VisionConfig(BaseModel):
     base_url: str | None = None
     api_key: SecretStr | None = None
     model: str | None = Field(default=None, min_length=1)
+    reasoning_effort: Literal[
+        "none", "minimal", "low", "medium", "high", "xhigh", "max"
+    ] | None = None
+    max_output_tokens: int | None = Field(default=None, ge=512, le=65536)
     timeout_seconds: float | None = Field(default=None, gt=0)
     max_retries: int | None = Field(default=None, ge=0, le=10)
     stage_max_attempts: int | None = Field(default=None, ge=1, le=4)
@@ -128,6 +136,8 @@ class VisionConfig(BaseModel):
             "base_url",
             "api_key",
             "model",
+            "reasoning_effort",
+            "max_output_tokens",
             "timeout_seconds",
             "max_retries",
             "stage_max_attempts",

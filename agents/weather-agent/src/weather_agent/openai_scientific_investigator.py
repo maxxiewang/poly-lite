@@ -170,6 +170,7 @@ class OpenAIScientificWeatherInvestigator:
             name=f"{profile.station} Scientific Weather Investigator",
             instructions=build_scientific_investigator_instructions(profile),
             model=self.model,
+            model_settings=self.base_analyst.model_settings,
             tools=[inspect_evidence_group, inspect_prediction_inputs],
             output_type=compatible_agent_output_type(
                 InvestigationFindings, base_url=self.base_analyst.base_url
@@ -184,6 +185,7 @@ class OpenAIScientificWeatherInvestigator:
             name=f"{profile.station} Scientific Weather Investigator",
             instructions=build_scientific_investigator_instructions(profile),
             model=self.model,
+            model_settings=self.base_analyst.model_settings,
             tools=[
                 collect_investigation_evidence,
                 inspect_investigation_evidence,

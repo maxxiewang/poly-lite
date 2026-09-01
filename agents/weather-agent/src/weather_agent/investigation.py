@@ -526,11 +526,51 @@ def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
             "evidence_id": item.evidence_id,
             "source_group": item.source_group,
             "summary": item.summary,
-            "values": item.values,
+            "values": _compact_prediction_values(item.source_group, item.values),
         }
         for item in package.items
         if item.source_group in groups
     ]
+
+
+def _compact_prediction_values(
+    source_group: str, values: dict[str, Any]
+) -> dict[str, Any]:
+    """Keep decision facts in-band; detailed imagery remains inspectable by tool.
+
+    Satellite evidence can contain every rendered frame, local file paths and
+    per-sector pixel diagnostics. Re-sending those records in the first model
+    turn duplicates the frozen ledger and materially increases latency without
+    adding a new meteorological fact.
+    """
+    keys_by_group = {
+        "satellite_region": (
+            "products",
+            "frame_count",
+            "lookback_minutes",
+            "requested_latest_observed_at",
+            "unavailable_products",
+            "freshness_by_product",
+            "data_quality_status",
+            "product_summaries",
+            "scene_analysis_evidence_id",
+            "rendered_images_are_not_scalar_measurements",
+        ),
+        "satellite_scene": (
+            "analyzer_version",
+            "products",
+            "semantic_status",
+            "semantic_backend",
+            "semantic_interpretation",
+            "semantic_validation_warnings",
+            "limitations",
+            "input_evidence_id",
+        ),
+    }
+    selected_keys = keys_by_group.get(source_group)
+    if selected_keys is None:
+        return values
+    return {key: values.get(key) for key in selected_keys if key in values}
 
 
 def compact_session_status(session: InvestigationSession) -> str:

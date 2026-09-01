@@ -218,6 +218,9 @@ api_mode = "chat_completions"
 base_url = "https://api-direct.ccapi.us/v1"
 api_key = "你的CC密钥"
 model = "gpt-5.5"
+# 对推理模型可显式限制首轮延迟和输出规模；不填则使用供应商默认值。
+# reasoning_effort = "low"
+# max_output_tokens = 12000
 timeout_seconds = 180.0
 max_retries = 2
 max_turns = 6

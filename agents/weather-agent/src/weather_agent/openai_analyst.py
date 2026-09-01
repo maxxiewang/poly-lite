@@ -8,6 +8,7 @@ from typing import Any
 
 from agents import (
     Agent,
+    ModelSettings,
     OpenAIChatCompletionsModel,
     OpenAIResponsesModel,
     RunContextWrapper,
@@ -16,6 +17,7 @@ from agents import (
     set_tracing_disabled,
 )
 from openai import AsyncOpenAI
+from openai.types.shared.reasoning import Reasoning
 
 from weather_agent.config import LLMConfig
 from weather_agent.llm_resilience import run_with_transient_model_retry
@@ -225,6 +227,7 @@ class OpenAIWeatherAnalyst:
         base_url: str | None = None,
         stage_max_attempts: int = 2,
         stage_retry_backoff_seconds: float = 1.0,
+        model_settings: ModelSettings | None = None,
     ) -> None:
         self.model = model
         self.model_name = model_name or str(model)
@@ -233,6 +236,7 @@ class OpenAIWeatherAnalyst:
         self.base_url = base_url
         self.stage_max_attempts = stage_max_attempts
         self.stage_retry_backoff_seconds = stage_retry_backoff_seconds
+        self.model_settings = model_settings or ModelSettings()
 
     @classmethod
     def from_config(
@@ -258,6 +262,16 @@ class OpenAIWeatherAnalyst:
         else:
             sdk_model = OpenAIResponsesModel(model=model_name, openai_client=client)
         set_tracing_disabled(not config.tracing_enabled)
+        model_settings = None
+        if config.reasoning_effort is not None or config.max_output_tokens is not None:
+            model_settings = ModelSettings(
+                reasoning=(
+                    Reasoning(effort=config.reasoning_effort)
+                    if config.reasoning_effort is not None
+                    else None
+                ),
+                max_tokens=config.max_output_tokens,
+            )
         return cls(
             model=sdk_model,
             model_name=model_name,
@@ -266,6 +280,7 @@ class OpenAIWeatherAnalyst:
             base_url=config.base_url,
             stage_max_attempts=config.stage_max_attempts,
             stage_retry_backoff_seconds=config.stage_retry_backoff_seconds,
+            model_settings=model_settings,
         )
 
     def build_agent(self, profile: StationProfile) -> Agent[WeatherRunContext]:
@@ -273,6 +288,7 @@ class OpenAIWeatherAnalyst:
             name=f"{profile.station} Weather Analyst",
             instructions=build_instructions(profile),
             model=self.model,
+            model_settings=self.model_settings,
             tools=[inspect_evidence_group, inspect_prediction_inputs],
             output_type=compatible_agent_output_type(
                 AnalysisProposal, base_url=self.base_url

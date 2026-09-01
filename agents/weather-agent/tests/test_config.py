@@ -18,6 +18,8 @@ api_mode = "chat_completions"
 base_url = "https://cc.example.test/v1"
 api_key = "secret-test-key"
 model = "cc-test-model"
+reasoning_effort = "low"
+max_output_tokens = 12000
 tracing_enabled = false
 
 [weather]
@@ -36,6 +38,10 @@ himawari = false
     assert analyst.model_name == "cc-test-model"
     assert analyst.api_mode == "chat_completions"
     assert analyst.base_url == "https://cc.example.test/v1"
+    assert analyst.model_settings is not None
+    assert analyst.model_settings.reasoning is not None
+    assert analyst.model_settings.reasoning.effort == "low"
+    assert analyst.model_settings.max_tokens == 12000
     assert config.weather.metar_hours == 12
     assert config.vision.enabled is False
     assert config.vision.resolve_llm(config.llm).model == "cc-test-model"

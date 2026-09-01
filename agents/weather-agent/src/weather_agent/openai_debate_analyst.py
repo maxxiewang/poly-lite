@@ -163,6 +163,7 @@ class OpenAIThresholdDebateAnalyst:
             name=f"{profile.station} {side.value} Scenario Researcher",
             instructions=build_scenario_instructions(profile, side),
             model=self.model,
+            model_settings=self.base_analyst.model_settings,
             output_type=compatible_agent_output_type(
                 ThresholdScenarioCase, base_url=self.base_url
             ),
@@ -173,6 +174,7 @@ class OpenAIThresholdDebateAnalyst:
             name=f"{profile.station} Threshold Decision Manager",
             instructions=build_threshold_manager_instructions(profile),
             model=self.model,
+            model_settings=self.base_analyst.model_settings,
             output_type=compatible_agent_output_type(
                 AnalysisProposal, base_url=self.base_url
             ),

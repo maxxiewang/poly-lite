@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from agents import Agent, Runner, RunContextWrapper, function_tool
+from agents import Agent, ModelSettings, Runner, RunContextWrapper, function_tool
 
 from weather_agent.config import LLMConfig
 from weather_agent.investigation import (
@@ -205,12 +205,14 @@ class OpenAIWeatherInvestigator:
         max_turns: int = 6,
         api_mode: str = "chat_completions",
         base_url: str | None = None,
+        model_settings: ModelSettings | None = None,
     ) -> None:
         self.model = model
         self.model_name = model_name
         self.max_turns = max_turns
         self.api_mode = api_mode
         self.base_url = base_url
+        self.model_settings = model_settings or ModelSettings()
 
     @classmethod
     def from_config(
@@ -225,6 +227,7 @@ class OpenAIWeatherInvestigator:
             max_turns=config.max_turns,
             api_mode=analyst.api_mode,
             base_url=analyst.base_url,
+            model_settings=analyst.model_settings,
         )
 
     def build_agent(
@@ -234,6 +237,7 @@ class OpenAIWeatherInvestigator:
             name=f"{profile.station} Weather Investigator",
             instructions=build_investigator_instructions(profile),
             model=self.model,
+            model_settings=self.model_settings,
             tools=[
                 list_investigation_tools,
                 collect_investigation_evidence,

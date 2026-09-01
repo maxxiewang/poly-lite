@@ -8,7 +8,7 @@ from weather_agent.investigation import (
     InvestigationToolRegistry,
     compact_session_status,
 )
-from weather_agent.models import EvidencePackage
+from weather_agent.models import EvidenceItem, EvidencePackage
 from weather_agent.models import (
     AnalysisProposal,
     HeatingPhase,
@@ -56,6 +56,46 @@ def test_initial_status_exposes_missing_groups_and_registered_tools() -> None:
 
     assert "surface_observation" in status["missing_required_source_groups"]
     assert status["available_tools"] == []
+
+
+def test_status_keeps_satellite_decision_facts_but_omits_frame_ledger() -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    as_of = datetime(2026, 8, 28, 2, 0, tzinfo=timezone.utc)
+    evidence = EvidencePackage(
+        station="ZBAA",
+        as_of=as_of,
+        items=[
+            EvidenceItem(
+                evidence_id="satellite-region-1",
+                source="test",
+                source_group="satellite_region",
+                observed_at=as_of,
+                available_at=as_of,
+                summary="Regional satellite sequence.",
+                values={
+                    "products": ["VIS", "SWR"],
+                    "frame_count": 8,
+                    "data_quality_status": "CURRENT",
+                    "frames": [{"large": "duplicated-ledger"}] * 20,
+                },
+            )
+        ],
+    )
+    session = InvestigationSession(
+        station="ZBAA",
+        as_of=as_of,
+        profile=profile,
+        initial_evidence=evidence,
+        registry=InvestigationToolRegistry(),
+        enrichers=[],
+    )
+
+    status = json.loads(compact_session_status(session))
+    values = status["prediction_inputs"][0]["values"]
+
+    assert values["products"] == ["VIS", "SWR"]
+    assert values["frame_count"] == 8
+    assert "frames" not in values
 
 
 def test_lemd_instructions_do_not_treat_himawari_as_a_gap() -> None:

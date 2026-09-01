@@ -5,6 +5,9 @@ api_mode = "chat_completions"
 base_url = "https://api-direct.ccapi.us/v1"
 api_key = "replace-with-your-key"
 model = "gpt-5.5"
+# Optional. For slow reasoning models start with low; omit for provider default.
+# reasoning_effort = "low"
+# max_output_tokens = 12000
 timeout_seconds = 180.0
 max_retries = 2
 max_turns = 6
