@@ -70,7 +70,13 @@ def _report(
         publication_checks=["evidence requirements checked"],
         publication_failures=[] if released else ["missing live radiation evidence"],
         station_policy_version=(
-            "zhhh-v2" if submission.station == "ZHHH" else "zbaa-v5"
+            "zhhh-v2"
+            if submission.station == "ZHHH"
+            else "zuuu-v1"
+            if submission.station == "ZUUU"
+            else "zuck-v1"
+            if submission.station == "ZUCK"
+            else "zbaa-v5"
         ),
         case_file_version="scientific-case-file-v2",
         decision_strategy_version="threshold-debate-v1",
@@ -219,6 +225,56 @@ def test_server_accepts_zhhh_after_scientific_workflow_onboarding(tmp_path) -> N
     assert created.status_code == 202
     assert terminal["station"] == "ZHHH"
     assert terminal["threshold_c"] == 30
+    assert terminal["status"] == "SUCCEEDED"
+    assert terminal["publication_status"] == "RELEASED"
+
+
+def test_server_accepts_zuuu_after_scientific_workflow_onboarding(tmp_path) -> None:
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    with TestClient(app) as client:
+        created = client.post(
+            "/v1/weather/tasks",
+            json={
+                "request_id": "next-zuuu-20260901-gt31",
+                "station": "ZUUU",
+                "threshold_c": 31,
+            },
+            headers=headers,
+        )
+        terminal = _wait_for_terminal(client, created.json()["task_id"])
+
+    assert created.status_code == 202
+    assert terminal["station"] == "ZUUU"
+    assert terminal["threshold_c"] == 31
+    assert terminal["status"] == "SUCCEEDED"
+    assert terminal["publication_status"] == "RELEASED"
+
+
+def test_server_accepts_zuck_after_scientific_workflow_onboarding(tmp_path) -> None:
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    with TestClient(app) as client:
+        created = client.post(
+            "/v1/weather/tasks",
+            json={
+                "request_id": "next-zuck-20260901-gt34",
+                "station": "ZUCK",
+                "threshold_c": 34,
+            },
+            headers=headers,
+        )
+        terminal = _wait_for_terminal(client, created.json()["task_id"])
+
+    assert created.status_code == 202
+    assert terminal["station"] == "ZUCK"
+    assert terminal["threshold_c"] == 34
     assert terminal["status"] == "SUCCEEDED"
     assert terminal["publication_status"] == "RELEASED"
 

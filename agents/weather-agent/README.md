@@ -5,6 +5,8 @@
 
 - `ZBAA`：北京首都国际机场
 - `ZHHH`：武汉天河国际机场
+- `ZUUU`：成都双流国际机场
+- `ZUCK`：重庆江北国际机场
 - `LEMD`：马德里阿道弗·苏亚雷斯马德里-巴拉哈斯机场
 - `KDAL`：达拉斯爱田机场（Dallas Love Field，结算站不是KDFW）
 - `SBGR`：圣保罗/瓜鲁柳斯国际机场（São Paulo/Guarulhos，Polymarket结算站）
@@ -22,9 +24,14 @@
 | --- | --- | --- |
 | ZBAA | `scientific_threshold_debate`，必须传 `--threshold-c` | 已使用 Investigator → CaseFile → 双侧研究 → Manager |
 | ZHHH | `scientific_threshold_debate`，zhhh-v2，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/zhhh-migration.md) |
+| ZUUU | `scientific_threshold_debate`，zuuu-v1，必须传 `--threshold-c` | 已按成都盆地证据策略接入公共链并通过离线验收；[接入记录](docs/zuuu-onboarding.md) |
+| ZUCK | `scientific_threshold_debate`，zuck-v1，必须传 `--threshold-c` | 已按重庆丘陵盆地证据策略接入公共链并通过离线验收；[接入记录](docs/zuck-onboarding.md) |
 | SBGR | `scientific_threshold_debate`，sbgr-v2，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
 | KDAL、LEMD | 默认 `single_analyst` | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
 | 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
+
+成都、重庆接入序列现已完成。后续机场尚未排定；新增时仍须按
+[机场接入与公共分析契约](docs/airport-onboarding.md)逐站验收，不能仅加白名单。
 
 当前 CLI 使用站点参数和实际调用时刻，尚无通用自然语言任务解析或任意日期的
 `analyze` 接口。任务状态、旧入口和评价闭环的已知差异详见接入契约。
@@ -68,7 +75,7 @@ Python 质量检查
 按同口径核验日终结果，回放和评估
 ```
 
-这是公共目标流程；ZBAA、ZHHH、SBGR已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
+这是公共目标流程；ZBAA、ZHHH、ZUUU、ZUCK、SBGR已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
 手动调用和 `shadow-tick` 都只是启动任务的方式，投资分析是独立下游。
 
 基本原则：
@@ -84,7 +91,7 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
-- ZBAA、ZHHH、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
+- ZBAA、ZHHH、ZUUU、ZUCK、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
   证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V2强制显式
   判断路径是否真的偏离，并同时保留正常波动、限温、增温和观测/数据质量四类假设；
 - CaseFile V2允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
@@ -94,7 +101,7 @@ Python 质量检查
 - 两侧情景必须列出直接证据、必要未来条件、最强反证与可观测失效条件；研究员
   不输出最终投票，只有Threshold Decision Manager输出天气建议；
 - 阈值语义固定为严格`>`：`>29℃`要求本站当日有效METAR至少一次报告`30℃`；
-- ZBAA、ZHHH、LEMD、KDAL、SBGR 独立、版本化的 JSON 策略配置；
+- ZBAA、ZHHH、ZUUU、ZUCK、LEMD、KDAL、SBGR独立、版本化的JSON策略配置；
 - LEMD独立策略：当地07时历史锚点、延迟到16时附近的常见峰值、干燥边界层
   支持、风向/露点突变监视、EUMETSAT Meteosat区域云图，以及对Himawari
   亚太覆盖范围的显式排除；
@@ -107,6 +114,10 @@ Python 质量检查
 - ZHHH从`zhhh-v2`起复用公共科学阈值链；按武汉高湿、对流和降水后升温机制要求
   本站METAR/TAF、定量CLOT/SWR、Himawari区域图与视觉语义、历史和太阳窗口，
   并用ZHEC、ZSOF和ZGHA交叉验证区域气团与边界传播；邻站不能替代本站结算观测；
+- ZUUU从`zuuu-v1`起直接使用公共科学阈值链；重点检验盆地低云/逆温消散、连续
+  云隙短波、湿地表和午后对流，以ZUTF为近邻并将ZUCK、ZUGY仅作为方向性区域背景；
+- ZUCK从`zuck-v1`起直接使用公共科学阈值链；重点检验盆地高湿、山地云再生、河谷风、
+  云隙短波和午后对流，以ZUUU/ZUTF西侧及ZUGY南侧报文作为方向性区域佐证；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；历史基线与NWP只能作为参考/指导，
@@ -169,7 +180,7 @@ Python 质量检查
   类型和当时已取得的证据目录；
 - 离线单元/集成测试，不消耗模型 API。
 
-当前 ZBAA、ZHHH、SBGR 正式科学阈值调用链：
+当前 ZBAA、ZHHH、ZUUU、ZUCK、SBGR 正式科学阈值调用链：
 
 ```text
 ScientificThresholdWorkflowService
@@ -447,7 +458,7 @@ KDAL仍要求采集`satellite_scene`和`radar_scene`。当TAF、本站METAR或�
 仅因视觉模型未配置而禁发。上游图像缺失本身仍是证据缺口。
 
 `baseline-sync` 是显式的离线/低频同步，不会在每次实时分析时下载多年CSV。同步后，
-`fetch` 会自动用历史库生成 `baseline_comparison`：ZBAA/ZHHH从当地05时、LEMD/KDAL/SBGR从
+`fetch`会自动用历史库生成`baseline_comparison`：ZBAA/ZHHH/ZUUU/ZUCK从当地05时、LEMD/KDAL/SBGR从
 当地07时锚点开始计算累计升温，与前些年相近日序（默认±21天）在同一时刻的
 P10/P25/中位数/P75/P90比较。
 默认至少需要20个有效历史机场日，否则不生成基线证据。
@@ -462,7 +473,8 @@ KDAL和SBGR还会生成`temperature_outlook`：对每个历史机场日找到与
 由部署环境提供 `OPENAI_API_KEY`。`fetch`、`sdk-check` 和全部测试均不会调用模型。
 
 `market-fetch`使用Gamma事件发现和公开CLOB订单簿，不需要钱包或交易密钥。ZBAA、ZHHH、
-LEMD、KDAL、SBGR分别映射为Beijing、Wuhan、Madrid、Dallas、Sao Paulo，日期始终按站点本地日生成。
+ZUUU、ZUCK、LEMD、KDAL、SBGR分别映射为Beijing、Wuhan、Chengdu、Chongqing、Madrid、Dallas、Sao Paulo，
+日期始终按站点本地日生成。
 快照写入`polymarket_weather_snapshots`，每个档位的可执行报价写入
 `polymarket_weather_quote_snapshots`。该市场组件不会直接注入第一阶段天气Agent：天气
 概率必须先在看不到盘口的情况下冻结，之后才能由独立交易决策阶段比较公平概率和
@@ -626,14 +638,14 @@ WITHHELD + null = 工作流完成但证据/引用/置信度不足，不形成YES
 不是订单指令；调用方若使用它驱动后续流程，至少必须同时检查
 `publication_status=RELEASED`，市场和风险规则仍由调用方负责。
 
-`opportunity`现支持`--threshold-c`并传给同一天气入口；ZBAA、ZHHH、SBGR必须显式传入，
+`opportunity`现支持`--threshold-c`并传给同一天气入口；ZBAA、ZHHH、ZUUU、ZUCK、SBGR必须显式传入，
 其他站点仍可省略。投资阶段的档位概率与门槛未改变，不会把二元阈值建议直接变成
 可交易概率。`investigate` 虽用于工具调试，仍会写入信号与机场日状态，调试应使用
 独立数据库；正式科学阈值任务请使用 `analyze`。
 
 ### 连续观测与反复反转控制
 
-ZBAA、ZHHH、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
+ZBAA、ZHHH、ZUUU、ZUCK、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
 `scientific-threshold-debate-v2`版本写入`weather_decision_traces`；对应新案卷为
 `scientific-case-file-v2`。两侧研究员只能

@@ -6,6 +6,8 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
 
     zbaa = repository.load("ZBAA")
     zhhh = repository.load("zhhh")
+    zuuu = repository.load("zuuu")
+    zuck = repository.load("zuck")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -39,6 +41,42 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zbaa.climate_notes != zhhh.climate_notes
     assert "降水后地表湿度与蒸发冷却" in zhhh.priority_mechanisms
+    assert zuuu.policy_version == "zuuu-v1"
+    assert zuuu.decision_architecture == "scientific_threshold_debate"
+    assert zuuu.polymarket_city_name == "Chengdu"
+    assert zuuu.timezone == "Asia/Shanghai"
+    assert zuuu.ncei_station_id == "56294099999"
+    assert zuuu.elevation_m == 494
+    assert zuuu.satellite_provider == "himawari"
+    assert zuuu.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert zuuu.minimum_evidence_products["surface_radiation"] == ["SWR"]
+    assert zuuu.minimum_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" in zuuu.minimum_evidence_groups
+    assert [airport.station for airport in zuuu.neighbor_airports] == [
+        "ZUTF",
+        "ZUCK",
+        "ZUGY",
+    ]
+    assert zuuu.climate_notes != zhhh.climate_notes
+    assert "低云、雾霾和盆地逆温的消散时刻" in zuuu.priority_mechanisms
+    assert zuck.policy_version == "zuck-v1"
+    assert zuck.decision_architecture == "scientific_threshold_debate"
+    assert zuck.polymarket_city_name == "Chongqing"
+    assert zuck.timezone == "Asia/Shanghai"
+    assert zuck.ncei_station_id == "57516099999"
+    assert zuck.elevation_m == 416
+    assert zuck.satellite_provider == "himawari"
+    assert zuck.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert zuck.minimum_evidence_products["surface_radiation"] == ["SWR"]
+    assert zuck.minimum_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" in zuck.minimum_evidence_groups
+    assert [airport.station for airport in zuck.neighbor_airports] == [
+        "ZUUU",
+        "ZUTF",
+        "ZUGY",
+    ]
+    assert zuck.climate_notes != zuuu.climate_notes
+    assert "丘陵河谷风、边界层混合与局地热储存" in zuck.priority_mechanisms
     assert lemd.policy_version == "lemd-v3"
     assert lemd.polymarket_city_name == "Madrid"
     assert lemd.timezone == "Europe/Madrid"

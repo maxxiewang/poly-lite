@@ -103,6 +103,9 @@ curl -X POST http://127.0.0.1:8088/v1/weather/tasks \
 原因是目前正式HTTP链只开放：
 
 - ZBAA北京
+- ZHHH武汉
+- ZUUU成都
+- ZUCK重庆
 - SBGR圣保罗
 
 LEMD虽然已经有METAR、TAF、NWP、Meteosat和机场策略，但仍是旧的`single_analyst`架构，还没有迁入：
@@ -122,5 +125,7 @@ Investigator
 |---|---|
 | 北京`>29℃` | 可以正式调用 |
 | 马德里`>30℃` | 会明确拒绝，不能返回伪YES/NO |
+
+成都ZUUU和重庆ZUCK均已完成Weather Agent科学阈值链接入，可以通过相同HTTP任务接口调用。
 
 下一步如果要让马德里和北京一样调用，就是把LEMD迁入公共科学阈值链。HTTP接口本身不需要再改，迁移完成后上述马德里请求会自动可用。

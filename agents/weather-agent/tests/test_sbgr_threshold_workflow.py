@@ -330,7 +330,9 @@ def test_sbgr_requires_threshold_before_any_io(sbgr_harness):
     assert not sbgr_harness.calls
 
 
-@pytest.mark.parametrize("station", ["SBGR", "ZBAA", "ZHHH", "KDAL"])
+@pytest.mark.parametrize(
+    "station", ["SBGR", "ZBAA", "ZHHH", "ZUUU", "ZUCK", "KDAL"]
+)
 def test_opportunity_forwards_explicit_weather_task(monkeypatch, station):
     args = cli._parser().parse_args([
         "opportunity", "--station", station, "--threshold-c", "29",
