@@ -102,6 +102,52 @@ def test_region_client_skips_blank_png_frames() -> None:
     assert frames[0].station_pixel_y == 26
 
 
+def test_region_client_adaptive_mosaic_centers_station_with_four_tiles() -> None:
+    request_count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal request_count
+        request_count += 1
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "image/png"},
+            content=_png_bytes(),
+            request=request,
+        )
+
+    http_client = httpx.AsyncClient(
+        base_url="https://example.test",
+        transport=httpx.MockTransport(handler),
+    )
+    client = JaxaHimawariRegionClient(http_client, base_url="https://example.test")
+    observed_at = datetime(2026, 8, 28, 0, 10, tzinfo=UTC)
+
+    frames = asyncio.run(
+        client.fetch_sequence(
+            products=("VIS",),
+            start=observed_at,
+            end=observed_at,
+            latitude=40.082,
+            longitude=116.603,
+            zoom=5,
+            tile_radius=1,
+            adaptive_mosaic=True,
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert request_count == 4
+    assert len(frames) == 1
+    assert frames[0].expected_tile_count == 4
+    assert frames[0].valid_tile_count == 4
+    assert frames[0].mosaic_offset_x_min == -1
+    assert frames[0].mosaic_offset_x_max == 0
+    assert frames[0].mosaic_offset_y_min == -1
+    assert frames[0].mosaic_offset_y_max == 0
+    assert frames[0].station_pixel_x == 349
+    assert frames[0].station_pixel_y == 282
+
+
 @pytest.mark.parametrize(
     ("content", "reason"),
     [

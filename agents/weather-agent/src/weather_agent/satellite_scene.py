@@ -14,6 +14,7 @@ from typing import Any, Literal, Protocol
 from agents import Agent, Runner
 from PIL import Image, ImageChops, ImageDraw, ImageStat
 from pydantic import BaseModel, ConfigDict, Field
+from weather_agent.llm_resilience import run_with_transient_model_retry
 
 
 SCENE_ANALYZER_VERSION = "satellite-scene-v1"
@@ -286,12 +287,16 @@ class OpenAIAgentsSatelliteVisionBackend:
         model_name: str,
         max_assets: int = 5,
         image_detail: Literal["low", "high", "auto"] = "high",
+        max_attempts: int = 2,
+        retry_backoff_seconds: float = 1.0,
     ) -> None:
         self.model = model
         self.model_name = model_name
         self.name = f"openai-agents:{model_name}"
         self.max_assets = max_assets
         self.image_detail = image_detail
+        self.max_attempts = max_attempts
+        self.retry_backoff_seconds = retry_backoff_seconds
 
     async def analyze(
         self,
@@ -348,10 +353,14 @@ class OpenAIAgentsSatelliteVisionBackend:
                     "detail": self.image_detail,
                 }
             )
-        result = await Runner.run(
-            agent,
-            input=[{"role": "user", "content": content}],
-            max_turns=2,
+        result = await run_with_transient_model_retry(
+            lambda: Runner.run(
+                agent,
+                input=[{"role": "user", "content": content}],
+                max_turns=2,
+            ),
+            max_attempts=self.max_attempts,
+            backoff_seconds=self.retry_backoff_seconds,
         )
         output = result.final_output
         if not isinstance(output, SatelliteSemanticInterpretation):

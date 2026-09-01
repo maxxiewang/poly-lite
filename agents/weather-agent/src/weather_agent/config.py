@@ -26,6 +26,8 @@ class LLMConfig(BaseModel):
     model: str = Field(default="gpt-5.5", min_length=1)
     timeout_seconds: float = Field(default=120.0, gt=0)
     max_retries: int = Field(default=2, ge=0, le=10)
+    stage_max_attempts: int = Field(default=2, ge=1, le=4)
+    stage_retry_backoff_seconds: float = Field(default=1.0, ge=0, le=10)
     max_turns: int = Field(default=6, ge=1, le=20)
     tracing_enabled: bool = False
     user_agent: str = Field(default="weather-agent/0.1", min_length=1)
@@ -55,6 +57,7 @@ class WeatherRuntimeConfig(BaseModel):
     himawari_region_lookback_minutes: int = Field(default=60, ge=20, le=180)
     himawari_region_zoom: int = Field(default=5, ge=3, le=7)
     himawari_region_tile_radius: int = Field(default=1, ge=0, le=2)
+    himawari_region_adaptive_mosaic: bool = True
     meteosat: bool = True
     meteosat_lookback_minutes: int = Field(default=60, ge=20, le=180)
     meteosat_width: int = Field(default=800, ge=256, le=1600)
@@ -107,6 +110,8 @@ class VisionConfig(BaseModel):
     model: str | None = Field(default=None, min_length=1)
     timeout_seconds: float | None = Field(default=None, gt=0)
     max_retries: int | None = Field(default=None, ge=0, le=10)
+    stage_max_attempts: int | None = Field(default=None, ge=1, le=4)
+    stage_retry_backoff_seconds: float | None = Field(default=None, ge=0, le=10)
     tracing_enabled: bool | None = None
     user_agent: str | None = Field(default=None, min_length=1)
     max_assets: int = Field(default=5, ge=1, le=8)
@@ -125,6 +130,8 @@ class VisionConfig(BaseModel):
             "model",
             "timeout_seconds",
             "max_retries",
+            "stage_max_attempts",
+            "stage_retry_backoff_seconds",
             "tracing_enabled",
             "user_agent",
         ):

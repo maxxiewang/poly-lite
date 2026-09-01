@@ -18,6 +18,7 @@ from agents import (
 from openai import AsyncOpenAI
 
 from weather_agent.config import LLMConfig
+from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.models import AnalysisProposal, AnalysisRequest
 from weather_agent.profiles import StationProfile
 
@@ -221,12 +222,16 @@ class OpenAIWeatherAnalyst:
         model_name: str | None = None,
         api_mode: str = "responses",
         base_url: str | None = None,
+        stage_max_attempts: int = 2,
+        stage_retry_backoff_seconds: float = 1.0,
     ) -> None:
         self.model = model
         self.model_name = model_name or str(model)
         self.max_turns = max_turns
         self.api_mode = api_mode
         self.base_url = base_url
+        self.stage_max_attempts = stage_max_attempts
+        self.stage_retry_backoff_seconds = stage_retry_backoff_seconds
 
     @classmethod
     def from_config(
@@ -258,6 +263,8 @@ class OpenAIWeatherAnalyst:
             max_turns=config.max_turns,
             api_mode=config.api_mode,
             base_url=config.base_url,
+            stage_max_attempts=config.stage_max_attempts,
+            stage_retry_backoff_seconds=config.stage_retry_backoff_seconds,
         )
 
     def build_agent(self, profile: StationProfile) -> Agent[WeatherRunContext]:
@@ -272,11 +279,15 @@ class OpenAIWeatherAnalyst:
     async def analyze(
         self, request: AnalysisRequest, profile: StationProfile
     ) -> AnalysisProposal:
-        result = await Runner.run(
-            self.build_agent(profile),
-            input=build_agent_input(request),
-            context=WeatherRunContext(request=request),
-            max_turns=self.max_turns,
+        result = await run_with_transient_model_retry(
+            lambda: Runner.run(
+                self.build_agent(profile),
+                input=build_agent_input(request),
+                context=WeatherRunContext(request=request),
+                max_turns=self.max_turns,
+            ),
+            max_attempts=self.stage_max_attempts,
+            backoff_seconds=self.stage_retry_backoff_seconds,
         )
         output = result.final_output
         if not isinstance(output, AnalysisProposal):

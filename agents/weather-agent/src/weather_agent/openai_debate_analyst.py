@@ -26,6 +26,7 @@ from weather_agent.openai_scientific_investigator import (
     cited_evidence_ids,
 )
 from weather_agent.profiles import StationProfile
+from weather_agent.llm_resilience import run_with_transient_model_retry
 
 
 THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v2"
@@ -241,10 +242,16 @@ class OpenAIThresholdDebateAnalyst:
         payload = json.loads(base_input)
         allowed_ids = cited_evidence_ids(case_file.findings)
         for attempt in range(2):
-            result = await self.run_agent(
-                agent,
-                input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-                max_turns=self.max_turns,
+            result = await run_with_transient_model_retry(
+                lambda: self.run_agent(
+                    agent,
+                    input=json.dumps(
+                        payload, ensure_ascii=False, separators=(",", ":")
+                    ),
+                    max_turns=self.max_turns,
+                ),
+                max_attempts=self.base_analyst.stage_max_attempts,
+                backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
             scenario = result.final_output
             if not isinstance(scenario, ThresholdScenarioCase):
@@ -278,10 +285,16 @@ class OpenAIThresholdDebateAnalyst:
         question = request.threshold_question
         assert question is not None
         for attempt in range(2):
-            result = await self.run_agent(
-                agent,
-                input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-                max_turns=self.max_turns,
+            result = await run_with_transient_model_retry(
+                lambda: self.run_agent(
+                    agent,
+                    input=json.dumps(
+                        payload, ensure_ascii=False, separators=(",", ":")
+                    ),
+                    max_turns=self.max_turns,
+                ),
+                max_attempts=self.base_analyst.stage_max_attempts,
+                backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
             proposal = result.final_output
             if not isinstance(proposal, AnalysisProposal):

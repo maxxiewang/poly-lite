@@ -28,6 +28,7 @@ from weather_agent.openai_analyst import (
     inspect_prediction_inputs,
 )
 from weather_agent.profiles import StationProfile
+from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.investigation import (
     HypothesisStatus,
     InvestigationSession,
@@ -201,11 +202,17 @@ class OpenAIScientificWeatherInvestigator:
         )
         known_ids = {item.evidence_id for item in request.evidence.items}
         for attempt in range(2):
-            result = await self.run_agent(
-                self.build_agent(profile),
-                input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-                context=context,
-                max_turns=self.max_turns,
+            result = await run_with_transient_model_retry(
+                lambda: self.run_agent(
+                    self.build_agent(profile),
+                    input=json.dumps(
+                        payload, ensure_ascii=False, separators=(",", ":")
+                    ),
+                    context=context,
+                    max_turns=self.max_turns,
+                ),
+                max_attempts=self.base_analyst.stage_max_attempts,
+                backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
             findings = result.final_output
             if not isinstance(findings, InvestigationFindings):
@@ -249,11 +256,17 @@ class OpenAIScientificWeatherInvestigator:
         )
         context = InvestigatorRunContext(session=session)
         for attempt in range(2):
-            result = await self.run_agent(
-                self.build_session_agent(session.profile),
-                input=json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-                context=context,
-                max_turns=self.max_turns,
+            result = await run_with_transient_model_retry(
+                lambda: self.run_agent(
+                    self.build_session_agent(session.profile),
+                    input=json.dumps(
+                        payload, ensure_ascii=False, separators=(",", ":")
+                    ),
+                    context=context,
+                    max_turns=self.max_turns,
+                ),
+                max_attempts=self.base_analyst.stage_max_attempts,
+                backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
             findings = result.final_output
             if not isinstance(findings, InvestigationFindings):

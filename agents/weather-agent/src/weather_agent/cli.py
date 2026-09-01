@@ -474,6 +474,8 @@ def main() -> None:
             _vision_check(config.llm, config.vision, args.model)
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        if result["semantic_status"] != "SUCCEEDED":
+            raise SystemExit(2)
         return
     if args.command == "analyze":
         vision_enabled = (
@@ -812,6 +814,11 @@ async def _fetch_region(
         lookback_minutes=lookback_minutes,
         zoom=zoom,
         tile_radius=tile_radius,
+        adaptive_mosaic=(
+            weather_config.himawari_region_adaptive_mosaic
+            if weather_config is not None
+            else False
+        ),
         scene_analyzer=_build_scene_analyzer(
             llm_config,
             vision_config,
@@ -918,6 +925,7 @@ def _live_provider(
                     lookback_minutes=weather_config.himawari_region_lookback_minutes,
                     zoom=weather_config.himawari_region_zoom,
                     tile_radius=weather_config.himawari_region_tile_radius,
+                    adaptive_mosaic=weather_config.himawari_region_adaptive_mosaic,
                     scene_analyzer=scene_analyzer,
                 ),
                 "JAXA Himawari regional imagery",
@@ -1415,6 +1423,9 @@ async def _investigate(
                             ),
                             zoom=weather_config.himawari_region_zoom,
                             tile_radius=weather_config.himawari_region_tile_radius,
+                            adaptive_mosaic=(
+                                weather_config.himawari_region_adaptive_mosaic
+                            ),
                             scene_analyzer=_build_scene_analyzer(
                                 llm_config,
                                 vision_config,
@@ -1551,6 +1562,8 @@ def _build_scene_analyzer(
             model_name=analyst.model_name,
             max_assets=vision_config.max_assets,
             image_detail=vision_config.image_detail,
+            max_attempts=resolved.stage_max_attempts,
+            retry_backoff_seconds=resolved.stage_retry_backoff_seconds,
         ),
         semantic_cache=(
             FileSatelliteSemanticCache(cache_directory)
@@ -1581,6 +1594,8 @@ def _build_radar_scene_analyzer(
             model_name=analyst.model_name,
             max_assets=vision_config.max_assets,
             image_detail=vision_config.image_detail,
+            max_attempts=resolved.stage_max_attempts,
+            retry_backoff_seconds=resolved.stage_retry_backoff_seconds,
         ),
         semantic_cache=(
             FileRadarSemanticCache(cache_directory)

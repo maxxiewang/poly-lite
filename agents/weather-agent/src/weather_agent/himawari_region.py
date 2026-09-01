@@ -103,6 +103,10 @@ class HimawariRegionFrame:
     retry_count: int = 0
     placeholder_tile_count: int = 0
     failed_tile_count: int = 0
+    mosaic_offset_x_min: int = 0
+    mosaic_offset_x_max: int = 0
+    mosaic_offset_y_min: int = 0
+    mosaic_offset_y_max: int = 0
 
     @property
     def source_url(self) -> str:
@@ -167,6 +171,7 @@ class JaxaHimawariRegionClient:
         longitude: float,
         zoom: int,
         tile_radius: int = 1,
+        adaptive_mosaic: bool = False,
     ) -> list[HimawariRegionFrame]:
         if start.tzinfo is None or end.tzinfo is None:
             raise ValueError("Himawari region times must be timezone-aware")
@@ -182,9 +187,10 @@ class JaxaHimawariRegionClient:
             raise ValueError("Himawari tile radius must be between 0 and 2")
         timestamps = _ten_minute_range(start, end)
         semaphore = asyncio.Semaphore(self.max_connections)
-        initial_request_count = (
-            len(selected) * len(timestamps) * (2 * tile_radius + 1) ** 2
-        )
+        tiles_per_frame = 4 if adaptive_mosaic and tile_radius > 0 else (
+            2 * tile_radius + 1
+        ) ** 2
+        initial_request_count = len(selected) * len(timestamps) * tiles_per_frame
         retry_budget = _RetryBudget(
             min(
                 self.max_retry_requests,
@@ -201,6 +207,7 @@ class JaxaHimawariRegionClient:
                     longitude=longitude,
                     zoom=zoom,
                     tile_radius=tile_radius,
+                    adaptive_mosaic=adaptive_mosaic,
                     semaphore=semaphore,
                     retry_budget=retry_budget,
                 )
@@ -217,7 +224,10 @@ class JaxaHimawariRegionClient:
                     self.timeout_seconds,
                     connect=min(5.0, self.timeout_seconds),
                     write=min(5.0, self.timeout_seconds),
-                    pool=min(5.0, self.timeout_seconds),
+                    # A frame sequence may contain more requests than the
+                    # bounded pool. Pool waiting remains bounded by the same
+                    # request deadline rather than an unrelated five seconds.
+                    pool=self.timeout_seconds,
                 ),
                 follow_redirects=True,
                 headers={"Accept": "image/png", "User-Agent": "weather-agent/0.1"},
@@ -242,6 +252,7 @@ class JaxaHimawariRegionClient:
         longitude: float,
         zoom: int,
         tile_radius: int,
+        adaptive_mosaic: bool,
         semaphore: asyncio.Semaphore,
         retry_budget: _RetryBudget,
     ) -> HimawariRegionFrame | None:
@@ -250,7 +261,14 @@ class JaxaHimawariRegionClient:
             latitude, longitude, zoom
         )
         path = f"{JAXA_TILE_BASE_PATH}/{config.path}"
-        tile_count = 2 * tile_radius + 1
+        if adaptive_mosaic and tile_radius > 0:
+            offset_xs = (-1, 0) if pixel_x < 128 else (0, 1)
+            offset_ys = (-1, 0) if pixel_y < 128 else (0, 1)
+        else:
+            offset_xs = tuple(range(-tile_radius, tile_radius + 1))
+            offset_ys = tuple(range(-tile_radius, tile_radius + 1))
+        tile_count_x = len(offset_xs)
+        tile_count_y = len(offset_ys)
         tiles = 2**zoom
 
         async def fetch_tile(offset_x: int, offset_y: int) -> _TileFetchOutcome:
@@ -282,8 +300,8 @@ class JaxaHimawariRegionClient:
         components = await _gather_cancel_on_error(
             *(
                 fetch_tile(offset_x, offset_y)
-                for offset_y in range(-tile_radius, tile_radius + 1)
-                for offset_x in range(-tile_radius, tile_radius + 1)
+                for offset_y in offset_ys
+                for offset_x in offset_xs
             )
         )
         valid = [component for component in components if component.status == "VALID"]
@@ -292,10 +310,16 @@ class JaxaHimawariRegionClient:
             for component in components
             if component.offset_x == 0 and component.offset_y == 0
         )
-        required_tiles = math.ceil(tile_count**2 * self.minimum_tile_coverage)
+        required_tiles = math.ceil(
+            tile_count_x * tile_count_y * self.minimum_tile_coverage
+        )
         if center.status != "VALID" or len(valid) < required_tiles:
             return None
-        mosaic = Image.new("RGBA", (tile_count * 256, tile_count * 256), (0, 0, 0, 0))
+        mosaic = Image.new(
+            "RGBA", (tile_count_x * 256, tile_count_y * 256), (0, 0, 0, 0)
+        )
+        minimum_x = min(offset_xs)
+        minimum_y = min(offset_ys)
         for component in valid:
             assert component.png_bytes is not None
             tile = Image.open(BytesIO(component.png_bytes)).convert("RGBA")
@@ -304,8 +328,8 @@ class JaxaHimawariRegionClient:
             mosaic.alpha_composite(
                 tile,
                 (
-                    (component.offset_x + tile_radius) * 256,
-                    (component.offset_y + tile_radius) * 256,
+                    (component.offset_x - minimum_x) * 256,
+                    (component.offset_y - minimum_y) * 256,
                 ),
             )
         output = BytesIO()
@@ -322,9 +346,9 @@ class JaxaHimawariRegionClient:
             tile_y=tile_y,
             tile_radius=tile_radius,
             valid_tile_count=len(valid),
-            expected_tile_count=tile_count**2,
-            station_pixel_x=tile_radius * 256 + pixel_x,
-            station_pixel_y=tile_radius * 256 + pixel_y,
+            expected_tile_count=tile_count_x * tile_count_y,
+            station_pixel_x=(-minimum_x) * 256 + pixel_x,
+            station_pixel_y=(-minimum_y) * 256 + pixel_y,
             png_bytes=output.getvalue(),
             source_urls=tuple(
                 component.source_url
@@ -336,6 +360,10 @@ class JaxaHimawariRegionClient:
                 component.status == "PLACEHOLDER" for component in components
             ),
             failed_tile_count=sum(component.status == "FAILED" for component in components),
+            mosaic_offset_x_min=minimum_x,
+            mosaic_offset_x_max=max(offset_xs),
+            mosaic_offset_y_min=minimum_y,
+            mosaic_offset_y_max=max(offset_ys),
         )
 
     async def _fetch_tile_with_retry(
@@ -557,6 +585,7 @@ class JaxaHimawariRegionEvidenceProvider:
         lookback_minutes: int = 60,
         zoom: int = 5,
         tile_radius: int = 1,
+        adaptive_mosaic: bool = False,
         assumed_publication_lag_minutes: int = 20,
         snapshot_fallback_minutes: int = 30,
         scene_analyzer: CommonSatelliteSceneAnalyzer | None = None,
@@ -573,6 +602,7 @@ class JaxaHimawariRegionEvidenceProvider:
         self.lookback = timedelta(minutes=lookback_minutes)
         self.zoom = zoom
         self.tile_radius = tile_radius
+        self.adaptive_mosaic = adaptive_mosaic
         self.publication_lag = timedelta(minutes=assumed_publication_lag_minutes)
         self.snapshot_fallback = timedelta(minutes=snapshot_fallback_minutes)
         self.scene_analyzer = scene_analyzer or CommonSatelliteSceneAnalyzer()
@@ -593,6 +623,7 @@ class JaxaHimawariRegionEvidenceProvider:
                 longitude=profile.longitude,
                 zoom=self.zoom,
                 tile_radius=self.tile_radius,
+                adaptive_mosaic=self.adaptive_mosaic,
             ),
             self.client.fetch_sequence(
                 products=self.snapshot_products,
@@ -602,6 +633,7 @@ class JaxaHimawariRegionEvidenceProvider:
                 longitude=profile.longitude,
                 zoom=self.zoom,
                 tile_radius=self.tile_radius,
+                adaptive_mosaic=self.adaptive_mosaic,
             ),
         )
         latest_snapshots = {
@@ -641,6 +673,10 @@ class JaxaHimawariRegionEvidenceProvider:
                 "tile_x": frame.tile_x,
                 "tile_y": frame.tile_y,
                 "tile_radius": frame.tile_radius,
+                "mosaic_offset_x_min": frame.mosaic_offset_x_min,
+                "mosaic_offset_x_max": frame.mosaic_offset_x_max,
+                "mosaic_offset_y_min": frame.mosaic_offset_y_min,
+                "mosaic_offset_y_max": frame.mosaic_offset_y_max,
                 "valid_tile_count": frame.valid_tile_count,
                 "expected_tile_count": frame.expected_tile_count,
                 "tile_coverage_fraction": round(
@@ -851,6 +887,7 @@ class JaxaHimawariRegionEvidenceProvider:
                         "data_quality_status": data_quality_status,
                         "endpoint_contract": "UNDOCUMENTED_RENDERED_TILE_CGI_BEST_EFFORT",
                         "tile_radius": self.tile_radius,
+                        "adaptive_mosaic": self.adaptive_mosaic,
                         "assumed_publication_lag_minutes": int(
                             self.publication_lag.total_seconds() / 60
                         ),

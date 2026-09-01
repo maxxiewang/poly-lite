@@ -12,6 +12,7 @@ from typing import Any, Literal, Protocol
 
 from agents import Agent, Runner
 from pydantic import BaseModel, ConfigDict, Field
+from weather_agent.llm_resilience import run_with_transient_model_retry
 
 from weather_agent.satellite_scene import classify_vision_failure
 
@@ -223,12 +224,16 @@ class OpenAIAgentsRadarVisionBackend:
         model_name: str,
         max_assets: int = 5,
         image_detail: Literal["low", "high", "auto"] = "high",
+        max_attempts: int = 2,
+        retry_backoff_seconds: float = 1.0,
     ) -> None:
         self.model = model
         self.model_name = model_name
         self.name = f"openai-agents:{model_name}"
         self.max_assets = max_assets
         self.image_detail = image_detail
+        self.max_attempts = max_attempts
+        self.retry_backoff_seconds = retry_backoff_seconds
 
     async def analyze(self, request: RadarSceneRequest) -> RadarSemanticInterpretation:
         selected = request.visual_assets[-self.max_assets :]
@@ -269,8 +274,12 @@ class OpenAIAgentsRadarVisionBackend:
                     },
                 ]
             )
-        result = await Runner.run(
-            agent, input=[{"role": "user", "content": content}], max_turns=2
+        result = await run_with_transient_model_retry(
+            lambda: Runner.run(
+                agent, input=[{"role": "user", "content": content}], max_turns=2
+            ),
+            max_attempts=self.max_attempts,
+            backoff_seconds=self.retry_backoff_seconds,
         )
         if not isinstance(result.final_output, RadarSemanticInterpretation):
             raise TypeError("radar vision backend returned an unexpected output type")

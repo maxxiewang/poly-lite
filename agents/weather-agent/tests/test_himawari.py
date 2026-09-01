@@ -12,6 +12,15 @@ from weather_agent.profiles import StationProfileRepository
 UTC = timezone.utc
 
 
+def test_jaxa_timeout_allows_bounded_connection_pool_queueing() -> None:
+    client = JaxaHimawariClient(timeout_seconds=30.0, max_connections=2)
+
+    timeout = client._timeout()
+
+    assert timeout.connect == 5.0
+    assert timeout.pool == 30.0
+
+
 def test_point_series_retries_transient_supplier_failure() -> None:
     request_count = 0
 

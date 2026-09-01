@@ -4,8 +4,8 @@ api_mode = "chat_completions"
 base_url = "https://api-direct.ccapi.us/v1"
 api_key = "sk-ydrq0JWfNuu6psKAhKNfBrqtXz7Zuy510XvcjuVYXbLK38Ps"
 model = "gpt-5.5"
-timeout_seconds = 180.0
-max_retries = 2
+timeout_seconds = 60.0
+max_retries = 0
 max_turns = 6
 tracing_enabled = false
 user_agent = "weather-agent/0.1"
@@ -14,6 +14,10 @@ user_agent = "weather-agent/0.1"
 enabled = true
 inherit_llm_connection = true
 model = "gpt-5.5"
+timeout_seconds = 60.0
+max_retries = 0
+stage_max_attempts = 2
+stage_retry_backoff_seconds = 1.0
 max_assets = 5
 image_detail = "high"
 
@@ -22,9 +26,10 @@ database = "weather.sqlite3"
 metar_hours = 18
 himawari = true
 himawari_region = true
-himawari_region_lookback_minutes = 60
+himawari_region_lookback_minutes = 30
 himawari_region_zoom = 5
 himawari_region_tile_radius = 1
+himawari_region_adaptive_mosaic = true
 artifact_directory = "weather-artifacts"
 
 [api]

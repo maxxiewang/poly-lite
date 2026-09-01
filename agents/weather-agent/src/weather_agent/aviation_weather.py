@@ -3,15 +3,22 @@
 from __future__ import annotations
 
 import asyncio
+import random
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable, Protocol
+from typing import Any, Awaitable, Callable, Protocol
 
 import httpx
 
 from weather_agent.models import EvidenceItem, EvidencePackage, SUPPORTED_STATIONS
 from weather_agent.profiles import StationProfile
+from weather_agent.jaxa_resilience import (
+    RETRYABLE_HTTP_STATUS,
+    RetryBudget,
+    is_retryable_transport_error,
+    retry_after_seconds,
+)
 
 
 AWC_BASE_URL = "https://aviationweather.gov"
@@ -46,25 +53,47 @@ class AviationWeatherClient:
         *,
         base_url: str = AWC_BASE_URL,
         timeout_seconds: float = 15.0,
+        max_attempts: int = 3,
+        retry_backoff_seconds: float = 0.5,
         clock: Callable[[], datetime] | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        random_source: Callable[[], float] = random.random,
     ) -> None:
+        if max_attempts < 1:
+            raise ValueError("AWC max_attempts must be positive")
         self._http_client = http_client
         self.base_url = base_url
         self.timeout_seconds = timeout_seconds
+        self.max_attempts = max_attempts
+        self.retry_backoff_seconds = retry_backoff_seconds
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self._sleep = sleep
+        self._random_source = random_source
 
     async def _get(self, path: str, params: dict[str, str | int]) -> FetchedRecords:
         headers = {"Accept": "application/json", "User-Agent": "weather-agent/0.1"}
+        retry_budget = RetryBudget(self.max_attempts - 1)
         if self._http_client is not None:
-            response = await self._http_client.get(path, params=params, headers=headers)
+            response = await self._request_with_retry(
+                self._http_client,
+                path,
+                params=params,
+                headers=headers,
+                retry_budget=retry_budget,
+            )
         else:
             async with httpx.AsyncClient(
                 base_url=self.base_url,
                 timeout=self.timeout_seconds,
                 follow_redirects=True,
             ) as client:
-                response = await client.get(path, params=params, headers=headers)
-        response.raise_for_status()
+                response = await self._request_with_retry(
+                    client,
+                    path,
+                    params=params,
+                    headers=headers,
+                    retry_budget=retry_budget,
+                )
         payload = response.json()
         if not isinstance(payload, list) or not all(
             isinstance(record, dict) for record in payload
@@ -74,6 +103,64 @@ class AviationWeatherClient:
         if fetched_at.tzinfo is None:
             raise ValueError("client clock must return a timezone-aware datetime")
         return FetchedRecords(records=payload, fetched_at=fetched_at)
+
+    async def _request_with_retry(
+        self,
+        client: httpx.AsyncClient,
+        path: str,
+        *,
+        params: dict[str, str | int],
+        headers: dict[str, str],
+        retry_budget: RetryBudget,
+    ) -> httpx.Response:
+        last_error: Exception | None = None
+        for attempt in range(1, self.max_attempts + 1):
+            response: httpx.Response | None = None
+            try:
+                response = await client.get(path, params=params, headers=headers)
+                content_type = response.headers.get("content-type", "").lower()
+                if response.status_code in RETRYABLE_HTTP_STATUS:
+                    last_error = httpx.HTTPStatusError(
+                        f"retryable AWC HTTP {response.status_code}",
+                        request=response.request,
+                        response=response,
+                    )
+                elif "text/html" in content_type:
+                    last_error = ValueError("AWC endpoint returned an HTML error page")
+                else:
+                    response.raise_for_status()
+                    return response
+                if not await self._prepare_retry(attempt, retry_budget, response):
+                    raise last_error
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                if error is last_error:
+                    raise
+                if not is_retryable_transport_error(error):
+                    raise
+                last_error = error
+                if not await self._prepare_retry(attempt, retry_budget, response):
+                    raise
+        assert last_error is not None
+        raise last_error
+
+    async def _prepare_retry(
+        self,
+        attempt: int,
+        retry_budget: RetryBudget,
+        response: httpx.Response | None = None,
+    ) -> bool:
+        if attempt >= self.max_attempts or not await retry_budget.claim():
+            return False
+        retry_after = retry_after_seconds(response) if response is not None else None
+        if retry_after is None:
+            ceiling = self.retry_backoff_seconds * (2 ** (attempt - 1))
+            delay = ceiling * self._random_source()
+        else:
+            delay = retry_after
+        await self._sleep(min(10.0, max(0.0, delay)))
+        return True
 
     async def fetch_metars(self, station: str, hours: int = 6) -> FetchedRecords:
         return await self.fetch_metars_for_stations([station], hours)

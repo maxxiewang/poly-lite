@@ -312,7 +312,10 @@ class JaxaHimawariClient:
             self.timeout_seconds,
             connect=min(5.0, self.timeout_seconds),
             write=min(5.0, self.timeout_seconds),
-            pool=min(5.0, self.timeout_seconds),
+            # Snapshot fallback queues can contain more observations than the
+            # bounded connection pool can execute at once. Let queued work use
+            # the finite request budget instead of failing after five seconds.
+            pool=self.timeout_seconds,
         )
 
     def _limits(self) -> httpx.Limits:

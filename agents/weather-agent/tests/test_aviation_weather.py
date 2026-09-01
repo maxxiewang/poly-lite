@@ -2,6 +2,7 @@ import asyncio
 from datetime import datetime, timezone
 
 import httpx
+import pytest
 
 from weather_agent.aviation_weather import (
     AviationWeatherClient,
@@ -111,6 +112,48 @@ def test_client_rejects_non_array_responses() -> None:
         raise AssertionError("non-array upstream response should fail")
     finally:
         asyncio.run(http_client.aclose())
+
+
+@pytest.mark.parametrize("failure", ["503", "timeout", "html"])
+def test_client_retries_transient_awc_failures(failure: str) -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            if failure == "503":
+                return httpx.Response(
+                    503, headers={"Retry-After": "0"}, request=request
+                )
+            if failure == "timeout":
+                raise httpx.ReadTimeout("temporary AWC timeout", request=request)
+            return httpx.Response(
+                200,
+                headers={"Content-Type": "text/html"},
+                text="<html>maintenance</html>",
+                request=request,
+            )
+        return httpx.Response(200, json=[_metar(
+            "2026-08-28T05:30:00Z", "2026-08-28T05:35:00Z", 20
+        )], request=request)
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        base_url="https://aviationweather.test",
+    )
+    client = AviationWeatherClient(
+        http_client, sleep=no_sleep, random_source=lambda: 0.0
+    )
+
+    records = asyncio.run(client.fetch_metars("ZBAA"))
+    asyncio.run(http_client.aclose())
+
+    assert calls == 2
+    assert len(records.records) == 1
 
 
 def test_metar_prefers_exact_obs_time_over_rounded_report_time() -> None:
