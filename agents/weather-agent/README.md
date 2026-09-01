@@ -23,9 +23,9 @@
 | 机场 | 当前正式 `analyze` 架构 | 迁移状态 |
 | --- | --- | --- |
 | ZBAA | `scientific_threshold_debate`，必须传 `--threshold-c` | 已使用 Investigator → CaseFile → 双侧研究 → Manager |
-| ZHHH | `scientific_threshold_debate`，zhhh-v2，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/zhhh-migration.md) |
-| ZUUU | `scientific_threshold_debate`，zuuu-v1，必须传 `--threshold-c` | 已按成都盆地证据策略接入公共链并通过离线验收；[接入记录](docs/zuuu-onboarding.md) |
-| ZUCK | `scientific_threshold_debate`，zuck-v1，必须传 `--threshold-c` | 已按重庆丘陵盆地证据策略接入公共链并通过离线验收；[接入记录](docs/zuck-onboarding.md) |
+| ZHHH | `scientific_threshold_debate`，zhhh-v3，必须传 `--threshold-c` | 公共链和真实天气来源已验证；当前模型端点尚未通过生产能力检查；[迁入记录](docs/zhhh-migration.md) |
+| ZUUU | `scientific_threshold_debate`，zuuu-v2，必须传 `--threshold-c` | 公共链、历史基线及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuuu-onboarding.md) |
+| ZUCK | `scientific_threshold_debate`，zuck-v2，必须传 `--threshold-c` | 公共链、历史基线及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuck-onboarding.md) |
 | SBGR | `scientific_threshold_debate`，sbgr-v2，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
 | KDAL、LEMD | 默认 `single_analyst` | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
 | 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
@@ -248,6 +248,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m pip install -e '.[dev]'
 .venv/bin/pytest -q
 .venv/bin/weather-agent --config config/weather-agent.local.toml sdk-check --station ZBAA
+.venv/bin/weather-agent --config config/weather-agent.local.toml model-check --station ZBAA
 .venv/bin/weather-agent profile --station ZHHH
 .venv/bin/weather-agent fetch --station ZBAA --hours 6 --database weather.sqlite3
 .venv/bin/weather-agent fetch --station ZHHH --no-himawari
@@ -386,8 +387,10 @@ in-process worker；服务重启时未完成任务会明确标记`FAILED/SERVICE
 执行器替换为持久化队列。
 
 `sdk-check` 会构造真实 SDK Agent 并打印其模型、结构化输出类型和工具，但不会
-联网或消耗 API。真正调用模型时，由部署环境提供 `OPENAI_API_KEY`；密钥不写入
-仓库，也不由业务代码读取或打印。
+联网或消耗 API。`model-check`会进行一次真实、可能含有界重试的付费文本能力探测，验证连通性、
+结构化输出和严格`>`语义；失败时返回退出码2且不打印供应商响应正文。它适合作为
+部署前人工/CI凭据环境检查，但不会在服务启动时隐式调用付费模型。密钥由部署配置
+提供，业务日志和探针输出都不得打印密钥。
 
 `fetch` 直接访问 Aviation Weather Center 的结构化接口，同时请求 METAR 与 TAF。
 METAR 被归入 `surface_observation`，TAF 只归入 `forecast_context`。两者都保留原始
@@ -470,7 +473,9 @@ KDAL和SBGR还会生成`temperature_outlook`：对每个历史机场日找到与
 
 `analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、Himawari、历史基线、
 确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
-由部署环境提供 `OPENAI_API_KEY`。`fetch`、`sdk-check` 和全部测试均不会调用模型。
+提供模型API密钥。`fetch`、`sdk-check` 和全部测试均不会调用模型；`model-check`、
+`vision-check`和`analyze`会真实调用模型。生产验收不能只看一次最小探针成功，还要
+完成至少一轮正式任务，并确认失败会成为`FAILED`或`WITHHELD`而不是错误的`NO`。
 
 `market-fetch`使用Gamma事件发现和公开CLOB订单簿，不需要钱包或交易密钥。ZBAA、ZHHH、
 ZUUU、ZUCK、LEMD、KDAL、SBGR分别映射为Beijing、Wuhan、Chengdu、Chongqing、Madrid、Dallas、Sao Paulo，
@@ -609,7 +614,8 @@ weather-agent --config config/weather-agent.local.toml analyze \
 列出 `missing_required_evidence_groups`，不会给出伪完整信号。
 
 ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式信号硬门槛；
-`zbaa-v5`进一步启用科学案卷与严格GT阈值裁决。
+`zbaa-v5`进一步启用科学案卷与严格GT阈值裁决，当前`zbaa-v6`把区域卫星质量状态和
+严格条件下的晴空CLOT替代写入Python发布门槛。
 ZBAA 的 `analyze --threshold-c ...` 在相应来源启用时会自动抓取机场及上游区域的
 VIS/TIR/CLOT/SWR 场景，
 不再要求先手工运行 `satellite-fetch`。只有 `satellite_scene` 的

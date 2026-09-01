@@ -48,6 +48,7 @@ from weather_agent.learning import (
     build_evidence_ablation_manifest,
 )
 from weather_agent.metar_features import MetarHeatingFeatureEnricher
+from weather_agent.model_probe import probe_text_model
 from weather_agent.meteosat_region import (
     EumetviewMeteosatEvidenceProvider,
     EumetviewWmsClient,
@@ -143,6 +144,13 @@ def _parser() -> argparse.ArgumentParser:
     )
     sdk.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
     sdk.add_argument("--model")
+
+    model_check = subparsers.add_parser(
+        "model-check",
+        help="probe the configured text API and structured output with bounded paid calls",
+    )
+    model_check.add_argument("--station", choices=STATION_CHOICES, default="ZBAA")
+    model_check.add_argument("--model")
 
     serve = subparsers.add_parser(
         "serve", help="run the asynchronous Weather Agent HTTP task API"
@@ -392,6 +400,41 @@ def main() -> None:
     )
     if args.command == "profile":
         print(profile.model_dump_json(indent=2))
+        return
+    if args.command == "model-check":
+        analyst = OpenAIWeatherAnalyst.from_config(
+            config.llm, model_override=args.model
+        )
+        try:
+            result = asyncio.run(probe_text_model(analyst))
+        except Exception as error:
+            print(
+                json.dumps(
+                    {
+                        "model": analyst.model_name,
+                        "api_mode": analyst.api_mode,
+                        "base_url": analyst.base_url,
+                        "status": "FAILED",
+                        "error_type": type(error).__name__,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+            raise SystemExit(2) from None
+        print(
+            json.dumps(
+                {
+                    "model": analyst.model_name,
+                    "api_mode": analyst.api_mode,
+                    "base_url": analyst.base_url,
+                    "status": "SUCCEEDED",
+                    "result": result.model_dump(mode="json"),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
         return
     if args.command == "baseline-sync":
         years = args.years or list(

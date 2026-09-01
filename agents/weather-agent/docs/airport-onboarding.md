@@ -1,7 +1,7 @@
 # 机场接入与公共分析契约
 
 契约版本：`weather-analysis-contract-v1`。初始代码基线：`e2936bc`；
-当前现状已包含SBGR v2、ZHHH v2迁入及ZUUU/ZUCK v1接入，见
+当前现状已包含SBGR v2、ZHHH v3迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [ZUUU接入记录](zuuu-onboarding.md)、[ZUCK接入记录](zuck-onboarding.md)。
 
@@ -139,12 +139,12 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 
 | 机场 | 当前 `decision_architecture` | 主要区域来源路由 | 正式 `analyze` 是否走完整科学阈值链 |
 | --- | --- | --- | --- |
-| ZBAA | `scientific_threshold_debate`，zbaa-v5 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
+| ZBAA | `scientific_threshold_debate`，zbaa-v6 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
 | KDAL | 默认 `single_analyst` | GOES-East、KFWS 雷达；启用 NWP 时有 NWS 小时预报和显式运行 | 否 |
 | LEMD | 默认 `single_analyst` | Meteosat/MTG，启用时采显式 NWP | 否 |
-| ZHHH | `scientific_threshold_debate`，zhhh-v2 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站、显式NWP | 是，必须传`--threshold-c`；离线验收通过 |
-| ZUUU | `scientific_threshold_debate`，zuuu-v1 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站、显式NWP | 是，必须传`--threshold-c`；离线验收通过 |
-| ZUCK | `scientific_threshold_debate`，zuck-v1 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站、显式NWP | 是，必须传`--threshold-c`；离线验收通过 |
+| ZHHH | `scientific_threshold_debate`，zhhh-v3 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站、显式NWP | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
+| ZUUU | `scientific_threshold_debate`，zuuu-v2 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站、显式NWP | 是；离线链和历史基线通过，完整真实模型链待验收 |
+| ZUCK | `scientific_threshold_debate`，zuck-v2 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站、显式NWP | 是；离线链和历史基线通过，完整真实模型链待验收 |
 | SBGR | `scientific_threshold_debate`，sbgr-v2 | GOES-East、邻站、显式 NWP；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
 | 未配置机场 | 不支持 | 不猜测来源 | 拒绝 `unsupported station` |
 
@@ -169,8 +169,10 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 6. 本次迁入已共享修复剩余升温计算，以及空结果、仅错误记录、缺声明来源组被记为
    成功而阻止补采的问题。补采完成按累计账本判断，允许不同轮次返回互补来源组；
    相同证据重试去重，不覆盖已有事实。正式科学链成功产物已原子落库，失败任务保存
-   任务身份、失败阶段、错误类型和已有证据目录且不发布信号。区域卫星质量状态尚未
-   完整进入资格门槛，仍需公共修复，不为不同城市分别绕过。
+   任务身份、失败阶段、错误类型和已有证据目录且不发布信号。区域卫星质量已进入
+   公共确定性资格门槛：仅`CURRENT`或`USABLE_WITH_FALLBACK`可满足上述四站策略，
+   `DEGRADED`固定扣留。CLOT缺值只有在点位SWR合格、VIS/TIR新鲜且视觉高置信确认
+   机场焦点晴空时才允许明确替代，不能把“缺值”直接解释成晴空。
 
 契约本身不是运行时检查器；上表的迁入由代码和测试实现。后续每次迁移须更新
 本节现状、对应测试和版本，不能将“主分析链已接入”写成“所有验收能力已实现”。
@@ -218,6 +220,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | 来源路由 | 选择正确卫星、雷达与邻站；不调用覆盖外或不适用的来源；关闭必需来源仍报告缺口 | `test_cli_station_sources.py` |
 | 动态调查 | Python 预取与 Agent 补采均受预算；失败可有界重试；空结果不当成功；互补部分结果按累计账本收敛；新证据触发派生重算 | `test_investigation.py`、`test_openai_scientific_investigator.py` |
 | 时间与质量 | 未来/陈旧/缺测产品不误满足门槛；NWP 发布时刻正确；视觉失败或陈旧图像不冒充有效识云 | 对应 provider 测试、`test_service.py` |
+| 模型能力 | 文本端点能稳定返回结构化结果，视觉端点能读取测试图；超时、502和畸形JSON有限重试后明确失败，不映射为NO | `model-check`、`vision-check`和一轮真实正式任务（显式付费验收） |
 | 完整公共链 | 正式入口实际经过 Investigator、CaseFile、两侧、Manager、Python 校验；两侧无取数工具并共用案卷 | `test_scientific_threshold_workflow.py`、`test_openai_debate_analyst.py` |
 | 引用与资格 | 虚构 ID 拒绝；研究员/Manager 引用限于案卷；缺必需证据、必要引用或当日实况锚点时阈值资格为 false；历史/NWP不能独立发布 | `test_service.py`、辩论与调查器测试 |
 | 科学案卷 | 显式现象分类及参考质量；四类竞争假设齐全；因果未决不强填因果链；旧V1记录可读 | `test_models.py`、`test_openai_scientific_investigator.py` |

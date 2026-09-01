@@ -1,13 +1,13 @@
-# ZUUU v1 科学阈值工作流接入记录
+# ZUUU v2 科学阈值工作流接入记录
 
-状态：**Station Profile、公共科学阈值链、HTTP入口和离线验收完成；真实JAXA视觉、付费模型和预测效果尚未验收。**
+状态：**Station Profile、公共链、HTTP入口、历史基线及点位/区域JAXA已验证；视觉、完整模型链和预测效果尚未验收。**
 
 ## 任务与公共架构
 
 - 机场：ZUUU成都双流国际机场；时区`Asia/Shanghai`；使用机场当地日期。
 - 事件：本站当日有效METAR最高温是否严格超过显式摄氏度阈值；例如`>31℃`
   要求至少报告32℃。
-- 站点策略：`zuuu-v1`，从首次接入就使用`scientific_threshold_debate`，没有创建
+- 站点策略：`zuuu-v2`，从首次接入就使用`scientific_threshold_debate`，没有创建
   过渡性的成都`single_analyst`分支。
 - 正式入口复用`ScientificThresholdWorkflowService`、Scientific Investigator、
   CaseFile V2、两侧阈值研究员、Threshold Manager和Python发布校验，没有新增
@@ -40,7 +40,7 @@
 
 ## 成都证据与机制策略
 
-成都没有复制武汉策略。ZUUU v1优先检查：
+成都没有复制武汉策略。ZUUU v2优先检查：
 
 1. 四川盆地西部低云、雾霾和夜间逆温何时消散；
 2. 连续云隙是否形成可持续SWR恢复，而不是一次短时透光和整数METAR跳升；
@@ -53,7 +53,8 @@
 `baseline_comparison`、`solar_window`、`observed_heating_status`、
 `recovery_capacity`和`upstream_surface_network`。
 
-其中CLOT和合格的标量SWR是产品级门槛；Himawari区域场景必须完成视觉语义分析且被
+合格标量SWR是硬门槛；CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR + 高置信视觉晴空”的
+公共确定性规则替代。Himawari区域场景必须完成视觉语义分析且被
 正式结论引用。CAVOK、NSC、渲染图亮度、NWP或历史基线都不能单独证明辐射充分并发布
 YES/NO。缺任一必需证据时允许完成调查，但返回`WITHHELD + answer=null`。
 
@@ -91,7 +92,7 @@ HTTP幂等、状态轮询和`RELEASED + YES/NO`语义与北京、武汉完全相
 .venv/bin/python -m pytest -q
 ```
 
-结果：**197 passed**。测试使用临时数据库且禁止真实HTTP和付费模型调用。
+当前全量结果：**221 passed**。测试使用临时数据库且禁止真实HTTP和付费模型调用。
 
 `tests/test_zuuu_threshold_workflow.py`验证：
 
@@ -107,8 +108,10 @@ HTTP幂等、状态轮询和`RELEASED + YES/NO`语义与北京、武汉完全相
 
 ## 尚未完成
 
-- 本次没有通过Weather Agent运行真实JAXA点位/区域图、视觉模型或文本模型，不能据此
-  声称供应商稳定性和成都识云质量已经生产验收。
+- 2021—2025 NCEI历史已同步到配置数据库（39,920条），实时基线可生成184个有效
+  相近日序样本；真实JAXA点位SWR已验证。2026-09-01真实区域抓取取得五类产品共
+  11帧，质量为`USABLE_WITH_FALLBACK`且没有产品缺失。视觉语义和完整模型任务仍须
+  在合格模型供应商上逐项验收。
 - 没有积累ZUUU真实阈值任务的命中、弃权和跨轮翻转数据，不能宣称预测准确率已经验证。
 - 没有配置成都雷达来源；TAF或卫星对流迹象不能描述成雷达已经确认降水、冷池或阵风锋。
 - ZUCK现已作为独立主任务站接入；它在ZUUU案卷中仍只是一条区域证据，两个机场的

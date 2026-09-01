@@ -1,13 +1,13 @@
-# ZUCK v1 科学阈值工作流接入记录
+# ZUCK v2 科学阈值工作流接入记录
 
-状态：**Station Profile、公共科学阈值链、HTTP入口和离线验收完成；真实JAXA视觉、付费模型和预测效果尚未验收。**
+状态：**Station Profile、公共链、HTTP入口、历史基线及点位/区域JAXA已验证；视觉、完整模型链和预测效果尚未验收。**
 
 ## 任务与公共架构
 
 - 机场：ZUCK重庆江北国际机场；时区`Asia/Shanghai`；使用机场当地日期。
 - 事件：本站当日有效METAR最高温是否严格超过显式摄氏度阈值；例如`>34℃`
   要求至少报告35℃。
-- 站点策略：`zuck-v1`，首次接入即使用`scientific_threshold_debate`。
+- 站点策略：`zuck-v2`，首次接入即使用`scientific_threshold_debate`。
 - 复用公共Scientific Investigator、CaseFile V2、两个阈值研究员、Threshold Manager、
   Python发布校验和SQLite审计；没有重庆专属编排或模型角色。
 
@@ -51,7 +51,8 @@ ZUCK没有复制ZUUU。重庆优先检验：
 `solar_window`、`observed_heating_status`、`recovery_capacity`和
 `upstream_surface_network`。
 
-CLOT、合格标量SWR以及成功的视觉语义是硬门槛。CAVOK/NSC、渲染图亮度、TAF、NWP、
+合格标量SWR和成功的视觉语义是硬门槛。CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR +
+高置信视觉晴空”的公共确定性规则替代。CAVOK/NSC、渲染图亮度、TAF、NWP、
 历史基线或远端邻站都不能独自发布YES/NO。缺失任一必需证据时工作流仍可保存调查，
 但返回`WITHHELD + answer=null`。
 
@@ -82,7 +83,7 @@ Content-Type: application/json
 
 ## 离线验收
 
-执行`.venv/bin/python -m pytest -q`，结果：**208 passed**。测试使用临时数据库，
+执行`.venv/bin/python -m pytest -q`，当前结果：**221 passed**。测试使用临时数据库，
 不调用真实HTTP或付费模型。
 
 盆地机场参数化验收位于`tests/test_zuuu_threshold_workflow.py`，分别以ZUUU和ZUCK的
@@ -100,8 +101,10 @@ Content-Type: application/json
 
 ## 尚未完成
 
-- 本次没有通过Weather Agent运行真实JAXA区域图、视觉模型或文本模型；不能宣称重庆
-  云场识别和上游稳定性已经生产验收。
+- 2021—2025 NCEI历史已同步到配置数据库（39,904条），实时基线可生成184个有效
+  相近日序样本；真实JAXA点位SWR已验证。2026-09-01真实区域抓取取得五类产品共
+  11帧，质量为`USABLE_WITH_FALLBACK`且没有产品缺失。视觉语义和完整模型任务仍须
+  在合格模型供应商上逐项验收，不能宣称重庆云场识别已通过生产验收。
 - 没有积累ZUCK冻结任务的阈值命中、弃权和跨轮翻转数据；预测准确率尚未验证。
 - 没有重庆雷达来源；卫星或TAF的对流迹象不能描述成雷达已经确认降水、冷池或阵风锋。
 - 由于缺少东侧近邻公开报文，来自东侧的边界判断必须在CaseFile中保留空间证据限制。
