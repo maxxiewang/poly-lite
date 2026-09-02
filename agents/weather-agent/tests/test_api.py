@@ -21,6 +21,8 @@ from weather_agent.models import (
     ThresholdVerdict,
     WeatherTaskAnswer,
 )
+from weather_agent.investigation import InvestigationRunStatus, InvestigationTrace
+from weather_agent.repository import SQLiteWeatherRepository
 
 
 def _config(tmp_path, *, authenticated: bool = True) -> WeatherAgentConfig:
@@ -249,6 +251,43 @@ def test_worker_failure_is_safe_and_persistent(tmp_path) -> None:
     persisted = WeatherApiTaskRepository(config.weather.database).get(task_id)
     assert persisted is not None
     assert persisted.status is ApiTaskStatus.FAILED
+
+
+def test_failed_task_exposes_persisted_stage_and_tool_audit(tmp_path) -> None:
+    config = _config(tmp_path)
+    api_repository = WeatherApiTaskRepository(config.weather.database)
+    submission = WeatherTaskSubmission(
+        request_id="failed-audit", station="ZBAA", threshold_c=30
+    )
+    task, _ = api_repository.create_or_get(submission)
+    assert api_repository.mark_running(task.task_id)
+    api_repository.fail(task.task_id, "MaxTurnsExceeded", "Weather analysis failed")
+    weather_repository = SQLiteWeatherRepository(config.weather.database)
+    weather_repository.save_investigation(
+        InvestigationTrace(
+            investigation_id=task.task_id,
+            station="ZBAA",
+            as_of=datetime(2026, 9, 2, 3, 0, tzinfo=timezone.utc),
+            started_at=datetime(2026, 9, 2, 3, 0, tzinfo=timezone.utc),
+            completed_at=datetime(2026, 9, 2, 3, 1, tzinfo=timezone.utc),
+            status=InvestigationRunStatus.FAILED,
+            error_type="MaxTurnsExceeded",
+            failed_stage="scientific_investigation",
+        )
+    )
+
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        raise AssertionError("runner must not be called")
+
+    with TestClient(create_app(config, runner=runner)) as client:
+        response = client.get(
+            f"/v1/weather/tasks/{task.task_id}/failure-audit",
+            headers={"Authorization": "Bearer service-secret"},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["failed_stage"] == "scientific_investigation"
+    assert response.json()["error_type"] == "MaxTurnsExceeded"
 
 
 def test_server_rejects_airport_not_onboarded_to_scientific_chain(tmp_path) -> None:

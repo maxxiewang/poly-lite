@@ -56,6 +56,32 @@ export type WeatherAgentAudit = {
   settlement_status: 'PENDING'
 }
 
+export type WeatherAgentFailureAudit = {
+  investigation_id: string
+  station: string
+  as_of: string
+  started_at: string
+  completed_at: string | null
+  status: 'FAILED'
+  error_type: string
+  failed_stage: string | null
+  max_tool_calls: number
+  initial_evidence_ids: string[]
+  final_evidence_ids: string[]
+  unresolved_questions: string[]
+  tool_calls: Array<{
+    call_id: string
+    tool_name: string
+    started_at: string
+    finished_at: string
+    status: string
+    consumes_budget: boolean
+    arguments: Record<string, unknown>
+    added_evidence_ids: string[]
+    error_type: string | null
+  }>
+}
+
 type RequestOptions = {
   method?: 'GET' | 'POST'
   body?: unknown
@@ -124,4 +150,8 @@ export function getWeatherAgentTask(taskId: string) {
 
 export function getWeatherAgentAudit(taskId: string) {
   return requestWeatherAgent<WeatherAgentAudit>(`/v1/weather/tasks/${encodeURIComponent(taskId)}/audit`)
+}
+
+export function getWeatherAgentFailureAudit(taskId: string) {
+  return requestWeatherAgent<WeatherAgentFailureAudit>(`/v1/weather/tasks/${encodeURIComponent(taskId)}/failure-audit`)
 }

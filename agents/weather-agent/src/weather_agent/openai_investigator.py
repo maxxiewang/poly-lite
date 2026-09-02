@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from agents import Agent, ModelSettings, Runner, RunContextWrapper, function_tool
@@ -24,6 +24,7 @@ from weather_agent.structured_output import compatible_agent_output_type
 @dataclass(frozen=True)
 class InvestigatorRunContext:
     session: InvestigationSession
+    inspected_source_groups: set[str] = field(default_factory=set)
 
 
 @function_tool
@@ -67,6 +68,17 @@ def inspect_investigation_evidence(
         source_group: Exact source_group name present in the investigation status.
     """
     session = ctx.context.session
+    if source_group in ctx.context.inspected_source_groups:
+        session.record_action(
+            tool_name="inspect_investigation_evidence",
+            arguments={"source_group": source_group, "duplicate": True},
+            status=ToolCallStatus.SKIPPED,
+        )
+        return (
+            "This source group was already inspected. Use the previous tool "
+            "result and finish the structured investigation findings."
+        )
+    ctx.context.inspected_source_groups.add(source_group)
     items = [
         item.model_dump(mode="json")
         for item in session.snapshot().items

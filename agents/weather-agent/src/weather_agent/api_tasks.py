@@ -16,6 +16,7 @@ from weather_agent.models import (
     TaskDecisionReport,
     TaskPublicationStatus,
 )
+from weather_agent.investigation import InvestigationTrace
 
 
 class ApiTaskStatus(str, Enum):
@@ -241,6 +242,26 @@ class WeatherApiTaskRepository:
         if row is None or not row["report_json"]:
             return None
         return TaskDecisionReport.model_validate_json(row["report_json"])
+
+    def get_failure_audit(self, task_id: str) -> InvestigationTrace | None:
+        """Read the failed scientific trace persisted before the API task failed."""
+        try:
+            with self._connect() as connection:
+                row = connection.execute(
+                    """
+                    SELECT trace_json FROM weather_investigations
+                    WHERE investigation_id = ?
+                    """,
+                    (task_id,),
+                ).fetchone()
+        except sqlite3.OperationalError:
+            # Unit-test runners and a brand-new database may not have initialized
+            # the scientific repository yet.
+            return None
+        if row is None:
+            return None
+        trace = InvestigationTrace.model_validate_json(row["trace_json"])
+        return trace if trace.status.value == "FAILED" else None
 
     def mark_running(self, task_id: str) -> bool:
         now = datetime.now(timezone.utc).isoformat()

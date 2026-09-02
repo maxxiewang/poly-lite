@@ -154,6 +154,7 @@ def test_scientific_investigator_retries_unknown_evidence_id() -> None:
 
 
 def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> None:
+    observed_max_turns: list[int] = []
     class SatelliteProvider:
         async def collect(self, station, as_of, profile):
             return EvidencePackage(
@@ -195,6 +196,7 @@ def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> N
     )
 
     async def fake_run(agent, *, input, context, max_turns):
+        observed_max_turns.append(max_turns)
         result = await context.session.collect("satellite")
         assert result["status"] == "SUCCEEDED"
         findings = _findings("dynamic-swr").model_copy(
@@ -227,6 +229,7 @@ def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> N
     )
 
     assert case_file.investigation_id == session.trace.investigation_id
+    assert observed_max_turns == [12]
     assert "dynamic-swr" in case_file.evidence_ids
     assert session.trace.tool_calls[0].tool_name == "satellite"
     recorded = {item.statement: item for item in session.trace.hypotheses}

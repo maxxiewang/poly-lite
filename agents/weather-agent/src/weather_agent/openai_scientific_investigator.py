@@ -99,6 +99,10 @@ sentence per prose field, normally cite no more than three strongest ids per
 list, emit exactly the four mandatory hypotheses unless another is materially
 necessary, and keep causal/unresolved/signature lists to the fewest useful
 items. Return only the schema object, without markdown or commentary.
+Inspect any source group at most once. The initial payload already contains the
+complete evidence catalog and compact prediction inputs; normally no more than
+six inspections are useful. Never repeat an inspection after receiving its
+result, and reserve the final model turn for returning InvestigationFindings.
 For each assessment, status describes the finding's effect on additional heating
 and strict threshold crossing: SUPPORTIVE favors crossing, LIMITING opposes it,
 MIXED contains material effects in both directions, and NOT_APPLICABLE means the
@@ -259,6 +263,7 @@ class OpenAIScientificWeatherInvestigator:
             "the neutral findings. Do not issue the final threshold recommendation."
         )
         context = InvestigatorRunContext(session=session)
+        investigator_max_turns = min(20, max(self.max_turns, 12))
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
@@ -267,7 +272,7 @@ class OpenAIScientificWeatherInvestigator:
                         payload, ensure_ascii=False, separators=(",", ":")
                     ),
                     context=context,
-                    max_turns=self.max_turns,
+                    max_turns=investigator_max_turns,
                 ),
                 max_attempts=self.base_analyst.stage_max_attempts,
                 backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,

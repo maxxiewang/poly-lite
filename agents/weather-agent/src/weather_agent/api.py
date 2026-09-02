@@ -20,6 +20,7 @@ from weather_agent.api_tasks import (
 )
 from weather_agent.config import WeatherAgentConfig
 from weather_agent.models import SUPPORTED_STATIONS, TaskDecisionReport
+from weather_agent.investigation import InvestigationTrace
 from weather_agent.profiles import StationProfileRepository
 
 
@@ -205,6 +206,30 @@ def create_app(
                 detail={
                     "code": "AUDIT_NOT_AVAILABLE",
                     "message": "Weather task has no completed scientific audit",
+                },
+            )
+        return audit
+
+    @app.get(
+        "/v1/weather/tasks/{task_id}/failure-audit",
+        response_model=InvestigationTrace,
+        dependencies=[Depends(require_auth)],
+        summary="Read the stage and tool trace for a failed weather task",
+    )
+    async def get_task_failure_audit(task_id: str) -> InvestigationTrace:
+        task = repository.get(task_id)
+        if task is None:
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "TASK_NOT_FOUND", "message": "Weather task not found"},
+            )
+        audit = repository.get_failure_audit(task_id)
+        if audit is None:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "FAILURE_AUDIT_NOT_AVAILABLE",
+                    "message": "Weather task has no failed scientific trace",
                 },
             )
         return audit

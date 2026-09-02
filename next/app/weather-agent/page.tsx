@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { PCLayout } from '@/components/layout/PCLayout'
-import type { WeatherAgentAudit, WeatherAgentTask } from '@/services/weather-agent/weather-agent-client'
+import type { WeatherAgentAudit, WeatherAgentFailureAudit, WeatherAgentTask } from '@/services/weather-agent/weather-agent-client'
 
 const STATIONS = [
   ['ZBAA', '北京'],
@@ -17,6 +17,7 @@ const STATIONS = [
 type TasksResponse = { success: boolean; mode?: string; tasks?: WeatherAgentTask[]; error?: string }
 type SubmitResponse = { success: boolean; mode?: string; task?: WeatherAgentTask; error?: string }
 type AuditResponse = { success: boolean; audit?: WeatherAgentAudit; error?: string }
+type FailureAuditResponse = { success: boolean; audit?: WeatherAgentFailureAudit; error?: string }
 
 function formatTime(value: string | null) {
   if (!value) return '—'
@@ -48,6 +49,7 @@ export default function WeatherAgentPage() {
   const [mode, setMode] = useState('shadow')
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null)
   const [audit, setAudit] = useState<WeatherAgentAudit | null>(null)
+  const [failureAudit, setFailureAudit] = useState<WeatherAgentFailureAudit | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [auditLoading, setAuditLoading] = useState(false)
@@ -77,18 +79,33 @@ export default function WeatherAgentPage() {
   const selectedTask = tasks.find((task) => task.task_id === selectedTaskId) ?? null
 
   useEffect(() => {
-    if (!selectedTaskId || selectedTask?.status !== 'COMPLETED') {
+    if (!selectedTaskId || (selectedTask?.status !== 'COMPLETED' && selectedTask?.status !== 'FAILED')) {
       setAudit(null)
+      setFailureAudit(null)
       return
     }
     let cancelled = false
     const loadAudit = async () => {
       setAuditLoading(true)
       try {
-        const response = await fetch(`/api/weather-agent/tasks/${encodeURIComponent(selectedTaskId)}/audit`, { cache: 'no-store' })
-        const payload = await response.json() as AuditResponse
-        if (!response.ok || !payload.success || !payload.audit) throw new Error(payload.error || '无法读取审计')
-        if (!cancelled) setAudit(payload.audit)
+        const failed = selectedTask?.status === 'FAILED'
+        const suffix = failed ? 'failure-audit' : 'audit'
+        const response = await fetch(`/api/weather-agent/tasks/${encodeURIComponent(selectedTaskId)}/${suffix}`, { cache: 'no-store' })
+        if (failed) {
+          const payload = await response.json() as FailureAuditResponse
+          if (!response.ok || !payload.success || !payload.audit) throw new Error(payload.error || '无法读取失败审计')
+          if (!cancelled) {
+            setAudit(null)
+            setFailureAudit(payload.audit)
+          }
+        } else {
+          const payload = await response.json() as AuditResponse
+          if (!response.ok || !payload.success || !payload.audit) throw new Error(payload.error || '无法读取审计')
+          if (!cancelled) {
+            setFailureAudit(null)
+            setAudit(payload.audit)
+          }
+        }
       } catch (caught) {
         if (!cancelled) setError(caught instanceof Error ? caught.message : '无法读取审计')
       } finally {
@@ -244,12 +261,38 @@ export default function WeatherAgentPage() {
                 {(selectedTask.status === 'QUEUED' || selectedTask.status === 'RUNNING') && <div className="rounded-lg bg-blue-50 p-3 text-blue-700">Agent正在工作，页面每5秒更新任务状态。</div>}
                 {auditLoading && <div className="text-slate-500">正在读取完整审计…</div>}
                 {audit && <AuditDetails audit={audit} />}
+                {failureAudit && <FailureAuditDetails audit={failureAudit} />}
               </div>
             )}
           </section>
         </div>
       </div>
     </PCLayout>
+  )
+}
+
+function FailureAuditDetails({ audit }: { audit: WeatherAgentFailureAudit }) {
+  return (
+    <>
+      <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-800">
+        <div className="font-medium">失败阶段：{audit.failed_stage || '未知阶段'}</div>
+        <div className="mt-1 text-xs">错误类型：{audit.error_type}</div>
+        <div className="mt-1 text-xs">冻结时已保存 {audit.final_evidence_ids.length} 条证据，不会将失败映射为NO。</div>
+      </div>
+      <div>
+        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">工具执行记录</div>
+        {audit.tool_calls.length === 0 ? <p className="mt-2 text-slate-400">失败前没有工具调用记录。</p> : (
+          <div className="mt-2 space-y-2">
+            {audit.tool_calls.map((call) => (
+              <div key={call.call_id} className="rounded-lg border border-slate-200 p-3">
+                <div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{call.tool_name}</span><span className="text-xs text-slate-500">{call.status}</span></div>
+                <div className="mt-1 text-xs text-slate-500">新增证据 {call.added_evidence_ids.length} 条{call.error_type ? ` · ${call.error_type}` : ''}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   )
 }
 
