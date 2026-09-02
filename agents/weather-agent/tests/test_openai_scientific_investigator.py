@@ -111,10 +111,9 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
         OpenAIWeatherAnalyst(model="test-model"), run_agent=fake_run
     )
     profile = StationProfileRepository().load("ZBAA")
-    assert {tool.name for tool in investigator.build_session_agent(profile).tools} == {
-        "collect_investigation_evidence",
-        "inspect_investigation_evidence",
-    }
+    assert [tool.name for tool in investigator.build_session_agent(profile).tools] == [
+        "inspect_investigation_evidence"
+    ]
     case_file = asyncio.run(
         investigator.investigate(_request(), profile)
     )
@@ -153,7 +152,7 @@ def test_scientific_investigator_retries_unknown_evidence_id() -> None:
     assert case_file.findings.surface_energy.supporting_evidence_ids == ["known"]
 
 
-def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> None:
+def test_scientific_investigator_reads_python_prefetched_evidence() -> None:
     observed_max_turns: list[int] = []
     class SatelliteProvider:
         async def collect(self, station, as_of, profile):
@@ -195,10 +194,17 @@ def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> N
         max_tool_calls=1,
     )
 
+    prefetch = asyncio.run(session.collect("satellite"))
+    assert prefetch["status"] == "SUCCEEDED"
+
     async def fake_run(agent, *, input, context, max_turns):
         observed_max_turns.append(max_turns)
-        result = await context.session.collect("satellite")
-        assert result["status"] == "SUCCEEDED"
+        payload = json.loads(input)
+        assert payload["collection_tools_available_to_investigator"] is False
+        assert payload["configured_collection_tools"][0]["name"] == "satellite"
+        assert [tool.name for tool in agent.tools] == [
+            "inspect_investigation_evidence"
+        ]
         findings = _findings("dynamic-swr").model_copy(
             update={
                 "alternative_explanations": [
@@ -229,7 +235,7 @@ def test_dynamic_investigator_collects_evidence_before_freezing_case_file() -> N
     )
 
     assert case_file.investigation_id == session.trace.investigation_id
-    assert observed_max_turns == [12]
+    assert observed_max_turns == [4]
     assert "dynamic-swr" in case_file.evidence_ids
     assert session.trace.tool_calls[0].tool_name == "satellite"
     recorded = {item.statement: item for item in session.trace.hypotheses}

@@ -37,7 +37,6 @@ from weather_agent.investigation import (
 )
 from weather_agent.openai_investigator import (
     InvestigatorRunContext,
-    collect_investigation_evidence,
     inspect_investigation_evidence,
 )
 
@@ -52,13 +51,12 @@ You do not decide the final threshold recommendation and you do not advocate
 either side. Produce only InvestigationFindings. The Python application binds
 the station, as_of time, strict-GT task, and complete evidence-id allowlist.
 
-When an investigation tool catalog is supplied, begin with the basic evidence,
-form competing explanations, and call only tools that can materially distinguish
-them. Reinspect newly added source groups after each useful collection. Do not
-call a collection tool whose evidence_tool_history status is SUCCEEDED or
-SKIPPED; those statuses are terminal for this run. Stop when the evidence is
-sufficient to compare the two threshold scenarios or when the Python-supplied
-tool budget is exhausted.
+Python has already run every configured collection tool with bounded retries
+before this investigation begins. Treat the supplied evidence and explicit
+collection failures as the complete frozen-time record. You have no collection
+tool and must not request a retry; inspect only the few source groups whose
+catalog summaries are insufficient, then produce the case file. A missing source
+is an auditable limitation, not a reason to invent evidence or loop.
 
 Investigate in this order:
 1. First characterize the observed temperature path from the live station
@@ -181,16 +179,13 @@ class OpenAIScientificWeatherInvestigator:
     def build_session_agent(
         self, profile: StationProfile
     ) -> Agent[InvestigatorRunContext]:
-        """Build the production investigator with bounded evidence tools."""
+        """Build the production investigator over Python-frozen evidence only."""
         return Agent[InvestigatorRunContext](
             name=f"{profile.station} Scientific Weather Investigator",
             instructions=build_scientific_investigator_instructions(profile),
             model=self.model,
             model_settings=self.base_analyst.model_settings,
-            tools=[
-                collect_investigation_evidence,
-                inspect_investigation_evidence,
-            ],
+            tools=[inspect_investigation_evidence],
             output_type=compatible_agent_output_type(
                 InvestigationFindings, base_url=self.base_analyst.base_url
             ),
@@ -250,20 +245,28 @@ class OpenAIScientificWeatherInvestigator:
         threshold_question: ThresholdQuestion,
         previous_state: WeatherState | None,
     ) -> InvestigationCaseFile:
-        """Dynamically collect evidence, then freeze one neutral case file."""
+        """Interpret Python-collected evidence and freeze one neutral case file."""
         payload = json.loads(compact_session_status(session))
+        # The registry remains part of the persisted Python trace, but formal
+        # model execution cannot invoke collection after prefetch/retry has
+        # frozen the evidence boundary.
+        payload["configured_collection_tools"] = payload.pop("available_tools")
+        payload["collection_tools_available_to_investigator"] = False
         _annotate_catalog_roles(payload)
         payload["threshold_question"] = threshold_question.model_dump(mode="json")
         payload["previous_state"] = (
             previous_state.model_dump(mode="json") if previous_state else None
         )
         payload["instruction"] = (
-            "Investigate the strict-GT task. Use the bounded evidence tools only "
-            "when they can distinguish live physical hypotheses, then produce "
+            "Investigate the strict-GT task. Inspect frozen evidence only when "
+            "the catalog is insufficient, then produce "
             "the neutral findings. Do not issue the final threshold recommendation."
         )
         context = InvestigatorRunContext(session=session)
-        investigator_max_turns = min(20, max(self.max_turns, 12))
+        investigator_max_turns = min(
+            20,
+            max(self.max_turns, len(payload["present_source_groups"]) + 2),
+        )
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
@@ -316,6 +319,8 @@ class OpenAIScientificWeatherInvestigator:
                     findings=findings,
                 )
             payload = json.loads(compact_session_status(session))
+            payload["configured_collection_tools"] = payload.pop("available_tools")
+            payload["collection_tools_available_to_investigator"] = False
             _annotate_catalog_roles(payload)
             payload["threshold_question"] = threshold_question.model_dump(mode="json")
             payload["previous_state"] = (

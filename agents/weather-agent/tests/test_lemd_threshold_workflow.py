@@ -176,11 +176,12 @@ def lemd_harness(monkeypatch, tmp_path):
             if runtime.meteosat:
                 expected_tools.add("meteosat_region_sequence")
             assert {
-                tool["name"] for tool in payload["available_tools"]
+                tool["name"] for tool in payload["configured_collection_tools"]
             } == expected_tools
-            if options.flaky_meteosat:
-                result = await session.collect("meteosat_region_sequence")
-                assert result["status"] == "SUCCEEDED"
+            assert payload["collection_tools_available_to_investigator"] is False
+            assert [tool.name for tool in agent.tools] == [
+                "inspect_investigation_evidence"
+            ]
             ids = [item.evidence_id for item in session.snapshot().items]
             assessment = CaseFileAssessment(
                 status=EvidenceAssessmentStatus.MIXED,

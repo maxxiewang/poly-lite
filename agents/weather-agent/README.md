@@ -149,9 +149,9 @@ Python 质量检查
 - ZBAA太阳高度、日出/日落、剩余强辐射和有效升温分钟数；
 - ZBAA正式`analyze`已使用科学调查：先冻结本站METAR/TAF，再并行采集邻站、
   JAXA点位SWR/CLOT和区域卫星/视觉，随后由Investigator形成中立案卷；
-- 当前站点已配置的外部证据由Python在调查前并行预取；模型负责判断证据相关性、
-  比较竞争假设，仅在来源失败或出现新缺口时追加工具调用，避免串行LLM取数往返；
-- 仅有来源错误、空结果或未返回声明来源组的采集记为失败，允许在预算内补采；
+- 当前站点已配置的外部证据由Python在调查前并行预取并对失败来源执行一次工作流级
+  有界重试；模型负责判断证据相关性、比较竞争假设，不操作正式链的数据采集工具；
+- 仅有来源错误、空结果或未返回声明来源组的采集记为失败，允许Python在预算内补采；
   多轮分别返回互补来源组时按累计账本判断完成；重复返回的相同证据只保存一次，
   同ID不同内容仍拒绝覆盖；
 - 正式科学阈值任务由Python生成`ThresholdTaskIdentity`，绑定调查ID、机场、当地日期、
@@ -183,7 +183,7 @@ ScientificThresholdWorkflowService
   ├─ EvidenceProvider.collect()        # 初始只冻结基础航空证据
   ├─ InvestigationSession              # 追加式账本和工具预算
   ├─ configured_evidence_prefetch      # Python 并行预取配置来源
-  ├─ Scientific Weather Investigator   # 动态取证并形成中立CaseFile
+  ├─ Scientific Weather Investigator   # 只读冻结证据并形成中立CaseFile
   ├─ Threshold Scenario Researchers    # 严格超过/不超过并行情景
   ├─ Threshold Decision Manager        # 只做天气阈值建议
   ├─ validate_proposal()               # 确定性 Python 规则

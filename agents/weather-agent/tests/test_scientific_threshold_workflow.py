@@ -98,10 +98,8 @@ class BackgroundProvider:
         )
 
 
-class DynamicScientificInvestigator:
+class PrefetchedScientificInvestigator:
     async def investigate_session(self, session, threshold_question, previous_state):
-        result = await session.collect("satellite")
-        assert result["status"] == "SKIPPED"
         assessment = CaseFileAssessment(
             status=EvidenceAssessmentStatus.MIXED,
             finding="The dynamically collected satellite evidence bounds the task.",
@@ -211,7 +209,7 @@ def _scientific_service(
             ]
         ),
         enrichers=[],
-        investigator=DynamicScientificInvestigator(),
+        investigator=PrefetchedScientificInvestigator(),
         analyst=ThresholdAnalyst(verdict),
         repository=repository,
         investigation_repository=repository,
@@ -340,7 +338,7 @@ def test_initial_collection_failure_persists_task_bound_audit(tmp_path) -> None:
         initial_provider=FailingInitialProvider(),
         registry=InvestigationToolRegistry(),
         enrichers=[],
-        investigator=DynamicScientificInvestigator(),
+        investigator=PrefetchedScientificInvestigator(),
         analyst=ThresholdAnalyst(),
         repository=repository,
         investigation_repository=repository,

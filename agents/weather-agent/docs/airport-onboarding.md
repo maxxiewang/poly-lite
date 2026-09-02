@@ -1,6 +1,6 @@
 # 机场接入与公共分析契约
 
-契约版本：`weather-analysis-contract-v1`。初始代码基线：`e2936bc`；
+契约版本：`weather-analysis-contract-v2`。初始代码基线：`e2936bc`；
 当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
@@ -9,6 +9,10 @@
 本文规定新增机场和迁移既有机场时必须遵守的公共流程、扩展边界和验收方法。
 它是仓库开发契约，不是已经实现的 API 或自动化检查器。现有实现与目标的差异见
 “当前实现与迁移边界”；不能因本文已写入仓库就宣称代码迁移完成。
+
+V2将正式任务的数据采集和有界重试完全交给Python，Scientific Investigator只读
+冻结证据；这是针对生产Tool循环的公共执行协议修复。CaseFile与阈值事件语义未变，
+旧审计记录仍可读取。
 
 ## 1. 业务入口：分析任务
 
@@ -51,7 +55,7 @@ Python 根据机场策略与运行配置确定工具、必需证据及预算
     ↓
 采集基础观测 / 并行预取已配置来源，生成确定性特征
     ↓
-Scientific Investigator：先分类现象，再检验H0及冷热/质量竞争解释、按需补证
+Scientific Investigator：只读Python冻结证据，先分类现象，再检验H0及冷热/质量竞争解释
     ↓
 冻结最终 EvidencePackage 与中立 InvestigationCaseFile
     ↓
@@ -74,9 +78,11 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | Threshold Manager | 比较两侧证据与因果链，输出超过、不超过或无建议及理由 | 按论点数量投票，读取盘口，编造精确最高温或概率 |
 | Python 校验与存储 | 校验证据引用和资格、处理状态、保存可审计结果 | 为得到结论而放宽门槛，或把模型输出直接当作正式信号 |
 
-工具目录与初始工作方案由 Python 决定；Investigator 可以在已注册工具和预算内
-决定进一步调查什么。并行预取是减少等待的执行策略，不是每个机场都必须采同样
-的数据。工具顺序可以优化，但不能跳过公共角色及冻结、校验边界。
+工具目录、采集方案和有界重试由 Python 决定；正式 Investigator 不再拥有采集工具，
+只能按需查看已经冻结的来源组。这样供应商失败会成为明确证据缺口，而不会诱发模型
+重复调用工具并耗尽轮次。并行预取是减少等待的执行策略，不是每个机场都必须采同样
+的数据。工具顺序可以优化，但不能跳过公共角色及冻结、校验边界。独立`investigate`
+调试入口仍可用于研究动态取证，不代表正式任务的生产权限。
 
 当前公共案卷版本为`scientific-case-file-v3`。它必须包含四类假设：
 `NORMAL_VARIABILITY`（H0）、`HEATING_LIMITING`、`HEATING_ENHANCING`和
@@ -113,7 +119,8 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 - 证据必须满足冻结时刻的可用性规则；日后获取的数据、模型运行或结算不能混进
   历史时点输入。原始记录、来源时间和资产校验信息须可追溯。
 - 工具的网络请求成功、证据采集成功、证据质量合格是不同状态。空结果、仅返回
-  `data_quality`、产品缺失或过期不能无条件记为成功并阻止合理补采。
+  `data_quality`、产品缺失或过期不能无条件记为成功。正式链的合理补采由Python在
+  冻结前有界执行，不交给Investigator循环尝试。
 - 供应商重试与调查工具预算都要有界；并发调用不能超预算。失败、取消、超时与
   跳过须有明确记录，不静默回退为另一套单模型决策。
 - 必需证据质量与引用不合格时，不能发布正式阈值信号；保留观察结果、不确定性
@@ -167,7 +174,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
    每轮建立`ThresholdTaskIdentity`，同一`as_of`的不同阈值分别保存任务、信号、调查
    和裁决轨迹；尚未完成的是跨轮阈值裁决状态机及命中、弃权、翻转专用评价。
 6. 本次迁入已共享修复剩余升温计算，以及空结果、仅错误记录、缺声明来源组被记为
-   成功而阻止补采的问题。补采完成按累计账本判断，允许不同轮次返回互补来源组；
+   成功而阻止补采的问题。Python补采完成按累计账本判断，允许不同轮次返回互补来源组；
    相同证据重试去重，不覆盖已有事实。正式科学链成功产物已原子落库，失败任务保存
    任务身份、失败阶段、错误类型和已有证据目录且不发布信号。区域卫星质量已进入
    公共确定性资格门槛：仅`CURRENT`或`USABLE_WITH_FALLBACK`可满足上述四站策略，
@@ -200,7 +207,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | --- | --- |
 | 站点配置与 schema | [stations](../src/weather_agent/stations)、[profiles.py](../src/weather_agent/profiles.py) |
 | 站点白名单、任务、案卷、信号与状态 | [models.py](../src/weather_agent/models.py) |
-| 来源选择、动态工具注册、正式/调试入口 | [cli.py](../src/weather_agent/cli.py)：`_live_provider`、`_dynamic_investigation_registry`、`_analyze`、`_investigate` |
+| 来源选择、工具注册、正式Python预取/重试与动态调试入口 | [cli.py](../src/weather_agent/cli.py)：`_live_provider`、`_dynamic_investigation_registry`、`_analyze`、`_investigate`；[service.py](../src/weather_agent/service.py) |
 | 公共科学编排 | [service.py](../src/weather_agent/service.py)：`ScientificThresholdWorkflowService` |
 | 证据账本、工具预算、公共采集与派生 | [investigation.py](../src/weather_agent/investigation.py)、[evidence_pipeline.py](../src/weather_agent/evidence_pipeline.py)、[ports.py](../src/weather_agent/ports.py) |
 | 科学调查与阈值辩论 | [openai_scientific_investigator.py](../src/weather_agent/openai_scientific_investigator.py)、[openai_debate_analyst.py](../src/weather_agent/openai_debate_analyst.py) |
@@ -218,7 +225,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | 日期与任务 | 按机场当地日判断，覆盖 UTC 跨日和适用时的夏令时；不同日期/阈值不串任务 | `test_service.py`、`test_models.py`，按需要补充 |
 | 严格阈值 | 等于阈值不算跨越；整数任务要求下一整数；已跨越不能因降温反转；追回需求从当前温度计算 | `test_service.py` |
 | 来源路由 | 选择正确卫星、雷达与邻站；不调用覆盖外或不适用的来源；关闭必需来源仍报告缺口 | `test_cli_station_sources.py` |
-| 动态调查 | Python 预取与 Agent 补采均受预算；失败可有界重试；空结果不当成功；互补部分结果按累计账本收敛；新证据触发派生重算 | `test_investigation.py`、`test_openai_scientific_investigator.py` |
+| 调查与补采 | Python预取和有界补采受预算；正式Investigator没有采集工具；失败形成缺口；空结果不当成功；互补部分结果按累计账本收敛；新证据触发派生重算 | `test_investigation.py`、`test_openai_scientific_investigator.py`、`test_scientific_threshold_workflow.py` |
 | 时间与质量 | 未来/陈旧/缺测产品不误满足门槛；视觉失败或陈旧图像不冒充有效识云 | 对应 provider 测试、`test_service.py` |
 | 模型能力 | 文本端点能稳定返回结构化结果，视觉端点能读取测试图；超时、502和畸形JSON有限重试后明确失败，不映射为NO | `model-check`、`vision-check`和一轮真实正式任务（显式付费验收） |
 | 完整公共链 | 正式入口实际经过 Investigator、CaseFile、两侧、Manager、Python 校验；两侧无取数工具并共用案卷 | `test_scientific_threshold_workflow.py`、`test_openai_debate_analyst.py` |

@@ -217,7 +217,13 @@ def basin_harness(request, monkeypatch, tmp_path):
             }
             if runtime.himawari_region:
                 expected_tools.add("himawari_region_sequence")
-            assert {item["name"] for item in payload["available_tools"]} == expected_tools
+            assert {
+                item["name"] for item in payload["configured_collection_tools"]
+            } == expected_tools
+            assert payload["collection_tools_available_to_investigator"] is False
+            assert [tool.name for tool in agent.tools] == [
+                "inspect_investigation_evidence"
+            ]
             evidence_ids = [
                 item.evidence_id for item in context.session.snapshot().items
             ]

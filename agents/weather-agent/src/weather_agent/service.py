@@ -118,7 +118,7 @@ class WeatherAnalysisService:
 
 
 class ScientificThresholdWorkflowService:
-    """Production workflow: dynamic investigation, frozen case file, debate."""
+    """Production workflow: Python collection, frozen case file, debate."""
 
     def __init__(
         self,
@@ -223,19 +223,36 @@ class ScientificThresholdWorkflowService:
                 missing_evidence_requirements(initial_evidence, profile)
             )
             # Data acquisition is deterministic infrastructure. Fetch every
-            # configured station source in parallel so the investigator spends its
-            # model turns comparing mechanisms, not serially discovering cheap APIs.
+            # configured station source in parallel so the investigator spends
+            # model turns comparing mechanisms, not operating HTTP clients.
             prefetch_tools = list(
                 dict.fromkeys([*required_tools, *self.registry.names()])
             )[: self.max_tool_calls]
             if prefetch_tools:
-                await _run_stage(
+                prefetch_results = await _run_stage(
                     "configured_evidence_prefetch",
                     session.collect_many(prefetch_tools),
                     timings,
                     self.stage_timeout_seconds,
                     self.event_sink,
                 )
+                retry_tools = [
+                    tool_name
+                    for tool_name, result in prefetch_results.items()
+                    if result.get("status") == "FAILED"
+                ][: session.remaining_tool_calls]
+                if retry_tools:
+                    # One bounded workflow-level retry complements each
+                    # provider's own transport retry. The LLM never performs
+                    # collection retries, so a persistent failure becomes an
+                    # explicit evidence gap instead of a tool-call loop.
+                    await _run_stage(
+                        "configured_evidence_retry",
+                        session.collect_many(retry_tools),
+                        timings,
+                        self.stage_timeout_seconds,
+                        self.event_sink,
+                    )
                 initial_evidence = session.snapshot()
             failure_boundary = "scientific_investigation"
             initial_question = build_threshold_question(

@@ -99,15 +99,16 @@ def sbgr_harness(monkeypatch, tmp_path):
         assert "SBSP" in agent.instructions
         if context is not None:
             session = context.session
-            assert {t["name"] for t in payload["available_tools"]} == {
+            assert {t["name"] for t in payload["configured_collection_tools"]} == {
                 name for name, enabled in (
                     ("neighbor_surface_network", True),
                     ("goes_region_sequence", runtime.goes),
                 ) if enabled
             }
-            if options.flaky_goes:
-                result = await session.collect("goes_region_sequence")
-                assert result["status"] == "SUCCEEDED"
+            assert payload["collection_tools_available_to_investigator"] is False
+            assert [tool.name for tool in agent.tools] == [
+                "inspect_investigation_evidence"
+            ]
             ids = [item.evidence_id for item in session.snapshot().items]
             assessment = CaseFileAssessment(
                 status=EvidenceAssessmentStatus.MIXED, finding="Offline evidence fixture",
@@ -301,4 +302,3 @@ def test_sbgr_requires_threshold_before_any_io(sbgr_harness):
     assert not sbgr_harness.sources
     assert not sbgr_harness.calls
 # The removed automatic investment handoff has no SBGR-specific acceptance path.
-
