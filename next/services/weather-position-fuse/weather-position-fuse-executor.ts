@@ -167,6 +167,16 @@ class WeatherPositionFuseExecutor {
   private readonly verificationDelayMs = Math.max(500, numberEnv('WEATHER_POSITION_FUSE_VERIFY_DELAY_MS', 2_000))
   private readonly wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
 
+  private pauseSell(exitId: number, remainingSize: number) {
+    this.persistProgress(exitId, {
+      remainingSize,
+      status: 'partial',
+      reason: 'manual_sell_paused',
+      error: null,
+    })
+    return 'partial' as const
+  }
+
   private persistProgress(exitId: number, update: ExitProgressUpdate) {
     try {
       weatherPositionFuseRepository.setProgress(exitId, update)
@@ -549,6 +559,11 @@ class WeatherPositionFuseExecutor {
         let orderId: string | null = null
         let filledSize = 0
         let attemptError: string | null = null
+        // This persistent UI-controlled value is read at the last safe point.
+        // Detection, event locks and audit continue, but no SELL reaches the SDK.
+        if (!weatherPositionFuseRepository.getSellControl().enabled) {
+          return this.pauseSell(exit.id, remaining)
+        }
         try {
           const placement = await placePolymarketSellGtdOrder({
             tokenId: position.asset,
@@ -654,6 +669,9 @@ class WeatherPositionFuseExecutor {
         let orderId: string | null = null
         let filledSize = 0
         let fakError: string | null = null
+        if (!weatherPositionFuseRepository.getSellControl().enabled) {
+          return this.pauseSell(exit.id, remaining)
+        }
         try {
           const placement = await placePolymarketSellFakOrder({ tokenId: position.asset, shares: requestedSize })
           exchangeFacts.placement = placement

@@ -8,6 +8,11 @@ export type WeatherPositionFuseRuntimeStatus = {
   details?: Record<string, unknown>
 }
 
+export type WeatherPositionFuseSellControl = {
+  enabled: boolean
+  updatedAt: string | null
+}
+
 export type FuseExitRow = {
   id: number
   execution_key: string
@@ -91,6 +96,11 @@ class WeatherPositionFuseRepository {
       CREATE TABLE IF NOT EXISTS weather_position_fuse_runtime_status (
         key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, started_at TEXT, last_heartbeat_at TEXT,
         last_error TEXT, details_json TEXT, updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE TABLE IF NOT EXISTS weather_position_fuse_control (
+        key TEXT PRIMARY KEY,
+        enabled INTEGER NOT NULL,
+        updated_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS weather_position_fuse_exits (
         id INTEGER PRIMARY KEY AUTOINCREMENT, execution_key TEXT NOT NULL UNIQUE,
@@ -289,6 +299,28 @@ class WeatherPositionFuseRepository {
       details_json=excluded.details_json, updated_at=excluded.updated_at`)
       .run(status.enabled ? 1 : 0, status.startedAt, status.lastHeartbeatAt, status.lastError, json(status.details))
     checkpoint()
+  }
+
+  getSellControl(): WeatherPositionFuseSellControl {
+    this.ensureTables()
+    const row = getDatabase().prepare(`SELECT enabled, updated_at
+      FROM weather_position_fuse_control WHERE key='sell'`).get() as {
+        enabled: number
+        updated_at: string
+      } | undefined
+    // No control row means the historical behaviour: fuse SELL is allowed.
+    return { enabled: row ? Boolean(row.enabled) : true, updatedAt: row?.updated_at ?? null }
+  }
+
+  setSellEnabled(enabled: boolean): WeatherPositionFuseSellControl {
+    this.ensureTables()
+    const updatedAt = new Date().toISOString()
+    getDatabase().prepare(`INSERT INTO weather_position_fuse_control (key, enabled, updated_at)
+      VALUES ('sell', ?, ?)
+      ON CONFLICT(key) DO UPDATE SET enabled=excluded.enabled, updated_at=excluded.updated_at`)
+      .run(enabled ? 1 : 0, updatedAt)
+    checkpoint()
+    return { enabled, updatedAt }
   }
 
   claimExit(input: {

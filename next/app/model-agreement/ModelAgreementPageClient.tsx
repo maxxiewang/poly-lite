@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Bell, ChevronDown, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react'
+import { Bell, ChevronDown, ExternalLink, Pause, Play, RefreshCw, ShieldAlert } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 import { PCLayout } from '@/components/layout/PCLayout'
@@ -295,6 +295,7 @@ type Payload = { success: boolean; page?: number; limit?: number; summary?: Summ
 type DetailPayload = { success: boolean; signal?: SignalDetailsPayload; error?: string }
 type FuseSummary = { total: number; exiting: number; completed: number; attention: number; shadow: number; locked: number }
 type FusePayload = { success: boolean; page?: number; limit?: number; summary?: FuseSummary; exits?: FuseExit[]; eventFuses?: WeatherFuseEvent[]; error?: string }
+type FuseControlPayload = { success: boolean; sellEnabled?: boolean; sellControlUpdatedAt?: string | null; error?: string }
 
 const PAGE_SIZE = 50
 
@@ -323,6 +324,20 @@ const fuseStatusLabels: Record<FuseExitStatus, string> = {
 const fuseStatusStyles: Record<FuseExitStatus, string> = {
   exiting: 'bg-amber-100 text-amber-800', completed: 'bg-emerald-100 text-emerald-800', partial: 'bg-orange-100 text-orange-800',
   failed: 'bg-rose-100 text-rose-800', shadow: 'bg-gray-100 text-gray-600', dust: 'bg-orange-100 text-orange-800',
+}
+
+function fuseExitStatusLabel(exit: FuseExit) {
+  return exit.reason === 'manual_sell_paused' ? '卖出已暂停' : fuseStatusLabels[exit.status]
+}
+
+function fuseExitStatusStyle(exit: FuseExit) {
+  return exit.reason === 'manual_sell_paused' ? 'bg-amber-100 text-amber-800' : fuseStatusStyles[exit.status]
+}
+
+function fuseExitReason(exit: FuseExit) {
+  return exit.reason === 'manual_sell_paused'
+    ? '前端已暂停熔断卖出，未向交易所提交 SELL'
+    : exit.error || exit.reason || `GTD ${exit.passive_attempts} 次 · FAK ${exit.fak_attempts} 次`
 }
 
 function timestamp(value: string | null | undefined) {
@@ -459,6 +474,8 @@ export function ModelAgreementPageClient({ mobile = false, section = 'signals' }
   const [fuseLoading, setFuseLoading] = useState(isFusePage)
   const [fusePage, setFusePage] = useState(1)
   const [expandedFuses, setExpandedFuses] = useState<Set<number>>(() => new Set())
+  const [fuseSellEnabled, setFuseSellEnabled] = useState<boolean | null>(null)
+  const [fuseControlLoading, setFuseControlLoading] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -486,12 +503,20 @@ export function ModelAgreementPageClient({ mobile = false, section = 'signals' }
     setFuseLoading(true)
     setError(null)
     try {
-      const response = await fetch(`/api/model-agreement/fuse-exits?limit=${PAGE_SIZE}&page=${fusePage}`, { cache: 'no-store' })
+      const [response, controlResponse] = await Promise.all([
+        fetch(`/api/model-agreement/fuse-exits?limit=${PAGE_SIZE}&page=${fusePage}`, { cache: 'no-store' }),
+        fetch('/api/weather-position-fuse/status', { cache: 'no-store' }),
+      ])
       const payload = await response.json() as FusePayload
       if (!response.ok || !payload.success) throw new Error(payload.error || '无法加载天气熔断记录')
+      const controlPayload = await controlResponse.json() as FuseControlPayload
+      if (!controlResponse.ok || !controlPayload.success || typeof controlPayload.sellEnabled !== 'boolean') {
+        throw new Error(controlPayload.error || '无法读取熔断卖出开关')
+      }
       setFuseExits(payload.exits ?? [])
       setWeatherFuseEvents(payload.eventFuses ?? [])
       setFuseSummary(payload.summary ?? null)
+      setFuseSellEnabled(controlPayload.sellEnabled)
       setExpandedFuses(new Set())
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '加载熔断记录失败')
@@ -503,6 +528,28 @@ export function ModelAgreementPageClient({ mobile = false, section = 'signals' }
   useEffect(() => {
     if (isFusePage) void loadFuses()
   }, [isFusePage, loadFuses])
+
+  const toggleFuseSell = useCallback(async () => {
+    if (fuseSellEnabled == null || fuseControlLoading) return
+    setFuseControlLoading(true)
+    setError(null)
+    try {
+      const response = await fetch('/api/weather-position-fuse/status', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sellEnabled: !fuseSellEnabled }),
+      })
+      const payload = await response.json() as FuseControlPayload
+      if (!response.ok || !payload.success || typeof payload.sellEnabled !== 'boolean') {
+        throw new Error(payload.error || '熔断卖出开关更新失败')
+      }
+      setFuseSellEnabled(payload.sellEnabled)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '熔断卖出开关更新失败')
+    } finally {
+      setFuseControlLoading(false)
+    }
+  }, [fuseControlLoading, fuseSellEnabled])
 
   const stations = useMemo(() => Array.from(new Set(signals.map((signal) => signal.station_icao))).sort(), [signals])
   const filtered = useMemo(() => signals.filter((signal) => {
@@ -548,10 +595,24 @@ export function ModelAgreementPageClient({ mobile = false, section = 'signals' }
         <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>{isFusePage ? '模型熔断' : '三源保守下限交易'}</h1>
         <p className="mt-1 max-w-3xl text-xs text-gray-500">{isFusePage ? '集中展示城市当日天气锁，以及有持仓时 SELL NO 的三次 GTD、最终 FAK、成交和剩余仓位。' : '取 WU / TAF / 模型的最低值 T，买入 T-1 档 NO；目标 YES bid 须在第三热门及以后，NO 价格须在 50¢–95¢ 之间。'}</p>
       </div>
-      <button type="button" onClick={() => void (isFusePage ? loadFuses() : load())} disabled={isFusePage ? fuseLoading : loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
-        <RefreshCw className={`h-3.5 w-3.5 ${(isFusePage ? fuseLoading : loading) ? 'animate-spin' : ''}`} />刷新
-      </button>
+      <div className="flex items-center gap-2">
+        {isFusePage ? <button
+          type="button"
+          onClick={() => void toggleFuseSell()}
+          disabled={fuseSellEnabled == null || fuseControlLoading}
+          title={fuseSellEnabled === false ? '恢复后，新的熔断 SELL 可以提交到交易所' : '暂停后，熔断判断与留痕继续，但不会提交 SELL'}
+          className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-xs font-medium disabled:opacity-60 ${fuseSellEnabled === false ? 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100' : 'border-rose-300 bg-white text-rose-700 hover:bg-rose-50'}`}
+        >
+          {fuseSellEnabled === false ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+          {fuseControlLoading ? '切换中…' : fuseSellEnabled === false ? '恢复熔断' : '暂停熔断'}
+        </button> : null}
+        <button type="button" onClick={() => void (isFusePage ? loadFuses() : load())} disabled={isFusePage ? fuseLoading : loading} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 text-xs font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-60">
+          <RefreshCw className={`h-3.5 w-3.5 ${(isFusePage ? fuseLoading : loading) ? 'animate-spin' : ''}`} />刷新
+        </button>
+      </div>
     </header>
+
+    {isFusePage && fuseSellEnabled === false ? <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">熔断卖出已暂停：风险判断与城市留痕仍会运行，但不会向交易所提交 SELL。</div> : null}
 
     {error ? <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
 
@@ -682,7 +743,7 @@ function FuseRecords({ mobile, exits, eventFuses, summary, loading, page, expand
               <div><div className="text-xs text-gray-500">{timestamp(exit.metar_observed_at)}</div><div className="mt-1 font-mono text-xs font-semibold text-gray-900">{fuseTypeLabel} #{exit.id}</div></div>
               <div className="min-w-0"><div className="font-semibold text-gray-950">{exit.city_name} · {exit.station_icao}</div><a href={`https://polymarket.com/event/${exit.event_slug}`} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="mt-1 inline-flex max-w-full items-center gap-1 truncate text-xs text-teal-700 hover:underline">{exit.local_date && exit.bucket_label ? `${exit.local_date} · ${exit.bucket_label}` : exit.event_slug}<ExternalLink className="h-3 w-3 shrink-0" /></a><div className="mt-1 flex flex-wrap items-center gap-1.5">{exit.signal_id ? <span className="font-mono text-[10px] text-gray-400">模型信号 #{exit.signal_id}</span> : null}{exit.reverse_yes ? <span className="rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">反向 YES</span> : null}</div></div>
               <div className="text-xs text-gray-600"><div>{isConditionFuse ? '失效原因' : isSpeciImpact ? '冲击原因' : `${exit.weather_source || '天气'} 风险`}：<b className="text-rose-700">{isConditionFuse || isSpeciImpact ? exit.trigger_reason || '--' : formatWeatherCodes(exit.abnormal_codes)}</b></div><div className="mt-1"><b>SELL NO</b> · 初始 {exit.initial_size.toFixed(2)} · 已卖 {sold.toFixed(2)} · 剩余 {exit.remaining_size.toFixed(2)}</div></div>
-              <div className="text-xs"><span className={`rounded px-2 py-1 font-medium ${fuseStatusStyles[exit.status]}`}>{fuseStatusLabels[exit.status]}</span><div className="mt-1.5 line-clamp-2 text-gray-500">{exit.error || exit.reason || `GTD ${exit.passive_attempts} 次 · FAK ${exit.fak_attempts} 次`}</div></div>
+              <div className="text-xs"><span className={`rounded px-2 py-1 font-medium ${fuseExitStatusStyle(exit)}`}>{fuseExitStatusLabel(exit)}</span><div className="mt-1.5 line-clamp-2 text-gray-500">{fuseExitReason(exit)}</div></div>
               <button type="button" aria-label={isExpanded ? '收起熔断订单' : '展开熔断订单'} onClick={(event) => { event.stopPropagation(); onToggle(exit.id) }} className={`inline-flex h-8 w-8 items-center justify-center rounded text-gray-400 hover:bg-gray-100 ${mobile ? 'absolute right-2 top-2' : ''}`}><ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} /></button>
             </div>
             {isExpanded ? <div className="border-t border-gray-100 bg-slate-50/70 px-4 py-3">
@@ -849,7 +910,7 @@ function LinkedFuseSummary({ mobile, exits, onShowFuses }: { mobile: boolean; ex
   const isSpeciImpact = latest.trigger_type === 'speci_impact'
   return <section className="mt-4 rounded-md border border-rose-200 bg-rose-50 px-3 py-3 text-xs text-rose-950">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-700" /><b>{isConditionFuse ? '三源条件熔断退出' : isSpeciImpact ? 'SPECI冲击退出' : `${latest.weather_source || '天气'} 熔断退出`}</b><span className={`rounded px-2 py-0.5 font-medium ${fuseStatusStyles[latest.status]}`}>{fuseStatusLabels[latest.status]}</span></div><div className="mt-2">{isConditionFuse ? <>失效原因：<b>{latest.trigger_reason || '--'}</b></> : isSpeciImpact ? <>冲击原因：<b>{latest.trigger_reason || '--'}</b></> : <>异常天气：<b>{formatWeatherCodes(latest.abnormal_codes)}</b></>} · SELL NO：初始 <b>{latest.initial_size.toFixed(2)}</b> · 已卖 <b>{sold.toFixed(2)}</b> · 剩余 <b>{latest.remaining_size.toFixed(2)}</b> shares</div><div className="mt-1 text-rose-700">触发时间 {timestamp(latest.metar_observed_at)} · GTD {latest.passive_attempts} 次 · FAK {latest.fak_attempts} 次</div></div>
+      <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><ShieldAlert className="h-4 w-4 text-rose-700" /><b>{isConditionFuse ? '三源条件熔断退出' : isSpeciImpact ? 'SPECI冲击退出' : `${latest.weather_source || '天气'} 熔断退出`}</b><span className={`rounded px-2 py-0.5 font-medium ${fuseExitStatusStyle(latest)}`}>{fuseExitStatusLabel(latest)}</span></div><div className="mt-2">{isConditionFuse ? <>失效原因：<b>{latest.trigger_reason || '--'}</b></> : isSpeciImpact ? <>冲击原因：<b>{latest.trigger_reason || '--'}</b></> : <>异常天气：<b>{formatWeatherCodes(latest.abnormal_codes)}</b></>} · SELL NO：初始 <b>{latest.initial_size.toFixed(2)}</b> · 已卖 <b>{sold.toFixed(2)}</b> · 剩余 <b>{latest.remaining_size.toFixed(2)}</b> shares</div><div className="mt-1 text-rose-700">触发时间 {timestamp(latest.metar_observed_at)} · GTD {latest.passive_attempts} 次 · FAK {latest.fak_attempts} 次</div></div>
       <button type="button" onClick={onShowFuses} className={`h-8 rounded-md border border-rose-300 bg-white px-3 font-medium text-rose-800 hover:bg-rose-100 ${mobile ? 'w-full' : 'shrink-0'}`}>查看完整熔断记录</button>
     </div>
   </section>

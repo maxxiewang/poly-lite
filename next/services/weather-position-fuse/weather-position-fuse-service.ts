@@ -46,7 +46,19 @@ class WeatherPositionFuseService {
     // Keep their latest values in memory and flush them on the 10s heartbeat.
   }
 
-  getStatus() { return weatherPositionFuseRepository.getRuntimeStatus() }
+  getStatus() {
+    const runtime = weatherPositionFuseRepository.getRuntimeStatus()
+    const sellControl = weatherPositionFuseRepository.getSellControl()
+    return {
+      ...runtime,
+      sellEnabled: sellControl.enabled,
+      sellControlUpdatedAt: sellControl.updatedAt,
+    }
+  }
+
+  setSellEnabled(enabled: boolean) {
+    return weatherPositionFuseRepository.setSellEnabled(enabled)
+  }
 
   private persist() {
     const startedAt = Date.now()
