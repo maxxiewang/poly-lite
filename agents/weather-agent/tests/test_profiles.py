@@ -9,6 +9,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zuuu = repository.load("zuuu")
     zuck = repository.load("zuck")
     zspd = repository.load("zspd")
+    zsqd = repository.load("zsqd")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -97,6 +98,24 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "ZSNB",
     ]
     assert "东海海风、海风锋到达及浦东—虹桥沿海内陆温差" in zspd.priority_mechanisms
+    assert zsqd.policy_version == "zsqd-v1"
+    assert zsqd.decision_architecture == "scientific_threshold_debate"
+    assert zsqd.polymarket_city_name == "Qingdao"
+    assert zsqd.timezone == "Asia/Shanghai"
+    assert zsqd.elevation_m == 2
+    assert zsqd.satellite_provider == "himawari"
+    assert zsqd.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert zsqd.minimum_evidence_products["surface_radiation"] == ["SWR"]
+    assert zsqd.allow_clear_sky_clot_substitution
+    assert zsqd.minimum_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" in zsqd.minimum_evidence_groups
+    assert [airport.station for airport in zsqd.neighbor_airports] == [
+        "ZSYT",
+        "ZSJN",
+        "ZYTL",
+    ]
+    assert "黄海海风、海风锋与沿海冷湿平流" in zsqd.priority_mechanisms
+    assert any("2021-08-12" in note for note in zsqd.climate_notes)
     assert lemd.policy_version == "lemd-v5"
     assert lemd.decision_architecture == "scientific_threshold_debate"
     assert lemd.polymarket_city_name == "Madrid"

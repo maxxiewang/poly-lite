@@ -57,6 +57,13 @@ STATION_PLANS = {
         "neighbors": ["ZSSS", "ZSHC", "ZSNB"],
         "mechanism": "东海海风、海风锋到达及浦东—虹桥沿海内陆温差",
     },
+    "ZSQD": {
+        "city": "Qingdao",
+        "policy_version": "zsqd-v1",
+        "threshold_c": 30,
+        "neighbors": ["ZSYT", "ZSJN", "ZYTL"],
+        "mechanism": "黄海海风、海风锋与沿海冷湿平流",
+    },
 }
 
 
@@ -384,7 +391,9 @@ def basin_harness(request, monkeypatch, tmp_path):
     )
 
 
-@pytest.mark.parametrize("basin_harness", ["ZUUU", "ZUCK", "ZSPD"], indirect=True)
+@pytest.mark.parametrize(
+    "basin_harness", ["ZUUU", "ZUCK", "ZSPD", "ZSQD"], indirect=True
+)
 def test_basin_station_formal_entry_runs_public_scientific_chain(basin_harness):
     run = asyncio.run(basin_harness.run())
 
@@ -428,7 +437,9 @@ def test_basin_station_formal_entry_runs_public_scientific_chain(basin_harness):
     "missing",
     ["neighbors", "swr", "taf", "region", "semantic"],
 )
-@pytest.mark.parametrize("basin_harness", ["ZUUU", "ZUCK", "ZSPD"], indirect=True)
+@pytest.mark.parametrize(
+    "basin_harness", ["ZUUU", "ZUCK", "ZSPD", "ZSQD"], indirect=True
+)
 def test_basin_station_missing_required_inputs_withhold_answer(
     basin_harness, missing
 ):
@@ -452,7 +463,9 @@ def test_basin_station_missing_required_inputs_withhold_answer(
     assert run.task_report.publication_failures
 
 
-@pytest.mark.parametrize("basin_harness", ["ZUUU", "ZUCK", "ZSPD"], indirect=True)
+@pytest.mark.parametrize(
+    "basin_harness", ["ZUUU", "ZUCK", "ZSPD", "ZSQD"], indirect=True
+)
 def test_basin_station_requires_threshold_before_external_work(basin_harness):
     with pytest.raises(ValueError, match="requires --threshold-c"):
         # An explicit sentinel distinguishes "missing task" from the fixture's
