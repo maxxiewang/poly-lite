@@ -6,8 +6,10 @@ module.exports = {
       // Agent in the same operational surface instead of adding another
       // systemd unit solely for process supervision.
       name: 'weather-agent',
-      script: '/var/www/next-app/poly-lite/agents/weather-agent/.venv-production/bin/weather-agent',
-      args: '--config /var/www/next-app/poly-lite/agents/weather-agent/config/weather-agent.local.toml serve',
+      // Invoke the module with the virtualenv's Python directly. This avoids
+      // depending on pip's optional console-script wrapper in bin/.
+      script: '/var/www/next-app/poly-lite/agents/weather-agent/.venv-production/bin/python',
+      args: '-m weather_agent.cli --config /var/www/next-app/poly-lite/agents/weather-agent/config/weather-agent.local.toml serve',
       interpreter: 'none',
       cwd: '/var/www/next-app/poly-lite/agents/weather-agent',
       out_file: '/var/log/poly-lite/weather-agent.log',

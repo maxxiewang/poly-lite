@@ -182,6 +182,8 @@ assert config.api.port == 8088, "deploy health check expects Weather Agent api.p
 print(f"✅ Weather Agent已直连仓库源码: {actual_source}")
 print(f"✅ Weather Agent API配置: {config.api.host}:{config.api.port}")
 PY
+"$WEATHER_AGENT_PYTHON" -m weather_agent.cli --help >/dev/null
+echo "✅ Weather Agent模块启动入口可用"
 
 NEXT_DEPS_CHANGED=false
 if [ "$OLD_REV" != "$NEW_REV" ] && \

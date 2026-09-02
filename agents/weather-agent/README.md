@@ -327,7 +327,7 @@ python3.11 -m venv .venv
 
 ```text
 PM2 weather-agent
-  -> .venv-production/bin/weather-agent
+  -> .venv-production/bin/python -m weather_agent.cli
   -> --config config/weather-agent.local.toml serve
   -> 127.0.0.1:8088
 ```
