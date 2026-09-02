@@ -61,9 +61,15 @@ async function getClient() {
 }
 
 function errorPayload(error) {
+  const status = Number(error?.status)
+  const retryAfter = Number(error?.retryAfter)
   return {
+    name: error instanceof Error ? error.name : null,
     message: error instanceof Error ? error.message : String(error),
     stack: error instanceof Error ? error.stack : null,
+    status: Number.isFinite(status) ? status : null,
+    code: typeof error?.code === 'string' ? error.code : null,
+    retryAfter: Number.isFinite(retryAfter) ? retryAfter : null,
   }
 }
 
@@ -192,6 +198,13 @@ async function auditOrder(payload) {
   return { orderId: payload.orderId, tokenId: payload.tokenId, openOrders, trades, checkedAt: new Date().toISOString() }
 }
 
+async function auditToken(payload) {
+  if (!payload.tokenId || typeof payload.tokenId !== 'string') throw new Error('tokenId is required')
+  const client = await getClient()
+  const openOrders = await collectPages(client.listOpenOrders({ tokenId: payload.tokenId }), 'open orders')
+  return { tokenId: payload.tokenId, openOrders, checkedAt: new Date().toISOString() }
+}
+
 const rl = createInterface({
   input: process.stdin,
   crlfDelay: Infinity,
@@ -214,6 +227,8 @@ rl.on('line', async (line) => {
         ? await cancelTokenOrders(input)
       : input.action === 'audit-order'
         ? await auditOrder(input)
+      : input.action === 'audit-token'
+        ? await auditToken(input)
       : input.action === 'reconcile'
         ? await reconcileOrder(input)
         : input.action === 'fetch'

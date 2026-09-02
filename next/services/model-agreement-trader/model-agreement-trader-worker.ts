@@ -18,7 +18,7 @@ import {
   orderRecoveryEvidence,
   type OrderRecoveryAudit,
 } from '@/services/polymarket/order-recovery'
-import { auditPolymarketOrder, cancelPolymarketOrder, placePolymarketGtdOrder, reconcilePolymarketOrder } from '@/services/polymarket/fak-order-client'
+import { auditPolymarketOrder, auditPolymarketToken, cancelPolymarketOrder, placePolymarketGtdOrder, reconcilePolymarketOrder } from '@/services/polymarket/fak-order-client'
 import { MetarMarketFeed } from '@/services/metar-trader/metar-market-feed'
 import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperature-state'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
@@ -47,12 +47,16 @@ const RETRYABLE_REJECTION_INITIAL_DELAY_MS = 5_000
 const RETRYABLE_REJECTION_MAX_DELAY_MS = 60_000
 const DEFAULT_FAILED_ORDER_RECOVERY_INTERVAL_MS = 2_000
 const DEFAULT_FAILED_ORDER_RECOVERY_CONFIRMATIONS = 2
+const MAX_NO_POSITION_SHARES = 5
+const POSITION_CHECK_INITIAL_DELAY_MS = 5_000
+const POSITION_CHECK_MAX_DELAY_MS = 60_000
 
 type CancelResult = 'cancelled_zero' | 'filled_or_partial' | 'unconfirmed'
 type Quote = { bid: number | null; ask: number | null; spread: number | null }
 type MarketQuotes = { yes: Quote; no: Quote }
 type ClobBookLevel = { price?: string | number; size?: string | number }
 type ClobBook = { bids?: ClobBookLevel[]; asks?: ClobBookLevel[] }
+type TokenOrderAudit = { openOrders?: unknown[]; checkedAt?: string }
 type FactorSnapshotContext = {
   quote?: Quote
   noQuote?: Quote
@@ -136,8 +140,16 @@ function cents(value: number) {
   return Math.round(value * 100) / 100
 }
 
-function isDefinitiveOrderRejection(error: unknown) {
-  return /requestrejectederror/i.test(errorMessage(error))
+export function isDefinitiveOrderRejection(error: unknown) {
+  if (!error || typeof error !== 'object') return false
+  const record = error as Record<string, unknown>
+  if (String(record.name ?? '').toLowerCase() !== 'requestrejectederror'
+    && !/requestrejectederror/i.test(errorMessage(error))) return false
+  const status = Number(record.status)
+  // requireAcceptedOrder creates a local RequestRejectedError without an HTTP
+  // status only after the exchange explicitly returns ok:false. HTTP 5xx may
+  // have an unknown submission outcome and must never be retried blindly.
+  return !Number.isFinite(status) || (status >= 400 && status < 500 && status !== 425 && status !== 429)
 }
 
 export function roundHalfUp(value: number) {
@@ -210,6 +222,37 @@ export function noOrderShares(limitPrice: number, baseShares = DEFAULT_GTD_SHARE
   if (!Number.isFinite(minNotionalUsd) || minNotionalUsd <= 0) throw new Error(`Invalid minimum notional: ${minNotionalUsd}`)
   if (baseShares * limitPrice >= minNotionalUsd - EPSILON) return baseShares
   return Math.ceil((minNotionalUsd / limitPrice) * 100) / 100
+}
+
+function orderField(value: unknown, ...keys: string[]) {
+  if (!value || typeof value !== 'object') return undefined
+  const record = value as Record<string, unknown>
+  for (const key of keys) if (record[key] !== undefined) return record[key]
+  return undefined
+}
+
+function normalizedShareAmount(value: unknown) {
+  const amount = Number(value)
+  if (!Number.isFinite(amount) || amount <= 0) return 0
+  return amount >= 1_000_000 ? amount / 1_000_000 : amount
+}
+
+/** Conservatively reserves the full original size of every live BUY order. */
+export function openBuyOrderReservedShares(audit: TokenOrderAudit, tokenId: string): number {
+  if (!Array.isArray(audit.openOrders)) throw new Error('Polymarket open orders returned an unexpected payload')
+  return audit.openOrders.reduce<number>((total, order) => {
+    const side = String(orderField(order, 'side') ?? '').trim().toUpperCase()
+    const asset = String(orderField(order, 'tokenId', 'assetId', 'asset_id') ?? '').trim()
+    if (side !== 'BUY' || (asset && asset !== tokenId)) return total
+    return total + normalizedShareAmount(orderField(order, 'originalSize', 'original_size'))
+  }, 0)
+}
+
+export function remainingNoPositionCapacity(currentShares: number, reservedBuyShares: number, maxShares = MAX_NO_POSITION_SHARES) {
+  if (![currentShares, reservedBuyShares, maxShares].every(Number.isFinite) || currentShares < 0 || reservedBuyShares < 0 || maxShares <= 0) {
+    throw new Error('Invalid NO position limit inputs')
+  }
+  return Math.max(0, Math.floor((maxShares - currentShares - reservedBuyShares + EPSILON) * 100) / 100)
 }
 
 export function noLimitAllowed(
@@ -382,6 +425,7 @@ export class ModelAgreementTraderWorker {
   private readonly recentFactorSnapshotKeys = new Set<string>()
   private readonly retryableSubmissionAttempts = new Map<number, { count: number; retryAt: number }>()
   private readonly failedOrderRecoveryChecks = new Map<number, { emptyCount: number; checkedAt: number }>()
+  private readonly positionCheckFailures = new Map<string, { count: number; retryAt: number; reason: string }>()
   private timer: ReturnType<typeof setTimeout> | null = null
   private running = false
   private tickInFlight = false
@@ -441,6 +485,69 @@ export class ModelAgreementTraderWorker {
       monitorNotificationStatus: 'pending',
       monitorNotificationReason: reason,
     })
+  }
+
+  private async positionLimitedBuyShares(signal: ModelAgreementSignalRow, requestedShares: number, limitPrice: number) {
+    const previousFailure = this.positionCheckFailures.get(signal.execution_asset_id)
+    if (previousFailure && previousFailure.retryAt > Date.now()) {
+      this.recordMonitorNotificationReason(signal, previousFailure.reason)
+      return null
+    }
+
+    const wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
+    if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+      this.recordMonitorNotificationReason(signal, 'Polymarket 资金钱包未配置，无法核对 5 shares 仓位上限，暂停下单')
+      return null
+    }
+
+    let currentShares: number
+    let reservedBuyShares: number
+    try {
+      const [positions, tokenAudit] = await Promise.all([
+        fetchCurrentPolymarketPositions(wallet),
+        auditPolymarketToken({ tokenId: signal.execution_asset_id }) as Promise<TokenOrderAudit>,
+      ])
+      currentShares = positions.find((item) => item.asset === signal.execution_asset_id)?.size ?? 0
+      reservedBuyShares = openBuyOrderReservedShares(tokenAudit, signal.execution_asset_id)
+      this.positionCheckFailures.delete(signal.execution_asset_id)
+    } catch (error) {
+      const count = (previousFailure?.count ?? 0) + 1
+      const delay = Math.min(POSITION_CHECK_MAX_DELAY_MS, POSITION_CHECK_INITIAL_DELAY_MS * (2 ** Math.min(count - 1, 4)))
+      const reason = `Polymarket 仓位或挂单查询失败，暂停下单；${Math.ceil(delay / 1_000)} 秒后重试：${errorMessage(error)}`
+      this.positionCheckFailures.set(signal.execution_asset_id, { count, retryAt: Date.now() + delay, reason })
+      this.recordMonitorNotificationReason(signal, reason)
+      console.warn(`[MODEL-AGREEMENT] position preflight failed asset=${signal.execution_asset_id} retry=${delay}ms: ${errorMessage(error)}`)
+      return null
+    }
+
+    const remainingShares = remainingNoPositionCapacity(currentShares, reservedBuyShares)
+    if (currentShares >= MAX_NO_POSITION_SHARES - EPSILON) {
+      const reason = `该 NO 资产当前已有 ${currentShares.toFixed(2)} shares，已达到单资产 ${MAX_NO_POSITION_SHARES.toFixed(2)} shares 上限`
+      modelAgreementTraderRepository.updateSignal(signal.id, {
+        status: 'failed', invalidReason: 'asset_position_limit_reached',
+        monitorNotificationStatus: 'pending', monitorNotificationReason: reason,
+      })
+      this.captureFactorSnapshot(signal, 'asset_position_limit_blocked', reason, {
+        limitPrice, actionKey: `position-limit:${signal.execution_asset_id}:${currentShares.toFixed(2)}`,
+      })
+      console.warn(`[MODEL-AGREEMENT] position limit blocked asset=${signal.execution_asset_id} current=${currentShares}`)
+      return null
+    }
+    if (remainingShares <= EPSILON) {
+      return this.recordMonitorNotificationReason(signal, `该 NO 资产现有仓位 ${currentShares.toFixed(2)} shares，另有 ${reservedBuyShares.toFixed(2)} shares BUY 挂单；等待可用仓位低于 ${MAX_NO_POSITION_SHARES.toFixed(2)} shares 上限`)
+    }
+
+    const allowedShares = Math.min(requestedShares, remainingShares)
+    if (allowedShares * limitPrice < this.minNotionalUsd - EPSILON) {
+      this.recordMonitorNotificationReason(signal, `该 NO 资产只剩 ${remainingShares.toFixed(2)} shares 容量，按当前价格不满足最小下单金额，暂停下单`)
+      return null
+    }
+    if (allowedShares + EPSILON < requestedShares) {
+      this.captureFactorSnapshot(signal, 'asset_position_size_capped', `按单资产 ${MAX_NO_POSITION_SHARES.toFixed(2)} shares 上限，将订单从 ${requestedShares.toFixed(2)} 缩减为 ${allowedShares.toFixed(2)} shares`, {
+        limitPrice, actionKey: `position-cap:${signal.execution_asset_id}:${currentShares.toFixed(2)}:${reservedBuyShares.toFixed(2)}`,
+      })
+    }
+    return allowedShares
   }
 
   private signalSummary(signal: ModelAgreementSignalRow) {
@@ -1204,15 +1311,17 @@ export class ModelAgreementTraderWorker {
     }
     if (!await this.weatherGuardAllowsSubmission(signal)) return
     if (Date.parse(signal.expires_at) <= Date.now() + 190_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
-    const requestedNotionalUsd = cents(ask * this.takerShares)
+    const requestedShares = await this.positionLimitedBuyShares(signal, this.takerShares, ask)
+    if (requestedShares == null) return
+    const requestedNotionalUsd = cents(ask * requestedShares)
     const order = modelAgreementTraderRepository.claimOrder({
       signalId: signal.id, orderType: 'TAKER', executionSide: 'NO', executionAssetId: signal.execution_asset_id,
       yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask,
       executionBid: quotes.no.bid, executionAsk: ask, spread: quotes.no.spread,
-      limitPrice: ask, requestedNotionalUsd, requestedShares: this.takerShares,
+      limitPrice: ask, requestedNotionalUsd, requestedShares,
     })
     if (!order) return
-    this.captureFactorSnapshot(signal, 'no_taker_submission_requested', `已有${cancelledGtdCount}次零成交撤单，NO spread≤${(this.takerMaxSpread * 100).toFixed(0)}¢，提交${this.takerShares.toFixed(2)} shares可成交限价单`, {
+    this.captureFactorSnapshot(signal, 'no_taker_submission_requested', `已有${cancelledGtdCount}次零成交撤单，NO spread≤${(this.takerMaxSpread * 100).toFixed(0)}¢，提交${requestedShares.toFixed(2)} shares可成交限价单`, {
       quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-requested`, order,
     })
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
@@ -1225,24 +1334,24 @@ export class ModelAgreementTraderWorker {
     }
     try {
       const response = await placePolymarketGtdOrder({
-        tokenId: signal.execution_asset_id, price: ask, size: this.takerShares,
+        tokenId: signal.execution_asset_id, price: ask, size: requestedShares,
         expiration: Math.floor(Date.parse(signal.expires_at) / 1_000), postOnly: false,
       })
       const exchangeOrderId = extractOrderId(response)
-      const submitted = exchangeState(response, this.takerShares)
+      const submitted = exchangeState(response, requestedShares)
       const filled = submitted.filledShares ?? 0
       if (!exchangeOrderId) {
-        modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: filled, averageFillPrice: submitted.price, response, error: 'aggressive NO response missing order id' })
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: filled, averageFillPrice: submitted.price, response, error: 'unknown_submission_outcome: aggressive NO response missing order id' })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'no_taker_submission_missing_order_id' })
         this.notify(signal, 'NO 扫单状态未确认', `${this.signalSummary(signal)}\n交易所响应缺少订单号，已停止自动操作。`)
         return
       }
-      const fullyFilled = filled >= this.takerShares - EPSILON
+      const fullyFilled = filled >= requestedShares - EPSILON
       if (fullyFilled) {
-        const finalFilled = filled > EPSILON ? filled : this.takerShares
+        const finalFilled = filled > EPSILON ? filled : requestedShares
         modelAgreementTraderRepository.updateOrder(order.id, { status: 'filled', exchangeOrderId, filledShares: finalFilled, averageFillPrice: submitted.price ?? ask, response })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'executed', executedAt: new Date().toISOString() })
-        this.captureFactorSnapshot(signal, 'no_taker_filled', `NO ${this.takerShares.toFixed(2)} shares扫单已成交`, {
+        this.captureFactorSnapshot(signal, 'no_taker_filled', `NO ${requestedShares.toFixed(2)} shares扫单已成交`, {
           quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-filled`,
           order: { ...order, status: 'filled', filled_shares: finalFilled },
         })
@@ -1262,7 +1371,19 @@ export class ModelAgreementTraderWorker {
       }
     } catch (error) {
       const message = errorMessage(error)
-      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: message })
+      if (isDefinitiveOrderRejection(error)) {
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: message })
+        const delay = this.retryableSubmissionDelay(signal.id)
+        modelAgreementTraderRepository.updateSignal(signal.id, {
+          status: 'armed', invalidReason: null,
+          monitorNotificationReason: `交易所明确拒绝且未创建扫单；${Math.ceil(delay / 1_000)} 秒后自动重试`,
+        })
+        this.captureFactorSnapshot(signal, 'no_taker_rejected_retrying', `交易所明确拒绝且未创建扫单；${Math.ceil(delay / 1_000)} 秒后自动重试`, {
+          quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-rejected`, order,
+        })
+        return
+      }
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: `unknown_submission_outcome: ${message}` })
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'no_taker_submission_failed' })
       this.captureFactorSnapshot(signal, 'no_taker_submission_failed', message, {
         quote: quotes.yes, noQuote: quotes.no, limitPrice: ask, actionKey: `order:${order.id}:taker-failed`, order,
@@ -1282,7 +1403,9 @@ export class ModelAgreementTraderWorker {
     if (!await this.weatherGuardAllowsSubmission(signal)) return
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (!this.eligibleNoLimit(limitPrice)) return
-    const shares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
+    const desiredShares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
+    const shares = await this.positionLimitedBuyShares(signal, desiredShares, limitPrice)
+    if (shares == null) return
     const requestedNotionalUsd = cents(limitPrice * shares)
     if (Date.parse(signal.expires_at) <= Date.now() + 190_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
     const order = modelAgreementTraderRepository.claimOrder({
@@ -1312,7 +1435,7 @@ export class ModelAgreementTraderWorker {
       const submitted = exchangeState(response, shares)
       const filled = submitted.filledShares ?? 0
       if (!exchangeOrderId) {
-        modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: filled, averageFillPrice: submitted.price, response, error: 'exchange response missing order id' })
+        modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', filledShares: filled, averageFillPrice: submitted.price, response, error: 'unknown_submission_outcome: exchange response missing order id' })
         modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'gtd_submission_missing_order_id' })
         this.captureFactorSnapshot(signal, 'gtd_submission_unconfirmed', '交易所响应缺少订单号', {
           quote: quotes.yes, noQuote: quotes.no, limitPrice, actionKey: `order:${order.id}:unconfirmed`, order,
@@ -1337,7 +1460,7 @@ export class ModelAgreementTraderWorker {
       console.log(`[MODEL-AGREEMENT] NO GTD live station=${signal.station_icao} bucket=${signal.bucket_label} limit=${limitPrice.toFixed(2)} shares=${shares.toFixed(2)}`)
     } catch (error) {
       const message = errorMessage(error)
-      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: message })
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: isDefinitiveOrderRejection(error) ? message : `unknown_submission_outcome: ${message}` })
       if (isDefinitiveOrderRejection(error)) {
         const delay = this.retryableSubmissionDelay(signal.id)
         modelAgreementTraderRepository.updateSignal(signal.id, {

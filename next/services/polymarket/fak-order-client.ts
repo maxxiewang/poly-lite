@@ -8,7 +8,8 @@ type CancelOrderRequest = { action: 'cancel'; orderId: string }
 type CancelTokenOrdersRequest = { action: 'cancel-token-orders'; tokenId: string }
 type ReconcileOrderRequest = { action: 'reconcile'; orderId: string; tokenId: string; attempts?: number; requestedShares?: number }
 type AuditOrderRequest = { action: 'audit-order'; orderId: string; tokenId: string }
-type DaemonOrderRequest = FakOrderRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest | AuditOrderRequest
+type AuditTokenRequest = { action: 'audit-token'; tokenId: string }
+type DaemonOrderRequest = FakOrderRequest | SellFakOrderRequest | GtdOrderRequest | CancelOrderRequest | CancelTokenOrdersRequest | ReconcileOrderRequest | AuditOrderRequest | AuditTokenRequest
 type PendingOrder = { id: number; input: DaemonOrderRequest; resolve: (value: unknown) => void; reject: (error: Error) => void }
 
 /** Shared transport only. Strategy-specific risk checks stay outside this client. */
@@ -51,6 +52,10 @@ class PolymarketFakOrderClient {
     return this.enqueue(input)
   }
 
+  auditToken(input: AuditTokenRequest) {
+    return this.enqueue(input)
+  }
+
   private enqueue(input: DaemonOrderRequest) {
     return new Promise<unknown>((resolve, reject) => {
       this.queue.push({ id: this.nextId++, input, resolve, reject })
@@ -90,11 +95,27 @@ class PolymarketFakOrderClient {
     const pending = this.inFlight
     if (!pending) return
     try {
-      const message = JSON.parse(line) as { id?: number; ok?: boolean; response?: unknown; error?: { message?: string; stack?: string | null } }
+      const message = JSON.parse(line) as {
+        id?: number
+        ok?: boolean
+        response?: unknown
+        error?: { name?: string | null; message?: string; stack?: string | null; status?: number | null; code?: string | null; retryAfter?: number | null }
+      }
       if (message.id !== pending.id) return
       this.inFlight = null
       if (message.ok) pending.resolve(message.response ?? null)
-      else pending.reject(new Error(message.error?.stack || message.error?.message || 'polymarket-order-daemon failed'))
+      else {
+        const error = new Error(message.error?.stack || message.error?.message || 'polymarket-order-daemon failed') as Error & {
+          status?: number
+          code?: string
+          retryAfter?: number
+        }
+        if (message.error?.name) error.name = message.error.name
+        if (message.error?.status != null) error.status = message.error.status
+        if (message.error?.code) error.code = message.error.code
+        if (message.error?.retryAfter != null) error.retryAfter = message.error.retryAfter
+        pending.reject(error)
+      }
     } catch (error) {
       this.inFlight = null
       pending.reject(error instanceof Error ? error : new Error(String(error)))
@@ -158,4 +179,8 @@ export function reconcilePolymarketOrder(input: { orderId: string; tokenId: stri
 
 export function auditPolymarketOrder(input: { orderId: string; tokenId: string }) {
   return fakOrderClient.auditOrder({ action: 'audit-order', ...input })
+}
+
+export function auditPolymarketToken(input: { tokenId: string }) {
+  return fakOrderClient.auditToken({ action: 'audit-token', ...input })
 }

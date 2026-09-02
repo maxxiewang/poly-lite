@@ -6,9 +6,12 @@ import {
   clobBookQuote,
   gtdMinimumRestElapsed,
   gtdRestDurationMs,
+  isDefinitiveOrderRejection,
   modelPredictionDetails,
   noLimitAllowed,
   noOrderShares,
+  openBuyOrderReservedShares,
+  remainingNoPositionCapacity,
   roundHalfUp,
   roundedTargetForBucket,
   shouldSweepNoAsk,
@@ -113,6 +116,36 @@ test('NO order sizing keeps five shares unless they cost less than one dollar', 
   assert.equal(noOrderShares(0.20), 5)
   assert.equal(noOrderShares(0.06), 16.67)
   assert.ok(noOrderShares(0.06) * 0.06 >= 1)
+})
+
+test('NO position capacity counts real positions and all live BUY reservations', () => {
+  const tokenId = 'beijing-28-no'
+  assert.equal(openBuyOrderReservedShares({
+    openOrders: [
+      { tokenId, side: 'BUY', originalSize: '2.25', sizeMatched: '0.25' },
+      { asset_id: tokenId, side: 'BUY', original_size: '1500000', size_matched: '500000' },
+      { tokenId, side: 'SELL', originalSize: '9' },
+      { tokenId: 'another-token', side: 'BUY', originalSize: '9' },
+    ],
+  }, tokenId), 3.75)
+  assert.equal(remainingNoPositionCapacity(5, 0), 0)
+  assert.equal(remainingNoPositionCapacity(3, 0), 2)
+  assert.equal(remainingNoPositionCapacity(1, 3.75), 0.25)
+})
+
+test('NO position capacity fails closed on malformed open-order evidence', () => {
+  assert.throws(() => openBuyOrderReservedShares({}, 'beijing-28-no'), /unexpected payload/)
+  assert.throws(() => remainingNoPositionCapacity(-1, 0), /Invalid NO position limit inputs/)
+})
+
+test('only confirmed client-side order rejections are safe to retry', () => {
+  const businessRejection = Object.assign(new Error('post-only mode rejected'), { name: 'RequestRejectedError' })
+  const badRequest = Object.assign(new Error('bad request'), { name: 'RequestRejectedError', status: 400 })
+  const serverFailure = Object.assign(new Error('internal server error'), { name: 'RequestRejectedError', status: 500 })
+  assert.equal(isDefinitiveOrderRejection(businessRejection), true)
+  assert.equal(isDefinitiveOrderRejection(badRequest), true)
+  assert.equal(isDefinitiveOrderRejection(serverFailure), false)
+  assert.equal(isDefinitiveOrderRejection(new Error('socket closed')), false)
 })
 
 test('NO execution must remain strictly between 50c and 95c', () => {

@@ -609,6 +609,7 @@ class ModelAgreementTraderRepository {
           signal.status IN ('submitting', 'fak_submitted', 'gtd_live', 'executed')
           OR COALESCE(orders.filled_shares, 0)>0
           OR orders.status IN ('pending', 'submitted', 'live', 'filled')
+          OR orders.error LIKE 'unknown_submission_outcome:%'
         )
       LIMIT 1`).get(signalId, stationIcao, localDate, executionAssetId) as { found: number } | undefined
     return Boolean(row)
