@@ -34,8 +34,8 @@ ZHHH v4把`surface_observation`、`forecast_context`、`radiation_cloud`、
 
 这个门槛有意不同于SBGR的条件视觉策略。武汉当前任务重点是高湿、云雨、积云/对流
 发展及降水后蒸发冷却，且用户要求图像分析进入正式证据链，因此未把视觉失败降级为
-可正式发布。缺少任何必需证据时工作流仍可完成调查，但顶层固定返回
-`publication_status=WITHHELD`和`answer=null`。
+可正式发布。缺少任何必需证据时工作流仍可完成调查，但外部返回`decision=WAIT`；
+完整扣留原因保存在嵌套`audit`。
 
 ## 身份和邻站核验边界
 
@@ -86,7 +86,7 @@ Content-Type: application/json
 ```
 
 `threshold_c=30`固定解释为严格`>30℃`，即本站METAR必须至少出现31℃。HTTP状态、幂等、
-`RELEASED + YES/NO`和`WITHHELD + null`语义与北京完全一致。
+`COMPLETED + YES/NO/WAIT`语义与北京完全一致。
 
 ## 离线验收结果
 

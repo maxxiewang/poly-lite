@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 import time
 from datetime import date, datetime, timezone
 
@@ -55,7 +56,7 @@ def _report(
             if released
             else ThresholdVerdict.NO_RECOMMENDATION
         ),
-        predictability=Predictability.MEDIUM if released else Predictability.LOW,
+        predictability=Predictability.MEDIUM,
         publication_status=(
             TaskPublicationStatus.RELEASED
             if released
@@ -68,7 +69,9 @@ def _report(
             else "Required live evidence is missing."
         ),
         publication_checks=["evidence requirements checked"],
-        publication_failures=[] if released else ["missing live radiation evidence"],
+        publication_failures=(
+            [] if released else ["MISSING_REQUIREMENT:surface_radiation"]
+        ),
         station_policy_version=(
             "zhhh-v4"
             if submission.station == "ZHHH"
@@ -76,7 +79,7 @@ def _report(
             if submission.station == "ZUUU"
             else "zuck-v3"
             if submission.station == "ZUCK"
-            else "zbaa-v7"
+            else "zbaa-v8"
         ),
         case_file_version="scientific-case-file-v3",
         decision_strategy_version="threshold-debate-v1",
@@ -94,7 +97,7 @@ def _wait_for_terminal(client: TestClient, task_id: str) -> dict:
         )
         assert response.status_code == 200
         payload = response.json()
-        if payload["status"] in {"SUCCEEDED", "FAILED"}:
+        if payload["status"] in {"COMPLETED", "FAILED"}:
             return payload
         time.sleep(0.01)
     raise AssertionError("weather task did not reach a terminal state")
@@ -121,11 +124,21 @@ def test_submit_poll_and_idempotent_replay(tmp_path) -> None:
         task_id = created.json()["task_id"]
 
         terminal = _wait_for_terminal(client, task_id)
-        assert terminal["status"] == "SUCCEEDED"
-        assert terminal["answer"] == "YES"
-        assert terminal["publication_status"] == "RELEASED"
-        assert terminal["report"]["task_id"] == task_id
-        assert terminal["report"]["request_id"] == body["request_id"]
+        audit = client.get(
+            f"/v1/weather/tasks/{task_id}/audit", headers=headers
+        )
+        assert terminal["status"] == "COMPLETED"
+        assert terminal["decision"] == "YES"
+        assert terminal["confidence"] == "MEDIUM"
+        assert terminal["reason"] == "Observed heating chain supports the strict threshold."
+        assert terminal["retry_after_seconds"] is None
+        assert audit.status_code == 200
+        assert audit.json()["task_id"] == task_id
+        assert audit.json()["request_id"] == body["request_id"]
+        assert "answer" not in terminal
+        assert "publication_status" not in terminal
+        assert "report" not in terminal
+        assert "audit" not in terminal
 
         duplicate = client.post("/v1/weather/tasks", json=body, headers=headers)
         assert duplicate.status_code == 200
@@ -154,10 +167,18 @@ def test_withheld_analysis_never_becomes_no(tmp_path) -> None:
             headers=headers,
         )
         terminal = _wait_for_terminal(client, created.json()["task_id"])
+        audit = client.get(
+            f"/v1/weather/tasks/{created.json()['task_id']}/audit", headers=headers
+        )
 
-    assert terminal["status"] == "SUCCEEDED"
-    assert terminal["publication_status"] == "WITHHELD"
-    assert terminal["answer"] is None
+    assert terminal["status"] == "COMPLETED"
+    assert terminal["decision"] == "WAIT"
+    assert terminal["confidence"] == "LOW"
+    assert terminal["reason"] == "Required live evidence is missing."
+    assert terminal["retry_after_seconds"] == 600
+    assert audit.status_code == 200
+    assert audit.json()["publication_status"] == "WITHHELD"
+    assert audit.json()["predictability"] == "MEDIUM"
 
 
 def test_worker_failure_is_safe_and_persistent(tmp_path) -> None:
@@ -175,11 +196,14 @@ def test_worker_failure_is_safe_and_persistent(tmp_path) -> None:
         )
         task_id = created.json()["task_id"]
         terminal = _wait_for_terminal(client, task_id)
+        audit = client.get(f"/v1/weather/tasks/{task_id}/audit", headers=headers)
         missing = client.get("/v1/weather/tasks/missing", headers=headers)
 
     assert terminal["status"] == "FAILED"
-    assert terminal["answer"] is None
+    assert terminal["decision"] is None
     assert terminal["error"]["code"] == "RuntimeError"
+    assert audit.status_code == 409
+    assert audit.json()["detail"]["code"] == "AUDIT_NOT_AVAILABLE"
     assert "upstream-secret-token" not in terminal["error"]["message"]
     assert missing.status_code == 404
 
@@ -225,8 +249,8 @@ def test_server_accepts_zhhh_after_scientific_workflow_onboarding(tmp_path) -> N
     assert created.status_code == 202
     assert terminal["station"] == "ZHHH"
     assert terminal["threshold_c"] == 30
-    assert terminal["status"] == "SUCCEEDED"
-    assert terminal["publication_status"] == "RELEASED"
+    assert terminal["status"] == "COMPLETED"
+    assert terminal["decision"] == "YES"
 
 
 def test_server_accepts_zuuu_after_scientific_workflow_onboarding(tmp_path) -> None:
@@ -250,8 +274,8 @@ def test_server_accepts_zuuu_after_scientific_workflow_onboarding(tmp_path) -> N
     assert created.status_code == 202
     assert terminal["station"] == "ZUUU"
     assert terminal["threshold_c"] == 31
-    assert terminal["status"] == "SUCCEEDED"
-    assert terminal["publication_status"] == "RELEASED"
+    assert terminal["status"] == "COMPLETED"
+    assert terminal["decision"] == "YES"
 
 
 def test_server_accepts_zuck_after_scientific_workflow_onboarding(tmp_path) -> None:
@@ -275,8 +299,8 @@ def test_server_accepts_zuck_after_scientific_workflow_onboarding(tmp_path) -> N
     assert created.status_code == 202
     assert terminal["station"] == "ZUCK"
     assert terminal["threshold_c"] == 34
-    assert terminal["status"] == "SUCCEEDED"
-    assert terminal["publication_status"] == "RELEASED"
+    assert terminal["status"] == "COMPLETED"
+    assert terminal["decision"] == "YES"
 
 
 def test_restart_marks_unfinished_in_process_work_failed(tmp_path) -> None:
@@ -295,3 +319,25 @@ def test_restart_marks_unfinished_in_process_work_failed(tmp_path) -> None:
     assert failed.status is ApiTaskStatus.FAILED
     assert failed.error is not None
     assert failed.error.code == "SERVICE_RESTARTED"
+
+
+def test_repository_migrates_legacy_succeeded_status(tmp_path) -> None:
+    database = tmp_path / "weather.sqlite3"
+    repository = WeatherApiTaskRepository(database)
+    submission = WeatherTaskSubmission(
+        request_id="legacy-completed", station="ZBAA", threshold_c=29
+    )
+    task, _ = repository.create_or_get(submission)
+    assert repository.mark_running(task.task_id)
+    repository.complete(task.task_id, _report(submission, task.task_id))
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE weather_api_tasks SET status = 'SUCCEEDED' WHERE task_id = ?",
+            (task.task_id,),
+        )
+
+    migrated = WeatherApiTaskRepository(database).get(task.task_id)
+
+    assert migrated is not None
+    assert migrated.status is ApiTaskStatus.COMPLETED
+    assert migrated.decision.value == "YES"

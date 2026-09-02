@@ -100,7 +100,7 @@ def create_app(
 
     app = FastAPI(
         title="Weather Agent API",
-        version="1.0.0",
+        version="2.0.0",
         lifespan=lifespan,
     )
     require_auth = _auth_dependency(config)
@@ -156,6 +156,30 @@ def create_app(
                 detail={"code": "TASK_NOT_FOUND", "message": "Weather task not found"},
             )
         return task
+
+    @app.get(
+        "/v1/weather/tasks/{task_id}/audit",
+        response_model=TaskDecisionReport,
+        dependencies=[Depends(require_auth)],
+        summary="Read the completed internal scientific audit",
+    )
+    async def get_task_audit(task_id: str) -> TaskDecisionReport:
+        task = repository.get(task_id)
+        if task is None:
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "TASK_NOT_FOUND", "message": "Weather task not found"},
+            )
+        audit = repository.get_audit(task_id)
+        if audit is None:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "AUDIT_NOT_AVAILABLE",
+                    "message": "Weather task has no completed scientific audit",
+                },
+            )
+        return audit
 
     return app
 

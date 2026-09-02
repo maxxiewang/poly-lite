@@ -4,7 +4,7 @@
   "timezone": "Asia/Shanghai",
   "latitude": 40.082,
   "longitude": 116.603,
-  "policy_version": "zbaa-v7",
+  "policy_version": "zbaa-v8",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Beijing",
   "climate_notes": [
@@ -20,19 +20,16 @@
   ],
   "minimum_evidence_groups": [
     "surface_observation",
-    "radiation_cloud",
     "satellite_region",
     "satellite_scene",
     "solar_window"
   ],
   "minimum_evidence_products": {
-    "radiation_cloud": ["CLOT"],
     "surface_radiation": ["SWR"]
   },
   "allowed_data_quality_statuses_by_group": {
     "satellite_region": ["CURRENT", "USABLE_WITH_FALLBACK"]
   },
-  "allow_clear_sky_clot_substitution": true,
   "minimum_semantic_success_groups": [
     "satellite_scene"
   ],

@@ -11,18 +11,26 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from weather_agent.models import (
+    Predictability,
     SUPPORTED_STATIONS,
     TaskDecisionReport,
     TaskPublicationStatus,
-    WeatherTaskAnswer,
 )
 
 
 class ApiTaskStatus(str, Enum):
     QUEUED = "QUEUED"
     RUNNING = "RUNNING"
-    SUCCEEDED = "SUCCEEDED"
+    COMPLETED = "COMPLETED"
     FAILED = "FAILED"
+
+
+class WeatherDecision(str, Enum):
+    """The only business decision exposed to the calling application."""
+
+    YES = "YES"
+    NO = "NO"
+    WAIT = "WAIT"
 
 
 class WeatherTaskSubmission(BaseModel):
@@ -61,9 +69,10 @@ class WeatherApiTask(BaseModel):
     created_at: datetime
     started_at: datetime | None = None
     completed_at: datetime | None = None
-    answer: WeatherTaskAnswer | None = None
-    publication_status: TaskPublicationStatus | None = None
-    report: TaskDecisionReport | None = None
+    decision: WeatherDecision | None = None
+    confidence: Predictability | None = None
+    reason: str | None = None
+    retry_after_seconds: int | None = Field(default=None, ge=1)
     error: ApiTaskError | None = None
     status_url: str = Field(min_length=1)
 
@@ -72,17 +81,35 @@ class WeatherApiTask(BaseModel):
         timestamps = (self.created_at, self.started_at, self.completed_at)
         if any(item is not None and item.tzinfo is None for item in timestamps):
             raise ValueError("API task timestamps must be timezone-aware")
-        if self.status is ApiTaskStatus.SUCCEEDED:
-            if self.report is None or self.error is not None:
-                raise ValueError("successful API task requires report and no error")
+        if self.status is ApiTaskStatus.COMPLETED:
+            if self.error is not None:
+                raise ValueError("completed API task cannot contain an error")
             if self.completed_at is None:
-                raise ValueError("successful API task requires completed_at")
+                raise ValueError("completed API task requires completed_at")
+            if self.decision is None or self.confidence is None or not self.reason:
+                raise ValueError(
+                    "completed API task requires decision, confidence and reason"
+                )
+            if (
+                self.decision is not WeatherDecision.WAIT
+                and self.retry_after_seconds is not None
+            ):
+                raise ValueError("only WAIT decisions may request a retry")
         elif self.status is ApiTaskStatus.FAILED:
             if self.error is None or self.completed_at is None:
                 raise ValueError("failed API task requires error and completed_at")
-            if self.report is not None or self.answer is not None:
+            if self.decision is not None:
                 raise ValueError("failed API task cannot expose a weather result")
-        elif self.report is not None or self.answer is not None or self.error is not None:
+        elif any(
+            value is not None
+            for value in (
+                self.decision,
+                self.confidence,
+                self.reason,
+                self.retry_after_seconds,
+                self.error,
+            )
+        ):
             raise ValueError("non-terminal API task cannot expose result or error")
         return self
 
@@ -121,6 +148,12 @@ class WeatherApiTaskRepository:
                 CREATE INDEX IF NOT EXISTS weather_api_task_status
                 ON weather_api_tasks (status, created_at);
                 """
+            )
+            # This API contract was simplified before external production use.
+            # Preserve already persisted local tasks during the status rename.
+            connection.execute(
+                "UPDATE weather_api_tasks SET status = ? WHERE status = ?",
+                (ApiTaskStatus.COMPLETED.value, "SUCCEEDED"),
             )
 
     def create_or_get(
@@ -169,6 +202,16 @@ class WeatherApiTaskRepository:
             ).fetchone()
         return self._row_to_task(row) if row is not None else None
 
+    def get_audit(self, task_id: str) -> TaskDecisionReport | None:
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT report_json FROM weather_api_tasks WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+        if row is None or not row["report_json"]:
+            return None
+        return TaskDecisionReport.model_validate_json(row["report_json"])
+
     def mark_running(self, task_id: str) -> bool:
         now = datetime.now(timezone.utc).isoformat()
         with self._connect() as connection:
@@ -200,7 +243,7 @@ class WeatherApiTaskRepository:
                 WHERE task_id = ? AND status = ?
                 """,
                 (
-                    ApiTaskStatus.SUCCEEDED.value,
+                    ApiTaskStatus.COMPLETED.value,
                     now,
                     report.model_dump_json(),
                     task_id,
@@ -267,6 +310,7 @@ class WeatherApiTaskRepository:
             if row["error_code"]
             else None
         )
+        decision = _decision_from_report(report) if report else None
         return WeatherApiTask(
             task_id=row["task_id"],
             request_id=row["request_id"],
@@ -284,12 +328,59 @@ class WeatherApiTaskRepository:
                 if row["completed_at"]
                 else None
             ),
-            answer=report.answer if report else None,
-            publication_status=report.publication_status if report else None,
-            report=report,
+            decision=decision,
+            confidence=_confidence_from_report(report) if report else None,
+            reason=_reason_from_report(report) if report else None,
+            retry_after_seconds=_retry_after_seconds(report) if report else None,
             error=error,
             status_url=f"/v1/weather/tasks/{row['task_id']}",
         )
+
+
+def _decision_from_report(report: TaskDecisionReport) -> WeatherDecision:
+    if report.publication_status is TaskPublicationStatus.WITHHELD:
+        return WeatherDecision.WAIT
+    if report.answer is None:  # protected again by TaskDecisionReport validation
+        raise ValueError("released weather report has no answer")
+    return WeatherDecision(report.answer.value)
+
+
+def _reason_from_report(report: TaskDecisionReport) -> str:
+    if report.publication_status is TaskPublicationStatus.WITHHELD:
+        return report.publication_reason
+    return report.decision_reason
+
+
+def _confidence_from_report(report: TaskDecisionReport) -> Predictability:
+    if report.publication_status is TaskPublicationStatus.WITHHELD:
+        return Predictability.LOW
+    return report.predictability
+
+
+def _retry_after_seconds(report: TaskDecisionReport) -> int | None:
+    """Suggest a new task instead of retrying an unchanged JAXA pixel in-place."""
+    if report.publication_status is not TaskPublicationStatus.WITHHELD:
+        return None
+    availability_sensitive = (
+        "MISSING_REQUIREMENT:",
+        "REQUIRED_SEMANTIC_EVIDENCE_NOT_CITED",
+    )
+    if any(
+        failure.startswith(availability_sensitive)
+        for failure in report.publication_failures
+    ):
+        return 600
+    return None
+
+
+def external_result_fields(report: TaskDecisionReport) -> dict[str, object]:
+    """Return the compact business result shared by HTTP and CLI callers."""
+    return {
+        "decision": _decision_from_report(report).value,
+        "confidence": _confidence_from_report(report).value,
+        "reason": _reason_from_report(report),
+        "retry_after_seconds": _retry_after_seconds(report),
+    }
 
 
 def safe_task_error(error: BaseException) -> tuple[str, str]:

@@ -103,7 +103,7 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v7"
+    assert run.signal.policy_version == "zbaa-v8"
     assert saved == run.state
     assert repository.count_signals() == 1
     assert repository.list_evidence_snapshots("ZBAA") == [run.evidence]
@@ -518,7 +518,12 @@ def test_high_confidence_clear_scene_can_substitute_for_sparse_clot_value() -> N
                 "surface_radiation",
                 "satellite_region",
                 "satellite_scene",
-            ]
+            ],
+            "minimum_evidence_products": {
+                **profile.minimum_evidence_products,
+                "radiation_cloud": ["CLOT"],
+            },
+            "allow_clear_sky_clot_substitution": True,
         }
     )
 

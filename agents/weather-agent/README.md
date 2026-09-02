@@ -125,9 +125,9 @@ Python 质量检查
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；正式方向性信号必须引用当日
   观测、观测派生、遥感或区域实况证据；
-- 科学阈值任务额外生成一份面向调用方的`TaskDecisionReport`：只有通过Python发布
-  门槛时才把严格阈值天气事件映射为顶层`answer=YES/NO`；证据不足时固定为
-  `answer=null`与`publication_status=WITHHELD`，绝不把弃权或故障伪装成`NO`；
+- 科学阈值任务内部生成完整`TaskDecisionReport`用于审计；外部调用方只接收
+  `decision=YES/NO/WAIT`、`confidence`和简要`reason`。WAIT表示证据不足或暂不建议
+  作出方向判断，绝不把弃权或故障伪装成NO；
 - 调用方可传`--request-id`，该关联ID随任务、报告和SQLite审计记录返回；内部完整
   Evidence、CaseFile和辩论轨迹继续保存，但Next.js无需解析这些对象才能取得主答案；
 - SQLite 保存 append-only 信号和机场日最新状态；
@@ -250,7 +250,7 @@ DeepSeek官方接口必须使用Responses模式，因为本服务的结构化Age
 provider = "openai_compatible"
 api_mode = "responses"
 base_url = "https://api.deepseek.com"
-model = "deepseek-v4-pro"
+model = "deepseek-v4-flash"
 # none关闭思考并节省长工具链输出预算；复杂任务可改为low并相应提高上限。
 reasoning_effort = "none"
 max_output_tokens = 12000
@@ -343,33 +343,37 @@ Content-Type: application/json
   "created_at": "2026-09-01T03:00:00Z",
   "started_at": null,
   "completed_at": null,
-  "answer": null,
-  "publication_status": null,
-  "report": null,
+  "decision": null,
+  "confidence": null,
+  "reason": null,
+  "retry_after_seconds": null,
   "error": null,
   "status_url": "/v1/weather/tasks/f7be9a50-93e3-4dc7-95cc-e13204b31176"
 }
 ```
 
 调用方轮询`GET /v1/weather/tasks/{task_id}`。状态固定为
-`QUEUED → RUNNING → SUCCEEDED`，执行故障则进入`FAILED`。`SUCCEEDED`只代表科学工作流
-已正常完成；下游仍必须检查正式发布语义：
+`QUEUED → RUNNING → COMPLETED`，执行故障则进入`FAILED`。业务结果只有三种：
 
 ```text
-SUCCEEDED + RELEASED + YES  = Weather Agent建议严格超过阈值
-SUCCEEDED + RELEASED + NO   = Weather Agent建议不超过阈值
-SUCCEEDED + WITHHELD + null = 分析完成但证据不足，不得当作NO
-FAILED + error              = 工作流故障，没有天气建议
+COMPLETED + YES  = Weather Agent建议严格超过阈值
+COMPLETED + NO   = Weather Agent建议不超过阈值
+COMPLETED + WAIT = 当前不发布方向，稍后可按retry_after_seconds重新提交
+FAILED + error   = 工作流故障，没有天气建议
 ```
 
 同一个`request_id`和相同任务体重复POST会返回`200 OK`及原`task_id`，不会再次调用模型；
 同一`request_id`若改了机场或阈值则返回`409 REQUEST_ID_CONFLICT`。故障后若业务决定重试，
 应生成新的`request_id`，保留原失败任务用于审计。
 
+Next.js主流程不接收完整科学案卷。人工复盘或审计时单独调用
+`GET /v1/weather/tasks/{task_id}/audit`读取内部`TaskDecisionReport`；任务尚未完成或失败时
+该接口返回`409 AUDIT_NOT_AVAILABLE`。
+
 Next.js可以只封装提交和轮询，不需要知道Investigator、CaseFile或双侧研究员：
 
 ```ts
-type WeatherAnswer = "YES" | "NO";
+type WeatherDecision = "YES" | "NO" | "WAIT";
 
 const submitted = await fetch(`${WEATHER_AGENT_URL}/v1/weather/tasks`, {
   method: "POST",
@@ -395,13 +399,12 @@ while (task.status === "QUEUED" || task.status === "RUNNING") {
   task = await polled.json();
 }
 
-if (task.status !== "SUCCEEDED" || task.publication_status !== "RELEASED") {
+if (task.status !== "COMPLETED" || task.decision !== "YES") {
   return { action: "DO_NOT_ORDER", weatherTask: task };
 }
-const answer = task.answer as WeatherAnswer;
 return {
-  action: answer === "YES" ? "CONTINUE_TO_ORDER_RULES" : "DO_NOT_ORDER",
-  answer,
+  action: "CONTINUE_TO_ORDER_RULES",
+  decision: task.decision as WeatherDecision,
   weatherTask: task,
 };
 ```
@@ -484,7 +487,8 @@ Weather Agent不再需要历史数据预同步。历史下载、历史升温基�
 确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
 提供模型API密钥。`fetch`、`sdk-check` 和全部测试均不会调用模型；`model-check`、
 `vision-check`和`analyze`会真实调用模型。生产验收不能只看一次最小探针成功，还要
-完成至少一轮正式任务，并确认失败会成为`FAILED`或`WITHHELD`而不是错误的`NO`。
+完成至少一轮正式任务，并确认不确定结果会成为`WAIT`、故障会成为`FAILED`，而不是
+错误的`NO`。
 
 `market-fetch`使用Gamma事件发现和公开CLOB订单簿，不需要钱包或交易密钥。ZBAA、ZHHH、
 ZUUU、ZUCK、LEMD、KDAL、SBGR分别映射为Beijing、Wuhan、Chengdu、Chongqing、Madrid、Dallas、Sao Paulo，
@@ -614,14 +618,14 @@ weather-agent --config config/weather-agent.local.toml analyze \
 列出 `missing_required_evidence_groups`，不会给出伪完整信号。
 
 ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式信号硬门槛；
-`zbaa-v5`进一步启用科学案卷与严格GT阈值裁决；`zbaa-v7`删除历史基线及其派生链，
-保留区域卫星质量状态和严格条件下的晴空CLOT替代门槛。
+`zbaa-v5`进一步启用科学案卷与严格GT阈值裁决；`zbaa-v7`删除历史基线及其派生链；
+`zbaa-v8`继续采集CLOT，但不再把云像元才有意义、可能返回空值的CLOT设为无条件硬门。
 ZBAA 的 `analyze --threshold-c ...` 在相应来源启用时会自动抓取机场及上游区域的
 VIS/TIR/CLOT/SWR 场景，
 不再要求先手工运行 `satellite-fetch`。只有 `satellite_scene` 的
-`semantic_status=SUCCEEDED`，且分析结论实际引用该证据，信号才可标记为正式；只有
-点位 CLOT/SWR、只下载了图片、或视觉后端失败时，仍可输出观察结果，但
-`signal_eligible=false`。正式运行北京分析应启用视觉：
+`semantic_status=SUCCEEDED`，且分析结论实际引用该证据，信号才可标记为正式；标量
+SWR仍是硬门槛，CLOT存在时作为重要云光学证据，缺失时由视觉、辐射和实况共同约束，
+不得把空值本身解释为晴空。正式运行北京分析应启用视觉：
 
 ```bash
 weather-agent --config config/weather-agent.local.toml analyze \
@@ -629,20 +633,21 @@ weather-agent --config config/weather-agent.local.toml analyze \
   --request-id nextjs-zbaa-20260901-gt29
 ```
 
-CLI JSON顶层明确返回`answer`、`publication_status`与完整`task_report`。语义固定为：
+CLI与HTTP顶层统一返回`status`、`decision`、`confidence`和`reason`。CLI同时打印
+`audit`供本地调试，HTTP主任务资源则通过独立`/audit`端点提供完整科学记录。语义固定为：
 
 ```text
-RELEASED + YES  = 天气Agent正式建议当日最高有效METAR严格超过阈值
-RELEASED + NO   = 天气Agent正式建议不超过阈值
-WITHHELD + null = 工作流完成但证据/引用/置信度不足，不形成YES/NO
-进程失败        = 没有天气结果
+COMPLETED + YES  = 天气Agent建议当日最高有效METAR严格超过阈值
+COMPLETED + NO   = 天气Agent建议不超过阈值
+COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
+进程失败         = 没有天气结果
 ```
 
 `TaskDecisionReport`同时区分`decision_reason`（为什么判断YES/NO）与
 `publication_reason`（为什么Python允许发布或扣留），并附关键支持/反证、观察条件、
 失效条件和各层版本。相同报告原子写入`weather_task_reports`。`YES/NO`只回答天气事件，
 不是订单指令；调用方若使用它驱动后续流程，至少必须同时检查
-`publication_status=RELEASED`，市场和风险规则仍由调用方负责。
+`decision=YES`，市场和风险规则仍由调用方负责。
 
 自动天气到投资的入口已删除，不会把二元阈值建议直接变成可交易概率。
 `investigate` 虽用于工具调试，仍会写入信号与机场日状态，调试应使用

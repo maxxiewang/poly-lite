@@ -15,7 +15,7 @@ tracing_enabled = false
 user_agent = "weather-agent/0.1"
 
 # DeepSeek official example: switch api_mode to "responses", base_url to
-# "https://api.deepseek.com", model to "deepseek-v4-pro", and configure a
+# "https://api.deepseek.com", model to "deepseek-v4-flash", and configure a
 # [deepseek] api_key block. DeepSeek structured Agents must not use
 # chat_completions. If vision is enabled, use deepseek-v4-flash-vision-exp.
 # Responses reasoning_effort = "none" disables thinking and preserves the

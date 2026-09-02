@@ -51,7 +51,7 @@
 合格标量SWR是硬门槛；CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR + 高置信视觉晴空”的
 公共确定性规则替代。Himawari区域场景必须完成视觉语义分析且被
 正式结论引用。CAVOK、NSC或渲染图亮度都不能单独证明辐射充分并发布
-YES/NO。缺任一必需证据时允许完成调查，但返回`WITHHELD + answer=null`。
+YES/NO。缺任一必需证据时允许完成调查，但外部返回`decision=WAIT`。
 
 ## 调用方式
 
@@ -77,7 +77,7 @@ Content-Type: application/json
 ```
 
 `threshold_c=31`固定解释为严格`>31℃`，即ZUUU当日有效METAR必须至少出现32℃。
-HTTP幂等、状态轮询和`RELEASED + YES/NO`语义与北京、武汉完全相同。
+HTTP幂等、状态轮询和`COMPLETED + YES/NO/WAIT`语义与北京、武汉完全相同。
 
 ## 离线验收
 

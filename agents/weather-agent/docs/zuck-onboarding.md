@@ -49,7 +49,7 @@ ZUCK没有复制ZUUU。重庆优先检验：
 合格标量SWR和成功的视觉语义是硬门槛。CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR +
 高置信视觉晴空”的公共确定性规则替代。CAVOK/NSC、渲染图亮度、TAF、
 远端邻站不能独自发布YES/NO。缺失任一必需证据时工作流仍可保存调查，
-但返回`WITHHELD + answer=null`。
+但外部返回`decision=WAIT`，并在`audit`中保留完整缺口。
 
 ## 调用方式
 

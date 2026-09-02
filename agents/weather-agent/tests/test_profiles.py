@@ -12,7 +12,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
 
-    assert zbaa.policy_version == "zbaa-v7"
+    assert zbaa.policy_version == "zbaa-v8"
     assert zbaa.allowed_data_quality_statuses_by_group["satellite_region"] == [
         "CURRENT",
         "USABLE_WITH_FALLBACK",
@@ -22,7 +22,8 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert "satellite_region" in zbaa.minimum_evidence_groups
     assert "satellite_scene" in zbaa.minimum_evidence_groups
     assert zbaa.minimum_semantic_success_groups == ["satellite_scene"]
-    assert zbaa.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert "radiation_cloud" not in zbaa.minimum_evidence_groups
+    assert "radiation_cloud" not in zbaa.minimum_evidence_products
     assert zbaa.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert [airport.station for airport in zbaa.neighbor_airports] == [
         "ZBAD",

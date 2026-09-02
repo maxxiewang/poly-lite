@@ -19,6 +19,7 @@ from weather_agent.aviation_weather import (
     AviationWeatherClient,
     AviationWeatherEvidenceProvider,
 )
+from weather_agent.api_tasks import external_result_fields
 from weather_agent.config import DEFAULT_CONFIG_PATH, WeatherRuntimeConfig, load_config
 from weather_agent.evidence_pipeline import (
     CompositeEvidenceProvider,
@@ -332,7 +333,6 @@ def main() -> None:
     config = load_config(args.config)
     if args.command == "serve":
         import uvicorn
-
         from weather_agent.api import create_app
 
         host = args.host or config.api.host
@@ -484,21 +484,18 @@ def main() -> None:
                 args.request_id,
             )
         )
+        public_result = (
+            external_result_fields(run.task_report)
+            if run.task_report is not None
+            else {}
+        )
         print(
             json.dumps(
                 {
+                    "status": "COMPLETED",
+                    **public_result,
                     "signal": run.signal.model_dump(mode="json"),
-                    "answer": (
-                        run.task_report.answer.value
-                        if run.task_report and run.task_report.answer
-                        else None
-                    ),
-                    "publication_status": (
-                        run.task_report.publication_status.value
-                        if run.task_report
-                        else None
-                    ),
-                    "task_report": (
+                    "audit": (
                         run.task_report.model_dump(mode="json")
                         if run.task_report
                         else None
@@ -974,10 +971,17 @@ def _dynamic_investigation_registry(
             )
         elif isinstance(provider, JaxaHimawariEvidenceProvider):
             name = "himawari_point_series"
-            produces = frozenset({"radiation_cloud", "surface_radiation"})
+            required_point_groups = {"surface_radiation"}
+            if (
+                "radiation_cloud" in profile.minimum_evidence_groups
+                or "radiation_cloud" in profile.minimum_evidence_products
+            ):
+                required_point_groups.add("radiation_cloud")
+            produces = frozenset(required_point_groups)
             description = (
                 "Collect quantitative airport-point JAXA SWR and cloud optical "
-                "thickness to test the surface-energy and cloud hypotheses."
+                "thickness when retrievable. CLOT is a required output only when "
+                "the station profile declares it mandatory."
             )
         elif isinstance(provider, JaxaHimawariRegionEvidenceProvider):
             name = "himawari_region_sequence"

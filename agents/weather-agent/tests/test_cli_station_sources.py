@@ -89,6 +89,9 @@ def test_zbaa_dynamic_registry_exposes_configured_sources_as_agent_tools(
         "himawari_point_series",
         "himawari_region_sequence",
     }
+    assert registry.get("himawari_point_series").produces_source_groups == frozenset(
+        {"surface_radiation"}
+    )
 
 
 def test_zhhh_dynamic_registry_uses_wuhan_himawari_and_neighbor_plan(
@@ -113,6 +116,9 @@ def test_zhhh_dynamic_registry_uses_wuhan_himawari_and_neighbor_plan(
         "himawari_point_series",
         "himawari_region_sequence",
     }
+    assert registry.get("himawari_point_series").produces_source_groups == frozenset(
+        {"radiation_cloud", "surface_radiation"}
+    )
 
 
 def test_lemd_dynamic_registry_uses_meteosat_and_neighbor_plan(tmp_path) -> None:
