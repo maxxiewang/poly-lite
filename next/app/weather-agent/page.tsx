@@ -2,17 +2,22 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 
+import { cities } from '@/app/weatherlist/cities'
 import { PCLayout } from '@/components/layout/PCLayout'
 import type { WeatherAgentAudit, WeatherAgentFailureAudit, WeatherAgentTask } from '@/services/weather-agent/weather-agent-client'
 
-const STATIONS = [
-  ['ZBAA', '北京'],
-  ['ZHHH', '武汉'],
-  ['ZUUU', '成都'],
-  ['ZUCK', '重庆'],
-  ['LEMD', '马德里'],
-  ['SBGR', '圣保罗'],
-] as const
+const STATIONS = ['ZBAA', 'ZHHH', 'ZUUU', 'ZUCK', 'LEMD', 'SBGR'] as const
+
+const CITY_NAME_BY_STATION = new Map(
+  cities.flatMap((city) => city.airportCode
+    ? [[city.airportCode.toUpperCase(), city.nameCn] as const]
+    : []),
+)
+
+function stationLabel(code: string) {
+  const cityName = CITY_NAME_BY_STATION.get(code.toUpperCase())
+  return cityName ? `${cityName} ${code}` : code
+}
 
 type TasksResponse = { success: boolean; mode?: string; tasks?: WeatherAgentTask[]; error?: string }
 type SubmitResponse = { success: boolean; mode?: string; task?: WeatherAgentTask; error?: string }
@@ -184,7 +189,7 @@ export default function WeatherAgentPage() {
           <label className="space-y-1 text-sm font-medium text-slate-700">
             机场
             <select value={station} onChange={(event) => setStation(event.target.value)} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-950">
-              {STATIONS.map(([code, name]) => <option key={code} value={code}>{code} · {name}</option>)}
+              {STATIONS.map((code) => <option key={code} value={code}>{stationLabel(code)}</option>)}
             </select>
           </label>
           <label className="space-y-1 text-sm font-medium text-slate-700">
@@ -192,7 +197,7 @@ export default function WeatherAgentPage() {
             <input value={threshold} onChange={(event) => setThreshold(event.target.value)} inputMode="decimal" className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-950" />
           </label>
           <button disabled={submitting} className="rounded-lg bg-slate-950 px-5 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-            {submitting ? '提交中…' : `分析 ${station} > ${threshold}℃`}
+            {submitting ? '提交中…' : `分析 ${stationLabel(station)} > ${threshold}℃`}
           </button>
         </form>
 
@@ -234,7 +239,7 @@ export default function WeatherAgentPage() {
                 {tasks.map((task) => (
                   <button key={task.task_id} type="button" onClick={() => setSelectedTaskId(task.task_id)} className={`block w-full px-5 py-4 text-left hover:bg-slate-50 ${selectedTaskId === task.task_id ? 'bg-sky-50' : ''}`}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-950">{task.station} &gt; {task.threshold_c}℃</span>
+                      <span className="font-semibold text-slate-950">{stationLabel(task.station)} &gt; {task.threshold_c}℃</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass(task.status)}`}>{task.status}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${decisionClass(task.decision)}`}>{task.decision ?? '—'}</span>
                       {task.confidence && <span className="text-xs text-slate-500">{task.confidence}</span>}
@@ -252,7 +257,7 @@ export default function WeatherAgentPage() {
             {!selectedTask ? <p className="mt-4 text-sm text-slate-500">选择左侧任务查看。</p> : (
               <div className="mt-4 space-y-5 text-sm">
                 <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3">
-                  <div><div className="text-xs text-slate-500">任务</div><div className="font-medium">{selectedTask.station} &gt; {selectedTask.threshold_c}℃</div></div>
+                  <div><div className="text-xs text-slate-500">任务</div><div className="font-medium">{stationLabel(selectedTask.station)} &gt; {selectedTask.threshold_c}℃</div></div>
                   <div><div className="text-xs text-slate-500">状态</div><div className="font-medium">{selectedTask.status}</div></div>
                   <div><div className="text-xs text-slate-500">开始</div><div>{formatTime(selectedTask.started_at)}</div></div>
                   <div><div className="text-xs text-slate-500">完成</div><div>{formatTime(selectedTask.completed_at)}</div></div>
