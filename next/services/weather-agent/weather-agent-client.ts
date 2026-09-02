@@ -1,0 +1,127 @@
+export type WeatherAgentTaskStatus = 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED'
+export type WeatherAgentDecision = 'YES' | 'NO' | 'WAIT'
+export type WeatherAgentConfidence = 'LOW' | 'MEDIUM' | 'HIGH'
+
+export type WeatherAgentTask = {
+  task_id: string
+  request_id: string
+  station: string
+  threshold_c: number
+  status: WeatherAgentTaskStatus
+  created_at: string
+  started_at: string | null
+  completed_at: string | null
+  decision: WeatherAgentDecision | null
+  confidence: WeatherAgentConfidence | null
+  reason: string | null
+  retry_after_seconds: number | null
+  error: { code: string; message: string } | null
+  status_url: string
+}
+
+export type WeatherAgentEvidenceReference = {
+  evidence_id: string
+  source_group: string
+  role: string
+  summary: string
+}
+
+export type WeatherAgentAudit = {
+  request_id: string
+  task_id: string
+  station: string
+  local_date: string
+  as_of: string
+  threshold_c: number
+  operator: '>'
+  required_reported_temperature_c: number
+  answer: 'YES' | 'NO' | null
+  verdict: string
+  predictability: WeatherAgentConfidence
+  publication_status: 'RELEASED' | 'WITHHELD'
+  decision_reason: string
+  publication_reason: string
+  publication_checks: string[]
+  publication_failures: string[]
+  supporting_evidence: WeatherAgentEvidenceReference[]
+  counter_evidence: WeatherAgentEvidenceReference[]
+  watch_conditions: string[]
+  invalidation_conditions: string[]
+  station_policy_version: string
+  case_file_version: string
+  decision_strategy_version: string
+  model_name: string
+  investigation_id: string
+  duration_seconds: number
+  settlement_status: 'PENDING'
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST'
+  body?: unknown
+  timeoutMs?: number
+}
+
+function weatherAgentUrl() {
+  return (process.env.WEATHER_AGENT_URL?.trim() || 'http://127.0.0.1:8088').replace(/\/+$/, '')
+}
+
+async function requestWeatherAgent<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(new Error('Weather Agent request timed out')), options.timeoutMs ?? 15_000)
+  try {
+    const response = await fetch(`${weatherAgentUrl()}${path}`, {
+      method: options.method ?? 'GET',
+      headers: {
+        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(process.env.WEATHER_AGENT_API_KEY
+          ? { Authorization: `Bearer ${process.env.WEATHER_AGENT_API_KEY}` }
+          : {}),
+      },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+    const text = await response.text()
+    let payload: unknown
+    try {
+      payload = text ? JSON.parse(text) : null
+    } catch {
+      throw new Error(`Weather Agent returned non-JSON HTTP ${response.status}`)
+    }
+    if (!response.ok) {
+      const detail = payload && typeof payload === 'object' && 'detail' in payload
+        ? (payload as { detail?: unknown }).detail
+        : null
+      const message = detail && typeof detail === 'object' && 'message' in detail
+        ? String((detail as { message: unknown }).message)
+        : typeof detail === 'string'
+          ? detail
+          : `Weather Agent returned HTTP ${response.status}`
+      throw new Error(message)
+    }
+    return payload as T
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+export function submitWeatherAgentTask(input: { request_id: string; station: string; threshold_c: number }) {
+  return requestWeatherAgent<WeatherAgentTask>('/v1/weather/tasks', { method: 'POST', body: input })
+}
+
+export function listWeatherAgentTasks(options: { station?: string; status?: WeatherAgentTaskStatus; limit?: number } = {}) {
+  const params = new URLSearchParams()
+  if (options.station) params.set('station', options.station)
+  if (options.status) params.set('status', options.status)
+  params.set('limit', String(options.limit ?? 100))
+  return requestWeatherAgent<WeatherAgentTask[]>(`/v1/weather/tasks?${params.toString()}`)
+}
+
+export function getWeatherAgentTask(taskId: string) {
+  return requestWeatherAgent<WeatherAgentTask>(`/v1/weather/tasks/${encodeURIComponent(taskId)}`)
+}
+
+export function getWeatherAgentAudit(taskId: string) {
+  return requestWeatherAgent<WeatherAgentAudit>(`/v1/weather/tasks/${encodeURIComponent(taskId)}/audit`)
+}

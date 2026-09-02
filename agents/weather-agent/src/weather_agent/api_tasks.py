@@ -202,6 +202,36 @@ class WeatherApiTaskRepository:
             ).fetchone()
         return self._row_to_task(row) if row is not None else None
 
+    def list_recent(
+        self,
+        *,
+        station: str | None = None,
+        status: ApiTaskStatus | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[WeatherApiTask]:
+        clauses: list[str] = []
+        parameters: list[object] = []
+        if station is not None:
+            clauses.append("station = ?")
+            parameters.append(station)
+        if status is not None:
+            clauses.append("status = ?")
+            parameters.append(status.value)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        parameters.extend((limit, offset))
+        with self._connect() as connection:
+            rows = connection.execute(
+                f"""
+                SELECT * FROM weather_api_tasks
+                {where}
+                ORDER BY created_at DESC
+                LIMIT ? OFFSET ?
+                """,
+                parameters,
+            ).fetchall()
+        return [self._row_to_task(row) for row in rows]
+
     def get_audit(self, task_id: str) -> TaskDecisionReport | None:
         with self._connect() as connection:
             row = connection.execute(

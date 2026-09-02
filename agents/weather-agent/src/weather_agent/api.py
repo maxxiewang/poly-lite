@@ -7,10 +7,11 @@ import secrets
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from weather_agent.api_tasks import (
+    ApiTaskStatus,
     IdempotencyConflictError,
     WeatherApiTask,
     WeatherApiTaskRepository,
@@ -18,7 +19,7 @@ from weather_agent.api_tasks import (
     safe_task_error,
 )
 from weather_agent.config import WeatherAgentConfig
-from weather_agent.models import TaskDecisionReport
+from weather_agent.models import SUPPORTED_STATIONS, TaskDecisionReport
 from weather_agent.profiles import StationProfileRepository
 
 
@@ -140,6 +141,33 @@ def create_app(
         return JSONResponse(
             status_code=202 if created else 200,
             content=task.model_dump(mode="json"),
+        )
+
+    @app.get(
+        "/v1/weather/tasks",
+        response_model=list[WeatherApiTask],
+        dependencies=[Depends(require_auth)],
+        summary="List recent Weather Agent tasks for operational review",
+    )
+    async def list_tasks(
+        station: str | None = None,
+        status: ApiTaskStatus | None = None,
+        limit: int = Query(default=50, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
+    ) -> list[WeatherApiTask]:
+        if station is not None and station not in SUPPORTED_STATIONS:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "code": "UNSUPPORTED_STATION",
+                    "message": f"unsupported station: {station}",
+                },
+            )
+        return repository.list_recent(
+            station=station,
+            status=status,
+            limit=limit,
+            offset=offset,
         )
 
     @app.get(

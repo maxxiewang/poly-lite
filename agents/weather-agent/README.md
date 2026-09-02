@@ -318,6 +318,26 @@ python3.11 -m venv .venv
 `Authorization: Bearer <api_key>`。`GET /healthz`只表示HTTP进程可访问，不表示供应商、
 视觉模型或某个机场的正式证据已经就绪。
 
+### 生产进程
+
+本仓库的生产服务器已经用PM2管理Next.js和后台Worker，因此Weather Agent也由同一份
+`next/ecosystem.config.js`直接启动，不另建systemd服务。它仍是独立的Python进程，使用
+`agents/weather-agent/.venv-production`保存自己的依赖，并读取现有
+`config/weather-agent.local.toml`：
+
+```text
+PM2 weather-agent
+  -> .venv-production/bin/weather-agent
+  -> --config config/weather-agent.local.toml serve
+  -> 127.0.0.1:8088
+```
+
+日常仍只执行仓库根目录的`deploy.sh`。首次部署会自动创建该运行环境并安装依赖；以后
+只有`pyproject.toml`变化时才更新依赖，普通Python代码更新通过editable安装直接生效。
+部署脚本在保存PM2进程列表前检查`GET http://127.0.0.1:8088/healthz`。该检查不会调用
+模型或供应商接口。日志由PM2写入`/var/log/poly-lite/weather-agent.log`和
+`/var/log/poly-lite/weather-agent-error.log`。
+
 提交严格阈值任务：
 
 ```http
@@ -369,6 +389,13 @@ FAILED + error   = 工作流故障，没有天气建议
 Next.js主流程不接收完整科学案卷。人工复盘或审计时单独调用
 `GET /v1/weather/tasks/{task_id}/audit`读取内部`TaskDecisionReport`；任务尚未完成或失败时
 该接口返回`409 AUDIT_NOT_AVAILABLE`。
+
+生产审计台使用`GET /v1/weather/tasks`读取最近任务，可选`station`、`status`、`limit`
+和`offset`查询参数；它只读取Weather Agent自己的持久化任务，不重新调用模型。
+Next.js通过`/api/weather-agent/*`服务端代理访问这些接口，浏览器不直接连接8088。
+`/weather-agent`页面允许人工提交单个严格阈值任务、观察任务状态并查看完成任务的
+决策理由、支持/反方证据、失效条件和版本。生产配置当前固定为shadow模式，页面和
+API均未接入任何订单服务。
 
 Next.js可以只封装提交和轮询，不需要知道Investigator、CaseFile或双侧研究员：
 

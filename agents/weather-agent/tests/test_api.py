@@ -181,6 +181,45 @@ def test_withheld_analysis_never_becomes_no(tmp_path) -> None:
     assert audit.json()["predictability"] == "MEDIUM"
 
 
+def test_list_tasks_supports_operational_filters(tmp_path) -> None:
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    with TestClient(app) as client:
+        first = client.post(
+            "/v1/weather/tasks",
+            json={"request_id": "list-zbaa", "station": "ZBAA", "threshold_c": 29},
+            headers=headers,
+        ).json()
+        _wait_for_terminal(client, first["task_id"])
+        second = client.post(
+            "/v1/weather/tasks",
+            json={"request_id": "list-zhhh", "station": "ZHHH", "threshold_c": 30},
+            headers=headers,
+        ).json()
+        _wait_for_terminal(client, second["task_id"])
+
+        assert client.get("/v1/weather/tasks").status_code == 401
+        all_tasks = client.get(
+            "/v1/weather/tasks?limit=10", headers=headers
+        ).json()
+        zbaa_tasks = client.get(
+            "/v1/weather/tasks?station=ZBAA&status=COMPLETED", headers=headers
+        ).json()
+        unsupported = client.get(
+            "/v1/weather/tasks?station=XXXX", headers=headers
+        )
+
+    assert [item["task_id"] for item in all_tasks] == [
+        second["task_id"],
+        first["task_id"],
+    ]
+    assert [item["station"] for item in zbaa_tasks] == ["ZBAA"]
+    assert unsupported.status_code == 422
+
+
 def test_worker_failure_is_safe_and_persistent(tmp_path) -> None:
     async def runner(submission: WeatherTaskSubmission, task_id: str):
         raise RuntimeError("upstream-secret-token")

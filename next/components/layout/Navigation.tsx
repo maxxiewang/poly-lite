@@ -9,6 +9,7 @@ export function Navigation() {
 
   const links = [
     { href: '/focus-weather', label: '重点天气' },
+    { href: '/weather-agent', label: '天气Agent' },
     { href: '/model-agreement', label: '模型交易' },
     { href: '/model-fuse', label: '模型熔断' },
     { href: '/weather-analysis', label: '气象分析' },

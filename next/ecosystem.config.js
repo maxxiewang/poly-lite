@@ -1,6 +1,27 @@
 module.exports = {
   apps: [
     {
+      // The Python Weather Agent is an ordinary long-running HTTP process.
+      // PM2 already owns this repository's application processes, so keep the
+      // Agent in the same operational surface instead of adding another
+      // systemd unit solely for process supervision.
+      name: 'weather-agent',
+      script: '/var/www/next-app/poly-lite/agents/weather-agent/.venv-production/bin/weather-agent',
+      args: '--config /var/www/next-app/poly-lite/agents/weather-agent/config/weather-agent.local.toml serve',
+      interpreter: 'none',
+      cwd: '/var/www/next-app/poly-lite/agents/weather-agent',
+      out_file: '/var/log/poly-lite/weather-agent.log',
+      error_file: '/var/log/poly-lite/weather-agent-error.log',
+      log_date_format: 'YYYY-MM-DD HH:mm:ss',
+      merge_logs: true,
+      time: true,
+      autorestart: true,
+      restart_delay: 3000,
+      env: {
+        PYTHONUNBUFFERED: '1',
+      },
+    },
+    {
       name: 'next-app',
       script: 'npm',
       args: 'start',
@@ -12,6 +33,8 @@ module.exports = {
       time: true,
       env: {
         NODE_ENV: 'production',
+        WEATHER_AGENT_URL: 'http://127.0.0.1:8088',
+        WEATHER_AGENT_MODE: 'shadow',
       },
     },
     {

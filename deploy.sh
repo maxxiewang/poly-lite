@@ -14,6 +14,10 @@ REPO_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 APP_DIR="$REPO_DIR/next"
 ML_DIR="$REPO_DIR/ml"
 ML_PYTHON="$ML_DIR/.venv-production/bin/python"
+WEATHER_AGENT_DIR="$REPO_DIR/agents/weather-agent"
+WEATHER_AGENT_VENV="$WEATHER_AGENT_DIR/.venv-production"
+WEATHER_AGENT_PYTHON="$WEATHER_AGENT_VENV/bin/python"
+WEATHER_AGENT_CONFIG="$WEATHER_AGENT_DIR/config/weather-agent.local.toml"
 
 echo "🚀 开始部署..."
 
@@ -42,6 +46,13 @@ fi
 OLD_REV="$(git rev-parse HEAD)"
 git pull --ff-only origin main
 NEW_REV="$(git rev-parse HEAD)"
+
+WEATHER_AGENT_DEPS_CHANGED=false
+if [ "$OLD_REV" != "$NEW_REV" ] && \
+  git diff --name-only "$OLD_REV" "$NEW_REV" -- \
+    agents/weather-agent/pyproject.toml | grep -q .; then
+  WEATHER_AGENT_DEPS_CHANGED=true
+fi
 
 # The inference API imports zbaa_tmax from the production virtualenv. A plain
 # git pull only updates the repository, not the already installed site-package.
@@ -117,6 +128,61 @@ if legacy_route_hours:
     print(f"ℹ️ 其中 {legacy_route_hours} 个旧版时次使用已冻结的兼容路线规则")
 PY
 
+# Weather Agent is a separate Python application from the numerical inference
+# service. PM2 starts it, while this block only prepares and validates the
+# interpreter that PM2 will execute. The first deploy creates the environment;
+# ordinary code-only deploys keep using the editable repository source.
+if [ ! -f "$WEATHER_AGENT_CONFIG" ]; then
+  echo "❌ Weather Agent配置不存在: $WEATHER_AGENT_CONFIG"
+  exit 1
+fi
+
+WEATHER_AGENT_INSTALL_REQUIRED=false
+if [ ! -x "$WEATHER_AGENT_PYTHON" ]; then
+  echo "🐍 首次创建Weather Agent运行环境..."
+  if ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)'; then
+    echo "❌ Weather Agent要求Python 3.10或更高版本"
+    exit 1
+  fi
+  python3 -m venv "$WEATHER_AGENT_VENV"
+  WEATHER_AGENT_INSTALL_REQUIRED=true
+fi
+
+EXPECTED_WEATHER_AGENT_SOURCE="$WEATHER_AGENT_DIR/src/weather_agent/__init__.py"
+CURRENT_WEATHER_AGENT_SOURCE="$($WEATHER_AGENT_PYTHON -c 'import weather_agent; print(weather_agent.__file__)' 2>/dev/null || true)"
+if [ "$WEATHER_AGENT_INSTALL_REQUIRED" = true ] || [ "$WEATHER_AGENT_DEPS_CHANGED" = true ]; then
+  echo "📦 安装或更新Weather Agent依赖..."
+  "$WEATHER_AGENT_PYTHON" -m pip install --editable "$WEATHER_AGENT_DIR"
+elif [ "$CURRENT_WEATHER_AGENT_SOURCE" != "$EXPECTED_WEATHER_AGENT_SOURCE" ]; then
+  echo "📦 修复Weather Agent仓库源码直连..."
+  "$WEATHER_AGENT_PYTHON" -m pip install \
+    --no-deps \
+    --no-build-isolation \
+    --editable \
+    "$WEATHER_AGENT_DIR"
+else
+  echo "⏭️ Weather Agent依赖未变，跳过安装"
+fi
+
+"$WEATHER_AGENT_PYTHON" - "$WEATHER_AGENT_DIR" "$WEATHER_AGENT_CONFIG" <<'PY'
+import sys
+from pathlib import Path
+
+import weather_agent
+from weather_agent.config import load_config
+
+agent_root = Path(sys.argv[1]).resolve()
+config_path = Path(sys.argv[2]).resolve()
+expected_source = agent_root / "src/weather_agent/__init__.py"
+actual_source = Path(weather_agent.__file__).resolve()
+assert actual_source == expected_source, f"loaded stale Weather Agent module: {actual_source}"
+config = load_config(config_path)
+assert config.api.host == "127.0.0.1", "production Weather Agent must remain loopback-only"
+assert config.api.port == 8088, "deploy health check expects Weather Agent api.port=8088"
+print(f"✅ Weather Agent已直连仓库源码: {actual_source}")
+print(f"✅ Weather Agent API配置: {config.api.host}:{config.api.port}")
+PY
+
 NEXT_DEPS_CHANGED=false
 if [ "$OLD_REV" != "$NEW_REV" ] && \
   git diff --name-only "$OLD_REV" "$NEW_REV" -- \
@@ -172,6 +238,7 @@ echo "♻️ 重启 PM2..."
 pm2 delete next-app 2>/dev/null || true
 pm2 delete scheduler 2>/dev/null || true
 pm2 delete weather-shadow 2>/dev/null || true
+pm2 delete weather-agent 2>/dev/null || true
 # 已下线 Worker：仅清理可能残留的旧 PM2 进程，ecosystem.config.js 不会重新启动它们。
 pm2 delete metar-trader 2>/dev/null || true
 pm2 delete hko-temperature 2>/dev/null || true
@@ -186,6 +253,26 @@ pm2 delete amsc-runways 2>/dev/null || true
 # 使用 ecosystem.config.js 启动仍在启用的 Web 与后台服务。
 # 设置 TZ 让 PM2 日志时间戳使用东八区
 TZ='Asia/Shanghai' pm2 start ecosystem.config.js --update-env
+
+# The HTTP health check is deliberately local and free: it verifies only that
+# PM2 successfully started the configured Agent process. It never calls a paid
+# model or claims that an external weather supplier is currently healthy.
+WEATHER_AGENT_HEALTHY=false
+for _ in {1..20}; do
+  if curl -fsS http://127.0.0.1:8088/healthz >/dev/null; then
+    WEATHER_AGENT_HEALTHY=true
+    break
+  fi
+  sleep 1
+done
+if [ "$WEATHER_AGENT_HEALTHY" != true ]; then
+  echo "❌ Weather Agent启动后未通过8088健康检查"
+  pm2 describe weather-agent || true
+  pm2 logs weather-agent --lines 100 --nostream || true
+  exit 1
+fi
+echo "✅ Weather Agent健康检查通过"
+
 pm2 save
 
 echo "✅ 部署完成！"
