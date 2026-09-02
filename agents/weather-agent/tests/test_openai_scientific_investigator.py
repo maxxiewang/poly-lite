@@ -111,9 +111,7 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
         OpenAIWeatherAnalyst(model="test-model"), run_agent=fake_run
     )
     profile = StationProfileRepository().load("ZBAA")
-    assert [tool.name for tool in investigator.build_session_agent(profile).tools] == [
-        "inspect_investigation_evidence"
-    ]
+    assert investigator.build_session_agent(profile).tools == []
     case_file = asyncio.run(
         investigator.investigate(_request(), profile)
     )
@@ -202,9 +200,7 @@ def test_scientific_investigator_reads_python_prefetched_evidence() -> None:
         payload = json.loads(input)
         assert payload["collection_tools_available_to_investigator"] is False
         assert payload["configured_collection_tools"][0]["name"] == "satellite"
-        assert [tool.name for tool in agent.tools] == [
-            "inspect_investigation_evidence"
-        ]
+        assert agent.tools == []
         findings = _findings("dynamic-swr").model_copy(
             update={
                 "alternative_explanations": [
@@ -235,7 +231,7 @@ def test_scientific_investigator_reads_python_prefetched_evidence() -> None:
     )
 
     assert case_file.investigation_id == session.trace.investigation_id
-    assert observed_max_turns == [4]
+    assert observed_max_turns == [1]
     assert "dynamic-swr" in case_file.evidence_ids
     assert session.trace.tool_calls[0].tool_name == "satellite"
     recorded = {item.statement: item for item in session.trace.hypotheses}

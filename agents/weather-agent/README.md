@@ -91,7 +91,7 @@ Python 质量检查
 ## 当前已经实现
 
 - 安装并直接使用 `openai-agents==0.22.0`；
-- 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；
+- 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；正式Scientific Investigator为无Tool的单次结构化调用，动态调试入口仍可使用有界Tool；
 - ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
   证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V3同时保留
   正常波动、限温、增温和观测/数据质量四类竞争假设，但不再包含历史基线派生字段；

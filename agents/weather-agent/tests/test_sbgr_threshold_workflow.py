@@ -106,9 +106,7 @@ def sbgr_harness(monkeypatch, tmp_path):
                 ) if enabled
             }
             assert payload["collection_tools_available_to_investigator"] is False
-            assert [tool.name for tool in agent.tools] == [
-                "inspect_investigation_evidence"
-            ]
+            assert agent.tools == []
             ids = [item.evidence_id for item in session.snapshot().items]
             assessment = CaseFileAssessment(
                 status=EvidenceAssessmentStatus.MIXED, finding="Offline evidence fixture",

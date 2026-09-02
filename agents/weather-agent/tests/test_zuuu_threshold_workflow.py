@@ -221,9 +221,7 @@ def basin_harness(request, monkeypatch, tmp_path):
                 item["name"] for item in payload["configured_collection_tools"]
             } == expected_tools
             assert payload["collection_tools_available_to_investigator"] is False
-            assert [tool.name for tool in agent.tools] == [
-                "inspect_investigation_evidence"
-            ]
+            assert agent.tools == []
             evidence_ids = [
                 item.evidence_id for item in context.session.snapshot().items
             ]

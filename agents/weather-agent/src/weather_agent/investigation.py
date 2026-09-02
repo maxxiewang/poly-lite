@@ -533,12 +533,13 @@ def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
 def _compact_prediction_values(
     source_group: str, values: dict[str, Any]
 ) -> dict[str, Any]:
-    """Keep decision facts in-band; detailed imagery remains inspectable by tool.
+    """Keep decision facts in-band; detailed imagery remains in the frozen ledger.
 
     Satellite evidence can contain every rendered frame, local file paths and
     per-sector pixel diagnostics. Re-sending those records in the first model
     turn duplicates the frozen ledger and materially increases latency without
-    adding a new meteorological fact.
+    adding a new meteorological fact. The full record remains available through
+    the persisted audit, not through a production Investigator tool.
     """
     keys_by_group = {
         "satellite_region": (

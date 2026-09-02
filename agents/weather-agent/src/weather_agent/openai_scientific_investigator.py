@@ -35,10 +35,7 @@ from weather_agent.investigation import (
     InvestigationSession,
     compact_session_status,
 )
-from weather_agent.openai_investigator import (
-    InvestigatorRunContext,
-    inspect_investigation_evidence,
-)
+from weather_agent.openai_investigator import InvestigatorRunContext
 
 
 CASE_FILE_VERSION = "scientific-case-file-v3"
@@ -53,10 +50,11 @@ the station, as_of time, strict-GT task, and complete evidence-id allowlist.
 
 Python has already run every configured collection tool with bounded retries
 before this investigation begins. Treat the supplied evidence and explicit
-collection failures as the complete frozen-time record. You have no collection
-tool and must not request a retry; inspect only the few source groups whose
-catalog summaries are insufficient, then produce the case file. A missing source
-is an auditable limitation, not a reason to invent evidence or loop.
+collection failures as the complete frozen-time record. You have no tools and
+must not request a collection retry or another evidence inspection. Use the
+complete evidence catalog and compact prediction inputs supplied in the initial
+payload, then produce the case file. A missing source is an auditable limitation,
+not a reason to invent evidence or loop.
 
 Investigate in this order:
 1. First characterize the observed temperature path from the live station
@@ -97,17 +95,15 @@ sentence per prose field, normally cite no more than three strongest ids per
 list, emit exactly the four mandatory hypotheses unless another is materially
 necessary, and keep causal/unresolved/signature lists to the fewest useful
 items. Return only the schema object, without markdown or commentary.
-Inspect any source group at most once. The initial payload already contains the
-complete evidence catalog and compact prediction inputs; normally no more than
-six inspections are useful. Never repeat an inspection after receiving its
-result, and reserve the final model turn for returning InvestigationFindings.
+The initial payload already contains the complete evidence catalog and compact
+prediction inputs. Return InvestigationFindings in the first response; do not
+ask to inspect, collect, or retry anything.
 For each assessment, status describes the finding's effect on additional heating
 and strict threshold crossing: SUPPORTIVE favors crossing, LIMITING opposes it,
 MIXED contains material effects in both directions, and NOT_APPLICABLE means the
 mechanism is irrelevant to the frozen task. It is not a label for whether a
 hypothesis itself is true; use competing_hypotheses for that.
-Use the inspection tools when a catalog summary is insufficient. Do not predict
-an exact daily maximum. Set causal_conclusion_status to ESTABLISHED only when a
+Do not predict an exact daily maximum. Set causal_conclusion_status to ESTABLISHED only when a
 coherent mechanism is directly supported and alternatives are materially
 weakened; use PARTIAL when only part of the chain is supported; otherwise use
 UNRESOLVED. UNRESOLVED is a valid scientific result and must have an empty
@@ -185,7 +181,7 @@ class OpenAIScientificWeatherInvestigator:
             instructions=build_scientific_investigator_instructions(profile),
             model=self.model,
             model_settings=self.base_analyst.model_settings,
-            tools=[inspect_investigation_evidence],
+            tools=[],
             output_type=compatible_agent_output_type(
                 InvestigationFindings, base_url=self.base_analyst.base_url
             ),
@@ -258,15 +254,15 @@ class OpenAIScientificWeatherInvestigator:
             previous_state.model_dump(mode="json") if previous_state else None
         )
         payload["instruction"] = (
-            "Investigate the strict-GT task. Inspect frozen evidence only when "
-            "the catalog is insufficient, then produce "
-            "the neutral findings. Do not issue the final threshold recommendation."
+            "Investigate the strict-GT task from the supplied frozen catalog and "
+            "compact prediction inputs. You have no tools. Return the neutral "
+            "findings now; do not issue the final threshold recommendation."
         )
         context = InvestigatorRunContext(session=session)
-        investigator_max_turns = min(
-            20,
-            max(self.max_turns, len(payload["present_source_groups"]) + 2),
-        )
+        # The production Investigator is a single structured model call. Giving
+        # a no-tool agent extra turns cannot add evidence and previously allowed
+        # compatible providers to loop until MaxTurnsExceeded.
+        investigator_max_turns = 1
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
