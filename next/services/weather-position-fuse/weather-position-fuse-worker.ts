@@ -12,7 +12,6 @@ import { detectAbnormalWeather } from './abnormal-weather'
 import { evaluateThreeSourceNoCondition } from './three-source-condition'
 import type { PolymarketCurrentPosition } from './polymarket-position-client'
 import { weatherPositionFuseExecutor } from './weather-position-fuse-executor'
-import { assessTafWeatherRisk } from './taf-weather-risk'
 import { captureFuseMarketLadder } from './market-window'
 import { assessSpeciImpact } from './speci-impact'
 
@@ -43,7 +42,6 @@ export type WeatherPositionFuseWorkerStatus = {
   activeStationCount: number
   abnormalStationCount: number
   speciImpactStationCount: number
-  tafRiskStationCount: number
   conditionCheckedCount: number
   conditionInvalidCount: number
   lastTriggerAt: string | null
@@ -64,7 +62,7 @@ export class WeatherPositionFuseWorker {
   private readonly absentExitConfirmations = new Map<number, number>()
   private status: WeatherPositionFuseWorkerStatus = {
     enabled: false, lastPollAt: null, lastSuccessAt: null, lastError: null,
-    activeStationCount: 0, abnormalStationCount: 0, speciImpactStationCount: 0, tafRiskStationCount: 0,
+    activeStationCount: 0, abnormalStationCount: 0, speciImpactStationCount: 0,
     conditionCheckedCount: 0, conditionInvalidCount: 0, lastTriggerAt: null,
   }
 
@@ -206,62 +204,9 @@ export class WeatherPositionFuseWorker {
       if (conditionStatus.triggered) this.status.lastTriggerAt = new Date().toISOString()
 
       const uniqueCityIds = Array.from(new Set(snapshots.map((snapshot) => snapshot.city.id)))
+      // TAF remains a source for the three-source trading thesis. It is no
+      // longer parsed as an abnormal-weather city fuse trigger.
       await collectAviationTafForecasts({ cityIds: uniqueCityIds, concurrency: 3 })
-      const tafRiskStations = new Set<string>()
-      for (const snapshot of snapshots) {
-        if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) continue
-        const taf = aviationTafForecastRepository.getLatestForCity(snapshot.city.id)
-        if (!taf || taf.report_type === 'cnl') continue
-        const localDate = metarCityLocalDate(snapshot.city, now)
-        const assessment = assessTafWeatherRisk(taf.raw_taf, taf.issue_time_utc, localDate, snapshot.city.timezone)
-        if (weatherPositionFuseRepository.hasProcessedEvidence(assessment.dedupeKey, localDate)) continue
-        const validFromMs = assessment.validFromUtc ? Date.parse(assessment.validFromUtc) : Number.NaN
-        const validToMs = assessment.validToUtc ? Date.parse(assessment.validToUtc) : Number.NaN
-        const isCurrent = Number.isFinite(validFromMs) && Number.isFinite(validToMs)
-          && validFromMs <= now.getTime() && now.getTime() < validToMs
-        if (assessment.status === 'clear' && isCurrent) {
-          weatherPositionFuseRepository.recordProcessedEvidence({
-            sourceDedupeKey: assessment.dedupeKey,
-            stationIcao: snapshot.city.airportCode!.trim().toUpperCase(),
-            weatherSource: 'TAF', localDate, observedAt: assessment.issueTimeUtc!,
-            rawReport: taf.raw_taf, abnormalCodes: [],
-          })
-          continue
-        }
-        if (assessment.status !== 'risk' || !isCurrent) continue
-        const abnormal = Array.from(new Map(assessment.riskWindows.flatMap((window) => window.abnormal)
-          .map((item) => [`${item.token}:${item.kind}`, item])).values())
-        if (!abnormal.length) continue
-        tafRiskStations.add(snapshot.city.airportCode!.trim().toUpperCase())
-        try {
-          const result = await weatherPositionFuseExecutor.execute({
-            cityName: snapshot.city.nameEn,
-            stationIcao: snapshot.city.airportCode!.trim().toUpperCase(),
-            eventId: snapshot.eventId,
-            eventSlug: snapshot.eventSlug,
-            localDate,
-            sourceType: 'TAF',
-            marketLadder: this.captureMarketLadder(snapshot),
-            evidence: {
-              dedupeKey: assessment.dedupeKey,
-              observedAt: assessment.issueTimeUtc!,
-              raw: taf.raw_taf,
-              abnormal,
-              details: { tafSnapshotId: taf.id, assessment },
-            },
-          })
-          weatherPositionFuseRepository.recordProcessedEvidence({
-            sourceDedupeKey: assessment.dedupeKey,
-            stationIcao: snapshot.city.airportCode!.trim().toUpperCase(),
-            weatherSource: 'TAF', localDate, observedAt: assessment.issueTimeUtc!,
-            rawReport: taf.raw_taf, abnormalCodes: abnormal.map((item) => item.token),
-          })
-          if (result.positions > 0) this.status.lastTriggerAt = new Date().toISOString()
-        } catch (error) {
-          this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
-        }
-      }
-      this.status.tafRiskStationCount = tafRiskStations.size
       this.status.lastSuccessAt = new Date().toISOString()
       this.status.lastError = null
     } catch (error) {

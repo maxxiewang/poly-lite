@@ -60,6 +60,26 @@ test('旧天气熔断事件表会迁移并保留 SPECI 冲击审计', async (t) 
   assert.match(String(row.trigger_reason), /模型主路由/)
   assert.deepEqual(JSON.parse(String(row.trigger_snapshot_json)), { speciCount: 1, cause: 'model_bucket_shift' })
 
+  repository.recordEventFuse({
+    eventId: 28,
+    eventSlug: 'highest-temperature-in-beijing-on-august-28',
+    stationIcao: 'ZBAA',
+    cityName: 'Beijing',
+    metarDedupeKey: 'TAF:legacy-risk',
+    metarObservedAt: '2026-08-27T21:00:00.000Z',
+    metarRaw: 'TAF ZBAA 272100Z 2800/2906 TEMPO 2808/2812 TSRA=',
+    abnormalCodes: ['TSRA'],
+    weatherSource: 'TAF',
+    localDate: '2026-08-28',
+    triggerType: 'abnormal_weather',
+    triggerReason: '旧版 TAF 熔断记录',
+    enforced: true,
+  })
+  assert.equal(repository.isEventFused('highest-temperature-in-busan-on-august-27'), true)
+  assert.equal(repository.isEventFused('highest-temperature-in-beijing-on-august-28'), false)
+  assert.equal(repository.countEventFuses(), 1)
+  assert.deepEqual(repository.listRecentEventFuses().map((item) => item.weather_source), ['SPECI'])
+
   assert.deepEqual(repository.getSellControl(), { enabled: true, updatedAt: null })
   const paused = repository.setSellEnabled(false)
   assert.equal(paused.enabled, false)

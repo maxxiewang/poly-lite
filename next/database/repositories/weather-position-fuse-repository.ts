@@ -198,7 +198,7 @@ class WeatherPositionFuseRepository {
     this.ensureTables()
     if (!eventSlug) return false
     const row = getDatabase().prepare(`SELECT 1 AS fused FROM weather_position_fuse_events
-      WHERE event_slug=? AND enforced=1 LIMIT 1`).get(eventSlug) as { fused: number } | undefined
+      WHERE event_slug=? AND enforced=1 AND COALESCE(weather_source, 'METAR')<>'TAF' LIMIT 1`).get(eventSlug) as { fused: number } | undefined
     return Boolean(row?.fused)
   }
 
@@ -206,6 +206,7 @@ class WeatherPositionFuseRepository {
     this.ensureTables()
     return getDatabase().prepare(`SELECT * FROM weather_position_fuse_events
       WHERE enforced=1
+        AND COALESCE(weather_source, 'METAR')<>'TAF'
         ${sinceUtc ? 'AND datetime(created_at)>=datetime(?)' : ''}
       ORDER BY metar_observed_at DESC, updated_at DESC
       LIMIT ?`).all(
@@ -223,6 +224,7 @@ class WeatherPositionFuseRepository {
     const datePlaceholders = dates.map(() => '?').join(', ')
     return getDatabase().prepare(`SELECT * FROM weather_position_fuse_events
       WHERE enforced=1
+        AND COALESCE(weather_source, 'METAR')<>'TAF'
         AND station_icao IN (${stationPlaceholders})
         AND local_date IN (${datePlaceholders})
       ORDER BY updated_at DESC`).all(...stations, ...dates) as WeatherFuseEventRow[]
@@ -232,6 +234,7 @@ class WeatherPositionFuseRepository {
     this.ensureTables()
     const row = getDatabase().prepare(`SELECT COUNT(*) AS total FROM weather_position_fuse_events
       WHERE enforced=1
+        AND COALESCE(weather_source, 'METAR')<>'TAF'
         ${sinceUtc ? 'AND datetime(created_at)>=datetime(?)' : ''}`).get(
           ...(sinceUtc ? [sinceUtc] : []),
         ) as { total: number }

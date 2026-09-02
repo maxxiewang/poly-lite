@@ -4,7 +4,6 @@ import test from 'node:test'
 import { detectAbnormalWeather } from '@/services/weather-position-fuse/abnormal-weather'
 import { sellPostOnlyPrice } from '@/services/weather-position-fuse/clob-book-client'
 import { fetchCurrentNoPositions, fetchNoPositionsForEvent } from '@/services/weather-position-fuse/polymarket-position-client'
-import { assessTafWeatherRisk } from '@/services/weather-position-fuse/taf-weather-risk'
 import { orderRecoveryEvidence, resolveSellOrderFacts } from '@/services/polymarket/order-recovery'
 import {
   sellGtdRestDurationMs,
@@ -139,62 +138,6 @@ test('abnormal weather fuse matches station weather but ignores vicinity and clo
 
   assert.deepEqual(detectAbnormalWeather('METAR ZBAA 240400Z 02004MPS VCTS VCSH -RA BKN020 OVC040 23/21 Q1008='), [])
   assert.deepEqual(detectAbnormalWeather('METAR ZBAA 240430Z 02004MPS TSRAGR SHRA GR 22/21 Q1008=').map((item) => item.kind), ['thunderstorm', 'showers', 'hail'])
-})
-
-test('TAF weather fuse assigns TEMPO risks to the city local market day', () => {
-  const beijing = assessTafWeatherRisk(
-    'TAF ZBAA 242104Z 2500/2606 04004MPS 6000 NSC TX30/2506Z TX26/2606Z TN22/2521Z TEMPO 2508/2512 TSRA SCT040CB BKN040 TEMPO 2522/2604 2800 -SHRA BR',
-    '2026-08-24T21:04:00Z',
-    '2026-08-25',
-    'Asia/Shanghai',
-  )
-  assert.equal(beijing.status, 'risk')
-  assert.deepEqual(beijing.riskWindows.map((window) => ({
-    group: window.groupType,
-    codes: window.abnormal.map((item) => item.token),
-  })), [{ group: 'TEMPO', codes: ['TSRA'] }])
-  assert.equal(beijing.riskWindows[0].fromUtc, '2026-08-25T08:00:00.000Z')
-  assert.equal(beijing.riskWindows[0].toUtc, '2026-08-25T12:00:00.000Z')
-})
-
-test('TAF weather fuse includes probability risks but ignores ordinary rain, mist and CB alone', () => {
-  const risk = assessTafWeatherRisk(
-    'TAF AMD ZBAA 242100Z 2500/2606 5000 -RA BR BKN020CB PROB30 TEMPO 2508/2510 TSRA BKN020CB',
-    '2026-08-24T21:00:00Z',
-    '2026-08-25',
-    'Asia/Shanghai',
-  )
-  assert.equal(risk.reportType, 'amd')
-  assert.equal(risk.status, 'risk')
-  assert.deepEqual(risk.riskWindows.flatMap((window) => window.abnormal.map((item) => item.token)), ['TSRA'])
-
-  const clear = assessTafWeatherRisk(
-    'TAF ZBAA 242100Z 2500/2606 5000 -RA BR SCT020CB BKN040',
-    '2026-08-24T21:00:00Z',
-    '2026-08-25',
-    'Asia/Shanghai',
-  )
-  assert.equal(clear.status, 'clear')
-})
-
-test('TAF weather fuse does not assign a next-local-day risk to today', () => {
-  const assessment = assessTafWeatherRisk(
-    'TAF ZBAA 242104Z 2500/2606 6000 NSC TEMPO 2522/2604 -SHRA BR',
-    '2026-08-24T21:04:00Z',
-    '2026-08-25',
-    'Asia/Shanghai',
-  )
-  assert.equal(assessment.status, 'clear')
-})
-
-test('TAF prevailing risk ends when a permanent FM group replaces it', () => {
-  const assessment = assessTafWeatherRisk(
-    'TAF ZBAA 242100Z 2500/2606 4000 TSRA BKN020CB FM251200 9999 NSC',
-    '2026-08-24T21:00:00Z',
-    '2026-08-26',
-    'Asia/Shanghai',
-  )
-  assert.equal(assessment.status, 'clear')
 })
 
 test('SELL maker pricing improves the external NO ask without crossing the bid', () => {
