@@ -19,8 +19,11 @@ from weather_agent.models import (
     EvidencePackage,
     InvestigationFindings,
     HypothesisCategory,
+    MandatoryMechanismHypotheses,
     MechanismHypothesis,
+    MechanismHypothesisFinding,
     Predictability,
+    StructuredInvestigationFindings,
     ThresholdQuestion,
 )
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
@@ -73,6 +76,38 @@ def _findings(evidence_id: str) -> InvestigationFindings:
         unresolved_questions=["Cloud evolution"],
         evidence_quality=Predictability.MEDIUM,
         stop_reason="The evidence can support two explicit threshold scenarios.",
+    )
+
+
+def _structured_findings(evidence_id: str) -> StructuredInvestigationFindings:
+    persisted = _findings(evidence_id)
+    by_category = {
+        hypothesis.category: MechanismHypothesisFinding.model_validate(
+            hypothesis.model_dump(exclude={"hypothesis_id", "category"})
+        )
+        for hypothesis in persisted.competing_hypotheses
+    }
+    return StructuredInvestigationFindings(
+        phenomenon=persisted.phenomenon,
+        regional_consistency=persisted.regional_consistency,
+        surface_energy=persisted.surface_energy,
+        cloud_attribution=persisted.cloud_attribution,
+        independent_verification=persisted.independent_verification,
+        background_modifiers=persisted.background_modifiers,
+        remaining_heating_assessment=persisted.remaining_heating_assessment,
+        mandatory_hypotheses=MandatoryMechanismHypotheses(
+            normal_variability=by_category[HypothesisCategory.NORMAL_VARIABILITY],
+            heating_limiting=by_category[HypothesisCategory.HEATING_LIMITING],
+            heating_enhancing=by_category[HypothesisCategory.HEATING_ENHANCING],
+            observation_or_data_quality=by_category[
+                HypothesisCategory.OBSERVATION_OR_DATA_QUALITY
+            ],
+        ),
+        causal_conclusion_status=CausalConclusionStatus.ESTABLISHED,
+        causal_chain=["observed energy", "remaining threshold opportunity"],
+        unresolved_questions=persisted.unresolved_questions,
+        evidence_quality=persisted.evidence_quality,
+        stop_reason=persisted.stop_reason,
     )
 
 
@@ -148,6 +183,33 @@ def test_scientific_investigator_retries_unknown_evidence_id() -> None:
 
     assert calls == 2
     assert case_file.findings.surface_energy.supporting_evidence_ids == ["known"]
+
+
+def test_scientific_investigator_normalizes_fixed_hypothesis_slots() -> None:
+    async def fake_run(agent, *, input, context, max_turns):
+        return SimpleNamespace(final_output=_structured_findings("known"))
+
+    investigator = OpenAIScientificWeatherInvestigator(
+        OpenAIWeatherAnalyst(model="test-model"), run_agent=fake_run
+    )
+    case_file = asyncio.run(
+        investigator.investigate(
+            _request(), StationProfileRepository().load("ZBAA")
+        )
+    )
+
+    hypotheses = case_file.findings.competing_hypotheses
+    assert [item.category for item in hypotheses] == [
+        HypothesisCategory.NORMAL_VARIABILITY,
+        HypothesisCategory.HEATING_LIMITING,
+        HypothesisCategory.HEATING_ENHANCING,
+        HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+    ]
+    assert len({item.hypothesis_id for item in hypotheses}) == 4
+    # The provider claimed ESTABLISHED while every hypothesis remained OPEN.
+    # Python conservatively clamps the causal strength without changing weather
+    # direction or inventing supporting evidence.
+    assert case_file.findings.causal_conclusion_status is CausalConclusionStatus.PARTIAL
 
 
 def test_scientific_investigator_reads_python_prefetched_evidence() -> None:

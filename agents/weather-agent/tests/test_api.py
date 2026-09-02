@@ -273,6 +273,8 @@ def test_failed_task_exposes_persisted_stage_and_tool_audit(tmp_path) -> None:
             status=InvestigationRunStatus.FAILED,
             error_type="MaxTurnsExceeded",
             failed_stage="scientific_investigation",
+            failure_code="INVESTIGATION_OUTPUT_INVALID",
+            failure_details=["missing mandatory hypothesis: heating_enhancing"],
         )
     )
 
@@ -288,6 +290,10 @@ def test_failed_task_exposes_persisted_stage_and_tool_audit(tmp_path) -> None:
     assert response.status_code == 200
     assert response.json()["failed_stage"] == "scientific_investigation"
     assert response.json()["error_type"] == "MaxTurnsExceeded"
+    assert response.json()["failure_code"] == "INVESTIGATION_OUTPUT_INVALID"
+    assert response.json()["failure_details"] == [
+        "missing mandatory hypothesis: heating_enhancing"
+    ]
 
 
 def test_server_rejects_airport_not_onboarded_to_scientific_chain(tmp_path) -> None:

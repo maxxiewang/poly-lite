@@ -28,6 +28,9 @@ from weather_agent.models import (
 )
 from weather_agent.repository import SQLiteWeatherRepository
 from weather_agent.service import ScientificThresholdWorkflowService, _run_stage
+from weather_agent.openai_scientific_investigator import (
+    InvestigationOutputValidationError,
+)
 
 
 UTC = timezone.utc
@@ -356,3 +359,35 @@ def test_initial_collection_failure_persists_task_bound_audit(tmp_path) -> None:
     assert failed[0].task_identity is not None
     assert failed[0].task_identity.threshold_c == 29
     assert repository.list_analysis_tasks("ZBAA") == [failed[0].task_identity]
+
+
+def test_investigator_validation_failure_persists_safe_problem_details(tmp_path) -> None:
+    class InvalidScientificInvestigator:
+        async def investigate_session(
+            self, session, threshold_question, previous_state
+        ):
+            raise InvestigationOutputValidationError(
+                ["unknown evidence ids: invented-evidence"]
+            )
+
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = ScientificThresholdWorkflowService(
+        initial_provider=InitialProvider(),
+        registry=InvestigationToolRegistry(),
+        enrichers=[],
+        investigator=InvalidScientificInvestigator(),
+        analyst=ThresholdAnalyst(),
+        repository=repository,
+        investigation_repository=repository,
+    )
+
+    with pytest.raises(InvestigationOutputValidationError):
+        asyncio.run(service.run("ZBAA", AS_OF, threshold_c=29))
+
+    failed = repository.list_investigations("ZBAA")
+    assert len(failed) == 1
+    assert failed[0].failed_stage == "scientific_investigation"
+    assert failed[0].failure_code == "INVESTIGATION_OUTPUT_INVALID"
+    assert failed[0].failure_details == [
+        "unknown evidence ids: invented-evidence"
+    ]

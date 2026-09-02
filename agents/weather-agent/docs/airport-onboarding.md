@@ -91,6 +91,12 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 升温基线、历史最高温展望或其派生状态。当前阈值裁决版本为
 `scientific-threshold-debate-v3`。
 
+正式模型输出使用四个固定假设槽位；假设ID和类别由Python生成，不让模型自行维护
+列表完整性。Python会把无因果链的`PARTIAL/ESTABLISHED`保守降为`UNRESOLVED`，并把
+证据不足却声称`ESTABLISHED`的结果降为`PARTIAL`。这只收紧因果强度，不替模型生成
+YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OUTPUT_INVALID`失败，
+具体校验问题写入失败审计，不得只留下无上下文的`ValueError`。
+
 ## 3. 机场差异只通过三个扩展面表达
 
 下列三层是职责划分；当前多数配置仍保存在同一个 `StationProfile` JSON 中，

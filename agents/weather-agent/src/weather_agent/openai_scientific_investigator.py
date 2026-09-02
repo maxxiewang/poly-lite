@@ -12,9 +12,11 @@ from weather_agent.models import (
     AnalysisRequest,
     InvestigationCaseFile,
     InvestigationFindings,
+    StructuredInvestigationFindings,
     ThresholdQuestion,
     WeatherState,
     investigation_findings_v3_problems,
+    normalize_structured_investigation_findings,
 )
 from weather_agent.evidence_roles import (
     build_evidence_catalog,
@@ -40,12 +42,23 @@ from weather_agent.openai_investigator import InvestigatorRunContext
 
 CASE_FILE_VERSION = "scientific-case-file-v3"
 
+
+class InvestigationOutputValidationError(ValueError):
+    """A safe, auditable failure of the provider's scientific output."""
+
+    failure_code = "INVESTIGATION_OUTPUT_INVALID"
+
+    def __init__(self, problems: list[str]) -> None:
+        self.failure_details = tuple(problems)
+        super().__init__("; ".join(problems))
+
 def build_scientific_investigator_instructions(profile: StationProfile) -> str:
     return f"""You are the neutral Scientific Weather Investigator for a
 same-day airport reported-METAR temperature threshold task.
 
 You do not decide the final threshold recommendation and you do not advocate
-either side. Produce only InvestigationFindings. The Python application binds
+either side. Produce only the requested structured scientific findings. The
+Python application binds
 the station, as_of time, strict-GT task, and complete evidence-id allowlist.
 
 Python has already run every configured collection tool with bounded retries
@@ -55,6 +68,10 @@ must not request a collection retry or another evidence inspection. Use the
 complete evidence catalog and compact prediction inputs supplied in the initial
 payload, then produce the case file. A missing source is an auditable limitation,
 not a reason to invent evidence or loop.
+When a configured source failed or returned only a partial product, still fill
+all four mandatory hypothesis slots, record the gap in missing_evidence, and use
+PARTIAL or UNRESOLVED attribution unless the remaining independent evidence is
+sufficient for a stronger causal conclusion.
 
 Investigate in this order:
 1. First characterize the observed temperature path from the live station
@@ -73,12 +90,14 @@ Investigate in this order:
    exists.
 7. Evaluate the remaining heating requirement and effective solar window for
    the exact strict-GT task.
-8. Populate competing_hypotheses. It must include at least these four distinct
-   categories: NORMAL_VARIABILITY (the mandatory H0), HEATING_LIMITING,
-   HEATING_ENHANCING, and OBSERVATION_OR_DATA_QUALITY. For each, state expected
+8. Populate all four mandatory_hypotheses fields: normal_variability (the
+   mandatory H0), heating_limiting, heating_enhancing, and
+   observation_or_data_quality. Python assigns their ids and categories. For
+   each, state expected
    observable signatures, supporting and counter evidence, and missing evidence;
-   classify it OPEN, SUPPORTED, WEAKENED, or REJECTED. Add OTHER hypotheses only
-   when they are physically material. ESTABLISHED attribution additionally
+   classify it OPEN, SUPPORTED, WEAKENED, or REJECTED. Put any additional
+   material explanation in alternative_explanations. ESTABLISHED attribution
+   additionally
    requires a supported limiting/enhancing hypothesis while H0 and data-quality
    explanations are weakened or rejected.
 
@@ -90,13 +109,13 @@ causal mechanism.
 
 Every assertion must cite exact ids from the frozen evidence catalog. UNKNOWN
 is the correct status when evidence is absent; never fill a section by guessing.
-Keep the final InvestigationFindings compact and machine-safe: use one concise
+Keep the final structured findings compact and machine-safe: use one concise
 sentence per prose field, normally cite no more than three strongest ids per
 list, emit exactly the four mandatory hypotheses unless another is materially
 necessary, and keep causal/unresolved/signature lists to the fewest useful
 items. Return only the schema object, without markdown or commentary.
 The initial payload already contains the complete evidence catalog and compact
-prediction inputs. Return InvestigationFindings in the first response; do not
+prediction inputs. Return the requested schema object in the first response; do not
 ask to inspect, collect, or retry anything.
 For each assessment, status describes the finding's effect on additional heating
 and strict threshold crossing: SUPPORTIVE favors crossing, LIMITING opposes it,
@@ -168,7 +187,7 @@ class OpenAIScientificWeatherInvestigator:
             model_settings=self.base_analyst.model_settings,
             tools=[inspect_evidence_group, inspect_prediction_inputs],
             output_type=compatible_agent_output_type(
-                InvestigationFindings, base_url=self.base_analyst.base_url
+                StructuredInvestigationFindings, base_url=self.base_analyst.base_url
             ),
         )
 
@@ -183,9 +202,19 @@ class OpenAIScientificWeatherInvestigator:
             model_settings=self.base_analyst.model_settings,
             tools=[],
             output_type=compatible_agent_output_type(
-                InvestigationFindings, base_url=self.base_analyst.base_url
+                StructuredInvestigationFindings, base_url=self.base_analyst.base_url
             ),
         )
+
+    @staticmethod
+    def _normalize_output(output: object) -> InvestigationFindings:
+        # Accept the persisted shape from test doubles and older custom runners,
+        # while production providers receive the fixed-slot structured schema.
+        if isinstance(output, StructuredInvestigationFindings):
+            return normalize_structured_investigation_findings(output)
+        if isinstance(output, InvestigationFindings):
+            return output
+        raise TypeError("Agents SDK returned unexpected investigation output")
 
     async def investigate(
         self, request: AnalysisRequest, profile: StationProfile
@@ -213,9 +242,7 @@ class OpenAIScientificWeatherInvestigator:
                 max_attempts=self.base_analyst.stage_max_attempts,
                 backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
-            findings = result.final_output
-            if not isinstance(findings, InvestigationFindings):
-                raise TypeError("Agents SDK returned unexpected investigation output")
+            findings = self._normalize_output(result.final_output)
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
             problems = investigation_findings_v3_problems(findings)
             if unknown_ids:
@@ -232,7 +259,7 @@ class OpenAIScientificWeatherInvestigator:
                 )
             payload["validation_feedback"] = "; ".join(problems)
             if attempt == 1:
-                raise ValueError("invalid v2 investigation findings: " + "; ".join(problems))
+                raise InvestigationOutputValidationError(problems)
         raise AssertionError("unreachable scientific-investigation retry state")
 
     async def investigate_session(
@@ -276,9 +303,7 @@ class OpenAIScientificWeatherInvestigator:
                 max_attempts=self.base_analyst.stage_max_attempts,
                 backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
-            findings = result.final_output
-            if not isinstance(findings, InvestigationFindings):
-                raise TypeError("Agents SDK returned unexpected investigation output")
+            findings = self._normalize_output(result.final_output)
             snapshot = session.snapshot()
             known_ids = {item.evidence_id for item in snapshot.items}
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
@@ -324,5 +349,5 @@ class OpenAIScientificWeatherInvestigator:
             )
             payload["validation_feedback"] = "; ".join(problems)
             if attempt == 1:
-                raise ValueError("invalid v2 investigation findings: " + "; ".join(problems))
+                raise InvestigationOutputValidationError(problems)
         raise AssertionError("unreachable dynamic-investigation retry state")

@@ -194,6 +194,8 @@ class ScientificThresholdWorkflowService:
                 status=InvestigationRunStatus.FAILED,
                 error_type=type(error).__name__,
                 failed_stage=_failed_stage(timings),
+                failure_code=_safe_failure_code(error),
+                failure_details=_safe_failure_details(error),
                 max_tool_calls=self.max_tool_calls,
             )
             _persist_failed_investigation(
@@ -332,6 +334,8 @@ class ScientificThresholdWorkflowService:
             session.fail(
                 type(error).__name__,
                 failed_stage=_failed_stage(timings) or failure_boundary,
+                failure_code=_safe_failure_code(error),
+                failure_details=_safe_failure_details(error),
             )
             _persist_failed_investigation(
                 self.investigation_repository,
@@ -522,3 +526,15 @@ def _failed_stage(timings: list[WorkflowStageTiming]) -> str | None:
         ),
         None,
     )
+
+
+def _safe_failure_code(error: BaseException) -> str | None:
+    value = getattr(error, "failure_code", None)
+    return value if isinstance(value, str) and value else None
+
+
+def _safe_failure_details(error: BaseException) -> list[str]:
+    values = getattr(error, "failure_details", ())
+    if not isinstance(values, (list, tuple)):
+        return []
+    return [str(value)[:500] for value in values[:20] if str(value)]

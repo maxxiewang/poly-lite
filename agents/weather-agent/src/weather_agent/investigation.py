@@ -86,6 +86,8 @@ class InvestigationTrace(BaseModel):
     status: InvestigationRunStatus = InvestigationRunStatus.SUCCEEDED
     error_type: str | None = None
     failed_stage: str | None = None
+    failure_code: str | None = None
+    failure_details: list[str] = Field(default_factory=list)
     max_tool_calls: int = Field(default=4, ge=0)
     initial_evidence_ids: list[str] = Field(default_factory=list)
     final_evidence_ids: list[str] = Field(default_factory=list)
@@ -112,6 +114,8 @@ class InvestigationTrace(BaseModel):
                 self.completed_at is not None
                 or self.error_type is not None
                 or self.failed_stage is not None
+                or self.failure_code is not None
+                or self.failure_details
             ):
                 raise ValueError("running investigation cannot be completed or failed")
         elif self.completed_at is None:
@@ -119,7 +123,10 @@ class InvestigationTrace(BaseModel):
         if self.status is InvestigationRunStatus.FAILED and not self.error_type:
             raise ValueError("failed investigation requires error_type")
         if self.status is InvestigationRunStatus.SUCCEEDED and (
-            self.error_type or self.failed_stage
+            self.error_type
+            or self.failed_stage
+            or self.failure_code
+            or self.failure_details
         ):
             raise ValueError(
                 "successful investigation cannot contain failure metadata"
@@ -437,18 +444,29 @@ class InvestigationSession:
         self.trace.status = InvestigationRunStatus.SUCCEEDED
         self.trace.error_type = None
         self.trace.failed_stage = None
+        self.trace.failure_code = None
+        self.trace.failure_details = []
         self.trace.final_evidence_ids = [
             item.evidence_id for item in self.snapshot().items
         ]
         if unresolved_questions is not None:
             self.trace.unresolved_questions = unresolved_questions
 
-    def fail(self, error_type: str, *, failed_stage: str | None = None) -> None:
+    def fail(
+        self,
+        error_type: str,
+        *,
+        failed_stage: str | None = None,
+        failure_code: str | None = None,
+        failure_details: list[str] | None = None,
+    ) -> None:
         """Freeze an auditable failed investigation without creating a signal."""
         self.trace.completed_at = self.clock()
         self.trace.status = InvestigationRunStatus.FAILED
         self.trace.error_type = error_type
         self.trace.failed_stage = failed_stage
+        self.trace.failure_code = failure_code
+        self.trace.failure_details = list(failure_details or [])
         self.trace.final_evidence_ids = [
             item.evidence_id for item in self.snapshot().items
         ]

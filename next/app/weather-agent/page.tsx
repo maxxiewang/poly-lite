@@ -278,6 +278,12 @@ function FailureAuditDetails({ audit }: { audit: WeatherAgentFailureAudit }) {
       <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-800">
         <div className="font-medium">失败阶段：{audit.failed_stage || '未知阶段'}</div>
         <div className="mt-1 text-xs">错误类型：{audit.error_type}</div>
+        {audit.failure_code && <div className="mt-1 text-xs">失败代码：{audit.failure_code}</div>}
+        {audit.failure_details.length > 0 && (
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+            {audit.failure_details.map((detail) => <li key={detail}>{detail}</li>)}
+          </ul>
+        )}
         <div className="mt-1 text-xs">冻结时已保存 {audit.final_evidence_ids.length} 条证据，不会将失败映射为NO。</div>
       </div>
       <div>

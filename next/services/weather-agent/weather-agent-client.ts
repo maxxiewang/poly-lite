@@ -65,6 +65,8 @@ export type WeatherAgentFailureAudit = {
   status: 'FAILED'
   error_type: string
   failed_stage: string | null
+  failure_code: string | null
+  failure_details: string[]
   max_tool_calls: number
   initial_evidence_ids: string[]
   final_evidence_ids: string[]

@@ -282,6 +282,32 @@ class MechanismHypothesis(BaseModel):
     missing_evidence: list[str] = Field(default_factory=list)
 
 
+class MechanismHypothesisFinding(BaseModel):
+    """LLM-owned hypothesis content; Python owns identity and category."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    statement: str = Field(min_length=1)
+    status: AlternativeExplanationStatus
+    threshold_effect: EvidenceAssessmentStatus
+    expected_signatures: list[str] = Field(min_length=1)
+    rationale: str = Field(min_length=1)
+    supporting_evidence_ids: list[str] = Field(default_factory=list)
+    counter_evidence_ids: list[str] = Field(default_factory=list)
+    missing_evidence: list[str] = Field(default_factory=list)
+
+
+class MandatoryMechanismHypotheses(BaseModel):
+    """Four fixed hypothesis slots required by the public investigation contract."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    normal_variability: MechanismHypothesisFinding
+    heating_limiting: MechanismHypothesisFinding
+    heating_enhancing: MechanismHypothesisFinding
+    observation_or_data_quality: MechanismHypothesisFinding
+
+
 class EvidenceCatalogEntry(BaseModel):
     """Frozen, Python-classified metadata for evidence exposed to the agents."""
 
@@ -296,7 +322,7 @@ class EvidenceCatalogEntry(BaseModel):
 
 
 class InvestigationFindings(BaseModel):
-    """LLM-produced scientific findings before Python binds task identity."""
+    """Persisted scientific findings after Python normalization."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -316,6 +342,115 @@ class InvestigationFindings(BaseModel):
     unresolved_questions: list[str] = Field(default_factory=list)
     evidence_quality: Predictability
     stop_reason: str = Field(min_length=1)
+
+
+class StructuredInvestigationFindings(BaseModel):
+    """Provider-facing schema with mandatory hypotheses made unambiguous.
+
+    Persisted case files continue to use ``InvestigationFindings``. This input
+    schema removes category and id bookkeeping from the model, then Python
+    normalizes causal strength before constructing the persisted object.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    phenomenon: CaseFileAssessment
+    regional_consistency: CaseFileAssessment
+    surface_energy: CaseFileAssessment
+    cloud_attribution: CaseFileAssessment
+    independent_verification: CaseFileAssessment
+    background_modifiers: CaseFileAssessment
+    remaining_heating_assessment: CaseFileAssessment
+    mandatory_hypotheses: MandatoryMechanismHypotheses
+    causal_conclusion_status: CausalConclusionStatus
+    alternative_explanations: list[AlternativeExplanation] = Field(default_factory=list)
+    causal_chain: list[str] = Field(default_factory=list)
+    unresolved_questions: list[str] = Field(default_factory=list)
+    evidence_quality: Predictability
+    stop_reason: str = Field(min_length=1)
+
+
+def normalize_structured_investigation_findings(
+    draft: StructuredInvestigationFindings,
+) -> InvestigationFindings:
+    """Convert the provider response into a conservative persisted case file."""
+    slots = (
+        (
+            "h0-normal-variability",
+            HypothesisCategory.NORMAL_VARIABILITY,
+            draft.mandatory_hypotheses.normal_variability,
+        ),
+        (
+            "h1-heating-limiting",
+            HypothesisCategory.HEATING_LIMITING,
+            draft.mandatory_hypotheses.heating_limiting,
+        ),
+        (
+            "h2-heating-enhancing",
+            HypothesisCategory.HEATING_ENHANCING,
+            draft.mandatory_hypotheses.heating_enhancing,
+        ),
+        (
+            "h3-observation-or-data-quality",
+            HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+            draft.mandatory_hypotheses.observation_or_data_quality,
+        ),
+    )
+    hypotheses = [
+        MechanismHypothesis(
+            hypothesis_id=hypothesis_id,
+            category=category,
+            **finding.model_dump(),
+        )
+        for hypothesis_id, category, finding in slots
+    ]
+
+    causal_status = draft.causal_conclusion_status
+    causal_chain = list(draft.causal_chain)
+    if causal_status is CausalConclusionStatus.UNRESOLVED:
+        causal_chain = []
+    elif not causal_chain:
+        causal_status = CausalConclusionStatus.UNRESOLVED
+    elif causal_status is CausalConclusionStatus.ESTABLISHED:
+        hypotheses_by_category = {item.category: item for item in hypotheses}
+        directional_supported = any(
+            hypotheses_by_category[category].status
+            is AlternativeExplanationStatus.SUPPORTED
+            for category in (
+                HypothesisCategory.HEATING_LIMITING,
+                HypothesisCategory.HEATING_ENHANCING,
+            )
+        )
+        alternatives_weakened = all(
+            hypotheses_by_category[category].status
+            in {
+                AlternativeExplanationStatus.WEAKENED,
+                AlternativeExplanationStatus.REJECTED,
+            }
+            for category in (
+                HypothesisCategory.NORMAL_VARIABILITY,
+                HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+            )
+        )
+        if not directional_supported or not alternatives_weakened:
+            causal_status = CausalConclusionStatus.PARTIAL
+
+    return InvestigationFindings(
+        phenomenon=draft.phenomenon,
+        regional_consistency=draft.regional_consistency,
+        surface_energy=draft.surface_energy,
+        cloud_attribution=draft.cloud_attribution,
+        independent_verification=draft.independent_verification,
+        background_modifiers=draft.background_modifiers,
+        remaining_heating_assessment=draft.remaining_heating_assessment,
+        competing_hypotheses=hypotheses,
+        causal_conclusion_status=causal_status,
+        alternative_explanations=draft.alternative_explanations,
+        causal_chain=causal_chain,
+        unresolved_questions=draft.unresolved_questions,
+        evidence_quality=draft.evidence_quality,
+        stop_reason=draft.stop_reason,
+    )
 
 
 def investigation_findings_v3_problems(
