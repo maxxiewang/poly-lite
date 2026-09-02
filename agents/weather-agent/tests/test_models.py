@@ -112,8 +112,9 @@ def test_evidence_package_rejects_lookahead() -> None:
 
 def test_only_configured_airports_are_supported() -> None:
     assert WeatherState(station="LEMD", local_date=date(2026, 8, 28)).station == "LEMD"
+    assert WeatherState(station="ZSPD", local_date=date(2026, 8, 28)).station == "ZSPD"
     with pytest.raises(ValidationError, match="unsupported station"):
-        WeatherState(station="ZSPD", local_date=date(2026, 8, 28))
+        WeatherState(station="ZGGG", local_date=date(2026, 8, 28))
 
 
 def test_weather_signal_keeps_path_and_phase_separate() -> None:

@@ -4,7 +4,7 @@
 当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
-[ZUCK接入记录](zuck-onboarding.md)。
+[ZUCK接入记录](zuck-onboarding.md)、[ZSPD接入记录](zspd-onboarding.md)。
 
 本文规定新增机场和迁移既有机场时必须遵守的公共流程、扩展边界和验收方法。
 它是仓库开发契约，不是已经实现的 API 或自动化检查器。现有实现与目标的差异见
@@ -159,10 +159,11 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 | ZHHH | `scientific_threshold_debate`，zhhh-v4 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站 | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
 | ZUUU | `scientific_threshold_debate`，zuuu-v3 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站 | 是；离线链通过，完整真实模型链待验收 |
 | ZUCK | `scientific_threshold_debate`，zuck-v3 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站 | 是；离线链通过，完整真实模型链待验收 |
+| ZSPD | `scientific_threshold_debate`，zspd-v1 | Himawari点位与区域卫星、ZSSS/ZSHC/ZSNB邻站 | 是；离线链及真实天气来源通过，付费视觉与完整模型链待验收 |
 | SBGR | `scientific_threshold_debate`，sbgr-v3 | GOES-East、邻站；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
 | 未配置机场 | 不支持 | 不猜测来源 | 拒绝 `unsupported station` |
 
-成都、重庆接入序列已经完成，当前没有排定下一座机场。后续新增仍须逐站执行第6、7节，
+成都、重庆、上海接入序列已经完成，当前没有排定下一座机场。后续新增仍须逐站执行第6、7节，
 不能因同属某种气候类型而复制现有策略。
 
 当前需明确保留的差异：
@@ -170,20 +171,20 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 1. CLI 接受 `--station` 等结构化参数，尚无通用自然语言城市任务解析器。
    `analyze` 使用实际调用时刻及机场当地今天；不能把本文中的日期契约理解为已支持
    任意历史/未来日期参数，也不能悄悄把用户指定的日期改成今天。
-2. ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR已使用通用科学工作流，KDAL尚未迁移。新接入及迁移站应显式使用
+2. ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、LEMD、SBGR已使用通用科学工作流，KDAL尚未迁移。新接入及迁移站应显式使用
    `scientific_threshold_debate` 并完成下述验收；仅改一个配置字段不算完成。
 3. 路由仍有部分 Python 特例，例如 KDAL 的 NWS 分支；这些是应逐步收敛的实现现状，
    不能据此声称所有来源选择已完全配置化。
 4. 旧 `investigate` 仍会写入信号和机场日状态，不是无副作用调试接口。
    自动`opportunity`入口已删除；市场、概率与执行资格仍是独立下游。
-5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、ZUUU、ZUCK、LEMD、SBGR正式科学链已为
+5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、LEMD、SBGR正式科学链已为
    每轮建立`ThresholdTaskIdentity`，同一`as_of`的不同阈值分别保存任务、信号、调查
    和裁决轨迹；尚未完成的是跨轮阈值裁决状态机及命中、弃权、翻转专用评价。
 6. 本次迁入已共享修复剩余升温计算，以及空结果、仅错误记录、缺声明来源组被记为
    成功而阻止补采的问题。Python补采完成按累计账本判断，允许不同轮次返回互补来源组；
    相同证据重试去重，不覆盖已有事实。正式科学链成功产物已原子落库，失败任务保存
    任务身份、失败阶段、错误类型和已有证据目录且不发布信号。区域卫星质量已进入
-   公共确定性资格门槛：仅`CURRENT`或`USABLE_WITH_FALLBACK`可满足上述四站策略，
+   公共确定性资格门槛：仅`CURRENT`或`USABLE_WITH_FALLBACK`可满足上述Himawari站点策略，
    `DEGRADED`固定扣留。CLOT缺值只有在点位SWR合格、VIS/TIR新鲜且视觉高置信确认
    机场焦点晴空时才允许明确替代，不能把“缺值”直接解释成晴空。
 
@@ -281,6 +282,6 @@ Linux/macOS 对应解释器为 `.venv/bin/python`。上述命令运行现有离�
 同步更新本文及相关策略/决策/案卷版本，并提供跨机场回归和旧记录处理方式。
 不要把架构变化隐藏在某个城市的 Prompt 或 JSON 中。
 
-SBGR、ZHHH、ZUUU和ZUCK已提供从正式入口开始的跨来源离线验收实例；
+SBGR、ZHHH、ZUUU、ZUCK和ZSPD已提供从正式入口开始的跨来源离线验收实例；
 后续 KDAL 迁移继续保留自己的证据与气候策略。北京提供公共角色与流程
 的实现参考，不提供所有城市通用的气象假设。

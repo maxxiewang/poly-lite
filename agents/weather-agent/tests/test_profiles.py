@@ -8,6 +8,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zhhh = repository.load("zhhh")
     zuuu = repository.load("zuuu")
     zuck = repository.load("zuck")
+    zspd = repository.load("zspd")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -80,6 +81,22 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert zuck.climate_notes != zuuu.climate_notes
     assert "丘陵河谷风、边界层混合与局地热储存" in zuck.priority_mechanisms
+    assert zspd.policy_version == "zspd-v1"
+    assert zspd.decision_architecture == "scientific_threshold_debate"
+    assert zspd.polymarket_city_name == "Shanghai"
+    assert zspd.timezone == "Asia/Shanghai"
+    assert zspd.elevation_m == 4
+    assert zspd.satellite_provider == "himawari"
+    assert zspd.minimum_evidence_products["surface_radiation"] == ["SWR"]
+    assert "radiation_cloud" not in zspd.minimum_evidence_groups
+    assert zspd.minimum_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" in zspd.minimum_evidence_groups
+    assert [airport.station for airport in zspd.neighbor_airports] == [
+        "ZSSS",
+        "ZSHC",
+        "ZSNB",
+    ]
+    assert "东海海风、海风锋到达及浦东—虹桥沿海内陆温差" in zspd.priority_mechanisms
     assert lemd.policy_version == "lemd-v5"
     assert lemd.decision_architecture == "scientific_threshold_debate"
     assert lemd.polymarket_city_name == "Madrid"

@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 SUPPORTED_STATIONS = frozenset(
-    {"ZBAA", "ZHHH", "ZUUU", "ZUCK", "LEMD", "KDAL", "SBGR"}
+    {"ZBAA", "ZHHH", "ZUUU", "ZUCK", "ZSPD", "LEMD", "KDAL", "SBGR"}
 )
 
 
