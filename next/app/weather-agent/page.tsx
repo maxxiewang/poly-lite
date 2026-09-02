@@ -172,38 +172,38 @@ export default function WeatherAgentPage() {
 
   return (
     <PCLayout>
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-slate-950">Weather Agent 审计台</h1>
-            <p className="mt-1 text-sm text-slate-600">严格阈值天气判断、运行状态和决策证据。天气结论与下单保持分离。</p>
+            <h1 className="text-xl font-semibold text-slate-950">Weather Agent 审计台</h1>
+            <p className="mt-0.5 text-sm text-slate-600">严格阈值天气判断、运行状态和决策证据。天气结论与下单保持分离。</p>
           </div>
-          <span className="rounded-full bg-violet-100 px-3 py-1 text-sm font-medium text-violet-700">{mode.toUpperCase()}</span>
+          <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-medium text-violet-700">{mode.toUpperCase()}</span>
         </div>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900 sm:text-sm">
           当前为 shadow 观察模式：真实取数、真实调用模型、保存完整审计，但不会触发下单。YES仅表示本站当日最高有效METAR严格超过阈值。
         </div>
 
-        <form onSubmit={submit} className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end">
-          <label className="space-y-1 text-sm font-medium text-slate-700">
+        <form onSubmit={submit} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <label className="space-y-0.5 text-xs font-medium text-slate-600">
             机场
-            <select value={station} onChange={(event) => setStation(event.target.value)} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-950">
+            <select value={station} onChange={(event) => setStation(event.target.value)} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-950">
               {STATIONS.map((code) => <option key={code} value={code}>{stationLabel(code)}</option>)}
             </select>
           </label>
-          <label className="space-y-1 text-sm font-medium text-slate-700">
+          <label className="space-y-0.5 text-xs font-medium text-slate-600">
             严格大于阈值（℃）
-            <input value={threshold} onChange={(event) => setThreshold(event.target.value)} inputMode="decimal" className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-950" />
+            <input value={threshold} onChange={(event) => setThreshold(event.target.value)} inputMode="decimal" className="block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-950" />
           </label>
-          <button disabled={submitting} className="rounded-lg bg-slate-950 px-5 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+          <button disabled={submitting} className="rounded-lg bg-slate-950 px-5 py-1.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
             {submitting ? '提交中…' : `分析 ${stationLabel(station)} > ${threshold}℃`}
           </button>
         </form>
 
         {error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
 
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <section className="grid grid-cols-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:grid-cols-6">
           {[
             ['最近任务', summary.total],
             ['执行中', summary.running],
@@ -212,26 +212,22 @@ export default function WeatherAgentPage() {
             ['WAIT', summary.wait],
             ['失败', summary.failed],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div key={label} className="border-b border-r border-slate-100 px-3 py-2.5 last:border-r-0 sm:border-b-0">
               <div className="text-xs text-slate-500">{label}</div>
-              <div className="mt-1 text-2xl font-semibold text-slate-950">{value}</div>
+              <div className="mt-0.5 text-lg font-semibold leading-5 text-slate-950">{value}</div>
             </div>
           ))}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-slate-950">运行能力（尚未结算准确率）</h2>
-            <button type="button" onClick={() => void loadTasks()} className="text-sm font-medium text-sky-700">刷新</button>
-          </div>
-          <div className="mt-3 grid gap-4 text-sm sm:grid-cols-3">
-            <div><span className="text-slate-500">方向发布率：</span><span className="font-medium">{percent(summary.releaseRate)}</span></div>
-            <div><span className="text-slate-500">平均运行耗时：</span><span className="font-medium">{summary.averageDuration === null ? '—' : `${summary.averageDuration.toFixed(1)} 秒`}</span></div>
-            <div className="text-slate-500">命中率必须等日终METAR核验后计算，当前不把“发布率”冒充准确率。</div>
-          </div>
+        <section className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm">
+          <h2 className="font-semibold text-slate-950">运行能力</h2>
+          <div><span className="text-slate-500">方向发布率：</span><span className="font-medium">{percent(summary.releaseRate)}</span></div>
+          <div><span className="text-slate-500">平均耗时：</span><span className="font-medium">{summary.averageDuration === null ? '—' : `${summary.averageDuration.toFixed(1)} 秒`}</span></div>
+          <div className="min-w-64 flex-1 text-xs text-slate-500">准确率须等日终METAR核验，不以发布率代替。</div>
+          <button type="button" onClick={() => void loadTasks()} className="ml-auto text-sm font-medium text-sky-700">刷新</button>
         </section>
 
-        <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-200 px-5 py-4"><h2 className="font-semibold text-slate-950">任务记录</h2></div>
             {loading ? <div className="p-5 text-sm text-slate-500">正在读取…</div> : tasks.length === 0 ? <div className="p-5 text-sm text-slate-500">尚无任务</div> : (
