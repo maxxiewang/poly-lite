@@ -15,7 +15,7 @@ import {
   roundHalfUp,
   roundedTargetForBucket,
   shouldSweepNoAsk,
-  targetYesBidIsThirdOrLater,
+  targetYesBidHasMinimumGap,
   threeWayTemperatureFloor,
 } from '@/services/model-agreement-trader/model-agreement-trader-worker'
 import { orderRecoveryEvidence } from '@/services/polymarket/order-recovery'
@@ -148,9 +148,11 @@ test('only confirmed client-side order rejections are safe to retry', () => {
   assert.equal(isDefinitiveOrderRejection(new Error('socket closed')), false)
 })
 
-test('NO execution must remain strictly between 50c and 95c', () => {
+test('NO execution has no 50c floor but must remain strictly below 95c', () => {
   assert.equal(noLimitAllowed(0), false)
-  assert.equal(noLimitAllowed(0.50), false)
+  assert.equal(noLimitAllowed(0.01), true)
+  assert.equal(noLimitAllowed(0.40), true)
+  assert.equal(noLimitAllowed(0.50), true)
   assert.equal(noLimitAllowed(0.501), true)
   assert.equal(noLimitAllowed(0.949), true)
   assert.equal(noLimitAllowed(0.95), false)
@@ -158,19 +160,24 @@ test('NO execution must remain strictly between 50c and 95c', () => {
   assert.equal(noLimitAllowed(0.999), false)
 })
 
-test('target YES bid must have two strictly higher bids to be third or later', () => {
-  assert.equal(targetYesBidIsThirdOrLater(0.60, [0.80, 0.70, 0.60, 0.40]), true)
-  assert.equal(targetYesBidIsThirdOrLater(0.70, [0.80, 0.70, 0.60, 0.40]), false)
-  assert.equal(targetYesBidIsThirdOrLater(0.60, [0.60, 0.60, 0.60]), false)
-  assert.equal(targetYesBidIsThirdOrLater(null, [0.80, 0.70, null]), false)
+test('target YES bid must be at least 10c below the highest YES bid regardless of rank', () => {
+  assert.equal(targetYesBidHasMinimumGap(0.60, [0.80, 0.70, 0.60, 0.40]), true)
+  assert.equal(targetYesBidHasMinimumGap(0.70, [0.80, 0.70, 0.60, 0.40]), true)
+  assert.equal(targetYesBidHasMinimumGap(0.71, [0.80, 0.71, 0.40]), false)
+  assert.equal(targetYesBidHasMinimumGap(0.40, [0.50, 0.40]), true)
+  assert.equal(targetYesBidHasMinimumGap(0.40, [0.49, 0.40]), false)
+  assert.equal(targetYesBidHasMinimumGap(0.60, [0.60, 0.60, 0.60]), false)
+  assert.equal(targetYesBidHasMinimumGap(null, [0.80, 0.70, null]), false)
 })
 
-test('NO ask is swept only after three cancellations and at most a 10c spread', () => {
-  assert.equal(shouldSweepNoAsk(2, 0.04), false)
-  assert.equal(shouldSweepNoAsk(3, 0.10), true)
-  assert.equal(shouldSweepNoAsk(4, 0.10), true)
-  assert.equal(shouldSweepNoAsk(3, 0.101), false)
-  assert.equal(shouldSweepNoAsk(3, null), false)
+test('NO ask is swept only below 90c after three cancellations and at most a 10c spread', () => {
+  assert.equal(shouldSweepNoAsk(2, 0.04, 0.80), false)
+  assert.equal(shouldSweepNoAsk(3, 0.10, 0.899), true)
+  assert.equal(shouldSweepNoAsk(4, 0.10, 0.80), true)
+  assert.equal(shouldSweepNoAsk(3, 0.101, 0.80), false)
+  assert.equal(shouldSweepNoAsk(3, null, 0.80), false)
+  assert.equal(shouldSweepNoAsk(3, 0.04, 0.90), false)
+  assert.equal(shouldSweepNoAsk(3, 0.04, 0.94), false)
 })
 
 test('failed cancellation recovery requires no open order and detects exact-order fills', () => {

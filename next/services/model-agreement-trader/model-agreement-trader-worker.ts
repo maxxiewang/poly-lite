@@ -26,10 +26,10 @@ import { weatherRiskGuard } from '@/services/weather-position-fuse/weather-risk-
 import { captureFuseMarketLadder } from '@/services/weather-position-fuse/market-window'
 
 const EPSILON = 1e-9
-const STRATEGY_VERSION = 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V2'
+const STRATEGY_VERSION = 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V4'
 const DEFAULT_POLL_INTERVAL_MS = 1_000
-const DEFAULT_MIN_NO_PRICE = 0.50
 const DEFAULT_MAX_NO_PRICE = 0.95
+const MIN_TARGET_YES_GAP_FROM_HIGHEST = 0.10
 const DEFAULT_GTD_SHARES = 5
 const DEFAULT_MIN_NOTIONAL_USD = 1
 const DEFAULT_REPRICE_STEP = 0.01
@@ -38,6 +38,7 @@ const DEFAULT_GTD_SECOND_REST_MS = 120_000
 const DEFAULT_GTD_THIRD_REST_MS = 360_000
 const DEFAULT_TAKER_AFTER_CANCELLATIONS = 3
 const DEFAULT_TAKER_MAX_SPREAD = 0.10
+const DEFAULT_TAKER_MAX_ASK = 0.90
 const DEFAULT_TAKER_SHARES = 5
 const ORDER_STATUS_REFRESH_MS = 5_000
 const DEFAULT_MAX_QUOTE_AGE_MS = 10_000
@@ -257,10 +258,9 @@ export function remainingNoPositionCapacity(currentShares: number, reservedBuySh
 
 export function noLimitAllowed(
   limitPrice: number | null,
-  minPrice = DEFAULT_MIN_NO_PRICE,
   maxPrice = DEFAULT_MAX_NO_PRICE,
 ): limitPrice is number {
-  return limitPrice != null && Number.isFinite(limitPrice) && limitPrice > minPrice && limitPrice < maxPrice
+  return limitPrice != null && Number.isFinite(limitPrice) && limitPrice > 0 && limitPrice < maxPrice
 }
 
 function reconciliationState(response: unknown, requestedShares: number) {
@@ -293,15 +293,29 @@ function cancellationWasAcknowledged(response: unknown, orderId: string) {
   return Array.isArray(cancelled) && cancelled.includes(orderId)
 }
 
-/** The target YES bid needs at least two strictly higher bids to rank third or later. */
-export function targetYesBidIsThirdOrLater(targetYesBid: number | null, marketYesBids: ReadonlyArray<number | null>) {
-  return targetYesBid != null && Number.isFinite(targetYesBid)
-    && marketYesBids.filter((bid) => bid != null && Number.isFinite(bid) && bid > targetYesBid + EPSILON).length >= 2
+/** The gap is an absolute probability-price gap: 10c means 0.10, not 10%. */
+export function targetYesBidHasMinimumGap(
+  targetYesBid: number | null,
+  marketYesBids: ReadonlyArray<number | null>,
+  minimumGap = MIN_TARGET_YES_GAP_FROM_HIGHEST,
+) {
+  if (targetYesBid == null || !Number.isFinite(targetYesBid) || !Number.isFinite(minimumGap) || minimumGap < 0) return false
+  const finiteBids = marketYesBids.filter((bid): bid is number => bid != null && Number.isFinite(bid))
+  if (!finiteBids.length) return false
+  return Math.max(...finiteBids) - targetYesBid >= minimumGap - EPSILON
 }
 
-export function shouldSweepNoAsk(cancelledGtdCount: number, spread: number | null, requiredCancellations = DEFAULT_TAKER_AFTER_CANCELLATIONS, maxSpread = DEFAULT_TAKER_MAX_SPREAD) {
+export function shouldSweepNoAsk(
+  cancelledGtdCount: number,
+  spread: number | null,
+  ask: number | null,
+  requiredCancellations = DEFAULT_TAKER_AFTER_CANCELLATIONS,
+  maxSpread = DEFAULT_TAKER_MAX_SPREAD,
+  maxAsk = DEFAULT_TAKER_MAX_ASK,
+) {
   return Number.isInteger(cancelledGtdCount) && cancelledGtdCount >= requiredCancellations
     && spread != null && Number.isFinite(spread) && spread >= 0 && spread <= maxSpread + EPSILON
+    && ask != null && Number.isFinite(ask) && ask > 0 && ask < maxAsk - EPSILON
 }
 
 export function gtdRestDurationMs(
@@ -399,7 +413,6 @@ export function modelPredictionDetails(row: Pick<WeatherModelInferenceRow, 'resp
 
 export class ModelAgreementTraderWorker {
   private readonly intervalMs = Math.max(500, numberEnv('MODEL_AGREEMENT_TRADER_POLL_INTERVAL_MS', DEFAULT_POLL_INTERVAL_MS))
-  private readonly minNoPrice = Math.max(DEFAULT_MIN_NO_PRICE, numberEnv('MODEL_AGREEMENT_TRADER_MIN_NO_PRICE', DEFAULT_MIN_NO_PRICE))
   private readonly maxNoPrice = Math.min(DEFAULT_MAX_NO_PRICE, numberEnv('MODEL_AGREEMENT_TRADER_MAX_NO_PRICE', DEFAULT_MAX_NO_PRICE))
   private readonly gtdShares = numberEnv('MODEL_AGREEMENT_TRADER_GTD_SHARES', DEFAULT_GTD_SHARES)
   private readonly minNotionalUsd = numberEnv('MODEL_AGREEMENT_TRADER_MIN_NOTIONAL_USD', DEFAULT_MIN_NOTIONAL_USD)
@@ -411,6 +424,7 @@ export class ModelAgreementTraderWorker {
   ]
   private readonly takerAfterCancellations = Math.max(1, Math.floor(numberEnv('MODEL_AGREEMENT_TRADER_TAKER_AFTER_CANCELLATIONS', DEFAULT_TAKER_AFTER_CANCELLATIONS)))
   private readonly takerMaxSpread = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_TAKER_MAX_SPREAD', DEFAULT_TAKER_MAX_SPREAD))
+  private readonly takerMaxAsk = Math.min(DEFAULT_TAKER_MAX_ASK, numberEnv('MODEL_AGREEMENT_TRADER_TAKER_MAX_ASK', DEFAULT_TAKER_MAX_ASK))
   private readonly takerShares = Math.max(0.01, numberEnv('MODEL_AGREEMENT_TRADER_TAKER_SHARES', DEFAULT_TAKER_SHARES))
   private readonly maxQuoteAgeMs = Math.max(1_000, numberEnv('MODEL_AGREEMENT_TRADER_MAX_QUOTE_AGE_MS', DEFAULT_MAX_QUOTE_AGE_MS))
   private readonly notificationDedupMs = Math.max(0, numberEnv('MODEL_AGREEMENT_TRADER_NOTIFICATION_DEDUP_MS', DEFAULT_NOTIFICATION_DEDUP_MS))
@@ -761,7 +775,7 @@ export class ModelAgreementTraderWorker {
     return captureFuseMarketLadder(snapshot.lines, (assetId) => this.feed.getQuote(assetId))
   }
 
-  private targetYesRankValidation(signal: Pick<ModelAgreementSignalRow, 'city_id' | 'yes_asset_id'>) {
+  private targetYesGapValidation(signal: Pick<ModelAgreementSignalRow, 'city_id' | 'yes_asset_id'>) {
     const snapshot = this.feed.getSnapshots().find((item) => item.city.id === signal.city_id)
     if (!snapshot) return { passed: false, reason: '无法定位目标城市的温度市场盘口' }
     const targetLine = snapshot.lines.find((line) => line.yesAssetId === signal.yes_asset_id)
@@ -769,11 +783,14 @@ export class ModelAgreementTraderWorker {
     const targetYesBid = this.quote(targetLine.yesAssetId).bid
     if (targetYesBid == null || !Number.isFinite(targetYesBid)) return { passed: false, reason: '目标温度档 YES bid 不可用或盘口已过期' }
     const marketYesBids = snapshot.lines.map((line) => this.quote(line.yesAssetId).bid)
-    const higherBidCount = marketYesBids.filter((bid) => bid != null && Number.isFinite(bid) && bid > targetYesBid + EPSILON).length
-    const passed = targetYesBidIsThirdOrLater(targetYesBid, marketYesBids)
+    const finiteBids = marketYesBids.filter((bid): bid is number => bid != null && Number.isFinite(bid))
+    if (!finiteBids.length) return { passed: false, reason: '市场最高 YES bid 不可用或盘口已过期' }
+    const highestYesBid = Math.max(...finiteBids)
+    const gap = highestYesBid - targetYesBid
+    const passed = targetYesBidHasMinimumGap(targetYesBid, marketYesBids)
     return {
       passed,
-      reason: passed ? null : `目标档 ${targetLine.label} YES bid=${price(targetYesBid)}；仅有 ${higherBidCount} 档 YES bid 严格更高，须至少 2 档才可列为第三热门及以后`,
+      reason: passed ? null : `目标档 ${targetLine.label} YES bid=${price(targetYesBid)}，市场最高 YES bid=${price(highestYesBid)}，差值 ${price(gap)}；须至少低 ${price(MIN_TARGET_YES_GAP_FROM_HIGHEST)}`,
     }
   }
 
@@ -832,12 +849,12 @@ export class ModelAgreementTraderWorker {
     // A record is a trading signal only after every static market prerequisite
     // has passed. Do not persist a "waiting" candidate when NO is already at
     // an end-of-market price (for example 98¢/99¢): it cannot ever submit a
-    // permitted order under the strict 50¢ < price < 95¢ rule.
+    // permitted order under the strict price < 95¢ rule.
     if (!this.eligibleNoLimit(candidateLimit)) {
       if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {
         const reason = candidateLimit == null
           ? 'NO bid 不可用、盘口倒挂或已过期，未形成可执行信号'
-          : `NO 可挂限价 ${price(candidateLimit)} 不在严格 ${price(this.minNoPrice)}–${price(this.maxNoPrice)} 区间内，未形成可执行信号`
+          : `NO 可挂限价 ${price(candidateLimit)} 必须严格低于 ${price(this.maxNoPrice)}，未形成可执行信号`
         this.captureFactorSnapshot(existing, 'no_execution_price_blocked', reason, {
           quote: this.quote(line.yesAssetId), noQuote: candidateNoQuote, limitPrice: candidateLimit,
         })
@@ -845,11 +862,11 @@ export class ModelAgreementTraderWorker {
       }
       return
     }
-    const targetYesRank = this.targetYesRankValidation(input)
-    if (!targetYesRank.passed) {
+    const targetYesGap = this.targetYesGapValidation(input)
+    if (!targetYesGap.passed) {
       if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {
-        this.captureFactorSnapshot(existing, 'target_yes_rank_blocked', targetYesRank.reason)
-        await this.closeSignal(existing, 'target_yes_bid_not_third_or_later', 'invalidated')
+        this.captureFactorSnapshot(existing, 'target_yes_gap_blocked', targetYesGap.reason)
+        await this.closeSignal(existing, 'target_yes_bid_gap_below_10c', 'invalidated')
       }
       return
     }
@@ -1096,7 +1113,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private eligibleNoLimit(limitPrice: number | null): limitPrice is number {
-    return noLimitAllowed(limitPrice, this.minNoPrice, this.maxNoPrice)
+    return noLimitAllowed(limitPrice, this.maxNoPrice)
   }
 
   private postOnlyLimit(bid: number, ask: number | null) {
@@ -1148,7 +1165,14 @@ export class ModelAgreementTraderWorker {
       return
     }
 
-    if (signal.status === 'gtd_live' && latestOrder) {
+    if (signal.status === 'gtd_live') {
+      // A live signal without its persisted order cannot be proved safe to
+      // replace. Fail closed instead of treating it like a fresh entry.
+      if (!latestOrder) {
+        modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: 'gtd_order_record_missing_needs_manual_review' })
+        this.notify(signal, 'GTD 订单记录缺失', `${this.signalSummary(signal)}\n无法确认原 GTD 是否成交，已停止自动下单，请人工核对交易所订单和持仓。`)
+        return
+      }
       await this.refreshGtdOrder(signal, latestOrder)
       const refreshed = modelAgreementTraderRepository.getLatestOrder(signal.id) ?? latestOrder
       if (refreshed.order_type === 'TAKER') {
@@ -1186,11 +1210,14 @@ export class ModelAgreementTraderWorker {
           const canSweep = shouldSweepNoAsk(
             completedGtdCancellations + 1,
             decisionQuotes.no.spread,
+            decisionQuotes.no.ask,
             this.takerAfterCancellations,
             this.takerMaxSpread,
+            this.takerMaxAsk,
           ) && this.eligibleNoLimit(decisionQuotes.no.ask)
-          // After the third 360-second resting window, a wide spread keeps the
-          // existing GTD live. Recheck the fresh book on later worker ticks.
+          // Keep the already-confirmed live GTD in place when the spread is
+          // wide or the ask is at least 90c. Do not cancel and recreate it:
+          // that avoids a duplicate while its fill state is still changing.
           if (!canSweep) return
         } else {
           const nextLimit = decisionQuotes.no.bid == null
@@ -1214,6 +1241,10 @@ export class ModelAgreementTraderWorker {
           return
         }
       }
+      // refreshGtdOrder may have observed a fill, cancellation, rejection, or
+      // another terminal state and updated the persisted signal. Never fall
+      // through with the stale in-memory `gtd_live` signal to submit anew.
+      return
     }
 
     if (!allowNewOrders) return
@@ -1237,7 +1268,7 @@ export class ModelAgreementTraderWorker {
     }
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (limitPrice == null || limitPrice <= 0 || limitPrice >= 1) return this.recordMonitorNotificationReason(signal, 'NO 盘口倒挂或限价无效，无法生成 post-only GTD', context)
-    if (!this.eligibleNoLimit(limitPrice)) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 必须严格高于 ${price(this.minNoPrice)}、低于 ${price(this.maxNoPrice)}`, { ...context, limitPrice })
+    if (!this.eligibleNoLimit(limitPrice)) return this.recordMonitorNotificationReason(signal, `NO 挂单价 ${price(limitPrice)} 必须严格低于 ${price(this.maxNoPrice)}`, { ...context, limitPrice })
     const cityDayFill = modelAgreementTraderRepository.getCityDayFilledExposure(signal)
     if (cityDayFill) {
       const reason = `城市当日已有真实成交 ${cityDayFill.bucket_label}（${cityDayFill.filled_shares.toFixed(2)} shares），拒绝再次下单 ${signal.bucket_label}`
@@ -1263,7 +1294,7 @@ export class ModelAgreementTraderWorker {
   ) {
     if (quotes.no.bid == null) return
     const cancelledGtdCount = modelAgreementTraderRepository.countZeroFillGtdCancellations(signal.id)
-    if (shouldSweepNoAsk(cancelledGtdCount, quotes.no.spread, this.takerAfterCancellations, this.takerMaxSpread)
+    if (shouldSweepNoAsk(cancelledGtdCount, quotes.no.spread, quotes.no.ask, this.takerAfterCancellations, this.takerMaxSpread, this.takerMaxAsk)
       && this.eligibleNoLimit(quotes.no.ask)) {
       return this.submitNoTaker(signal, quotes, cancelledGtdCount)
     }
@@ -1303,6 +1334,12 @@ export class ModelAgreementTraderWorker {
   private async submitNoTaker(signal: ModelAgreementSignalRow, quotes: MarketQuotes, cancelledGtdCount: number) {
     const ask = quotes.no.ask
     if (!this.eligibleNoLimit(ask)) return
+    if (ask >= this.takerMaxAsk - EPSILON) {
+      this.captureFactorSnapshot(signal, 'no_taker_ask_cap_blocked', `NO ask ${price(ask)} 已达到主动扫单上限 ${price(this.takerMaxAsk)}，改回被动 GTD 等待`, {
+        quote: quotes.yes, noQuote: quotes.no, limitPrice: ask,
+      })
+      return this.submitGtd(signal, quotes)
+    }
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
     }

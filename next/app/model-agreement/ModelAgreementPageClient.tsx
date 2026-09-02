@@ -408,7 +408,8 @@ function parseConditionTriggerSnapshot(exit: FuseExit): ConditionTriggerSnapshot
 
 const snapshotEventLabels: Record<string, string> = {
   signal_created: '信号产生', source_refreshed: '数据源更新', waiting: '等待条件', weather_blocked: '天气拦截', duplicate_exposure_blocked: '重复仓位拦截',
-  higher_yes_gate_blocked: '历史：相邻高温档拦截', target_yes_rank_blocked: '目标 YES 热度拦截',
+  higher_yes_gate_blocked: '历史：相邻高温档拦截', target_yes_rank_blocked: '历史：目标 YES 排名拦截',
+  target_yes_gap_blocked: '目标 YES 价差拦截',
   city_day_bucket_blocked: '历史：城市当日档位锁拦截',
   city_day_filled_exposure_blocked: '城市当日真实成交拦截',
   gtd_submission_requested: '提交 GTD', gtd_live: 'GTD 挂单', gtd_filled: '订单成交', gtd_cancelled: 'GTD 撤单',
@@ -418,7 +419,7 @@ const snapshotEventLabels: Record<string, string> = {
   gtd_recovery_check_pending: '交易所复核', gtd_recovery_open_order_found: '复核：仍有挂单',
   gtd_recovery_position_found: '复核：检测到持仓', gtd_recovery_fill_confirmed: '复核：成交确认',
   gtd_recovery_rearmed: '撤单异常已恢复',
-  no_taker_submission_requested: 'NO 扫单提交', no_taker_filled: 'NO 扫单成交', no_taker_zero_fill: 'NO 扫单零成交', no_taker_submission_failed: 'NO 扫单失败',
+  no_taker_submission_requested: 'NO 扫单提交', no_taker_ask_cap_blocked: 'NO 扫单价格拦截', no_taker_filled: 'NO 扫单成交', no_taker_zero_fill: 'NO 扫单零成交', no_taker_submission_failed: 'NO 扫单失败',
   abnormal_weather_event_fused: '异常天气熔断', signal_invalidated: '信号失效', signal_armed: '回到等待',
 }
 function snapshotEventLabel(eventType: string) { return snapshotEventLabels[eventType] ?? eventType }
@@ -436,10 +437,13 @@ function readableReason(reason: string | null | undefined) {
     return '撤单终态暂未确认；系统正在复核活动订单、成交和持仓，确认无风险后将自动恢复。'
   }
   if (reason.includes('target_yes_bid_not_third_or_later') || reason.includes('target_yes_rank_blocked')) {
-    return '目标 YES bid 位列市场前二热门档；策略只允许第三热门及以后，因此不下单。'
+    return '历史策略：目标 YES bid 位列市场前二热门档，因此未下单。'
+  }
+  if (reason.includes('target_yes_bid_gap_below_10c') || reason.includes('target_yes_gap_blocked')) {
+    return '目标 YES bid 与市场最高 YES bid 的差值不足 10¢，因此不下单。'
   }
   if (reason.includes('no_execution_price_outside_signal_range')) {
-    return 'NO 盘口已超出 50¢–95¢ 的可执行区间，通常表示市场接近结算；不构成交易信号。'
+    return 'NO 可执行价格必须严格低于 95¢；达到或超过上限时不构成交易信号。'
   }
   if (reason.includes('city_day_filled_exposure')) {
     return '该城市当天已有真实成交，策略拒绝在同一天再次建立温度档仓位。'
@@ -593,7 +597,7 @@ export function ModelAgreementPageClient({ mobile = false, section = 'signals' }
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
         <h1 className={`${mobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-950`}>{isFusePage ? '模型熔断' : '三源保守下限交易'}</h1>
-        <p className="mt-1 max-w-3xl text-xs text-gray-500">{isFusePage ? '集中展示城市当日天气锁，以及有持仓时 SELL NO 的三次 GTD、最终 FAK、成交和剩余仓位。' : '取 WU / TAF / 模型的最低值 T，买入 T-1 档 NO；目标 YES bid 须在第三热门及以后，NO 价格须在 50¢–95¢ 之间。'}</p>
+        <p className="mt-1 max-w-3xl text-xs text-gray-500">{isFusePage ? '集中展示城市当日天气锁，以及有持仓时 SELL NO 的三次 GTD、最终 FAK、成交和剩余仓位。' : '取 WU / TAF / 模型的最低值 T，买入 T-1 档 NO；目标 YES bid 须比市场最高 YES bid 至少低 10¢，NO 价格须严格低于 95¢；NO ask 达到 90¢ 时禁止主动扫单。'}</p>
       </div>
       <div className="flex items-center gap-2">
         {isFusePage ? <button
