@@ -44,6 +44,7 @@ himawari = false
     assert analyst.model_settings.max_tokens == 12000
     assert config.weather.metar_hours == 12
     assert config.weather.recent_metar_analogs is True
+    assert config.weather.analog_historical_taf is True
     assert config.weather.analog_metar_history_days == 10
     assert config.weather.analog_metar_candidate_limit == 5
     assert config.vision.enabled is False

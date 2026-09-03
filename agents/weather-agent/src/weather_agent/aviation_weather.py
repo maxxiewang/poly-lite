@@ -53,6 +53,25 @@ class RawWeatherStore(Protocol):
         end_at: datetime,
     ) -> list[dict[str, Any]]: ...
 
+    def archive_fetch_window(
+        self,
+        *,
+        source_type: str,
+        station: str,
+        window_start: datetime,
+        window_end: datetime,
+        fetched_at: datetime,
+    ) -> None: ...
+
+    def latest_covered_end(
+        self,
+        *,
+        source_type: str,
+        station: str,
+        required_start: datetime,
+        requested_end: datetime,
+    ) -> datetime | None: ...
+
 
 class AviationWeatherClient:
     """Small async client around the official AWC data endpoints."""
@@ -278,6 +297,25 @@ class AviationWeatherClient:
         return await self._get(
             "/api/data/taf",
             {"ids": station, "format": "json", "metar": "false"},
+        )
+
+    async def fetch_tafs_at(
+        self, station: str, *, at: datetime
+    ) -> FetchedRecords:
+        """Fetch the TAF selected by AWC for an explicit historical issue time."""
+        _validate_station(station)
+        if at.tzinfo is None:
+            raise ValueError("historical TAF at must be timezone-aware")
+        at_utc = at.astimezone(timezone.utc)
+        return await self._get(
+            "/api/data/taf",
+            {
+                "ids": station,
+                "format": "json",
+                "metar": "false",
+                "time": "issue",
+                "date": at_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            },
         )
 
 

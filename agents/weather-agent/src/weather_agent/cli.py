@@ -1104,7 +1104,12 @@ async def _analyze(
                 flush=True,
             ),
             analog_outcome_revealer=(
-                SelectedMetarAnalogOutcomeRevealer(raw_store)
+                SelectedMetarAnalogOutcomeRevealer(
+                    raw_store,
+                    AviationWeatherClient()
+                    if weather_config.analog_historical_taf
+                    else None,
+                )
                 if weather_config.recent_metar_analogs
                 else None
             ),

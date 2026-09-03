@@ -59,6 +59,7 @@ from weather_agent.validation import (
 
 T = TypeVar("T")
 ANALOG_OUTCOME_CASE_FILE_VERSION = "scientific-case-file-v7"
+ANALOG_TAF_CASE_FILE_VERSION = "scientific-case-file-v8"
 
 
 @dataclass(frozen=True)
@@ -298,13 +299,25 @@ class ScientificThresholdWorkflowService:
                     outcome_package,
                     action_name="reveal_selected_station_analog_outcomes",
                     arguments={
-                        "selected_candidate_ids": selection.selected_candidate_ids
+                        "selected_candidate_ids": selection.selected_candidate_ids,
+                        "taf_comparison_status_by_candidate": (
+                            {
+                                item.candidate_id: item.status.value
+                                for item in outcome_context.taf_comparisons
+                            }
+                            if outcome_context is not None
+                            else {}
+                        ),
                     },
                 )
                 if outcome_context is not None:
                     case_file = case_file.model_copy(
                         update={
-                            "case_file_version": ANALOG_OUTCOME_CASE_FILE_VERSION,
+                            "case_file_version": (
+                                ANALOG_TAF_CASE_FILE_VERSION
+                                if outcome_context.taf_comparisons
+                                else ANALOG_OUTCOME_CASE_FILE_VERSION
+                            ),
                             "analog_outcome_context": outcome_context,
                         }
                     )

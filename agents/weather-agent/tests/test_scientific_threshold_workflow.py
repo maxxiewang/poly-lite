@@ -17,6 +17,9 @@ from weather_agent.models import (
     AnalogDaySelection,
     AnalogDaySelectionStatus,
     AnalogOutcomeContext,
+    AnalogTafComparison,
+    AnalogTafComparisonStatus,
+    AnalogTafSnapshot,
     AlternativeExplanationStatus,
     CaseFileAssessment,
     CausalConclusionStatus,
@@ -379,6 +382,27 @@ def test_selected_analogue_outcomes_are_appended_after_investigation(tmp_path) -
                         comparable_dimensions=["latest_temperature"],
                     )
                 ],
+                taf_comparisons=[
+                    AnalogTafComparison(
+                        candidate_id="2026-08-30-same-clock",
+                        status=AnalogTafComparisonStatus.COMPARABLE,
+                        current=AnalogTafSnapshot(
+                            taf_evidence_id="current-taf",
+                            issued_at=AS_OF,
+                            available_at=AS_OF,
+                            report_type="NORMAL",
+                            raw_report="TAF ZBAA fixture current",
+                        ),
+                        historical=AnalogTafSnapshot(
+                            taf_evidence_id="historical-taf",
+                            issued_at=datetime(2026, 8, 29, 18, tzinfo=UTC),
+                            available_at=datetime(2026, 8, 29, 18, tzinfo=UTC),
+                            report_type="NORMAL",
+                            raw_report="TAF ZBAA fixture historical",
+                        ),
+                        report_type_matches=True,
+                    )
+                ],
                 minimum_remaining_warming_c=4,
                 median_remaining_warming_c=4,
                 maximum_remaining_warming_c=4,
@@ -416,7 +440,7 @@ def test_selected_analogue_outcomes_are_appended_after_investigation(tmp_path) -
     ]
     assert run.decision_trace is not None
     final_case = run.decision_trace.investigation_case_file
-    assert final_case.case_file_version == "scientific-case-file-v7"
+    assert final_case.case_file_version == "scientific-case-file-v8"
     assert final_case.analog_outcome_context is not None
     assert "analog-outcomes" in final_case.evidence_ids
     assert {item.evidence_id for item in final_case.evidence_catalog} == set(
@@ -429,6 +453,9 @@ def test_selected_analogue_outcomes_are_appended_after_investigation(tmp_path) -
     )
     assert reveal_call.consumes_budget is False
     assert reveal_call.added_evidence_ids == ["analog-outcomes"]
+    assert reveal_call.arguments["taf_comparison_status_by_candidate"] == {
+        "2026-08-30-same-clock": "COMPARABLE"
+    }
 
 
 def test_task_report_maps_does_not_exceed_to_released_no(tmp_path) -> None:

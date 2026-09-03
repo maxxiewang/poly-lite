@@ -31,7 +31,7 @@ from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v6"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v7"
 
 
 def build_scenario_instructions(
@@ -77,6 +77,10 @@ analog_applicability_rationale. Compare the Python-computed pre-cutoff
 differences with today's live mechanism findings. Use PARTIALLY_APPLICABLE when
 historical cloud, radiation, TAF, or another material driver is unavailable;
 state exactly what does and does not transfer to today.
+When taf_comparisons is present, compare only the TAFs that Python established
+were available at each matched cutoff. Hazard-code or TX similarity is forecast
+context, not proof that the historical or current mechanism occurred. Respect
+AMD/COR differences and each comparison's limitations.
 
 This is scenario construction, not a vote and not a forced conclusion. If the
 assigned side needs several unsupported future developments, set case_strength
@@ -129,6 +133,9 @@ When analog_outcome_context exists, populate analog_applicability and
 analog_applicability_rationale. Arbitrate the two researchers' applicability
 claims using the deterministic differences and missing historical dimensions.
 Do not silently treat an analogue outcome as applicable.
+Use taf_comparisons to distinguish matching versus changed forecast hazards and
+optional TX guidance, but never let TAF alone establish today's causal path or
+override current METAR, radiation, satellite, or radar observations.
 If plausible_crossing_window is populated, express it in airport local time,
 include the exact {profile.timezone} zone name, and never suffix a local clock
 with Z. Leave it null when the frozen evidence cannot support a useful window.

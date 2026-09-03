@@ -13,6 +13,7 @@ from weather_agent.aviation_weather import (
     AviationWeatherClient,
     RawWeatherStore,
     normalize_metar,
+    normalize_taf,
 )
 from weather_agent.models import (
     AnalogDayOutcome,
@@ -20,6 +21,9 @@ from weather_agent.models import (
     AnalogDaySelection,
     AnalogDaySelectionStatus,
     AnalogOutcomeContext,
+    AnalogTafComparison,
+    AnalogTafComparisonStatus,
+    AnalogTafSnapshot,
     EvidenceItem,
     EvidencePackage,
 )
@@ -183,8 +187,13 @@ class RecentMetarAnalogEvidenceProvider:
 class SelectedMetarAnalogOutcomeRevealer:
     """Reveal full-day outcomes only after the LLM selection is frozen."""
 
-    def __init__(self, raw_store: RawWeatherStore) -> None:
+    def __init__(
+        self,
+        raw_store: RawWeatherStore,
+        taf_client: AviationWeatherClient | None = None,
+    ) -> None:
         self.raw_store = raw_store
+        self.taf_client = taf_client
 
     async def reveal(
         self,
@@ -247,6 +256,45 @@ class SelectedMetarAnalogOutcomeRevealer:
             return _empty_package(evidence), None
 
         warming = [item.remaining_warming_from_cutoff_c for item in outcomes]
+        taf_comparisons: list[AnalogTafComparison] = []
+        if self.taf_client is not None:
+            current_taf = _latest_taf_available_at(evidence.items, evidence.as_of)
+            current_snapshot = (
+                _build_taf_snapshot(current_taf, evidence.as_of, timezone)
+                if current_taf is not None
+                else None
+            )
+            for outcome in outcomes:
+                historical_cutoff = datetime.combine(
+                    outcome.local_date,
+                    datetime.strptime(outcome.cutoff_local_time, "%H:%M").time(),
+                    tzinfo=timezone,
+                )
+                historical_taf, fetch_limitation = await self._historical_taf_at(
+                    profile.station, historical_cutoff
+                )
+                historical_snapshot = (
+                    _build_taf_snapshot(historical_taf, historical_cutoff, timezone)
+                    if historical_taf is not None
+                    else None
+                )
+                taf_comparisons.append(
+                    _build_taf_comparison(
+                        outcome.candidate_id,
+                        current_snapshot,
+                        historical_snapshot,
+                        fetch_limitation,
+                    )
+                )
+        unavailable_historical_dimensions = [
+            "historical_cloud_and_satellite_scene",
+            "historical_surface_radiation",
+        ]
+        if not taf_comparisons or any(
+            item.status is not AnalogTafComparisonStatus.COMPARABLE
+            for item in taf_comparisons
+        ):
+            unavailable_historical_dimensions.append("historical_taf")
         evidence_id = (
             f"selected-metar-analog-outcomes:{profile.station}:"
             f"{evidence.as_of.strftime('%Y%m%dT%H%M%S%z')}"
@@ -257,6 +305,7 @@ class SelectedMetarAnalogOutcomeRevealer:
             selected_candidate_ids=list(selection.selected_candidate_ids),
             outcomes=outcomes,
             pre_cutoff_comparisons=comparisons,
+            taf_comparisons=taf_comparisons,
             unavailable_selected_candidate_ids=unavailable,
             current_live_evidence_groups=sorted(
                 {
@@ -275,11 +324,7 @@ class SelectedMetarAnalogOutcomeRevealer:
                     }
                 }
             ),
-            unavailable_historical_dimensions=[
-                "historical_cloud_and_satellite_scene",
-                "historical_surface_radiation",
-                "historical_taf",
-            ],
+            unavailable_historical_dimensions=unavailable_historical_dimensions,
             minimum_remaining_warming_c=min(warming),
             median_remaining_warming_c=float(median(warming)),
             maximum_remaining_warming_c=max(warming),
@@ -312,6 +357,90 @@ class SelectedMetarAnalogOutcomeRevealer:
             ),
             context,
         )
+
+    async def _historical_taf_at(
+        self, station: str, cutoff: datetime
+    ) -> tuple[EvidenceItem | None, str | None]:
+        cached = self._load_cached_tafs(station, cutoff)
+        covered = self.raw_store.latest_covered_end(
+            source_type="TAF_AS_OF",
+            station=station,
+            required_start=cutoff,
+            requested_end=cutoff,
+        )
+        if covered is not None:
+            return _latest_taf_available_at(cached, cutoff), None
+        assert self.taf_client is not None
+        fetch_limitation: str | None = None
+        fetched_at = datetime.now(tz=cutoff.tzinfo)
+        fetch_succeeded = False
+        try:
+            fetched = await self.taf_client.fetch_tafs_at(station, at=cutoff)
+            fetched_at = fetched.fetched_at
+            self._archive_taf_records(station, fetched.records, fetched.fetched_at)
+            cached = self._load_cached_tafs(station, cutoff)
+            selected = _latest_taf_available_at(cached, cutoff)
+            if selected is None:
+                fallback = await self.taf_client.fetch_tafs_at(
+                    station, at=cutoff - timedelta(hours=1)
+                )
+                fetched_at = max(fetched_at, fallback.fetched_at)
+                self._archive_taf_records(
+                    station, fallback.records, fallback.fetched_at
+                )
+            fetch_succeeded = True
+        except Exception as error:
+            fetch_limitation = f"HISTORICAL_TAF_FETCH_FAILED:{type(error).__name__}"
+        if fetch_succeeded:
+            self.raw_store.archive_fetch_window(
+                source_type="TAF_AS_OF",
+                station=station,
+                window_start=cutoff,
+                window_end=cutoff,
+                fetched_at=fetched_at,
+            )
+        cached = self._load_cached_tafs(station, cutoff)
+        return _latest_taf_available_at(cached, cutoff), fetch_limitation
+
+    def _load_cached_tafs(
+        self, station: str, cutoff: datetime
+    ) -> list[EvidenceItem]:
+        payloads = self.raw_store.load_payloads(
+            source_type="TAF",
+            station=station,
+            start_at=cutoff - timedelta(hours=36),
+            end_at=cutoff,
+        )
+        items: list[EvidenceItem] = []
+        for payload in payloads:
+            try:
+                items.append(normalize_taf(payload, cutoff))
+            except (TypeError, ValueError):
+                continue
+        return items
+
+    def _archive_taf_records(
+        self,
+        station: str,
+        records: list[dict[str, Any]],
+        fetched_at: datetime,
+    ) -> None:
+        for payload in records:
+            try:
+                item = normalize_taf(payload, fetched_at)
+            except (TypeError, ValueError):
+                continue
+            if item.values.get("station") != station:
+                continue
+            self.raw_store.archive(
+                source_type="TAF",
+                station=station,
+                record_key=item.evidence_id,
+                observed_at=item.observed_at,
+                source_available_at=item.available_at,
+                fetched_at=fetched_at,
+                payload=payload,
+            )
 
     def _load_outcome(
         self,
@@ -404,6 +533,144 @@ class SelectedMetarAnalogOutcomeRevealer:
             ],
             completeness_warnings=warnings,
         )
+
+
+def _latest_taf_available_at(
+    items: list[EvidenceItem], cutoff: datetime
+) -> EvidenceItem | None:
+    eligible = [
+        item
+        for item in items
+        if item.source_group == "forecast_context"
+        and item.observed_at <= cutoff
+        and item.available_at <= cutoff
+    ]
+    return max(eligible, key=lambda item: item.available_at) if eligible else None
+
+
+def _build_taf_snapshot(
+    item: EvidenceItem, cutoff: datetime, timezone: ZoneInfo
+) -> AnalogTafSnapshot:
+    local_date = cutoff.astimezone(timezone).date()
+    local_day_end = datetime.combine(
+        local_date + timedelta(days=1), time.min, tzinfo=timezone
+    )
+    remaining_periods: list[dict[str, Any]] = []
+    for period in item.values.get("forecast_periods", []):
+        if not isinstance(period, dict):
+            continue
+        start = _iso_datetime(period.get("start"))
+        end = _iso_datetime(period.get("end"))
+        if start is None or end is None:
+            continue
+        if end > cutoff and start < local_day_end:
+            remaining_periods.append(period)
+    hazards = sorted(
+        {
+            str(code)
+            for period in remaining_periods
+            for code in period.get("hazard_codes", [])
+        }
+    )
+    local_day_highs: list[dict[str, Any]] = []
+    for high in item.values.get("temperature_highs", []):
+        if not isinstance(high, dict):
+            continue
+        valid_at = _iso_datetime(high.get("valid_at"))
+        temperature = _number(high.get("temperature_c"))
+        if (
+            valid_at is not None
+            and temperature is not None
+            and valid_at.astimezone(timezone).date() == local_date
+        ):
+            local_day_highs.append(
+                {
+                    "temperature_c": temperature,
+                    "valid_at": valid_at.isoformat(),
+                }
+            )
+    return AnalogTafSnapshot(
+        taf_evidence_id=item.evidence_id,
+        issued_at=item.observed_at,
+        available_at=item.available_at,
+        report_type=str(item.values.get("report_type") or "UNKNOWN"),
+        raw_report=str(item.values.get("raw_report") or item.summary),
+        remaining_local_day_hazard_codes=hazards,
+        local_day_temperature_highs=local_day_highs,
+        maximum_local_day_forecast_temperature_c=(
+            max(high["temperature_c"] for high in local_day_highs)
+            if local_day_highs
+            else None
+        ),
+        remaining_local_day_periods=remaining_periods[:12],
+    )
+
+
+def _build_taf_comparison(
+    candidate_id: str,
+    current: AnalogTafSnapshot | None,
+    historical: AnalogTafSnapshot | None,
+    fetch_limitation: str | None,
+) -> AnalogTafComparison:
+    if current is not None and historical is not None:
+        status = AnalogTafComparisonStatus.COMPARABLE
+    elif current is not None or historical is not None:
+        status = AnalogTafComparisonStatus.PARTIAL
+    else:
+        status = AnalogTafComparisonStatus.UNAVAILABLE
+    current_hazards = set(
+        current.remaining_local_day_hazard_codes if current is not None else []
+    )
+    historical_hazards = set(
+        historical.remaining_local_day_hazard_codes
+        if historical is not None
+        else []
+    )
+    limitations = ["TAF_IS_FORECAST_GUIDANCE_NOT_OBSERVED_CAUSATION"]
+    if current is None:
+        limitations.append("CURRENT_TAF_UNAVAILABLE_AT_CUTOFF")
+    if historical is None:
+        limitations.append("HISTORICAL_TAF_UNAVAILABLE_AT_MATCHED_CUTOFF")
+    if fetch_limitation:
+        limitations.append(fetch_limitation)
+    current_max = (
+        current.maximum_local_day_forecast_temperature_c
+        if current is not None
+        else None
+    )
+    historical_max = (
+        historical.maximum_local_day_forecast_temperature_c
+        if historical is not None
+        else None
+    )
+    if current_max is None or historical_max is None:
+        forecast_max_difference = None
+        limitations.append("TAF_TX_GROUP_NOT_COMPARABLE")
+    else:
+        forecast_max_difference = round(current_max - historical_max, 2)
+    return AnalogTafComparison(
+        candidate_id=candidate_id,
+        status=status,
+        current=current,
+        historical=historical,
+        shared_hazard_codes=sorted(current_hazards & historical_hazards),
+        current_only_hazard_codes=sorted(current_hazards - historical_hazards),
+        historical_only_hazard_codes=sorted(historical_hazards - current_hazards),
+        current_minus_historical_forecast_maximum_c=forecast_max_difference,
+        report_type_matches=(
+            current.report_type == historical.report_type
+            if current is not None and historical is not None
+            else None
+        ),
+        limitations=sorted(set(limitations)),
+    )
+
+
+def _iso_datetime(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo is not None else None
 
 
 def _empty_package(evidence: EvidencePackage) -> EvidencePackage:

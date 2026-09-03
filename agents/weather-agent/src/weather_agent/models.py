@@ -158,6 +158,14 @@ class AnalogApplicability(str, Enum):
     UNAVAILABLE = "UNAVAILABLE"
 
 
+class AnalogTafComparisonStatus(str, Enum):
+    """Availability of a leakage-safe current/historical TAF comparison."""
+
+    COMPARABLE = "COMPARABLE"
+    PARTIAL = "PARTIAL"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
 class SignalTransition(str, Enum):
     """Deterministic relationship between a proposal and the persisted path."""
 
@@ -354,6 +362,45 @@ class AnalogDayPreCutoffComparison(BaseModel):
     comparison_is_applicability_verdict: bool = False
 
 
+class AnalogTafSnapshot(BaseModel):
+    """One TAF that was available at the corresponding local cutoff."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    taf_evidence_id: str = Field(min_length=1)
+    issued_at: datetime
+    available_at: datetime
+    report_type: str = Field(min_length=1)
+    raw_report: str = Field(min_length=1)
+    remaining_local_day_hazard_codes: list[str] = Field(default_factory=list)
+    local_day_temperature_highs: list[dict[str, Any]] = Field(default_factory=list)
+    maximum_local_day_forecast_temperature_c: float | None = None
+    remaining_local_day_periods: list[dict[str, Any]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_times(self) -> "AnalogTafSnapshot":
+        if self.issued_at.tzinfo is None or self.available_at.tzinfo is None:
+            raise ValueError("analogue TAF timestamps must be timezone-aware")
+        return self
+
+
+class AnalogTafComparison(BaseModel):
+    """Current versus selected-day TAF facts at the same local cutoff."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str = Field(min_length=1)
+    status: AnalogTafComparisonStatus
+    current: AnalogTafSnapshot | None = None
+    historical: AnalogTafSnapshot | None = None
+    shared_hazard_codes: list[str] = Field(default_factory=list)
+    current_only_hazard_codes: list[str] = Field(default_factory=list)
+    historical_only_hazard_codes: list[str] = Field(default_factory=list)
+    current_minus_historical_forecast_maximum_c: float | None = None
+    report_type_matches: bool | None = None
+    limitations: list[str] = Field(default_factory=list)
+
+
 class AnalogOutcomeContext(BaseModel):
     """Python-revealed historical outcomes available to the final debate."""
 
@@ -364,6 +411,9 @@ class AnalogOutcomeContext(BaseModel):
     selected_candidate_ids: list[str] = Field(min_length=1, max_length=2)
     outcomes: list[AnalogDayOutcome] = Field(min_length=1, max_length=2)
     pre_cutoff_comparisons: list[AnalogDayPreCutoffComparison] = Field(
+        default_factory=list, max_length=2
+    )
+    taf_comparisons: list[AnalogTafComparison] = Field(
         default_factory=list, max_length=2
     )
     unavailable_selected_candidate_ids: list[str] = Field(default_factory=list)
@@ -400,6 +450,13 @@ class AnalogOutcomeContext(BaseModel):
         if comparison_ids and set(comparison_ids) != set(outcome_ids):
             raise ValueError(
                 "pre-cutoff comparisons must match the revealed analogue outcomes"
+            )
+        taf_ids = [item.candidate_id for item in self.taf_comparisons]
+        if len(taf_ids) != len(set(taf_ids)):
+            raise ValueError("analogue TAF comparisons contain duplicate candidate ids")
+        if taf_ids and set(taf_ids) != set(outcome_ids):
+            raise ValueError(
+                "TAF comparisons must match the revealed analogue outcomes"
             )
         return self
 
@@ -727,6 +784,7 @@ class InvestigationCaseFile(BaseModel):
                 "scientific-case-file-v5",
                 "scientific-case-file-v6",
                 "scientific-case-file-v7",
+                "scientific-case-file-v8",
             )
         )
         if is_current_scientific:
@@ -779,7 +837,9 @@ class InvestigationCaseFile(BaseModel):
                 raise ValueError(
                     "analogue outcomes must match the frozen analogue selection"
                 )
-            if self.case_file_version.startswith("scientific-case-file-v7"):
+            if self.case_file_version.startswith(
+                ("scientific-case-file-v7", "scientific-case-file-v8")
+            ):
                 outcome_ids = {
                     item.candidate_id
                     for item in self.analog_outcome_context.outcomes
@@ -791,6 +851,15 @@ class InvestigationCaseFile(BaseModel):
                 if comparison_ids != outcome_ids:
                     raise ValueError(
                         "V7 case files require one pre-cutoff comparison per outcome"
+                    )
+            if self.case_file_version.startswith("scientific-case-file-v8"):
+                taf_ids = {
+                    item.candidate_id
+                    for item in self.analog_outcome_context.taf_comparisons
+                }
+                if taf_ids != outcome_ids:
+                    raise ValueError(
+                        "V8 case files require one TAF comparison per outcome"
                     )
         unknown = cited - available
         if unknown:

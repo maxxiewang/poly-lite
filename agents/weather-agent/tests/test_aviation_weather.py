@@ -148,6 +148,30 @@ def test_historical_metar_fetch_batches_and_deduplicates() -> None:
     assert len(records.records) == 1
 
 
+def test_historical_taf_fetch_uses_issue_time_and_explicit_date() -> None:
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=[_taf()], request=request)
+
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        base_url="https://aviationweather.test",
+    )
+    client = AviationWeatherClient(http_client)
+    records = asyncio.run(
+        client.fetch_tafs_at(
+            "ZBAA", at=datetime(2026, 8, 28, 2, 15, tzinfo=UTC)
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert len(records.records) == 1
+    assert requests[0].url.params["time"] == "issue"
+    assert requests[0].url.params["date"] == "2026-08-28T02:15:00Z"
+
+
 def test_client_treats_no_content_as_empty_records() -> None:
     http_client = httpx.AsyncClient(
         transport=httpx.MockTransport(lambda request: httpx.Response(204, request=request)),

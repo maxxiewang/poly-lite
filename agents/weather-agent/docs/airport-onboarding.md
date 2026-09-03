@@ -1,6 +1,6 @@
 # 机场接入与公共分析契约
 
-契约版本：`weather-analysis-contract-v6`。初始代码基线：`e2936bc`；
+契约版本：`weather-analysis-contract-v7`。初始代码基线：`e2936bc`；
 当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
@@ -21,8 +21,9 @@ V3移除通用邻近机场METAR和`upstream_surface_network`。其他机场温�
 
 V4加入同一机场近期METAR相似日的无前视召回。Python按机场当地时刻截断历史路径并
 先筛最多五个候选，Scientific Investigator可选择最多两个或明确没有可靠相似日。
-候选阶段禁止向模型暴露截点后的温度和最终日最高；当前尚未实现选择冻结后的结果
-揭示、历史TAF对比和经验最高温走廊，不能把“相似”直接当作阈值结果。
+候选阶段禁止向模型暴露截点后的温度和最终日最高。V5加入选择后结果揭示，V6加入
+今日/历史同截点差异，V7加入历史TAF对比；经验最高温走廊仍未完成，不能把“相似”
+直接当作阈值结果。
 
 ## 1. 业务入口：分析任务
 
@@ -97,17 +98,19 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 的数据。工具顺序可以优化，但不能跳过公共角色及冻结、校验边界。独立`investigate`
 调试入口仍可用于研究动态取证，不代表正式任务的生产权限。
 
-当前公共案卷版本为`scientific-case-file-v7`。它必须包含四类假设：
+当前公共案卷版本为`scientific-case-file-v8`。它必须包含四类假设：
 `NORMAL_VARIABILITY`（H0）、`HEATING_LIMITING`、`HEATING_ENHANCING`和
 `OBSERVATION_OR_DATA_QUALITY`。若证据不能区分这些解释，允许因果状态为
 `UNRESOLVED`并留下空因果链。Python按来源组固定证据角色。正式链先只向Investigator
 提供经过同站、同当地时刻截断的近期相似日候选；选择冻结后，Python才从原始归档中
 揭示最多2个入选日的后续METAR轨迹、最终报告最高温与剩余升温，并写入最终案卷。
-V7同时由Python计算今日与入选日在同一截点的温度路径误差、最新温度、已升幅、斜率、
-停滞、露点差和风场差异；未取得的历史云、辐射和TAF必须明确列为不可比较维度。
+V7由Python计算今日与入选日在同一截点的温度路径误差、最新温度、已升幅、斜率、
+停滞、露点差和风场差异。V8在选择冻结后按相同当地截点查询AWC历史TAF，只采用当时
+已经可获得的版本，对比剩余当地日的对流、降水、低云、强风、变化窗口和可选TX预报；
+缺失、获取失败及AMD/COR差异必须保留。
 两侧与Manager必须输出相似日适用性及理由。这些历史结果不是今日直接观测、不是校准
-概率，不能单独支撑正式方向。当前阈值裁决版本为`scientific-threshold-debate-v6`；
-历史TAF对比和经验温度走廊仍未完成。
+概率，TAF也只是预报背景，二者均不能单独支撑正式方向。当前阈值裁决版本为
+`scientific-threshold-debate-v7`；历史云/辐射对比和经验温度走廊仍未完成。
 
 正式模型输出使用四个固定假设槽位；假设ID和类别由Python生成，不让模型自行维护
 列表完整性。Python会把无因果链的`PARTIAL/ESTABLISHED`保守降为`UNRESOLVED`，并把

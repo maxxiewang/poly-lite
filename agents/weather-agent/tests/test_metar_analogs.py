@@ -2,7 +2,11 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from weather_agent.aviation_weather import FetchedRecords, normalize_metar
+from weather_agent.aviation_weather import (
+    FetchedRecords,
+    normalize_metar,
+    normalize_taf,
+)
 from weather_agent.metar_analogs import (
     RecentMetarAnalogEvidenceProvider,
     SelectedMetarAnalogOutcomeRevealer,
@@ -11,6 +15,7 @@ from weather_agent.metar_analogs import (
 from weather_agent.models import (
     AnalogDaySelection,
     AnalogDaySelectionStatus,
+    AnalogTafComparisonStatus,
     EvidencePackage,
 )
 from weather_agent.observation_store import SQLiteRawWeatherStore
@@ -89,6 +94,48 @@ class _HistoryClient:
     async def fetch_metar_history(self, station, *, start_at, end_at, chunk_hours):
         self.calls.append((station, start_at, end_at, chunk_hours))
         return FetchedRecords(records=self.records, fetched_at=AS_OF)
+
+
+class _HistoricalTafClient:
+    def __init__(self, records: list[dict]) -> None:
+        self.records = records
+        self.calls = []
+
+    async def fetch_tafs_at(self, station, *, at):
+        self.calls.append((station, at))
+        return FetchedRecords(records=self.records, fetched_at=AS_OF)
+
+
+def _taf_record(
+    *, issue_at: datetime, available_at: datetime, local_day: int, temperature: int,
+    weather: str,
+) -> dict:
+    start = datetime(2026, 9, local_day, 0, tzinfo=BEIJING).astimezone(UTC)
+    end = start + timedelta(days=1)
+    return {
+        "icaoId": "ZBAA",
+        "issueTime": issue_at.isoformat(),
+        "dbPopTime": available_at.isoformat(),
+        "validTimeFrom": start.timestamp(),
+        "validTimeTo": end.timestamp(),
+        "rawTAF": (
+            f"TAF ZBAA {issue_at.strftime('%d%H%M')}Z "
+            f"{local_day:02d}00/{local_day:02d}24 CAVOK "
+            f"TX{temperature:02d}/{local_day:02d}07Z"
+        ),
+        "fcsts": [
+            {
+                "timeFrom": start.timestamp(),
+                "timeTo": end.timestamp(),
+                "wxString": weather,
+                "clouds": (
+                    [{"cover": "BKN", "base": 3000, "type": "CB"}]
+                    if "TS" in weather
+                    else []
+                ),
+            }
+        ],
+    }
 
 
 def test_provider_archives_full_history_but_exposes_only_candidate_prefix(tmp_path) -> None:
@@ -197,3 +244,63 @@ def test_no_reliable_selection_does_not_reveal_cached_outcomes(tmp_path) -> None
 
     assert package.items == []
     assert context is None
+
+
+def test_selected_day_taf_is_compared_at_the_same_cutoff_and_cached(tmp_path) -> None:
+    records = []
+    for day in (2, 3):
+        for hour, temperature in zip((6, 7, 8, 9), (22, 24, 26, 28), strict=True):
+            records.append(_local_observation(day, hour, temperature))
+    records.extend([_local_observation(2, 15, 35), _local_observation(2, 19, 32)])
+    store = SQLiteRawWeatherStore(tmp_path / "raw.sqlite3")
+    profile = StationProfileRepository().load("ZBAA")
+    candidates = asyncio.run(
+        RecentMetarAnalogEvidenceProvider(
+            _HistoryClient(records), store, lookback_days=2, candidate_limit=2
+        ).collect("ZBAA", AS_OF, profile)
+    )
+    historical_taf = _taf_record(
+        issue_at=datetime(2026, 9, 1, 21, 0, tzinfo=UTC),
+        available_at=datetime(2026, 9, 1, 22, 0, tzinfo=UTC),
+        local_day=2,
+        temperature=35,
+        weather="-RA",
+    )
+    current_taf = _taf_record(
+        issue_at=datetime(2026, 9, 2, 21, 0, tzinfo=UTC),
+        available_at=datetime(2026, 9, 2, 22, 0, tzinfo=UTC),
+        local_day=3,
+        temperature=33,
+        weather="TSRA",
+    )
+    candidates.items.append(normalize_taf(current_taf, AS_OF))
+    source = next(
+        item
+        for item in candidates.items
+        if item.source_group == "recent_station_analog_candidates"
+    )
+    selected_id = source.values["candidates"][0]["candidate_id"]
+    selection = AnalogDaySelection(
+        status=AnalogDaySelectionStatus.SELECTED,
+        source_evidence_id=source.evidence_id,
+        selected_candidate_ids=[selected_id],
+        rationale="The pre-cutoff paths match.",
+    )
+    taf_client = _HistoricalTafClient([historical_taf])
+    revealer = SelectedMetarAnalogOutcomeRevealer(store, taf_client)
+
+    _, context = asyncio.run(revealer.reveal(candidates, selection, profile))
+    _, repeated = asyncio.run(revealer.reveal(candidates, selection, profile))
+
+    assert context is not None and repeated is not None
+    comparison = context.taf_comparisons[0]
+    assert comparison.status is AnalogTafComparisonStatus.COMPARABLE
+    assert comparison.current_minus_historical_forecast_maximum_c == -2
+    assert comparison.current_only_hazard_codes == [
+        "CONVECTION",
+        "HEATING_LIMITING_CLOUD",
+    ]
+    assert comparison.shared_hazard_codes == ["PRECIPITATION"]
+    assert comparison.historical_only_hazard_codes == []
+    assert "historical_taf" not in context.unavailable_historical_dimensions
+    assert len(taf_client.calls) == 1
