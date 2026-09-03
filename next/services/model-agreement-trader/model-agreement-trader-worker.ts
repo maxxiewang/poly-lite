@@ -8,6 +8,7 @@ import {
 } from '@/database/repositories/model-agreement-trader-repository'
 import { logSqliteLock } from '@/database/db'
 import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 import { aviationTafForecastRepository, type AviationTafSnapshotRow } from '@/database/repositories/aviation-taf-forecast-repository'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
 import type { WeatherComForecastSnapshotRow } from '@/database/repositories/weather-com-forecast-repository'
@@ -468,6 +469,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private notify(signal: ModelAgreementSignalRow, title: string, body: string) {
+    if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) return null
     const key = `${signal.id}\n${title}\n${body}`
     const now = Date.now()
     const lastAt = this.recentNotifications.get(key)
@@ -631,6 +633,7 @@ export class ModelAgreementTraderWorker {
 
   private async recoverFailedOrderStates() {
     const signals = modelAgreementTraderRepository.listRecoverableOrderFailureSignals()
+      .filter((signal) => !manualTradingControlRepository.isAssetManaged(signal.execution_asset_id))
     if (!signals.length) return
     const candidates = signals.flatMap((signal) => {
       const order = modelAgreementTraderRepository.getLatestOrder(signal.id)
@@ -801,6 +804,10 @@ export class ModelAgreementTraderWorker {
       || source.modelPredictionC == null || source.modelRoundedC == null) return
     const line = this.findLine(city, source.targetTemperatureC)
     if (!line) return
+    // A manually managed market stays outside the batch strategy even after
+    // its exchange position disappears. Do not create, refresh or notify a
+    // signal for its NO asset.
+    if (manualTradingControlRepository.isAssetManaged(line.noAssetId)) return
     const station = city.airportCode!.trim().toUpperCase()
     const key = `${station}:${source.localDate}:${STRATEGY_VERSION}:NO:${line.noAssetId}`
     const existing = modelAgreementTraderRepository.getSignalByKey(key)
@@ -927,6 +934,7 @@ export class ModelAgreementTraderWorker {
 
   private async reconcileOpenSignals(latestByStation: Map<string, ThreeWayFloorSource>) {
     for (const signal of modelAgreementTraderRepository.listOpenSignals()) {
+      if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) continue
       if (signal.execution_side !== 'NO' || signal.strategy_version !== STRATEGY_VERSION) {
         await this.closeSignal(signal, 'strategy_changed_to_three_way_floor_t_minus_1_no', 'invalidated')
         continue
@@ -1134,6 +1142,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private async evaluateSignal(signal: ModelAgreementSignalRow, allowNewOrders = true) {
+    if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) return
     if (Date.now() >= Date.parse(signal.expires_at)) return this.closeSignal(signal, 'market_day_expired', 'expired')
     // A terminal signal is immutable. In particular, never turn an already
     // submitted/executed order into a second order on the next poll.
@@ -1332,6 +1341,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private async submitNoTaker(signal: ModelAgreementSignalRow, quotes: MarketQuotes, cancelledGtdCount: number) {
+    if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) return
     const ask = quotes.no.ask
     if (!this.eligibleNoLimit(ask)) return
     if (ask >= this.takerMaxAsk - EPSILON) {
@@ -1368,6 +1378,11 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'signal_condition_asset_fused_before_submission' })
       return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
+    }
+    if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) {
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'manual_trading_control_before_submission' })
+      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed', invalidReason: null })
+      return
     }
     try {
       const response = await placePolymarketGtdOrder({
@@ -1430,6 +1445,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private async submitGtd(signal: ModelAgreementSignalRow, quotes: MarketQuotes) {
+    if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) return
     if (quotes.no.bid == null) return
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
@@ -1462,6 +1478,11 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
       modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'signal_condition_asset_fused_before_submission' })
       return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
+    }
+    if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) {
+      modelAgreementTraderRepository.updateOrder(order.id, { status: 'failed', error: 'manual_trading_control_before_submission' })
+      modelAgreementTraderRepository.updateSignal(signal.id, { status: 'armed', invalidReason: null })
+      return
     }
     try {
       const response = await placePolymarketGtdOrder({

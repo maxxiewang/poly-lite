@@ -1,6 +1,7 @@
 import type { City } from '@/app/weatherlist/types'
 import { aviationTafForecastRepository } from '@/database/repositories/aviation-taf-forecast-repository'
 import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 import { modelAgreementTraderRepository } from '@/database/repositories/model-agreement-trader-repository'
 import { weatherComForecastRepository } from '@/database/repositories/weather-com-forecast-repository'
 import { weatherModelInferenceRepository } from '@/database/repositories/weather-model-inference-repository'
@@ -319,6 +320,10 @@ export class WeatherPositionFuseWorker {
     try {
       const positionByAsset = new Map(positions.map((position) => [position.asset, position]))
       for (const exit of weatherPositionFuseRepository.listRecoverableExits()) {
+        if (manualTradingControlRepository.isManaged({
+          conditionId: exit.condition_id,
+          assetId: exit.asset_id,
+        })) continue
         const position = positionByAsset.get(exit.asset_id)
         if (!position) {
           const confirmations = (this.absentExitConfirmations.get(exit.id) ?? 0) + 1
@@ -359,6 +364,10 @@ export class WeatherPositionFuseWorker {
     }
 
     for (const position of positions) {
+      if (manualTradingControlRepository.isManaged({
+        conditionId: position.conditionId,
+        assetId: position.asset,
+      })) continue
       // The recovery path already handled this exchange position using fresh
       // open-order/trade/position evidence. Do not submit twice from a stale
       // portfolio snapshot in the same worker tick.

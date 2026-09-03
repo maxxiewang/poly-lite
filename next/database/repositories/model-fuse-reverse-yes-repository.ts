@@ -247,18 +247,24 @@ class ModelFuseReverseYesRepository {
       WHERE fuse_exit_id IN (${placeholders}) ORDER BY id DESC`).all(...exitIds) as ModelFuseReverseYesSignalRow[]
   }
 
-  claimActionable(workerId: string, limit = 10, leaseSeconds = 45) {
+  claimActionable(workerId: string, limit = 10, leaseSeconds = 45, excludedNoAssetIds: string[] = []) {
     this.ensureTables()
     const db = getDatabase()
     // The common idle path is read-only and must not acquire SQLite's global
     // writer lock every polling interval. Competing processes may read the
     // same candidate, but the conditional UPDATE below is the atomic claim;
     // only one process can change an expired/null lease.
+    const excluded = Array.from(new Set(excludedNoAssetIds.map((value) => value.trim()).filter(Boolean)))
+    const exclusionSql = excluded.length ? `AND no_asset_id NOT IN (${excluded.map(() => '?').join(', ')})` : ''
     const candidates = db.prepare(`SELECT id FROM model_fuse_reverse_yes_signals
       WHERE status IN ('armed','blocked','entry_submitting','entry_live','entry_filled','exit_submitting','exit_live')
         AND (next_action_at IS NULL OR datetime(next_action_at)<=datetime('now'))
         AND (lease_until IS NULL OR datetime(lease_until)<=datetime('now'))
-      ORDER BY updated_at ASC, id ASC LIMIT ?`).all(Math.max(1, Math.min(25, limit))) as Array<{ id: number }>
+        ${exclusionSql}
+      ORDER BY updated_at ASC, id ASC LIMIT ?`).all(
+        ...excluded,
+        Math.max(1, Math.min(25, limit)),
+      ) as Array<{ id: number }>
     const claimed: ModelFuseReverseYesSignalRow[] = []
     for (const candidate of candidates) {
       const result = db.prepare(`UPDATE model_fuse_reverse_yes_signals

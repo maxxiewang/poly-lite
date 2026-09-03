@@ -2,6 +2,7 @@ import {
   modelFuseReverseYesRepository,
   type ModelFuseReverseYesSignalRow,
 } from '@/database/repositories/model-fuse-reverse-yes-repository'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 import { ModelFuseReverseYesEntryExecutor } from './model-fuse-reverse-yes-entry-executor'
 import { ModelFuseReverseYesExitExecutor } from './model-fuse-reverse-yes-exit-executor'
 import { modelFuseReverseYesConfigFromEnv } from './model-fuse-reverse-yes-registrar'
@@ -80,7 +81,8 @@ export class ModelFuseReverseYesWorker {
     this.tickInFlight = true
     this.status.lastTickAt = new Date().toISOString()
     try {
-      const signals = modelFuseReverseYesRepository.claimActionable(this.workerId, 5, 45)
+      const excludedNoAssetIds = manualTradingControlRepository.listManaged().map((control) => control.asset_id)
+      const signals = modelFuseReverseYesRepository.claimActionable(this.workerId, 5, 45, excludedNoAssetIds)
       for (const signal of signals) {
         try {
           await this.processSignal(signal)

@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 
 type FakOrderRequest = { tokenId: string; amount: number; maxSpend: number; orderType: 'FAK' }
 type SellFakOrderRequest = { mode: 'market'; side: 'SELL'; tokenId: string; shares: number; orderType: 'FAK' }
@@ -149,19 +150,33 @@ class PolymarketFakOrderClient {
 
 const fakOrderClient = new PolymarketFakOrderClient()
 
+function manualTradingBlocked(tokenId: string) {
+  return manualTradingControlRepository.isAssetManaged(tokenId)
+    ? Promise.reject(new Error(`manual_trading_control: automated order blocked for token ${tokenId}`))
+    : null
+}
+
 export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number }) {
+  const blocked = manualTradingBlocked(input.tokenId)
+  if (blocked) return blocked
   return fakOrderClient.place(input)
 }
 
 export function placePolymarketGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {
+  const blocked = manualTradingBlocked(input.tokenId)
+  if (blocked) return blocked
   return fakOrderClient.placeGtd({ mode: 'limit', ...input })
 }
 
 export function placePolymarketSellGtdOrder(input: { tokenId: string; price: number; size: number; expiration: number; postOnly?: boolean }) {
+  const blocked = manualTradingBlocked(input.tokenId)
+  if (blocked) return blocked
   return fakOrderClient.placeGtd({ mode: 'limit', side: 'SELL', ...input })
 }
 
 export function placePolymarketSellFakOrder(input: { tokenId: string; shares: number }) {
+  const blocked = manualTradingBlocked(input.tokenId)
+  if (blocked) return blocked
   return fakOrderClient.placeSellFak(input)
 }
 

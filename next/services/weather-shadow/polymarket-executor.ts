@@ -1,4 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 import path from 'node:path'
 import { weatherShadowRepository } from '@/database/repositories/weather-shadow-repository'
 import { centsPrice } from './flash-crash-order-helpers'
@@ -358,6 +359,9 @@ function placePolymarketOrder(input: OrderRequest) {
 }
 
 export function placePolymarketFakOrder(input: { tokenId: string; amount: number; maxSpend: number }) {
+  if (manualTradingControlRepository.isAssetManaged(input.tokenId)) {
+    return Promise.reject(new Error(`manual_trading_control: automated order blocked for token ${input.tokenId}`))
+  }
   return placePolymarketOrder({ ...input, orderType: 'FAK' })
 }
 

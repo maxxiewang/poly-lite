@@ -2,6 +2,7 @@ import {
   modelFuseReverseYesRepository,
   type ModelFuseReverseYesSignalRow,
 } from '@/database/repositories/model-fuse-reverse-yes-repository'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 import {
   placePolymarketSellGtdOrder,
   reconcilePolymarketOrder,
@@ -42,6 +43,7 @@ export class ModelFuseReverseYesExitExecutor {
   ) {}
 
   async process(signal: ModelFuseReverseYesSignalRow) {
+    if (manualTradingControlRepository.isAssetManaged(signal.no_asset_id)) return 'ignored' as const
     if (signal.status === 'exit_live') return this.refreshLiveOrder(signal)
     if (signal.status !== 'entry_filled') return 'ignored' as const
     return this.submitExit(signal)
@@ -101,6 +103,15 @@ export class ModelFuseReverseYesExitExecutor {
       status: 'exit_submitting', exit_target_price: targetPrice,
       reason: `reverse_yes_exit_${attempt}_submitting`, error: null, next_action_at: null,
     })
+    if (manualTradingControlRepository.isAssetManaged(signal.no_asset_id)) {
+      modelFuseReverseYesRepository.updateOrder(orderId, {
+        status: 'failed', error: 'manual_trading_control_before_submission',
+      })
+      modelFuseReverseYesRepository.updateSignal(signal.id, {
+        status: 'entry_filled', reason: 'manual_trading_control', error: null, next_action_at: null,
+      })
+      return 'ignored' as const
+    }
     try {
       // Not post-only: if the market has already reached the 2x target, a
       // normal limit SELL should execute immediately at target or better.

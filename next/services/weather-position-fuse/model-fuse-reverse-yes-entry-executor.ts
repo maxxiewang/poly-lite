@@ -3,6 +3,7 @@ import {
   type ModelFuseReverseYesOrderRow,
   type ModelFuseReverseYesSignalRow,
 } from '@/database/repositories/model-fuse-reverse-yes-repository'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 import {
   cancelPolymarketOrder,
   placePolymarketGtdOrder,
@@ -67,6 +68,7 @@ export class ModelFuseReverseYesEntryExecutor {
   ) {}
 
   async process(signal: ModelFuseReverseYesSignalRow) {
+    if (manualTradingControlRepository.isAssetManaged(signal.no_asset_id)) return 'ignored' as const
     if (signal.status === 'entry_live') return this.refreshLiveOrder(signal)
     if (signal.status !== 'armed' && signal.status !== 'blocked') return 'ignored' as const
     if (Date.parse(signal.market_expires_at) <= Date.now() + 5 * 60_000) {
@@ -131,6 +133,15 @@ export class ModelFuseReverseYesEntryExecutor {
       status: 'entry_submitting', entry_attempts: attempt,
       reason: `reverse_yes_gtd_${attempt}_submitting`, error: null, next_action_at: null,
     })
+    if (manualTradingControlRepository.isAssetManaged(signal.no_asset_id)) {
+      modelFuseReverseYesRepository.updateOrder(orderId, {
+        status: 'failed', error: 'manual_trading_control_before_submission',
+      })
+      modelFuseReverseYesRepository.updateSignal(signal.id, {
+        status: 'armed', reason: 'manual_trading_control', error: null, next_action_at: null,
+      })
+      return 'ignored' as const
+    }
     try {
       const response = await this.dependencies.placeGtd({
         tokenId: signal.yes_asset_id,

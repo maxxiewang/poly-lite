@@ -2,6 +2,7 @@ import {
   weatherPositionFuseRepository,
   type FuseExitRow,
 } from '@/database/repositories/weather-position-fuse-repository'
+import { manualTradingControlRepository } from '@/database/repositories/manual-trading-control-repository'
 import { logSqliteLock } from '@/database/db'
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 import {
@@ -172,6 +173,16 @@ class WeatherPositionFuseExecutor {
       remainingSize,
       status: 'partial',
       reason: 'manual_sell_paused',
+      error: null,
+    })
+    return 'partial' as const
+  }
+
+  private manualIntervention(exitId: number, remainingSize: number) {
+    this.persistProgress(exitId, {
+      remainingSize,
+      status: 'partial',
+      reason: 'manual_trading_control',
       error: null,
     })
     return 'partial' as const
@@ -449,6 +460,11 @@ class WeatherPositionFuseExecutor {
   }
 
   private async exitPosition(trigger: PositionFuseContext, position: PolymarketCurrentPosition) {
+    if (manualTradingControlRepository.isManaged({
+      conditionId: position.conditionId,
+      assetId: position.asset,
+    })) return 'ignored' as const
+
     // A NO position at 99c or above is already effectively settled in our
     // favour. This shared guard applies to both abnormal-weather and
     // three-source-condition triggers before any claim, cancellation or SELL.
@@ -521,6 +537,10 @@ class WeatherPositionFuseExecutor {
       return 'shadow' as const
     }
 
+    if (manualTradingControlRepository.isManaged({ conditionId: position.conditionId, assetId: position.asset })) {
+      return this.manualIntervention(exit.id, position.size)
+    }
+
     let remaining = Math.max(0, position.size)
     try {
       // Prevent an outstanding BUY from refilling while the fuse is exiting.
@@ -563,6 +583,9 @@ class WeatherPositionFuseExecutor {
         // Detection, event locks and audit continue, but no SELL reaches the SDK.
         if (!weatherPositionFuseRepository.getSellControl().enabled) {
           return this.pauseSell(exit.id, remaining)
+        }
+        if (manualTradingControlRepository.isManaged({ conditionId: position.conditionId, assetId: position.asset })) {
+          return this.manualIntervention(exit.id, remaining)
         }
         try {
           const placement = await placePolymarketSellGtdOrder({
@@ -671,6 +694,9 @@ class WeatherPositionFuseExecutor {
         let fakError: string | null = null
         if (!weatherPositionFuseRepository.getSellControl().enabled) {
           return this.pauseSell(exit.id, remaining)
+        }
+        if (manualTradingControlRepository.isManaged({ conditionId: position.conditionId, assetId: position.asset })) {
+          return this.manualIntervention(exit.id, remaining)
         }
         try {
           const placement = await placePolymarketSellFakOrder({ tokenId: position.asset, shares: requestedSize })

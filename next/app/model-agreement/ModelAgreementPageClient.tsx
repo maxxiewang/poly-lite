@@ -330,14 +330,18 @@ const fuseStatusStyles: Record<FuseExitStatus, string> = {
 }
 
 function fuseExitStatusLabel(exit: FuseExit) {
+  if (exit.reason === 'manual_trading_control') return '人工托管'
   return exit.reason === 'manual_sell_paused' ? '卖出已暂停' : fuseStatusLabels[exit.status]
 }
 
 function fuseExitStatusStyle(exit: FuseExit) {
-  return exit.reason === 'manual_sell_paused' ? 'bg-amber-100 text-amber-800' : fuseStatusStyles[exit.status]
+  return exit.reason === 'manual_sell_paused' || exit.reason === 'manual_trading_control'
+    ? 'bg-amber-100 text-amber-800'
+    : fuseStatusStyles[exit.status]
 }
 
 function fuseExitReason(exit: FuseExit) {
+  if (exit.reason === 'manual_trading_control') return '该市场已人工托管，批量程序未提交 SELL'
   return exit.reason === 'manual_sell_paused'
     ? '前端已暂停熔断卖出，未向交易所提交 SELL'
     : exit.error || exit.reason || `GTD ${exit.passive_attempts} 次 · FAK ${exit.fak_attempts} 次`
