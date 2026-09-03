@@ -200,3 +200,8 @@ get_latest_weather_decision(...)
 ```
 
 这样 Trading Agent 既有自主性，又不会污染 Weather Agent 的独立天气判断。
+
+======================================================
+需要注意的一点（顺带修复，非本次范围）
+src/weather_agent/replay.py:361 存在一处未提交的、进行中的笔误：def replay_frozen_forecasts( 被误写成了 class DistributionReplayScore(BaseModel):，导致全部测试无法收集。我把它恢复为 def replay_frozen_forecasts( 才得以运行测试——请确认这与你手上正在进行的 analog-shadow-verification 工作一致。
+当前状态对应交付口径：配置完成 / 离线链路验证；真实 GOES/航空/雷达来源、付费视觉与完整模型链、阈值命中/弃权/翻转评价尚未完成。
