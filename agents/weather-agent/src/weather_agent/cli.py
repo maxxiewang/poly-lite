@@ -100,10 +100,7 @@ from weather_agent.satellite_scene import (
     SceneFrameInput,
     SceneVisualAsset,
 )
-from weather_agent.service import (
-    ScientificThresholdWorkflowService,
-    WeatherAnalysisService,
-)
+from weather_agent.service import ScientificThresholdWorkflowService
 from weather_agent.shadow import run_shadow_tick
 from weather_agent.validation import (
     missing_evidence_requirements,
@@ -670,12 +667,8 @@ def main() -> None:
 
     analyst = _build_weather_analyst(profile, config.llm, args.model)
     agents = (
-        (
-            analyst.investigator.build_session_agent(profile),
-            *analyst.build_agents(profile),
-        )
-        if isinstance(analyst, OpenAIThresholdDebateAnalyst)
-        else (analyst.build_agent(profile),)
+        analyst.investigator.build_session_agent(profile),
+        *analyst.build_agents(profile),
     )
     print(
         json.dumps(
@@ -1049,10 +1042,7 @@ async def _analyze(
     task_id: str | None = None,
 ):
     profile = StationProfileRepository().load(station)
-    if (
-        profile.decision_architecture == "scientific_threshold_debate"
-        and threshold_c is None
-    ):
+    if threshold_c is None:
         raise ValueError(
             f"{station} scientific threshold analysis requires --threshold-c; "
             "the event is interpreted as strictly greater than that value"
@@ -1073,82 +1063,58 @@ async def _analyze(
     )
     analyst = _build_weather_analyst(profile, llm_config, model)
     repository = SQLiteWeatherRepository(database)
-    if profile.decision_architecture == "scientific_threshold_debate":
-        assert threshold_c is not None
-        if not isinstance(analyst, OpenAIThresholdDebateAnalyst):
-            raise TypeError("scientific profile requires threshold debate analyst")
-        raw_store = SQLiteRawWeatherStore(database)
-        service = ScientificThresholdWorkflowService(
-            initial_provider=AviationWeatherEvidenceProvider(
-                AviationWeatherClient(), raw_store, metar_hours=hours
-            ),
-            registry=_dynamic_investigation_registry(
-                database,
-                hours,
-                himawari,
-                profile,
-                weather_config,
-                scene_analyzer,
-                radar_scene_analyzer,
-            ),
-            enrichers=_deterministic_enrichers(database),
-            investigator=analyst.investigator,
-            analyst=analyst,
-            repository=repository,
-            investigation_repository=repository,
-            max_tool_calls=weather_config.investigation_tool_budget,
-            stage_timeout_seconds=weather_config.workflow_stage_timeout_seconds,
-            event_sink=lambda event: print(
-                json.dumps(event, ensure_ascii=False),
-                file=sys.stderr,
-                flush=True,
-            ),
-            analog_outcome_revealer=(
-                SelectedMetarAnalogOutcomeRevealer(
-                    raw_store,
-                    AviationWeatherClient()
-                    if weather_config.analog_historical_taf
-                    else None,
-                )
-                if weather_config.recent_metar_analogs
-                else None
-            ),
-        )
-        return await service.run(
-            station,
-            datetime.now(timezone.utc),
-            threshold_c=threshold_c,
-            request_id=request_id,
-            task_id=task_id,
-        )
-    service = WeatherAnalysisService(
-        evidence_provider=_live_provider(
+    assert threshold_c is not None
+    if not isinstance(analyst, OpenAIThresholdDebateAnalyst):
+        raise TypeError("scientific profile requires threshold debate analyst")
+    raw_store = SQLiteRawWeatherStore(database)
+    service = ScientificThresholdWorkflowService(
+        initial_provider=AviationWeatherEvidenceProvider(
+            AviationWeatherClient(), raw_store, metar_hours=hours
+        ),
+        registry=_dynamic_investigation_registry(
             database,
             hours,
             himawari,
-            StationProfileRepository().load(station),
+            profile,
             weather_config,
             scene_analyzer,
             radar_scene_analyzer,
         ),
+        enrichers=_deterministic_enrichers(database),
+        investigator=analyst.investigator,
         analyst=analyst,
         repository=repository,
+        investigation_repository=repository,
+        max_tool_calls=weather_config.investigation_tool_budget,
+        stage_timeout_seconds=weather_config.workflow_stage_timeout_seconds,
+        event_sink=lambda event: print(
+            json.dumps(event, ensure_ascii=False),
+            file=sys.stderr,
+            flush=True,
+        ),
+        analog_outcome_revealer=(
+            SelectedMetarAnalogOutcomeRevealer(
+                raw_store,
+                AviationWeatherClient()
+                if weather_config.analog_historical_taf
+                else None,
+            )
+            if weather_config.recent_metar_analogs
+            else None
+        ),
     )
     return await service.run(
-        station, datetime.now(timezone.utc), threshold_c=threshold_c
+        station,
+        datetime.now(timezone.utc),
+        threshold_c=threshold_c,
+        request_id=request_id,
+        task_id=task_id,
     )
 
 
 def _build_weather_analyst(profile: StationProfile, llm_config, model: str | None):
-    """Select a versioned station decision architecture without LLM routing."""
-    if profile.decision_architecture in {
-        "hot_cold_debate",
-        "scientific_threshold_debate",
-    }:
-        return OpenAIThresholdDebateAnalyst.from_config(
-            llm_config, model_override=model
-        )
-    return OpenAIWeatherAnalyst.from_config(llm_config, model_override=model)
+    """Construct the scientific threshold debate analyst."""
+    return OpenAIThresholdDebateAnalyst.from_config(llm_config, model_override=model)
 
 
 def _meteosat_provider(database: str, weather_config, *, scene_analyzer=None):

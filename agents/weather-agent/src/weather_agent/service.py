@@ -74,58 +74,6 @@ class AnalysisRun:
     workflow_timings: tuple[WorkflowStageTiming, ...] = ()
 
 
-class WeatherAnalysisService:
-    def __init__(
-        self,
-        evidence_provider: EvidenceProvider,
-        analyst: WeatherAnalyst,
-        repository: WeatherRepository,
-        profiles: StationProfileRepository | None = None,
-    ) -> None:
-        self.evidence_provider = evidence_provider
-        self.analyst = analyst
-        self.repository = repository
-        self.profiles = profiles or StationProfileRepository()
-
-    async def run(
-        self, station: str, as_of: datetime, *, threshold_c: float | None = None
-    ) -> AnalysisRun:
-        if as_of.tzinfo is None:
-            raise ValueError("as_of must be timezone-aware")
-        profile = self.profiles.load(station)
-        local_date = as_of.astimezone(ZoneInfo(profile.timezone)).date()
-        previous_state = self.repository.load_state(profile.station, local_date)
-        evidence = await self.evidence_provider.collect(
-            profile.station, as_of, profile
-        )
-        request = AnalysisRequest(
-            evidence=evidence,
-            previous_state=previous_state,
-            observation_context=build_observation_context(evidence, previous_state),
-            threshold_question=(
-                build_threshold_question(evidence, threshold_c)
-                if threshold_c is not None
-                else None
-            ),
-        )
-        raw_signal, decision_trace = await _analyze_frozen_request(
-            self.analyst, request, profile
-        )
-        signal, state = stabilize_weather_signal(
-            raw_signal,
-            evidence,
-            local_date,
-            previous_state,
-        )
-        self.repository.save(signal, state, evidence, decision_trace)
-        return AnalysisRun(
-            signal=signal,
-            state=state,
-            evidence=evidence,
-            decision_trace=decision_trace,
-        )
-
-
 class ScientificThresholdWorkflowService:
     """Production workflow: Python collection, frozen case file, debate."""
 

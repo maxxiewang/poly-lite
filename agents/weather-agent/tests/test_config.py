@@ -5,7 +5,6 @@ from pydantic import ValidationError
 
 from weather_agent.config import ApiConfig, LLMConfig, WeatherRuntimeConfig, load_config
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
-from weather_agent.profiles import StationProfileRepository
 
 
 def test_toml_config_builds_compatible_sdk_model_without_api_call(tmp_path) -> None:
@@ -32,9 +31,8 @@ himawari = false
 
     config = load_config(path)
     analyst = OpenAIWeatherAnalyst.from_config(config.llm)
-    agent = analyst.build_agent(StationProfileRepository().load("ZBAA"))
 
-    assert isinstance(agent.model, OpenAIChatCompletionsModel)
+    assert isinstance(analyst.model, OpenAIChatCompletionsModel)
     assert analyst.model_name == "cc-test-model"
     assert analyst.api_mode == "chat_completions"
     assert analyst.base_url == "https://cc.example.test/v1"

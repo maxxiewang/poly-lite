@@ -6,26 +6,17 @@ import pytest
 
 from weather_agent.models import (
     AnalysisProposal,
-    AnalystDecision,
-    CaseFileAssessment,
     DirectionalHeatingCase,
-    EvidenceAssessmentStatus,
     EvidenceItem,
     EvidencePackage,
     HeatingPhase,
     HeatingDecisionTrace,
-    InvestigationCaseFile,
-    InvestigationFindings,
     PathTendency,
     Predictability,
-    ThresholdDecisionTrace,
     ThresholdQuestion,
-    ThresholdScenarioCase,
-    ThresholdScenarioSide,
     ThresholdVerdict,
 )
 from weather_agent.repository import SQLiteWeatherRepository
-from weather_agent.service import WeatherAnalysisService
 from weather_agent.service import build_threshold_question
 from weather_agent.profiles import StationProfileRepository
 from weather_agent.validation import missing_evidence_requirements, validate_proposal
@@ -73,89 +64,6 @@ class FrozenEvidenceProvider:
                 for index, group in enumerate(groups, start=1)
             ],
         )
-
-
-class FixedAnalyst:
-    async def analyze(self, request, profile):
-        return AnalysisProposal(
-            path_tendency=PathTendency.COLD,
-            heating_phase=HeatingPhase.RECOVERING,
-            dominant_mechanism="CLOUD_RADIATION",
-            predictability=Predictability.HIGH,
-            supporting_evidence_ids=["evidence-1", "evidence-2", "evidence-5"],
-            counter_evidence_ids=["evidence-3"],
-            uncertainties=["Cloud clearance durability"],
-            invalidation_conditions=["Sustained above-baseline radiation"],
-            rationale="Heating resumed, but the accumulated deficit remains.",
-        )
-
-
-def test_service_validates_and_persists_the_run(tmp_path) -> None:
-    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
-    service = WeatherAnalysisService(
-        evidence_provider=FrozenEvidenceProvider(),
-        analyst=FixedAnalyst(),
-        repository=repository,
-    )
-    as_of = datetime(2026, 8, 28, 5, 0, tzinfo=UTC)
-
-    run = asyncio.run(service.run("ZBAA", as_of))
-    saved = repository.load_state("ZBAA", run.state.local_date)
-
-    assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v9"
-    assert saved == run.state
-    assert repository.count_signals() == 1
-    assert repository.list_evidence_snapshots("ZBAA") == [run.evidence]
-
-
-def test_service_persists_the_hot_cold_decision_trace(tmp_path) -> None:
-    class DebateAnalyst(FixedAnalyst):
-        async def analyze(self, request, profile):
-            proposal = await super().analyze(request, profile)
-            case_fields = {
-                "case_strength": Predictability.MEDIUM,
-                "mechanism_chain": ["evidence", "path"],
-                "counter_evidence_ids": [],
-                "strongest_counterargument": "The other path remains possible.",
-            }
-            return AnalystDecision(
-                proposal=proposal,
-                trace=HeatingDecisionTrace(
-                    station=profile.station,
-                    as_of=request.evidence.as_of,
-                    strategy_version="test-debate-v1",
-                    hot_case=DirectionalHeatingCase(
-                        stance=PathTendency.HOT,
-                        thesis="Radiation could support recovery.",
-                        supporting_evidence_ids=["evidence-3"],
-                        **case_fields,
-                    ),
-                    cold_case=DirectionalHeatingCase(
-                        stance=PathTendency.COLD,
-                        thesis="Cloud could preserve the heating debt.",
-                        supporting_evidence_ids=["evidence-2"],
-                        **case_fields,
-                    ),
-                    final_proposal=proposal,
-                ),
-            )
-
-    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
-    service = WeatherAnalysisService(
-        evidence_provider=FrozenEvidenceProvider(),
-        analyst=DebateAnalyst(),
-        repository=repository,
-    )
-
-    run = asyncio.run(
-        service.run("ZBAA", datetime(2026, 8, 28, 5, 0, tzinfo=UTC))
-    )
-
-    traces = repository.list_decision_traces("ZBAA")
-    assert run.decision_trace == traces[0]
-    assert traces[0].hot_case.stance is PathTendency.HOT
-    assert traces[0].cold_case.stance is PathTendency.COLD
 
 
 def test_repository_migrates_legacy_decision_trace_identity(tmp_path) -> None:
@@ -224,152 +132,6 @@ def test_repository_migrates_legacy_decision_trace_identity(tmp_path) -> None:
             )
         }
     assert {"decision_trace_id", "task_id", "threshold_c"} <= columns
-
-
-def test_service_persists_scientific_case_file_and_threshold_trace(tmp_path) -> None:
-    class ScientificThresholdAnalyst:
-        async def analyze(self, request, profile):
-            question = request.threshold_question
-            assert question is not None
-            assessment = CaseFileAssessment(
-                status=EvidenceAssessmentStatus.SUPPORTIVE,
-                finding="The frozen observations support continued heating.",
-                confidence=Predictability.MEDIUM,
-                supporting_evidence_ids=["evidence-1"],
-            )
-            case_file = InvestigationCaseFile(
-                station=profile.station,
-                as_of=request.evidence.as_of,
-                case_file_version="test-case-v1",
-                task=question,
-                evidence_ids=sorted(
-                    item.evidence_id for item in request.evidence.items
-                ),
-                findings=InvestigationFindings(
-                    phenomenon=assessment,
-                    regional_consistency=assessment,
-                    surface_energy=assessment,
-                    cloud_attribution=assessment,
-                    independent_verification=assessment,
-                    background_modifiers=assessment,
-                    remaining_heating_assessment=assessment,
-                    causal_chain=["observed heating", "strict crossing remains plausible"],
-                    evidence_quality=Predictability.MEDIUM,
-                    stop_reason="Both threshold scenarios can be compared.",
-                ),
-            )
-            proposal = AnalysisProposal(
-                path_tendency=PathTendency.HOT,
-                heating_phase=HeatingPhase.HEATING,
-                predictability=Predictability.MEDIUM,
-                supporting_evidence_ids=["evidence-1", "evidence-5"],
-                rationale="Observed heating remains active.",
-                threshold_c=question.threshold_c,
-                threshold_verdict=ThresholdVerdict.EXCEEDS_THRESHOLD,
-                threshold_predictability=Predictability.MEDIUM,
-                threshold_rationale="A valid 30 C report remains plausible.",
-            )
-            common = {
-                "case_strength": Predictability.MEDIUM,
-                "mechanism_chain": ["case-file fact", "threshold outcome"],
-                "supporting_evidence_ids": ["evidence-1"],
-                "strongest_counterargument": "The opposite side remains possible.",
-            }
-            return AnalystDecision(
-                proposal=proposal,
-                trace=ThresholdDecisionTrace(
-                    station=profile.station,
-                    as_of=request.evidence.as_of,
-                    strategy_version="test-threshold-v1",
-                    investigation_case_file=case_file,
-                    exceeds_case=ThresholdScenarioCase(
-                        side=ThresholdScenarioSide.EXCEEDS_THRESHOLD,
-                        thesis="Heating continues to 30 C.",
-                        **common,
-                    ),
-                    does_not_exceed_case=ThresholdScenarioCase(
-                        side=ThresholdScenarioSide.DOES_NOT_EXCEED_THRESHOLD,
-                        thesis="Heating stalls at or below 29 C.",
-                        **common,
-                    ),
-                    final_proposal=proposal,
-                ),
-            )
-
-    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
-    service = WeatherAnalysisService(
-        evidence_provider=FrozenEvidenceProvider(),
-        analyst=ScientificThresholdAnalyst(),
-        repository=repository,
-    )
-
-    run = asyncio.run(
-        service.run(
-            "ZBAA",
-            datetime(2026, 8, 28, 5, 0, tzinfo=UTC),
-            threshold_c=29,
-        )
-    )
-
-    saved = repository.list_decision_traces("ZBAA")
-    assert saved == [run.decision_trace]
-    assert isinstance(saved[0], ThresholdDecisionTrace)
-    assert saved[0].investigation_case_file.task.operator == ">"
-
-
-def test_service_rejects_evidence_ids_invented_by_the_analyst(tmp_path) -> None:
-    class InventingAnalyst(FixedAnalyst):
-        async def analyze(self, request, profile):
-            proposal = await super().analyze(request, profile)
-            return proposal.model_copy(
-                update={"supporting_evidence_ids": ["not-in-snapshot"]}
-            )
-
-    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
-    service = WeatherAnalysisService(
-        evidence_provider=FrozenEvidenceProvider(),
-        analyst=InventingAnalyst(),
-        repository=repository,
-    )
-
-    try:
-        asyncio.run(service.run("KDAL", datetime(2026, 8, 28, 5, 0, tzinfo=UTC)))
-    except ValueError as error:
-        assert "unknown evidence" in str(error)
-    else:
-        raise AssertionError("invented evidence id should have been rejected")
-
-    assert repository.count_signals() == 0
-
-
-def test_service_retries_unknown_evidence_once_on_same_snapshot(tmp_path) -> None:
-    class RecoveringAnalyst(FixedAnalyst):
-        calls = 0
-
-        async def analyze(self, request, profile):
-            self.calls += 1
-            proposal = await super().analyze(request, profile)
-            if self.calls == 1:
-                return proposal.model_copy(
-                    update={"supporting_evidence_ids": ["invented-first-attempt"]}
-                )
-            return proposal
-
-    analyst = RecoveringAnalyst()
-    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
-    service = WeatherAnalysisService(
-        evidence_provider=FrozenEvidenceProvider(),
-        analyst=analyst,
-        repository=repository,
-    )
-
-    run = asyncio.run(
-        service.run("ZBAA", datetime(2026, 8, 28, 5, 0, tzinfo=UTC))
-    )
-
-    assert analyst.calls == 2
-    assert run.signal.signal_eligible is True
-    assert repository.count_signals() == 1
 
 
 def test_zbaa_requires_both_cloud_optical_thickness_and_shortwave() -> None:

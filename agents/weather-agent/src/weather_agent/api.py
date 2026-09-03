@@ -21,7 +21,6 @@ from weather_agent.api_tasks import (
 from weather_agent.config import WeatherAgentConfig
 from weather_agent.models import SUPPORTED_STATIONS, TaskDecisionReport
 from weather_agent.investigation import InvestigationTrace
-from weather_agent.profiles import StationProfileRepository
 
 
 WeatherTaskRunner = Callable[
@@ -118,18 +117,6 @@ def create_app(
         summary="Submit one strict airport-temperature threshold task",
     )
     async def submit_task(submission: WeatherTaskSubmission):
-        profile = StationProfileRepository().load(submission.station)
-        if profile.decision_architecture != "scientific_threshold_debate":
-            raise HTTPException(
-                status_code=422,
-                detail={
-                    "code": "STATION_NOT_ONBOARDED",
-                    "message": (
-                        f"{submission.station} has not completed the scientific "
-                        "threshold workflow onboarding"
-                    ),
-                },
-            )
         try:
             task, created = repository.create_or_get(submission)
         except IdempotencyConflictError as error:

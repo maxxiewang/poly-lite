@@ -39,8 +39,9 @@
 
 ### 修改与交付
 
-- 现存 `single_analyst` 等分支属于迁移现状，不是新增机场的模板。不得仅添加 JSON
-  或切换 `decision_architecture` 就宣称完成接入；按接入规范逐项验收。
+- 旧 `single_analyst`、`hot_cold_debate` 分支已删除，正式架构统一为
+  `scientific_threshold_debate`。不得仅添加 JSON 或切换 `decision_architecture`
+  就宣称完成接入；按接入规范逐项验收。
 - 普通机场接入不能顺带改变公共协议。任务明确涉及公共协议演进时，同步更新契约、
   相关版本和跨机场回归证据；常规缺陷修复不需要另行申请许可。
 - 不为让测试通过而删除证据门槛、未知站点拒绝或无前视校验。

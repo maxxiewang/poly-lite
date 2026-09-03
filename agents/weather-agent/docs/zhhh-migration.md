@@ -47,11 +47,10 @@ ZHHH正式`analyze`、`shadow-tick`和HTTP任务入口现在都会选择公共�
 `threshold_c`会在采集或模型调用前拒绝。旧测试中把ZHHH当作`WeatherAnalysisService`
 单分析员样例的引用已移除。
 
-仓库不存在独立的武汉旧Agent模块可安全删除。`WeatherAnalysisService`和
-本记录实施时`OpenAIWeatherAnalyst`仍被KDAL、LEMD使用，同时后者也是公共辩论分析器的模型适配
-基础，因此当时没有为了“删除旧代码”而破坏其他机场。LEMD和KDAL后续均已迁入公共科学链；
-`WeatherAnalysisService`/`OpenAIWeatherAnalyst`仅剩`model-check`探针与旧`investigate`
-调试入口在复用，删除旧入口应单独审计，不随本次迁移处理。
+仓库不存在独立的武汉旧Agent模块。`single_analyst`/`hot_cold_debate`分支及
+`WeatherAnalysisService`旧入口已随全局清理删除，所有机场统一走
+`scientific_threshold_debate`；`OpenAIWeatherAnalyst`保留为公共辩论分析器、
+Scientific Investigator、投资分析器与`model-check`探针的共享模型适配基础。
 
 ## 调用方式
 

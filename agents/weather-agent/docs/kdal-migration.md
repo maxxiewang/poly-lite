@@ -76,5 +76,5 @@ Himawari、Meteosat。HTTP 任务接口已接受 KDAL 并沿用 `decision=YES/NO
 测试：.venv/bin/python -m pytest -q（全部通过），跨机场覆盖见 test_kdal_threshold_workflow.py
 当前状态：配置完成 / 离线链路验证
 已知缺口与下一步：真实 GOES/航空/雷达来源、付费视觉与完整模型链待生产验收；
-                  阈值命中/弃权/翻转评价尚未完成；WeatherAnalysisService 旧入口可另行审计删除
+                  阈值命中/弃权/翻转评价尚未完成
 ```

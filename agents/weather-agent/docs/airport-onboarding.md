@@ -1,7 +1,8 @@
 # 机场接入与公共分析契约
 
 契约版本：`weather-analysis-contract-v8`。初始代码基线：`e2936bc`；
-当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
+当前现状已包含SBGR v4、ZHHH v5、LEMD v6、KDAL v4迁入及ZUUU v4、ZUCK v4、
+ZSPD v2、ZSQD v2、RKSI v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
 [ZUCK接入记录](zuck-onboarding.md)、[ZSPD接入记录](zspd-onboarding.md)、

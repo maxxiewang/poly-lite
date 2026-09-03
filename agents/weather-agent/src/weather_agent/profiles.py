@@ -21,10 +21,8 @@ class StationProfile(BaseModel):
     longitude: float
     elevation_m: float | None = None
     policy_version: str
-    decision_architecture: Literal[
-        "single_analyst", "hot_cold_debate", "scientific_threshold_debate"
-    ] = (
-        "single_analyst"
+    decision_architecture: Literal["scientific_threshold_debate"] = (
+        "scientific_threshold_debate"
     )
     polymarket_city_name: str | None = None
     himawari_supported: bool = True

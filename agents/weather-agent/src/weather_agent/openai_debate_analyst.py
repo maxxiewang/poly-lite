@@ -434,8 +434,3 @@ class OpenAIThresholdDebateAnalyst:
             if attempt == 1:
                 raise ValueError("invalid manager output: " + "; ".join(problems))
         raise AssertionError("unreachable manager retry state")
-
-
-# Transitional import name for callers created before the architecture was
-# generalized. It now runs the same station-agnostic threshold pipeline.
-OpenAIZBAADebateAnalyst = OpenAIThresholdDebateAnalyst

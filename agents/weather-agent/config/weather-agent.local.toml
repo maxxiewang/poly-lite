@@ -3,6 +3,7 @@ provider = "openai_compatible"
 api_mode = "responses"
 base_url = "https://api.deepseek.com"
 api_key = "sk-ydrq0JWfNuu6psKAhKNfBrqtXz7Zuy510XvcjuVYXbLK38Ps"
+new_api_key = "sk-tp-WAvvOuNmUiQhrngCJyEb1Yu9a9BSyr6iN8rNfmbADxRArQQg"
 model = "deepseek-v4-flash"
 reasoning_effort = "none"
 max_output_tokens = 12000

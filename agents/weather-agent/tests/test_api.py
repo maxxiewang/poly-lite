@@ -304,38 +304,6 @@ def test_failed_task_exposes_persisted_stage_and_tool_audit(tmp_path) -> None:
     ]
 
 
-def test_server_rejects_airport_not_onboarded_to_scientific_chain(
-    tmp_path, monkeypatch
-) -> None:
-    from weather_agent.profiles import StationProfile, StationProfileRepository
-
-    non_onboarded = StationProfileRepository().load("KDAL").model_copy(
-        update={"decision_architecture": "single_analyst"}
-    )
-
-    class NonOnboardedRepository(StationProfileRepository):
-        def load(self, station: str) -> StationProfile:
-            return non_onboarded
-
-    monkeypatch.setattr(
-        "weather_agent.api.StationProfileRepository", NonOnboardedRepository
-    )
-
-    async def runner(submission: WeatherTaskSubmission, task_id: str):
-        raise AssertionError("runner must not be called")
-
-    app = create_app(_config(tmp_path), runner=runner)
-    with TestClient(app) as client:
-        response = client.post(
-            "/v1/weather/tasks",
-            json={"request_id": "kdal", "station": "KDAL", "threshold_c": 35},
-            headers={"Authorization": "Bearer service-secret"},
-        )
-
-    assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "STATION_NOT_ONBOARDED"
-
-
 def test_server_accepts_zhhh_after_scientific_workflow_onboarding(tmp_path) -> None:
     async def runner(submission: WeatherTaskSubmission, task_id: str):
         return _report(submission, task_id)

@@ -7,12 +7,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from agents import (
-    Agent,
     ModelSettings,
     OpenAIChatCompletionsModel,
     OpenAIResponsesModel,
     RunContextWrapper,
-    Runner,
     function_tool,
     set_tracing_disabled,
 )
@@ -20,10 +18,7 @@ from openai import AsyncOpenAI
 from openai.types.shared.reasoning import Reasoning
 
 from weather_agent.config import LLMConfig
-from weather_agent.llm_resilience import run_with_transient_model_retry
-from weather_agent.models import AnalysisProposal, AnalysisRequest
-from weather_agent.profiles import StationProfile
-from weather_agent.structured_output import compatible_agent_output_type
+from weather_agent.models import AnalysisRequest
 
 
 @dataclass(frozen=True)
@@ -69,75 +64,6 @@ def inspect_prediction_inputs(ctx: RunContextWrapper[WeatherRunContext]) -> str:
         if item.source_group in prediction_groups
     ]
     return json.dumps(items, ensure_ascii=False, separators=(",", ":"))
-
-
-def build_instructions(profile: StationProfile) -> str:
-    profile_json = profile.model_dump_json(indent=2)
-    coverage_guidance = ""
-    if not profile.himawari_supported:
-        provider_name = {
-            "meteosat": "Meteosat",
-            "goes": "GOES",
-        }.get(profile.satellite_provider, profile.satellite_provider)
-        coverage_guidance = """This station is outside registered Himawari
-coverage. Never request, require, or claim Himawari evidence, and never list
-its absence as an uncertainty, counter-signal, or evidence gap. Use the registered
-{provider_name} satellite_scene evidence together with METAR/TAF. Only
-semantic_status=SUCCEEDED means a vision backend interpreted the rendered
-images; otherwise do not translate RGB colours or brightness into cloud types.
-""".format(provider_name=provider_name)
-    radar_guidance = ""
-    if profile.radar_site:
-        radar_guidance = f"""Use registered {profile.radar_site} radar_scene evidence
-to screen precipitation, convection and possible outflow-boundary risk. Only
-semantic_status=SUCCEEDED means vision interpreted radar images. Reflectivity
-alone cannot prove a surface cold pool or temperature change; require corroborating
-METAR wind, dewpoint or temperature changes before asserting airport arrival.
-"""
-    semantic_guidance = ""
-    if profile.minimum_semantic_success_groups:
-        required_groups = ", ".join(profile.minimum_semantic_success_groups)
-        semantic_guidance = f"""A formal signal requires successful semantic review
-of these groups: {required_groups}. Inspect each required group, use only records
-with semantic_status=SUCCEEDED, and cite at least one successful evidence id from
-every required group in supporting_evidence_ids or counter_evidence_ids. Summarize
-what the imagery shows over the airport, relevant directional sectors, its motion or
-persistence, and its limitations. A downloaded image or contact sheet without a
-successful semantic interpretation is not completed visual analysis.
-"""
-    return f"""You analyze the same-day airport temperature heating chain.
-
-Return only the structured AnalysisProposal required by the output schema.
-Use only evidence available in the supplied frozen request. Never invent an
-observation or evidence id. Keep current heating phase separate from the
-full-day path tendency. A recovering phase can still have a COLD path because
-of accumulated heating debt. Predictability rates confidence in the final
-same-day path tendency, not confidence in the exact physical attribution.
-Uncertainty between two mechanisms that both support the same path must be
-recorded under uncertainties, but must not by itself lower path predictability.
-Use UNRESOLVED and LOW predictability only when the final path direction itself
-is materially unresolved. Cite supporting and counter evidence ids, state
-uncertainties, and give observable invalidation conditions. Treat
-path_tendency as the predicted final same-day path, not merely the path already
-observed. Use the live METAR sequence and solar_window to describe the remaining
-future opportunity. Provide concrete next_watch_conditions for the next update.
-Treat observation_context as the deterministic delta from the previous run.
-Do not change path_tendency merely to vary wording or because confidence moved.
-When proposing a different path from previous_state, identify materially changed
-observations that invalidate the prior path. The application applies independent
-multi-run hysteresis after your proposal, so never claim a reversal is confirmed.
-METAR CAVOK, NSC, NCD, or an empty clouds list is not evidence of a cloud-free
-column or strong surface shortwave radiation. Treat the total/elevated cloud
-state as unknown unless satellite, scalar radiation, or explicit cloud-layer
-evidence resolves it. Never cite CAVOK as positive radiative heating support.
-
-{coverage_guidance}
-{radar_guidance}
-{semantic_guidance}
-
-Station-specific policy:
-{profile_json}
-"""
 
 
 def build_agent_input(request: AnalysisRequest) -> str:
@@ -257,33 +183,3 @@ class OpenAIWeatherAnalyst:
             stage_retry_backoff_seconds=config.stage_retry_backoff_seconds,
             model_settings=model_settings,
         )
-
-    def build_agent(self, profile: StationProfile) -> Agent[WeatherRunContext]:
-        return Agent[WeatherRunContext](
-            name=f"{profile.station} Weather Analyst",
-            instructions=build_instructions(profile),
-            model=self.model,
-            model_settings=self.model_settings,
-            tools=[inspect_evidence_group, inspect_prediction_inputs],
-            output_type=compatible_agent_output_type(
-                AnalysisProposal, base_url=self.base_url
-            ),
-        )
-
-    async def analyze(
-        self, request: AnalysisRequest, profile: StationProfile
-    ) -> AnalysisProposal:
-        result = await run_with_transient_model_retry(
-            lambda: Runner.run(
-                self.build_agent(profile),
-                input=build_agent_input(request),
-                context=WeatherRunContext(request=request),
-                max_turns=self.max_turns,
-            ),
-            max_attempts=self.stage_max_attempts,
-            backoff_seconds=self.stage_retry_backoff_seconds,
-        )
-        output = result.final_output
-        if not isinstance(output, AnalysisProposal):
-            raise TypeError("Agents SDK returned an unexpected output type")
-        return output
