@@ -1,11 +1,10 @@
 [llm]
 provider = "openai_compatible"
-api_mode = "responses"
-base_url = "https://api.deepseek.com"
-api_key = "sk-ydrq0JWfNuu6psKAhKNfBrqtXz7Zuy510XvcjuVYXbLK38Ps"
-new_api_key = "sk-tp-WAvvOuNmUiQhrngCJyEb1Yu9a9BSyr6iN8rNfmbADxRArQQg"
-model = "deepseek-v4-flash"
-reasoning_effort = "none"
+api_mode = "chat_completions"
+base_url = "https://tokenhub.tencentmaas.com/plan/v3"
+api_key = "sk-tp-WAvvOuNmUiQhrngCJyEb1Yu9a9BSyr6iN8rNfmbADxRArQQg"
+model = "deepseek-v4-pro-0813"
+reasoning_effort = "low"
 max_output_tokens = 12000
 timeout_seconds = 180.0
 max_retries = 0
@@ -15,7 +14,11 @@ user_agent = "weather-agent/0.1"
 
 [vision]
 enabled = true
-inherit_llm_connection = true
+inherit_llm_connection = false
+provider = "openai_compatible"
+api_mode = "responses"
+base_url = "https://api.deepseek.com"
+api_key = "sk-62256fb0b8df493ebdd589fdd61ac535"
 model = "deepseek-v4-flash-vision-exp"
 reasoning_effort = "low"
 max_output_tokens = 4096
@@ -41,6 +44,3 @@ artifact_directory = "weather-artifacts"
 host = "127.0.0.1"
 port = 8088
 max_concurrent_tasks = 2
-
-[deepseek]
-deepseek_api_key="sk-62256fb0b8df493ebdd589fdd61ac535"
