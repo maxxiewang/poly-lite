@@ -1,0 +1,57 @@
+{
+  "station": "RKSI",
+  "name": "首尔仁川国际机场",
+  "timezone": "Asia/Seoul",
+  "latitude": 37.469,
+  "longitude": 126.451,
+  "elevation_m": 7,
+  "policy_version": "rksi-v1",
+  "decision_architecture": "scientific_threshold_debate",
+  "polymarket_city_name": "Seoul",
+  "himawari_supported": true,
+  "satellite_provider": "himawari",
+  "wind_shift_watch_degrees": 45,
+  "climate_notes": [
+    "仁川机场位于韩国西海岸离岸填海岛屿，黄海海洋边界层和海风环流可使本站温度路径明显不同于首尔内陆；必须分别判断RKSI本站、RKSS/RKSM内陆站和区域风场，不能以首尔市区温度代替机场最高温。",
+    "海风或海洋冷湿平流到达需要由本站风向、风速、温度与露点协同变化以及仁川—金浦/首尔温差支持；单次西风、单个邻站较暖或气候常识不能独自证明边界已经到站。",
+    "仁川同时受沿海雾、冷海雾和暖海雾影响；低能见度、近饱和层和低云消散时刻会改变有效太阳加热起点，CAVOK、NSC或空clouds列表不能证明整层大气晴空。",
+    "夏季季风云雨、锋面和对流冷池可中断升温，台风外围云系也可能改变剩余加热窗口；TAF风险只是未来情景，必须由卫星、本站报文或邻站传播证据确认过程已经发生。",
+    "秋冬偏北到西北大陆冷平流可压低温度，暖区强风或焚风式下沉混合也可能增强升温；季风季节先验不能替代当日实况和定量辐射。",
+    "RKSS和RKSM用于首尔内陆/城市热岛及海陆温差对照，RKJK用于西南侧沿海气团和锋面传播佐证；距离、地形和下垫面不同，任何邻站都不能替代RKSI结算观测。",
+    "短时云隙会造成SWR和整数METAR温度跳升，必须用连续点位辐射及Himawari区域序列区分持续放晴与一次透光。"
+  ],
+  "priority_mechanisms": [
+    "黄海海洋边界层、海风环流与沿海雾",
+    "RKSI—RKSS/RKSM沿海内陆温差和海风锋到达",
+    "定量短波辐射、云光学厚度和连续云隙演变",
+    "夏季季风、锋面云雨、对流冷池及台风外围云系",
+    "秋冬大陆冷暖平流、强风混合和风向切换",
+    "RKSS、RKSM和RKJK对气团与边界传播的区域佐证"
+  ],
+  "minimum_evidence_groups": [
+    "surface_observation",
+    "forecast_context",
+    "radiation_cloud",
+    "surface_radiation",
+    "satellite_region",
+    "satellite_scene",
+    "solar_window",
+    "upstream_surface_network"
+  ],
+  "minimum_evidence_products": {
+    "radiation_cloud": ["CLOT"],
+    "surface_radiation": ["SWR"]
+  },
+  "allowed_data_quality_statuses_by_group": {
+    "satellite_region": ["CURRENT", "USABLE_WITH_FALLBACK"]
+  },
+  "allow_clear_sky_clot_substitution": true,
+  "minimum_semantic_success_groups": [
+    "satellite_scene"
+  ],
+  "neighbor_airports": [
+    {"station": "RKSS", "latitude": 37.558, "longitude": 126.791},
+    {"station": "RKSM", "latitude": 37.446, "longitude": 127.114},
+    {"station": "RKJK", "latitude": 35.900, "longitude": 126.618}
+  ]
+}

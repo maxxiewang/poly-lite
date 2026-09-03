@@ -248,6 +248,34 @@ def test_zsqd_dynamic_registry_uses_qingdao_himawari_and_neighbor_plan(
     )
 
 
+def test_rksi_dynamic_registry_uses_incheon_himawari_and_neighbor_plan(
+    tmp_path,
+) -> None:
+    profile = StationProfileRepository().load("RKSI")
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+        himawari_region=True,
+    )
+
+    registry = _dynamic_investigation_registry(
+        str(tmp_path / "weather.sqlite3"),
+        18,
+        True,
+        profile,
+        runtime,
+    )
+
+    assert "RKSI" in STATION_CHOICES
+    assert {item["name"] for item in registry.catalog()} == {
+        "neighbor_surface_network",
+        "himawari_point_series",
+        "himawari_region_sequence",
+    }
+    assert registry.get("himawari_point_series").produces_source_groups == frozenset(
+        {"radiation_cloud", "surface_radiation"}
+    )
+
+
 def test_regional_satellite_fetch_routes_lemd_to_meteosat(
     tmp_path, monkeypatch
 ) -> None:

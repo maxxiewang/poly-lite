@@ -85,6 +85,8 @@ def _report(
             if submission.station == "ZSPD"
             else "zsqd-v1"
             if submission.station == "ZSQD"
+            else "rksi-v1"
+            if submission.station == "RKSI"
             else "zbaa-v8"
         ),
         case_file_version="scientific-case-file-v3",
@@ -436,6 +438,31 @@ def test_server_accepts_zsqd_after_scientific_workflow_onboarding(tmp_path) -> N
 
     assert created.status_code == 202
     assert terminal["station"] == "ZSQD"
+    assert terminal["threshold_c"] == 30
+    assert terminal["status"] == "COMPLETED"
+    assert terminal["decision"] == "YES"
+
+
+def test_server_accepts_rksi_after_scientific_workflow_onboarding(tmp_path) -> None:
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    with TestClient(app) as client:
+        created = client.post(
+            "/v1/weather/tasks",
+            json={
+                "request_id": "next-rksi-20260903-gt30",
+                "station": "RKSI",
+                "threshold_c": 30,
+            },
+            headers=headers,
+        )
+        terminal = _wait_for_terminal(client, created.json()["task_id"])
+
+    assert created.status_code == 202
+    assert terminal["station"] == "RKSI"
     assert terminal["threshold_c"] == 30
     assert terminal["status"] == "COMPLETED"
     assert terminal["decision"] == "YES"

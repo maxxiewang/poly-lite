@@ -10,6 +10,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zuck = repository.load("zuck")
     zspd = repository.load("zspd")
     zsqd = repository.load("zsqd")
+    rksi = repository.load("rksi")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -116,6 +117,23 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     ]
     assert "黄海海风、海风锋与沿海冷湿平流" in zsqd.priority_mechanisms
     assert any("2021-08-12" in note for note in zsqd.climate_notes)
+    assert rksi.policy_version == "rksi-v1"
+    assert rksi.decision_architecture == "scientific_threshold_debate"
+    assert rksi.polymarket_city_name == "Seoul"
+    assert rksi.timezone == "Asia/Seoul"
+    assert rksi.elevation_m == 7
+    assert rksi.satellite_provider == "himawari"
+    assert rksi.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert rksi.minimum_evidence_products["surface_radiation"] == ["SWR"]
+    assert rksi.allow_clear_sky_clot_substitution
+    assert rksi.minimum_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" in rksi.minimum_evidence_groups
+    assert [airport.station for airport in rksi.neighbor_airports] == [
+        "RKSS",
+        "RKSM",
+        "RKJK",
+    ]
+    assert "黄海海洋边界层、海风环流与沿海雾" in rksi.priority_mechanisms
     assert lemd.policy_version == "lemd-v5"
     assert lemd.decision_architecture == "scientific_threshold_debate"
     assert lemd.polymarket_city_name == "Madrid"

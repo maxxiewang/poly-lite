@@ -114,6 +114,7 @@ def test_only_configured_airports_are_supported() -> None:
     assert WeatherState(station="LEMD", local_date=date(2026, 8, 28)).station == "LEMD"
     assert WeatherState(station="ZSPD", local_date=date(2026, 8, 28)).station == "ZSPD"
     assert WeatherState(station="ZSQD", local_date=date(2026, 8, 28)).station == "ZSQD"
+    assert WeatherState(station="RKSI", local_date=date(2026, 8, 28)).station == "RKSI"
     with pytest.raises(ValidationError, match="unsupported station"):
         WeatherState(station="ZGGG", local_date=date(2026, 8, 28))
 

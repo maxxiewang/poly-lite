@@ -6,7 +6,7 @@ import { cities } from '@/app/weatherlist/cities'
 import { PCLayout } from '@/components/layout/PCLayout'
 import type { WeatherAgentAudit, WeatherAgentFailureAudit, WeatherAgentTask } from '@/services/weather-agent/weather-agent-client'
 
-const STATIONS = ['ZBAA', 'ZHHH', 'ZUUU', 'ZUCK', 'ZSPD', 'ZSQD', 'LEMD', 'SBGR'] as const
+const STATIONS = ['ZBAA', 'ZHHH', 'ZUUU', 'ZUCK', 'ZSPD', 'ZSQD', 'RKSI', 'LEMD', 'SBGR'] as const
 
 const CITY_NAME_BY_STATION = new Map(
   cities.flatMap((city) => city.airportCode

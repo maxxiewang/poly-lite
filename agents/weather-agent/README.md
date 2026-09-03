@@ -9,6 +9,7 @@
 - `ZUCK`：重庆江北国际机场
 - `ZSPD`：上海浦东国际机场
 - `ZSQD`：青岛胶东国际机场
+- `RKSI`：首尔仁川国际机场
 - `LEMD`：马德里阿道弗·苏亚雷斯马德里-巴拉哈斯机场
 - `KDAL`：达拉斯爱田机场（Dallas Love Field，结算站不是KDFW）
 - `SBGR`：圣保罗/瓜鲁柳斯国际机场（São Paulo/Guarulhos，Polymarket结算站）
@@ -30,12 +31,13 @@
 | ZUCK | `scientific_threshold_debate`，zuck-v3，必须传 `--threshold-c` | 公共链及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuck-onboarding.md) |
 | ZSPD | `scientific_threshold_debate`，zspd-v1，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/zspd-onboarding.md) |
 | ZSQD | `scientific_threshold_debate`，zsqd-v1，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/zsqd-onboarding.md) |
+| RKSI | `scientific_threshold_debate`，rksi-v1，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/rksi-onboarding.md) |
 | SBGR | `scientific_threshold_debate`，sbgr-v3，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
 | LEMD | `scientific_threshold_debate`，lemd-v5，必须传 `--threshold-c` | 公共链、真实白天来源、DeepSeek视觉及完整模型链已验收；[迁入记录](docs/lemd-migration.md) |
 | KDAL | 默认 `single_analyst`，kdal-v2 | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
 | 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
 
-成都、重庆、上海、青岛接入序列现已完成。后续机场尚未排定；新增时仍须按
+成都、重庆、上海、青岛、首尔接入序列现已完成。后续机场尚未排定；新增时仍须按
 [机场接入与公共分析契约](docs/airport-onboarding.md)逐站验收，不能仅加白名单。
 
 当前 CLI 使用站点参数和实际调用时刻，尚无通用自然语言任务解析或任意日期的
@@ -80,7 +82,7 @@ Python 质量检查
 按同口径核验日终结果，回放和评估
 ```
 
-这是公共目标流程；ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、LEMD、SBGR已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
+这是公共目标流程；ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
 手动调用和 `shadow-tick` 都只是启动任务的方式，投资分析是独立下游。
 
 基本原则：
@@ -96,7 +98,7 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；正式Scientific Investigator为无Tool的单次结构化调用，动态调试入口仍可使用有界Tool；
-- ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、LEMD、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
+- ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
   证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V3同时保留
   正常波动、限温、增温和观测/数据质量四类竞争假设，但不再包含历史基线派生字段；
 - CaseFile V3允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
@@ -106,7 +108,7 @@ Python 质量检查
 - 两侧情景必须列出直接证据、必要未来条件、最强反证与可观测失效条件；研究员
   不输出最终投票，只有Threshold Decision Manager输出天气建议；
 - 阈值语义固定为严格`>`：`>29℃`要求本站当日有效METAR至少一次报告`30℃`；
-- ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、LEMD、KDAL、SBGR独立、版本化的JSON策略配置；
+- ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、KDAL、SBGR独立、版本化的JSON策略配置；
 - LEMD独立策略：午后延迟峰值、干燥边界层
   支持、风向/露点突变监视、EUMETSAT Meteosat区域云图，以及对Himawari
   亚太覆盖范围的显式排除；
@@ -131,6 +133,9 @@ Python 质量检查
 - ZSQD从`zsqd-v1`起直接使用公共科学阈值链；重点检验黄海冷湿平流、海风锋、海雾
   与低云消散、连续短波、大陆气流和对流中断，以ZSYT、ZSJN、ZYTL作为方向性区域
   佐证；2021-08-12以前的同站号流亭资料不得直接并入胶东机场历史基线；
+- RKSI从`rksi-v1`起直接使用公共科学阈值链；重点检验黄海海洋边界层、仁川—首尔
+  沿海内陆温差、沿海/海雾、连续短波、东亚季风和天气尺度锋面，以RKSS、RKSM、
+  RKJK作为方向性区域佐证；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；正式方向性信号必须引用当日
@@ -188,7 +193,7 @@ Python 质量检查
   类型和当时已取得的证据目录；
 - 离线单元/集成测试，不消耗模型 API。
 
-当前 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、LEMD、SBGR 正式科学阈值调用链：
+当前 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR 正式科学阈值调用链：
 
 ```text
 ScientificThresholdWorkflowService
@@ -473,7 +478,7 @@ TAF还会被确定性地拆成有效时段、变化类型、概率、风、云�
 所有配置了`neighbor_airports`的站点都会采集邻近机场近期METAR，形成
 `upstream_surface_network`；ZBAA使用ZBAD、ZBTJ、ZBSJ，KDAL使用KDFW、KRBD、KAFW、
 KADS、KHQZ和KTKI，SBGR使用SBSP、SBKP、SBSJ和SBMT，ZSPD使用ZSSS、ZSHC和ZSNB，
-ZSQD使用ZSYT、ZSJN和ZYTL。
+ZSQD使用ZSYT、ZSJN和ZYTL，RKSI使用RKSS、RKSM和RKJK。
 代码按主站实测风向选择气象上游站，并比较温度、露点和
 风向差，只在“明显更冷且更湿或伴随风向差”的组合下标记边界风险。邻站记录始终
 标记为`settlement_observation=false`，不能替代主站结算观测；上游站缺温度时会回退
@@ -533,7 +538,7 @@ Weather Agent不再需要历史数据预同步。历史下载、历史升温基�
 错误的`NO`。
 
 `market-fetch`使用Gamma事件发现和公开CLOB订单簿，不需要钱包或交易密钥。ZBAA、ZHHH、
-ZUUU、ZUCK、ZSPD、ZSQD、LEMD、KDAL、SBGR分别映射为Beijing、Wuhan、Chengdu、Chongqing、Shanghai、Qingdao、Madrid、Dallas、Sao Paulo，
+ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、KDAL、SBGR分别映射为Beijing、Wuhan、Chengdu、Chongqing、Shanghai、Qingdao、Seoul、Madrid、Dallas、Sao Paulo，
 日期始终按站点本地日生成。
 快照写入`polymarket_weather_snapshots`，每个档位的可执行报价写入
 `polymarket_weather_quote_snapshots`。该市场组件不会直接注入第一阶段天气Agent：天气
@@ -697,7 +702,7 @@ COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
 
 ### 连续观测与反复反转控制
 
-ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、LEMD、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
+ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
 `scientific-threshold-debate-v3`版本写入`weather_decision_traces`；对应新案卷为
 `scientific-case-file-v3`。两侧研究员只能
