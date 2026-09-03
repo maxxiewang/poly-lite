@@ -48,6 +48,10 @@ from weather_agent.learning import (
     build_evidence_ablation_manifest,
 )
 from weather_agent.metar_features import MetarHeatingFeatureEnricher
+from weather_agent.metar_analogs import (
+    RecentMetarAnalogEvidenceProvider,
+    SelectedMetarAnalogOutcomeRevealer,
+)
 from weather_agent.model_probe import probe_text_model
 from weather_agent.meteosat_region import (
     EumetviewMeteosatEvidenceProvider,
@@ -946,6 +950,31 @@ def _dynamic_investigation_registry(
         radar_scene_analyzer,
     )
     tools: list[RegisteredEvidenceTool] = []
+    if weather_config.recent_metar_analogs:
+        tools.append(
+            RegisteredEvidenceTool(
+                name="recent_station_metar_analogs",
+                description=(
+                    "Fetch recent same-station METAR history and build a leakage-safe "
+                    "same-local-clock candidate pool. The output contains only Python "
+                    "pre-filter candidates; post-cutoff observations and final maxima "
+                    "are withheld until a later selection stage."
+                ),
+                provider=OptionalEvidenceProvider(
+                    RecentMetarAnalogEvidenceProvider(
+                        AviationWeatherClient(),
+                        SQLiteRawWeatherStore(database),
+                        lookback_days=weather_config.analog_metar_history_days,
+                        candidate_limit=weather_config.analog_metar_candidate_limit,
+                        chunk_hours=weather_config.analog_metar_chunk_hours,
+                    ),
+                    "AWC recent same-station METAR analogues",
+                ),
+                produces_source_groups=frozenset(
+                    {"recent_station_analog_candidates"}
+                ),
+            )
+        )
     for optional in live.base_provider.providers[1:]:
         provider = optional.provider
         if isinstance(provider, JaxaHimawariEvidenceProvider):
@@ -1073,6 +1102,11 @@ async def _analyze(
                 json.dumps(event, ensure_ascii=False),
                 file=sys.stderr,
                 flush=True,
+            ),
+            analog_outcome_revealer=(
+                SelectedMetarAnalogOutcomeRevealer(raw_store)
+                if weather_config.recent_metar_analogs
+                else None
             ),
         )
         return await service.run(

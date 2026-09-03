@@ -10,6 +10,8 @@ from weather_agent.investigation import (
 )
 from weather_agent.models import (
     AnalysisRequest,
+    AnalogDaySelection,
+    AnalogDaySelectionStatus,
     AlternativeExplanation,
     AlternativeExplanationStatus,
     CausalConclusionStatus,
@@ -156,7 +158,7 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
     assert case_file.task.operator == ">"
     assert case_file.task.required_reported_temperature_c == 30
     assert case_file.evidence_ids == ["known"]
-    assert case_file.case_file_version == "scientific-case-file-v4"
+    assert case_file.case_file_version == "scientific-case-file-v5"
     assert case_file.evidence_catalog[0].role.value == "DIRECT_OBSERVATION"
     assert "evidence_catalog" in seen_payload
     assert seen_payload["evidence_catalog"][0]["evidence_role"] == "DIRECT_OBSERVATION"
@@ -183,6 +185,64 @@ def test_scientific_investigator_retries_unknown_evidence_id() -> None:
 
     assert calls == 2
     assert case_file.findings.surface_energy.supporting_evidence_ids == ["known"]
+
+
+def test_scientific_investigator_retries_unknown_analogue_candidate() -> None:
+    calls = 0
+    candidate_evidence = EvidenceItem(
+        evidence_id="analog-pool",
+        source="fixture",
+        source_group="recent_station_analog_candidates",
+        observed_at=AS_OF,
+        available_at=AS_OF,
+        summary="Leakage-safe analogue candidates.",
+        values={"candidates": [{"candidate_id": "2026-08-30-same-clock"}]},
+    )
+    request = _request().model_copy(
+        update={
+            "evidence": EvidencePackage(
+                station="ZBAA",
+                as_of=AS_OF,
+                items=[*_request().evidence.items, candidate_evidence],
+            )
+        }
+    )
+
+    async def fake_run(agent, *, input, context, max_turns):
+        nonlocal calls
+        calls += 1
+        selected = (
+            "invented-same-clock"
+            if calls == 1
+            else "2026-08-30-same-clock"
+        )
+        return SimpleNamespace(
+            final_output=_findings("known").model_copy(
+                update={
+                    "analog_day_selection": AnalogDaySelection(
+                        status=AnalogDaySelectionStatus.SELECTED,
+                        source_evidence_id="analog-pool",
+                        selected_candidate_ids=[selected],
+                        rationale="The same-clock observed path is the closest candidate.",
+                    )
+                }
+            )
+        )
+
+    investigator = OpenAIScientificWeatherInvestigator(
+        OpenAIWeatherAnalyst(model="test-model"), run_agent=fake_run
+    )
+    case_file = asyncio.run(
+        investigator.investigate(
+            request, StationProfileRepository().load("ZBAA")
+        )
+    )
+
+    assert calls == 2
+    assert case_file.findings.analog_day_selection is not None
+    assert case_file.findings.analog_day_selection.selected_candidate_ids == [
+        "2026-08-30-same-clock"
+    ]
 
 
 def test_scientific_investigator_normalizes_fixed_hypothesis_slots() -> None:

@@ -114,6 +114,53 @@ def test_client_rejects_non_array_responses() -> None:
         asyncio.run(http_client.aclose())
 
 
+def test_historical_metar_fetch_batches_and_deduplicates() -> None:
+    requests: list[httpx.Request] = []
+    duplicate = _metar(
+        "2026-08-28T05:30:00Z", "2026-08-28T05:35:00Z", 20
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=[duplicate], request=request)
+
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        base_url="https://aviationweather.test",
+    )
+    client = AviationWeatherClient(
+        http_client,
+        clock=lambda: datetime(2026, 8, 30, 0, 0, tzinfo=UTC),
+    )
+    records = asyncio.run(
+        client.fetch_metar_history(
+            "ZBAA",
+            start_at=datetime(2026, 8, 20, 0, 0, tzinfo=UTC),
+            end_at=datetime(2026, 8, 30, 0, 0, tzinfo=UTC),
+            chunk_hours=72,
+        )
+    )
+    asyncio.run(http_client.aclose())
+
+    assert len(requests) == 4
+    assert requests[0].url.params["hours"] == "72"
+    assert requests[0].url.params["date"] == "2026-08-30T00:00:00Z"
+    assert len(records.records) == 1
+
+
+def test_client_treats_no_content_as_empty_records() -> None:
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda request: httpx.Response(204, request=request)),
+        base_url="https://aviationweather.test",
+    )
+    client = AviationWeatherClient(http_client)
+
+    records = asyncio.run(client.fetch_metars("ZBAA"))
+    asyncio.run(http_client.aclose())
+
+    assert records.records == []
+
+
 @pytest.mark.parametrize("failure", ["503", "timeout", "html"])
 def test_client_retries_transient_awc_failures(failure: str) -> None:
     calls = 0

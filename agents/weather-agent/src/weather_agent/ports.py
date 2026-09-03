@@ -9,6 +9,8 @@ from weather_agent.models import (
     AnalystDecision,
     AnalysisProposal,
     AnalysisRequest,
+    AnalogDaySelection,
+    AnalogOutcomeContext,
     EvidencePackage,
     HeatingDecisionTrace,
     InvestigationCaseFile,
@@ -49,6 +51,15 @@ class ScientificWeatherInvestigator(Protocol):
         threshold_question: ThresholdQuestion,
         previous_state: WeatherState | None,
     ) -> InvestigationCaseFile: ...
+
+
+class SelectedAnalogOutcomeRevealer(Protocol):
+    async def reveal(
+        self,
+        evidence: EvidencePackage,
+        selection: AnalogDaySelection,
+        profile: StationProfile,
+    ) -> tuple[EvidencePackage, AnalogOutcomeContext | None]: ...
 
 
 class WeatherRepository(Protocol):

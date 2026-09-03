@@ -1,6 +1,6 @@
 # 机场接入与公共分析契约
 
-契约版本：`weather-analysis-contract-v3`。初始代码基线：`e2936bc`；
+契约版本：`weather-analysis-contract-v5`。初始代码基线：`e2936bc`；
 当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
@@ -18,6 +18,11 @@ V2将正式任务的数据采集和有界重试完全交给Python，Scientific I
 V3移除通用邻近机场METAR和`upstream_surface_network`。其他机场温度不再作为目标
 机场阈值事件的正式证据；空间演变由目标站观测、卫星和雷达承担。每轮保存与阈值无关
 的物理证据指纹，Python对同一指纹下的不同阈值执行单调性发布校验。
+
+V4加入同一机场近期METAR相似日的无前视召回。Python按机场当地时刻截断历史路径并
+先筛最多五个候选，Scientific Investigator可选择最多两个或明确没有可靠相似日。
+候选阶段禁止向模型暴露截点后的温度和最终日最高；当前尚未实现选择冻结后的结果
+揭示、历史TAF对比和经验最高温走廊，不能把“相似”直接当作阈值结果。
 
 ## 1. 业务入口：分析任务
 
@@ -63,6 +68,8 @@ Python 根据机场策略与运行配置确定工具、必需证据及预算
     ↓
 Scientific Investigator：只读Python冻结证据，先分类现象，再检验H0及冷热/质量竞争解释
     ↓
+冻结相似日选择；Python只揭示入选日的截点后轨迹与日最高
+    ↓
 冻结最终 EvidencePackage 与中立 InvestigationCaseFile
     ↓
 EXCEEDS_THRESHOLD 研究员 ↔ DOES_NOT_EXCEED_THRESHOLD 研究员
@@ -79,7 +86,7 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 | Python 任务与工具路由 | 校验站点和日期、选择已注册来源、设置预算及超时 | 让模型猜坐标、时区、结算站、卫星覆盖或雷达站 |
 | 采集器与派生器 | 归档原始证据、时间校验、确定性升温/太阳/历史特征 | 用缺测冒充零值，或让模型代做数值计算 |
 | Scientific Investigator | 从初始输入中的冻结证据目录和紧凑事实汇总当前现象，再检验正常波动H0、限温、增温、观测/质量等竞争假设；检查区域、能量、云、背景和剩余升温 | 调用Tool、要求补采，见到偏冷/偏热描述就寻找配套原因，提前替任一侧站队，输出最终交易决定，修改证据或策略 |
-| CaseFile | 绑定任务、冻结时刻、Python证据角色、当前现象、竞争假设、因果结论状态与未知项 | 把气候常识当今日事实，把相关证据冒充独立验证，或在因果未决时强迫生成因果链 |
+| CaseFile | 绑定任务、冻结时刻、Python证据角色、当前现象、竞争假设、因果结论状态、已入选相似日结果与未知项 | 把气候常识或历史结果当今日事实，把相关证据冒充独立验证，或在因果未决时强迫生成因果链 |
 | 两侧研究员 | 只读同一案卷，列支持证据、必要未来条件、最强反证和失效条件 | 自行取数、重看原始图像、增加案卷未引用的证据、投最终票 |
 | Threshold Manager | 比较两侧证据与因果链，输出超过、不超过或无建议及理由 | 按论点数量投票，读取盘口，编造精确最高温或概率 |
 | Python 校验与存储 | 校验证据引用和资格、处理状态、保存可审计结果 | 为得到结论而放宽门槛，或把模型输出直接当作正式信号 |
@@ -90,12 +97,14 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 的数据。工具顺序可以优化，但不能跳过公共角色及冻结、校验边界。独立`investigate`
 调试入口仍可用于研究动态取证，不代表正式任务的生产权限。
 
-当前公共案卷版本为`scientific-case-file-v4`。它必须包含四类假设：
+当前公共案卷版本为`scientific-case-file-v6`。它必须包含四类假设：
 `NORMAL_VARIABILITY`（H0）、`HEATING_LIMITING`、`HEATING_ENHANCING`和
 `OBSERVATION_OR_DATA_QUALITY`。若证据不能区分这些解释，允许因果状态为
-`UNRESOLVED`并留下空因果链。Python按来源组固定证据角色。当前正式链不读取历史
-升温基线、历史最高温展望或其派生状态。当前阈值裁决版本为
-`scientific-threshold-debate-v4`。
+`UNRESOLVED`并留下空因果链。Python按来源组固定证据角色。正式链先只向Investigator
+提供经过同站、同当地时刻截断的近期相似日候选；选择冻结后，Python才从原始归档中
+揭示最多2个入选日的后续METAR轨迹、最终报告最高温与剩余升温，并写入最终案卷。
+这些历史结果不是今日直接观测、不是校准概率，不能单独支撑正式方向。当前阈值裁决
+版本为`scientific-threshold-debate-v5`；经验温度走廊仍未完成。
 
 正式模型输出使用四个固定假设槽位；假设ID和类别由Python生成，不让模型自行维护
 列表完整性。Python会把无因果链的`PARTIAL/ESTABLISHED`保守降为`UNRESOLVED`，并把
@@ -139,6 +148,9 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
   和缺口。哪些降级可用、哪些禁发要写入策略与确定性校验，不只交给 Prompt。
 - 其他机场温度不进入正式阈值证据；TAF是预报背景；CAVOK/NSC/空云层不是总云量为零；
   渲染图亮度不是定量 SWR。视觉 `SUCCEEDED` 也不自动证明图像新鲜或产品完整。
+- 同站相似日必须按本轮当地时刻执行无前视截断；先由Python召回，再由模型做语义
+  选择。选择完成前不得暴露后续轨迹、最终最高温或是否跨阈值；没有可靠候选时必须
+  允许明确缺席，不能强行类比。
 - `HOT/COLD` 是相对路径诊断；`threshold_verdict` 是二元天气事件判断。
   `signal_eligible` 与 `threshold_signal_eligible` 不得混用，投资资格另行计算。
 - 外部主任务合同只暴露`decision=YES/NO/WAIT`：YES表示严格超过，NO表示不超过，WAIT
@@ -225,6 +237,7 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 | 来源选择、工具注册、正式Python预取/重试与动态调试入口 | [cli.py](../src/weather_agent/cli.py)：`_live_provider`、`_dynamic_investigation_registry`、`_analyze`、`_investigate`；[service.py](../src/weather_agent/service.py) |
 | 公共科学编排 | [service.py](../src/weather_agent/service.py)：`ScientificThresholdWorkflowService` |
 | 证据账本、工具预算、公共采集与派生 | [investigation.py](../src/weather_agent/investigation.py)、[evidence_pipeline.py](../src/weather_agent/evidence_pipeline.py)、[ports.py](../src/weather_agent/ports.py) |
+| 同站近期METAR相似日召回与选择后结果揭示 | [metar_analogs.py](../src/weather_agent/metar_analogs.py)、[aviation_weather.py](../src/weather_agent/aviation_weather.py) |
 | 科学调查与阈值辩论 | [openai_scientific_investigator.py](../src/weather_agent/openai_scientific_investigator.py)、[openai_debate_analyst.py](../src/weather_agent/openai_debate_analyst.py) |
 | 发布门槛、连续状态、落库 | [validation.py](../src/weather_agent/validation.py)、[sequential.py](../src/weather_agent/sequential.py)、[repository.py](../src/weather_agent/repository.py) |
 | 定时调用与评价 | [shadow.py](../src/weather_agent/shadow.py)、[replay.py](../src/weather_agent/replay.py)、[learning.py](../src/weather_agent/learning.py) |
@@ -242,6 +255,7 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 | 来源路由 | 选择正确卫星与雷达；不调用其他机场METAR、覆盖外或不适用的来源；关闭必需来源仍报告缺口 | `test_cli_station_sources.py` |
 | 调查与补采 | Python预取和有界补采受预算；正式Investigator没有采集工具；失败形成缺口；空结果不当成功；互补部分结果按累计账本收敛；新证据触发派生重算 | `test_investigation.py`、`test_openai_scientific_investigator.py`、`test_scientific_threshold_workflow.py` |
 | 时间与质量 | 未来/陈旧/缺测产品不误满足门槛；视觉失败或陈旧图像不冒充有效识云 | 对应 provider 测试、`test_service.py` |
+| 同站相似日 | 历史路径按同一当地时刻截断；候选阶段不包含后续温度或日最高；模型只能选择Python候选ID；选择冻结后只揭示入选日；完整性告警保留；历史结果不独立发布；重复任务只增量补抓 | `test_metar_analogs.py`、`test_openai_scientific_investigator.py`、`test_scientific_threshold_workflow.py` |
 | 模型能力 | 文本端点能稳定返回结构化结果，视觉端点能读取测试图；超时、502和畸形JSON有限重试后明确失败，不映射为NO | `model-check`、`vision-check`和一轮真实正式任务（显式付费验收） |
 | 完整公共链 | 正式入口实际经过 Investigator、CaseFile、两侧、Manager、Python 校验；两侧无取数工具并共用案卷 | `test_scientific_threshold_workflow.py`、`test_openai_debate_analyst.py` |
 | 引用与资格 | 虚构 ID 拒绝；研究员/Manager 引用限于案卷；缺必需证据、必要引用或当日实况锚点时阈值资格为 false；历史资料不能独立发布 | `test_service.py`、辩论与调查器测试 |

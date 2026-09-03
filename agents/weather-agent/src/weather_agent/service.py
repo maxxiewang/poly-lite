@@ -12,6 +12,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from weather_agent.evidence_pipeline import EvidenceEnricher
+from weather_agent.evidence_roles import build_evidence_catalog
 from weather_agent.investigation import (
     InvestigationSession,
     InvestigationRunStatus,
@@ -20,6 +21,7 @@ from weather_agent.investigation import (
 )
 from weather_agent.models import (
     AnalysisRequest,
+    AnalogDaySelectionStatus,
     AnalystDecision,
     EvidencePackage,
     HeatingDecisionTrace,
@@ -35,6 +37,7 @@ from weather_agent.ports import (
     EvidenceProvider,
     InvestigationRepository,
     ScientificWeatherInvestigator,
+    SelectedAnalogOutcomeRevealer,
     WeatherAnalyst,
     WeatherRepository,
 )
@@ -55,6 +58,7 @@ from weather_agent.validation import (
 
 
 T = TypeVar("T")
+ANALOG_OUTCOME_CASE_FILE_VERSION = "scientific-case-file-v6"
 
 
 @dataclass(frozen=True)
@@ -137,6 +141,7 @@ class ScientificThresholdWorkflowService:
         max_tool_calls: int = 6,
         stage_timeout_seconds: float = 240.0,
         event_sink: Callable[[dict[str, Any]], None] | None = None,
+        analog_outcome_revealer: SelectedAnalogOutcomeRevealer | None = None,
     ) -> None:
         self.initial_provider = initial_provider
         self.registry = registry
@@ -149,6 +154,7 @@ class ScientificThresholdWorkflowService:
         self.max_tool_calls = max_tool_calls
         self.stage_timeout_seconds = stage_timeout_seconds
         self.event_sink = event_sink
+        self.analog_outcome_revealer = analog_outcome_revealer
 
     async def run(
         self,
@@ -272,6 +278,36 @@ class ScientificThresholdWorkflowService:
                 self.stage_timeout_seconds,
                 self.event_sink,
             )
+            selection = case_file.findings.analog_day_selection
+            if (
+                self.analog_outcome_revealer is not None
+                and selection is not None
+                and selection.status is AnalogDaySelectionStatus.SELECTED
+            ):
+                failure_boundary = "selected_analog_outcome_reveal"
+                outcome_package, outcome_context = await _run_stage(
+                    "selected_analog_outcome_reveal",
+                    self.analog_outcome_revealer.reveal(
+                        session.snapshot(), selection, profile
+                    ),
+                    timings,
+                    self.stage_timeout_seconds,
+                    self.event_sink,
+                )
+                session.append_derived_evidence(
+                    outcome_package,
+                    action_name="reveal_selected_station_analog_outcomes",
+                    arguments={
+                        "selected_candidate_ids": selection.selected_candidate_ids
+                    },
+                )
+                if outcome_context is not None:
+                    case_file = case_file.model_copy(
+                        update={
+                            "case_file_version": ANALOG_OUTCOME_CASE_FILE_VERSION,
+                            "analog_outcome_context": outcome_context,
+                        }
+                    )
             failure_boundary = "threshold_debate"
             evidence = session.snapshot()
             final_question = build_threshold_question(
@@ -284,6 +320,7 @@ class ScientificThresholdWorkflowService:
                     "evidence_ids": sorted(
                         item.evidence_id for item in evidence.items
                     ),
+                    "evidence_catalog": build_evidence_catalog(evidence.items),
                 }
             )
             request = AnalysisRequest(

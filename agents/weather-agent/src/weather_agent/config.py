@@ -68,6 +68,10 @@ class WeatherRuntimeConfig(BaseModel):
 
     database: str = "weather.sqlite3"
     metar_hours: int = Field(default=18, ge=1, le=48)
+    recent_metar_analogs: bool = True
+    analog_metar_history_days: int = Field(default=10, ge=2, le=30)
+    analog_metar_candidate_limit: int = Field(default=5, ge=1, le=10)
+    analog_metar_chunk_hours: int = Field(default=72, ge=24, le=120)
     investigation_tool_budget: int = Field(default=6, ge=0, le=12)
     workflow_stage_timeout_seconds: float = Field(default=360.0, gt=0, le=900)
     himawari: bool = True

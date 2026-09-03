@@ -144,6 +144,7 @@ def build_agent_input(request: AnalysisRequest) -> str:
     """Send a compact catalog first; tools retain access to full frozen evidence."""
     detailed_groups = {
         "heating_chain_features",
+        "recent_station_analog_candidates",
         "solar_window",
     }
     catalog = []

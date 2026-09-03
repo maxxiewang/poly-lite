@@ -10,6 +10,7 @@ from agents import Agent, Runner
 
 from weather_agent.models import (
     AnalysisRequest,
+    AnalogDaySelectionStatus,
     InvestigationCaseFile,
     InvestigationFindings,
     StructuredInvestigationFindings,
@@ -40,7 +41,7 @@ from weather_agent.investigation import (
 from weather_agent.openai_investigator import InvestigatorRunContext
 
 
-CASE_FILE_VERSION = "scientific-case-file-v4"
+CASE_FILE_VERSION = "scientific-case-file-v5"
 
 
 class InvestigationOutputValidationError(ValueError):
@@ -97,7 +98,14 @@ Investigate in this order:
    exists.
 7. Evaluate the remaining heating requirement and solar geometry for the exact
    strict-GT task. Do not call solar-geometry time an empirical heating window.
-8. Populate all four mandatory_hypotheses fields: normal_variability (the
+8. When recent_station_analog_candidates exists, treat its scores only as a
+   Python pre-filter. Using only the pre-cutoff paths supplied, select at most
+   two candidate_ids in analog_day_selection or return NO_RELIABLE_ANALOG.
+   Select by the observed pre-cutoff path and physical conditions, independently
+   of the requested threshold. Never infer, guess, or discuss their withheld
+   post-cutoff temperatures or final maxima. When the source group is absent,
+   use UNAVAILABLE.
+9. Populate all four mandatory_hypotheses fields: normal_variability (the
    mandatory H0), heating_limiting, heating_enhancing, and
    observation_or_data_quality. Python assigns their ids and categories. For
    each, state expected
@@ -161,7 +169,61 @@ def cited_evidence_ids(findings: InvestigationFindings) -> set[str]:
     for hypothesis in findings.competing_hypotheses:
         cited.update(hypothesis.supporting_evidence_ids)
         cited.update(hypothesis.counter_evidence_ids)
+    if findings.analog_day_selection is not None:
+        source_id = findings.analog_day_selection.source_evidence_id
+        if source_id is not None:
+            cited.add(source_id)
     return cited
+
+
+def analog_selection_problems(
+    findings: InvestigationFindings, evidence_items: list[Any]
+) -> list[str]:
+    selection = findings.analog_day_selection
+    pools = [
+        item
+        for item in evidence_items
+        if item.source_group == "recent_station_analog_candidates"
+    ]
+    if pools and selection is None:
+        return ["analogue candidate pool requires analog_day_selection"]
+    if selection is None:
+        return []
+    if not pools:
+        return (
+            []
+            if selection.status is AnalogDaySelectionStatus.UNAVAILABLE
+            else ["analogue selection must be UNAVAILABLE without a candidate pool"]
+        )
+    if selection.source_evidence_id is None:
+        return ["analogue selection must cite its candidate pool"]
+    source = next(
+        (
+            item
+            for item in evidence_items
+            if item.evidence_id == selection.source_evidence_id
+        ),
+        None,
+    )
+    if source is None:
+        return []  # The ordinary unknown-evidence check reports this precisely.
+    if source.source_group != "recent_station_analog_candidates":
+        return ["analogue selection source must be an analogue candidate pool"]
+    available_candidates = {
+        str(candidate.get("candidate_id"))
+        for candidate in source.values.get("candidates", [])
+        if isinstance(candidate, dict) and candidate.get("candidate_id")
+    }
+    unknown_candidates = sorted(
+        set(selection.selected_candidate_ids) - available_candidates
+    )
+    if unknown_candidates:
+        return [
+            "unknown analogue candidate ids: " + ", ".join(unknown_candidates)
+        ]
+    if selection.status is AnalogDaySelectionStatus.UNAVAILABLE:
+        return ["analogue selection cannot be UNAVAILABLE when a pool exists"]
+    return []
 
 
 def _annotate_catalog_roles(payload: dict[str, Any]) -> None:
@@ -251,6 +313,9 @@ class OpenAIScientificWeatherInvestigator:
             findings = self._normalize_output(result.final_output)
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
             problems = investigation_findings_v3_problems(findings)
+            problems.extend(
+                analog_selection_problems(findings, request.evidence.items)
+            )
             if unknown_ids:
                 problems.append("unknown evidence ids: " + ", ".join(unknown_ids))
             if not problems:
@@ -314,6 +379,7 @@ class OpenAIScientificWeatherInvestigator:
             known_ids = {item.evidence_id for item in snapshot.items}
             unknown_ids = sorted(cited_evidence_ids(findings) - known_ids)
             problems = investigation_findings_v3_problems(findings)
+            problems.extend(analog_selection_problems(findings, snapshot.items))
             if unknown_ids:
                 problems.append("unknown evidence ids: " + ", ".join(unknown_ids))
             if not problems:

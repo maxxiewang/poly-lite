@@ -33,6 +33,11 @@ image_detail = "high"
 [weather]
 database = "weather.sqlite3"
 metar_hours = 18
+# 同站近期相似日候选。历史报文分段抓取，模型只看到同一当地时刻之前的数据。
+recent_metar_analogs = true
+analog_metar_history_days = 10
+analog_metar_candidate_limit = 5
+analog_metar_chunk_hours = 72
 investigation_tool_budget = 6
 workflow_stage_timeout_seconds = 360.0
 himawari = true

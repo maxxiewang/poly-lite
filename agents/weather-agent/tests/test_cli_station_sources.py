@@ -76,6 +76,7 @@ def test_zbaa_dynamic_registry_exposes_configured_sources_as_agent_tools(
 
     names = {item["name"] for item in registry.catalog()}
     assert names == {
+        "recent_station_metar_analogs",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -102,6 +103,7 @@ def test_zhhh_dynamic_registry_uses_wuhan_himawari_and_neighbor_plan(
     )
 
     assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -126,6 +128,7 @@ def test_lemd_dynamic_registry_uses_meteosat_and_neighbor_plan(tmp_path) -> None
     )
 
     assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
         "meteosat_region_sequence",
     }
 
@@ -149,6 +152,7 @@ def test_zuuu_dynamic_registry_uses_chengdu_himawari_and_neighbor_plan(
 
     assert "ZUUU" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -173,6 +177,7 @@ def test_zuck_dynamic_registry_uses_chongqing_himawari_and_neighbor_plan(
 
     assert "ZUCK" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -197,6 +202,7 @@ def test_zspd_dynamic_registry_uses_shanghai_himawari_and_neighbor_plan(
 
     assert "ZSPD" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -224,6 +230,7 @@ def test_zsqd_dynamic_registry_uses_qingdao_himawari_and_neighbor_plan(
 
     assert "ZSQD" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -251,6 +258,7 @@ def test_rksi_dynamic_registry_uses_incheon_himawari_and_neighbor_plan(
 
     assert "RKSI" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
         "himawari_point_series",
         "himawari_region_sequence",
     }

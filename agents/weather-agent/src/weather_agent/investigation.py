@@ -490,6 +490,27 @@ class InvestigationSession:
             error_type=error_type,
         )
 
+    def append_derived_evidence(
+        self,
+        package: EvidencePackage,
+        *,
+        action_name: str,
+        arguments: dict[str, Any] | None = None,
+    ) -> list[str]:
+        """Append a Python-owned post-model derivation without tool budget use."""
+        started_at = self.clock()
+        added_ids = self.ledger.append(package, allow_identical=True)
+        self._record_call(
+            call_id=str(uuid4()),
+            tool_name=action_name,
+            started_at=started_at,
+            status=ToolCallStatus.SUCCEEDED,
+            consumes_budget=False,
+            arguments=arguments or {"station": self.trace.station},
+            added_evidence_ids=added_ids,
+        )
+        return added_ids
+
     def _record_call(
         self,
         *,
@@ -532,6 +553,7 @@ class InvestigationSession:
 def _prediction_input_summary(package: EvidencePackage) -> list[dict[str, Any]]:
     groups = {
         "heating_chain_features",
+        "recent_station_analog_candidates",
         "solar_window",
         "satellite_region",
         "satellite_scene",

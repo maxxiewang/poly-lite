@@ -67,7 +67,9 @@ Python 根据机场策略和运行配置选择工具、必需证据与预算
       ↓
 采集基础观测 / 并行预取配置来源，建立证据账本与确定性特征
       ↓
-Scientific Weather Investigator 汇总当前现象、检验竞争假设并按需取证
+Scientific Weather Investigator 汇总当前现象、检验竞争假设并选择同站相似日
+      ↓
+Python只揭示入选相似日的后续轨迹和结果
       ↓
 冻结最终 Evidence 与中立 CaseFile
       ↓
@@ -99,10 +101,16 @@ Python 质量检查
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；正式Scientific Investigator为无Tool的单次结构化调用，动态调试入口仍可使用有界Tool；
 - ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
-  证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V3同时保留
-  正常波动、限温、增温和观测/数据质量四类竞争假设，但不再包含历史基线派生字段；
-- CaseFile V3允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
+  证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V6同时保留
+  正常波动、限温、增温和观测/数据质量四类竞争假设，以及可选的同站近期相似日选择；
+- CaseFile V6允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
   结构化输出而强迫模型编写原因；
+- 正式科学链可从AWC分段抓取最近10个同站当地日，Python在相同当地时刻截断路径并
+  召回最多5个候选，Investigator最多选择2个或明确没有可靠相似日；候选阶段不会向
+  模型暴露截点后的温度、最终最高温或是否跨过阈值；
+- 相似日选择冻结后，Python从已归档原始METAR中揭示且只揭示入选日的后续温度轨迹、
+  最终报告最高温、剩余升温和观测完整性告警；两侧研究员将其作为条件历史背景，
+  不得将一两个样本当作今日直接证据或校准概率；
 - `EXCEEDS_THRESHOLD`与`DOES_NOT_EXCEED_THRESHOLD`研究员只读取同一CaseFile，
   不直接重解释原始卫星图或各自挑选原始数据；
 - 两侧情景必须列出直接证据、必要未来条件、最强反证与可观测失效条件；研究员
@@ -243,6 +251,10 @@ user_agent = "weather-agent/0.1"
 [weather]
 database = "weather.sqlite3"
 metar_hours = 18
+recent_metar_analogs = true
+analog_metar_history_days = 10
+analog_metar_candidate_limit = 5
+analog_metar_chunk_hours = 72
 investigation_tool_budget = 6
 workflow_stage_timeout_seconds = 360.0
 himawari = true
@@ -523,8 +535,9 @@ KDAL仍要求采集`satellite_scene`和`radar_scene`。当TAF、本站METAR或�
 降水、厚云增长或边界风险时，两者必须达到`semantic_status=SUCCEEDED`；晴空稳定日不再
 仅因视觉模型未配置而禁发。上游图像缺失本身仍是证据缺口。
 
-Weather Agent不再需要历史数据预同步。历史下载、历史升温基线、同日最高温展望及其
-派生的加热债务/追回能力链均已从正式运行路径删除。
+Weather Agent不要求历史数据预同步。正式任务会按配置从AWC补抓近期同站METAR并写入
+原始档案；当前只把无前视的候选路径交给Investigator选择，不会把多年历史基线、
+候选日后续结果或自动生成的加热债务/追回能力当作已经完成的正式能力。
 
 `analyze` 才会启动完整链路并调用OpenAI模型：实时METAR/TAF、卫星/雷达、
 确定性特征、结构化Agent提案、Python校验、正式Signal与State事务落库。运行前需要
@@ -701,8 +714,8 @@ COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
 
 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
-`scientific-threshold-debate-v4`版本写入`weather_decision_traces`；对应新案卷为
-`scientific-case-file-v4`。两侧研究员只能
+`scientific-threshold-debate-v5`版本写入`weather_decision_traces`；含已揭示相似日结果
+的新案卷为`scientific-case-file-v6`（没有入选结果时仍可能保留V5）。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent
 反思的输入，不会在当轮自行修改站点策略。
 
@@ -760,9 +773,11 @@ manifest只定义冻结输入和被移除的`source_group`，并指出该移除�
 
 ## 下一条实施链
 
-目前METAR/TAF、卫星、雷达、周边站动态上游选择、冻结时刻回放和跨日可靠度汇总
+目前METAR/TAF、卫星、雷达、同站近期相似日候选、冻结时刻回放和跨日可靠度汇总
 均已进入独立weather-agent链路。后续依次完成：
 
-1. 持续采集同一机场日的多轮冻结预测和盘口，并在日终录入核验结算；
-2. 累积足够结算日，比较基础/影子的样本外评分、ECE、换仓次数和摩擦后收益；
-3. 预先确定晋升门槛，只有样本外结果通过才创建可执行概率策略新版本。
+1. 在LLM冻结相似日选择后揭示这些日期的后续轨迹，并生成可审计的剩余升温分布；
+2. 接入同一历史截点可获得的TAF版本，比较今日与相似日预报情景；
+3. 形成经验最高METAR温度走廊，再与严格阈值比较；
+4. 持续采集同一机场日的多轮冻结预测并在日终录入核验结算；
+5. 累积足够结算日后完成样本外比较，人工评审通过才升级生产策略。

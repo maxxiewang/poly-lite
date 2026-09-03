@@ -1,6 +1,6 @@
 import asyncio
 import sqlite3
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -12,13 +12,21 @@ from weather_agent.investigation import (
 from weather_agent.models import (
     AnalysisProposal,
     AnalystDecision,
+    AnalogDayOutcome,
+    AnalogDaySelection,
+    AnalogDaySelectionStatus,
+    AnalogOutcomeContext,
+    AlternativeExplanationStatus,
     CaseFileAssessment,
+    CausalConclusionStatus,
     EvidenceAssessmentStatus,
     EvidenceItem,
     EvidencePackage,
     HeatingPhase,
+    HypothesisCategory,
     InvestigationCaseFile,
     InvestigationFindings,
+    MechanismHypothesis,
     PathTendency,
     Predictability,
     ThresholdDecisionTrace,
@@ -271,6 +279,147 @@ def test_production_workflow_freezes_dynamic_case_file_before_debate(tmp_path) -
         "scientific_investigation",
         "threshold_debate",
     ]
+
+
+def test_selected_analogue_outcomes_are_appended_after_investigation(tmp_path) -> None:
+    class AnalogInitialProvider(InitialProvider):
+        async def collect(self, station, as_of, profile):
+            package = await super().collect(station, as_of, profile)
+            package.items.append(
+                _item(
+                    "analog-pool",
+                    "recent_station_analog_candidates",
+                    {
+                        "cutoff_local_time": "10:00",
+                        "candidates": [
+                            {
+                                "candidate_id": "2026-08-30-same-clock",
+                                "local_date": "2026-08-30",
+                                "outcome_withheld": True,
+                            }
+                        ],
+                    },
+                )
+            )
+            return package
+
+    class AnalogInvestigator(PrefetchedScientificInvestigator):
+        async def investigate_session(self, session, threshold_question, previous_state):
+            case_file = await super().investigate_session(
+                session, threshold_question, previous_state
+            )
+            selection = AnalogDaySelection(
+                status=AnalogDaySelectionStatus.SELECTED,
+                source_evidence_id="analog-pool",
+                selected_candidate_ids=["2026-08-30-same-clock"],
+                rationale="The pre-cutoff path matches.",
+            )
+            hypotheses = [
+                MechanismHypothesis(
+                    hypothesis_id=f"h{index}",
+                    category=category,
+                    statement=f"Fixture hypothesis for {category.value}.",
+                    status=AlternativeExplanationStatus.OPEN,
+                    threshold_effect=EvidenceAssessmentStatus.MIXED,
+                    expected_signatures=["A testable fixture signature."],
+                    rationale="The fixture keeps all mandatory hypotheses open.",
+                    supporting_evidence_ids=["surface"],
+                )
+                for index, category in enumerate(
+                    (
+                        HypothesisCategory.NORMAL_VARIABILITY,
+                        HypothesisCategory.HEATING_LIMITING,
+                        HypothesisCategory.HEATING_ENHANCING,
+                        HypothesisCategory.OBSERVATION_OR_DATA_QUALITY,
+                    )
+                )
+            ]
+            return case_file.model_copy(
+                update={
+                    "findings": case_file.findings.model_copy(
+                        update={
+                            "analog_day_selection": selection,
+                            "competing_hypotheses": hypotheses,
+                            "causal_conclusion_status": (
+                                CausalConclusionStatus.UNRESOLVED
+                            ),
+                            "causal_chain": [],
+                        }
+                    )
+                }
+            )
+
+    class AnalogRevealer:
+        async def reveal(self, evidence, selection, profile):
+            evidence_id = "analog-outcomes"
+            outcome = AnalogDayOutcome(
+                candidate_id="2026-08-30-same-clock",
+                local_date=date(2026, 8, 30),
+                cutoff_local_time="10:00",
+                cutoff_latest_temperature_c=28,
+                prefix_maximum_temperature_c=28,
+                final_reported_metar_maximum_c=32,
+                remaining_warming_from_cutoff_c=4,
+                additional_warming_above_prefix_max_c=4,
+                first_final_max_local_time="14:00",
+                full_day_observation_count=20,
+                post_cutoff_observation_count=12,
+            )
+            context = AnalogOutcomeContext(
+                source_evidence_id=evidence_id,
+                candidate_pool_evidence_id="analog-pool",
+                selected_candidate_ids=selection.selected_candidate_ids,
+                outcomes=[outcome],
+                minimum_remaining_warming_c=4,
+                median_remaining_warming_c=4,
+                maximum_remaining_warming_c=4,
+                interpretation_limit="Historical context only.",
+            )
+            return (
+                EvidencePackage(
+                    station=evidence.station,
+                    as_of=evidence.as_of,
+                    items=[
+                        _item(
+                            evidence_id,
+                            "selected_station_analog_outcomes",
+                            context.model_dump(mode="json"),
+                        )
+                    ],
+                ),
+                context,
+            )
+
+    repository = SQLiteWeatherRepository(tmp_path / "weather.sqlite3")
+    service = _scientific_service(repository)
+    service.initial_provider = AnalogInitialProvider()
+    service.investigator = AnalogInvestigator()
+    service.analog_outcome_revealer = AnalogRevealer()
+
+    run = asyncio.run(service.run("ZBAA", AS_OF, threshold_c=29))
+
+    assert [item.stage for item in run.workflow_timings] == [
+        "initial_evidence",
+        "configured_evidence_prefetch",
+        "scientific_investigation",
+        "selected_analog_outcome_reveal",
+        "threshold_debate",
+    ]
+    assert run.decision_trace is not None
+    final_case = run.decision_trace.investigation_case_file
+    assert final_case.case_file_version == "scientific-case-file-v6"
+    assert final_case.analog_outcome_context is not None
+    assert "analog-outcomes" in final_case.evidence_ids
+    assert {item.evidence_id for item in final_case.evidence_catalog} == set(
+        final_case.evidence_ids
+    )
+    reveal_call = next(
+        item
+        for item in run.investigation_trace.tool_calls
+        if item.tool_name == "reveal_selected_station_analog_outcomes"
+    )
+    assert reveal_call.consumes_budget is False
+    assert reveal_call.added_evidence_ids == ["analog-outcomes"]
 
 
 def test_task_report_maps_does_not_exceed_to_released_no(tmp_path) -> None:

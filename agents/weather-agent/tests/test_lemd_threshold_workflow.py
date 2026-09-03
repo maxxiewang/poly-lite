@@ -68,7 +68,10 @@ def lemd_harness(monkeypatch, tmp_path):
     sources = []
     database = str(tmp_path / "weather.sqlite3")
     config = LLMConfig(provider="openai", model="offline-fixture")
-    runtime = WeatherRuntimeConfig(artifact_directory=str(tmp_path / "artifacts"))
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+        recent_metar_analogs=False,
+    )
 
     class Clock(datetime):
         @classmethod

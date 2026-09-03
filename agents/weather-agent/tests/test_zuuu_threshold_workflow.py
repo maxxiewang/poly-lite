@@ -110,6 +110,7 @@ def basin_harness(request, monkeypatch, tmp_path):
         artifact_directory=str(tmp_path / "artifacts"),
         himawari=True,
         himawari_region=True,
+        recent_metar_analogs=False,
     )
 
     class Clock(datetime):

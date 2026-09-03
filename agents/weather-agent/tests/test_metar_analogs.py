@@ -1,0 +1,193 @@
+import asyncio
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+from weather_agent.aviation_weather import FetchedRecords, normalize_metar
+from weather_agent.metar_analogs import (
+    RecentMetarAnalogEvidenceProvider,
+    SelectedMetarAnalogOutcomeRevealer,
+    build_analog_candidate_pool,
+)
+from weather_agent.models import (
+    AnalogDaySelection,
+    AnalogDaySelectionStatus,
+    EvidencePackage,
+)
+from weather_agent.observation_store import SQLiteRawWeatherStore
+from weather_agent.profiles import StationProfileRepository
+
+
+UTC = timezone.utc
+BEIJING = ZoneInfo("Asia/Shanghai")
+AS_OF = datetime(2026, 9, 3, 1, 15, tzinfo=UTC)
+
+
+def _record(observed_at: datetime, temperature: int, *, dewpoint: int = 20) -> dict:
+    station = "ZBAA"
+    return {
+        "icaoId": station,
+        "obsTime": observed_at.timestamp(),
+        "reportTime": observed_at.isoformat().replace("+00:00", "Z"),
+        "receiptTime": observed_at.isoformat().replace("+00:00", "Z"),
+        "temp": temperature,
+        "dewp": dewpoint,
+        "wdir": 180,
+        "wspd": 3,
+        "rawOb": (
+            f"METAR {station} {observed_at.strftime('%d%H%M')}Z "
+            f"18003MPS CAVOK {temperature}/{dewpoint} Q1012"
+        ),
+    }
+
+
+def _observations(records: list[dict]) -> list:
+    return [normalize_metar(record, AS_OF) for record in records]
+
+
+def _local_observation(day: int, hour: int, temperature: int) -> dict:
+    observed_at = datetime(2026, 9, day, hour, tzinfo=BEIJING).astimezone(UTC)
+    return _record(observed_at, temperature)
+
+
+def test_candidate_pool_uses_same_local_cutoff_and_hides_future_outcome() -> None:
+    records = []
+    for day, temperatures in (
+        (3, [22, 24, 26, 28]),
+        (2, [22, 24, 26, 28]),
+        (1, [18, 20, 22, 24]),
+    ):
+        for hour, temperature in zip((6, 7, 8, 9), temperatures, strict=True):
+            records.append(_local_observation(day, hour, temperature))
+    # This known outcome belongs to Sep 2 after the 09:15 local selection cutoff.
+    records.append(_local_observation(2, 14, 40))
+
+    pool = build_analog_candidate_pool(
+        _observations(records),
+        as_of=AS_OF,
+        timezone=BEIJING,
+        lookback_days=2,
+        candidate_limit=2,
+    )
+
+    assert pool["post_cutoff_outcomes_included"] is False
+    assert pool["candidates"][0]["local_date"] == "2026-09-02"
+    assert pool["candidates"][0]["maximum_temperature_c_so_far"] == 28
+    assert pool["candidates"][0]["outcome_withheld"] is True
+    assert "40" not in str(pool)
+    assert all(
+        point["local_time"] <= "09:15"
+        for candidate in pool["candidates"]
+        for point in candidate["temperature_path"]
+    )
+
+
+class _HistoryClient:
+    def __init__(self, records: list[dict]) -> None:
+        self.records = records
+        self.calls = []
+
+    async def fetch_metar_history(self, station, *, start_at, end_at, chunk_hours):
+        self.calls.append((station, start_at, end_at, chunk_hours))
+        return FetchedRecords(records=self.records, fetched_at=AS_OF)
+
+
+def test_provider_archives_full_history_but_exposes_only_candidate_prefix(tmp_path) -> None:
+    records = []
+    for day in (2, 3):
+        for hour, temperature in zip((6, 7, 8, 9), (22, 24, 26, 28), strict=True):
+            records.append(_local_observation(day, hour, temperature))
+    records.append(_local_observation(2, 15, 35))
+    client = _HistoryClient(records)
+    store = SQLiteRawWeatherStore(tmp_path / "raw.sqlite3")
+    provider = RecentMetarAnalogEvidenceProvider(
+        client, store, lookback_days=2, candidate_limit=2
+    )
+
+    package = asyncio.run(
+        provider.collect(
+            "ZBAA", AS_OF, StationProfileRepository().load("ZBAA")
+        )
+    )
+
+    assert store.count("ZBAA") == len(records)
+    assert client.calls[0][0] == "ZBAA"
+    assert client.calls[0][2] == AS_OF
+    assert package.items[0].source_group == "recent_station_analog_candidates"
+    assert "35" not in str(package.items[0].values)
+    assert package.items[0].values["llm_selection_pending"] is True
+
+    later_as_of = AS_OF.replace(minute=45)
+    asyncio.run(
+        provider.collect(
+            "ZBAA", later_as_of, StationProfileRepository().load("ZBAA")
+        )
+    )
+    assert client.calls[1][1] == AS_OF - timedelta(hours=2)
+    assert client.calls[1][2] == later_as_of
+
+
+def test_selected_outcome_is_revealed_only_after_selection(tmp_path) -> None:
+    records = []
+    for day in (2, 3):
+        for hour, temperature in zip((6, 7, 8, 9), (22, 24, 26, 28), strict=True):
+            records.append(_local_observation(day, hour, temperature))
+    records.extend(
+        [
+            _local_observation(2, 12, 32),
+            _local_observation(2, 15, 35),
+            _local_observation(2, 19, 32),
+        ]
+    )
+    store = SQLiteRawWeatherStore(tmp_path / "raw.sqlite3")
+    candidate_provider = RecentMetarAnalogEvidenceProvider(
+        _HistoryClient(records), store, lookback_days=2, candidate_limit=2
+    )
+    profile = StationProfileRepository().load("ZBAA")
+    candidates = asyncio.run(candidate_provider.collect("ZBAA", AS_OF, profile))
+    source = candidates.items[0]
+    selected_id = source.values["candidates"][0]["candidate_id"]
+
+    outcome_package, context = asyncio.run(
+        SelectedMetarAnalogOutcomeRevealer(store).reveal(
+            candidates,
+            AnalogDaySelection(
+                status=AnalogDaySelectionStatus.SELECTED,
+                source_evidence_id=source.evidence_id,
+                selected_candidate_ids=[selected_id],
+                rationale="The same-clock temperature path is closely aligned.",
+            ),
+            profile,
+        )
+    )
+
+    assert "35" not in str(source.values)
+    assert context is not None
+    assert context.selected_candidate_ids == [selected_id]
+    assert context.outcomes[0].final_reported_metar_maximum_c == 35
+    assert context.outcomes[0].remaining_warming_from_cutoff_c == 7
+    assert context.outcomes[0].first_final_max_local_time == "15:00"
+    assert outcome_package.items[0].source_group == "selected_station_analog_outcomes"
+
+
+def test_no_reliable_selection_does_not_reveal_cached_outcomes(tmp_path) -> None:
+    store = SQLiteRawWeatherStore(tmp_path / "raw.sqlite3")
+    profile = StationProfileRepository().load("ZBAA")
+    candidate = EvidencePackage(
+        station="ZBAA",
+        as_of=AS_OF,
+        items=[],
+    )
+
+    package, context = asyncio.run(
+        SelectedMetarAnalogOutcomeRevealer(store).reveal(
+            candidate,
+            AnalogDaySelection(
+                status=AnalogDaySelectionStatus.NO_RELIABLE_ANALOG,
+                rationale="No pre-cutoff candidate is sufficiently similar.",
+            ),
+            profile,
+        )
+    )
+
+    assert package.items == []
+    assert context is None

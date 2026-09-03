@@ -11,6 +11,8 @@ _ROLE_BY_SOURCE_GROUP: dict[str, EvidenceRole] = {
     "surface_observation": EvidenceRole.DIRECT_OBSERVATION,
     "surface_radiation": EvidenceRole.DIRECT_OBSERVATION,
     "heating_chain_features": EvidenceRole.DETERMINISTIC_DERIVATION,
+    "recent_station_analog_candidates": EvidenceRole.DETERMINISTIC_DERIVATION,
+    "selected_station_analog_outcomes": EvidenceRole.DETERMINISTIC_DERIVATION,
     "solar_window": EvidenceRole.DETERMINISTIC_DERIVATION,
     "radiation_cloud": EvidenceRole.REMOTE_SENSING,
     "satellite_region": EvidenceRole.REMOTE_SENSING,

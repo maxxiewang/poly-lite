@@ -6,7 +6,8 @@ import asyncio
 import random
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from math import ceil
 from typing import Any, Awaitable, Callable, Protocol
 
 import httpx
@@ -42,6 +43,15 @@ class RawWeatherStore(Protocol):
         fetched_at: datetime,
         payload: dict[str, Any],
     ) -> None: ...
+
+    def load_payloads(
+        self,
+        *,
+        source_type: str,
+        station: str,
+        start_at: datetime,
+        end_at: datetime,
+    ) -> list[dict[str, Any]]: ...
 
 
 class AviationWeatherClient:
@@ -94,7 +104,7 @@ class AviationWeatherClient:
                     headers=headers,
                     retry_budget=retry_budget,
                 )
-        payload = response.json()
+        payload = [] if response.status_code == 204 else response.json()
         if not isinstance(payload, list) or not all(
             isinstance(record, dict) for record in payload
         ):
@@ -178,6 +188,89 @@ class AviationWeatherClient:
         return await self._get(
             "/api/data/metar",
             {"ids": ",".join(normalized), "format": "json", "hours": hours},
+        )
+
+    async def fetch_metars_ending_at(
+        self,
+        station: str,
+        *,
+        end_at: datetime,
+        hours: int,
+    ) -> FetchedRecords:
+        """Fetch a bounded historical window ending at an explicit UTC instant."""
+        _validate_station(station)
+        if end_at.tzinfo is None:
+            raise ValueError("historical METAR end_at must be timezone-aware")
+        if not 1 <= hours <= 120:
+            raise ValueError("historical METAR chunk must be between 1 and 120 hours")
+        end_utc = end_at.astimezone(timezone.utc)
+        return await self._get(
+            "/api/data/metar",
+            {
+                "ids": station,
+                "format": "json",
+                "hours": hours,
+                "date": end_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            },
+        )
+
+    async def fetch_metar_history(
+        self,
+        station: str,
+        *,
+        start_at: datetime,
+        end_at: datetime,
+        chunk_hours: int = 72,
+    ) -> FetchedRecords:
+        """Fetch and de-duplicate a history span using small AWC result windows.
+
+        AWC caps most endpoint responses at 400 records. Splitting the span keeps
+        half-hourly stations below that cap and also makes retries bounded.
+        """
+        _validate_station(station)
+        if start_at.tzinfo is None or end_at.tzinfo is None:
+            raise ValueError("historical METAR bounds must be timezone-aware")
+        start_utc = start_at.astimezone(timezone.utc)
+        end_utc = end_at.astimezone(timezone.utc)
+        if end_utc <= start_utc:
+            raise ValueError("historical METAR end_at must be after start_at")
+        if not 1 <= chunk_hours <= 120:
+            raise ValueError("historical METAR chunk_hours must be between 1 and 120")
+        if end_utc - start_utc > timedelta(days=30):
+            raise ValueError("historical METAR span cannot exceed 30 days")
+
+        records_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+        fetched_at: datetime | None = None
+        cursor = end_utc
+        while cursor > start_utc:
+            hours = min(
+                chunk_hours,
+                ceil((cursor - start_utc).total_seconds() / 3600),
+            )
+            batch = await self.fetch_metars_ending_at(
+                station,
+                end_at=cursor,
+                hours=hours,
+            )
+            fetched_at = (
+                batch.fetched_at
+                if fetched_at is None
+                else max(fetched_at, batch.fetched_at)
+            )
+            for record in batch.records:
+                observed = _record_time(record, "obsTime", "reportTime")
+                if not start_utc <= observed <= end_utc:
+                    continue
+                raw = str(record.get("rawOb") or "")
+                records_by_key[(observed.isoformat(), raw)] = record
+            cursor -= timedelta(hours=hours)
+
+        return FetchedRecords(
+            records=[
+                records_by_key[key]
+                for key in sorted(records_by_key)
+            ],
+            fetched_at=fetched_at or self.clock(),
         )
 
     async def fetch_tafs(self, station: str) -> FetchedRecords:

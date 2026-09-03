@@ -141,6 +141,14 @@ class EvidenceRole(str, Enum):
     OTHER = "OTHER"
 
 
+class AnalogDaySelectionStatus(str, Enum):
+    """Whether the Investigator found usable same-clock station analogues."""
+
+    SELECTED = "SELECTED"
+    NO_RELIABLE_ANALOG = "NO_RELIABLE_ANALOG"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
 class SignalTransition(str, Enum):
     """Deterministic relationship between a proposal and the persisted path."""
 
@@ -264,6 +272,82 @@ class CaseFileAssessment(BaseModel):
     counter_evidence_ids: list[str] = Field(default_factory=list)
 
 
+class AnalogDaySelection(BaseModel):
+    """LLM semantic selection over Python's leakage-safe candidate pool."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: AnalogDaySelectionStatus
+    source_evidence_id: str | None = None
+    selected_candidate_ids: list[str] = Field(default_factory=list, max_length=2)
+    rationale: str = Field(min_length=1)
+    limitations: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_selection(self) -> "AnalogDaySelection":
+        if len(self.selected_candidate_ids) != len(set(self.selected_candidate_ids)):
+            raise ValueError("analogue candidate selection contains duplicate ids")
+        if self.status is AnalogDaySelectionStatus.SELECTED:
+            if not self.selected_candidate_ids or self.source_evidence_id is None:
+                raise ValueError(
+                    "selected analogues require candidate ids and source evidence"
+                )
+        elif self.selected_candidate_ids:
+            raise ValueError("non-selected analogue status cannot contain candidates")
+        return self
+
+
+class AnalogDayOutcome(BaseModel):
+    """Post-selection outcome for one previously hidden analogue day."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str = Field(min_length=1)
+    local_date: date
+    cutoff_local_time: str = Field(pattern=r"^\d{2}:\d{2}$")
+    cutoff_latest_temperature_c: float
+    prefix_maximum_temperature_c: float
+    final_reported_metar_maximum_c: float
+    remaining_warming_from_cutoff_c: float
+    additional_warming_above_prefix_max_c: float
+    first_final_max_local_time: str = Field(pattern=r"^\d{2}:\d{2}$")
+    full_day_observation_count: int = Field(ge=1)
+    post_cutoff_observation_count: int = Field(ge=0)
+    maximum_observation_gap_minutes: float | None = Field(default=None, ge=0)
+    temperature_path_after_cutoff: list[dict[str, Any]] = Field(default_factory=list)
+    completeness_warnings: list[str] = Field(default_factory=list)
+
+
+class AnalogOutcomeContext(BaseModel):
+    """Python-revealed historical outcomes available to the final debate."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_evidence_id: str = Field(min_length=1)
+    candidate_pool_evidence_id: str = Field(min_length=1)
+    selected_candidate_ids: list[str] = Field(min_length=1, max_length=2)
+    outcomes: list[AnalogDayOutcome] = Field(min_length=1, max_length=2)
+    unavailable_selected_candidate_ids: list[str] = Field(default_factory=list)
+    minimum_remaining_warming_c: float
+    median_remaining_warming_c: float
+    maximum_remaining_warming_c: float
+    interpretation_limit: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_outcome_coverage(self) -> "AnalogOutcomeContext":
+        outcome_ids = [item.candidate_id for item in self.outcomes]
+        if len(outcome_ids) != len(set(outcome_ids)):
+            raise ValueError("analogue outcomes contain duplicate candidate ids")
+        accounted_for = set(outcome_ids) | set(
+            self.unavailable_selected_candidate_ids
+        )
+        if accounted_for != set(self.selected_candidate_ids):
+            raise ValueError(
+                "analogue outcome coverage must account for every selected candidate"
+            )
+        return self
+
+
 class AlternativeExplanation(BaseModel):
     """A competing physical explanation and its current evidentiary status."""
 
@@ -344,6 +428,7 @@ class InvestigationFindings(BaseModel):
     independent_verification: CaseFileAssessment
     background_modifiers: CaseFileAssessment
     remaining_heating_assessment: CaseFileAssessment
+    analog_day_selection: AnalogDaySelection | None = None
     competing_hypotheses: list[MechanismHypothesis] = Field(default_factory=list)
     causal_conclusion_status: Optional[CausalConclusionStatus] = None
     alternative_explanations: list[AlternativeExplanation] = Field(default_factory=list)
@@ -372,6 +457,7 @@ class StructuredInvestigationFindings(BaseModel):
     independent_verification: CaseFileAssessment
     background_modifiers: CaseFileAssessment
     remaining_heating_assessment: CaseFileAssessment
+    analog_day_selection: AnalogDaySelection | None = None
     mandatory_hypotheses: MandatoryMechanismHypotheses
     causal_conclusion_status: CausalConclusionStatus
     alternative_explanations: list[AlternativeExplanation] = Field(default_factory=list)
@@ -454,6 +540,7 @@ def normalize_structured_investigation_findings(
         independent_verification=draft.independent_verification,
         background_modifiers=draft.background_modifiers,
         remaining_heating_assessment=draft.remaining_heating_assessment,
+        analog_day_selection=draft.analog_day_selection,
         competing_hypotheses=hypotheses,
         causal_conclusion_status=causal_status,
         alternative_explanations=draft.alternative_explanations,
@@ -555,6 +642,7 @@ class InvestigationCaseFile(BaseModel):
     evidence_ids: list[str] = Field(default_factory=list)
     evidence_catalog: list[EvidenceCatalogEntry] = Field(default_factory=list)
     findings: InvestigationFindings
+    analog_outcome_context: AnalogOutcomeContext | None = None
 
     @model_validator(mode="after")
     def validate_case_file(self) -> "InvestigationCaseFile":
@@ -580,6 +668,8 @@ class InvestigationCaseFile(BaseModel):
                 "scientific-case-file-v2",
                 "scientific-case-file-v3",
                 "scientific-case-file-v4",
+                "scientific-case-file-v5",
+                "scientific-case-file-v6",
             )
         )
         if is_current_scientific:
@@ -614,6 +704,24 @@ class InvestigationCaseFile(BaseModel):
         for hypothesis in self.findings.competing_hypotheses:
             cited.update(hypothesis.supporting_evidence_ids)
             cited.update(hypothesis.counter_evidence_ids)
+        if self.findings.analog_day_selection is not None:
+            source_id = self.findings.analog_day_selection.source_evidence_id
+            if source_id is not None:
+                cited.add(source_id)
+        if self.analog_outcome_context is not None:
+            cited.add(self.analog_outcome_context.source_evidence_id)
+            selection = self.findings.analog_day_selection
+            if (
+                selection is None
+                or selection.status is not AnalogDaySelectionStatus.SELECTED
+                or selection.source_evidence_id
+                != self.analog_outcome_context.candidate_pool_evidence_id
+                or selection.selected_candidate_ids
+                != self.analog_outcome_context.selected_candidate_ids
+            ):
+                raise ValueError(
+                    "analogue outcomes must match the frozen analogue selection"
+                )
         unknown = cited - available
         if unknown:
             raise ValueError(

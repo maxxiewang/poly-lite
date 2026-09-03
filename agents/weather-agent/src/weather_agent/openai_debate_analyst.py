@@ -30,7 +30,7 @@ from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v4"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v5"
 
 
 def build_scenario_instructions(
@@ -66,6 +66,11 @@ The recent METAR slope is descriptive, not a forward linear projection. Solar
 geometry describes available sunlight, not the duration or magnitude of actual
 air-temperature warming. Never create numeric SWR, slope, deadline, or peak-time
 rules that are absent from the case file or station profile.
+The analogue selection contains pre-cutoff similarity only. When
+analog_outcome_context is present, its outcomes were revealed by Python only
+after selection. Use them as conditional same-station historical context. Check
+their completeness warnings and compare today's live mechanisms; never treat a
+small sample as direct proof, a calibrated probability, or an exact projection.
 
 This is scenario construction, not a vote and not a forced conclusion. If the
 assigned side needs several unsupported future developments, set case_strength
@@ -109,6 +114,11 @@ Treat recent METAR slope as descriptive only and do not linearly project it.
 Solar-geometry minutes are not empirical temperature-heating minutes. Do not
 invent SWR cutoffs, slope cutoffs, peak deadlines, or other numeric rules absent
 from the frozen case file or station profile.
+Do not infer selected analogue-day outcomes when analog_outcome_context is null.
+When it is present, use its revealed remaining-warming range only as conditional
+historical context. A one- or two-day sample is not a calibrated probability and
+cannot override contradictory live cloud, radiation, precipitation, or advection
+evidence.
 If plausible_crossing_window is populated, express it in airport local time,
 include the exact {profile.timezone} zone name, and never suffix a local clock
 with Z. Leave it null when the frozen evidence cannot support a useful window.
@@ -137,6 +147,16 @@ def build_case_file_input(case_file: InvestigationCaseFile) -> str:
         ensure_ascii=False,
         separators=(",", ":"),
     )
+
+
+def citable_case_file_evidence_ids(
+    case_file: InvestigationCaseFile,
+) -> set[str]:
+    """Return Investigator citations plus Python's post-selection outcome fact."""
+    evidence_ids = cited_evidence_ids(case_file.findings)
+    if case_file.analog_outcome_context is not None:
+        evidence_ids.add(case_file.analog_outcome_context.source_evidence_id)
+    return evidence_ids
 
 
 class OpenAIThresholdDebateAnalyst:
@@ -259,7 +279,7 @@ class OpenAIThresholdDebateAnalyst:
         case_file: InvestigationCaseFile,
     ) -> ThresholdScenarioCase:
         payload = json.loads(base_input)
-        allowed_ids = cited_evidence_ids(case_file.findings)
+        allowed_ids = citable_case_file_evidence_ids(case_file)
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
@@ -300,7 +320,7 @@ class OpenAIThresholdDebateAnalyst:
         case_file: InvestigationCaseFile,
         request: AnalysisRequest,
     ) -> AnalysisProposal:
-        allowed_ids = cited_evidence_ids(case_file.findings)
+        allowed_ids = citable_case_file_evidence_ids(case_file)
         question = request.threshold_question
         assert question is not None
         for attempt in range(2):

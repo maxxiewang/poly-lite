@@ -1,0 +1,624 @@
+"""Leakage-safe recent same-station METAR analogue candidate retrieval."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, datetime, time, timedelta
+from math import isfinite
+from statistics import mean, median
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from weather_agent.aviation_weather import (
+    AviationWeatherClient,
+    RawWeatherStore,
+    normalize_metar,
+)
+from weather_agent.models import (
+    AnalogDayOutcome,
+    AnalogDaySelection,
+    AnalogDaySelectionStatus,
+    AnalogOutcomeContext,
+    EvidenceItem,
+    EvidencePackage,
+)
+from weather_agent.profiles import StationProfile
+
+
+class RecentMetarAnalogEvidenceProvider:
+    """Retrieve recent station-days and expose pre-cutoff candidates only.
+
+    Complete prior days are archived locally, but post-cutoff observations and
+    final daily maxima are deliberately omitted from the EvidenceItem returned
+    to the model. A later workflow stage may reveal outcomes only after an
+    analogue selection has been frozen.
+    """
+
+    def __init__(
+        self,
+        client: AviationWeatherClient,
+        raw_store: RawWeatherStore | None = None,
+        *,
+        lookback_days: int = 10,
+        candidate_limit: int = 5,
+        chunk_hours: int = 72,
+        minimum_observations: int = 3,
+    ) -> None:
+        if not 2 <= lookback_days <= 30:
+            raise ValueError("analogue lookback_days must be between 2 and 30")
+        if not 1 <= candidate_limit <= 10:
+            raise ValueError("analogue candidate_limit must be between 1 and 10")
+        if minimum_observations < 2:
+            raise ValueError("analogue minimum_observations must be at least 2")
+        self.client = client
+        self.raw_store = raw_store
+        self.lookback_days = lookback_days
+        self.candidate_limit = candidate_limit
+        self.chunk_hours = chunk_hours
+        self.minimum_observations = minimum_observations
+
+    async def collect(
+        self, station: str, as_of: datetime, profile: StationProfile
+    ) -> EvidencePackage:
+        if station != profile.station:
+            raise ValueError("station and profile must match")
+        if as_of.tzinfo is None:
+            raise ValueError("as_of must be timezone-aware")
+
+        timezone = ZoneInfo(profile.timezone)
+        local_as_of = as_of.astimezone(timezone)
+        current_date = local_as_of.date()
+        start_local = datetime.combine(
+            current_date - timedelta(days=self.lookback_days),
+            time.min,
+            tzinfo=timezone,
+        )
+        fetch_start = start_local
+        cache = self.raw_store
+        if cache is not None and all(
+            hasattr(cache, name)
+            for name in ("latest_covered_end", "load_payloads", "archive_fetch_window")
+        ):
+            covered_end = cache.latest_covered_end(
+                source_type="METAR",
+                station=station,
+                required_start=start_local,
+                requested_end=as_of,
+            )
+            if covered_end is not None:
+                fetch_start = max(start_local, covered_end - timedelta(hours=2))
+
+        fetched = await self.client.fetch_metar_history(
+            station,
+            start_at=fetch_start,
+            end_at=as_of,
+            chunk_hours=self.chunk_hours,
+        )
+
+        observations: list[EvidenceItem] = []
+        for record in fetched.records:
+            item = normalize_metar(record, fetched.fetched_at)
+            if item.values.get("station") != station:
+                continue
+            self._archive(item, fetched.fetched_at, record)
+        if cache is not None and all(
+            hasattr(cache, name)
+            for name in ("load_payloads", "archive_fetch_window")
+        ):
+            cache.archive_fetch_window(
+                source_type="METAR",
+                station=station,
+                window_start=start_local,
+                window_end=as_of,
+                fetched_at=fetched.fetched_at,
+            )
+            records = cache.load_payloads(
+                source_type="METAR",
+                station=station,
+                start_at=start_local,
+                end_at=as_of,
+            )
+            observations = [
+                normalize_metar(record, fetched.fetched_at)
+                for record in records
+            ]
+        else:
+            observations = [
+                normalize_metar(record, fetched.fetched_at)
+                for record in fetched.records
+            ]
+        observations = [item for item in observations if item.available_at <= as_of]
+
+        values = build_analog_candidate_pool(
+            observations,
+            as_of=as_of,
+            timezone=timezone,
+            lookback_days=self.lookback_days,
+            candidate_limit=self.candidate_limit,
+            minimum_observations=self.minimum_observations,
+        )
+        candidate_dates = [item["local_date"] for item in values["candidates"]]
+        summary = (
+            f"{station} leakage-safe recent METAR analogue pool: "
+            f"{len(candidate_dates)} candidates from {self.lookback_days} prior local "
+            f"days at the same {values['cutoff_local_time']} cutoff; "
+            f"dates={','.join(candidate_dates) if candidate_dates else 'none'}. "
+            "Scores are Python pre-filter heuristics; all post-cutoff observations "
+            "and final daily maxima are withheld."
+        )
+        evidence = EvidenceItem(
+            evidence_id=(
+                f"recent-metar-analog-candidates:{station}:"
+                f"{as_of.strftime('%Y%m%dT%H%M%S%z')}"
+            ),
+            source="weather-agent/recent-metar-analogs-v1",
+            source_group="recent_station_analog_candidates",
+            observed_at=as_of,
+            available_at=as_of,
+            summary=summary,
+            values=values,
+        )
+        return EvidencePackage(station=station, as_of=as_of, items=[evidence])
+
+    def _archive(
+        self,
+        item: EvidenceItem,
+        fetched_at: datetime,
+        payload: dict[str, Any],
+    ) -> None:
+        if self.raw_store is None:
+            return
+        self.raw_store.archive(
+            source_type="METAR",
+            station=str(item.values["station"]),
+            record_key=item.evidence_id,
+            observed_at=item.observed_at,
+            source_available_at=item.available_at,
+            fetched_at=fetched_at,
+            payload=payload,
+        )
+
+
+class SelectedMetarAnalogOutcomeRevealer:
+    """Reveal full-day outcomes only after the LLM selection is frozen."""
+
+    def __init__(self, raw_store: RawWeatherStore) -> None:
+        self.raw_store = raw_store
+
+    async def reveal(
+        self,
+        evidence: EvidencePackage,
+        selection: AnalogDaySelection,
+        profile: StationProfile,
+    ) -> tuple[EvidencePackage, AnalogOutcomeContext | None]:
+        if evidence.station != profile.station:
+            raise ValueError("evidence station and profile must match")
+        if selection.status is not AnalogDaySelectionStatus.SELECTED:
+            return _empty_package(evidence), None
+
+        pool = next(
+            (
+                item
+                for item in evidence.items
+                if item.evidence_id == selection.source_evidence_id
+                and item.source_group == "recent_station_analog_candidates"
+            ),
+            None,
+        )
+        if pool is None:
+            raise ValueError("selected analogue candidate pool is unavailable")
+        candidates = {
+            str(item.get("candidate_id")): item
+            for item in pool.values.get("candidates", [])
+            if isinstance(item, dict) and item.get("candidate_id")
+        }
+        timezone = ZoneInfo(profile.timezone)
+        cutoff = datetime.strptime(
+            str(pool.values["cutoff_local_time"]), "%H:%M"
+        ).time()
+        outcomes: list[AnalogDayOutcome] = []
+        unavailable: list[str] = []
+        for candidate_id in selection.selected_candidate_ids:
+            candidate = candidates.get(candidate_id)
+            if candidate is None:
+                raise ValueError(f"unknown selected analogue: {candidate_id}")
+            outcome = self._load_outcome(
+                profile.station,
+                candidate_id,
+                candidate,
+                cutoff,
+                timezone,
+                evidence.as_of,
+            )
+            if outcome is not None:
+                outcomes.append(outcome)
+            else:
+                unavailable.append(candidate_id)
+        if not outcomes:
+            return _empty_package(evidence), None
+
+        warming = [item.remaining_warming_from_cutoff_c for item in outcomes]
+        evidence_id = (
+            f"selected-metar-analog-outcomes:{profile.station}:"
+            f"{evidence.as_of.strftime('%Y%m%dT%H%M%S%z')}"
+        )
+        context = AnalogOutcomeContext(
+            source_evidence_id=evidence_id,
+            candidate_pool_evidence_id=pool.evidence_id,
+            selected_candidate_ids=list(selection.selected_candidate_ids),
+            outcomes=outcomes,
+            unavailable_selected_candidate_ids=unavailable,
+            minimum_remaining_warming_c=min(warming),
+            median_remaining_warming_c=float(median(warming)),
+            maximum_remaining_warming_c=max(warming),
+            interpretation_limit=(
+                "Historical same-station outcomes are conditional analogues, not "
+                "direct observations of today's future and not standalone proof of "
+                "a strict threshold crossing."
+            ),
+        )
+        item = EvidenceItem(
+            evidence_id=evidence_id,
+            source="weather-agent/selected-metar-analog-outcomes-v1",
+            source_group="selected_station_analog_outcomes",
+            observed_at=evidence.as_of,
+            available_at=evidence.as_of,
+            summary=(
+                f"{profile.station} post-selection analogue outcomes: "
+                f"{len(outcomes)} of {len(selection.selected_candidate_ids)} selected "
+                f"days revealed; remaining warming range "
+                f"{min(warming):+.1f} to {max(warming):+.1f} C. Historical context "
+                "only, not a live threshold observation."
+            ),
+            values=context.model_dump(mode="json"),
+        )
+        return (
+            EvidencePackage(
+                station=evidence.station,
+                as_of=evidence.as_of,
+                items=[item],
+            ),
+            context,
+        )
+
+    def _load_outcome(
+        self,
+        station: str,
+        candidate_id: str,
+        candidate: dict[str, Any],
+        cutoff: time,
+        timezone: ZoneInfo,
+        as_of: datetime,
+    ) -> AnalogDayOutcome | None:
+        local_date = date.fromisoformat(str(candidate["local_date"]))
+        start = datetime.combine(local_date, time.min, tzinfo=timezone)
+        end = start + timedelta(days=1) - timedelta(microseconds=1)
+        payloads = self.raw_store.load_payloads(
+            source_type="METAR",
+            station=station,
+            start_at=start,
+            end_at=end,
+        )
+        observations = sorted(
+            (
+                normalize_metar(payload, as_of)
+                for payload in payloads
+            ),
+            key=lambda item: item.observed_at,
+        )
+        observations = [
+            item
+            for item in observations
+            if item.observed_at.astimezone(timezone).date() == local_date
+            and _number(item.values.get("temperature_c")) is not None
+        ]
+        if not observations:
+            return None
+        cutoff_at = datetime.combine(local_date, cutoff, tzinfo=timezone)
+        prefix = [item for item in observations if item.observed_at <= cutoff_at]
+        if not prefix:
+            return None
+        post_cutoff = [item for item in observations if item.observed_at > cutoff_at]
+        temperatures = [float(item.values["temperature_c"]) for item in observations]
+        final_max = max(temperatures)
+        first_peak = next(
+            item for item in observations
+            if float(item.values["temperature_c"]) == final_max
+        )
+        prefix_temperatures = [
+            float(item.values["temperature_c"]) for item in prefix
+        ]
+        cutoff_latest = prefix_temperatures[-1]
+        warnings: list[str] = []
+        last_local = observations[-1].observed_at.astimezone(timezone)
+        if last_local.hour < 18:
+            warnings.append("NO_OBSERVATION_AT_OR_AFTER_18_LOCAL")
+        if not post_cutoff:
+            warnings.append("NO_POST_CUTOFF_OBSERVATIONS")
+        gaps = [
+            (later.observed_at - earlier.observed_at).total_seconds() / 60
+            for earlier, later in zip(observations, observations[1:])
+        ]
+        maximum_gap = max(gaps) if gaps else None
+        if maximum_gap is not None and maximum_gap > 120:
+            warnings.append("OBSERVATION_GAP_EXCEEDS_120_MINUTES")
+        return AnalogDayOutcome(
+            candidate_id=candidate_id,
+            local_date=local_date,
+            cutoff_local_time=cutoff.strftime("%H:%M"),
+            cutoff_latest_temperature_c=cutoff_latest,
+            prefix_maximum_temperature_c=max(prefix_temperatures),
+            final_reported_metar_maximum_c=final_max,
+            remaining_warming_from_cutoff_c=round(final_max - cutoff_latest, 2),
+            additional_warming_above_prefix_max_c=round(
+                final_max - max(prefix_temperatures), 2
+            ),
+            first_final_max_local_time=first_peak.observed_at.astimezone(
+                timezone
+            ).strftime("%H:%M"),
+            full_day_observation_count=len(observations),
+            post_cutoff_observation_count=len(post_cutoff),
+            maximum_observation_gap_minutes=(
+                round(maximum_gap, 1) if maximum_gap is not None else None
+            ),
+            temperature_path_after_cutoff=[
+                {
+                    "local_time": item.observed_at.astimezone(timezone).strftime(
+                        "%H:%M"
+                    ),
+                    "temperature_c": float(item.values["temperature_c"]),
+                }
+                for item in post_cutoff[:32]
+            ],
+            completeness_warnings=warnings,
+        )
+
+
+def _empty_package(evidence: EvidencePackage) -> EvidencePackage:
+    return EvidencePackage(station=evidence.station, as_of=evidence.as_of, items=[])
+
+
+def build_analog_candidate_pool(
+    observations: list[EvidenceItem],
+    *,
+    as_of: datetime,
+    timezone: ZoneInfo,
+    lookback_days: int = 10,
+    candidate_limit: int = 5,
+    minimum_observations: int = 3,
+) -> dict[str, Any]:
+    """Build a same-clock candidate pool without exposing later outcomes."""
+    local_as_of = as_of.astimezone(timezone)
+    current_date = local_as_of.date()
+    cutoff_minute = local_as_of.hour * 60 + local_as_of.minute
+    grouped: dict[date, list[EvidenceItem]] = defaultdict(list)
+    for item in observations:
+        if item.source_group != "surface_observation":
+            continue
+        if _number(item.values.get("temperature_c")) is None:
+            continue
+        grouped[item.observed_at.astimezone(timezone).date()].append(item)
+    for items in grouped.values():
+        items.sort(key=lambda item: item.observed_at)
+
+    current = _prefix_for_cutoff(
+        grouped.get(current_date, []),
+        local_date=current_date,
+        cutoff_minute=cutoff_minute,
+        timezone=timezone,
+    )
+    current_summary = _summarize_prefix(current, timezone)
+
+    ranked: list[tuple[float, dict[str, Any]]] = []
+    for days_ago in range(1, lookback_days + 1):
+        candidate_date = current_date - timedelta(days=days_ago)
+        prefix = _prefix_for_cutoff(
+            grouped.get(candidate_date, []),
+            local_date=candidate_date,
+            cutoff_minute=cutoff_minute,
+            timezone=timezone,
+        )
+        if len(current) < minimum_observations or len(prefix) < minimum_observations:
+            continue
+        score, comparable_points = _analogue_score(
+            current,
+            prefix,
+            timezone=timezone,
+            cutoff_minute=cutoff_minute,
+            days_ago=days_ago,
+        )
+        if score is None:
+            continue
+        summary = _summarize_prefix(prefix, timezone)
+        summary.update(
+            {
+                "candidate_id": f"{candidate_date.isoformat()}-same-clock",
+                "local_date": candidate_date.isoformat(),
+                "days_ago": days_ago,
+                "heuristic_score": score,
+                "comparable_temperature_checkpoints": comparable_points,
+                "outcome_withheld": True,
+                "selection_status": "CANDIDATE_ONLY",
+            }
+        )
+        ranked.append((score, summary))
+
+    ranked.sort(key=lambda item: (item[0], item[1]["days_ago"]))
+    candidates = [item[1] for item in ranked[:candidate_limit]]
+    return {
+        "method_version": "recent-metar-analogs-v1",
+        "station_local_timezone": str(timezone),
+        "as_of_local": local_as_of.isoformat(),
+        "cutoff_local_time": local_as_of.strftime("%H:%M"),
+        "lookback_days": lookback_days,
+        "candidate_limit": candidate_limit,
+        "score_direction": "LOWER_IS_MORE_SIMILAR",
+        "score_is_calibrated_probability": False,
+        "python_prefilter_only": True,
+        "llm_selection_pending": True,
+        "post_cutoff_outcomes_included": False,
+        "current_prefix": current_summary,
+        "candidates": candidates,
+    }
+
+
+def _prefix_for_cutoff(
+    observations: list[EvidenceItem],
+    *,
+    local_date: date,
+    cutoff_minute: int,
+    timezone: ZoneInfo,
+) -> list[EvidenceItem]:
+    cutoff = datetime.combine(local_date, time.min, tzinfo=timezone) + timedelta(
+        minutes=cutoff_minute
+    )
+    return [
+        item
+        for item in observations
+        if item.observed_at.astimezone(timezone).date() == local_date
+        and item.observed_at.astimezone(timezone) <= cutoff
+        and item.available_at.astimezone(timezone) <= cutoff
+    ]
+
+
+def _summarize_prefix(
+    observations: list[EvidenceItem], timezone: ZoneInfo
+) -> dict[str, Any]:
+    if not observations:
+        return {"observation_count": 0, "temperature_path": []}
+    temperatures = [float(item.values["temperature_c"]) for item in observations]
+    latest = observations[-1]
+    dewpoint = _number(latest.values.get("dewpoint_c"))
+    temperature = temperatures[-1]
+    return {
+        "observation_count": len(observations),
+        "first_temperature_c": temperatures[0],
+        "latest_temperature_c": temperature,
+        "maximum_temperature_c_so_far": max(temperatures),
+        "net_temperature_change_c": round(temperature - temperatures[0], 2),
+        "recent_temperature_slope_c_per_hour": _temperature_slope(observations[-4:]),
+        "recent_temperature_slope_is_projection": False,
+        "plateau_minutes": _plateau_minutes(observations),
+        "latest_dewpoint_c": dewpoint,
+        "latest_dewpoint_depression_c": (
+            round(temperature - dewpoint, 2) if dewpoint is not None else None
+        ),
+        "latest_wind_direction": _number(latest.values.get("wind_direction")),
+        "latest_wind_speed": _number(latest.values.get("wind_speed")),
+        "latest_weather": latest.values.get("weather"),
+        "temperature_path": [
+            {
+                "local_time": item.observed_at.astimezone(timezone).strftime("%H:%M"),
+                "temperature_c": float(item.values["temperature_c"]),
+                "dewpoint_c": _number(item.values.get("dewpoint_c")),
+                "wind_direction": _number(item.values.get("wind_direction")),
+                "wind_speed": _number(item.values.get("wind_speed")),
+                "weather": item.values.get("weather"),
+            }
+            for item in observations[-16:]
+        ],
+    }
+
+
+def _analogue_score(
+    current: list[EvidenceItem],
+    candidate: list[EvidenceItem],
+    *,
+    timezone: ZoneInfo,
+    cutoff_minute: int,
+    days_ago: int,
+) -> tuple[float | None, int]:
+    checkpoints = range(max(0, cutoff_minute - 360), cutoff_minute + 1, 60)
+    temperature_differences: list[float] = []
+    for checkpoint in checkpoints:
+        current_temperature = _temperature_at_checkpoint(
+            current, timezone, checkpoint
+        )
+        candidate_temperature = _temperature_at_checkpoint(
+            candidate, timezone, checkpoint
+        )
+        if current_temperature is None or candidate_temperature is None:
+            continue
+        temperature_differences.append(
+            abs(current_temperature - candidate_temperature)
+        )
+    if len(temperature_differences) < 2:
+        return None, len(temperature_differences)
+
+    current_latest = current[-1]
+    candidate_latest = candidate[-1]
+    score = mean(temperature_differences)
+    score += 0.35 * abs(
+        float(current_latest.values["temperature_c"])
+        - float(candidate_latest.values["temperature_c"])
+    )
+    current_dewpoint = _number(current_latest.values.get("dewpoint_c"))
+    candidate_dewpoint = _number(candidate_latest.values.get("dewpoint_c"))
+    if current_dewpoint is not None and candidate_dewpoint is not None:
+        score += 0.15 * abs(current_dewpoint - candidate_dewpoint)
+    current_speed = _number(current_latest.values.get("wind_speed"))
+    candidate_speed = _number(candidate_latest.values.get("wind_speed"))
+    if current_speed is not None and candidate_speed is not None:
+        score += 0.1 * abs(current_speed - candidate_speed)
+    current_direction = _number(current_latest.values.get("wind_direction"))
+    candidate_direction = _number(candidate_latest.values.get("wind_direction"))
+    if current_direction is not None and candidate_direction is not None:
+        angular = abs(current_direction - candidate_direction) % 360
+        score += min(angular, 360 - angular) / 180
+    if bool(current_latest.values.get("weather")) != bool(
+        candidate_latest.values.get("weather")
+    ):
+        score += 0.75
+    score += 0.02 * days_ago
+    return round(score, 3), len(temperature_differences)
+
+
+def _temperature_at_checkpoint(
+    observations: list[EvidenceItem], timezone: ZoneInfo, checkpoint_minute: int
+) -> float | None:
+    eligible: list[tuple[int, float]] = []
+    for item in observations:
+        local = item.observed_at.astimezone(timezone)
+        minute = local.hour * 60 + local.minute
+        lag = checkpoint_minute - minute
+        if 0 <= lag <= 90:
+            eligible.append((lag, float(item.values["temperature_c"])))
+    if not eligible:
+        return None
+    return min(eligible, key=lambda pair: pair[0])[1]
+
+
+def _temperature_slope(observations: list[EvidenceItem]) -> float | None:
+    if len(observations) < 2:
+        return None
+    origin = observations[0].observed_at.timestamp()
+    x = [(item.observed_at.timestamp() - origin) / 3600 for item in observations]
+    y = [float(item.values["temperature_c"]) for item in observations]
+    x_mean = mean(x)
+    y_mean = mean(y)
+    denominator = sum((value - x_mean) ** 2 for value in x)
+    if not isfinite(denominator) or denominator == 0:
+        return None
+    slope = sum(
+        (x_value - x_mean) * (y_value - y_mean)
+        for x_value, y_value in zip(x, y, strict=True)
+    ) / denominator
+    return round(slope, 3)
+
+
+def _plateau_minutes(observations: list[EvidenceItem]) -> float:
+    latest = observations[-1]
+    latest_temperature = float(latest.values["temperature_c"])
+    plateau_start = latest.observed_at
+    for item in reversed(observations[:-1]):
+        if float(item.values["temperature_c"]) != latest_temperature:
+            break
+        plateau_start = item.observed_at
+    return round((latest.observed_at - plateau_start).total_seconds() / 60, 1)
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if isfinite(number) else None
