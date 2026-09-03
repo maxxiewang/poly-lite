@@ -15,6 +15,7 @@ from weather_agent.models import (
     WorkflowStageTiming,
 )
 from weather_agent.profiles import StationProfile
+from weather_agent.sequential import physical_evidence_fingerprint
 from weather_agent.validation import (
     threshold_publication_checks,
     threshold_publication_failures,
@@ -89,9 +90,77 @@ def build_task_decision_report(
         investigation_id=(
             trace.investigation_case_file.investigation_id or identity.task_id
         ),
+        physical_evidence_fingerprint=physical_evidence_fingerprint(evidence),
         duration_seconds=round(
             sum(item.duration_seconds for item in workflow_timings), 3
         ),
+    )
+
+
+_VERDICT_ORDER = {
+    ThresholdVerdict.DOES_NOT_EXCEED_THRESHOLD: 0,
+    ThresholdVerdict.NO_RECOMMENDATION: 1,
+    ThresholdVerdict.EXCEEDS_THRESHOLD: 2,
+}
+
+
+def apply_threshold_monotonicity_guard(
+    report: TaskDecisionReport,
+    previous_reports: list[TaskDecisionReport],
+) -> TaskDecisionReport:
+    """Withhold a threshold result that contradicts the same physical snapshot."""
+    fingerprint = report.physical_evidence_fingerprint
+    if fingerprint is None:
+        return report
+    conflicting = []
+    current_rank = _VERDICT_ORDER[report.verdict]
+    for previous in previous_reports:
+        if (
+            previous.station != report.station
+            or previous.local_date != report.local_date
+            or previous.physical_evidence_fingerprint != fingerprint
+            or previous.station_policy_version != report.station_policy_version
+            or previous.threshold_c == report.threshold_c
+        ):
+            continue
+        previous_rank = _VERDICT_ORDER[previous.verdict]
+        violates_order = (
+            report.threshold_c < previous.threshold_c
+            and current_rank < previous_rank
+        ) or (
+            report.threshold_c > previous.threshold_c
+            and current_rank > previous_rank
+        )
+        if violates_order:
+            conflicting.append(previous)
+    if not conflicting:
+        return report.model_copy(
+            update={
+                "publication_checks": [
+                    *report.publication_checks,
+                    "THRESHOLD_MONOTONICITY_CONSISTENT",
+                ]
+            }
+        )
+
+    details = ", ".join(
+        f"{item.operator}{item.threshold_c:g}:{item.verdict.value}"
+        for item in conflicting
+    )
+    failure = f"THRESHOLD_MONOTONICITY_CONFLICT:{details}"
+    failures = [*report.publication_failures, failure]
+    return report.model_copy(
+        update={
+            "answer": None,
+            "publication_status": TaskPublicationStatus.WITHHELD,
+            "publication_failures": failures,
+            "publication_reason": _publication_reason(failures),
+            "publication_checks": [
+                item
+                for item in report.publication_checks
+                if item != "THRESHOLD_MONOTONICITY_CONSISTENT"
+            ],
+        }
     )
 
 

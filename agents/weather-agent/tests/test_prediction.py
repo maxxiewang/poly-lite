@@ -26,12 +26,12 @@ def test_solar_window_shrinks_during_the_afternoon() -> None:
     assert morning_values["solar_noon_passed"] is False
     assert afternoon_values["solar_noon_passed"] is True
     assert (
-        morning_values["remaining_strong_heating_minutes"]
-        > afternoon_values["remaining_strong_heating_minutes"]
+        morning_values["remaining_solar_elevation_ge_30_minutes"]
+        > afternoon_values["remaining_solar_elevation_ge_30_minutes"]
     )
     assert (
-        morning_values["remaining_effective_heating_minutes"]
-        > afternoon_values["remaining_effective_heating_minutes"]
+        morning_values["remaining_solar_elevation_ge_10_minutes"]
+        > afternoon_values["remaining_solar_elevation_ge_10_minutes"]
     )
 
 
@@ -45,4 +45,5 @@ def test_solar_window_is_available_without_historical_data() -> None:
     evidence = SolarHeatingWindowEnricher().enrich(package, profile)[0]
 
     assert evidence.source_group == "solar_window"
-    assert evidence.values["remaining_effective_heating_minutes"] >= 0
+    assert evidence.values["remaining_solar_elevation_ge_10_minutes"] >= 0
+    assert evidence.values["minutes_to_expected_temperature_peak"] is not None

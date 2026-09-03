@@ -22,8 +22,10 @@ class SolarHeatingWindow(BaseModel):
     sunset_at: datetime
     solar_noon_passed: bool
     remaining_daylight_minutes: int
-    remaining_strong_heating_minutes: int
-    remaining_effective_heating_minutes: int
+    remaining_solar_elevation_ge_30_minutes: int
+    remaining_solar_elevation_ge_10_minutes: int
+    expected_temperature_peak_at: datetime | None = None
+    minutes_to_expected_temperature_peak: int | None = None
 
 
 class SolarHeatingWindowEnricher:
@@ -53,6 +55,16 @@ class SolarHeatingWindowEnricher:
             self.strong_elevation_deg,
             self.effective_elevation_deg,
         )
+        expected_peak_at = (
+            local_as_of.replace(
+                hour=profile.expected_peak_local_hour_median,
+                minute=0,
+                second=0,
+                microsecond=0,
+            )
+            if profile.expected_peak_local_hour_median is not None
+            else None
+        )
         window = SolarHeatingWindow(
             solar_elevation_deg=round(elevation(observer, local_as_of), 2),
             sunrise_at=solar_events["sunrise"],
@@ -60,8 +72,14 @@ class SolarHeatingWindowEnricher:
             sunset_at=sunset_at,
             solar_noon_passed=local_as_of >= solar_events["noon"],
             remaining_daylight_minutes=remaining_daylight,
-            remaining_strong_heating_minutes=strong,
-            remaining_effective_heating_minutes=effective,
+            remaining_solar_elevation_ge_30_minutes=strong,
+            remaining_solar_elevation_ge_10_minutes=effective,
+            expected_temperature_peak_at=expected_peak_at,
+            minutes_to_expected_temperature_peak=(
+                max(0, int((expected_peak_at - local_as_of).total_seconds() // 60))
+                if expected_peak_at is not None
+                else None
+            ),
         )
         return [
             EvidenceItem(
@@ -75,10 +93,11 @@ class SolarHeatingWindowEnricher:
                 available_at=package.as_of,
                 summary=(
                     f"{profile.station} solar elevation "
-                    f"{window.solar_elevation_deg:.1f} deg; remaining "
-                    f"strong/effective heating "
-                    f"{window.remaining_strong_heating_minutes}/"
-                    f"{window.remaining_effective_heating_minutes} minutes."
+                    f"{window.solar_elevation_deg:.1f} deg; remaining solar-geometry "
+                    f"time at elevation >=30/>=10 deg is "
+                    f"{window.remaining_solar_elevation_ge_30_minutes}/"
+                    f"{window.remaining_solar_elevation_ge_10_minutes} minutes. "
+                    "These are not empirical temperature-heating minutes."
                 ),
                 values=window.model_dump(mode="json"),
             )

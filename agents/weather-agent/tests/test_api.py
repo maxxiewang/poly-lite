@@ -75,22 +75,22 @@ def _report(
             [] if released else ["MISSING_REQUIREMENT:surface_radiation"]
         ),
         station_policy_version=(
-            "zhhh-v4"
+            "zhhh-v5"
             if submission.station == "ZHHH"
-            else "zuuu-v3"
+            else "zuuu-v4"
             if submission.station == "ZUUU"
-            else "zuck-v3"
+            else "zuck-v4"
             if submission.station == "ZUCK"
-            else "zspd-v1"
+            else "zspd-v2"
             if submission.station == "ZSPD"
-            else "zsqd-v1"
+            else "zsqd-v2"
             if submission.station == "ZSQD"
-            else "rksi-v1"
+            else "rksi-v2"
             if submission.station == "RKSI"
-            else "zbaa-v8"
+            else "zbaa-v9"
         ),
-        case_file_version="scientific-case-file-v3",
-        decision_strategy_version="threshold-debate-v1",
+        case_file_version="scientific-case-file-v4",
+        decision_strategy_version="scientific-threshold-debate-v4",
         model_name="test-model",
         investigation_id=task_id,
         duration_seconds=1.25,

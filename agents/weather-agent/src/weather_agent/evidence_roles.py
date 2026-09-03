@@ -17,8 +17,6 @@ _ROLE_BY_SOURCE_GROUP: dict[str, EvidenceRole] = {
     "satellite_scene": EvidenceRole.REMOTE_SENSING,
     "radar_region": EvidenceRole.REMOTE_SENSING,
     "radar_scene": EvidenceRole.REMOTE_SENSING,
-    "neighbor_surface_observation": EvidenceRole.REGIONAL_CORROBORATION,
-    "upstream_surface_network": EvidenceRole.REGIONAL_CORROBORATION,
     "forecast_context": EvidenceRole.FORECAST_GUIDANCE,
     "data_quality": EvidenceRole.DATA_QUALITY,
 }
@@ -36,8 +34,6 @@ FORMAL_SIGNAL_GROUNDING_GROUPS = frozenset(
         "satellite_scene",
         "radar_region",
         "radar_scene",
-        "neighbor_surface_observation",
-        "upstream_surface_network",
     }
 )
 

@@ -4,7 +4,7 @@
   "timezone": "Asia/Shanghai",
   "latitude": 40.082,
   "longitude": 116.603,
-  "policy_version": "zbaa-v8",
+  "policy_version": "zbaa-v9",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Beijing",
   "climate_notes": [
@@ -32,10 +32,5 @@
   },
   "minimum_semantic_success_groups": [
     "satellite_scene"
-  ],
-  "neighbor_airports": [
-    {"station": "ZBAD", "latitude": 39.501, "longitude": 116.412},
-    {"station": "ZBTJ", "latitude": 39.124, "longitude": 117.346},
-    {"station": "ZBSJ", "latitude": 38.281, "longitude": 114.697}
   ]
 }

@@ -5,7 +5,7 @@
   "latitude": 36.362,
   "longitude": 120.087,
   "elevation_m": 2,
-  "policy_version": "zsqd-v1",
+  "policy_version": "zsqd-v2",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Qingdao",
   "himawari_supported": true,
@@ -15,8 +15,7 @@
     "胶东机场位于低海拔胶州地区，黄海及胶州湾方向的东到东南冷湿平流或海风锋可能压低本站升温效率；必须结合本站风温湿协同变化和区域传播判断，单次东风不能独自证明海风已经到站。",
     "春夏黄海海雾、低层层云和高湿层的侵入及消散会改变有效太阳加热窗口；CAVOK、NSC或空clouds列表不能证明整层大气晴空。",
     "偏西到西北大陆气流在云量较少、边界层混合充分时可能增强升温，但气候先验不能替代当日SWR、卫星和本站温度路径证据。",
-    "锋面云雨、暖季对流和降水冷池可中断升温；TAF中的BR、降水或雷暴只定义未来情景，必须由本站、卫星或邻站传播证据确认过程已经发生。",
-    "ZSYT、ZSJN和ZYTL分别提供半岛东北、山东内陆及渤海南侧以北方向的气团与边界背景；距离、海陆位置和下垫面差异明显，任何邻站都不能替代ZSQD最高温。",
+    "锋面云雨、暖季对流和降水冷池可中断升温；TAF中的BR、降水或雷暴只定义未来情景，必须由本站、卫星或雷达确认过程已经发生。",
     "ZSQD于2021-08-12由青岛流亭机场转场至青岛胶东国际机场；该日期前同ICAO历史来自不同观测场，建立历史基线或学习样本时必须分段，禁止直接与胶东本站序列拼接。",
     "短时云隙会造成SWR和整数METAR温度跳升，必须用连续点位辐射及Himawari区域序列区分持续放晴与一次透光。"
   ],
@@ -26,7 +25,6 @@
     "定量短波辐射、云光学厚度和连续云隙演变",
     "大陆干暖气流、边界层混合及风向切换",
     "锋面云雨、暖季对流、降水冷池和出流边界",
-    "ZSYT、ZSJN和ZYTL对气团与边界传播的方向性佐证",
     "2021-08-12机场转场造成的历史观测断点"
   ],
   "minimum_evidence_groups": [
@@ -36,8 +34,7 @@
     "surface_radiation",
     "satellite_region",
     "satellite_scene",
-    "solar_window",
-    "upstream_surface_network"
+    "solar_window"
   ],
   "minimum_evidence_products": {
     "radiation_cloud": ["CLOT"],
@@ -49,10 +46,5 @@
   "allow_clear_sky_clot_substitution": true,
   "minimum_semantic_success_groups": [
     "satellite_scene"
-  ],
-  "neighbor_airports": [
-    {"station": "ZSYT", "latitude": 37.402, "longitude": 121.372},
-    {"station": "ZSJN", "latitude": 36.856, "longitude": 117.206},
-    {"station": "ZYTL", "latitude": 38.961, "longitude": 121.556}
   ]
 }

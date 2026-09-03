@@ -300,7 +300,4 @@ def _conditional_semantic_review_required(evidence: EvidencePackage) -> bool:
                 return True
             if float(item.values.get("recent_elevated_cloud_fraction_change") or 0) >= 0.375:
                 return True
-        elif item.source_group == "upstream_surface_network":
-            if item.values.get("boundary_risk") == "ELEVATED":
-                return True
     return False

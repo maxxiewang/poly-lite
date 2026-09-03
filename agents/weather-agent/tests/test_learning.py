@@ -46,7 +46,7 @@ def _signal(
         supporting_evidence_ids=["metar", "satellite"],
         supporting_evidence_groups=["surface_observation", "satellite_scene"],
         counter_evidence_ids=["upstream"],
-        counter_evidence_groups=["upstream_surface_network"],
+        counter_evidence_groups=["satellite_scene"],
         material_new_evidence_groups=["surface_observation", "satellite_scene"],
         rationale="Fixture settled signal.",
     )

@@ -55,7 +55,6 @@ def inspect_prediction_inputs(ctx: RunContextWrapper[WeatherRunContext]) -> str:
     """Return deterministic live-path and solar-window inputs."""
     prediction_groups = {
         "solar_window",
-        "upstream_surface_network",
         "satellite_region",
         "satellite_scene",
     }
@@ -102,7 +101,7 @@ METAR wind, dewpoint or temperature changes before asserting airport arrival.
 of these groups: {required_groups}. Inspect each required group, use only records
 with semantic_status=SUCCEEDED, and cite at least one successful evidence id from
 every required group in supporting_evidence_ids or counter_evidence_ids. Summarize
-what the imagery shows over the airport, relevant upstream sectors, its motion or
+what the imagery shows over the airport, relevant directional sectors, its motion or
 persistence, and its limitations. A downloaded image or contact sheet without a
 successful semantic interpretation is not completed visual analysis.
 """
@@ -146,7 +145,6 @@ def build_agent_input(request: AnalysisRequest) -> str:
     detailed_groups = {
         "heating_chain_features",
         "solar_window",
-        "upstream_surface_network",
     }
     catalog = []
     for item in request.evidence.items:

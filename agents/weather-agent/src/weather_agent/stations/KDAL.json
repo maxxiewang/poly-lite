@@ -5,7 +5,7 @@
   "latitude": 32.83839,
   "longitude": -96.83583,
   "elevation_m": 147.5,
-  "policy_version": "kdal-v2",
+  "policy_version": "kdal-v3",
   "polymarket_city_name": "Dallas",
   "himawari_supported": false,
   "satellite_provider": "goes",
@@ -17,7 +17,7 @@
   "radar_longitude": -97.3031,
   "radar_range_km": 230,
   "climate_notes": [
-    "Dallas Love Field是结算站；不得用KDFW的温度替代KDAL，只能把周边机场作为气团和边界传播证据。",
+    "Dallas Love Field是唯一温度判断站；不得使用其他机场温度推断KDAL的阈值事件。",
     "晴空稳定日通常由强短波辐射、边界层加深和暖平流共同控制，上午温度斜率与露点变化对午后路径有较强指示性。",
     "干线、冷锋、雷暴冷池和阵风锋会快速改变温湿与风场；对流风险日不能把早段线性升温直接外推到最高温。",
     "使用NOAA GOES-East区域图像观察云场与对流发展。渲染颜色和亮度不是定量辐射或云温，只有语义状态成功时才能引用视觉识云结论。"
@@ -34,7 +34,6 @@
     "surface_observation",
     "forecast_context",
     "solar_window",
-    "upstream_surface_network",
     "satellite_scene",
     "radar_scene"
   ],
@@ -42,13 +41,5 @@
   "conditional_semantic_success_groups": [
     "satellite_scene",
     "radar_scene"
-  ],
-  "neighbor_airports": [
-    {"station": "KDFW", "latitude": 32.89683, "longitude": -97.03800},
-    {"station": "KRBD", "latitude": 32.68086, "longitude": -96.86819},
-    {"station": "KAFW", "latitude": 32.98764, "longitude": -97.31881},
-    {"station": "KADS", "latitude": 32.96341, "longitude": -96.83542},
-    {"station": "KHQZ", "latitude": 32.75138, "longitude": -96.52906},
-    {"station": "KTKI", "latitude": 33.18283, "longitude": -96.58989}
   ]
 }

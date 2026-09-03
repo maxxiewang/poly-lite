@@ -10,7 +10,6 @@ from weather_agent.cli import (
 from weather_agent.config import WeatherRuntimeConfig
 from weather_agent.himawari_region import JaxaHimawariRegionEvidenceProvider
 from weather_agent.models import EvidencePackage
-from weather_agent.neighbor_weather import NeighborMetarEvidenceProvider
 from weather_agent.profiles import StationProfileRepository
 
 
@@ -19,24 +18,16 @@ def test_cli_exposes_lemd_and_skips_himawari_outside_coverage(tmp_path) -> None:
     provider = _live_provider(str(tmp_path / "weather.sqlite3"), 18, True, profile)
 
     assert "LEMD" in STATION_CHOICES
-    assert len(provider.base_provider.providers) == 2
+    assert len(provider.base_provider.providers) == 1
 
 
-def test_zbaa_live_pipeline_activates_configured_neighbor_network(tmp_path) -> None:
+def test_live_pipeline_does_not_collect_other_airports(tmp_path) -> None:
     profile = StationProfileRepository().load("ZBAA")
     provider = _live_provider(
         str(tmp_path / "weather.sqlite3"), 18, False, profile
     )
 
-    optional_providers = [
-        item.provider
-        for item in provider.base_provider.providers
-        if hasattr(item, "provider")
-    ]
-    assert any(
-        isinstance(item, NeighborMetarEvidenceProvider)
-        for item in optional_providers
-    )
+    assert len(provider.base_provider.providers) == 1
 
 
 def test_zbaa_live_pipeline_automatically_includes_regional_himawari(
@@ -85,7 +76,6 @@ def test_zbaa_dynamic_registry_exposes_configured_sources_as_agent_tools(
 
     names = {item["name"] for item in registry.catalog()}
     assert names == {
-        "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -112,7 +102,6 @@ def test_zhhh_dynamic_registry_uses_wuhan_himawari_and_neighbor_plan(
     )
 
     assert {item["name"] for item in registry.catalog()} == {
-        "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -137,7 +126,6 @@ def test_lemd_dynamic_registry_uses_meteosat_and_neighbor_plan(tmp_path) -> None
     )
 
     assert {item["name"] for item in registry.catalog()} == {
-        "neighbor_surface_network",
         "meteosat_region_sequence",
     }
 
@@ -161,7 +149,6 @@ def test_zuuu_dynamic_registry_uses_chengdu_himawari_and_neighbor_plan(
 
     assert "ZUUU" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
-        "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -186,7 +173,6 @@ def test_zuck_dynamic_registry_uses_chongqing_himawari_and_neighbor_plan(
 
     assert "ZUCK" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
-        "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -211,7 +197,6 @@ def test_zspd_dynamic_registry_uses_shanghai_himawari_and_neighbor_plan(
 
     assert "ZSPD" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
-        "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -239,7 +224,6 @@ def test_zsqd_dynamic_registry_uses_qingdao_himawari_and_neighbor_plan(
 
     assert "ZSQD" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
-        "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
     }
@@ -267,7 +251,6 @@ def test_rksi_dynamic_registry_uses_incheon_himawari_and_neighbor_plan(
 
     assert "RKSI" in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
-        "neighbor_surface_network",
         "himawari_point_series",
         "himawari_region_sequence",
     }

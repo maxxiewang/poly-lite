@@ -24,10 +24,30 @@ MATERIAL_OBSERVATION_GROUPS = frozenset(
         "surface_radiation",
         "satellite_scene",
         "radar_scene",
-        "upstream_surface_network",
         "forecast_context",
     }
 )
+
+
+def physical_evidence_fingerprint(package: EvidencePackage) -> str:
+    """Identify one threshold-independent airport-day physical snapshot.
+
+    Run ids, evidence ids, the requested threshold and solar-geometry clock are
+    deliberately excluded. Different threshold questions over the same frozen
+    observations must therefore share this identity and obey monotonicity.
+    """
+    signatures = evidence_group_signatures(package)
+    physical = {
+        source_group: signatures[source_group]
+        for source_group in sorted(MATERIAL_OBSERVATION_GROUPS)
+        if source_group in signatures
+    }
+    payload = json.dumps(
+        physical,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def evidence_group_signatures(package: EvidencePackage) -> dict[str, str]:

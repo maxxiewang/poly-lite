@@ -54,6 +54,8 @@ class ScientificWeatherInvestigator(Protocol):
 class WeatherRepository(Protocol):
     def load_state(self, station: str, local_date: date) -> WeatherState | None: ...
 
+    def list_task_reports(self, station: str) -> list[TaskDecisionReport]: ...
+
     def save(
         self,
         signal: WeatherSignal,

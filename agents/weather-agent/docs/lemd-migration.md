@@ -1,4 +1,4 @@
-# LEMD v5 科学阈值工作流迁入记录
+# LEMD v6 科学阈值工作流迁入记录
 
 状态：**代码接入、离线主链及一次真实白天完整模型链验收完成。**
 
@@ -6,19 +6,19 @@
 
 - 机场：LEMD；时区：`Europe/Madrid`，按机场当地日期创建任务。
 - 事件：本站当日有效METAR最高温严格超过显式整数摄氏度阈值。
-- 当前站点策略：`lemd-v5`，显式设置
+- 当前站点策略：`lemd-v6`，显式设置
   `scientific_threshold_debate`。
 - 复用公共`ScientificThresholdWorkflowService`、Scientific Investigator、冻结
   CaseFile、超过/不超过双侧研究、Threshold Manager、Python校验和原子存储；没有
   新增马德里专属Agent或编排服务。
-- 机场身份、坐标、邻站和气候参数沿用既有配置；本次迁移未重新核验
+- 机场身份、坐标和气候参数沿用既有配置；本次迁移未重新核验
   这些外部事实，也不把离线夹具描述为真实观测。
 
 ## 保留的马德里策略
 
 | 类别 | LEMD工作方案 |
 | --- | --- |
-| 本站与区域 | LEMD METAR/TAF；LETO、LEGT、LECU只作区域气团与风场证据 |
+| 本站事实 | 仅LEMD METAR/TAF；其他机场温度不进入正式阈值证据 |
 | 卫星 | EUMETSAT Meteosat/MTG FCI；不调用Himawari或GOES |
 | 确定性分析 | 太阳窗口、升温斜率、露点差和风向变化 |
 | 气候机制 | 干燥高原边界层、晚至16时附近的峰值、冷暖平流、风向突变、高云/尘雾/对流中断 |
@@ -36,13 +36,13 @@ Meteosat场景证据，但可以在没有语义视觉时保留原有降级策略
 模型返回；证据路由、确定性派生、调查账本、冻结案卷、双侧/Manager、Python发布
 门槛和SQLite存储保持真实。覆盖：
 
-- LEMD正式入口实际调用航空、邻站和Meteosat，并运行四个模型角色；
+- LEMD正式入口实际调用本站航空和Meteosat，并运行四个模型角色；
 - 两侧与Manager只读同一冻结案卷，严格`>`所需温度和当前追回量由Python计算；
 - Meteosat或风险日语义视觉缺失时外部固定为`WAIT`；
 - 稳定日保留条件视觉策略；Meteosat首次预取失败后可在预算内补采；
 - 未传`--threshold-c`时在任何外部数据或模型调用前拒绝。
 
-相关路由测试同时确认LEMD工具目录只有邻站和Meteosat，不注册Himawari、GOES或雷达。
+相关路由测试同时确认LEMD工具目录只有Meteosat，不注册其他机场METAR、Himawari、GOES或雷达。
 完整离线测试结果和真实探针结果以交付说明为准。
 
 ## 运行与未完成项
@@ -62,7 +62,7 @@ Meteosat场景证据，但可以在没有语义视觉时保留原有降级策略
 
 2026-09-01 以隔离数据库运行 LEMD 当地当日严格 `>32°C` 任务，并启用 DeepSeek
 文本与视觉模型运行正式入口。
-本站、TAF、LEGT/LETO、ICON 显式运行、Meteosat 场景及语义视觉均进入同一冻结案卷；
+本站、TAF、ICON显式运行、Meteosat场景及语义视觉均进入同一冻结案卷；
 Scientific Investigator、超过/不超过双侧研究和 Threshold Manager 全部成功，Python
 发布校验返回 `RELEASED`。最终报告为 `YES / EXCEEDS_THRESHOLD / MEDIUM`，严格大于
 32°C 所需正式报温由 Python 固定为 33°C；运行时本站最新 30°C，尚需升温 3°C。

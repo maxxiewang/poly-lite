@@ -1,4 +1,4 @@
-# ZSQD v1 科学阈值工作流接入记录
+# ZSQD v2 科学阈值工作流接入记录
 
 状态：**Station Profile、公共链、HTTP入口及真实航空/JAXA来源已验证；付费视觉、完整模型链和预测效果尚未验收。**
 
@@ -7,7 +7,7 @@
 - 机场：ZSQD青岛胶东国际机场；时区`Asia/Shanghai`；使用机场当地日期。
 - 事件：本站当日有效METAR最高温是否严格超过显式摄氏度阈值；例如`>30℃`
   要求至少报告31℃。
-- 站点策略：`zsqd-v1`，直接使用`scientific_threshold_debate`。
+- 站点策略：`zsqd-v2`，直接使用`scientific_threshold_debate`。
 - 复用公共Scientific Investigator、CaseFile V3、两个阈值研究员、Threshold Manager、
   Python发布校验和SQLite审计；没有创建青岛专属编排或Agent角色。
 
@@ -30,16 +30,8 @@
 `ZSQD`站号跨越两个不同观测场。所有历史训练、相似日选择和效果评价必须以
 2021-08-12为站址断点；该日期前的数据不能与胶东机场序列直接拼接或计算统一基线。
 
-邻站策略：
-
-| 机场 | 用途 | 限制 |
-| --- | --- | --- |
-| ZSYT烟台蓬莱 | 半岛东北侧沿海气团、低云雾及边界传播背景 | 与青岛海岸方向和下垫面不同，不能替代ZSQD最高温 |
-| ZSJN济南遥墙 | 山东内陆暖干气团、锋面和内陆升温路径对照 | 距离较远，不能直接外推本站温度 |
-| ZYTL大连周水子 | 北到东北方向海上气团与区域系统佐证 | 跨海且纬度更高，只作方向性背景 |
-
-邻站是否在单轮中返回近期METAR取决于上游报文可用性；缺失必须留作证据缺口，不能
-静默改用城市地面站或把气候先验当作实况。
+ZSQD是唯一温度判断站。v2移除了其他机场METAR；海风、海雾和边界传播使用本站
+风温湿变化及卫星/雷达空间序列判断。
 
 ## 青岛证据与机制策略
 
@@ -53,10 +45,10 @@ ZSQD优先检查：
 6. 当前资料是否错误混入旧流亭站历史。
 
 正式证据门槛包括`surface_observation`、`forecast_context`、`radiation_cloud`、
-`surface_radiation`、`satellite_region`、`satellite_scene`、`solar_window`和
-`upstream_surface_network`。标量SWR、CLOT和成功视觉语义均进入门槛；仅在点位SWR
+`surface_radiation`、`satellite_region`、`satellite_scene`和`solar_window`。
+标量SWR、CLOT和成功视觉语义均进入门槛；仅在点位SWR
 合格、VIS/TIR新鲜且视觉高置信确认机场焦点晴空时，公共规则才允许以明确晴空替代
-缺失CLOT。CAVOK/NSC、一次东风、邻站温度或TAF风险均不能单独证明海风、晴空或最终
+缺失CLOT。CAVOK/NSC、一次东风或TAF风险均不能单独证明海风、晴空或最终
 最高温。
 
 ## 调用方式
@@ -81,8 +73,8 @@ Content-Type: application/json
 ## 验收结果与缺口
 
 - 离线验收覆盖：正式公共链四次模型角色调用、冻结CaseFile、严格GT、缺阈值前置拒绝，
-  以及缺TAF、邻站、标量SWR、区域图或视觉语义时扣留YES/NO。
-- 真实来源验证取得ZSQD METAR/TAF、邻站网络、点位SWR、区域Himawari和太阳窗口；
+  以及缺TAF、标量SWR、区域图或视觉语义时扣留YES/NO。
+- 真实来源验证取得ZSQD METAR/TAF、点位SWR、区域Himawari和太阳窗口；
   本轮晴空像元未返回有效CLOT，因此没有把缺测解释成零云量。
 - 未调用付费视觉模型或文本模型，不能宣称完整生产模型链已经验收。
 - 尚无ZSQD阈值任务的结算样本，不能宣称预测准确率已验证。

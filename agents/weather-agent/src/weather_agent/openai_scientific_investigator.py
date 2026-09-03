@@ -40,7 +40,7 @@ from weather_agent.investigation import (
 from weather_agent.openai_investigator import InvestigatorRunContext
 
 
-CASE_FILE_VERSION = "scientific-case-file-v3"
+CASE_FILE_VERSION = "scientific-case-file-v4"
 
 
 class InvestigationOutputValidationError(ValueError):
@@ -73,11 +73,18 @@ all four mandatory hypothesis slots, record the gap in missing_evidence, and use
 PARTIAL or UNRESOLVED attribution unless the remaining independent evidence is
 sufficient for a stronger causal conclusion.
 
+The recent METAR temperature slope is descriptive only. Never extrapolate it
+linearly to the daily maximum. Solar-window minute fields describe solar
+geometry, not an empirical guarantee that air temperature keeps rising. When
+the station has no configured expected peak time or calibrated remaining-
+warming envelope, record that limitation instead of inventing one.
+
 Investigate in this order:
 1. First characterize the observed temperature path from the live station
    sequence. Reject sensor-lock claims unless the observations support one.
-2. Check regional consistency using configured neighboring stations when that
-   evidence exists.
+2. Check spatial consistency using the registered satellite or radar sequence
+   around the focus airport when that evidence exists. Do not infer the focus
+   station's temperature path from another airport's observations.
 3. Quantify surface energy using scalar SWR when available. A rendered SWR PNG
    is spatial imagery, not a scalar W/m^2 measurement.
 4. Attribute an energy anomaly to cloud only when cloud products, imagery, or
@@ -88,8 +95,8 @@ Investigate in this order:
 6. Assess background modifiers such as air mass, wind shift, boundary-layer
    mixing, precipitation/cold pool, and surface moisture only when evidence
    exists.
-7. Evaluate the remaining heating requirement and effective solar window for
-   the exact strict-GT task.
+7. Evaluate the remaining heating requirement and solar geometry for the exact
+   strict-GT task. Do not call solar-geometry time an empirical heating window.
 8. Populate all four mandatory_hypotheses fields: normal_variability (the
    mandatory H0), heating_limiting, heating_enhancing, and
    observation_or_data_quality. Python assigns their ids and categories. For
@@ -103,9 +110,8 @@ Investigate in this order:
 
 Evidence roles are assigned by Python in the catalog. DIRECT_OBSERVATION and
 REMOTE_SENSING describe today's atmosphere; DETERMINISTIC_DERIVATION is a
-reproducible calculation; REGIONAL_CORROBORATION checks spatial consistency.
-FORECAST_GUIDANCE is context. It cannot alone establish today's phenomenon or
-causal mechanism.
+reproducible calculation. FORECAST_GUIDANCE is context. It cannot alone
+establish today's phenomenon or causal mechanism.
 
 Every assertion must cite exact ids from the frozen evidence catalog. UNKNOWN
 is the correct status when evidence is absent; never fill a section by guessing.

@@ -26,15 +26,15 @@
 | 机场 | 当前正式 `analyze` 架构 | 迁移状态 |
 | --- | --- | --- |
 | ZBAA | `scientific_threshold_debate`，必须传 `--threshold-c` | 已使用 Investigator → CaseFile → 双侧研究 → Manager |
-| ZHHH | `scientific_threshold_debate`，zhhh-v4，必须传 `--threshold-c` | 公共链和真实天气来源已验证；当前模型端点尚未通过生产能力检查；[迁入记录](docs/zhhh-migration.md) |
-| ZUUU | `scientific_threshold_debate`，zuuu-v3，必须传 `--threshold-c` | 公共链及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuuu-onboarding.md) |
-| ZUCK | `scientific_threshold_debate`，zuck-v3，必须传 `--threshold-c` | 公共链及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuck-onboarding.md) |
-| ZSPD | `scientific_threshold_debate`，zspd-v1，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/zspd-onboarding.md) |
-| ZSQD | `scientific_threshold_debate`，zsqd-v1，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/zsqd-onboarding.md) |
-| RKSI | `scientific_threshold_debate`，rksi-v1，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/rksi-onboarding.md) |
-| SBGR | `scientific_threshold_debate`，sbgr-v3，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
-| LEMD | `scientific_threshold_debate`，lemd-v5，必须传 `--threshold-c` | 公共链、真实白天来源、DeepSeek视觉及完整模型链已验收；[迁入记录](docs/lemd-migration.md) |
-| KDAL | 默认 `single_analyst`，kdal-v2 | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
+| ZHHH | `scientific_threshold_debate`，zhhh-v5，必须传 `--threshold-c` | 公共链和真实天气来源已验证；当前模型端点尚未通过生产能力检查；[迁入记录](docs/zhhh-migration.md) |
+| ZUUU | `scientific_threshold_debate`，zuuu-v4，必须传 `--threshold-c` | 公共链及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuuu-onboarding.md) |
+| ZUCK | `scientific_threshold_debate`，zuck-v4，必须传 `--threshold-c` | 公共链及点位/区域JAXA已验证；视觉与完整模型链尚未生产验收；[接入记录](docs/zuck-onboarding.md) |
+| ZSPD | `scientific_threshold_debate`，zspd-v2，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/zspd-onboarding.md) |
+| ZSQD | `scientific_threshold_debate`，zsqd-v2，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/zsqd-onboarding.md) |
+| RKSI | `scientific_threshold_debate`，rksi-v2，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/rksi-onboarding.md) |
+| SBGR | `scientific_threshold_debate`，sbgr-v4，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
+| LEMD | `scientific_threshold_debate`，lemd-v6，必须传 `--threshold-c` | 公共链、真实白天来源、DeepSeek视觉及完整模型链已验收；[迁入记录](docs/lemd-migration.md) |
+| KDAL | 默认 `single_analyst`，kdal-v3 | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
 | 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
 
 成都、重庆、上海、青岛、首尔接入序列现已完成。后续机场尚未排定；新增时仍须按
@@ -112,7 +112,7 @@ Python 质量检查
 - LEMD独立策略：午后延迟峰值、干燥边界层
   支持、风向/露点突变监视、EUMETSAT Meteosat区域云图，以及对Himawari
   亚太覆盖范围的显式排除；
-- LEMD从`lemd-v5`起复用公共科学阈值链；保留Meteosat、邻站和晚峰机制，并在
+- LEMD从`lemd-v5`起复用公共科学阈值链；保留Meteosat和晚峰机制，并在
   云雨、对流或边界风险日要求视觉语义成功，不引入北京专属CLOT/SWR门槛；
 - KDAL独立策略：午后峰值、强辐射与混合层、
   干湿气团转换、干线/冷池/阵风锋风险、NOAA GOES-East区域云图和KFWS雷达；
@@ -121,21 +121,18 @@ Python 质量检查
 - SBGR从`sbgr-v3`起复用公共科学阈值链；保留风险日必须成功识云、稳定日允许
   无视觉语义的条件门槛，不引入北京专属的JAXA CLOT/SWR要求，也不虚构巴西雷达源；
 - ZHHH从`zhhh-v2`起复用公共科学阈值链；按武汉高湿、对流和降水后升温机制要求
-  本站METAR/TAF、定量CLOT/SWR、Himawari区域图与视觉语义和太阳窗口，
-  并用ZHEC、ZSOF和ZGHA交叉验证区域气团与边界传播；邻站不能替代本站结算观测；
+  本站METAR/TAF、定量CLOT/SWR、Himawari区域图与视觉语义和太阳窗口；
 - ZUUU从`zuuu-v1`起直接使用公共科学阈值链；重点检验盆地低云/逆温消散、连续
-  云隙短波、湿地表和午后对流，以ZUTF为近邻并将ZUCK、ZUGY仅作为方向性区域背景；
+  云隙短波、湿地表和午后对流；
 - ZUCK从`zuck-v1`起直接使用公共科学阈值链；重点检验盆地高湿、山地云再生、河谷风、
-  云隙短波和午后对流，以ZUUU/ZUTF西侧及ZUGY南侧报文作为方向性区域佐证；
-- ZSPD从`zspd-v1`起直接使用公共科学阈值链；重点检验东海海风与海风锋、浦东—虹桥
-  沿海内陆温差、低云雾消散、连续短波以及梅雨或对流过程，以ZSSS、ZSHC、ZSNB
-  作为区域佐证；
+  云隙短波和午后对流；
+- ZSPD从`zspd-v1`起直接使用公共科学阈值链；重点检验东海海风与海风锋、本站风温湿
+  响应、低云雾消散、连续短波以及梅雨或对流过程；
 - ZSQD从`zsqd-v1`起直接使用公共科学阈值链；重点检验黄海冷湿平流、海风锋、海雾
-  与低云消散、连续短波、大陆气流和对流中断，以ZSYT、ZSJN、ZYTL作为方向性区域
-  佐证；2021-08-12以前的同站号流亭资料不得直接并入胶东机场历史基线；
-- RKSI从`rksi-v1`起直接使用公共科学阈值链；重点检验黄海海洋边界层、仁川—首尔
-  沿海内陆温差、沿海/海雾、连续短波、东亚季风和天气尺度锋面，以RKSS、RKSM、
-  RKJK作为方向性区域佐证；
+  与低云消散、连续短波、大陆气流和对流中断；2021-08-12以前的同站号流亭资料不得
+  直接并入胶东机场历史基线；
+- RKSI从`rksi-v1`起直接使用公共科学阈值链；重点检验黄海海洋边界层、本站风温湿
+  响应、沿海/海雾、连续短波、东亚季风和天气尺度锋面；
 - `EvidencePackage` 的冻结时刻和无前视校验；
 - 模型提案与正式 `WeatherSignal` 分离；
 - Python 校验证据 ID、最低证据组和信号发布资格；正式方向性信号必须引用当日
@@ -162,7 +159,7 @@ Python 质量检查
 - KDAL机制驱动的影子概率层仍可对调用方显式提供的冻结分布做研究性敏感度分析；
   影子结果固定标记为未校准、不可执行，供回放验证而不是直接下注；
 - ZBAA太阳高度、日出/日落、剩余强辐射和有效升温分钟数；
-- ZBAA正式`analyze`已使用科学调查：先冻结本站METAR/TAF，再并行采集邻站、
+- ZBAA正式`analyze`已使用科学调查：先冻结本站METAR/TAF，再并行采集
   JAXA点位SWR/CLOT和区域卫星/视觉，随后由Investigator形成中立案卷；
 - 当前站点已配置的外部证据由Python在调查前并行预取并对失败来源执行一次工作流级
   有界重试；模型负责判断证据相关性、比较竞争假设，不操作正式链的数据采集工具；
@@ -172,6 +169,9 @@ Python 质量检查
 - 正式科学阈值任务由Python生成`ThresholdTaskIdentity`，绑定调查ID、机场、当地日期、
   `as_of`、严格阈值口径和站点策略版本；同一冻结时刻的不同阈值分别保存任务、信号、
   调查和裁决轨迹，机场日物理证据与冷暖路径状态仍可复用；
+- 每份正式报告保存与阈值无关的`physical_evidence_fingerprint`；相同机场、当地日、
+  策略版本和物理证据指纹下，Python阻止较高阈值比较低阈值更容易超过的逆序结果
+  发布，并记录`THRESHOLD_MONOTONICITY_CONFLICT`供审计；
 - 阈值上下文分别保存当日最高与当前温度：剩余升温从当前温度计算，已跨越则为零，
   当前温度未知且尚未跨越时保持未知；
 - Investigator输出通过证据ID校验后，Python把替代解释写入假设账本；模型不再调用
@@ -475,14 +475,9 @@ TAF还会被确定性地拆成有效时段、变化类型、概率、风、云�
 降水、限制升温的云层、强风和变化窗口；AMD/COR/CNL状态及可选的`TX`最高温组也会
 单独保留。TAF只调整天气情景与不确定性，不代替本站最高温模型。
 
-所有配置了`neighbor_airports`的站点都会采集邻近机场近期METAR，形成
-`upstream_surface_network`；ZBAA使用ZBAD、ZBTJ、ZBSJ，KDAL使用KDFW、KRBD、KAFW、
-KADS、KHQZ和KTKI，SBGR使用SBSP、SBKP、SBSJ和SBMT，ZSPD使用ZSSS、ZSHC和ZSNB，
-ZSQD使用ZSYT、ZSJN和ZYTL，RKSI使用RKSS、RKSM和RKJK。
-代码按主站实测风向选择气象上游站，并比较温度、露点和
-风向差，只在“明显更冷且更湿或伴随风向差”的组合下标记边界风险。邻站记录始终
-标记为`settlement_observation=false`，不能替代主站结算观测；上游站缺温度时会回退
-到整个新鲜网络，而不会把缺测解释为稳定气团。
+正式阈值链不采集其他机场METAR，也不生成通用`upstream_surface_network`。跨城市
+温度受距离、地形、下垫面和风场影响，无法作为目标站阈值的稳定证据。区域云雨、
+边界和对流传播改由目标站自身风温湿变化以及卫星/雷达空间序列判断。
 
 Weather Agent不采集或使用数值天气预报（NWP）。NWP不进入Investigator、冻结CaseFile、
 两侧研究或Manager裁决，也不作为天气发布或投资资格门槛。正式分析以当日METAR/TAF、
@@ -491,6 +486,7 @@ Weather Agent不采集或使用数值天气预报（NWP）。NWP不进入Investi
 采集完成后，`MetarHeatingFeatureEnricher` 会增加一条
 `heating_chain_features` 证据，包括最近 90 分钟温度回归斜率、连续同温平台时长、
 当日净升温、最高温、METAR 云量代理和降水标记。这些是确定性特征，不由模型估算。
+近期斜率明确标记为描述性特征，禁止把它线性外推为当日最高温。
 
 对覆盖范围内的站点，默认还会读取 JAXA Himawari Monitor P-Tree 的点位时间序列。
 有效CLOT进入`radiation_cloud`，合格的定量SWR进入`surface_radiation`；`nan`和产品
@@ -503,7 +499,7 @@ SWR与CLOT都会改查最近120分钟的逐时次point-pick接口；回退后仍
 
 LEMD改用EUMETSAT EUMETView的公开WMS接口获取Meteosat-12/MTG FCI图像：最近一小时
 的Geo Colour和IR10.5序列，以及最新Cloud Type和Dust快照。请求使用`CRS:84`明确
-经纬度轴顺序，所有原图、机场/邻站标注图、联系图、源URL和SHA-256都会归档。
+经纬度轴顺序，所有原图、目标机场标注图、联系图、源URL和SHA-256都会归档。
 公共`satellite_scene`层计算机场焦点、八方向扇区和连续帧变化；启用`--vision`时，
 视觉模型会查看这些审计资产并输出云场形态与演变。渲染颜色或亮度不能当作定量
 云量、云温或`W/m²`辐射数据。
@@ -513,7 +509,7 @@ KDAL使用NOAA NESDIS ArcGIS ImageServer获取GOES-East图像。采集器先查�
 以及最新ABI Band 10水汽图。原图、KDAL/KDFW/KRBD/KAFW标注图、联系图、源URL、
 raster ID和SHA-256都会归档；同样不得把渲染亮度解释成定量辐射或校准云温。
 
-SBGR复用同一套GOES-East区域图像链，但按SBGR及其邻站坐标重新裁切和标注。巴西站点
+SBGR复用同一套GOES-East区域图像链，但按SBGR坐标重新裁切和标注。巴西站点
 不会调用美国NWS RIDGE雷达；在巴西雷达源尚未独立接入前，Agent必须把雷达状态列为
 未观测，而不能把TAF雷暴概率描述成已经发生的对流或冷池。
 
@@ -589,7 +585,7 @@ best bid，并计入归档费率；只有扣费净边际达到`--entry-edge`才�
 都会基于最新账本重建。最终仍经过与 `analyze` 相同的Python证据ID和发布资格校验。
 调查轨迹写入 `weather_investigations`，不会依赖SDK会话作为长期记忆。ZBAA正式阈值
 链也已复用同一个`InvestigationSession`：`analyze --threshold-c ...`先冻结基础航空
-证据，再由Python并行预取已配置的邻站、点位辐射和区域卫星/视觉证据；
+证据，再由Python并行预取点位辐射和区域卫星/视觉证据；
 `ScientificWeatherInvestigator`判断证据意义并在失败或新缺口时按需重试，最后冻结
 CaseFile。Python同时为案卷证据标注`DIRECT_OBSERVATION`、
 `DETERMINISTIC_DERIVATION`、`REMOTE_SENSING`、`REGIONAL_CORROBORATION`、
@@ -666,8 +662,9 @@ weather-agent --config config/weather-agent.local.toml analyze \
 
 ZBAA 从 `zbaa-v4` 起把区域 Himawari 序列和视觉语义识云写成正式信号硬门槛；
 `zbaa-v5`进一步启用科学案卷与严格GT阈值裁决；`zbaa-v7`删除历史基线及其派生链；
-`zbaa-v8`继续采集CLOT，但不再把云像元才有意义、可能返回空值的CLOT设为无条件硬门。
-ZBAA 的 `analyze --threshold-c ...` 在相应来源启用时会自动抓取机场及上游区域的
+`zbaa-v8`继续采集CLOT，但不再把云像元才有意义、可能返回空值的CLOT设为无条件硬门；
+`zbaa-v9`移除其他机场METAR证据并启用公共阈值单调性发布保护。
+ZBAA 的 `analyze --threshold-c ...` 在相应来源启用时会自动抓取机场周边区域的
 VIS/TIR/CLOT/SWR 场景，
 不再要求先手工运行 `satellite-fetch`。只有 `satellite_scene` 的
 `semantic_status=SUCCEEDED`，且分析结论实际引用该证据，信号才可标记为正式；标量
@@ -704,8 +701,8 @@ COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
 
 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
-`scientific-threshold-debate-v3`版本写入`weather_decision_traces`；对应新案卷为
-`scientific-case-file-v3`。两侧研究员只能
+`scientific-threshold-debate-v4`版本写入`weather_decision_traces`；对应新案卷为
+`scientific-case-file-v4`。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent
 反思的输入，不会在当轮自行修改站点策略。
 

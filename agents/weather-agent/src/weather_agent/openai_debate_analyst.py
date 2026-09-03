@@ -30,7 +30,7 @@ from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v3"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v4"
 
 
 def build_scenario_instructions(
@@ -61,6 +61,11 @@ Use the Python-assigned evidence roles in evidence_catalog. Forecast guidance ma
 constrain a scenario but cannot by itself establish today's path or causal
 mechanism. Treat causal_conclusion_status=UNRESOLVED as a
 real limitation, not an invitation to complete the story yourself.
+
+The recent METAR slope is descriptive, not a forward linear projection. Solar
+geometry describes available sunlight, not the duration or magnitude of actual
+air-temperature warming. Never create numeric SWR, slope, deadline, or peak-time
+rules that are absent from the case file or station profile.
 
 This is scenario construction, not a vote and not a forced conclusion. If the
 assigned side needs several unsupported future developments, set case_strength
@@ -100,13 +105,17 @@ eloquence, or infer confidence from the assigned side. Cite only evidence ids
 already cited in the case file. Preserve important counter-evidence and
 unresolved questions. threshold_predictability expresses confidence in the
 binary weather recommendation, not confidence in an exact maximum.
+Treat recent METAR slope as descriptive only and do not linearly project it.
+Solar-geometry minutes are not empirical temperature-heating minutes. Do not
+invent SWR cutoffs, slope cutoffs, peak deadlines, or other numeric rules absent
+from the frozen case file or station profile.
 If plausible_crossing_window is populated, express it in airport local time,
 include the exact {profile.timezone} zone name, and never suffix a local clock
 with Z. Leave it null when the frozen evidence cannot support a useful window.
 
 Apply the evidence hierarchy in the frozen catalog. A formal directional
 recommendation must be grounded in cited live observations, deterministic
-derivations from those observations, remote sensing, or regional corroboration.
+derivations from those observations, or remote sensing.
 FORECAST_GUIDANCE is contextual and cannot alone justify EXCEEDS_THRESHOLD or
 DOES_NOT_EXCEED_THRESHOLD. If the observed
 phenomenon or causal attribution remains unresolved and neither threshold

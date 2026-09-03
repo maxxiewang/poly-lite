@@ -115,34 +115,6 @@ def lemd_harness(monkeypatch, tmp_path):
             ],
         )
 
-    async def neighbors(self, station, as_of, profile):
-        sources.append("neighbors")
-        assert {item.station for item in profile.neighbor_airports} == {
-            "LETO",
-            "LEGT",
-            "LECU",
-        }
-        return EvidencePackage(
-            station=station,
-            as_of=as_of,
-            items=[
-                _item(
-                    as_of,
-                    airport.station,
-                    "neighbor_surface_observation",
-                    {
-                        "station": airport.station,
-                        "temperature_c": 30,
-                        "dewpoint_c": 7,
-                        "wind_direction": 240,
-                        "wind_speed": 8,
-                        "settlement_observation": False,
-                    },
-                )
-                for airport in profile.neighbor_airports
-            ],
-        )
-
     async def meteosat(self, station, as_of, profile):
         sources.append("meteosat")
         assert profile.satellite_provider == "meteosat"
@@ -170,9 +142,7 @@ def lemd_harness(monkeypatch, tmp_path):
         assert "Meteosat" in agent.instructions
         if context is not None:
             session = context.session
-            expected_tools = {
-                "neighbor_surface_network",
-            }
+            expected_tools = set()
             if runtime.meteosat:
                 expected_tools.add("meteosat_region_sequence")
             assert {
@@ -281,7 +251,6 @@ def lemd_harness(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "datetime", Clock)
     monkeypatch.setattr(httpx.AsyncClient, "request", no_network)
     monkeypatch.setattr(cli.AviationWeatherEvidenceProvider, "collect", aviation)
-    monkeypatch.setattr(cli.NeighborMetarEvidenceProvider, "collect", neighbors)
     monkeypatch.setattr(
         cli.EumetviewMeteosatEvidenceProvider,
         "collect",
@@ -302,7 +271,6 @@ def lemd_harness(monkeypatch, tmp_path):
         "_deterministic_enrichers",
         lambda database: [
             cli.MetarHeatingFeatureEnricher(),
-            cli.UpstreamSurfaceNetworkEnricher(),
             BackgroundFixture(),
         ],
     )
@@ -337,7 +305,6 @@ def test_lemd_formal_entry_runs_shared_scientific_chain(lemd_harness):
     assert lemd_harness.sources[0] == "aviation"
     assert set(lemd_harness.sources) == {
         "aviation",
-        "neighbors",
         "meteosat",
     }
     assert len(lemd_harness.calls) == 4
@@ -352,7 +319,7 @@ def test_lemd_formal_entry_runs_shared_scientific_chain(lemd_harness):
     assert task.current_temperature_c == 30
     assert task.remaining_warming_required_c == 2
     assert run.state.local_date == date(2026, 8, 31)
-    assert run.signal.policy_version == "lemd-v5"
+    assert run.signal.policy_version == "lemd-v6"
     assert run.signal.threshold_signal_eligible
     assert run.task_report.publication_status.value == "RELEASED"
     repository = SQLiteWeatherRepository(lemd_harness.database)

@@ -5,7 +5,7 @@
   "latitude": 30.576,
   "longitude": 103.95,
   "elevation_m": 494,
-  "policy_version": "zuuu-v3",
+  "policy_version": "zuuu-v4",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Chengdu",
   "himawari_supported": true,
@@ -15,15 +15,13 @@
     "碎云和云隙会造成短时SWR及整数METAR温度跳升，必须用连续点位辐射和区域云场区分持续放晴与短暂透光。",
     "高湿、近期降水和弱风会把更多净辐射分配到蒸发并限制边界层混合；体感闷热不等于气温升温效率高。",
     "午后积云或对流发展可能重新中断升温；TAF风险只是未来情景，必须由卫星云场、本站报文或区域站变化确认过程已经发生。",
-    "CAVOK、NSC或空clouds列表不能证明总云量为零；必须结合定量SWR、CLOT和Himawari区域图判断盆地云层及云隙演变。",
-    "ZUTF可用于成都平原近邻交叉验证；ZUCK和高海拔ZUGY只用于东侧/东南侧气团、云雨和边界传播背景，不能与ZUUU温度直接等同，更不能替代本站最高温。"
+    "CAVOK、NSC或空clouds列表不能证明总云量为零；必须结合定量SWR、CLOT和Himawari区域图判断盆地云层及云隙演变。"
   ],
   "priority_mechanisms": [
     "低云、雾霾和盆地逆温的消散时刻",
     "定量短波辐射、云光学厚度及连续云隙演变",
     "降水后湿地表、蒸发潜热和边界层混合效率",
-    "午后积云、对流和降水冷池对剩余升温的中断",
-    "ZUTF近邻一致性及ZUCK、ZUGY方向上的云雨和气团传播"
+    "午后积云、对流和降水冷池对剩余升温的中断"
   ],
   "minimum_evidence_groups": [
     "surface_observation",
@@ -32,8 +30,7 @@
     "surface_radiation",
     "satellite_region",
     "satellite_scene",
-    "solar_window",
-    "upstream_surface_network"
+    "solar_window"
   ],
   "minimum_evidence_products": {
     "radiation_cloud": ["CLOT"],
@@ -45,10 +42,5 @@
   "allow_clear_sky_clot_substitution": true,
   "minimum_semantic_success_groups": [
     "satellite_scene"
-  ],
-  "neighbor_airports": [
-    {"station": "ZUTF", "latitude": 30.304, "longitude": 104.436},
-    {"station": "ZUCK", "latitude": 29.718, "longitude": 106.639},
-    {"station": "ZUGY", "latitude": 26.538, "longitude": 106.801}
   ]
 }

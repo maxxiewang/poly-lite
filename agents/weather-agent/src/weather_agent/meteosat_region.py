@@ -496,10 +496,7 @@ def _save_annotated(
             f"{frame.product}  {frame.observed_at.strftime('%Y-%m-%d %H:%M UTC')}",
             fill=(255, 255, 255, 255),
         )
-        airports = [(profile.station, profile.latitude, profile.longitude, True)] + [
-            (airport.station, airport.latitude, airport.longitude, False)
-            for airport in profile.neighbor_airports
-        ]
+        airports = [(profile.station, profile.latitude, profile.longitude, True)]
         for code, latitude, longitude, primary in airports:
             point = frame_pixel_position(latitude, longitude, frame)
             if point is None:

@@ -43,7 +43,7 @@ def sbgr_harness(monkeypatch, tmp_path):
     clock = SimpleNamespace(now=datetime(2026, 8, 31, 1, 30, tzinfo=timezone.utc))
     options = SimpleNamespace(
         semantic="SUCCEEDED", risk=True, flaky_goes=False,
-        missing_neighbors=False, invented_citation=False,
+        invented_citation=False,
     )
     calls = []
     sources = []
@@ -72,16 +72,6 @@ def sbgr_harness(monkeypatch, tmp_path):
         ]
         return EvidencePackage(station=station, as_of=as_of, items=observations)
 
-    async def neighbors(self, station, as_of, profile):
-        sources.append("neighbors")
-        assert {p.station for p in profile.neighbor_airports} == {"SBSP", "SBKP", "SBSJ", "SBMT"}
-        return EvidencePackage(station=station, as_of=as_of, items=([] if options.missing_neighbors else [
-            _item(as_of, airport.station, "neighbor_surface_observation",
-                  {"station": airport.station, "temperature_c": 26, "dewpoint_c": 15,
-                   "wind_direction": 330, "wind_speed": 8, "settlement_observation": False})
-            for airport in profile.neighbor_airports
-        ]))
-
     async def goes(self, station, as_of, profile):
         sources.append("goes")
         assert profile.satellite_provider == "goes" and profile.radar_site is None
@@ -96,12 +86,10 @@ def sbgr_harness(monkeypatch, tmp_path):
         payload = json.loads(input)
         calls.append((agent.name, payload))
         assert "SBGR" in agent.instructions
-        assert "SBSP" in agent.instructions
         if context is not None:
             session = context.session
             assert {t["name"] for t in payload["configured_collection_tools"]} == {
                 name for name, enabled in (
-                    ("neighbor_surface_network", True),
                     ("goes_region_sequence", runtime.goes),
                 ) if enabled
             }
@@ -170,13 +158,12 @@ def sbgr_harness(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "datetime", Clock)
     monkeypatch.setattr(httpx.AsyncClient, "request", no_network)
     monkeypatch.setattr(cli.AviationWeatherEvidenceProvider, "collect", aviation)
-    monkeypatch.setattr(cli.NeighborMetarEvidenceProvider, "collect", neighbors)
     monkeypatch.setattr(cli.NoaaGoesEvidenceProvider, "collect", goes)
     monkeypatch.setattr(cli.OpenAIWeatherAnalyst, "from_config", classmethod(
         lambda cls, *args, **kwargs: OpenAIWeatherAnalyst(model="offline-fixture")))
     monkeypatch.setattr("weather_agent.openai_debate_analyst.Runner.run", fake_run)
     monkeypatch.setattr(cli, "_deterministic_enrichers", lambda database: [
-        cli.MetarHeatingFeatureEnricher(), cli.UpstreamSurfaceNetworkEnricher(),
+        cli.MetarHeatingFeatureEnricher(),
         BackgroundFixture(),
     ])
 
@@ -194,7 +181,7 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     harness = sbgr_harness
     run = asyncio.run(harness.run())
     assert harness.sources[0] == "aviation"
-    assert set(harness.sources) == {"aviation", "neighbors", "goes"}
+    assert set(harness.sources) == {"aviation", "goes"}
     assert len(harness.calls) == 4
     assert "Scientific Weather Investigator" in harness.calls[0][0]
     assert "Threshold Decision Manager" in harness.calls[-1][0]
@@ -208,7 +195,7 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     assert not task.already_crossed
     assert run.state.local_date == date(2026, 8, 30)
     assert run.signal.threshold_signal_eligible
-    assert run.signal.policy_version == "sbgr-v3"
+    assert run.signal.policy_version == "sbgr-v4"
     assert any(
         item.statement == "Marine inflow"
         for item in run.investigation_trace.hypotheses
@@ -220,13 +207,11 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     assert [stage.status for stage in run.workflow_timings] == ["SUCCEEDED"] * 4
 
 
-@pytest.mark.parametrize("missing", ["goes", "neighbors", "semantic"])
+@pytest.mark.parametrize("missing", ["goes", "semantic"])
 def test_sbgr_missing_required_inputs_remain_ineligible(sbgr_harness, missing):
     harness = sbgr_harness
     if missing == "goes":
         harness.runtime.goes = False
-    elif missing == "neighbors":
-        harness.options.missing_neighbors = True
     else:
         harness.options.semantic = "FAILED"
     run = asyncio.run(harness.run())

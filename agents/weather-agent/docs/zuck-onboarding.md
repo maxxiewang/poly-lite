@@ -1,4 +1,4 @@
-# ZUCK v3 科学阈值工作流接入记录
+# ZUCK v4 科学阈值工作流接入记录
 
 状态：**Station Profile、公共链、HTTP入口及点位/区域JAXA已验证；视觉、完整模型链和预测效果尚未验收。**
 
@@ -7,7 +7,7 @@
 - 机场：ZUCK重庆江北国际机场；时区`Asia/Shanghai`；使用机场当地日期。
 - 事件：本站当日有效METAR最高温是否严格超过显式摄氏度阈值；例如`>34℃`
   要求至少报告35℃。
-- 站点策略：`zuck-v3`，首次接入即使用`scientific_threshold_debate`。
+- 站点策略：`zuck-v4`，首次接入即使用`scientific_threshold_debate`。
 - 复用公共Scientific Investigator、CaseFile V3、两个阈值研究员、Threshold Manager、
   Python发布校验和SQLite审计；没有重庆专属编排或模型角色。
 
@@ -16,21 +16,13 @@
 2026-09-01通过以下官方上游完成只读核验：
 
 - [Aviation Weather Center METAR API](https://aviationweather.gov/api/data/metar)：
-  ZUCK、ZUUU、ZUTF和ZUGY均有近期结构化METAR；
+  ZUCK有近期结构化METAR；
 - [Aviation Weather Center TAF API](https://aviationweather.gov/api/data/taf)：
   ZUCK返回有效TAF；
 配置采用AWC位置29.718、106.639和海拔416米。
 
-当前公开航空报文中没有找到可稳定依赖的重庆东侧近邻站，因此区域地面策略是：
-
-| 机场 | 用途 | 限制 |
-| --- | --- | --- |
-| ZUUU成都双流 | 西侧盆地气团、云雨和边界传播 | 距离较远，不能替代ZUCK最高温 |
-| ZUTF成都天府 | 西侧区域一致性的第二观测 | 与ZUUU相关，不能冒充独立供应商验证 |
-| ZUGY贵阳龙洞堡 | 南侧气团和云雨背景 | 海拔约1130米，温度不可直接与ZUCK等同 |
-
-因此重庆比成都更依赖Himawari空间云场。邻站网络是区域佐证，不会把成都两站的温度
-平均成重庆温度；公共上游选择仍按ZUCK实时风向、新鲜度和方向执行。
+ZUCK是唯一温度判断站。v4移除了跨城市邻站METAR；区域传播依赖ZUCK本站风温湿
+变化及Himawari空间云场，不再使用成都或贵阳温度推断重庆阈值。
 
 ## 重庆证据与机制策略
 
@@ -40,15 +32,13 @@ ZUCK没有复制ZUUU。重庆优先检验：
 2. 丘陵河谷风、坡风和局地热储存，避免把所有风向变化解释为大尺度平流；
 3. 连续CLOT/SWR和区域卫星序列能否证明持续放晴，而不是单次云隙升温；
 4. 午后山地积云、雷暴、降水冷池或外流边界是否封顶；
-5. 西侧ZUUU/ZUTF及南侧ZUGY是否支持气团、云雨或边界传播情景。
 
 正式证据门槛包括：`surface_observation`、`forecast_context`、`radiation_cloud`、
-`surface_radiation`、`satellite_region`、`satellite_scene`、`solar_window`和
-`upstream_surface_network`。
+`surface_radiation`、`satellite_region`、`satellite_scene`和`solar_window`。
 
 合格标量SWR和成功的视觉语义是硬门槛。CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR +
 高置信视觉晴空”的公共确定性规则替代。CAVOK/NSC、渲染图亮度、TAF、
-远端邻站不能独自发布YES/NO。缺失任一必需证据时工作流仍可保存调查，
+其他机场温度不进入正式证据。缺失任一必需证据时工作流仍可保存调查，
 但外部返回`decision=WAIT`，并在`audit`中保留完整缺口。
 
 ## 调用方式
@@ -86,7 +76,7 @@ Content-Type: application/json
 
 - ZUCK正式入口生成Scientific Investigator、两侧研究员和Threshold Manager；
 - 两侧研究员没有取数工具，四角色共享同一冻结CaseFile；
-- Python预取ZUCK航空报文、ZUUU/ZUTF/ZUGY邻站、JAXA点位和Himawari区域图；
+- Python预取ZUCK航空报文、JAXA点位和Himawari区域图；
 - 重庆当地日期、严格GT下一整数、剩余升温和任务审计正确；
 - 缺TAF、区域网络、标量SWR、区域图或视觉语义时扣留答案；
 - 缺阈值时在采集和模型调用前拒绝。

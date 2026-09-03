@@ -105,6 +105,10 @@ class MetarHeatingFeatureEnricher:
             ),
             "recent_window_minutes": self.recent_window_minutes,
             "recent_temperature_slope_c_per_hour": recent_slope,
+            "recent_temperature_slope_is_projection": False,
+            "recent_temperature_slope_usage": (
+                "descriptive_only; do not linearly extrapolate to the daily maximum"
+            ),
             "plateau_minutes": plateau_minutes,
             "latest_total_cloud_fraction_proxy": latest_cloud["total"],
             "latest_low_cloud_fraction_proxy": latest_cloud["low"],

@@ -38,37 +38,32 @@ AS_OF = datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
 STATION_PLANS = {
     "ZUUU": {
         "city": "Chengdu",
-        "policy_version": "zuuu-v3",
+        "policy_version": "zuuu-v4",
         "threshold_c": 31,
-        "neighbors": ["ZUTF", "ZUCK", "ZUGY"],
         "mechanism": "低云、雾霾和盆地逆温的消散时刻",
     },
     "ZUCK": {
         "city": "Chongqing",
-        "policy_version": "zuck-v3",
+        "policy_version": "zuck-v4",
         "threshold_c": 34,
-        "neighbors": ["ZUUU", "ZUTF", "ZUGY"],
         "mechanism": "丘陵河谷风、边界层混合与局地热储存",
     },
     "ZSPD": {
         "city": "Shanghai",
-        "policy_version": "zspd-v1",
+        "policy_version": "zspd-v2",
         "threshold_c": 32,
-        "neighbors": ["ZSSS", "ZSHC", "ZSNB"],
-        "mechanism": "东海海风、海风锋到达及浦东—虹桥沿海内陆温差",
+        "mechanism": "东海海风、海风锋到达及本站风温湿响应",
     },
     "ZSQD": {
         "city": "Qingdao",
-        "policy_version": "zsqd-v1",
+        "policy_version": "zsqd-v2",
         "threshold_c": 30,
-        "neighbors": ["ZSYT", "ZSJN", "ZYTL"],
         "mechanism": "黄海海风、海风锋与沿海冷湿平流",
     },
     "RKSI": {
         "city": "Seoul",
-        "policy_version": "rksi-v1",
+        "policy_version": "rksi-v2",
         "threshold_c": 30,
-        "neighbors": ["RKSS", "RKSM", "RKJK"],
         "mechanism": "黄海海洋边界层、海风环流与沿海雾",
     },
 }
@@ -103,7 +98,6 @@ def basin_harness(request, monkeypatch, tmp_path):
     station = request.param
     plan = STATION_PLANS[station]
     options = SimpleNamespace(
-        missing_neighbors=False,
         missing_swr=False,
         missing_taf=False,
         semantic="SUCCEEDED",
@@ -163,26 +157,6 @@ def basin_harness(request, monkeypatch, tmp_path):
             )
         return EvidencePackage(station=station, as_of=as_of, items=items)
 
-    async def neighbors(self, station, as_of, profile):
-        sources.append("neighbors")
-        assert [item.station for item in profile.neighbor_airports] == plan["neighbors"]
-        items = [] if options.missing_neighbors else [
-            _item(
-                f"neighbor-{airport.station}",
-                "neighbor_surface_observation",
-                {
-                    "station": airport.station,
-                    "temperature_c": 28,
-                    "dewpoint_c": 22,
-                    "wind_direction": 80,
-                    "wind_speed": 4,
-                    "settlement_observation": False,
-                },
-            )
-            for airport in profile.neighbor_airports
-        ]
-        return EvidencePackage(station=station, as_of=as_of, items=items)
-
     async def point(self, station, as_of, profile):
         sources.append("point")
         items = [
@@ -232,10 +206,7 @@ def basin_harness(request, monkeypatch, tmp_path):
         assert station in agent.instructions
         assert plan["mechanism"] in agent.instructions
         if context is not None:
-            expected_tools = {
-                "neighbor_surface_network",
-                "himawari_point_series",
-            }
+            expected_tools = {"himawari_point_series"}
             if runtime.himawari_region:
                 expected_tools.add("himawari_region_sequence")
             assert {
@@ -344,7 +315,6 @@ def basin_harness(request, monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "datetime", Clock)
     monkeypatch.setattr(httpx.AsyncClient, "request", no_network)
     monkeypatch.setattr(cli.AviationWeatherEvidenceProvider, "collect", aviation)
-    monkeypatch.setattr(cli.NeighborMetarEvidenceProvider, "collect", neighbors)
     monkeypatch.setattr(cli.JaxaHimawariEvidenceProvider, "collect", point)
     monkeypatch.setattr(cli.JaxaHimawariRegionEvidenceProvider, "collect", region)
     monkeypatch.setattr(
@@ -362,7 +332,6 @@ def basin_harness(request, monkeypatch, tmp_path):
         "_deterministic_enrichers",
         lambda database: [
             cli.MetarHeatingFeatureEnricher(),
-            cli.UpstreamSurfaceNetworkEnricher(),
             BasinBackgroundFixture(options),
         ],
     )
@@ -406,7 +375,6 @@ def test_basin_station_formal_entry_runs_public_scientific_chain(basin_harness):
 
     assert set(basin_harness.sources) == {
         "aviation",
-        "neighbors",
         "point",
         "region",
     }
@@ -442,7 +410,7 @@ def test_basin_station_formal_entry_runs_public_scientific_chain(basin_harness):
 
 @pytest.mark.parametrize(
     "missing",
-    ["neighbors", "swr", "taf", "region", "semantic"],
+    ["swr", "taf", "region", "semantic"],
 )
 @pytest.mark.parametrize(
     "basin_harness", ["ZUUU", "ZUCK", "ZSPD", "ZSQD", "RKSI"], indirect=True
@@ -450,9 +418,7 @@ def test_basin_station_formal_entry_runs_public_scientific_chain(basin_harness):
 def test_basin_station_missing_required_inputs_withhold_answer(
     basin_harness, missing
 ):
-    if missing == "neighbors":
-        basin_harness.options.missing_neighbors = True
-    elif missing == "swr":
+    if missing == "swr":
         basin_harness.options.missing_swr = True
     elif missing == "taf":
         basin_harness.options.missing_taf = True

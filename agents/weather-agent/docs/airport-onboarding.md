@@ -1,6 +1,6 @@
 # 机场接入与公共分析契约
 
-契约版本：`weather-analysis-contract-v2`。初始代码基线：`e2936bc`；
+契约版本：`weather-analysis-contract-v3`。初始代码基线：`e2936bc`；
 当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
@@ -14,6 +14,10 @@
 V2将正式任务的数据采集和有界重试完全交给Python，Scientific Investigator通过
 初始输入一次性读取冻结证据且不注册任何Tool；这是针对生产Tool循环的公共执行协议修复。CaseFile与阈值事件语义未变，
 旧审计记录仍可读取。
+
+V3移除通用邻近机场METAR和`upstream_surface_network`。其他机场温度不再作为目标
+机场阈值事件的正式证据；空间演变由目标站观测、卫星和雷达承担。每轮保存与阈值无关
+的物理证据指纹，Python对同一指纹下的不同阈值执行单调性发布校验。
 
 ## 1. 业务入口：分析任务
 
@@ -42,8 +46,9 @@ Weather Agent 接受一个天气问题，例如“KDAL 当地今天最高温是�
 而恢复为未跨越。缺测或观测窗口不完整时必须保留限制，不声称掌握完整日最高温。
 
 同一任务可多次调用，每次创建独立调查并冻结新的 `as_of`。跨轮比较须匹配机场、
-当地日期、阈值、单位和事件口径；不同阈值不共享最终裁决状态。机场日物理事实
-可以复用，但不能把上一任务结论当成本任务事实。策略版本变化也必须在比较时标明。
+当地日期、单位和事件口径。不同阈值仍保存独立任务，但相同物理证据指纹下必须满足
+严格阈值单调性；不能出现较高阈值更看多、较低阈值反而更看空。策略版本变化也必须
+在比较时标明。
 
 ## 2. 所有机场复用的公共流程
 
@@ -85,12 +90,12 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 的数据。工具顺序可以优化，但不能跳过公共角色及冻结、校验边界。独立`investigate`
 调试入口仍可用于研究动态取证，不代表正式任务的生产权限。
 
-当前公共案卷版本为`scientific-case-file-v3`。它必须包含四类假设：
+当前公共案卷版本为`scientific-case-file-v4`。它必须包含四类假设：
 `NORMAL_VARIABILITY`（H0）、`HEATING_LIMITING`、`HEATING_ENHANCING`和
 `OBSERVATION_OR_DATA_QUALITY`。若证据不能区分这些解释，允许因果状态为
 `UNRESOLVED`并留下空因果链。Python按来源组固定证据角色。当前正式链不读取历史
 升温基线、历史最高温展望或其派生状态。当前阈值裁决版本为
-`scientific-threshold-debate-v3`。
+`scientific-threshold-debate-v4`。
 
 正式模型输出使用四个固定假设槽位；假设ID和类别由Python生成，不让模型自行维护
 列表完整性。Python会把无因果链的`PARTIAL/ESTABLISHED`保守降为`UNRESOLVED`，并把
@@ -105,7 +110,7 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 
 | 扩展面 | 当前字段或位置 | 接入要求 |
 | --- | --- | --- |
-| Station Profile：机场身份 | `station`、坐标、海拔、`timezone`、`neighbor_airports`、市场城市映射 | 核验观测/结算站及来源，邻站只能作为区域证据 |
+| Station Profile：机场身份 | `station`、坐标、海拔、`timezone`、市场城市映射 | 核验目标观测/结算站及来源；不以其他机场温度推断本站阈值 |
 | Evidence Policy：证据策略 | `satellite_provider`、`himawari_supported`、雷达字段、`minimum_evidence_groups/products`、语义门槛；供应商路由与运行开关 | 根据覆盖选择来源，明确必需/条件必需/辅助证据，定义缺测、陈旧和失败处理 |
 | Climate Policy：气候机制 | `climate_notes`、`priority_mechanisms`、峰值时段、露点差和风向阈值 | 说明城市/季节优先检查的机制与证据，不把气候先验当作今天已发生的事实 |
 
@@ -132,7 +137,7 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
   跳过须有明确记录，不静默回退为另一套单模型决策。
 - 必需证据质量与引用不合格时，不能发布正式阈值信号；保留观察结果、不确定性
   和缺口。哪些降级可用、哪些禁发要写入策略与确定性校验，不只交给 Prompt。
-- 邻站温度不是本站结算观测；TAF是预报背景；CAVOK/NSC/空云层不是总云量为零；
+- 其他机场温度不进入正式阈值证据；TAF是预报背景；CAVOK/NSC/空云层不是总云量为零；
   渲染图亮度不是定量 SWR。视觉 `SUCCEEDED` 也不自动证明图像新鲜或产品完整。
 - `HOT/COLD` 是相对路径诊断；`threshold_verdict` 是二元天气事件判断。
   `signal_eligible` 与 `threshold_signal_eligible` 不得混用，投资资格另行计算。
@@ -154,16 +159,16 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 
 | 机场 | 当前 `decision_architecture` | 主要区域来源路由 | 正式 `analyze` 是否走完整科学阈值链 |
 | --- | --- | --- | --- |
-| ZBAA | `scientific_threshold_debate`，zbaa-v8 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
-| KDAL | 默认 `single_analyst`，kdal-v2 | GOES-East、KFWS 雷达 | 否 |
-| LEMD | `scientific_threshold_debate`，lemd-v5 | Meteosat/MTG、邻站 | 是；离线链与真实白天完整模型链通过 |
-| ZHHH | `scientific_threshold_debate`，zhhh-v4 | Himawari点位与区域卫星、ZHEC/ZSOF/ZGHA邻站 | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
-| ZUUU | `scientific_threshold_debate`，zuuu-v3 | Himawari点位与区域卫星、ZUTF/ZUCK/ZUGY邻站 | 是；离线链通过，完整真实模型链待验收 |
-| ZUCK | `scientific_threshold_debate`，zuck-v3 | Himawari点位与区域卫星、ZUUU/ZUTF/ZUGY邻站 | 是；离线链通过，完整真实模型链待验收 |
-| ZSPD | `scientific_threshold_debate`，zspd-v1 | Himawari点位与区域卫星、ZSSS/ZSHC/ZSNB邻站 | 是；离线链及真实天气来源通过，付费视觉与完整模型链待验收 |
-| ZSQD | `scientific_threshold_debate`，zsqd-v1 | Himawari点位与区域卫星、ZSYT/ZSJN/ZYTL邻站 | 是；离线链及真实天气来源通过，付费视觉与完整模型链待验收 |
-| RKSI | `scientific_threshold_debate`，rksi-v1 | Himawari点位与区域卫星、RKSS/RKSM/RKJK邻站 | 是；离线链及真实天气来源通过，付费视觉与完整模型链待验收 |
-| SBGR | `scientific_threshold_debate`，sbgr-v3 | GOES-East、邻站；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
+| ZBAA | `scientific_threshold_debate`，zbaa-v9 | Himawari 点位与区域卫星 | 是，必须传 `--threshold-c` |
+| KDAL | 默认 `single_analyst`，kdal-v3 | GOES-East、KFWS 雷达 | 否 |
+| LEMD | `scientific_threshold_debate`，lemd-v6 | Meteosat/MTG | 是；离线链与真实白天完整模型链通过 |
+| ZHHH | `scientific_threshold_debate`，zhhh-v5 | Himawari点位与区域卫星 | 是；代码和天气来源通过，当前模型端点未通过生产验收 |
+| ZUUU | `scientific_threshold_debate`，zuuu-v4 | Himawari点位与区域卫星 | 是；离线链通过，完整真实模型链待验收 |
+| ZUCK | `scientific_threshold_debate`，zuck-v4 | Himawari点位与区域卫星 | 是；离线链通过，完整真实模型链待验收 |
+| ZSPD | `scientific_threshold_debate`，zspd-v2 | Himawari点位与区域卫星 | 是；离线链及真实天气来源通过，付费视觉与完整模型链待验收 |
+| ZSQD | `scientific_threshold_debate`，zsqd-v2 | Himawari点位与区域卫星 | 是；离线链及真实天气来源通过，付费视觉与完整模型链待验收 |
+| RKSI | `scientific_threshold_debate`，rksi-v2 | Himawari点位与区域卫星 | 是；离线链及真实天气来源通过，付费视觉与完整模型链待验收 |
+| SBGR | `scientific_threshold_debate`，sbgr-v4 | GOES-East；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
 | 未配置机场 | 不支持 | 不猜测来源 | 拒绝 `unsupported station` |
 
 成都、重庆、上海、青岛、首尔接入序列已经完成，当前没有排定下一座机场。后续新增仍须逐站执行第6、7节，
@@ -197,7 +202,7 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 ## 6. 新增或迁移机场的操作步骤
 
 1. **定义并核验任务。** 确认 ICAO、当地日期/时区、观测来源、阈值单位与精度；
-   记录坐标、历史站号、卫星覆盖、雷达和邻站的核验依据。城市名有歧义时先解决映射。
+   记录坐标、历史站号、卫星覆盖和雷达的核验依据。城市名有歧义时先解决映射。
 2. **填写三个配置面。** 在 `stations/<ICAO>.json` 写入身份、证据和气候策略；
    显式选择公共科学阈值架构并设置站点策略版本。根据当地机制制定证据门槛，
    不机械复制北京的 JAXA 产品要求，也不以“该源不好接”为理由删除必要证据。
@@ -231,10 +236,10 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 
 | 检查 | 必须展示的结果 | 现有测试入口 |
 | --- | --- | --- |
-| 机场身份 | 新站与配置一致；未知站拒绝；邻站不冒充结算站；关键事实有核验记录 | `test_profiles.py`、`test_models.py` |
+| 机场身份 | 新站与配置一致；未知站拒绝；其他机场不进入目标站温度证据；关键事实有核验记录 | `test_profiles.py`、`test_models.py` |
 | 日期与任务 | 按机场当地日判断，覆盖 UTC 跨日和适用时的夏令时；不同日期/阈值不串任务 | `test_service.py`、`test_models.py`，按需要补充 |
 | 严格阈值 | 等于阈值不算跨越；整数任务要求下一整数；已跨越不能因降温反转；追回需求从当前温度计算 | `test_service.py` |
-| 来源路由 | 选择正确卫星、雷达与邻站；不调用覆盖外或不适用的来源；关闭必需来源仍报告缺口 | `test_cli_station_sources.py` |
+| 来源路由 | 选择正确卫星与雷达；不调用其他机场METAR、覆盖外或不适用的来源；关闭必需来源仍报告缺口 | `test_cli_station_sources.py` |
 | 调查与补采 | Python预取和有界补采受预算；正式Investigator没有采集工具；失败形成缺口；空结果不当成功；互补部分结果按累计账本收敛；新证据触发派生重算 | `test_investigation.py`、`test_openai_scientific_investigator.py`、`test_scientific_threshold_workflow.py` |
 | 时间与质量 | 未来/陈旧/缺测产品不误满足门槛；视觉失败或陈旧图像不冒充有效识云 | 对应 provider 测试、`test_service.py` |
 | 模型能力 | 文本端点能稳定返回结构化结果，视觉端点能读取测试图；超时、502和畸形JSON有限重试后明确失败，不映射为NO | `model-check`、`vision-check`和一轮真实正式任务（显式付费验收） |

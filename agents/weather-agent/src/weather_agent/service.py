@@ -39,7 +39,10 @@ from weather_agent.ports import (
     WeatherRepository,
 )
 from weather_agent.profiles import StationProfile, StationProfileRepository
-from weather_agent.task_reporting import build_task_decision_report
+from weather_agent.task_reporting import (
+    apply_threshold_monotonicity_guard,
+    build_task_decision_report,
+)
 from weather_agent.sequential import (
     build_observation_context,
     stabilize_weather_signal,
@@ -320,6 +323,17 @@ class ScientificThresholdWorkflowService:
                 ),
                 workflow_timings=timings,
             )
+            task_report = apply_threshold_monotonicity_guard(
+                task_report,
+                self.repository.list_task_reports(profile.station),
+            )
+            if any(
+                failure.startswith("THRESHOLD_MONOTONICITY_CONFLICT:")
+                for failure in task_report.publication_failures
+            ):
+                signal = signal.model_copy(
+                    update={"threshold_signal_eligible": False}
+                )
             session.complete(case_file.findings.unresolved_questions)
             failure_boundary = "persistence"
             self.repository.save(

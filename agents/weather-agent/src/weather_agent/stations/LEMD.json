@@ -5,7 +5,7 @@
   "latitude": 40.46667,
   "longitude": -3.55556,
   "elevation_m": 609,
-  "policy_version": "lemd-v5",
+  "policy_version": "lemd-v6",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Madrid",
   "himawari_supported": false,
@@ -36,10 +36,5 @@
   "minimum_semantic_success_groups": [],
   "conditional_semantic_success_groups": [
     "satellite_scene"
-  ],
-  "neighbor_airports": [
-    {"station": "LETO", "latitude": 40.49667, "longitude": -3.44583},
-    {"station": "LEGT", "latitude": 40.29417, "longitude": -3.72361},
-    {"station": "LECU", "latitude": 40.37056, "longitude": -3.78528}
   ]
 }

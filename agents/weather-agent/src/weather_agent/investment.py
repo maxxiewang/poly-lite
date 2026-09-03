@@ -419,7 +419,6 @@ def _mechanism_shadow_policy(
     signal: WeatherSignal, evidence: EvidencePackage
 ) -> tuple[str, str, str, list[str]]:
     reasons: list[str] = []
-    boundary = _latest_group_values(evidence, "upstream_surface_network")
     features = _latest_group_values(evidence, "heating_chain_features")
     forecast_hazards = {
         hazard
@@ -427,9 +426,6 @@ def _mechanism_shadow_policy(
         if item.source_group == "forecast_context"
         for hazard in item.values.get("hazard_codes") or []
     }
-    if boundary.get("boundary_risk") == "ELEVATED":
-        reasons.append("UPSTREAM_COLD_MOIST_BOUNDARY")
-        return "COLD", "STRONG", "WIDER", reasons
     if features.get("latest_precipitation_reported") is True:
         reasons.append("FOCUS_PRECIPITATION_INTERRUPTION")
         return "COLD", "STRONG", "WIDER", reasons

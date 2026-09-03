@@ -103,7 +103,7 @@ def test_service_validates_and_persists_the_run(tmp_path) -> None:
     saved = repository.load_state("ZBAA", run.state.local_date)
 
     assert run.signal.signal_eligible is True
-    assert run.signal.policy_version == "zbaa-v8"
+    assert run.signal.policy_version == "zbaa-v9"
     assert saved == run.state
     assert repository.count_signals() == 1
     assert repository.list_evidence_snapshots("ZBAA") == [run.evidence]

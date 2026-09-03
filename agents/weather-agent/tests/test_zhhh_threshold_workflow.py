@@ -64,7 +64,6 @@ def zhhh_harness(monkeypatch, tmp_path):
         now=datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)
     )
     options = SimpleNamespace(
-        missing_neighbors=False,
         missing_swr=False,
         missing_taf=False,
         semantic="SUCCEEDED",
@@ -126,36 +125,6 @@ def zhhh_harness(monkeypatch, tmp_path):
             )
         return EvidencePackage(station=station, as_of=as_of, items=items)
 
-    async def neighbors(self, station, as_of, profile):
-        sources.append("neighbors")
-        assert [item.station for item in profile.neighbor_airports] == [
-            "ZHEC",
-            "ZSOF",
-            "ZGHA",
-        ]
-        if options.missing_neighbors:
-            return EvidencePackage(station=station, as_of=as_of)
-        return EvidencePackage(
-            station=station,
-            as_of=as_of,
-            items=[
-                _item(
-                    as_of,
-                    f"neighbor-{airport.station}",
-                    "neighbor_surface_observation",
-                    {
-                        "station": airport.station,
-                        "temperature_c": 28,
-                        "dewpoint_c": 22,
-                        "wind_direction": 150,
-                        "wind_speed": 6,
-                        "settlement_observation": False,
-                    },
-                )
-                for airport in profile.neighbor_airports
-            ],
-        )
-
     async def point(self, station, as_of, profile):
         sources.append("point")
         items = [
@@ -209,10 +178,7 @@ def zhhh_harness(monkeypatch, tmp_path):
         assert "ZHHH" in agent.instructions
         assert "降水后地表湿度与蒸发冷却" in agent.instructions
         if context is not None:
-            expected_tools = {
-                "neighbor_surface_network",
-                "himawari_point_series",
-            }
+            expected_tools = {"himawari_point_series"}
             if runtime.himawari_region:
                 expected_tools.add("himawari_region_sequence")
             assert {
@@ -319,7 +285,6 @@ def zhhh_harness(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "datetime", Clock)
     monkeypatch.setattr(httpx.AsyncClient, "request", no_network)
     monkeypatch.setattr(cli.AviationWeatherEvidenceProvider, "collect", aviation)
-    monkeypatch.setattr(cli.NeighborMetarEvidenceProvider, "collect", neighbors)
     monkeypatch.setattr(cli.JaxaHimawariEvidenceProvider, "collect", point)
     monkeypatch.setattr(cli.JaxaHimawariRegionEvidenceProvider, "collect", region)
     monkeypatch.setattr(
@@ -337,7 +302,6 @@ def zhhh_harness(monkeypatch, tmp_path):
         "_deterministic_enrichers",
         lambda database: [
             cli.MetarHeatingFeatureEnricher(),
-            cli.UpstreamSurfaceNetworkEnricher(),
             WuhanBackgroundFixture(options),
         ],
     )
@@ -373,7 +337,6 @@ def test_zhhh_formal_entry_runs_public_scientific_threshold_chain(zhhh_harness):
     assert zhhh_harness.sources[0] == "aviation"
     assert set(zhhh_harness.sources) == {
         "aviation",
-        "neighbors",
         "point",
         "region",
     }
@@ -392,7 +355,7 @@ def test_zhhh_formal_entry_runs_public_scientific_threshold_chain(zhhh_harness):
     assert task.current_temperature_c == 29
     assert task.remaining_warming_required_c == 2
     assert run.state.local_date == date(2026, 9, 1)
-    assert run.signal.policy_version == "zhhh-v4"
+    assert run.signal.policy_version == "zhhh-v5"
     assert run.signal.threshold_signal_eligible
     assert run.task_report is not None
     assert run.task_report.answer.value == "YES"
@@ -408,12 +371,10 @@ def test_zhhh_formal_entry_runs_public_scientific_threshold_chain(zhhh_harness):
 
 @pytest.mark.parametrize(
     "missing",
-    ["neighbors", "swr", "taf", "region", "semantic"],
+    ["swr", "taf", "region", "semantic"],
 )
 def test_zhhh_missing_required_inputs_withhold_yes_no(zhhh_harness, missing):
-    if missing == "neighbors":
-        zhhh_harness.options.missing_neighbors = True
-    elif missing == "swr":
+    if missing == "swr":
         zhhh_harness.options.missing_swr = True
     elif missing == "taf":
         zhhh_harness.options.missing_taf = True

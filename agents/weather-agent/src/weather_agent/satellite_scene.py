@@ -564,7 +564,7 @@ def _png_data_url(path: Path) -> str:
 def _vision_instructions() -> str:
     return """You analyze geostationary satellite images for reusable spatial facts.
 Do not forecast temperature and do not apply station-specific climate rules.
-The focus airport is marked in red and neighboring airports in cyan. Compare
+The focus airport is marked in red. Compare
 timestamps and products explicitly. Describe cloud coverage at the focus,
 field morphology, directional differences, and visible evolution. Do not infer
 motion unless multiple frames visibly support it. Never decode rendered SWR

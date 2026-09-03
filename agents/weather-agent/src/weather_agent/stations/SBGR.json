@@ -5,7 +5,7 @@
   "latitude": -23.432,
   "longitude": -46.469,
   "elevation_m": 745,
-  "policy_version": "sbgr-v3",
+  "policy_version": "sbgr-v4",
   "decision_architecture": "scientific_threshold_debate",
   "polymarket_city_name": "Sao Paulo",
   "himawari_supported": false,
@@ -14,8 +14,8 @@
   "dry_heating_dewpoint_depression_c": 12,
   "wind_shift_watch_degrees": 45,
   "climate_notes": [
-    "SBGR是海拔约745米的结算站；不得用市区站、SBSP、SBKP或SBSJ的最高温替代SBGR，只能把它们作为区域气团、云场和边界传播证据。",
-    "暖季及异常暖日要重点区分偏暖偏干的北到西北内陆气流与偏凉偏湿的东到东南海洋气流；风向转换必须由本站温度、露点和周边站同步变化确认。",
+    "SBGR是海拔约745米的唯一温度判断站；不得使用其他机场温度推断SBGR的阈值事件。",
+    "暖季及异常暖日要重点区分偏暖偏干的北到西北内陆气流与偏凉偏湿的东到东南海洋气流；风向转换必须由本站温度、露点及遥感空间演变确认。",
     "当本站已经触及某个整数温度时，优先分析在剩余有效升温窗口内能否至少再跨越下一个整摄氏度门槛，不要求大模型臆造相邻档位的精确概率。",
     "午后积云、雷暴、降水冷池、海风或东南风回流可能快速封顶；TAF中的对流风险只是背景，只有卫星、雷达或地面风温露点变化才能确认过程已经发生。",
     "CAVOK、NSC或空clouds列表只表示没有报告航空显著云，不能推导总云量为零、辐射充分或升温必然持续。",
@@ -26,24 +26,16 @@
     "北到西北内陆气流造成的暖干平流与边界层混合",
     "东到东南海洋气流、海风回流及其带来的冷湿边界",
     "GOES云带、积云和对流发展对短波升温的中断",
-    "雷暴冷池、阵风锋、降水与风温露点突变",
-    "SBSP、SBKP、SBSJ和SBMT对区域过程的交叉验证"
+    "雷暴冷池、阵风锋、降水与风温露点突变"
   ],
   "minimum_evidence_groups": [
     "surface_observation",
     "forecast_context",
     "solar_window",
-    "upstream_surface_network",
     "satellite_scene"
   ],
   "minimum_semantic_success_groups": [],
   "conditional_semantic_success_groups": [
     "satellite_scene"
-  ],
-  "neighbor_airports": [
-    {"station": "SBSP", "latitude": -23.627, "longitude": -46.655},
-    {"station": "SBKP", "latitude": -23.007, "longitude": -47.135},
-    {"station": "SBSJ", "latitude": -23.229, "longitude": -45.861},
-    {"station": "SBMT", "latitude": -23.509, "longitude": -46.638}
   ]
 }

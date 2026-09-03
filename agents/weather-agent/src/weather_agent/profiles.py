@@ -11,14 +11,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from weather_agent.models import SUPPORTED_STATIONS
 
 
-class NeighborAirport(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    station: str = Field(min_length=4, max_length=4)
-    latitude: float
-    longitude: float
-
-
 class StationProfile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -54,7 +46,6 @@ class StationProfile(BaseModel):
     allow_clear_sky_clot_substitution: bool = False
     minimum_semantic_success_groups: list[str] = Field(default_factory=list)
     conditional_semantic_success_groups: list[str] = Field(default_factory=list)
-    neighbor_airports: list[NeighborAirport] = Field(default_factory=list)
 
 
 class StationProfileRepository:

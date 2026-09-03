@@ -236,7 +236,7 @@ def test_hot_mechanism_creates_non_executable_warm_shadow_distribution() -> None
     assert shadow_hot > base_hot
 
 
-def test_upstream_boundary_overrides_hot_signal_in_shadow_only() -> None:
+def test_unregistered_boundary_hint_does_not_override_hot_signal() -> None:
     market = _market()
     signal = _signal().model_copy(update={"path_tendency": PathTendency.HOT})
     samples = [36.3] * 20 + [37.2] * 20 + [38.0] * 20
@@ -247,10 +247,10 @@ def test_upstream_boundary_overrides_hot_signal_in_shadow_only() -> None:
 
     shadow = forecast.shadow_adjustment
     assert shadow is not None
-    assert shadow.direction == "COLD"
-    assert shadow.strength == "STRONG"
-    assert "UPSTREAM_COLD_MOIST_BOUNDARY" in shadow.reason_codes
-    assert shadow.bucket_probabilities[-1].probability < 1 / 3
+    assert shadow.direction == "WARM"
+    assert shadow.strength == "MILD"
+    assert "WEATHER_SIGNAL_WARM" in shadow.reason_codes
+    assert shadow.bucket_probabilities[-1].probability > 1 / 3
     # Formal fair probabilities remain the unadjusted caller-supplied distribution.
     assert forecast.bucket_probabilities[-1].probability == 1 / 3
 
@@ -289,7 +289,7 @@ def _signal() -> WeatherSignal:
         station="KDAL",
         as_of=AT,
         signal_eligible=True,
-        policy_version="kdal-v2",
+        policy_version="kdal-v3",
     )
 
 
@@ -310,7 +310,7 @@ def _mechanism_evidence(*, boundary: bool = False) -> EvidencePackage:
         as_of=AT,
         items=[
             item(
-                "upstream_surface_network",
+                "satellite_scene",
                 {"boundary_risk": "ELEVATED" if boundary else "NOT_DETECTED"},
             ),
             item(

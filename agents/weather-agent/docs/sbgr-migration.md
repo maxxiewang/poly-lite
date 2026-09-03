@@ -1,4 +1,4 @@
-# SBGR v3 科学阈值工作流迁入记录
+# SBGR v4 科学阈值工作流迁入记录
 
 状态：**代码接入与离线主链验证完成；尚未进行本次迁入的真实来源、付费模型或预测效果验证。**
 
@@ -6,11 +6,11 @@
 
 - 机场：SBGR；时区：`America/Sao_Paulo`，使用机场当地日期。
 - 事件：本站当日有效 METAR 最高温严格超过显式摄氏度阈值；例如 `>29℃` 要求报告30℃。
-- 当前站点策略为`sbgr-v3`，显式设置 `scientific_threshold_debate`。公共版本为
-  `scientific-threshold-debate-v3`/`scientific-case-file-v3`，没有增加SBGR专属编排。
+- 当前站点策略为`sbgr-v4`，显式设置 `scientific_threshold_debate`。公共版本为
+  `scientific-threshold-debate-v4`/`scientific-case-file-v4`，没有增加SBGR专属编排。
 - 复用 `ScientificThresholdWorkflowService` 和全部公共模型角色，没有新增 SBGR 专属
   编排、Investigator、研究员或 Manager。共享修复未改变公共角色和事件口径。
-- 机场坐标、邻站和气候参数均沿用既有配置，本次未重新对外核验。
+- 机场坐标和气候参数均沿用既有配置，本次未重新对外核验。
   路由核对以 [SBGR.json](../src/weather_agent/stations/SBGR.json) 和离线测试为依据，
   不将模拟供应商返回值描述为真实观测。
 
@@ -18,7 +18,7 @@
 
 | 类别 | SBGR 工作方案 |
 | --- | --- |
-| 基础资料 | 本站 METAR/TAF；SBSP、SBKP、SBSJ、SBMT 邻站，邻站不能替代本站结算 |
+| 基础资料 | 仅本站 METAR/TAF；其他机场温度不进入正式阈值证据 |
 | 卫星 | GOES-East 区域图与公共 satellite_scene；不调用 Himawari 或 Meteosat |
 | 雷达 | 未配置；不调用美国 KFWS 或把 TAF 风险描述为雷达实测 |
 | 确定性分析 | 太阳窗口、METAR 特征与动态上游网络 |
@@ -78,7 +78,7 @@ Linux/macOS 使用 `.venv/bin/weather-agent`，其余参数相同。29仅为任�
   太阳背景为固定夹具，METAR 升温和上游网络派生使用真实代码。
 - 验证四个模型角色共用冻结事实、双方没有取数工具，案卷、假设、信号和证据均落库；
   覆盖 UTC 与 SBGR 当地日不同的情况，以及换阈值后的新一轮冻结任务。
-- 验证 GOES、邻站缺失及风险日视觉失败不具备阈值发布资格；稳定日保留
+- 验证 GOES缺失及风险日视觉失败不具备阈值发布资格；稳定日保留
   原有条件视觉策略。验证虚构引用拒绝发布、缺阈值在采集和模型调用前拒绝。
 - 验证 GOES 预取失败后 Investigator 可补采；[共享调查测试](../tests/test_investigation.py)
   覆盖连续失败、空结果、互补部分结果、预算耗尽和禁止覆盖已有事实。

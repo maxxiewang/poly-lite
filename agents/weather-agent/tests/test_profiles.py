@@ -15,7 +15,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
 
-    assert zbaa.policy_version == "zbaa-v8"
+    assert zbaa.policy_version == "zbaa-v9"
     assert zbaa.allowed_data_quality_statuses_by_group["satellite_region"] == [
         "CURRENT",
         "USABLE_WITH_FALLBACK",
@@ -28,12 +28,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert "radiation_cloud" not in zbaa.minimum_evidence_groups
     assert "radiation_cloud" not in zbaa.minimum_evidence_products
     assert zbaa.minimum_evidence_products["surface_radiation"] == ["SWR"]
-    assert [airport.station for airport in zbaa.neighbor_airports] == [
-        "ZBAD",
-        "ZBTJ",
-        "ZBSJ",
-    ]
-    assert zhhh.policy_version == "zhhh-v4"
+    assert zhhh.policy_version == "zhhh-v5"
     assert zbaa.polymarket_city_name == "Beijing"
     assert zhhh.polymarket_city_name == "Wuhan"
     assert zhhh.elevation_m == 33
@@ -41,15 +36,10 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert zhhh.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
     assert zhhh.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert zhhh.minimum_semantic_success_groups == ["satellite_scene"]
-    assert "upstream_surface_network" in zhhh.minimum_evidence_groups
-    assert [airport.station for airport in zhhh.neighbor_airports] == [
-        "ZHEC",
-        "ZSOF",
-        "ZGHA",
-    ]
+    assert "upstream_surface_network" not in zhhh.minimum_evidence_groups
     assert zbaa.climate_notes != zhhh.climate_notes
     assert "降水后地表湿度与蒸发冷却" in zhhh.priority_mechanisms
-    assert zuuu.policy_version == "zuuu-v3"
+    assert zuuu.policy_version == "zuuu-v4"
     assert zuuu.decision_architecture == "scientific_threshold_debate"
     assert zuuu.polymarket_city_name == "Chengdu"
     assert zuuu.timezone == "Asia/Shanghai"
@@ -58,15 +48,10 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert zuuu.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
     assert zuuu.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert zuuu.minimum_semantic_success_groups == ["satellite_scene"]
-    assert "upstream_surface_network" in zuuu.minimum_evidence_groups
-    assert [airport.station for airport in zuuu.neighbor_airports] == [
-        "ZUTF",
-        "ZUCK",
-        "ZUGY",
-    ]
+    assert "upstream_surface_network" not in zuuu.minimum_evidence_groups
     assert zuuu.climate_notes != zhhh.climate_notes
     assert "低云、雾霾和盆地逆温的消散时刻" in zuuu.priority_mechanisms
-    assert zuck.policy_version == "zuck-v3"
+    assert zuck.policy_version == "zuck-v4"
     assert zuck.decision_architecture == "scientific_threshold_debate"
     assert zuck.polymarket_city_name == "Chongqing"
     assert zuck.timezone == "Asia/Shanghai"
@@ -75,15 +60,10 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert zuck.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
     assert zuck.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert zuck.minimum_semantic_success_groups == ["satellite_scene"]
-    assert "upstream_surface_network" in zuck.minimum_evidence_groups
-    assert [airport.station for airport in zuck.neighbor_airports] == [
-        "ZUUU",
-        "ZUTF",
-        "ZUGY",
-    ]
+    assert "upstream_surface_network" not in zuck.minimum_evidence_groups
     assert zuck.climate_notes != zuuu.climate_notes
     assert "丘陵河谷风、边界层混合与局地热储存" in zuck.priority_mechanisms
-    assert zspd.policy_version == "zspd-v1"
+    assert zspd.policy_version == "zspd-v2"
     assert zspd.decision_architecture == "scientific_threshold_debate"
     assert zspd.polymarket_city_name == "Shanghai"
     assert zspd.timezone == "Asia/Shanghai"
@@ -92,14 +72,9 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert zspd.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert "radiation_cloud" not in zspd.minimum_evidence_groups
     assert zspd.minimum_semantic_success_groups == ["satellite_scene"]
-    assert "upstream_surface_network" in zspd.minimum_evidence_groups
-    assert [airport.station for airport in zspd.neighbor_airports] == [
-        "ZSSS",
-        "ZSHC",
-        "ZSNB",
-    ]
-    assert "东海海风、海风锋到达及浦东—虹桥沿海内陆温差" in zspd.priority_mechanisms
-    assert zsqd.policy_version == "zsqd-v1"
+    assert "upstream_surface_network" not in zspd.minimum_evidence_groups
+    assert "东海海风、海风锋到达及浦东—虹桥沿海内陆温差" not in zspd.priority_mechanisms
+    assert zsqd.policy_version == "zsqd-v2"
     assert zsqd.decision_architecture == "scientific_threshold_debate"
     assert zsqd.polymarket_city_name == "Qingdao"
     assert zsqd.timezone == "Asia/Shanghai"
@@ -109,15 +84,10 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert zsqd.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert zsqd.allow_clear_sky_clot_substitution
     assert zsqd.minimum_semantic_success_groups == ["satellite_scene"]
-    assert "upstream_surface_network" in zsqd.minimum_evidence_groups
-    assert [airport.station for airport in zsqd.neighbor_airports] == [
-        "ZSYT",
-        "ZSJN",
-        "ZYTL",
-    ]
+    assert "upstream_surface_network" not in zsqd.minimum_evidence_groups
     assert "黄海海风、海风锋与沿海冷湿平流" in zsqd.priority_mechanisms
     assert any("2021-08-12" in note for note in zsqd.climate_notes)
-    assert rksi.policy_version == "rksi-v1"
+    assert rksi.policy_version == "rksi-v2"
     assert rksi.decision_architecture == "scientific_threshold_debate"
     assert rksi.polymarket_city_name == "Seoul"
     assert rksi.timezone == "Asia/Seoul"
@@ -127,14 +97,9 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert rksi.minimum_evidence_products["surface_radiation"] == ["SWR"]
     assert rksi.allow_clear_sky_clot_substitution
     assert rksi.minimum_semantic_success_groups == ["satellite_scene"]
-    assert "upstream_surface_network" in rksi.minimum_evidence_groups
-    assert [airport.station for airport in rksi.neighbor_airports] == [
-        "RKSS",
-        "RKSM",
-        "RKJK",
-    ]
+    assert "upstream_surface_network" not in rksi.minimum_evidence_groups
     assert "黄海海洋边界层、海风环流与沿海雾" in rksi.priority_mechanisms
-    assert lemd.policy_version == "lemd-v5"
+    assert lemd.policy_version == "lemd-v6"
     assert lemd.decision_architecture == "scientific_threshold_debate"
     assert lemd.polymarket_city_name == "Madrid"
     assert lemd.timezone == "Europe/Madrid"
@@ -149,12 +114,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert "radiation_cloud" not in lemd.minimum_evidence_groups
     assert lemd.minimum_semantic_success_groups == []
     assert lemd.conditional_semantic_success_groups == ["satellite_scene"]
-    assert [airport.station for airport in lemd.neighbor_airports] == [
-        "LETO",
-        "LEGT",
-        "LECU",
-    ]
-    assert kdal.policy_version == "kdal-v2"
+    assert kdal.policy_version == "kdal-v3"
     assert kdal.polymarket_city_name == "Dallas"
     assert kdal.timezone == "America/Chicago"
     assert kdal.expected_peak_local_hour_median == 16
@@ -169,15 +129,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
         "satellite_scene",
         "radar_scene",
     ]
-    assert [airport.station for airport in kdal.neighbor_airports] == [
-        "KDFW",
-        "KRBD",
-        "KAFW",
-        "KADS",
-        "KHQZ",
-        "KTKI",
-    ]
-    assert sbgr.policy_version == "sbgr-v3"
+    assert sbgr.policy_version == "sbgr-v4"
     assert sbgr.decision_architecture == "scientific_threshold_debate"
     assert sbgr.polymarket_city_name == "Sao Paulo"
     assert sbgr.timezone == "America/Sao_Paulo"
@@ -187,9 +139,4 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert sbgr.radar_site is None
     assert "satellite_scene" in sbgr.minimum_evidence_groups
     assert sbgr.conditional_semantic_success_groups == ["satellite_scene"]
-    assert [airport.station for airport in sbgr.neighbor_airports] == [
-        "SBSP",
-        "SBKP",
-        "SBSJ",
-        "SBMT",
-    ]
+    assert "upstream_surface_network" not in sbgr.minimum_evidence_groups

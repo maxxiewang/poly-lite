@@ -156,7 +156,7 @@ def test_scientific_investigator_binds_identity_and_strict_task_in_python() -> N
     assert case_file.task.operator == ">"
     assert case_file.task.required_reported_temperature_c == 30
     assert case_file.evidence_ids == ["known"]
-    assert case_file.case_file_version == "scientific-case-file-v3"
+    assert case_file.case_file_version == "scientific-case-file-v4"
     assert case_file.evidence_catalog[0].role.value == "DIRECT_OBSERVATION"
     assert "evidence_catalog" in seen_payload
     assert seen_payload["evidence_catalog"][0]["evidence_role"] == "DIRECT_OBSERVATION"

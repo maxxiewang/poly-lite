@@ -576,7 +576,11 @@ class InvestigationCaseFile(BaseModel):
                 )
         available = set(self.evidence_ids)
         is_current_scientific = self.case_file_version.startswith(
-            ("scientific-case-file-v2", "scientific-case-file-v3")
+            (
+                "scientific-case-file-v2",
+                "scientific-case-file-v3",
+                "scientific-case-file-v4",
+            )
         )
         if is_current_scientific:
             catalog_ids = [item.evidence_id for item in self.evidence_catalog]
@@ -880,6 +884,9 @@ class TaskDecisionReport(BaseModel):
     decision_strategy_version: str = Field(min_length=1)
     model_name: str = Field(min_length=1)
     investigation_id: str = Field(min_length=1)
+    physical_evidence_fingerprint: Optional[str] = Field(
+        default=None, min_length=64, max_length=64
+    )
     duration_seconds: float = Field(ge=0)
     settlement_status: Literal["PENDING"] = "PENDING"
 

@@ -57,10 +57,6 @@ from weather_agent.meteosat_region import (
 from weather_agent.investment import (
     InvestmentRepository,
 )
-from weather_agent.neighbor_weather import (
-    NeighborMetarEvidenceProvider,
-    UpstreamSurfaceNetworkEnricher,
-)
 from weather_agent.models import SUPPORTED_STATIONS
 from weather_agent.nws_radar import (
     NwsRadarEvidenceProvider,
@@ -846,15 +842,6 @@ def _live_provider(
             AviationWeatherClient(), raw_store, metar_hours=hours
         )
     ]
-    if profile.neighbor_airports:
-        providers.append(
-            OptionalEvidenceProvider(
-                NeighborMetarEvidenceProvider(
-                    AviationWeatherClient(), raw_store, hours=min(6, hours)
-                ),
-                "Aviation Weather Center neighbor METAR network",
-            )
-        )
     if himawari and profile.himawari_supported:
         providers.append(
             OptionalEvidenceProvider(
@@ -935,7 +922,6 @@ def _live_provider(
 def _deterministic_enrichers(database: str):
     return [
         MetarHeatingFeatureEnricher(),
-        UpstreamSurfaceNetworkEnricher(),
         SolarHeatingWindowEnricher(),
     ]
 
@@ -962,14 +948,7 @@ def _dynamic_investigation_registry(
     tools: list[RegisteredEvidenceTool] = []
     for optional in live.base_provider.providers[1:]:
         provider = optional.provider
-        if isinstance(provider, NeighborMetarEvidenceProvider):
-            name = "neighbor_surface_network"
-            produces = frozenset({"neighbor_surface_observation"})
-            description = (
-                "Collect configured neighboring-airport METAR observations to "
-                "test regional consistency, advection, fronts, or outflow."
-            )
-        elif isinstance(provider, JaxaHimawariEvidenceProvider):
+        if isinstance(provider, JaxaHimawariEvidenceProvider):
             name = "himawari_point_series"
             required_point_groups = {"surface_radiation"}
             if (
@@ -1201,23 +1180,6 @@ async def _investigate(
         AviationWeatherClient(), raw_store, metar_hours=hours
     )
     tools = []
-    if profile.neighbor_airports:
-        tools.append(
-            RegisteredEvidenceTool(
-                name="neighbor_surface_network",
-                description=(
-                    "Collect recent METAR observations from configured nearby airports. "
-                    "Use them only to diagnose upstream air masses, fronts, drylines or "
-                    "outflow boundaries; never substitute them for the settlement station."
-                ),
-                provider=OptionalEvidenceProvider(
-                    NeighborMetarEvidenceProvider(
-                        AviationWeatherClient(), raw_store, hours=min(6, hours)
-                    ),
-                    "Aviation Weather Center neighbor METAR network",
-                ),
-            )
-        )
     if himawari and profile.himawari_supported:
         tools.append(
             RegisteredEvidenceTool(
@@ -1508,7 +1470,6 @@ def _compact_status(package, profile) -> str:
     groups = {
         "heating_chain_features",
         "solar_window",
-        "upstream_surface_network",
         "radiation_cloud",
         "surface_radiation",
         "forecast_context",
