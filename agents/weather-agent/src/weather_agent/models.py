@@ -401,6 +401,79 @@ class AnalogTafComparison(BaseModel):
     limitations: list[str] = Field(default_factory=list)
 
 
+class AnalogTemperatureCorridor(BaseModel):
+    """Deterministic today-max corridor derived from revealed analogue outcomes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    current_latest_temperature_c: float
+    current_max_temperature_c: float
+    per_analog_projected_final_c: list[float] = Field(min_length=1, max_length=2)
+    cold_cap_c: float
+    primary_lower_c: float
+    primary_upper_c: float
+    hot_breakout_c: float
+    breakout_margin_c: float = Field(ge=0)
+    sample_size: int = Field(ge=1)
+    limitations: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_monotonic_ordering(self) -> "AnalogTemperatureCorridor":
+        if not (
+            self.cold_cap_c
+            <= self.primary_lower_c
+            <= self.primary_upper_c
+            <= self.hot_breakout_c
+        ):
+            raise ValueError(
+                "analogue temperature corridor must satisfy "
+                "cold_cap <= primary_lower <= primary_upper <= hot_breakout"
+            )
+        return self
+
+
+class AnalogCorridorCoverage(BaseModel):
+    """Whether the settled final maximum fell inside the analogue corridor."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cold_cap_c: float
+    primary_lower_c: float
+    primary_upper_c: float
+    hot_breakout_c: float
+    actual_max_temperature_c: float
+    within_primary_range: bool
+    within_cold_cap_to_hot_breakout: bool
+
+
+class AnalogSelectionFact(BaseModel):
+    """Deterministic per-analogue error fact for settlement-time review."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str
+    analogue_local_date: date
+    analogue_final_max_temperature_c: float
+    actual_max_temperature_c: float
+    absolute_error_c: float
+
+
+class AnalogShadowVerification(BaseModel):
+    """Settlement-time shadow verification of the analogue selection pipeline.
+
+    Records deterministic facts only; it never mutates production rules.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    station: str
+    local_date: date
+    verified_at: datetime
+    causal_claim_allowed: bool = False
+    corridor_coverage: AnalogCorridorCoverage | None = None
+    selection_facts: list[AnalogSelectionFact] = Field(default_factory=list)
+
+
 class AnalogOutcomeContext(BaseModel):
     """Python-revealed historical outcomes available to the final debate."""
 
@@ -422,6 +495,7 @@ class AnalogOutcomeContext(BaseModel):
     minimum_remaining_warming_c: float
     median_remaining_warming_c: float
     maximum_remaining_warming_c: float
+    temperature_corridor: AnalogTemperatureCorridor | None = None
     interpretation_limit: str = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -785,6 +859,7 @@ class InvestigationCaseFile(BaseModel):
                 "scientific-case-file-v6",
                 "scientific-case-file-v7",
                 "scientific-case-file-v8",
+                "scientific-case-file-v9",
             )
         )
         if is_current_scientific:
@@ -838,7 +913,11 @@ class InvestigationCaseFile(BaseModel):
                     "analogue outcomes must match the frozen analogue selection"
                 )
             if self.case_file_version.startswith(
-                ("scientific-case-file-v7", "scientific-case-file-v8")
+                (
+                    "scientific-case-file-v7",
+                    "scientific-case-file-v8",
+                    "scientific-case-file-v9",
+                )
             ):
                 outcome_ids = {
                     item.candidate_id
@@ -860,6 +939,11 @@ class InvestigationCaseFile(BaseModel):
                 if taf_ids != outcome_ids:
                     raise ValueError(
                         "V8 case files require one TAF comparison per outcome"
+                    )
+            if self.case_file_version.startswith("scientific-case-file-v9"):
+                if self.analog_outcome_context.temperature_corridor is None:
+                    raise ValueError(
+                        "V9 case files require an analog temperature corridor"
                     )
         unknown = cited - available
         if unknown:

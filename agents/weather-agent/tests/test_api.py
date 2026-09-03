@@ -87,6 +87,8 @@ def _report(
             if submission.station == "ZSQD"
             else "rksi-v2"
             if submission.station == "RKSI"
+            else "kdal-v4"
+            if submission.station == "KDAL"
             else "zbaa-v9"
         ),
         case_file_version="scientific-case-file-v4",
@@ -302,7 +304,23 @@ def test_failed_task_exposes_persisted_stage_and_tool_audit(tmp_path) -> None:
     ]
 
 
-def test_server_rejects_airport_not_onboarded_to_scientific_chain(tmp_path) -> None:
+def test_server_rejects_airport_not_onboarded_to_scientific_chain(
+    tmp_path, monkeypatch
+) -> None:
+    from weather_agent.profiles import StationProfile, StationProfileRepository
+
+    non_onboarded = StationProfileRepository().load("KDAL").model_copy(
+        update={"decision_architecture": "single_analyst"}
+    )
+
+    class NonOnboardedRepository(StationProfileRepository):
+        def load(self, station: str) -> StationProfile:
+            return non_onboarded
+
+    monkeypatch.setattr(
+        "weather_agent.api.StationProfileRepository", NonOnboardedRepository
+    )
+
     async def runner(submission: WeatherTaskSubmission, task_id: str):
         raise AssertionError("runner must not be called")
 
@@ -464,6 +482,31 @@ def test_server_accepts_rksi_after_scientific_workflow_onboarding(tmp_path) -> N
     assert created.status_code == 202
     assert terminal["station"] == "RKSI"
     assert terminal["threshold_c"] == 30
+    assert terminal["status"] == "COMPLETED"
+    assert terminal["decision"] == "YES"
+
+
+def test_server_accepts_kdal_after_scientific_workflow_onboarding(tmp_path) -> None:
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    with TestClient(app) as client:
+        created = client.post(
+            "/v1/weather/tasks",
+            json={
+                "request_id": "next-kdal-20260901-gt35",
+                "station": "KDAL",
+                "threshold_c": 35,
+            },
+            headers=headers,
+        )
+        terminal = _wait_for_terminal(client, created.json()["task_id"])
+
+    assert created.status_code == 202
+    assert terminal["station"] == "KDAL"
+    assert terminal["threshold_c"] == 35
     assert terminal["status"] == "COMPLETED"
     assert terminal["decision"] == "YES"
 

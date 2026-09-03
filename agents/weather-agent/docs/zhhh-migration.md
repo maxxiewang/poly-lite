@@ -49,8 +49,9 @@ ZHHH正式`analyze`、`shadow-tick`和HTTP任务入口现在都会选择公共�
 
 仓库不存在独立的武汉旧Agent模块可安全删除。`WeatherAnalysisService`和
 本记录实施时`OpenAIWeatherAnalyst`仍被KDAL、LEMD使用，同时后者也是公共辩论分析器的模型适配
-基础，因此当时没有为了“删除旧代码”而破坏其他机场。LEMD后续已迁入公共科学链；待KDAL完成迁移后，
-才能单独审计并删除整个旧入口。
+基础，因此当时没有为了“删除旧代码”而破坏其他机场。LEMD和KDAL后续均已迁入公共科学链；
+`WeatherAnalysisService`/`OpenAIWeatherAnalyst`仅剩`model-check`探针与旧`investigate`
+调试入口在复用，删除旧入口应单独审计，不随本次迁移处理。
 
 ## 调用方式
 

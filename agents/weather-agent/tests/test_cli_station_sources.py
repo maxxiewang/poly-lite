@@ -356,6 +356,33 @@ def test_regional_satellite_fetch_routes_sbgr_to_goes(tmp_path, monkeypatch) -> 
     assert package.station == "SBGR"
 
 
+def test_kdal_dynamic_registry_uses_goes_and_kfws_radar(tmp_path) -> None:
+    profile = StationProfileRepository().load("KDAL")
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+    )
+
+    registry = _dynamic_investigation_registry(
+        str(tmp_path / "weather.sqlite3"),
+        18,
+        True,
+        profile,
+        runtime,
+    )
+
+    assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
+        "goes_region_sequence",
+        "radar_reflectivity_sequence",
+    }
+    assert registry.get("goes_region_sequence").produces_source_groups == frozenset(
+        {"satellite_region", "satellite_scene"}
+    )
+    assert registry.get(
+        "radar_reflectivity_sequence"
+    ).produces_source_groups == frozenset({"radar_region", "radar_scene"})
+
+
 def test_radar_fetch_routes_kdal_to_registered_provider(tmp_path, monkeypatch) -> None:
     class FixedProvider:
         async def collect(self, station, as_of, profile):

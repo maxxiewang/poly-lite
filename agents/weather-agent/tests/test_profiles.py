@@ -114,7 +114,8 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert "radiation_cloud" not in lemd.minimum_evidence_groups
     assert lemd.minimum_semantic_success_groups == []
     assert lemd.conditional_semantic_success_groups == ["satellite_scene"]
-    assert kdal.policy_version == "kdal-v3"
+    assert kdal.policy_version == "kdal-v4"
+    assert kdal.decision_architecture == "scientific_threshold_debate"
     assert kdal.polymarket_city_name == "Dallas"
     assert kdal.timezone == "America/Chicago"
     assert kdal.expected_peak_local_hour_median == 16

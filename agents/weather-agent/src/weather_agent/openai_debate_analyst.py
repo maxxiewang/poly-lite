@@ -31,7 +31,7 @@ from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v7"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v8"
 
 
 def build_scenario_instructions(
@@ -133,6 +133,14 @@ When analog_outcome_context exists, populate analog_applicability and
 analog_applicability_rationale. Arbitrate the two researchers' applicability
 claims using the deterministic differences and missing historical dimensions.
 Do not silently treat an analogue outcome as applicable.
+When analog_outcome_context.temperature_corridor is present, it is a
+deterministic same-station range anchored on today's own latest observation plus
+each analogue's remaining warming. Use cold_cap_c, primary_lower_c,
+primary_upper_c and hot_breakout_c only to place threshold_c relative to
+plausible historical boundaries (clearly inside the range, near a boundary, or
+requiring a hotter-than-every-analogue breakout). It is not a calibrated
+probability and cannot by itself establish a crossing or override contradictory
+live cloud, radiation, precipitation, or advection evidence.
 Use taf_comparisons to distinguish matching versus changed forecast hazards and
 optional TX guidance, but never let TAF alone establish today's causal path or
 override current METAR, radiation, satellite, or radar observations.

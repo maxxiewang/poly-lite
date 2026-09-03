@@ -34,7 +34,7 @@
 | RKSI | `scientific_threshold_debate`，rksi-v2，必须传 `--threshold-c` | 公共链及真实航空/点位/区域JAXA已验证；付费视觉与完整模型链尚未生产验收；[接入记录](docs/rksi-onboarding.md) |
 | SBGR | `scientific_threshold_debate`，sbgr-v4，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/sbgr-migration.md) |
 | LEMD | `scientific_threshold_debate`，lemd-v6，必须传 `--threshold-c` | 公共链、真实白天来源、DeepSeek视觉及完整模型链已验收；[迁入记录](docs/lemd-migration.md) |
-| KDAL | 默认 `single_analyst`，kdal-v3 | 已有来源路由与本地策略，尚未迁移完整科学阈值链 |
+| KDAL | `scientific_threshold_debate`，kdal-v4，必须传 `--threshold-c` | 已接入相同公共链并通过离线验收；[迁入记录](docs/kdal-migration.md) |
 | 未配置机场 | 拒绝 `unsupported station` | 不自动猜测机场事实或创建策略 |
 
 成都、重庆、上海、青岛、首尔接入序列现已完成。后续机场尚未排定；新增时仍须按
@@ -84,7 +84,7 @@ Python 质量检查
 按同口径核验日终结果，回放和评估
 ```
 
-这是公共目标流程；ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
+这是公共目标流程；ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR、KDAL已接入主分析链，其余机场及阈值评价仍按上述迁移状态推进。
 手动调用和 `shadow-tick` 都只是启动任务的方式，投资分析是独立下游。
 
 基本原则：
@@ -100,7 +100,7 @@ Python 质量检查
 
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；正式Scientific Investigator为无Tool的单次结构化调用，动态调试入口仍可使用有界Tool；
-- ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
+- ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR、KDAL启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
   证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V8同时保留
   正常波动、限温、增温和观测/数据质量四类竞争假设，以及可选的同站近期相似日选择；
 - CaseFile V8允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
@@ -118,6 +118,9 @@ Python 质量检查
 - 当`analog_historical_taf=true`时，选择冻结后最多查询两个入选日同一当地截点的AWC
   历史TAF，并与今天截点前可获得的TAF比较剩余当地日风险代码和可选TX温度组；查询
   按截点缓存，失败会留下`PARTIAL/UNAVAILABLE`和限制项，不把TAF缺失解释成好天气；
+- Python进一步把入选日剩余升温投影到今天最新温度，形成与严格阈值无关的经验最高温
+  走廊（冷封顶、主要区间与偏热突破界），写入CaseFile供Manager定位严格阈值落在
+  哪个历史边界附近；它是条件历史区间而非校准概率，不能单独支撑跨越结论；
 - `EXCEEDS_THRESHOLD`与`DOES_NOT_EXCEED_THRESHOLD`研究员只读取同一CaseFile，
   不直接重解释原始卫星图或各自挑选原始数据；
 - 两侧情景必须列出直接证据、必要未来条件、最强反证与可观测失效条件；研究员
@@ -131,6 +134,9 @@ Python 质量检查
   云雨、对流或边界风险日要求视觉语义成功，不引入北京专属CLOT/SWR门槛；
 - KDAL独立策略：午后峰值、强辐射与混合层、
   干湿气团转换、干线/冷池/阵风锋风险、NOAA GOES-East区域云图和KFWS雷达；
+- KDAL从`kdal-v4`起复用公共科学阈值链；保留GOES-East和KFWS雷达证据门槛，
+  风险日要求卫星与雷达视觉语义成功、稳定日允许无视觉语义的条件门槛，不引入
+  北京专属的JAXA CLOT/SWR要求；
 - SBGR独立策略：午后峰值、北到西北暖干内陆气流、
   东到东南海洋回流、午后对流/冷池风险、GOES-East云图和周边机场传播验证；
 - SBGR从`sbgr-v3`起复用公共科学阈值链；保留风险日必须成功识云、稳定日允许
@@ -208,7 +214,7 @@ Python 质量检查
   类型和当时已取得的证据目录；
 - 离线单元/集成测试，不消耗模型 API。
 
-当前 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR 正式科学阈值调用链：
+当前 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR、KDAL 正式科学阈值调用链：
 
 ```text
 ScientificThresholdWorkflowService
@@ -225,7 +231,6 @@ ScientificThresholdWorkflowService
 
 正式科学链的调查轨迹由同一次 `SQLiteWeatherRepository.save()` 原子保存；独立
 `save_investigation()`只用于失败审计和旧调试入口。
-KDAL仍走`WeatherAnalysisService`的旧单分析员路径，不能作为新机场接入模板。
 旧SQLite中的裁决轨迹表会在仓库初始化时保留记录并迁移到任务感知的新结构；旧记录
 只填充原记录能够确定的身份字段，不伪造缺失的历史任务信息。
 
@@ -720,10 +725,11 @@ COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
 
 ### 连续观测与反复反转控制
 
-ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
+ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR、KDAL每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
-`scientific-threshold-debate-v7`版本写入`weather_decision_traces`；含历史TAF比较的
-新案卷为`scientific-case-file-v8`（关闭历史TAF时为V7；没有入选结果时仍可能保留V5）。两侧研究员只能
+`scientific-threshold-debate-v8`版本写入`weather_decision_traces`；揭示相似日结果并
+生成经验最高温走廊的新案卷为`scientific-case-file-v9`（无走廊但含历史TAF比较时为V8，
+无TAF时为V7；没有入选结果时仍可能保留V5）。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent
 反思的输入，不会在当轮自行修改站点策略。
 
@@ -782,10 +788,13 @@ manifest只定义冻结输入和被移除的`source_group`，并指出该移除�
 ## 下一条实施链
 
 目前METAR/TAF、卫星、雷达、同站近期相似日候选、冻结时刻回放和跨日可靠度汇总
-均已进入独立weather-agent链路。后续依次完成：
+均已进入独立weather-agent链路。已完成的后续项：
 
-1. 在LLM冻结相似日选择后揭示这些日期的后续轨迹，并生成可审计的剩余升温分布；
-2. 接入同一历史截点可获得的TAF版本，比较今日与相似日预报情景；
-3. 形成经验最高METAR温度走廊，再与严格阈值比较；
-4. 持续采集同一机场日的多轮冻结预测并在日终录入核验结算；
-5. 累积足够结算日后完成样本外比较，人工评审通过才升级生产策略。
+1. 在LLM冻结相似日选择后揭示这些日期的后续轨迹，并生成可审计的剩余升温分布（已完成）；
+2. 接入同一历史截点可获得的TAF版本，比较今日与相似日预报情景（已完成）；
+3. 形成经验最高METAR温度走廊，再与严格阈值比较（已完成，见`scientific-case-file-v9`）。
+
+尚未完成的后续项：
+
+1. 持续采集同一机场日的多轮冻结预测并在日终录入核验结算；
+2. 累积足够结算日后完成样本外比较，人工评审通过才升级生产策略。

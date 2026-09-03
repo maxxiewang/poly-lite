@@ -16,6 +16,15 @@ from weather_agent.investment import (
     build_primary_probability_corridor,
     settlement_bucket_label,
 )
+from weather_agent.models import (
+    AnalogCorridorCoverage,
+    AnalogDayOutcome,
+    AnalogOutcomeContext,
+    AnalogSelectionFact,
+    AnalogShadowVerification,
+    HeatingDecisionTrace,
+    ThresholdDecisionTrace,
+)
 from weather_agent.polymarket_market import (
     WeatherMarketQuote,
     WeatherMarketSnapshot,
@@ -36,6 +45,72 @@ class VerifiedSettlement(BaseModel):
         if self.verified_at.tzinfo is None:
             raise ValueError("verified_at must be timezone-aware")
         return self
+
+
+def verify_analog_pipeline(
+    settlement: VerifiedSettlement,
+    analog_contexts: list[AnalogOutcomeContext],
+) -> AnalogShadowVerification:
+    """Build a shadow-only verification of the analogue pipeline for a settled day.
+
+    Deterministic and non-mutating: it records corridor coverage plus each
+    selected analogue's absolute error against the final observed maximum.
+    ``causal_claim_allowed`` is always False so this can never auto-change
+    production rules; it is a settlement-time review artifact.
+    """
+    actual = settlement.high_temperature_c
+    context_with_corridor: AnalogOutcomeContext | None = None
+    outcomes: list[AnalogDayOutcome] = []
+
+    for context in analog_contexts:
+        if context.temperature_corridor is not None:
+            context_with_corridor = context
+            outcomes = context.outcomes
+            break
+    if context_with_corridor is None and analog_contexts:
+        outcomes = analog_contexts[-1].outcomes
+
+    corridor = (
+        context_with_corridor.temperature_corridor
+        if context_with_corridor is not None
+        else None
+    )
+    coverage = None
+    if corridor is not None:
+        coverage = AnalogCorridorCoverage(
+            cold_cap_c=corridor.cold_cap_c,
+            primary_lower_c=corridor.primary_lower_c,
+            primary_upper_c=corridor.primary_upper_c,
+            hot_breakout_c=corridor.hot_breakout_c,
+            actual_max_temperature_c=actual,
+            within_primary_range=(
+                corridor.primary_lower_c <= actual <= corridor.primary_upper_c
+            ),
+            within_cold_cap_to_hot_breakout=(
+                corridor.cold_cap_c <= actual <= corridor.hot_breakout_c
+            ),
+        )
+
+    selection_facts = [
+        AnalogSelectionFact(
+            candidate_id=item.candidate_id,
+            analogue_local_date=item.local_date,
+            analogue_final_max_temperature_c=item.final_reported_metar_maximum_c,
+            actual_max_temperature_c=actual,
+            absolute_error_c=round(
+                abs(item.final_reported_metar_maximum_c - actual), 2
+            ),
+        )
+        for item in outcomes
+    ]
+
+    return AnalogShadowVerification(
+        station=settlement.station,
+        local_date=settlement.local_date,
+        verified_at=settlement.verified_at,
+        corridor_coverage=coverage,
+        selection_facts=selection_facts,
+    )
 
 
 class DistributionReplayScore(BaseModel):
@@ -177,6 +252,15 @@ class ReplayRepository:
                 );
                 CREATE INDEX IF NOT EXISTS weather_replay_station_date
                 ON weather_replay_reports (station, local_date, generated_at);
+                CREATE TABLE IF NOT EXISTS analog_shadow_verifications (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    station TEXT NOT NULL,
+                    local_date TEXT NOT NULL,
+                    verified_at TEXT NOT NULL,
+                    verification_json TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS analog_shadow_station_date
+                ON analog_shadow_verifications (station, local_date, verified_at);
                 """
             )
 
@@ -252,6 +336,26 @@ class ReplayRepository:
                 (station,),
             ).fetchall()
         return [VerifiedSettlement.model_validate_json(row[0]) for row in rows]
+
+
+def collect_analog_contexts(
+    traces: list[HeatingDecisionTrace | ThresholdDecisionTrace],
+    local_date: date,
+) -> list[AnalogOutcomeContext]:
+    """Extract non-empty analogue contexts for one station-day, latest first."""
+    contexts: list[tuple[datetime, AnalogOutcomeContext]] = []
+    for trace in traces:
+        if not isinstance(trace, ThresholdDecisionTrace):
+            continue
+        case_file = trace.investigation_case_file
+        identity = case_file.task.identity
+        if identity is None or identity.local_date != local_date:
+            continue
+        context = case_file.analog_outcome_context
+        if context is not None:
+            contexts.append((trace.as_of, context))
+    contexts.sort(key=lambda item: item[0], reverse=True)
+    return [context for _, context in contexts]
 
 
 def replay_frozen_forecasts(

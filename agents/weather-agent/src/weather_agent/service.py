@@ -60,6 +60,7 @@ from weather_agent.validation import (
 T = TypeVar("T")
 ANALOG_OUTCOME_CASE_FILE_VERSION = "scientific-case-file-v7"
 ANALOG_TAF_CASE_FILE_VERSION = "scientific-case-file-v8"
+ANALOG_CORRIDOR_CASE_FILE_VERSION = "scientific-case-file-v9"
 
 
 @dataclass(frozen=True)
@@ -314,9 +315,13 @@ class ScientificThresholdWorkflowService:
                     case_file = case_file.model_copy(
                         update={
                             "case_file_version": (
-                                ANALOG_TAF_CASE_FILE_VERSION
-                                if outcome_context.taf_comparisons
-                                else ANALOG_OUTCOME_CASE_FILE_VERSION
+                                ANALOG_CORRIDOR_CASE_FILE_VERSION
+                                if outcome_context.temperature_corridor is not None
+                                else (
+                                    ANALOG_TAF_CASE_FILE_VERSION
+                                    if outcome_context.taf_comparisons
+                                    else ANALOG_OUTCOME_CASE_FILE_VERSION
+                                )
                             ),
                             "analog_outcome_context": outcome_context,
                         }

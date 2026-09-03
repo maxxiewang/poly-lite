@@ -24,6 +24,7 @@ from weather_agent.models import (
     AnalogTafComparison,
     AnalogTafComparisonStatus,
     AnalogTafSnapshot,
+    AnalogTemperatureCorridor,
     EvidenceItem,
     EvidencePackage,
 )
@@ -256,6 +257,11 @@ class SelectedMetarAnalogOutcomeRevealer:
             return _empty_package(evidence), None
 
         warming = [item.remaining_warming_from_cutoff_c for item in outcomes]
+        temperature_corridor = _build_temperature_corridor(
+            pool.values.get("current_prefix", {}),
+            outcomes,
+            warming,
+        )
         taf_comparisons: list[AnalogTafComparison] = []
         if self.taf_client is not None:
             current_taf = _latest_taf_available_at(evidence.items, evidence.as_of)
@@ -328,6 +334,7 @@ class SelectedMetarAnalogOutcomeRevealer:
             minimum_remaining_warming_c=min(warming),
             median_remaining_warming_c=float(median(warming)),
             maximum_remaining_warming_c=max(warming),
+            temperature_corridor=temperature_corridor,
             interpretation_limit=(
                 "Historical same-station outcomes are conditional analogues, not "
                 "direct observations of today's future and not standalone proof of "
@@ -874,6 +881,56 @@ def _analogue_score(
         round(score, 3),
         len(temperature_differences),
         round(mean(temperature_differences), 3),
+    )
+
+
+def _build_temperature_corridor(
+    current: dict[str, Any],
+    outcomes: list[AnalogDayOutcome],
+    warming: list[float],
+) -> AnalogTemperatureCorridor | None:
+    """Derive a deterministic today-max corridor from revealed analogues.
+
+    Projections anchor on today's own latest observation and add each analogue's
+    observed remaining warming, floored by today's already-achieved maximum (a
+    day cannot un-heat). The hot-breakout margin uses half the observed analogue
+    spread so that warmer-than-every-analogue scenarios are bounded without
+    inventing a numeric rule absent from the frozen outcomes.
+    """
+    today_latest = current.get("latest_temperature_c")
+    today_max = current.get("maximum_temperature_c_so_far")
+    if today_latest is None or today_max is None:
+        return None
+    today_latest = float(today_latest)
+    today_max = float(today_max)
+    projections = [
+        max(today_max, round(today_latest + item.remaining_warming_from_cutoff_c, 2))
+        for item in outcomes
+    ]
+    primary_lower = min(projections)
+    primary_upper = max(projections)
+    margin = round((max(warming) - min(warming)) / 2, 2)
+    limitations = [
+        "Derived from selected same-station analogues only; a conditional "
+        "historical range, not a calibrated forecast or a guarantee that the "
+        "final maximum falls inside it."
+    ]
+    if len(warming) < 2:
+        limitations.append(
+            "Single-analogue corridor cannot estimate analogue spread; the "
+            "hot-breakout margin is zero."
+        )
+    return AnalogTemperatureCorridor(
+        current_latest_temperature_c=today_latest,
+        current_max_temperature_c=today_max,
+        per_analog_projected_final_c=projections,
+        cold_cap_c=today_max,
+        primary_lower_c=primary_lower,
+        primary_upper_c=primary_upper,
+        hot_breakout_c=round(primary_upper + margin, 2),
+        breakout_margin_c=margin,
+        sample_size=len(outcomes),
+        limitations=limitations,
     )
 
 

@@ -8,7 +8,13 @@ from weather_agent.investment import (
     ShadowBucketProbability,
     ShadowDistributionAdjustment,
 )
-from weather_agent.models import Predictability
+from weather_agent.models import (
+    AnalogDayOutcome,
+    AnalogDayPreCutoffComparison,
+    AnalogOutcomeContext,
+    AnalogTemperatureCorridor,
+    Predictability,
+)
 from weather_agent.polymarket_market import (
     OrderBookSnapshot,
     TemperatureBucket,
@@ -20,6 +26,7 @@ from weather_agent.replay import (
     VerifiedSettlement,
     replay_frozen_forecasts,
     summarize_replay_reports,
+    verify_analog_pipeline,
 )
 
 
@@ -200,3 +207,118 @@ def _settlement() -> VerifiedSettlement:
         source="verified settlement fixture",
         verified_at=AT + timedelta(days=1),
     )
+
+
+def _analog_context(
+    candidate_id: str,
+    warming: float,
+    final_max: float,
+    cold_cap: float,
+    primary_lower: float,
+    primary_upper: float,
+    hot_breakout: float,
+) -> AnalogOutcomeContext:
+    outcome = AnalogDayOutcome(
+        candidate_id=candidate_id,
+        local_date=DAY - timedelta(days=1),
+        cutoff_local_time="09:15",
+        cutoff_latest_temperature_c=28.0,
+        prefix_maximum_temperature_c=28.0,
+        final_reported_metar_maximum_c=final_max,
+        remaining_warming_from_cutoff_c=warming,
+        additional_warming_above_prefix_max_c=warming,
+        first_final_max_local_time="14:00",
+        full_day_observation_count=20,
+        post_cutoff_observation_count=12,
+    )
+    comparison = AnalogDayPreCutoffComparison(
+        candidate_id=candidate_id,
+        comparable_temperature_checkpoints=0,
+    )
+    corridor = AnalogTemperatureCorridor(
+        current_latest_temperature_c=28.0,
+        current_max_temperature_c=cold_cap,
+        per_analog_projected_final_c=[final_max],
+        cold_cap_c=cold_cap,
+        primary_lower_c=primary_lower,
+        primary_upper_c=primary_upper,
+        hot_breakout_c=hot_breakout,
+        breakout_margin_c=hot_breakout - primary_upper,
+        sample_size=1,
+    )
+    return AnalogOutcomeContext(
+        source_evidence_id="source-1",
+        candidate_pool_evidence_id="pool-1",
+        selected_candidate_ids=[candidate_id],
+        outcomes=[outcome],
+        pre_cutoff_comparisons=[comparison],
+        minimum_remaining_warming_c=warming,
+        median_remaining_warming_c=warming,
+        maximum_remaining_warming_c=warming,
+        temperature_corridor=corridor,
+        interpretation_limit="test limitation",
+    )
+
+
+def test_verify_analog_pipeline_reports_corridor_coverage() -> None:
+    context = _analog_context(
+        "a",
+        warming=5.0,
+        final_max=33.0,
+        cold_cap=28.0,
+        primary_lower=32.0,
+        primary_upper=34.0,
+        hot_breakout=35.0,
+    )
+    result = verify_analog_pipeline(_settlement(), [context])
+
+    assert result.station == "KDAL"
+    assert result.local_date == DAY
+    assert result.causal_claim_allowed is False
+    assert result.corridor_coverage is not None
+    assert result.corridor_coverage.within_primary_range is False
+    assert result.corridor_coverage.within_cold_cap_to_hot_breakout is False
+    assert len(result.selection_facts) == 1
+    assert result.selection_facts[0].absolute_error_c == 5.0
+
+
+def test_verify_analog_pipeline_detects_covered_settlement() -> None:
+    context = _analog_context(
+        "a",
+        warming=5.0,
+        final_max=33.0,
+        cold_cap=28.0,
+        primary_lower=32.0,
+        primary_upper=34.0,
+        hot_breakout=35.0,
+    )
+    settlement = VerifiedSettlement(
+        station="KDAL",
+        local_date=DAY,
+        high_temperature_c=33.0,
+        source="fixture",
+        verified_at=AT + timedelta(days=1),
+    )
+    result = verify_analog_pipeline(settlement, [context])
+
+    assert result.corridor_coverage is not None
+    assert result.corridor_coverage.within_primary_range is True
+    assert result.corridor_coverage.within_cold_cap_to_hot_breakout is True
+    assert result.selection_facts[0].absolute_error_c == 0.0
+
+
+def test_verify_analog_pipeline_without_corridor_records_selection_only() -> None:
+    context = _analog_context(
+        "a",
+        warming=5.0,
+        final_max=33.0,
+        cold_cap=28.0,
+        primary_lower=32.0,
+        primary_upper=34.0,
+        hot_breakout=35.0,
+    ).model_copy(update={"temperature_corridor": None})
+    result = verify_analog_pipeline(_settlement(), [context])
+
+    assert result.corridor_coverage is None
+    assert len(result.selection_facts) == 1
+    assert result.selection_facts[0].absolute_error_c == 5.0

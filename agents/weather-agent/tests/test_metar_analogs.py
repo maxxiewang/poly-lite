@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from weather_agent.aviation_weather import (
@@ -10,9 +10,11 @@ from weather_agent.aviation_weather import (
 from weather_agent.metar_analogs import (
     RecentMetarAnalogEvidenceProvider,
     SelectedMetarAnalogOutcomeRevealer,
+    _build_temperature_corridor,
     build_analog_candidate_pool,
 )
 from weather_agent.models import (
+    AnalogDayOutcome,
     AnalogDaySelection,
     AnalogDaySelectionStatus,
     AnalogTafComparisonStatus,
@@ -304,3 +306,61 @@ def test_selected_day_taf_is_compared_at_the_same_cutoff_and_cached(tmp_path) ->
     assert comparison.historical_only_hazard_codes == []
     assert "historical_taf" not in context.unavailable_historical_dimensions
     assert len(taf_client.calls) == 1
+
+
+def _analog_outcome(
+    candidate_id: str, remaining_warming: float, final_max: float
+) -> AnalogDayOutcome:
+    return AnalogDayOutcome(
+        candidate_id=candidate_id,
+        local_date=date(2026, 9, 2),
+        cutoff_local_time="09:15",
+        cutoff_latest_temperature_c=28.0,
+        prefix_maximum_temperature_c=28.0,
+        final_reported_metar_maximum_c=final_max,
+        remaining_warming_from_cutoff_c=remaining_warming,
+        additional_warming_above_prefix_max_c=remaining_warming,
+        first_final_max_local_time="14:00",
+        full_day_observation_count=20,
+        post_cutoff_observation_count=12,
+    )
+
+
+def test_temperature_corridor_orders_bands_from_analogue_warming() -> None:
+    current = {"latest_temperature_c": 28.0, "maximum_temperature_c_so_far": 28.0}
+    outcomes = [
+        _analog_outcome("a", remaining_warming=4.0, final_max=32.0),
+        _analog_outcome("b", remaining_warming=6.0, final_max=34.0),
+    ]
+    corridor = _build_temperature_corridor(current, outcomes, [4.0, 6.0])
+
+    assert corridor is not None
+    assert corridor.current_latest_temperature_c == 28.0
+    assert corridor.current_max_temperature_c == 28.0
+    assert corridor.per_analog_projected_final_c == [32.0, 34.0]
+    assert corridor.cold_cap_c == 28.0
+    assert corridor.primary_lower_c == 32.0
+    assert corridor.primary_upper_c == 34.0
+    assert corridor.breakout_margin_c == 1.0
+    assert corridor.hot_breakout_c == 35.0
+    assert corridor.sample_size == 2
+    assert any("not a calibrated forecast" in item for item in corridor.limitations)
+
+
+def test_temperature_corridor_floors_at_already_achieved_maximum() -> None:
+    current = {"latest_temperature_c": 26.0, "maximum_temperature_c_so_far": 30.0}
+    outcomes = [_analog_outcome("a", remaining_warming=2.0, final_max=29.0)]
+    corridor = _build_temperature_corridor(current, outcomes, [2.0])
+
+    assert corridor is not None
+    assert corridor.cold_cap_c == 30.0
+    assert corridor.primary_lower_c == 30.0
+    assert corridor.primary_upper_c == 30.0
+    assert corridor.hot_breakout_c == 30.0
+    assert corridor.breakout_margin_c == 0.0
+    assert corridor.sample_size == 1
+
+
+def test_temperature_corridor_requires_today_prefix() -> None:
+    outcomes = [_analog_outcome("a", remaining_warming=4.0, final_max=32.0)]
+    assert _build_temperature_corridor({}, outcomes, [4.0]) is None
