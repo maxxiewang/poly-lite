@@ -58,7 +58,7 @@ from weather_agent.validation import (
 
 
 T = TypeVar("T")
-ANALOG_OUTCOME_CASE_FILE_VERSION = "scientific-case-file-v6"
+ANALOG_OUTCOME_CASE_FILE_VERSION = "scientific-case-file-v7"
 
 
 @dataclass(frozen=True)

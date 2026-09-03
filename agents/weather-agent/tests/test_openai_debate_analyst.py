@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
 from agents import Agent
@@ -8,6 +8,12 @@ from agents import Agent
 from weather_agent.models import (
     AnalysisProposal,
     AnalysisRequest,
+    AnalogApplicability,
+    AnalogDayOutcome,
+    AnalogDayPreCutoffComparison,
+    AnalogDaySelection,
+    AnalogDaySelectionStatus,
+    AnalogOutcomeContext,
     CaseFileAssessment,
     EvidenceAssessmentStatus,
     EvidenceItem,
@@ -274,4 +280,109 @@ def test_manager_receives_one_strict_gt_task_not_advocate_votes() -> None:
     assert (
         decision.proposal.threshold_verdict
         is ThresholdVerdict.EXCEEDS_THRESHOLD
+    )
+
+
+def test_revealed_analogue_requires_explicit_applicability_assessment() -> None:
+    base = _request()
+    assert base.investigation_case_file is not None
+    outcome_id = "analog-outcome"
+    selection = AnalogDaySelection(
+        status=AnalogDaySelectionStatus.SELECTED,
+        source_evidence_id="analog-pool",
+        selected_candidate_ids=["2026-08-30-same-clock"],
+        rationale="The same-clock path is similar.",
+    )
+    context = AnalogOutcomeContext(
+        source_evidence_id=outcome_id,
+        candidate_pool_evidence_id="analog-pool",
+        selected_candidate_ids=selection.selected_candidate_ids,
+        outcomes=[
+            AnalogDayOutcome(
+                candidate_id="2026-08-30-same-clock",
+                local_date=date(2026, 8, 30),
+                cutoff_local_time="10:00",
+                cutoff_latest_temperature_c=28,
+                prefix_maximum_temperature_c=28,
+                final_reported_metar_maximum_c=32,
+                remaining_warming_from_cutoff_c=4,
+                additional_warming_above_prefix_max_c=4,
+                first_final_max_local_time="14:00",
+                full_day_observation_count=20,
+                post_cutoff_observation_count=12,
+            )
+        ],
+        pre_cutoff_comparisons=[
+            AnalogDayPreCutoffComparison(
+                candidate_id="2026-08-30-same-clock",
+                comparable_temperature_checkpoints=5,
+                current_minus_analog_latest_temperature_c=0,
+                comparable_dimensions=["latest_temperature"],
+                missing_dimensions=["dewpoint_depression"],
+            )
+        ],
+        current_live_evidence_groups=["surface_radiation"],
+        unavailable_historical_dimensions=["historical_taf"],
+        minimum_remaining_warming_c=4,
+        median_remaining_warming_c=4,
+        maximum_remaining_warming_c=4,
+        interpretation_limit="Historical context only.",
+    )
+    findings = base.investigation_case_file.findings.model_copy(
+        update={"analog_day_selection": selection}
+    )
+    case_file = base.investigation_case_file.model_copy(
+        update={
+            "evidence_ids": ["analog-pool", outcome_id, "cold-evidence", "hot-evidence"],
+            "findings": findings,
+            "analog_outcome_context": context,
+        }
+    )
+    request = base.model_copy(
+        update={"investigation_case_file": case_file}
+    )
+    attempts = {"exceeds": 0, "not_exceeds": 0, "manager": 0}
+
+    async def fake_run(agent, *, input, max_turns):
+        if "EXCEEDS_THRESHOLD Scenario" in agent.name:
+            key = "exceeds"
+            side = ThresholdScenarioSide.EXCEEDS_THRESHOLD
+        elif "DOES_NOT_EXCEED_THRESHOLD Scenario" in agent.name:
+            key = "not_exceeds"
+            side = ThresholdScenarioSide.DOES_NOT_EXCEED_THRESHOLD
+        else:
+            key = "manager"
+            side = None
+        attempts[key] += 1
+        applicability = (
+            {}
+            if attempts[key] == 1
+            else {
+                "analog_applicability": AnalogApplicability.PARTIALLY_APPLICABLE,
+                "analog_applicability_rationale": (
+                    "The temperature path matches, but historical TAF is missing."
+                ),
+            }
+        )
+        if side is not None:
+            return SimpleNamespace(
+                final_output=_scenario(side, outcome_id).model_copy(
+                    update=applicability
+                )
+            )
+        return SimpleNamespace(
+            final_output=_proposal().model_copy(update=applicability)
+        )
+
+    analyst = OpenAIThresholdDebateAnalyst(
+        OpenAIWeatherAnalyst(model="test-model"), run_agent=fake_run
+    )
+    decision = asyncio.run(
+        analyst.analyze(request, StationProfileRepository().load("ZBAA"))
+    )
+
+    assert attempts == {"exceeds": 2, "not_exceeds": 2, "manager": 2}
+    assert (
+        decision.proposal.analog_applicability
+        is AnalogApplicability.PARTIALLY_APPLICABLE
     )

@@ -13,6 +13,7 @@ from weather_agent.models import (
     AnalysisProposal,
     AnalystDecision,
     AnalogDayOutcome,
+    AnalogDayPreCutoffComparison,
     AnalogDaySelection,
     AnalogDaySelectionStatus,
     AnalogOutcomeContext,
@@ -370,6 +371,14 @@ def test_selected_analogue_outcomes_are_appended_after_investigation(tmp_path) -
                 candidate_pool_evidence_id="analog-pool",
                 selected_candidate_ids=selection.selected_candidate_ids,
                 outcomes=[outcome],
+                pre_cutoff_comparisons=[
+                    AnalogDayPreCutoffComparison(
+                        candidate_id="2026-08-30-same-clock",
+                        comparable_temperature_checkpoints=4,
+                        current_minus_analog_latest_temperature_c=0,
+                        comparable_dimensions=["latest_temperature"],
+                    )
+                ],
                 minimum_remaining_warming_c=4,
                 median_remaining_warming_c=4,
                 maximum_remaining_warming_c=4,
@@ -407,7 +416,7 @@ def test_selected_analogue_outcomes_are_appended_after_investigation(tmp_path) -
     ]
     assert run.decision_trace is not None
     final_case = run.decision_trace.investigation_case_file
-    assert final_case.case_file_version == "scientific-case-file-v6"
+    assert final_case.case_file_version == "scientific-case-file-v7"
     assert final_case.analog_outcome_context is not None
     assert "analog-outcomes" in final_case.evidence_ids
     assert {item.evidence_id for item in final_case.evidence_catalog} == set(

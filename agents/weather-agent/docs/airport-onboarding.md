@@ -1,6 +1,6 @@
 # 机场接入与公共分析契约
 
-契约版本：`weather-analysis-contract-v5`。初始代码基线：`e2936bc`；
+契约版本：`weather-analysis-contract-v6`。初始代码基线：`e2936bc`；
 当前现状已包含SBGR v2、ZHHH v3、LEMD v4迁入及ZUUU/ZUCK v2接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
@@ -68,7 +68,7 @@ Python 根据机场策略与运行配置确定工具、必需证据及预算
     ↓
 Scientific Investigator：只读Python冻结证据，先分类现象，再检验H0及冷热/质量竞争解释
     ↓
-冻结相似日选择；Python只揭示入选日的截点后轨迹与日最高
+冻结相似日选择；Python只揭示入选日结果并生成今日/历史同截点差异
     ↓
 冻结最终 EvidencePackage 与中立 InvestigationCaseFile
     ↓
@@ -97,14 +97,17 @@ Weather 建议 + 调查/决策轨迹 + 本轮状态
 的数据。工具顺序可以优化，但不能跳过公共角色及冻结、校验边界。独立`investigate`
 调试入口仍可用于研究动态取证，不代表正式任务的生产权限。
 
-当前公共案卷版本为`scientific-case-file-v6`。它必须包含四类假设：
+当前公共案卷版本为`scientific-case-file-v7`。它必须包含四类假设：
 `NORMAL_VARIABILITY`（H0）、`HEATING_LIMITING`、`HEATING_ENHANCING`和
 `OBSERVATION_OR_DATA_QUALITY`。若证据不能区分这些解释，允许因果状态为
 `UNRESOLVED`并留下空因果链。Python按来源组固定证据角色。正式链先只向Investigator
 提供经过同站、同当地时刻截断的近期相似日候选；选择冻结后，Python才从原始归档中
 揭示最多2个入选日的后续METAR轨迹、最终报告最高温与剩余升温，并写入最终案卷。
-这些历史结果不是今日直接观测、不是校准概率，不能单独支撑正式方向。当前阈值裁决
-版本为`scientific-threshold-debate-v5`；经验温度走廊仍未完成。
+V7同时由Python计算今日与入选日在同一截点的温度路径误差、最新温度、已升幅、斜率、
+停滞、露点差和风场差异；未取得的历史云、辐射和TAF必须明确列为不可比较维度。
+两侧与Manager必须输出相似日适用性及理由。这些历史结果不是今日直接观测、不是校准
+概率，不能单独支撑正式方向。当前阈值裁决版本为`scientific-threshold-debate-v6`；
+历史TAF对比和经验温度走廊仍未完成。
 
 正式模型输出使用四个固定假设槽位；假设ID和类别由Python生成，不让模型自行维护
 列表完整性。Python会把无因果链的`PARTIAL/ESTABLISHED`保守降为`UNRESOLVED`，并把
@@ -255,7 +258,7 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 | 来源路由 | 选择正确卫星与雷达；不调用其他机场METAR、覆盖外或不适用的来源；关闭必需来源仍报告缺口 | `test_cli_station_sources.py` |
 | 调查与补采 | Python预取和有界补采受预算；正式Investigator没有采集工具；失败形成缺口；空结果不当成功；互补部分结果按累计账本收敛；新证据触发派生重算 | `test_investigation.py`、`test_openai_scientific_investigator.py`、`test_scientific_threshold_workflow.py` |
 | 时间与质量 | 未来/陈旧/缺测产品不误满足门槛；视觉失败或陈旧图像不冒充有效识云 | 对应 provider 测试、`test_service.py` |
-| 同站相似日 | 历史路径按同一当地时刻截断；候选阶段不包含后续温度或日最高；模型只能选择Python候选ID；选择冻结后只揭示入选日；完整性告警保留；历史结果不独立发布；重复任务只增量补抓 | `test_metar_analogs.py`、`test_openai_scientific_investigator.py`、`test_scientific_threshold_workflow.py` |
+| 同站相似日 | 历史路径按同一当地时刻截断；候选阶段不包含后续温度或日最高；模型只能选择Python候选ID；选择冻结后只揭示入选日；Python生成同截点差异；不可比较维度显式保留；研究员和Manager必须评价适用性；历史结果不独立发布；重复任务只增量补抓 | `test_metar_analogs.py`、`test_openai_scientific_investigator.py`、`test_openai_debate_analyst.py`、`test_scientific_threshold_workflow.py` |
 | 模型能力 | 文本端点能稳定返回结构化结果，视觉端点能读取测试图；超时、502和畸形JSON有限重试后明确失败，不映射为NO | `model-check`、`vision-check`和一轮真实正式任务（显式付费验收） |
 | 完整公共链 | 正式入口实际经过 Investigator、CaseFile、两侧、Manager、Python 校验；两侧无取数工具并共用案卷 | `test_scientific_threshold_workflow.py`、`test_openai_debate_analyst.py` |
 | 引用与资格 | 虚构 ID 拒绝；研究员/Manager 引用限于案卷；缺必需证据、必要引用或当日实况锚点时阈值资格为 false；历史资料不能独立发布 | `test_service.py`、辩论与调查器测试 |

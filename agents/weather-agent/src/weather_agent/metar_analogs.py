@@ -16,6 +16,7 @@ from weather_agent.aviation_weather import (
 )
 from weather_agent.models import (
     AnalogDayOutcome,
+    AnalogDayPreCutoffComparison,
     AnalogDaySelection,
     AnalogDaySelectionStatus,
     AnalogOutcomeContext,
@@ -217,6 +218,7 @@ class SelectedMetarAnalogOutcomeRevealer:
             str(pool.values["cutoff_local_time"]), "%H:%M"
         ).time()
         outcomes: list[AnalogDayOutcome] = []
+        comparisons: list[AnalogDayPreCutoffComparison] = []
         unavailable: list[str] = []
         for candidate_id in selection.selected_candidate_ids:
             candidate = candidates.get(candidate_id)
@@ -232,6 +234,13 @@ class SelectedMetarAnalogOutcomeRevealer:
             )
             if outcome is not None:
                 outcomes.append(outcome)
+                comparisons.append(
+                    _build_pre_cutoff_comparison(
+                        candidate_id,
+                        pool.values.get("current_prefix", {}),
+                        candidate,
+                    )
+                )
             else:
                 unavailable.append(candidate_id)
         if not outcomes:
@@ -247,7 +256,30 @@ class SelectedMetarAnalogOutcomeRevealer:
             candidate_pool_evidence_id=pool.evidence_id,
             selected_candidate_ids=list(selection.selected_candidate_ids),
             outcomes=outcomes,
+            pre_cutoff_comparisons=comparisons,
             unavailable_selected_candidate_ids=unavailable,
+            current_live_evidence_groups=sorted(
+                {
+                    item.source_group
+                    for item in evidence.items
+                    if item.source_group
+                    in {
+                        "surface_observation",
+                        "surface_radiation",
+                        "radiation_cloud",
+                        "satellite_scene",
+                        "radar_scene",
+                        "forecast_context",
+                        "heating_chain_features",
+                        "solar_window",
+                    }
+                }
+            ),
+            unavailable_historical_dimensions=[
+                "historical_cloud_and_satellite_scene",
+                "historical_surface_radiation",
+                "historical_taf",
+            ],
             minimum_remaining_warming_c=min(warming),
             median_remaining_warming_c=float(median(warming)),
             maximum_remaining_warming_c=max(warming),
@@ -259,7 +291,7 @@ class SelectedMetarAnalogOutcomeRevealer:
         )
         item = EvidenceItem(
             evidence_id=evidence_id,
-            source="weather-agent/selected-metar-analog-outcomes-v1",
+            source="weather-agent/selected-metar-analog-outcomes-v2",
             source_group="selected_station_analog_outcomes",
             observed_at=evidence.as_of,
             available_at=evidence.as_of,
@@ -420,7 +452,7 @@ def build_analog_candidate_pool(
         )
         if len(current) < minimum_observations or len(prefix) < minimum_observations:
             continue
-        score, comparable_points = _analogue_score(
+        score, comparable_points, temperature_mae = _analogue_score(
             current,
             prefix,
             timezone=timezone,
@@ -436,6 +468,7 @@ def build_analog_candidate_pool(
                 "local_date": candidate_date.isoformat(),
                 "days_ago": days_ago,
                 "heuristic_score": score,
+                "same_clock_temperature_mae_c": temperature_mae,
                 "comparable_temperature_checkpoints": comparable_points,
                 "outcome_withheld": True,
                 "selection_status": "CANDIDATE_ONLY",
@@ -527,7 +560,7 @@ def _analogue_score(
     timezone: ZoneInfo,
     cutoff_minute: int,
     days_ago: int,
-) -> tuple[float | None, int]:
+) -> tuple[float | None, int, float | None]:
     checkpoints = range(max(0, cutoff_minute - 360), cutoff_minute + 1, 60)
     temperature_differences: list[float] = []
     for checkpoint in checkpoints:
@@ -543,7 +576,7 @@ def _analogue_score(
             abs(current_temperature - candidate_temperature)
         )
     if len(temperature_differences) < 2:
-        return None, len(temperature_differences)
+        return None, len(temperature_differences), None
 
     current_latest = current[-1]
     candidate_latest = candidate[-1]
@@ -570,7 +603,92 @@ def _analogue_score(
     ):
         score += 0.75
     score += 0.02 * days_ago
-    return round(score, 3), len(temperature_differences)
+    return (
+        round(score, 3),
+        len(temperature_differences),
+        round(mean(temperature_differences), 3),
+    )
+
+
+def _build_pre_cutoff_comparison(
+    candidate_id: str,
+    current: dict[str, Any],
+    candidate: dict[str, Any],
+) -> AnalogDayPreCutoffComparison:
+    numeric_fields = {
+        "latest_temperature": (
+            "latest_temperature_c",
+            "current_minus_analog_latest_temperature_c",
+        ),
+        "prefix_maximum": (
+            "maximum_temperature_c_so_far",
+            "current_minus_analog_prefix_maximum_c",
+        ),
+        "net_temperature_change": (
+            "net_temperature_change_c",
+            "current_minus_analog_net_temperature_change_c",
+        ),
+        "recent_slope": (
+            "recent_temperature_slope_c_per_hour",
+            "current_minus_analog_recent_slope_c_per_hour",
+        ),
+        "plateau_duration": (
+            "plateau_minutes",
+            "current_minus_analog_plateau_minutes",
+        ),
+        "dewpoint_depression": (
+            "latest_dewpoint_depression_c",
+            "current_minus_analog_dewpoint_depression_c",
+        ),
+        "wind_speed": (
+            "latest_wind_speed",
+            "current_minus_analog_wind_speed",
+        ),
+    }
+    updates: dict[str, Any] = {}
+    comparable: list[str] = []
+    missing: list[str] = []
+    for dimension, (source_key, result_key) in numeric_fields.items():
+        current_value = _number(current.get(source_key))
+        candidate_value = _number(candidate.get(source_key))
+        if current_value is None or candidate_value is None:
+            updates[result_key] = None
+            missing.append(dimension)
+        else:
+            updates[result_key] = round(current_value - candidate_value, 3)
+            comparable.append(dimension)
+
+    current_direction = _number(current.get("latest_wind_direction"))
+    candidate_direction = _number(candidate.get("latest_wind_direction"))
+    if current_direction is None or candidate_direction is None:
+        separation = None
+        missing.append("wind_direction")
+    else:
+        angular = abs(current_direction - candidate_direction) % 360
+        separation = round(min(angular, 360 - angular), 1)
+        comparable.append("wind_direction")
+
+    current_weather = current.get("latest_weather")
+    candidate_weather = candidate.get("latest_weather")
+    weather_matches = str(current_weather or "").upper() == str(
+        candidate_weather or ""
+    ).upper()
+    comparable.append("reported_weather")
+    return AnalogDayPreCutoffComparison(
+        candidate_id=candidate_id,
+        python_prefilter_score=_number(candidate.get("heuristic_score")),
+        same_clock_temperature_mae_c=_number(
+            candidate.get("same_clock_temperature_mae_c")
+        ),
+        comparable_temperature_checkpoints=int(
+            candidate.get("comparable_temperature_checkpoints") or 0
+        ),
+        wind_direction_separation_degrees=separation,
+        latest_weather_matches=weather_matches,
+        comparable_dimensions=sorted(comparable),
+        missing_dimensions=sorted(missing),
+        **updates,
+    )
 
 
 def _temperature_at_checkpoint(

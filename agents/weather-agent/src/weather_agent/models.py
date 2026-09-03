@@ -149,6 +149,15 @@ class AnalogDaySelectionStatus(str, Enum):
     UNAVAILABLE = "UNAVAILABLE"
 
 
+class AnalogApplicability(str, Enum):
+    """How safely a selected historical outcome can inform today's task."""
+
+    APPLICABLE = "APPLICABLE"
+    PARTIALLY_APPLICABLE = "PARTIALLY_APPLICABLE"
+    NOT_APPLICABLE = "NOT_APPLICABLE"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
 class SignalTransition(str, Enum):
     """Deterministic relationship between a proposal and the persisted path."""
 
@@ -258,6 +267,8 @@ class AnalysisProposal(BaseModel):
     threshold_predictability: Optional[Predictability] = None
     plausible_crossing_window: Optional[str] = None
     threshold_rationale: Optional[str] = None
+    analog_applicability: Optional[AnalogApplicability] = None
+    analog_applicability_rationale: Optional[str] = None
 
 
 class CaseFileAssessment(BaseModel):
@@ -318,6 +329,31 @@ class AnalogDayOutcome(BaseModel):
     completeness_warnings: list[str] = Field(default_factory=list)
 
 
+class AnalogDayPreCutoffComparison(BaseModel):
+    """Threshold-independent Python comparison at the same local cutoff."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str = Field(min_length=1)
+    python_prefilter_score: float | None = None
+    same_clock_temperature_mae_c: float | None = Field(default=None, ge=0)
+    comparable_temperature_checkpoints: int = Field(ge=0)
+    current_minus_analog_latest_temperature_c: float | None = None
+    current_minus_analog_prefix_maximum_c: float | None = None
+    current_minus_analog_net_temperature_change_c: float | None = None
+    current_minus_analog_recent_slope_c_per_hour: float | None = None
+    current_minus_analog_plateau_minutes: float | None = None
+    current_minus_analog_dewpoint_depression_c: float | None = None
+    current_minus_analog_wind_speed: float | None = None
+    wind_direction_separation_degrees: float | None = Field(
+        default=None, ge=0, le=180
+    )
+    latest_weather_matches: bool | None = None
+    comparable_dimensions: list[str] = Field(default_factory=list)
+    missing_dimensions: list[str] = Field(default_factory=list)
+    comparison_is_applicability_verdict: bool = False
+
+
 class AnalogOutcomeContext(BaseModel):
     """Python-revealed historical outcomes available to the final debate."""
 
@@ -327,7 +363,12 @@ class AnalogOutcomeContext(BaseModel):
     candidate_pool_evidence_id: str = Field(min_length=1)
     selected_candidate_ids: list[str] = Field(min_length=1, max_length=2)
     outcomes: list[AnalogDayOutcome] = Field(min_length=1, max_length=2)
+    pre_cutoff_comparisons: list[AnalogDayPreCutoffComparison] = Field(
+        default_factory=list, max_length=2
+    )
     unavailable_selected_candidate_ids: list[str] = Field(default_factory=list)
+    current_live_evidence_groups: list[str] = Field(default_factory=list)
+    unavailable_historical_dimensions: list[str] = Field(default_factory=list)
     minimum_remaining_warming_c: float
     median_remaining_warming_c: float
     maximum_remaining_warming_c: float
@@ -335,15 +376,30 @@ class AnalogOutcomeContext(BaseModel):
 
     @model_validator(mode="after")
     def validate_outcome_coverage(self) -> "AnalogOutcomeContext":
+        if len(self.selected_candidate_ids) != len(set(self.selected_candidate_ids)):
+            raise ValueError("selected analogue outcome ids contain duplicates")
         outcome_ids = [item.candidate_id for item in self.outcomes]
         if len(outcome_ids) != len(set(outcome_ids)):
             raise ValueError("analogue outcomes contain duplicate candidate ids")
+        if len(self.unavailable_selected_candidate_ids) != len(
+            set(self.unavailable_selected_candidate_ids)
+        ):
+            raise ValueError("unavailable analogue outcome ids contain duplicates")
+        if set(outcome_ids).intersection(self.unavailable_selected_candidate_ids):
+            raise ValueError("an analogue outcome cannot also be unavailable")
         accounted_for = set(outcome_ids) | set(
             self.unavailable_selected_candidate_ids
         )
         if accounted_for != set(self.selected_candidate_ids):
             raise ValueError(
                 "analogue outcome coverage must account for every selected candidate"
+            )
+        comparison_ids = [item.candidate_id for item in self.pre_cutoff_comparisons]
+        if len(comparison_ids) != len(set(comparison_ids)):
+            raise ValueError("pre-cutoff comparisons contain duplicate candidate ids")
+        if comparison_ids and set(comparison_ids) != set(outcome_ids):
+            raise ValueError(
+                "pre-cutoff comparisons must match the revealed analogue outcomes"
             )
         return self
 
@@ -670,6 +726,7 @@ class InvestigationCaseFile(BaseModel):
                 "scientific-case-file-v4",
                 "scientific-case-file-v5",
                 "scientific-case-file-v6",
+                "scientific-case-file-v7",
             )
         )
         if is_current_scientific:
@@ -722,6 +779,19 @@ class InvestigationCaseFile(BaseModel):
                 raise ValueError(
                     "analogue outcomes must match the frozen analogue selection"
                 )
+            if self.case_file_version.startswith("scientific-case-file-v7"):
+                outcome_ids = {
+                    item.candidate_id
+                    for item in self.analog_outcome_context.outcomes
+                }
+                comparison_ids = {
+                    item.candidate_id
+                    for item in self.analog_outcome_context.pre_cutoff_comparisons
+                }
+                if comparison_ids != outcome_ids:
+                    raise ValueError(
+                        "V7 case files require one pre-cutoff comparison per outcome"
+                    )
         unknown = cited - available
         if unknown:
             raise ValueError(
@@ -745,6 +815,8 @@ class ThresholdScenarioCase(BaseModel):
     strongest_counterargument: str = Field(min_length=1)
     failure_conditions: list[str] = Field(default_factory=list)
     uncertainties: list[str] = Field(default_factory=list)
+    analog_applicability: Optional[AnalogApplicability] = None
+    analog_applicability_rationale: Optional[str] = None
 
 
 class ThresholdDecisionTrace(BaseModel):

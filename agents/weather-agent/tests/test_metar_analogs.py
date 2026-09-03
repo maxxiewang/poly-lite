@@ -166,6 +166,12 @@ def test_selected_outcome_is_revealed_only_after_selection(tmp_path) -> None:
     assert context.outcomes[0].final_reported_metar_maximum_c == 35
     assert context.outcomes[0].remaining_warming_from_cutoff_c == 7
     assert context.outcomes[0].first_final_max_local_time == "15:00"
+    comparison = context.pre_cutoff_comparisons[0]
+    assert comparison.current_minus_analog_latest_temperature_c == 0
+    assert comparison.same_clock_temperature_mae_c == 0
+    assert comparison.wind_direction_separation_degrees == 0
+    assert "historical_taf" in context.unavailable_historical_dimensions
+    assert comparison.comparison_is_applicability_verdict is False
     assert outcome_package.items[0].source_group == "selected_station_analog_outcomes"
 
 

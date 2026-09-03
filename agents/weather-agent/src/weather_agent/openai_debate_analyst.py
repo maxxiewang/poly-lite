@@ -14,6 +14,7 @@ from weather_agent.models import (
     AnalysisProposal,
     AnalysisRequest,
     AnalystDecision,
+    AnalogApplicability,
     InvestigationCaseFile,
     ThresholdDecisionTrace,
     ThresholdScenarioCase,
@@ -30,7 +31,7 @@ from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v5"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v6"
 
 
 def build_scenario_instructions(
@@ -71,6 +72,11 @@ analog_outcome_context is present, its outcomes were revealed by Python only
 after selection. Use them as conditional same-station historical context. Check
 their completeness warnings and compare today's live mechanisms; never treat a
 small sample as direct proof, a calibrated probability, or an exact projection.
+When that context exists, you must set analog_applicability and
+analog_applicability_rationale. Compare the Python-computed pre-cutoff
+differences with today's live mechanism findings. Use PARTIALLY_APPLICABLE when
+historical cloud, radiation, TAF, or another material driver is unavailable;
+state exactly what does and does not transfer to today.
 
 This is scenario construction, not a vote and not a forced conclusion. If the
 assigned side needs several unsupported future developments, set case_strength
@@ -119,6 +125,10 @@ When it is present, use its revealed remaining-warming range only as conditional
 historical context. A one- or two-day sample is not a calibrated probability and
 cannot override contradictory live cloud, radiation, precipitation, or advection
 evidence.
+When analog_outcome_context exists, populate analog_applicability and
+analog_applicability_rationale. Arbitrate the two researchers' applicability
+claims using the deterministic differences and missing historical dimensions.
+Do not silently treat an analogue outcome as applicable.
 If plausible_crossing_window is populated, express it in airport local time,
 include the exact {profile.timezone} zone name, and never suffix a local clock
 with Z. Leave it null when the frozen evidence cannot support a useful window.
@@ -157,6 +167,31 @@ def citable_case_file_evidence_ids(
     if case_file.analog_outcome_context is not None:
         evidence_ids.add(case_file.analog_outcome_context.source_evidence_id)
     return evidence_ids
+
+
+def analog_applicability_problems(
+    case_file: InvestigationCaseFile,
+    applicability: AnalogApplicability | None,
+    rationale: str | None,
+) -> list[str]:
+    context = case_file.analog_outcome_context
+    if context is None:
+        if applicability not in (None, AnalogApplicability.UNAVAILABLE):
+            return ["analogue applicability cannot be asserted without outcomes"]
+        return []
+    problems: list[str] = []
+    if applicability is None or applicability is AnalogApplicability.UNAVAILABLE:
+        problems.append("analog_applicability must assess the revealed outcomes")
+    if not rationale:
+        problems.append("analog_applicability_rationale is required")
+    if (
+        context.unavailable_historical_dimensions
+        and applicability is AnalogApplicability.APPLICABLE
+    ):
+        problems.append(
+            "APPLICABLE is too strong while historical comparison dimensions are missing"
+        )
+    return problems
 
 
 class OpenAIThresholdDebateAnalyst:
@@ -302,6 +337,13 @@ class OpenAIThresholdDebateAnalyst:
             problems: list[str] = []
             if scenario.side is not expected_side:
                 problems.append(f"side must be {expected_side.value}")
+            problems.extend(
+                analog_applicability_problems(
+                    case_file,
+                    scenario.analog_applicability,
+                    scenario.analog_applicability_rationale,
+                )
+            )
             if unknown_ids:
                 problems.append(
                     "ids not cited in case file: " + ", ".join(unknown_ids)
@@ -353,6 +395,13 @@ class OpenAIThresholdDebateAnalyst:
                 problems.append("threshold_verdict is required")
             if proposal.threshold_predictability is None:
                 problems.append("threshold_predictability is required")
+            problems.extend(
+                analog_applicability_problems(
+                    case_file,
+                    proposal.analog_applicability,
+                    proposal.analog_applicability_rationale,
+                )
+            )
             if not proposal.threshold_rationale:
                 problems.append("threshold_rationale is required")
             if (

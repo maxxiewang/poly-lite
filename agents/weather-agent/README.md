@@ -69,7 +69,7 @@ Python 根据机场策略和运行配置选择工具、必需证据与预算
       ↓
 Scientific Weather Investigator 汇总当前现象、检验竞争假设并选择同站相似日
       ↓
-Python只揭示入选相似日的后续轨迹和结果
+Python只揭示入选相似日的后续轨迹，并生成今日/历史同截点差异
       ↓
 冻结最终 Evidence 与中立 CaseFile
       ↓
@@ -101,9 +101,9 @@ Python 质量检查
 - 安装并直接使用 `openai-agents==0.22.0`；
 - 用 SDK 的 `Agent`、`Runner`、`function_tool` 和结构化 `output_type` 实现分析适配器；正式Scientific Investigator为无Tool的单次结构化调用，动态调试入口仍可使用有界Tool；
 - ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR启用代码固定的`scientific_threshold_debate`架构：科学调查Agent先把原始
-  证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V6同时保留
+  证据整理为程序中立、结构化、冻结的`InvestigationCaseFile`；CaseFile V7同时保留
   正常波动、限温、增温和观测/数据质量四类竞争假设，以及可选的同站近期相似日选择；
-- CaseFile V6允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
+- CaseFile V7允许`causal_conclusion_status=UNRESOLVED`且因果链为空，不再为了填满
   结构化输出而强迫模型编写原因；
 - 正式科学链可从AWC分段抓取最近10个同站当地日，Python在相同当地时刻截断路径并
   召回最多5个候选，Investigator最多选择2个或明确没有可靠相似日；候选阶段不会向
@@ -111,6 +111,10 @@ Python 质量检查
 - 相似日选择冻结后，Python从已归档原始METAR中揭示且只揭示入选日的后续温度轨迹、
   最终报告最高温、剩余升温和观测完整性告警；两侧研究员将其作为条件历史背景，
   不得将一两个样本当作今日直接证据或校准概率；
+- Python同时生成今日与各入选日在同一当地截点的温度路径误差、最新温度、累计升幅、
+  近期斜率、停滞时长、露点差及风场差异；历史云、辐射和TAF尚未接入时明确标为
+  不可比较。两侧研究员及Manager必须给出`APPLICABLE`、`PARTIALLY_APPLICABLE`、
+  `NOT_APPLICABLE`或`UNAVAILABLE`及理由，不能只引用相似日结果而不说明能否外推；
 - `EXCEEDS_THRESHOLD`与`DOES_NOT_EXCEED_THRESHOLD`研究员只读取同一CaseFile，
   不直接重解释原始卫星图或各自挑选原始数据；
 - 两侧情景必须列出直接证据、必要未来条件、最强反证与可观测失效条件；研究员
@@ -714,8 +718,8 @@ COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
 
 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
-`scientific-threshold-debate-v5`版本写入`weather_decision_traces`；含已揭示相似日结果
-的新案卷为`scientific-case-file-v6`（没有入选结果时仍可能保留V5）。两侧研究员只能
+`scientific-threshold-debate-v6`版本写入`weather_decision_traces`；含已揭示相似日结果
+和同截点差异的新案卷为`scientific-case-file-v7`（没有入选结果时仍可能保留V5）。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent
 反思的输入，不会在当轮自行修改站点策略。
 
