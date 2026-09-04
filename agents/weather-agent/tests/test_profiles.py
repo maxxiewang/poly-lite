@@ -18,6 +18,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
+    saez = repository.load("saez")
 
     assert zbaa.policy_version == "zbaa-v9"
     assert zbaa.allowed_data_quality_statuses_by_group["satellite_region"] == [
@@ -217,3 +218,22 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert "satellite_scene" in sbgr.minimum_evidence_groups
     assert sbgr.conditional_semantic_success_groups == ["satellite_scene"]
     assert "upstream_surface_network" not in sbgr.minimum_evidence_groups
+    assert saez.policy_version == "saez-v1"
+    assert saez.decision_architecture == "scientific_threshold_debate"
+    assert saez.polymarket_city_name == "Buenos Aires"
+    assert saez.timezone == "America/Argentina/Buenos_Aires"
+    assert saez.elevation_m == 20
+    assert saez.expected_peak_local_hour_median is None
+    assert saez.himawari_supported is False
+    assert saez.satellite_provider == "goes"
+    assert saez.radar_site is None
+    assert "forecast_context" in saez.minimum_evidence_groups
+    assert "satellite_scene" in saez.minimum_evidence_groups
+    assert "radiation_cloud" not in saez.minimum_evidence_groups
+    assert saez.minimum_semantic_success_groups == []
+    assert saez.conditional_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" not in saez.minimum_evidence_groups
+    assert (
+        "Río de la Plata海风锋及SAEZ本站风温湿协同响应"
+        in saez.priority_mechanisms
+    )

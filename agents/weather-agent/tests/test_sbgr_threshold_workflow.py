@@ -1,4 +1,4 @@
-"""SBGR migration acceptance: real CLI wiring, mocked external IO and model runs."""
+"""Non-US GOES station acceptance with real CLI wiring and mocked external IO."""
 
 import asyncio
 import json
@@ -38,8 +38,22 @@ class BackgroundFixture:
         return [_item(package.as_of, group, group, data) for group, data in values.items()]
 
 
+GOES_STATION_PLANS = {
+    "SBGR": {
+        "policy_version": "sbgr-v4",
+        "mechanism": "东到东南海洋气流、海风回流及其带来的冷湿边界",
+    },
+    "SAEZ": {
+        "policy_version": "saez-v1",
+        "mechanism": "Río de la Plata海风锋及SAEZ本站风温湿协同响应",
+    },
+}
+
+
 @pytest.fixture
-def sbgr_harness(monkeypatch, tmp_path):
+def goes_harness(request, monkeypatch, tmp_path):
+    station = request.param
+    plan = GOES_STATION_PLANS[station]
     clock = SimpleNamespace(now=datetime(2026, 8, 31, 1, 30, tzinfo=timezone.utc))
     options = SimpleNamespace(
         semantic="SUCCEEDED", risk=True, flaky_goes=False,
@@ -60,7 +74,7 @@ def sbgr_harness(monkeypatch, tmp_path):
             return clock.now.astimezone(tz)
 
     async def no_network(*args, **kwargs):
-        pytest.fail("Migration acceptance must never make a live HTTP request")
+        pytest.fail(f"{station} acceptance must never make a live HTTP request")
 
     async def aviation(self, station, as_of, profile):
         sources.append("aviation")
@@ -88,7 +102,8 @@ def sbgr_harness(monkeypatch, tmp_path):
     async def fake_run(agent, *, input, max_turns, context=None):
         payload = json.loads(input)
         calls.append((agent.name, payload))
-        assert "SBGR" in agent.instructions
+        assert station in agent.instructions
+        assert plan["mechanism"] in agent.instructions
         if context is not None:
             session = context.session
             assert {t["name"] for t in payload["configured_collection_tools"]} == {
@@ -105,7 +120,7 @@ def sbgr_harness(monkeypatch, tmp_path):
             )
             hypotheses = [MechanismHypothesis(
                 hypothesis_id=category.value.lower(), category=category,
-                statement=f"Evaluate {category.value} for SBGR",
+                statement=f"Evaluate {category.value} for {station}",
                 status=AlternativeExplanationStatus.OPEN,
                 threshold_effect=EvidenceAssessmentStatus.MIXED,
                 expected_signatures=["A future observation distinguishes this case"],
@@ -172,16 +187,18 @@ def sbgr_harness(monkeypatch, tmp_path):
 
     async def run(threshold=29):
         return await cli._analyze(
-            "SBGR", 18, database, True, config, runtime, VisionConfig(), False,
+            station, 18, database, True, config, runtime, VisionConfig(), False,
             None, threshold_c=threshold,
         )
 
     return SimpleNamespace(run=run, options=options, runtime=runtime, clock=clock,
-                           calls=calls, sources=sources, database=database)
+                           calls=calls, sources=sources, database=database,
+                           station=station, policy_version=plan["policy_version"])
 
 
-def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
-    harness = sbgr_harness
+@pytest.mark.parametrize("goes_harness", GOES_STATION_PLANS, indirect=True)
+def test_goes_station_formal_entry_runs_shared_scientific_chain(goes_harness):
+    harness = goes_harness
     run = asyncio.run(harness.run())
     assert harness.sources[0] == "aviation"
     assert set(harness.sources) == {"aviation", "goes"}
@@ -198,21 +215,22 @@ def test_sbgr_formal_entry_runs_shared_scientific_chain(sbgr_harness):
     assert not task.already_crossed
     assert run.state.local_date == date(2026, 8, 30)
     assert run.signal.threshold_signal_eligible
-    assert run.signal.policy_version == "sbgr-v4"
+    assert run.signal.policy_version == harness.policy_version
     assert any(
         item.statement == "Marine inflow"
         for item in run.investigation_trace.hypotheses
     )
     repo = SQLiteWeatherRepository(harness.database)
     assert repo.count_signals() == repo.count_investigations() == 1
-    assert len(repo.list_decision_traces("SBGR")) == 1
-    assert len(repo.list_evidence_snapshots("SBGR")) == 1
+    assert len(repo.list_decision_traces(harness.station)) == 1
+    assert len(repo.list_evidence_snapshots(harness.station)) == 1
     assert [stage.status for stage in run.workflow_timings] == ["SUCCEEDED"] * 4
 
 
 @pytest.mark.parametrize("missing", ["goes", "semantic"])
-def test_sbgr_missing_required_inputs_remain_ineligible(sbgr_harness, missing):
-    harness = sbgr_harness
+@pytest.mark.parametrize("goes_harness", GOES_STATION_PLANS, indirect=True)
+def test_goes_station_missing_required_inputs_remain_ineligible(goes_harness, missing):
+    harness = goes_harness
     if missing == "goes":
         harness.runtime.goes = False
     else:
@@ -226,25 +244,28 @@ def test_sbgr_missing_required_inputs_remain_ineligible(sbgr_harness, missing):
     assert run.task_report.publication_failures
 
 
-def test_sbgr_stable_day_keeps_conditional_visual_policy(sbgr_harness):
-    sbgr_harness.options.risk = False
-    sbgr_harness.options.semantic = "NOT_CONFIGURED"
-    run = asyncio.run(sbgr_harness.run())
+@pytest.mark.parametrize("goes_harness", GOES_STATION_PLANS, indirect=True)
+def test_goes_station_stable_day_keeps_conditional_visual_policy(goes_harness):
+    goes_harness.options.risk = False
+    goes_harness.options.semantic = "NOT_CONFIGURED"
+    run = asyncio.run(goes_harness.run())
     assert run.signal.threshold_signal_eligible
 
 
-def test_sbgr_investigator_retries_failed_goes_prefetch(sbgr_harness):
-    sbgr_harness.options.flaky_goes = True
-    run = asyncio.run(sbgr_harness.run())
+@pytest.mark.parametrize("goes_harness", GOES_STATION_PLANS, indirect=True)
+def test_goes_station_investigator_retries_failed_goes_prefetch(goes_harness):
+    goes_harness.options.flaky_goes = True
+    run = asyncio.run(goes_harness.run())
     calls = [call for call in run.investigation_trace.tool_calls if call.tool_name == "goes_region_sequence"]
     assert [call.status.value for call in calls] == ["FAILED", "SUCCEEDED"]
     assert calls[0].error_type == "TimeoutError"
     assert run.signal.threshold_signal_eligible
 
 
-def test_sbgr_repeated_calls_freeze_distinct_threshold_tasks(sbgr_harness):
-    first = asyncio.run(sbgr_harness.run(29))
-    second = asyncio.run(sbgr_harness.run(30))
+@pytest.mark.parametrize("goes_harness", GOES_STATION_PLANS, indirect=True)
+def test_goes_station_repeated_calls_freeze_distinct_threshold_tasks(goes_harness):
+    first = asyncio.run(goes_harness.run(29))
+    second = asyncio.run(goes_harness.run(30))
     assert first.signal.threshold_c == 29
     assert second.signal.threshold_c == 30
     assert second.decision_trace.investigation_case_file.task.required_reported_temperature_c == 31
@@ -252,39 +273,41 @@ def test_sbgr_repeated_calls_freeze_distinct_threshold_tasks(sbgr_harness):
     assert second.signal.as_of == first.signal.as_of
     assert first.signal.task_id == first.investigation_trace.investigation_id
     assert second.signal.task_id == second.investigation_trace.investigation_id
-    repository = SQLiteWeatherRepository(sbgr_harness.database)
+    repository = SQLiteWeatherRepository(goes_harness.database)
     assert repository.count_signals() == repository.count_investigations() == 2
-    tasks = repository.list_analysis_tasks("SBGR")
+    tasks = repository.list_analysis_tasks(goes_harness.station)
     assert {task.threshold_c for task in tasks} == {29, 30}
     assert len({task.task_id for task in tasks}) == 2
-    traces = repository.list_decision_traces("SBGR")
+    traces = repository.list_decision_traces(goes_harness.station)
     assert {
         trace.investigation_case_file.task.threshold_c for trace in traces
     } == {29, 30}
     # Physical evidence may be shared at an identical station/as_of; final
     # threshold tasks, investigations, signals and decisions remain distinct.
-    assert len(repository.list_evidence_snapshots("SBGR")) == 1
+    assert len(repository.list_evidence_snapshots(goes_harness.station)) == 1
 
 
-def test_sbgr_rejects_invented_scenario_evidence(sbgr_harness):
-    sbgr_harness.options.invented_citation = True
+@pytest.mark.parametrize("goes_harness", GOES_STATION_PLANS, indirect=True)
+def test_goes_station_rejects_invented_scenario_evidence(goes_harness):
+    goes_harness.options.invented_citation = True
     with pytest.raises(ValueError, match="invalid threshold scenario"):
-        asyncio.run(sbgr_harness.run())
-    repository = SQLiteWeatherRepository(sbgr_harness.database)
+        asyncio.run(goes_harness.run())
+    repository = SQLiteWeatherRepository(goes_harness.database)
     assert repository.count_signals() == 0
     assert repository.count_investigations() == 1
-    failed = repository.list_investigations("SBGR")[0]
+    failed = repository.list_investigations(goes_harness.station)[0]
     assert failed.status is InvestigationRunStatus.FAILED
     assert failed.error_type == "ValueError"
     assert failed.failed_stage == "threshold_debate"
     assert failed.task_identity is not None
     assert failed.task_identity.threshold_c == 29
-    assert repository.list_analysis_tasks("SBGR") == [failed.task_identity]
+    assert repository.list_analysis_tasks(goes_harness.station) == [failed.task_identity]
 
 
-def test_sbgr_requires_threshold_before_any_io(sbgr_harness):
+@pytest.mark.parametrize("goes_harness", GOES_STATION_PLANS, indirect=True)
+def test_goes_station_requires_threshold_before_any_io(goes_harness):
     with pytest.raises(ValueError, match="requires --threshold-c"):
-        asyncio.run(sbgr_harness.run(None))
-    assert not sbgr_harness.sources
-    assert not sbgr_harness.calls
-# The removed automatic investment handoff has no SBGR-specific acceptance path.
+        asyncio.run(goes_harness.run(None))
+    assert not goes_harness.sources
+    assert not goes_harness.calls
+# The removed automatic investment handoff has no station-specific acceptance path.

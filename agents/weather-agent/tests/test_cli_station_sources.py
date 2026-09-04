@@ -411,7 +411,10 @@ def test_regional_satellite_fetch_routes_kdal_to_goes(tmp_path, monkeypatch) -> 
     assert package.station == "KDAL"
 
 
-def test_regional_satellite_fetch_routes_sbgr_to_goes(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("station", ["SBGR", "SAEZ"])
+def test_regional_satellite_fetch_routes_non_us_stations_to_goes(
+    tmp_path, monkeypatch, station
+) -> None:
     class FixedProvider:
         async def collect(self, station, as_of, profile):
             assert profile.satellite_provider == "goes"
@@ -423,7 +426,7 @@ def test_regional_satellite_fetch_routes_sbgr_to_goes(tmp_path, monkeypatch) -> 
     )
     package = asyncio.run(
         _fetch_region(
-            "SBGR",
+            station,
             str(tmp_path / "weather.sqlite3"),
             str(tmp_path / "artifacts"),
             60,
@@ -437,8 +440,31 @@ def test_regional_satellite_fetch_routes_sbgr_to_goes(tmp_path, monkeypatch) -> 
         )
     )
 
-    assert "SBGR" in STATION_CHOICES
-    assert package.station == "SBGR"
+    assert station in STATION_CHOICES
+    assert package.station == station
+
+
+@pytest.mark.parametrize("station", ["SBGR", "SAEZ"])
+def test_non_us_goes_station_dynamic_registry_has_no_nws_radar(
+    tmp_path, station
+) -> None:
+    profile = StationProfileRepository().load(station)
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+    )
+
+    registry = _dynamic_investigation_registry(
+        str(tmp_path / "weather.sqlite3"),
+        18,
+        True,
+        profile,
+        runtime,
+    )
+
+    assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
+        "goes_region_sequence",
+    }
 
 
 def test_kdal_dynamic_registry_uses_goes_and_kfws_radar(tmp_path) -> None:

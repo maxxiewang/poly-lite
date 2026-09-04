@@ -438,6 +438,81 @@ def test_kdal_requires_successful_satellite_and_radar_semantics_on_risk_days() -
     ]
 
 
+@pytest.mark.parametrize("hazard", ["STRONG_WIND", "CHANGE_WINDOW"])
+def test_conditional_visual_policy_covers_wind_and_change_hazards(hazard) -> None:
+    as_of = datetime(2026, 9, 4, 12, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("SAEZ")
+    items = [
+        EvidenceItem(
+            evidence_id=f"{group}-{index}",
+            source="fixture",
+            source_group=group,
+            observed_at=as_of,
+            available_at=as_of,
+            summary=group,
+            values=(
+                {"hazard_codes": [hazard]}
+                if group == "forecast_context"
+                else {"semantic_status": "FAILED"}
+                if group == "satellite_scene"
+                else {}
+            ),
+        )
+        for index, group in enumerate(profile.minimum_evidence_groups)
+    ]
+    evidence = EvidencePackage(station="SAEZ", as_of=as_of, items=items)
+
+    assert missing_evidence_requirements(evidence, profile) == [
+        "satellite_scene:semantic_success"
+    ]
+
+
+@pytest.mark.parametrize(
+    "feature_values",
+    [
+        {"latest_wind_speed": 20},
+        {"recent_wind_direction_change_degrees": 45},
+    ],
+)
+def test_conditional_visual_policy_covers_observed_wind_changes(
+    feature_values,
+) -> None:
+    as_of = datetime(2026, 9, 4, 12, 0, tzinfo=UTC)
+    profile = StationProfileRepository().load("SAEZ")
+    items = [
+        EvidenceItem(
+            evidence_id=f"{group}-{index}",
+            source="fixture",
+            source_group=group,
+            observed_at=as_of,
+            available_at=as_of,
+            summary=group,
+            values=(
+                {"semantic_status": "FAILED"}
+                if group == "satellite_scene"
+                else {}
+            ),
+        )
+        for index, group in enumerate(profile.minimum_evidence_groups)
+    ]
+    items.append(
+        EvidenceItem(
+            evidence_id="heating-features",
+            source="fixture",
+            source_group="heating_chain_features",
+            observed_at=as_of,
+            available_at=as_of,
+            summary="Observed wind risk",
+            values=feature_values,
+        )
+    )
+    evidence = EvidencePackage(station="SAEZ", as_of=as_of, items=items)
+
+    assert missing_evidence_requirements(evidence, profile) == [
+        "satellite_scene:semantic_success"
+    ]
+
+
 def test_build_threshold_question_uses_only_frozen_metar() -> None:
     as_of = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
     evidence = EvidencePackage(

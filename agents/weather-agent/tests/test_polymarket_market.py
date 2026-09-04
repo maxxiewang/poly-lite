@@ -19,6 +19,9 @@ def test_weather_event_slug_uses_city_and_local_calendar_date() -> None:
     assert build_weather_event_slug("Hong Kong", date(2026, 12, 3)) == (
         "highest-temperature-in-hong-kong-on-december-3-2026"
     )
+    assert build_weather_event_slug("Buenos Aires", date(2026, 9, 4)) == (
+        "highest-temperature-in-buenos-aires-on-september-4-2026"
+    )
 
 
 def test_temperature_bucket_parser_handles_ranges_and_open_ends() -> None:
@@ -41,6 +44,12 @@ def test_resolution_station_supports_weather_underground_airport_paths() -> None
     assert _resolution_station(
         "https://www.wunderground.com/history/daily/za/matroosfontein/FACT"
     ) == "FACT"
+
+
+def test_resolution_station_supports_noaa_saez_query() -> None:
+    assert _resolution_station(
+        "https://www.weather.gov/wrh/timeseries?site=saez"
+    ) == "SAEZ"
 
 
 def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> None:

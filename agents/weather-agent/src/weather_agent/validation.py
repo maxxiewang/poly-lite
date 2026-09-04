@@ -295,12 +295,14 @@ def required_semantic_success_groups(
 ) -> set[str]:
     """Return semantic groups that are mandatory for this frozen snapshot."""
     groups = set(profile.minimum_semantic_success_groups)
-    if _conditional_semantic_review_required(evidence):
+    if _conditional_semantic_review_required(evidence, profile):
         groups.update(profile.conditional_semantic_success_groups)
     return groups
 
 
-def _conditional_semantic_review_required(evidence: EvidencePackage) -> bool:
+def _conditional_semantic_review_required(
+    evidence: EvidencePackage, profile: StationProfile
+) -> bool:
     """Escalate visual interpretation when interruption mechanisms are present."""
     for item in evidence.items:
         if item.source_group == "forecast_context":
@@ -309,10 +311,19 @@ def _conditional_semantic_review_required(evidence: EvidencePackage) -> bool:
                 "CONVECTION",
                 "PRECIPITATION",
                 "HEATING_LIMITING_CLOUD",
+                "STRONG_WIND",
+                "CHANGE_WINDOW",
             }:
                 return True
         elif item.source_group == "heating_chain_features":
             if item.values.get("latest_precipitation_reported") is True:
+                return True
+            if float(item.values.get("latest_wind_speed") or 0) >= 20:
+                return True
+            if (
+                float(item.values.get("recent_wind_direction_change_degrees") or 0)
+                >= profile.wind_shift_watch_degrees
+            ):
                 return True
             if float(item.values.get("latest_total_cloud_fraction_proxy") or 0) >= 0.75:
                 return True
