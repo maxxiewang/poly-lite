@@ -231,14 +231,22 @@ def missing_evidence_requirements(
     return sorted(missing)
 
 
+# A clear-sky CLOT substitute still needs an independent, calibrated energy
+# anchor. Below this recent mean the "clear" reading is too weak to waive the
+# quantitative cloud product. It is a deterministic floor, not a temperature
+# forecast threshold.
+CLEAR_SKY_CLOT_SUBSTITUTE_MIN_SWR_W_M2 = 500.0
+
+
 def _clear_sky_clot_substitution_eligible(
     evidence: EvidencePackage, profile: StationProfile
 ) -> bool:
-    """Allow a strict, independently constrained clear-sky substitute for CLOT.
+    """Allow a bounded, independently constrained clear-sky substitute for CLOT.
 
     JAXA CLOT has no valid point value over many clear pixels. Absence alone is
-    never interpreted as clear sky: a current regional scene, successful HIGH
-    confidence visual review, and calibrated scalar SWR must all agree.
+    never interpreted as clear sky: a current regional scene, a successful
+    MEDIUM-or-better visual review of a CLEAR/PARTIAL focus, and sustained
+    strong scalar SWR must all agree before CLOT is waived.
     """
     if not profile.allow_clear_sky_clot_substitution:
         return False
@@ -255,21 +263,31 @@ def _clear_sky_clot_substitution_eligible(
         item.source_group == "surface_radiation"
         and item.values.get("product") == "SWR"
         and item.values.get("qualifies_as_scalar_swr") is True
+        and _positive(item.values.get("recent_six_point_mean"))
+        and float(item.values.get("recent_six_point_mean"))
+        >= CLEAR_SKY_CLOT_SUBSTITUTE_MIN_SWR_W_M2
         for item in evidence.items
     )
-    scene_clear = any(
+    scene_ready = any(
         item.source_group == "satellite_scene"
         and item.values.get("semantic_status") == "SUCCEEDED"
         and not item.values.get("semantic_validation_warnings")
         and (item.values.get("semantic_interpretation") or {}).get(
             "focus_obstruction"
         )
-        == "CLEAR"
+        in {"CLEAR", "PARTIAL"}
         and (item.values.get("semantic_interpretation") or {}).get("confidence")
-        == "HIGH"
+        in {"HIGH", "MEDIUM"}
         for item in evidence.items
     )
-    return region_ready and scalar_swr_ready and scene_clear
+    return region_ready and scalar_swr_ready and scene_ready
+
+
+def _positive(value: object) -> bool:
+    try:
+        return float(value) > 0
+    except (TypeError, ValueError):
+        return False
 
 
 def required_semantic_success_groups(

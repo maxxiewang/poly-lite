@@ -115,7 +115,11 @@ V7由Python计算今日与入选日在同一截点的温度路径误差、最新
 附近，不能单独支撑跨越结论。
 两侧与Manager必须输出相似日适用性及理由。这些历史结果不是今日直接观测、不是校准
 概率，TAF也只是预报背景，二者均不能单独支撑正式方向。当前阈值裁决版本为
-`scientific-threshold-debate-v8`；历史云/辐射对比仍未完成。
+`scientific-threshold-debate-v9`；历史云/辐射对比仍未完成。
+
+裁决按证据占优下判断，而非要求证明一方：反方情景未被 100% 排除、因果归因
+`UNRESOLVED`、可选产品缺失或置信度非 HIGH，均不单独构成 `NO_RECOMMENDATION`
+的理由；这些属于失效/观察条件，只有当方向本身无法分辨时才弃权。
 
 正式模型输出使用四个固定假设槽位；假设ID和类别由Python生成，不让模型自行维护
 列表完整性。Python会把无因果链的`PARTIAL/ESTABLISHED`保守降为`UNRESOLVED`，并把

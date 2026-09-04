@@ -165,6 +165,24 @@ def test_builds_two_threshold_scenarios_and_one_neutral_manager() -> None:
     assert "Asia/Shanghai zone name" in agents[2].instructions
 
 
+def test_manager_decides_by_preponderance_not_by_unresolved_causation() -> None:
+    profile = StationProfileRepository().load("ZBAA")
+    analyst = OpenAIThresholdDebateAnalyst(
+        OpenAIWeatherAnalyst(model="test-model")
+    )
+    manager = analyst.build_manager_agent(profile)
+    instructions = manager.instructions
+
+    # A working-forecaster bar, not a proof bar: an unruled-out counter-scenario
+    # or an unresolved causal attribution is not itself a reason to abstain.
+    assert "preponderance of evidence" in instructions
+    assert "not 100% ruled out" in instructions
+    assert "invalidation_conditions" in instructions
+    # The old coupling that converted unresolved causation into NO_RECOMMENDATION
+    # is gone.
+    assert "unresolved and neither threshold scenario has a clear observational advantage" not in instructions
+
+
 def test_case_file_is_frozen_before_parallel_scenarios_and_manager() -> None:
     calls: list[str] = []
     manager_payload: dict = {}

@@ -39,10 +39,17 @@ ZUUU是唯一温度判断站。v4移除了跨城市机场METAR；区域云雨和
 `radiation_cloud`、`surface_radiation`、`satellite_region`、`satellite_scene`、
 `solar_window`。
 
-合格标量SWR是硬门槛；CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR + 高置信视觉晴空”的
-公共确定性规则替代。Himawari区域场景必须完成视觉语义分析且被
-正式结论引用。CAVOK、NSC或渲染图亮度都不能单独证明辐射充分并发布
-YES/NO。缺任一必需证据时允许完成调查，但外部返回`decision=WAIT`。
+合格标量SWR是硬门槛；CLOT缺失仅可由公共确定性规则替代——新鲜VIS/TIR + 合格标量
+SWR 最近均值 ≥500 W/m² + 视觉 `focus_obstruction ∈ {CLEAR, PARTIAL}` 且
+`confidence ≥ MEDIUM`。JAXA CLOT 在晴空像素常为填充值（-327.66 或 nan），晴空日
+天然缺值，因此替代规则必须实际可达成，不能因单一可选产品缺失就拦下 YES。Himawari
+区域场景必须完成视觉语义分析且被正式结论引用。CAVOK、NSC或渲染图亮度都不能单独
+证明辐射充分并发布 YES/NO。
+
+阈值裁决按证据占优下判断，而非要求证明一方：反方情景未被 100% 排除、因果归因
+`UNRESOLVED`、可选产品缺失或置信度非 HIGH 均不单独构成 `NO_RECOMMENDATION` 的理由；
+这些属于失效/观察条件，只有当方向本身无法分辨时才弃权。缺硬性必需证据时允许完成
+调查，但外部返回`decision=WAIT`。
 
 ## 调用方式
 

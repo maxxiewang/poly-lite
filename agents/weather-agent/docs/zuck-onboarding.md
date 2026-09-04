@@ -36,10 +36,13 @@ ZUCK没有复制ZUUU。重庆优先检验：
 正式证据门槛包括：`surface_observation`、`forecast_context`、`radiation_cloud`、
 `surface_radiation`、`satellite_region`、`satellite_scene`和`solar_window`。
 
-合格标量SWR和成功的视觉语义是硬门槛。CLOT缺失仅可由“新鲜VIS/TIR + 合格SWR +
-高置信视觉晴空”的公共确定性规则替代。CAVOK/NSC、渲染图亮度、TAF、
-其他机场温度不进入正式证据。缺失任一必需证据时工作流仍可保存调查，
-但外部返回`decision=WAIT`，并在`audit`中保留完整缺口。
+合格标量SWR和成功的视觉语义是硬门槛。CLOT缺失仅可由公共确定性规则替代——新鲜
+VIS/TIR + 合格标量SWR 最近均值 ≥500 W/m² + 视觉 `focus_obstruction ∈ {CLEAR, PARTIAL}`
+且 `confidence ≥ MEDIUM`。JAXA CLOT 在晴空像素常为填充值（-327.66 或 nan），晴空日
+天然缺值，替代规则必须实际可达成。CAVOK/NSC、渲染图亮度、TAF、
+其他机场温度不进入正式证据。阈值裁决按证据占优下判断，反方情景未被 100% 排除、
+因果归因 `UNRESOLVED`、可选产品缺失或置信度非 HIGH 均不单独构成弃权理由。缺失任一
+必需证据时工作流仍可保存调查，但外部返回`decision=WAIT`，并在`audit`中保留完整缺口。
 
 ## 调用方式
 

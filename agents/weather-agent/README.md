@@ -727,7 +727,7 @@ COMPLETED + WAIT = 证据/引用/置信度不足；不下单，可延迟重算
 
 ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、LEMD、SBGR、KDAL每次带阈值的`analyze`会额外返回`decision_trace`，其中保存中立
 `InvestigationCaseFile`、严格超过案、不超过案、各自引用的证据与最终裁决，并以
-`scientific-threshold-debate-v8`版本写入`weather_decision_traces`；揭示相似日结果并
+`scientific-threshold-debate-v9`版本写入`weather_decision_traces`；揭示相似日结果并
 生成经验最高温走廊的新案卷为`scientific-case-file-v9`（无走廊但含历史TAF比较时为V8，
 无TAF时为V7；没有入选结果时仍可能保留V5）。两侧研究员只能
 引用CaseFile已经确认的事实，不能重新解释原始图像。这份记录是后续结算评价和Agent

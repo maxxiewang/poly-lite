@@ -66,7 +66,7 @@ Himawari、Meteosat。HTTP 任务接口已接受 KDAL 并沿用 `decision=YES/NO
 ```text
 机场 / 任务口径：KDAL；本站当日有效 METAR 最高温严格 > 显式摄氏度阈值
 身份与覆盖核验：沿用既有配置（America/Chicago、GOES-East、KFWS 雷达），本次未重新对外核验
-站点策略版本 / 公共协议与决策版本：kdal-v4 / scientific-threshold-debate-v8、scientific-case-file-v9
+站点策略版本 / 公共协议与决策版本：kdal-v4 / scientific-threshold-debate-v9、scientific-case-file-v9
 证据计划：必需 surface_observation、forecast_context、solar_window、satellite_scene、radar_scene；
           风险日要求 satellite_scene 与 radar_scene 语义成功，稳定日保留条件视觉门槛
 气候机制：午后峰值、强辐射与混合层、干湿气团转换、干线/冷锋、雷暴冷池与阵风锋

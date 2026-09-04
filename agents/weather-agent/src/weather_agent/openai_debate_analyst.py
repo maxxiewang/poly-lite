@@ -31,7 +31,7 @@ from weather_agent.llm_resilience import run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
-THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v8"
+THRESHOLD_DEBATE_STRATEGY_VERSION = "scientific-threshold-debate-v9"
 
 
 def build_scenario_instructions(
@@ -103,12 +103,22 @@ and a DOES_NOT_EXCEED_THRESHOLD scenario. Decide the strict-GT weather event;
 you do not make a trading or order decision.
 
 Use these output values:
-- EXCEEDS_THRESHOLD when the maximum valid reported METAR temperature is more
-  likely to be strictly greater than threshold_c.
-- DOES_NOT_EXCEED_THRESHOLD when it is more likely to remain less than or equal
-  to threshold_c.
-- NO_RECOMMENDATION when decisive evidence is missing, the two live scenarios
-  remain balanced, or predictability is LOW.
+- EXCEEDS_THRESHOLD when the evidence makes it more likely that the maximum
+  valid reported METAR temperature is strictly greater than threshold_c.
+- DOES_NOT_EXCEED_THRESHOLD when the evidence makes it more likely that it
+  remains less than or equal to threshold_c.
+- NO_RECOMMENDATION only when the evidence cannot distinguish which direction is
+  more likely: the two sides are genuinely balanced, or a decisive live
+  observation is missing such that both directions remain equally plausible.
+
+Decide by preponderance of evidence, like a working forecaster, not by demanding
+proof of one side. A counter-scenario that is not 100% ruled out is NOT by
+itself a reason to return NO_RECOMMENDATION: record it under
+invalidation_conditions and watch_conditions instead. Likewise, an UNRESOLVED
+causal attribution, a missing optional product, or a below-HIGH confidence does
+not force NO_RECOMMENDATION when the remaining live observations still lean one
+way. Reserve NO_RECOMMENDATION for the cases where the preponderance itself is
+absent or the direction could genuinely go either way.
 
 Respect task.operator='>' exactly. For an integer reported-METAR task, use the
 case file's required_reported_temperature_c. For example, >29 C requires at
@@ -150,11 +160,8 @@ with Z. Leave it null when the frozen evidence cannot support a useful window.
 
 Apply the evidence hierarchy in the frozen catalog. A formal directional
 recommendation must be grounded in cited live observations, deterministic
-derivations from those observations, or remote sensing.
-FORECAST_GUIDANCE is contextual and cannot alone justify EXCEEDS_THRESHOLD or
-DOES_NOT_EXCEED_THRESHOLD. If the observed
-phenomenon or causal attribution remains unresolved and neither threshold
-scenario has a clear observational advantage, return NO_RECOMMENDATION.
+derivations from those observations, or remote sensing. FORECAST_GUIDANCE is
+contextual and cannot alone justify EXCEEDS_THRESHOLD or DOES_NOT_EXCEED_THRESHOLD.
 
 Also provide the secondary heating-chain diagnosis fields in AnalysisProposal:
 path_tendency, heating_phase, mechanism, invalidation/watch conditions and

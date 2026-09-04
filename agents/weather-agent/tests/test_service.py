@@ -25,6 +25,29 @@ from weather_agent.validation import missing_evidence_requirements, validate_pro
 UTC = timezone.utc
 
 
+def _with_scene(evidence, focus_obstruction, confidence):
+    return evidence.model_copy(
+        update={
+            "items": [
+                item.model_copy(
+                    update={
+                        "values": {
+                            **item.values,
+                            "semantic_interpretation": {
+                                "focus_obstruction": focus_obstruction,
+                                "confidence": confidence,
+                            },
+                        }
+                    }
+                )
+                if item.source_group == "satellite_scene"
+                else item
+                for item in evidence.items
+            ]
+        }
+    )
+
+
 class FrozenEvidenceProvider:
     async def collect(self, station, as_of, profile):
         groups = (
@@ -269,6 +292,7 @@ def test_high_confidence_clear_scene_can_substitute_for_sparse_clot_value() -> N
                 values={
                     "product": "SWR",
                     "qualifies_as_scalar_swr": True,
+                    "recent_six_point_mean": 620.0,
                 },
             ),
         ],
@@ -291,27 +315,40 @@ def test_high_confidence_clear_scene_can_substitute_for_sparse_clot_value() -> N
 
     assert missing_evidence_requirements(evidence, reduced_profile) == []
 
-    uncertain_scene = evidence.model_copy(
+    # MEDIUM confidence with a CLEAR focus is now sufficient when SWR is strong.
+    medium_scene = _with_scene(evidence, "CLEAR", "MEDIUM")
+    assert missing_evidence_requirements(medium_scene, reduced_profile) == []
+
+    # A PARTIAL focus is also acceptable under sustained strong SWR.
+    partial_scene = _with_scene(evidence, "PARTIAL", "MEDIUM")
+    assert missing_evidence_requirements(partial_scene, reduced_profile) == []
+
+    # LOW confidence and EXTENSIVE obstruction still withhold CLOT.
+    low_scene = _with_scene(evidence, "CLEAR", "LOW")
+    assert missing_evidence_requirements(low_scene, reduced_profile) == [
+        "radiation_cloud",
+        "radiation_cloud:CLOT",
+    ]
+    extensive_scene = _with_scene(evidence, "EXTENSIVE", "HIGH")
+    assert missing_evidence_requirements(extensive_scene, reduced_profile) == [
+        "radiation_cloud",
+        "radiation_cloud:CLOT",
+    ]
+
+    # Weak insolation cannot waive the quantitative cloud product.
+    weak_swr = evidence.model_copy(
         update={
             "items": [
                 item.model_copy(
-                    update={
-                        "values": {
-                            **item.values,
-                            "semantic_interpretation": {
-                                "focus_obstruction": "CLEAR",
-                                "confidence": "MEDIUM",
-                            },
-                        }
-                    }
+                    update={"values": {**item.values, "recent_six_point_mean": 320.0}}
                 )
-                if item.source_group == "satellite_scene"
+                if item.source_group == "surface_radiation"
                 else item
                 for item in evidence.items
             ]
         }
     )
-    assert missing_evidence_requirements(uncertain_scene, reduced_profile) == [
+    assert missing_evidence_requirements(weak_swr, reduced_profile) == [
         "radiation_cloud",
         "radiation_cloud:CLOT",
     ]
