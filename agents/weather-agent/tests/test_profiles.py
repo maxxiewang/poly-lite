@@ -13,6 +13,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     rksi = repository.load("rksi")
     rkpk = repository.load("rkpk")
     uuww = repository.load("uuww")
+    llbg = repository.load("llbg")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -134,6 +135,25 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert (
         "按季节区分太阳升温窗口与日落后平流增温窗口"
         in uuww.priority_mechanisms
+    )
+    assert llbg.policy_version == "llbg-v1"
+    assert llbg.decision_architecture == "scientific_threshold_debate"
+    assert llbg.polymarket_city_name == "Tel Aviv"
+    assert llbg.timezone == "Asia/Jerusalem"
+    assert llbg.elevation_m == 50
+    assert llbg.expected_peak_local_hour_median == 12
+    assert llbg.dry_heating_dewpoint_depression_c is None
+    assert llbg.himawari_supported is False
+    assert llbg.satellite_provider == "meteosat"
+    assert "forecast_context" in llbg.minimum_evidence_groups
+    assert "satellite_scene" in llbg.minimum_evidence_groups
+    assert "radiation_cloud" not in llbg.minimum_evidence_groups
+    assert llbg.minimum_semantic_success_groups == []
+    assert llbg.conditional_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" not in llbg.minimum_evidence_groups
+    assert (
+        "地中海海风到站、延迟及本站风温湿协同响应"
+        in llbg.priority_mechanisms
     )
     assert lemd.policy_version == "lemd-v6"
     assert lemd.decision_architecture == "scientific_threshold_debate"

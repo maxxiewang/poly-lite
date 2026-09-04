@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 from weather_agent.cli import (
     STATION_CHOICES,
     _fetch_radar,
@@ -323,8 +325,11 @@ def test_regional_satellite_fetch_routes_lemd_to_meteosat(
     assert package.station == "LEMD"
 
 
-def test_uuww_dynamic_registry_uses_meteosat_without_himawari(tmp_path) -> None:
-    profile = StationProfileRepository().load("UUWW")
+@pytest.mark.parametrize("station", ["UUWW", "LLBG"])
+def test_eastern_meteosat_dynamic_registry_uses_no_himawari(
+    tmp_path, station
+) -> None:
+    profile = StationProfileRepository().load(station)
     runtime = WeatherRuntimeConfig(
         artifact_directory=str(tmp_path / "artifacts"),
         meteosat=True,
@@ -338,15 +343,16 @@ def test_uuww_dynamic_registry_uses_meteosat_without_himawari(tmp_path) -> None:
         runtime,
     )
 
-    assert "UUWW" in STATION_CHOICES
+    assert station in STATION_CHOICES
     assert {item["name"] for item in registry.catalog()} == {
         "recent_station_metar_analogs",
         "meteosat_region_sequence",
     }
 
 
-def test_regional_satellite_fetch_routes_uuww_to_meteosat(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize("station", ["UUWW", "LLBG"])
+def test_regional_satellite_fetch_routes_eastern_meteosat_stations(
+    tmp_path, monkeypatch, station
 ) -> None:
     class FixedProvider:
         async def collect(self, station, as_of, profile):
@@ -359,7 +365,7 @@ def test_regional_satellite_fetch_routes_uuww_to_meteosat(
     )
     package = asyncio.run(
         _fetch_region(
-            "UUWW",
+            station,
             str(tmp_path / "weather.sqlite3"),
             str(tmp_path / "artifacts"),
             60,
@@ -373,7 +379,7 @@ def test_regional_satellite_fetch_routes_uuww_to_meteosat(
         )
     )
 
-    assert package.station == "UUWW"
+    assert package.station == station
 
 
 def test_regional_satellite_fetch_routes_kdal_to_goes(tmp_path, monkeypatch) -> None:

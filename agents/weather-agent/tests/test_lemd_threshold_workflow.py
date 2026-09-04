@@ -63,6 +63,10 @@ METEOSAT_STATION_PLANS = {
         "policy_version": "uuww-v1",
         "mechanism": "按季节区分太阳升温窗口与日落后平流增温窗口",
     },
+    "LLBG": {
+        "policy_version": "llbg-v1",
+        "mechanism": "地中海海风到站、延迟及本站风温湿协同响应",
+    },
 }
 
 

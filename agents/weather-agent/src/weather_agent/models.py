@@ -21,6 +21,7 @@ SUPPORTED_STATIONS = frozenset(
         "RKSI",
         "RKPK",
         "UUWW",
+        "LLBG",
         "LEMD",
         "KDAL",
         "SBGR",

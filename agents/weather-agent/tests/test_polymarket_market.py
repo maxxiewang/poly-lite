@@ -50,8 +50,10 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
                     {
                         "id": "event-1",
                         "title": "Highest temperature in Dallas on August 28?",
-                        "description": "NOAA KDAL whole-degree settlement.",
-                        "resolutionSource": "https://www.weather.gov/wrh/timeseries?site=kdal",
+                        "description": (
+                            "NOAA KDAL whole-degree settlement: "
+                            "https://www.weather.gov/wrh/timeseries?site=kdal."
+                        ),
                         "markets": [
                             {
                                 "id": "market-100",
@@ -124,7 +126,10 @@ def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> N
     assert snapshot.station == "KDAL"
     assert snapshot.resolution_station == "KDAL"
     assert snapshot.resolution_source.endswith("site=kdal")
-    assert snapshot.event_description == "NOAA KDAL whole-degree settlement."
+    assert snapshot.event_description == (
+        "NOAA KDAL whole-degree settlement: "
+        "https://www.weather.gov/wrh/timeseries?site=kdal."
+    )
     assert quote.gamma_yes_probability == 0.65
     assert quote.yes_token_id == "yes-100"
     assert quote.no_token_id == "no-100"

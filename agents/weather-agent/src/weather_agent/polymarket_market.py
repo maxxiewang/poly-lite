@@ -199,6 +199,8 @@ class PolymarketWeatherMarketClient:
                 ),
                 None,
             )
+        if resolution_source is None:
+            resolution_source = _resolution_source_from_description(event_description)
         resolution_station = _resolution_station(resolution_source)
         if resolution_station is not None and resolution_station != station.upper():
             raise ValueError(
@@ -545,6 +547,17 @@ def _resolution_station(source: str | None) -> str | None:
         return None
     station = values[0].strip().upper()
     return station if len(station) == 4 and station.isalnum() else None
+
+
+def _resolution_source_from_description(description: str | None) -> str | None:
+    """Recover a station-bearing settlement URL when Gamma omits its field."""
+    if description is None:
+        return None
+    for match in re.findall(r"https?://[^\s<>\"']+", description):
+        candidate = match.rstrip(".,;:!?)]}")
+        if _resolution_station(candidate) is not None:
+            return candidate
+    return None
 
 
 def _number_at(values: list[Any], index: int) -> float | None:

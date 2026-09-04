@@ -91,6 +91,8 @@ def _report(
             if submission.station == "RKPK"
             else "uuww-v1"
             if submission.station == "UUWW"
+            else "llbg-v1"
+            if submission.station == "LLBG"
             else "kdal-v4"
             if submission.station == "KDAL"
             else "zbaa-v9"
@@ -504,6 +506,31 @@ def test_server_accepts_uuww_after_scientific_workflow_onboarding(tmp_path) -> N
     assert created.status_code == 202
     assert terminal["station"] == "UUWW"
     assert terminal["threshold_c"] == 20
+    assert terminal["status"] == "COMPLETED"
+    assert terminal["decision"] == "YES"
+
+
+def test_server_accepts_llbg_after_scientific_workflow_onboarding(tmp_path) -> None:
+    async def runner(submission: WeatherTaskSubmission, task_id: str):
+        return _report(submission, task_id)
+
+    app = create_app(_config(tmp_path), runner=runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    with TestClient(app) as client:
+        created = client.post(
+            "/v1/weather/tasks",
+            json={
+                "request_id": "next-llbg-20260904-gt31",
+                "station": "LLBG",
+                "threshold_c": 31,
+            },
+            headers=headers,
+        )
+        terminal = _wait_for_terminal(client, created.json()["task_id"])
+
+    assert created.status_code == 202
+    assert terminal["station"] == "LLBG"
+    assert terminal["threshold_c"] == 31
     assert terminal["status"] == "COMPLETED"
     assert terminal["decision"] == "YES"
 
