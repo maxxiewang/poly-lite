@@ -1,4 +1,4 @@
-"""LEMD migration acceptance with real CLI wiring and mocked external IO."""
+"""Meteosat-station acceptance with real CLI wiring and mocked external IO."""
 
 import asyncio
 import json
@@ -54,8 +54,22 @@ class BackgroundFixture:
         ]
 
 
+METEOSAT_STATION_PLANS = {
+    "LEMD": {
+        "policy_version": "lemd-v6",
+        "mechanism": "干燥边界层中的持续短波辐射升温",
+    },
+    "UUWW": {
+        "policy_version": "uuww-v1",
+        "mechanism": "按季节区分太阳升温窗口与日落后平流增温窗口",
+    },
+}
+
+
 @pytest.fixture
-def lemd_harness(monkeypatch, tmp_path):
+def meteosat_harness(request, monkeypatch, tmp_path):
+    station = request.param
+    plan = METEOSAT_STATION_PLANS[station]
     clock = SimpleNamespace(
         now=datetime(2026, 8, 31, 12, 30, tzinfo=timezone.utc)
     )
@@ -79,7 +93,9 @@ def lemd_harness(monkeypatch, tmp_path):
             return clock.now.astimezone(tz)
 
     async def no_network(*args, **kwargs):
-        pytest.fail("LEMD migration acceptance must not make live HTTP requests")
+        pytest.fail(
+            f"{station} Meteosat acceptance must not make live HTTP requests"
+        )
 
     async def aviation(self, station, as_of, profile):
         sources.append("aviation")
@@ -141,8 +157,9 @@ def lemd_harness(monkeypatch, tmp_path):
     async def fake_run(agent, *, input, max_turns, context=None):
         payload = json.loads(input)
         calls.append((agent.name, payload))
-        assert "LEMD" in agent.instructions
+        assert station in agent.instructions
         assert "Meteosat" in agent.instructions
+        assert plan["mechanism"] in agent.instructions
         if context is not None:
             session = context.session
             expected_tools = set()
@@ -156,7 +173,7 @@ def lemd_harness(monkeypatch, tmp_path):
             ids = [item.evidence_id for item in session.snapshot().items]
             assessment = CaseFileAssessment(
                 status=EvidenceAssessmentStatus.MIXED,
-                finding="Offline LEMD evidence fixture",
+                finding=f"Offline {station} evidence fixture",
                 confidence=Predictability.MEDIUM,
                 supporting_evidence_ids=ids,
             )
@@ -164,7 +181,7 @@ def lemd_harness(monkeypatch, tmp_path):
                 MechanismHypothesis(
                     hypothesis_id=category.value.lower(),
                     category=category,
-                    statement=f"Evaluate {category.value} for LEMD",
+                    statement=f"Evaluate {category.value} for {station}",
                     status=AlternativeExplanationStatus.OPEN,
                     threshold_effect=EvidenceAssessmentStatus.MIXED,
                     expected_signatures=["A future observation distinguishes this case"],
@@ -243,7 +260,7 @@ def lemd_harness(monkeypatch, tmp_path):
                     for evidence_id in ("current", "scene")
                     if evidence_id in case_file["evidence_ids"]
                 ],
-                rationale="Offline Madrid mechanism fixture",
+                rationale=f"Offline {station} mechanism fixture",
                 threshold_c=case_file["task"]["threshold_c"],
                 threshold_verdict=ThresholdVerdict.EXCEEDS_THRESHOLD,
                 threshold_predictability=Predictability.MEDIUM,
@@ -280,7 +297,7 @@ def lemd_harness(monkeypatch, tmp_path):
 
     async def run(threshold=31):
         return await cli._analyze(
-            "LEMD",
+            station,
             18,
             database,
             True,
@@ -299,21 +316,28 @@ def lemd_harness(monkeypatch, tmp_path):
         calls=calls,
         sources=sources,
         database=database,
+        station=station,
+        policy_version=plan["policy_version"],
     )
 
 
-def test_lemd_formal_entry_runs_shared_scientific_chain(lemd_harness):
-    run = asyncio.run(lemd_harness.run())
+@pytest.mark.parametrize(
+    "meteosat_harness", METEOSAT_STATION_PLANS, indirect=True
+)
+def test_meteosat_station_formal_entry_runs_shared_scientific_chain(
+    meteosat_harness,
+):
+    run = asyncio.run(meteosat_harness.run())
 
-    assert lemd_harness.sources[0] == "aviation"
-    assert set(lemd_harness.sources) == {
+    assert meteosat_harness.sources[0] == "aviation"
+    assert set(meteosat_harness.sources) == {
         "aviation",
         "meteosat",
     }
-    assert len(lemd_harness.calls) == 4
+    assert len(meteosat_harness.calls) == 4
     shared_case_files = [
         payload["investigation_case_file"]
-        for _, payload in lemd_harness.calls[1:]
+        for _, payload in meteosat_harness.calls[1:]
     ]
     assert shared_case_files[0] == shared_case_files[1] == shared_case_files[2]
     task = run.decision_trace.investigation_case_file.task
@@ -322,41 +346,54 @@ def test_lemd_formal_entry_runs_shared_scientific_chain(lemd_harness):
     assert task.current_temperature_c == 30
     assert task.remaining_warming_required_c == 2
     assert run.state.local_date == date(2026, 8, 31)
-    assert run.signal.policy_version == "lemd-v6"
+    assert run.signal.policy_version == meteosat_harness.policy_version
     assert run.signal.threshold_signal_eligible
     assert run.task_report.publication_status.value == "RELEASED"
-    repository = SQLiteWeatherRepository(lemd_harness.database)
+    repository = SQLiteWeatherRepository(meteosat_harness.database)
     assert repository.count_signals() == repository.count_investigations() == 1
-    assert len(repository.list_decision_traces("LEMD")) == 1
+    assert len(repository.list_decision_traces(meteosat_harness.station)) == 1
 
 
 @pytest.mark.parametrize("missing", ["meteosat", "semantic"])
-def test_lemd_required_inputs_withhold_publication(lemd_harness, missing):
+@pytest.mark.parametrize(
+    "meteosat_harness", METEOSAT_STATION_PLANS, indirect=True
+)
+def test_meteosat_station_required_inputs_withhold_publication(
+    meteosat_harness, missing
+):
     if missing == "meteosat":
-        lemd_harness.runtime.meteosat = False
+        meteosat_harness.runtime.meteosat = False
     else:
-        lemd_harness.options.semantic = "FAILED"
+        meteosat_harness.options.semantic = "FAILED"
 
-    run = asyncio.run(lemd_harness.run())
+    run = asyncio.run(meteosat_harness.run())
 
     assert not run.signal.threshold_signal_eligible
     assert run.task_report.answer is None
     assert run.task_report.publication_status.value == "WITHHELD"
 
 
-def test_lemd_stable_day_keeps_conditional_visual_policy(lemd_harness):
-    lemd_harness.options.risk = False
-    lemd_harness.options.semantic = "NOT_CONFIGURED"
+@pytest.mark.parametrize(
+    "meteosat_harness", METEOSAT_STATION_PLANS, indirect=True
+)
+def test_meteosat_station_stable_day_keeps_conditional_visual_policy(
+    meteosat_harness,
+):
+    meteosat_harness.options.risk = False
+    meteosat_harness.options.semantic = "NOT_CONFIGURED"
 
-    run = asyncio.run(lemd_harness.run())
+    run = asyncio.run(meteosat_harness.run())
 
     assert run.signal.threshold_signal_eligible
 
 
-def test_lemd_retries_failed_meteosat_prefetch(lemd_harness):
-    lemd_harness.options.flaky_meteosat = True
+@pytest.mark.parametrize(
+    "meteosat_harness", METEOSAT_STATION_PLANS, indirect=True
+)
+def test_meteosat_station_retries_failed_prefetch(meteosat_harness):
+    meteosat_harness.options.flaky_meteosat = True
 
-    run = asyncio.run(lemd_harness.run())
+    run = asyncio.run(meteosat_harness.run())
 
     calls = [
         call
@@ -367,8 +404,13 @@ def test_lemd_retries_failed_meteosat_prefetch(lemd_harness):
     assert run.signal.threshold_signal_eligible
 
 
-def test_lemd_requires_threshold_before_external_work(lemd_harness):
+@pytest.mark.parametrize(
+    "meteosat_harness", METEOSAT_STATION_PLANS, indirect=True
+)
+def test_meteosat_station_requires_threshold_before_external_work(
+    meteosat_harness,
+):
     with pytest.raises(ValueError, match="requires --threshold-c"):
-        asyncio.run(lemd_harness.run(None))
-    assert not lemd_harness.sources
-    assert not lemd_harness.calls
+        asyncio.run(meteosat_harness.run(None))
+    assert not meteosat_harness.sources
+    assert not meteosat_harness.calls

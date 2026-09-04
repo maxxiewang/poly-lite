@@ -12,6 +12,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zsqd = repository.load("zsqd")
     rksi = repository.load("rksi")
     rkpk = repository.load("rkpk")
+    uuww = repository.load("uuww")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -115,6 +116,24 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert (
         "三面近山与南侧海洋开口下的地形风和海洋边界层"
         in rkpk.priority_mechanisms
+    )
+    assert uuww.policy_version == "uuww-v1"
+    assert uuww.decision_architecture == "scientific_threshold_debate"
+    assert uuww.polymarket_city_name == "Moscow"
+    assert uuww.timezone == "Europe/Moscow"
+    assert uuww.elevation_m == 209
+    assert uuww.expected_peak_local_hour_median is None
+    assert uuww.himawari_supported is False
+    assert uuww.satellite_provider == "meteosat"
+    assert "forecast_context" in uuww.minimum_evidence_groups
+    assert "satellite_scene" in uuww.minimum_evidence_groups
+    assert "radiation_cloud" not in uuww.minimum_evidence_groups
+    assert uuww.minimum_semantic_success_groups == []
+    assert uuww.conditional_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" not in uuww.minimum_evidence_groups
+    assert (
+        "按季节区分太阳升温窗口与日落后平流增温窗口"
+        in uuww.priority_mechanisms
     )
     assert lemd.policy_version == "lemd-v6"
     assert lemd.decision_architecture == "scientific_threshold_debate"

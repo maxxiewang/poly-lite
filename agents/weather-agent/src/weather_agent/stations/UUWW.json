@@ -1,0 +1,42 @@
+{
+  "station": "UUWW",
+  "name": "莫斯科伏努科沃国际机场",
+  "timezone": "Europe/Moscow",
+  "latitude": 55.5915,
+  "longitude": 37.2615,
+  "elevation_m": 209,
+  "policy_version": "uuww-v1",
+  "decision_architecture": "scientific_threshold_debate",
+  "polymarket_city_name": "Moscow",
+  "himawari_supported": false,
+  "satellite_provider": "meteosat",
+  "wind_shift_watch_degrees": 45,
+  "climate_notes": [
+    "莫斯科最高温市场明确以伏努科沃机场UUWW的NOAA整数摄氏度观测结算；只能用UUWW本站有效METAR/SPECI判断严格温度阈值，其他莫斯科机场和市区温度不得进入正式证据。",
+    "2016至2025年同站资料显示春夏日高的中位出现时刻约为14时、秋季约13时，但冷季存在显著的非太阳增温路径；因此不配置单一全年峰值时刻。",
+    "冬季约有一成以上样本在18时后刷新日高，暖平流、锋面过境和云层保温可在日落后继续抬温；剩余太阳窗口不能被当作剩余温度变化窗口，也不能仅因日落而判断封顶。",
+    "暖季主要检查连续太阳加热、层云或锋面云带削弱、低云雾消散和午后对流中断；一次同温平台不能自动解释为封顶，必须结合后续本站报文及Meteosat连续云场。",
+    "降雪报文不等于机场地表积雪状态；积雪反照率、低太阳高度和融雪潜热可能限制感热升温，但当前Weather Agent没有独立积雪深度来源，相关判断必须保留数据缺口。",
+    "TAF TX和变化组是UUWW的重要天气尺度背景，历史冻结测试表明TAF本身已是强基线；TAF仍不能单独发布阈值方向，Agent必须说明卫星、本站路径或相似日相对TAF增加了什么可复核信息。",
+    "当前Weather Agent不采集NWP低层温度和平流场；在冬季临界阈值、锋面时序不清或日落后仍可能增温的情景中，缺少这一维度应降低可预测性并在方向无法区分时输出WAIT。",
+    "Himawari不覆盖UUWW；使用EUMETSAT Meteosat MTG FCI区域图像。渲染亮度不是定量辐射或校准云温，只有成功视觉语义才能引用具体云场解释。"
+  ],
+  "priority_mechanisms": [
+    "按季节区分太阳升温窗口与日落后平流增温窗口",
+    "低层冷暖平流、锋面时序及本站风温湿协同变化",
+    "层云、低云雾和锋面云带的侵入或消散",
+    "积雪、低太阳高度和融雪过程对地表能量的限制",
+    "暖季持续辐射升温、午后对流和降水中断",
+    "TAF强基线与当日异常观测之间的偏差"
+  ],
+  "minimum_evidence_groups": [
+    "surface_observation",
+    "forecast_context",
+    "solar_window",
+    "satellite_scene"
+  ],
+  "minimum_semantic_success_groups": [],
+  "conditional_semantic_success_groups": [
+    "satellite_scene"
+  ]
+}

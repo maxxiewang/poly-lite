@@ -323,6 +323,59 @@ def test_regional_satellite_fetch_routes_lemd_to_meteosat(
     assert package.station == "LEMD"
 
 
+def test_uuww_dynamic_registry_uses_meteosat_without_himawari(tmp_path) -> None:
+    profile = StationProfileRepository().load("UUWW")
+    runtime = WeatherRuntimeConfig(
+        artifact_directory=str(tmp_path / "artifacts"),
+        meteosat=True,
+    )
+
+    registry = _dynamic_investigation_registry(
+        str(tmp_path / "weather.sqlite3"),
+        18,
+        True,
+        profile,
+        runtime,
+    )
+
+    assert "UUWW" in STATION_CHOICES
+    assert {item["name"] for item in registry.catalog()} == {
+        "recent_station_metar_analogs",
+        "meteosat_region_sequence",
+    }
+
+
+def test_regional_satellite_fetch_routes_uuww_to_meteosat(
+    tmp_path, monkeypatch
+) -> None:
+    class FixedProvider:
+        async def collect(self, station, as_of, profile):
+            assert profile.satellite_provider == "meteosat"
+            return EvidencePackage(station=station, as_of=as_of)
+
+    monkeypatch.setattr(
+        "weather_agent.cli._meteosat_provider",
+        lambda *args, **kwargs: FixedProvider(),
+    )
+    package = asyncio.run(
+        _fetch_region(
+            "UUWW",
+            str(tmp_path / "weather.sqlite3"),
+            str(tmp_path / "artifacts"),
+            60,
+            5,
+            1,
+            None,
+            None,
+            False,
+            None,
+            WeatherRuntimeConfig(),
+        )
+    )
+
+    assert package.station == "UUWW"
+
+
 def test_regional_satellite_fetch_routes_kdal_to_goes(tmp_path, monkeypatch) -> None:
     class FixedProvider:
         async def collect(self, station, as_of, profile):
