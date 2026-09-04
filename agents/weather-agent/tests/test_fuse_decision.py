@@ -4,13 +4,18 @@ from types import SimpleNamespace
 import pytest
 
 from weather_agent.fuse_decision import (
+    CityFuseAction,
+    CityFuseDecision,
+    CityFuseDecisionRequest,
     FuseDecision,
     FuseDecisionAction,
     FuseDecisionRequest,
     FuseMarketState,
     FusePositionSnapshot,
     FuseSpeciContext,
+    OpenAICityFuseDecisionAnalyst,
     OpenAIFuseDecisionAnalyst,
+    build_city_fuse_decision_prompt,
     build_fuse_decision_prompt,
 )
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
@@ -96,4 +101,57 @@ def test_decide_fail_safe_exit_after_reconnects() -> None:
     # One initial attempt plus two reconnects, then fail-safe exit.
     assert calls == 3
     assert decision.action is FuseDecisionAction.EXIT
+    assert "兜底" in decision.reason
+
+
+def _city_request() -> CityFuseDecisionRequest:
+    return CityFuseDecisionRequest(
+        request_id="city-fuse-test",
+        station="ZBAA",
+        city_name="Beijing",
+        local_date="2026-09-04",
+        speci=FuseSpeciContext(
+            speci_count=4,
+            count_threshold=3,
+            is_bucket_shift=True,
+            previous_prediction_c=30.2,
+            current_prediction_c=30.8,
+            trigger_type="SPECI_NEW",
+            latest_report="SPECI ZBAA 040900Z 18006KT 9999 TSRA SCT030CB 31/24 Q1008=",
+        ),
+    )
+
+
+def test_city_fuse_rejects_recheck_on_fuse() -> None:
+    with pytest.raises(ValueError):
+        CityFuseDecision(action=CityFuseAction.FUSE, reason="go", recheck_in_minutes=10)
+
+
+def test_city_fuse_pass_may_be_indefinite_or_recheck() -> None:
+    assert CityFuseDecision(action=CityFuseAction.PASS, reason="wait").recheck_in_minutes is None
+    assert CityFuseDecision(action=CityFuseAction.PASS, reason="wait", recheck_in_minutes=10).recheck_in_minutes == 10
+
+
+def test_city_fuse_prompt_includes_speci_report() -> None:
+    prompt = build_city_fuse_decision_prompt(_city_request())
+    assert "SPECI ZBAA" in prompt
+
+
+def test_city_fuse_decide_fail_safe_fuse_after_reconnects() -> None:
+    calls = 0
+
+    async def failing_run(agent, *, input, max_turns):
+        nonlocal calls
+        calls += 1
+        raise RuntimeError("boom")
+
+    analyst = OpenAICityFuseDecisionAnalyst(
+        OpenAIWeatherAnalyst(model="test-model"),
+        reconnect_attempts=2,
+        reconnect_backoff_seconds=0.0,
+        run_agent=failing_run,
+    )
+    decision = asyncio.run(analyst.decide(_city_request()))
+    assert calls == 3
+    assert decision.action is CityFuseAction.FUSE
     assert "兜底" in decision.reason

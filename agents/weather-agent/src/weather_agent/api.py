@@ -22,8 +22,11 @@ from weather_agent.config import WeatherAgentConfig
 from weather_agent.models import SUPPORTED_STATIONS, TaskDecisionReport
 from weather_agent.investigation import InvestigationTrace
 from weather_agent.fuse_decision import (
+    CityFuseDecision,
+    CityFuseDecisionRequest,
     FuseDecision,
     FuseDecisionRequest,
+    OpenAICityFuseDecisionAnalyst,
     OpenAIFuseDecisionAnalyst,
 )
 
@@ -34,6 +37,10 @@ WeatherTaskRunner = Callable[
 
 FuseDecisionRunner = Callable[
     [FuseDecisionRequest], Awaitable[FuseDecision]
+]
+
+CityFuseDecisionRunner = Callable[
+    [CityFuseDecisionRequest], Awaitable[CityFuseDecision]
 ]
 
 
@@ -92,10 +99,12 @@ def create_app(
     *,
     runner: WeatherTaskRunner | None = None,
     fuse_runner: FuseDecisionRunner | None = None,
+    city_fuse_runner: CityFuseDecisionRunner | None = None,
 ) -> FastAPI:
     repository = WeatherApiTaskRepository(config.weather.database)
     task_runner = runner or _default_runner(config)
     fuse_decision_runner = fuse_runner or _default_fuse_runner(config)
+    city_fuse_decision_runner = city_fuse_runner or _default_city_fuse_runner(config)
     worker = InProcessWeatherTaskWorker(
         repository,
         task_runner,
@@ -108,6 +117,7 @@ def create_app(
         app.state.task_repository = repository
         app.state.task_worker = worker
         app.state.fuse_decision_runner = fuse_decision_runner
+        app.state.city_fuse_decision_runner = city_fuse_decision_runner
         yield
         await worker.shutdown()
 
@@ -130,6 +140,15 @@ def create_app(
     )
     async def submit_fuse_decision(request: FuseDecisionRequest) -> FuseDecision:
         return await app.state.fuse_decision_runner(request)
+
+    @app.post(
+        "/v1/fuse/city-decisions",
+        response_model=CityFuseDecision,
+        dependencies=[Depends(require_auth)],
+        summary="Decide whether a SPECI shock should stop this city's buying",
+    )
+    async def submit_city_fuse_decision(request: CityFuseDecisionRequest) -> CityFuseDecision:
+        return await app.state.city_fuse_decision_runner(request)
 
     @app.post(
         "/v1/weather/tasks",
@@ -301,6 +320,14 @@ def _default_runner(config: WeatherAgentConfig) -> WeatherTaskRunner:
 
 def _default_fuse_runner(config: WeatherAgentConfig) -> FuseDecisionRunner:
     analyst = OpenAIFuseDecisionAnalyst.from_config(
+        config.llm,
+        reconnect_attempts=config.weather.fuse_reconnect_attempts,
+    )
+    return analyst.decide
+
+
+def _default_city_fuse_runner(config: WeatherAgentConfig) -> CityFuseDecisionRunner:
+    analyst = OpenAICityFuseDecisionAnalyst.from_config(
         config.llm,
         reconnect_attempts=config.weather.fuse_reconnect_attempts,
     )

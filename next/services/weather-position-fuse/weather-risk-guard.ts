@@ -6,7 +6,8 @@ import { metarCityLocalDate } from '@/services/metar-trader/metar-temperature-st
 import { detectAbnormalWeather } from './abnormal-weather'
 import { weatherPositionFuseExecutor, type WeatherFuseTrigger } from './weather-position-fuse-executor'
 import type { FuseMarketLadderSnapshot } from './market-window'
-import { assessSpeciImpact } from './speci-impact'
+import { assessSpeciImpact, speciImpactConfigFromEnv } from './speci-impact'
+import { decideCityFuse, type CityFuseDecisionInput } from './city-fuse-decision'
 
 const LOOKBACK_MS = 4 * 60 * 60_000
 const CACHE_MS = 60_000
@@ -23,6 +24,7 @@ type ScanResult = {
   status: 'clear' | 'risk' | 'unavailable'
   reason: string | null
   evidence?: WeatherRiskEvidence
+  cityFuse?: CityFuseDecisionInput
 }
 
 async function scanCity(city: City, localDate: string): Promise<ScanResult> {
@@ -82,7 +84,8 @@ async function scanCity(city: City, localDate: string): Promise<ScanResult> {
       isCorrection: Boolean(observation.is_correction),
     }))
   const inferences = weatherModelInferenceRepository.listInferencesForDate(stationIcao, localDate, 200)
-  const speciImpact = assessSpeciImpact({ observations: [...relevantObservations, ...persistedObservations], inferences })
+  const speciConfig = speciImpactConfigFromEnv()
+  const speciImpact = assessSpeciImpact({ observations: [...relevantObservations, ...persistedObservations], inferences, config: speciConfig })
   if (speciImpact.status === 'risk' && speciImpact.code && speciImpact.reason) {
     const storedObservation = speciImpact.currentInference?.metar_observation_id
       ? weatherModelInferenceRepository.getMetar(speciImpact.currentInference.metar_observation_id)
@@ -108,6 +111,14 @@ async function scanCity(city: City, localDate: string): Promise<ScanResult> {
           abnormal: [{ token: speciImpact.code, kind: 'speci-impact' }],
           details: { assessment: speciImpact },
         },
+      },
+      cityFuse: {
+        stationIcao,
+        cityName: city.nameEn,
+        localDate,
+        countThreshold: speciConfig.countThreshold,
+        latestReport: raw,
+        assessment: speciImpact,
       },
     }
   }
@@ -156,6 +167,44 @@ class WeatherRiskGuard {
     if (result.status === 'clear' || !result.evidence) return { status: 'clear', reason: null, checkedAt }
 
     const stationIcao = input.city.airportCode!.trim().toUpperCase()
+    // A SPECI shock is a city-level gate: ask the agent whether to fuse the city
+    // before recording the latch that blocks further buying.
+    if (result.evidence.triggerType === 'speci_impact' && result.cityFuse) {
+      const evidenceKey = result.evidence.evidence.dedupeKey
+      const existing = weatherPositionFuseRepository.getCityFuseDecision(input.eventSlug)
+      if (existing) {
+        if (existing.action === 'fuse') {
+          return { status: 'fused', reason: existing.reason ?? '城市当日已经进入天气熔断', checkedAt }
+        }
+        if (existing.evidence_key === evidenceKey) {
+          if (existing.recheck_at == null || Date.parse(existing.recheck_at) > Date.now()) {
+            return { status: 'clear', reason: existing.reason, checkedAt }
+          }
+        }
+      }
+      const decision = await decideCityFuse(result.cityFuse, `${input.eventSlug}:${evidenceKey}`)
+      if (decision.action === 'pass') {
+        const recheckAt = decision.recheck_in_minutes != null
+          ? new Date(Date.now() + decision.recheck_in_minutes * 60_000).toISOString()
+          : null
+        weatherPositionFuseRepository.recordCityFuseDecision({
+          eventSlug: input.eventSlug,
+          action: 'pass',
+          reason: decision.reason,
+          recheckAt,
+          evidenceKey,
+        })
+        return { status: 'clear', reason: decision.reason, checkedAt }
+      }
+      weatherPositionFuseRepository.recordCityFuseDecision({
+        eventSlug: input.eventSlug,
+        action: 'fuse',
+        reason: decision.reason,
+        recheckAt: null,
+        evidenceKey,
+      })
+    }
+
     await weatherPositionFuseExecutor.execute({
       cityName: input.city.nameEn,
       stationIcao,

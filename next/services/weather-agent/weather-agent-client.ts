@@ -64,6 +64,32 @@ export type FuseDecision = {
   recheck_in_minutes: number | null
 }
 
+export type CityFuseDecisionAction = 'fuse' | 'pass'
+
+export type CityFuseDecision = {
+  action: CityFuseDecisionAction
+  reason: string
+  recheck_in_minutes: number | null
+}
+
+export type FuseSpeciContext = {
+  speci_count: number
+  count_threshold: number
+  is_bucket_shift: boolean
+  previous_prediction_c: number | null
+  current_prediction_c: number | null
+  trigger_type: string
+  latest_report: string
+}
+
+export type CityFuseDecisionRequest = {
+  request_id: string
+  station: string
+  city_name: string
+  local_date: string
+  speci: FuseSpeciContext
+}
+
 export type FuseDecisionRequest = {
   request_id: string
   station: string
@@ -82,15 +108,7 @@ export type FuseDecisionRequest = {
     best_ask: number | null
     fused: boolean
   }
-  speci: {
-    speci_count: number
-    count_threshold: number
-    is_bucket_shift: boolean
-    previous_prediction_c: number | null
-    current_prediction_c: number | null
-    trigger_type: string
-    latest_report: string
-  }
+  speci: FuseSpeciContext
 }
 
 export type WeatherAgentFailureAudit = {
@@ -200,6 +218,15 @@ export function submitFuseDecision(input: FuseDecisionRequest) {
   // safe to exit, so give it enough time to finish rather than aborting early.
   const fuseDecisionTimeoutMs = Number(process.env.WEATHER_AGENT_FUSE_DECISION_TIMEOUT_MS ?? 120_000)
   return requestWeatherAgent<FuseDecision>('/v1/fuse/decisions', {
+    method: 'POST',
+    body: input,
+    timeoutMs: Number.isFinite(fuseDecisionTimeoutMs) ? fuseDecisionTimeoutMs : 120_000,
+  })
+}
+
+export function submitCityFuseDecision(input: CityFuseDecisionRequest) {
+  const fuseDecisionTimeoutMs = Number(process.env.WEATHER_AGENT_FUSE_DECISION_TIMEOUT_MS ?? 120_000)
+  return requestWeatherAgent<CityFuseDecision>('/v1/fuse/city-decisions', {
     method: 'POST',
     body: input,
     timeoutMs: Number.isFinite(fuseDecisionTimeoutMs) ? fuseDecisionTimeoutMs : 120_000,

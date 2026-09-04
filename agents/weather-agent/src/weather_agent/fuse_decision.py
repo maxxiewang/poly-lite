@@ -126,6 +126,135 @@ def _default_exit(reason: str) -> FuseDecision:
     )
 
 
+class CityFuseAction(str, Enum):
+    FUSE = "fuse"
+    PASS = "pass"
+
+
+class CityFuseDecisionRequest(BaseModel):
+    """Stable external contract for one city-level SPECI fuse decision."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: str = Field(min_length=1, max_length=200)
+    station: str = Field(min_length=1)
+    city_name: str = Field(min_length=1)
+    local_date: str = Field(min_length=1)
+    speci: FuseSpeciContext
+
+
+class CityFuseDecision(BaseModel):
+    """Whether a SPECI shock should stop this city's buying for the day."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: CityFuseAction
+    reason: str = Field(min_length=1)
+    recheck_in_minutes: int | None = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def action_recheck_consistency(self) -> "CityFuseDecision":
+        if self.action is CityFuseAction.FUSE and self.recheck_in_minutes is not None:
+            raise ValueError("a FUSE decision cannot request a recheck")
+        return self
+
+
+def build_city_fuse_decision_prompt(request: CityFuseDecisionRequest) -> str:
+    return """You are a city-level weather risk gatekeeper. Decide whether a
+SPECI shock should stop today's buying for this city. You are given frozen
+facts; you have no tools and must not fetch data or guess airport facts.
+
+Answer only the given structured decision. Decide FUSE when the latest SPECI
+report indicates a persistent or material change (for example the temperature
+clearly crosses a trading bucket, or repeated SPECI reports show the situation
+is unstable). Decide PASS when the report is transient, already priced in, or
+does not change the temperature materially. A PASS may either wait a number of
+minutes before rechecking (recheck_in_minutes set) or pass indefinitely without
+a further recheck (recheck_in_minutes null).
+
+Facts:
+{payload}""".format(payload=json.dumps(request.model_dump(mode="json"), ensure_ascii=False))
+
+
+def _default_city_fuse(reason: str) -> CityFuseDecision:
+    return CityFuseDecision(
+        action=CityFuseAction.FUSE,
+        reason=f"城市熔断决策模型不可用，按兜底规则熔断：{reason}",
+        recheck_in_minutes=None,
+    )
+
+
+class OpenAICityFuseDecisionAnalyst:
+    """Single structured city-fuse call with reconnect retries and fail-safe fuse."""
+
+    def __init__(
+        self,
+        base_analyst: OpenAIWeatherAnalyst,
+        *,
+        reconnect_attempts: int = 2,
+        reconnect_backoff_seconds: float = 1.0,
+        run_agent: Callable[..., Awaitable[Any]] | None = None,
+    ) -> None:
+        if reconnect_attempts < 1:
+            raise ValueError("city fuse reconnect_attempts must be positive")
+        self.base_analyst = base_analyst
+        self.reconnect_attempts = reconnect_attempts
+        self.reconnect_backoff_seconds = reconnect_backoff_seconds
+        self.run_agent = run_agent or Runner.run
+
+    @classmethod
+    def from_config(
+        cls,
+        config: LLMConfig,
+        *,
+        reconnect_attempts: int = 2,
+        model_override: str | None = None,
+    ) -> "OpenAICityFuseDecisionAnalyst":
+        analyst = OpenAIWeatherAnalyst.from_config(config, model_override=model_override)
+        return cls(analyst, reconnect_attempts=reconnect_attempts)
+
+    def build_agent(self) -> Agent:
+        return Agent(
+            name="City Fuse Decision Analyst",
+            instructions=(
+                "Decide FUSE or PASS for a city given a SPECI shock. "
+                "Return only the structured CityFuseDecision; never guess airport facts."
+            ),
+            model=self.base_analyst.model,
+            model_settings=self.base_analyst.model_settings,
+            output_type=compatible_agent_output_type(
+                CityFuseDecision, base_url=self.base_analyst.base_url
+            ),
+        )
+
+    async def decide(self, request: CityFuseDecisionRequest) -> CityFuseDecision:
+        payload = build_city_fuse_decision_prompt(request)
+        last_error: str | None = None
+        total_attempts = 1 + self.reconnect_attempts
+        for attempt in range(total_attempts):
+            try:
+                result = await run_with_transient_model_retry(
+                    lambda: self.run_agent(
+                        self.build_agent(),
+                        input=payload,
+                        max_turns=1,
+                    ),
+                    max_attempts=self.base_analyst.stage_max_attempts,
+                    backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
+                )
+                decision = result.final_output
+                if not isinstance(decision, CityFuseDecision):
+                    raise TypeError("Agents SDK returned an unexpected city fuse output")
+                return decision
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                last_error = type(error).__name__
+                if attempt < total_attempts - 1:
+                    await asyncio.sleep(self.reconnect_backoff_seconds)
+        return _default_city_fuse(last_error or "unknown")
+
+
 class OpenAIFuseDecisionAnalyst:
     """Single structured model call with reconnect retries and a fail-safe exit."""
 
