@@ -127,6 +127,22 @@ export type ThreeSourceConditionFuseTrigger = {
   marketLadder?: FuseMarketLadderSnapshot | null
 }
 
+export type SpeciPositionFuseTrigger = {
+  cityName: string
+  stationIcao: string
+  eventId: number
+  eventSlug: string
+  localDate: string
+  bucketLabel: string
+  position: PolymarketCurrentPosition
+  reason: string
+  sourceKey: string
+  evaluatedAt: string
+  snapshot: unknown
+  abnormalCodes: string[]
+  marketLadder?: FuseMarketLadderSnapshot | null
+}
+
 type PositionFuseContext = {
   triggerType: 'abnormal_weather' | 'speci_impact' | 'signal_condition_invalidated'
   cityName: string
@@ -394,6 +410,37 @@ class WeatherPositionFuseExecutor {
       reason: trigger.reason,
       snapshot: trigger.snapshot,
       weatherSource: null,
+      localDate: trigger.localDate,
+      bucketLabel: trigger.bucketLabel,
+      marketLadder: trigger.marketLadder ?? null,
+    }
+    const current = trigger.position
+    if (current.size <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    const result = await this.exitPosition(context, current)
+    if (result === 'ignored') return { positions: 0, completed: 0, partial: 0, shadow: 0 }
+    return {
+      positions: 1,
+      completed: result === 'completed' ? 1 : 0,
+      partial: result === 'partial' ? 1 : 0,
+      shadow: result === 'shadow' ? 1 : 0,
+    }
+  }
+
+  async executeSpeciPosition(trigger: SpeciPositionFuseTrigger) {
+    const context: PositionFuseContext = {
+      triggerType: 'speci_impact',
+      cityName: trigger.cityName,
+      stationIcao: trigger.stationIcao,
+      eventId: trigger.eventId,
+      eventSlug: trigger.eventSlug,
+      evidenceKey: trigger.sourceKey,
+      evidenceAt: trigger.evaluatedAt,
+      evidenceRaw: JSON.stringify(trigger.snapshot),
+      evidenceCodes: trigger.abnormalCodes,
+      signalId: null,
+      reason: trigger.reason,
+      snapshot: trigger.snapshot,
+      weatherSource: 'SPECI',
       localDate: trigger.localDate,
       bucketLabel: trigger.bucketLabel,
       marketLadder: trigger.marketLadder ?? null,

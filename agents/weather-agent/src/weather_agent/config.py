@@ -97,6 +97,9 @@ class WeatherRuntimeConfig(BaseModel):
     radar_lookback_minutes: int = Field(default=30, ge=10, le=60)
     radar_frame_count: int = Field(default=10, ge=1, le=10)
     artifact_directory: str = Field(default="weather-artifacts", min_length=1)
+    # Position-fuse exit decision: bounded reconnect retries before fail-safe exit.
+    fuse_reconnect_attempts: int = Field(default=2, ge=1, le=5)
+    fuse_reconnect_backoff_seconds: float = Field(default=1.0, ge=0, le=10)
 
 
 class ApiConfig(BaseModel):

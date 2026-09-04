@@ -517,3 +517,49 @@ def test_repository_migrates_legacy_succeeded_status(tmp_path) -> None:
     assert migrated is not None
     assert migrated.status is ApiTaskStatus.COMPLETED
     assert migrated.decision.value == "YES"
+
+
+def test_fuse_decision_endpoint_requires_auth_and_returns_decision(tmp_path) -> None:
+    from weather_agent.fuse_decision import (
+        FuseDecision,
+        FuseDecisionAction,
+        FuseDecisionRequest,
+    )
+
+    async def fuse_runner(request: FuseDecisionRequest) -> FuseDecision:
+        assert request.position.asset_id == "no-30"
+        return FuseDecision(action=FuseDecisionAction.EXIT, reason="invalidated")
+
+    app = create_app(_config(tmp_path), fuse_runner=fuse_runner)
+    headers = {"Authorization": "Bearer service-secret"}
+    body = {
+        "request_id": "fuse-test",
+        "station": "ZBAA",
+        "city_name": "Beijing",
+        "local_date": "2026-09-04",
+        "position": {
+            "asset_id": "no-30",
+            "bucket_label": "30C",
+            "size": 5.0,
+            "average_price": 0.85,
+            "current_price": 0.82,
+            "expires_at": "2026-09-04T23:59:59Z",
+        },
+        "market": {"best_bid": 0.80, "best_ask": 0.83, "fused": False},
+        "speci": {
+            "speci_count": 4,
+            "count_threshold": 3,
+            "is_bucket_shift": True,
+            "previous_prediction_c": 30.2,
+            "current_prediction_c": 30.8,
+            "trigger_type": "SPECI_NEW",
+            "latest_report": "ZBAA 040900Z 18006KT 9999 TSRA SCT030CB 31/24 Q1008",
+        },
+    }
+
+    with TestClient(app) as client:
+        assert client.post("/v1/fuse/decisions", json=body).status_code == 401
+        response = client.post("/v1/fuse/decisions", json=body, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["action"] == "exit"
+        assert response.json()["reason"] == "invalidated"

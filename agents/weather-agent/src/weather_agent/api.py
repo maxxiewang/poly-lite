@@ -21,10 +21,19 @@ from weather_agent.api_tasks import (
 from weather_agent.config import WeatherAgentConfig
 from weather_agent.models import SUPPORTED_STATIONS, TaskDecisionReport
 from weather_agent.investigation import InvestigationTrace
+from weather_agent.fuse_decision import (
+    FuseDecision,
+    FuseDecisionRequest,
+    OpenAIFuseDecisionAnalyst,
+)
 
 
 WeatherTaskRunner = Callable[
     [WeatherTaskSubmission, str], Awaitable[TaskDecisionReport]
+]
+
+FuseDecisionRunner = Callable[
+    [FuseDecisionRequest], Awaitable[FuseDecision]
 ]
 
 
@@ -82,9 +91,11 @@ def create_app(
     config: WeatherAgentConfig,
     *,
     runner: WeatherTaskRunner | None = None,
+    fuse_runner: FuseDecisionRunner | None = None,
 ) -> FastAPI:
     repository = WeatherApiTaskRepository(config.weather.database)
     task_runner = runner or _default_runner(config)
+    fuse_decision_runner = fuse_runner or _default_fuse_runner(config)
     worker = InProcessWeatherTaskWorker(
         repository,
         task_runner,
@@ -96,6 +107,7 @@ def create_app(
         repository.fail_unfinished_after_restart()
         app.state.task_repository = repository
         app.state.task_worker = worker
+        app.state.fuse_decision_runner = fuse_decision_runner
         yield
         await worker.shutdown()
 
@@ -109,6 +121,15 @@ def create_app(
     @app.get("/healthz", include_in_schema=False)
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.post(
+        "/v1/fuse/decisions",
+        response_model=FuseDecision,
+        dependencies=[Depends(require_auth)],
+        summary="Decide exit or hold for a held NO position under a SPECI shock",
+    )
+    async def submit_fuse_decision(request: FuseDecisionRequest) -> FuseDecision:
+        return await app.state.fuse_decision_runner(request)
 
     @app.post(
         "/v1/weather/tasks",
@@ -276,3 +297,11 @@ def _default_runner(config: WeatherAgentConfig) -> WeatherTaskRunner:
         return result.task_report
 
     return run
+
+
+def _default_fuse_runner(config: WeatherAgentConfig) -> FuseDecisionRunner:
+    analyst = OpenAIFuseDecisionAnalyst.from_config(
+        config.llm,
+        reconnect_attempts=config.weather.fuse_reconnect_attempts,
+    )
+    return analyst.decide

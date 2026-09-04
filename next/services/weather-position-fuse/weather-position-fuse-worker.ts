@@ -14,7 +14,8 @@ import { evaluateThreeSourceNoCondition } from './three-source-condition'
 import type { PolymarketCurrentPosition } from './polymarket-position-client'
 import { weatherPositionFuseExecutor } from './weather-position-fuse-executor'
 import { captureFuseMarketLadder } from './market-window'
-import { assessSpeciImpact } from './speci-impact'
+import { assessSpeciImpact, speciImpactConfigFromEnv } from './speci-impact'
+import { decideSpeciFuse } from './speci-fuse-decision'
 
 type FuseMarketSnapshot = {
   city: City
@@ -25,6 +26,7 @@ type FuseMarketSnapshot = {
     label: string
     yesAssetId: string
     noAssetId: string
+    marketEndAt?: string | null
   }>
 }
 
@@ -132,7 +134,7 @@ export class WeatherPositionFuseWorker {
 
       const abnormalStations = new Set<string>()
       const now = new Date()
-      const speciImpactStatus = await this.monitorSpeciImpacts(snapshots, observations, now)
+      const speciImpactStatus = await this.monitorSpeciImpacts(snapshots, observations, portfolio.positions, now)
       this.status.speciImpactStationCount = speciImpactStatus.risk
       if (speciImpactStatus.triggered) this.status.lastTriggerAt = new Date().toISOString()
       for (const observation of observations) {
@@ -223,10 +225,12 @@ export class WeatherPositionFuseWorker {
   private async monitorSpeciImpacts(
     snapshots: ReadonlyArray<FuseMarketSnapshot>,
     observations: ReadonlyArray<ParsedMetarObservation>,
+    positions: ReadonlyArray<PolymarketCurrentPosition>,
     now: Date,
   ) {
     let risk = 0
     let triggered = 0
+    const speciConfig = speciImpactConfigFromEnv()
     for (const snapshot of snapshots) {
       if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) continue
       const stationIcao = snapshot.city.airportCode?.trim().toUpperCase()
@@ -254,7 +258,7 @@ export class WeatherPositionFuseWorker {
           isCorrection: Boolean(observation.is_correction),
         }))
       const inferences = weatherModelInferenceRepository.listInferencesForDate(stationIcao, localDate, 200)
-      const assessment = assessSpeciImpact({ observations: [...relevantObservations, ...persistedObservations], inferences })
+      const assessment = assessSpeciImpact({ observations: [...relevantObservations, ...persistedObservations], inferences, config: speciConfig })
       if (assessment.status !== 'risk' || !assessment.code || !assessment.reason) continue
       risk += 1
 
@@ -269,38 +273,93 @@ export class WeatherPositionFuseWorker {
         ?? storedObservation?.raw_metar
         ?? `SPECI impact inferred from model inference #${assessment.currentInference?.id ?? 'unknown'}`
       const evidenceKey = `speci-impact:${snapshot.eventId}:${localDate}:${assessment.cause}:${assessment.currentInference?.id ?? assessment.speciCount}`
-      try {
-        const result = await weatherPositionFuseExecutor.execute({
-          cityName: snapshot.city.nameEn,
-          stationIcao,
-          eventId: snapshot.eventId,
-          eventSlug: snapshot.eventSlug,
-          localDate,
-          sourceType: 'SPECI',
-          triggerType: 'speci_impact',
-          reason: assessment.reason,
-          marketLadder: this.captureMarketLadder(snapshot),
-          evidence: {
-            dedupeKey: evidenceKey,
-            observedAt,
-            raw,
-            abnormal: [{ token: assessment.code, kind: 'speci-impact' }],
-            details: { assessment },
-          },
-        })
-        weatherPositionFuseRepository.recordProcessedEvidence({
-          sourceDedupeKey: evidenceKey,
-          stationIcao,
-          weatherSource: 'SPECI',
-          localDate,
-          observedAt,
-          rawReport: raw,
-          abnormalCodes: [assessment.code],
-        })
-        if (result.positions > 0) triggered += 1
-      } catch (error) {
-        this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+      const marketLadder = this.captureMarketLadder(snapshot)
+      const noAssetToLine = new Map(snapshot.lines.map((line) => [line.noAssetId, line]))
+
+      const eventPositions = positions.filter((position) => (
+        (!position.eventSlug || position.eventSlug === snapshot.eventSlug)
+        && noAssetToLine.has(position.asset)
+      ))
+      for (const position of eventPositions) {
+        const line = noAssetToLine.get(position.asset)!
+        const existing = weatherPositionFuseRepository.getFuseDecision(snapshot.eventSlug, position.asset)
+        if (existing) {
+          // A newer SPECI shock is a materially new question even under hold.
+          if (existing.action === 'exit' || existing.evidence_key === evidenceKey) {
+            if (existing.action === 'exit') continue
+            // hold: honor indefinite hold or an unelapsed recheck window.
+            if (existing.recheck_at == null || Date.parse(existing.recheck_at) > Date.now()) continue
+          }
+        }
+        const quote = this.options.getMarketQuote?.(position.asset)
+        try {
+          const decision = await decideSpeciFuse({
+            stationIcao,
+            cityName: snapshot.city.nameEn,
+            localDate,
+            bucketLabel: line.label,
+            marketEndAt: line.marketEndAt ?? null,
+            bestBid: quote?.bestBid ?? null,
+            bestAsk: quote?.bestAsk ?? null,
+            fused: false,
+            countThreshold: speciConfig.countThreshold,
+            latestReport: raw,
+            position,
+            assessment,
+          }, `${snapshot.eventSlug}:${position.asset}:${evidenceKey}`)
+
+          if (decision.action === 'exit') {
+            await weatherPositionFuseExecutor.executeSpeciPosition({
+              cityName: snapshot.city.nameEn,
+              stationIcao,
+              eventId: snapshot.eventId,
+              eventSlug: snapshot.eventSlug,
+              localDate,
+              bucketLabel: line.label,
+              position,
+              reason: decision.reason,
+              sourceKey: evidenceKey,
+              evaluatedAt: new Date().toISOString(),
+              snapshot: { assessment, decision: decision.reason },
+              abnormalCodes: [assessment.code],
+              marketLadder,
+            })
+            weatherPositionFuseRepository.recordFuseDecision({
+              eventSlug: snapshot.eventSlug,
+              assetId: position.asset,
+              action: 'exit',
+              reason: decision.reason,
+              recheckAt: null,
+              evidenceKey,
+            })
+            triggered += 1
+          } else {
+            const recheckAt = decision.recheck_in_minutes != null
+              ? new Date(Date.now() + decision.recheck_in_minutes * 60_000).toISOString()
+              : null
+            weatherPositionFuseRepository.recordFuseDecision({
+              eventSlug: snapshot.eventSlug,
+              assetId: position.asset,
+              action: 'hold',
+              reason: decision.reason,
+              recheckAt,
+              evidenceKey,
+            })
+          }
+        } catch (error) {
+          this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
+        }
       }
+
+      weatherPositionFuseRepository.recordProcessedEvidence({
+        sourceDedupeKey: evidenceKey,
+        stationIcao,
+        weatherSource: 'SPECI',
+        localDate,
+        observedAt,
+        rawReport: raw,
+        abnormalCodes: [assessment.code],
+      })
     }
     return { risk, triggered }
   }

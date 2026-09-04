@@ -44,6 +44,17 @@ export type FuseExitRow = {
   updated_at: string
 }
 
+export type FuseDecisionRow = {
+  event_slug: string
+  asset_id: string
+  action: 'exit' | 'hold'
+  reason: string | null
+  recheck_at: string | null
+  evidence_key: string
+  decided_at: string
+  updated_at: string
+}
+
 export type FuseOrderRow = {
   id: number
   exit_id: number
@@ -145,6 +156,17 @@ class WeatherPositionFuseRepository {
       );
       CREATE INDEX IF NOT EXISTS idx_weather_position_fuse_orders_exit
         ON weather_position_fuse_orders(exit_id, id);
+      CREATE TABLE IF NOT EXISTS weather_position_fuse_decisions (
+        event_slug TEXT NOT NULL,
+        asset_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        reason TEXT,
+        recheck_at TEXT,
+        evidence_key TEXT NOT NULL,
+        decided_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (event_slug, asset_id)
+      );
     `)
     ensureColumn('weather_position_fuse_exits', 'trigger_type', "TEXT NOT NULL DEFAULT 'abnormal_weather'")
     ensureColumn('weather_position_fuse_exits', 'signal_id', 'INTEGER')
@@ -453,6 +475,42 @@ class WeatherPositionFuseRepository {
     return getDatabase().prepare(`SELECT * FROM weather_position_fuse_orders
       WHERE exit_id IN (${placeholders}) ORDER BY exit_id DESC, id ASC`)
       .all(...exitIds) as FuseOrderRow[]
+  }
+
+  getFuseDecision(eventSlug: string, assetId: string) {
+    this.ensureTables()
+    if (!eventSlug || !assetId) return null
+    const row = getDatabase().prepare(`SELECT * FROM weather_position_fuse_decisions
+      WHERE event_slug=? AND asset_id=? LIMIT 1`).get(eventSlug, assetId) as FuseDecisionRow | undefined
+    return row ?? null
+  }
+
+  recordFuseDecision(input: {
+    eventSlug: string
+    assetId: string
+    action: 'exit' | 'hold'
+    reason: string | null
+    recheckAt: string | null
+    evidenceKey: string
+  }) {
+    this.ensureTables()
+    getDatabase().prepare(`INSERT INTO weather_position_fuse_decisions (
+      event_slug, asset_id, action, reason, recheck_at, evidence_key, decided_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    ON CONFLICT(event_slug, asset_id) DO UPDATE SET
+      action=excluded.action, reason=excluded.reason, recheck_at=excluded.recheck_at,
+      evidence_key=excluded.evidence_key, decided_at=excluded.decided_at,
+      updated_at=datetime('now')`)
+      .run(input.eventSlug, input.assetId, input.action, input.reason, input.recheckAt, input.evidenceKey, new Date().toISOString())
+    checkpoint()
+  }
+
+  clearFuseDecision(eventSlug: string, assetId: string) {
+    this.ensureTables()
+    if (!eventSlug || !assetId) return
+    getDatabase().prepare(`DELETE FROM weather_position_fuse_decisions
+      WHERE event_slug=? AND asset_id=?`).run(eventSlug, assetId)
+    checkpoint()
   }
 }
 

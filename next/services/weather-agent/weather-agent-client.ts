@@ -56,6 +56,43 @@ export type WeatherAgentAudit = {
   settlement_status: 'PENDING'
 }
 
+export type FuseDecisionAction = 'exit' | 'hold'
+
+export type FuseDecision = {
+  action: FuseDecisionAction
+  reason: string
+  recheck_in_minutes: number | null
+}
+
+export type FuseDecisionRequest = {
+  request_id: string
+  station: string
+  city_name: string
+  local_date: string
+  position: {
+    asset_id: string
+    bucket_label: string
+    size: number
+    average_price: number
+    current_price: number
+    expires_at: string | null
+  }
+  market: {
+    best_bid: number | null
+    best_ask: number | null
+    fused: boolean
+  }
+  speci: {
+    speci_count: number
+    count_threshold: number
+    is_bucket_shift: boolean
+    previous_prediction_c: number | null
+    current_prediction_c: number | null
+    trigger_type: string
+    latest_report: string
+  }
+}
+
 export type WeatherAgentFailureAudit = {
   investigation_id: string
   station: string
@@ -156,4 +193,15 @@ export function getWeatherAgentAudit(taskId: string) {
 
 export function getWeatherAgentFailureAudit(taskId: string) {
   return requestWeatherAgent<WeatherAgentFailureAudit>(`/v1/weather/tasks/${encodeURIComponent(taskId)}/failure-audit`)
+}
+
+export function submitFuseDecision(input: FuseDecisionRequest) {
+  // The weather-agent already performs bounded reconnect retries before failing
+  // safe to exit, so give it enough time to finish rather than aborting early.
+  const fuseDecisionTimeoutMs = Number(process.env.WEATHER_AGENT_FUSE_DECISION_TIMEOUT_MS ?? 120_000)
+  return requestWeatherAgent<FuseDecision>('/v1/fuse/decisions', {
+    method: 'POST',
+    body: input,
+    timeoutMs: Number.isFinite(fuseDecisionTimeoutMs) ? fuseDecisionTimeoutMs : 120_000,
+  })
 }
