@@ -1,4 +1,5 @@
 import getDatabase, { checkpoint } from '../db'
+import { entryReviewKey } from '@/services/model-agreement-trader/weather-entry-policy'
 
 export type ModelAgreementSignalStatus = 'armed' | 'submitting' | 'fak_submitted' | 'gtd_live' | 'executed' | 'weather_blocked' | 'invalidated' | 'expired' | 'failed'
 export type ModelAgreementOrderStatus = 'pending' | 'live' | 'filled' | 'cancelled' | 'failed' | 'submitted'
@@ -51,6 +52,7 @@ export type ModelAgreementSignalRow = {
 export type ModelAgreementOrderRow = {
   id: number
   signal_id: number
+  weather_review_id: number | null
   sequence: number
   order_type: 'FAK' | 'GTD' | 'TAKER'
   status: ModelAgreementOrderStatus
@@ -322,6 +324,7 @@ class ModelAgreementTraderRepository {
     ensureColumn('model_agreement_trade_signals', 'last_no_bid', 'REAL')
     ensureColumn('model_agreement_trade_signals', 'last_no_ask', 'REAL')
     ensureColumn('model_agreement_trade_orders', 'execution_side', "TEXT NOT NULL DEFAULT 'YES'")
+    ensureColumn('model_agreement_trade_orders', 'weather_review_id', 'INTEGER')
     ensureColumn('model_agreement_trade_orders', 'execution_asset_id', 'TEXT')
     ensureColumn('model_agreement_trade_orders', 'execution_bid', 'REAL')
     ensureColumn('model_agreement_trade_orders', 'execution_ask', 'REAL')
@@ -626,6 +629,7 @@ class ModelAgreementTraderRepository {
 
   claimOrder(input: {
     signalId: number
+    weatherReviewId: number
     orderType: 'FAK' | 'GTD' | 'TAKER'
     yesBid: number | null
     yesAsk: number | null
@@ -641,17 +645,24 @@ class ModelAgreementTraderRepository {
     this.ensureTables()
     const db = getDatabase()
     const claim = db.transaction(() => {
+      const signal = this.getSignal(input.signalId)
+      if (!signal || !input.weatherReviewId || input.executionSide !== 'NO' || signal.execution_asset_id !== input.executionAssetId) return undefined
+      const approval = db.prepare(`SELECT id FROM weather_entry_reviews WHERE id=? AND signal_id=?
+        AND review_key=? AND status='APPROVED' AND revoked_at_ms IS NULL AND expires_at_ms>?
+        AND id=(SELECT MAX(id) FROM weather_entry_reviews WHERE signal_id=?)`).get(
+          input.weatherReviewId, input.signalId, entryReviewKey(signal), Date.now(), input.signalId)
+      if (!approval) return undefined
       const claimed = db.prepare(`UPDATE model_agreement_trade_signals
         SET status='submitting', updated_at=datetime('now') WHERE id=? AND status='armed'`).run(input.signalId)
       if (!claimed.changes) return undefined
       const next = db.prepare(`SELECT COALESCE(MAX(sequence), 0) + 1 AS sequence
         FROM model_agreement_trade_orders WHERE signal_id=?`).get(input.signalId) as { sequence: number }
       const result = db.prepare(`INSERT INTO model_agreement_trade_orders (
-        signal_id, sequence, order_type, status, execution_side, execution_asset_id,
+        signal_id, sequence, order_type, status, execution_side, execution_asset_id, weather_review_id,
         yes_bid, yes_ask, execution_bid, execution_ask, spread,
         limit_price, requested_notional_usd, requested_shares
-      ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-        input.signalId, next.sequence, input.orderType, input.executionSide, input.executionAssetId,
+      ) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        input.signalId, next.sequence, input.orderType, input.executionSide, input.executionAssetId, input.weatherReviewId,
         input.yesBid, input.yesAsk, input.executionBid, input.executionAsk,
         input.spread, input.limitPrice ?? null, input.requestedNotionalUsd ?? null,
         input.requestedShares ?? null,

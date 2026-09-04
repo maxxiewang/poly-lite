@@ -279,7 +279,8 @@ type Signal = {
 }
 
 type SignalDetailsPayload = {
-  orders: Order[]
+  weather_reviews: Array<import('@/database/repositories/weather-entry-review-repository').EntryReview & { events: unknown[] }>
+  orders: Array<Order & { weather_review_id: number | null }>
   wu_blocks: WuBlock[]
   factor_snapshots: FactorSnapshot[]
   fuse_exits: FuseExit[]
@@ -897,6 +898,19 @@ function SignalDetails({ mobile, signal, details, onShowFuses }: { mobile: boole
       />
     </div>
     {details.fuse_exits.length ? <LinkedFuseSummary mobile={mobile} exits={details.fuse_exits} onShowFuses={onShowFuses} /> : null}
+    <section className="mt-4 space-y-2 text-xs">
+      <h3 className="font-semibold">Weather Agent 入场审核</h3>
+      {!details.weather_reviews?.length ? <p className="text-gray-500">暂无审核记录；未获有效审核不得新建 BUY。</p> : null}
+      {details.weather_reviews?.map(review => <details key={review.id} className="rounded border bg-white p-3">
+        <summary className="cursor-pointer">审核 #{review.id} · 第 {review.round} 轮 · {review.status}{review.revoked_at_ms ? ' · 已失效' : ''} · {review.reason ?? '排队/分析中'}</summary>
+        <div className="mt-2 break-all text-gray-600">request_id: {review.request_id}<br />task_id: {review.task_id ?? '等待提交'}<br />
+          创建：{timestamp(new Date(review.created_at_ms).toISOString())} · 有效至：{review.expires_at_ms ? timestamp(new Date(review.expires_at_ms).toISOString()) : '--'}<br />
+          失效原因：{review.revoke_reason ?? '--'}<br />
+          关联本地订单：{details.orders.filter(order => order.weather_review_id === review.id).map(order => `#${order.id} / ${order.exchange_order_id ?? '未确认'}`).join('，') || '无'}
+        </div>
+        <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded bg-gray-50 p-2 text-[10px]">{JSON.stringify({ input: JSON.parse(review.input_json), task: JSON.parse(review.task_json ?? 'null'), audit: JSON.parse(review.audit_json ?? 'null'), events: review.events }, null, 2)}</pre>
+      </details>)}
+    </section>
     <FactorSnapshots mobile={mobile} signal={signal} snapshots={details.factor_snapshots} />
     {details.wu_blocks.length ? mobile ? <MobileWuBlocks blocks={details.wu_blocks} /> : <WuBlocksTable blocks={details.wu_blocks} /> : null}
     {mobile ? <MobileBuyOrders signal={signal} orders={details.orders} /> : <BuyOrdersTable signal={signal} orders={details.orders} />}

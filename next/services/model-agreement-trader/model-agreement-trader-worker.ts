@@ -25,6 +25,9 @@ import { parseTemperatureBucket } from '@/services/metar-trader/metar-temperatur
 import { sendBarkNotification } from '@/services/notifications/bark-notifier'
 import { weatherRiskGuard } from '@/services/weather-position-fuse/weather-risk-guard'
 import { captureFuseMarketLadder } from '@/services/weather-position-fuse/market-window'
+import { weatherEntryReview } from './weather-entry-review'
+import { entryReviewKey } from './weather-entry-policy'
+import { weatherEntryReviewRepository } from '@/database/repositories/weather-entry-review-repository'
 
 const EPSILON = 1e-9
 const STRATEGY_VERSION = 'WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V4'
@@ -580,6 +583,7 @@ export class ModelAgreementTraderWorker {
     this.tickInFlight = true
     const startedAt = Date.now()
     try {
+      weatherEntryReview.pump()
       const latestByStation = new Map<string, ThreeWayFloorSource>()
       for (const city of cities) {
         const station = city.airportCode?.trim().toUpperCase()
@@ -827,6 +831,9 @@ export class ModelAgreementTraderWorker {
           await this.closeSignal(existing, 'abnormal_weather_event_fused', 'invalidated')
         } else {
           this.recordMonitorNotificationReason(existing, `天气熔断守门暂不可用，暂停下单：${weatherGuard.reason ?? '天气数据无法确认'}`)
+          // Missing risk data must not prevent exchange reconciliation or leave
+          // an expired approval's BUY resting on the exchange.
+          await this.evaluateSignal(existing, false)
         }
       }
       return
@@ -1196,6 +1203,12 @@ export class ModelAgreementTraderWorker {
         return
       }
       if (refreshed.status === 'live') {
+        if (!weatherEntryReview.approval(signal)) {
+          // Cancel even a partially filled remainder; existing position exits
+          // still belong exclusively to the position-fuse worker.
+          await this.cancelGtd(signal, refreshed, 'weather_entry_approval_missing_or_expired')
+          return
+        }
         const streamingQuotes = this.quotes(signal)
         this.persistQuotesIfChanged(signal, streamingQuotes)
         if (!allowNewOrders) return
@@ -1293,7 +1306,36 @@ export class ModelAgreementTraderWorker {
       console.warn(`[MODEL-AGREEMENT] city/day filled exposure blocked station=${signal.station_icao} date=${signal.local_date} filled=${cityDayFill.bucket_label} requested=${signal.bucket_label}`)
       return
     }
+    const review = weatherEntryReview.ensure(signal)
+    if (!weatherEntryReview.approval(signal)) {
+      this.recordMonitorNotificationReason(signal, `Weather Agent #${review.id} 第${review.round}轮 ${review.status}：${review.reason ?? '等待分析完成（通常 3–5 分钟）'}`)
+      return
+    }
     return this.submitByCancellationPolicy(signal, quotes, { passiveLimit: limitPrice })
+  }
+
+  private entryApprovalForSubmission(signal: ModelAgreementSignalRow, quotesReadAt: number) {
+    if (!boolEnv('MODEL_AGREEMENT_TRADER_ENABLED') || !boolEnv('MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED')
+      || this.blockedStations.has(signal.station_icao) || Date.now() - quotesReadAt > this.maxQuoteAgeMs
+      || manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)
+      || !this.targetYesGapValidation(signal).passed
+      || modelAgreementTraderRepository.getCityDayFilledExposure(signal)
+      || modelAgreementTraderRepository.hasOtherAssetExposure(signal.id, signal.station_icao, signal.local_date, signal.execution_asset_id)) return undefined
+    const city = cities.find(candidate => candidate.id === signal.city_id)
+    if (!city || city.airportCode?.toUpperCase() !== signal.station_icao) return undefined
+    // Re-read all three sources after the potentially slow risk/position calls.
+    const source = this.latestThreeWaySource(city)
+    const line = source.targetTemperatureC == null ? null : this.findLine(city, source.targetTemperatureC)
+    if (!line || source.floorTemperatureC == null || source.localDate !== signal.local_date
+      || line.eventSlug !== signal.event_slug || line.noAssetId !== signal.execution_asset_id
+      || line.yesAssetId !== signal.yes_asset_id || line.label !== signal.bucket_label
+      || entryReviewKey(signal) !== entryReviewKey({ ...signal,
+        target_temperature_c: source.targetTemperatureC!, wu_rounded_temperature_c: source.wuRoundedC,
+        taf_snapshot_id: source.taf?.id ?? null,
+        taf_temperature_c: source.tafTemperatureC, taf_issue_time_utc: source.taf?.issue_time_utc ?? null,
+        model_rounded_temperature_c: source.modelRoundedC, model_prediction_route: source.modelPredictionRoute,
+      })) return undefined
+    return weatherEntryReview.approval(signal)
   }
 
   private async submitByCancellationPolicy(
@@ -1342,6 +1384,11 @@ export class ModelAgreementTraderWorker {
 
   private async submitNoTaker(signal: ModelAgreementSignalRow, quotes: MarketQuotes, cancelledGtdCount: number) {
     if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) return
+    if (!weatherEntryReview.approval(signal)) return
+    if (!await this.weatherGuardAllowsSubmission(signal)) return
+    const quotesReadAt = Date.now()
+    quotes = await this.freshBookQuotes(signal)
+    if (!shouldSweepNoAsk(cancelledGtdCount, quotes.no.spread, quotes.no.ask, this.takerAfterCancellations, this.takerMaxSpread, this.takerMaxAsk)) return
     const ask = quotes.no.ask
     if (!this.eligibleNoLimit(ask)) return
     if (ask >= this.takerMaxAsk - EPSILON) {
@@ -1356,13 +1403,14 @@ export class ModelAgreementTraderWorker {
     if (weatherPositionFuseRepository.isAssetConditionFused(signal.event_slug, signal.execution_asset_id)) {
       return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
     }
-    if (!await this.weatherGuardAllowsSubmission(signal)) return
     if (Date.parse(signal.expires_at) <= Date.now() + 190_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
     const requestedShares = await this.positionLimitedBuyShares(signal, this.takerShares, ask)
     if (requestedShares == null) return
+    const approval = this.entryApprovalForSubmission(signal, quotesReadAt)
+    if (!approval) return
     const requestedNotionalUsd = cents(ask * requestedShares)
     const order = modelAgreementTraderRepository.claimOrder({
-      signalId: signal.id, orderType: 'TAKER', executionSide: 'NO', executionAssetId: signal.execution_asset_id,
+      signalId: signal.id, weatherReviewId: approval.id, orderType: 'TAKER', executionSide: 'NO', executionAssetId: signal.execution_asset_id,
       yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask,
       executionBid: quotes.no.bid, executionAsk: ask, spread: quotes.no.spread,
       limitPrice: ask, requestedNotionalUsd, requestedShares,
@@ -1446,6 +1494,7 @@ export class ModelAgreementTraderWorker {
 
   private async submitGtd(signal: ModelAgreementSignalRow, quotes: MarketQuotes) {
     if (manualTradingControlRepository.isAssetManaged(signal.execution_asset_id)) return
+    if (!weatherEntryReview.approval(signal)) return
     if (quotes.no.bid == null) return
     if (weatherPositionFuseRepository.isEventFused(signal.event_slug)) {
       return this.closeSignal(signal, 'abnormal_weather_event_fused', 'invalidated')
@@ -1454,15 +1503,20 @@ export class ModelAgreementTraderWorker {
       return this.closeSignal(signal, 'signal_condition_asset_fused', 'invalidated')
     }
     if (!await this.weatherGuardAllowsSubmission(signal)) return
+    const quotesReadAt = Date.now()
+    quotes = await this.freshBookQuotes(signal)
+    if (quotes.no.bid == null) return
     const limitPrice = this.postOnlyLimit(quotes.no.bid, quotes.no.ask)
     if (!this.eligibleNoLimit(limitPrice)) return
     const desiredShares = noOrderShares(limitPrice, this.gtdShares, this.minNotionalUsd)
     const shares = await this.positionLimitedBuyShares(signal, desiredShares, limitPrice)
     if (shares == null) return
+    const approval = this.entryApprovalForSubmission(signal, quotesReadAt)
+    if (!approval) return
     const requestedNotionalUsd = cents(limitPrice * shares)
     if (Date.parse(signal.expires_at) <= Date.now() + 190_000) return this.closeSignal(signal, 'market_day_expired', 'expired')
     const order = modelAgreementTraderRepository.claimOrder({
-      signalId: signal.id, orderType: 'GTD', executionSide: 'NO', executionAssetId: signal.execution_asset_id,
+      signalId: signal.id, weatherReviewId: approval.id, orderType: 'GTD', executionSide: 'NO', executionAssetId: signal.execution_asset_id,
       yesBid: quotes.yes.bid, yesAsk: quotes.yes.ask,
       executionBid: quotes.no.bid, executionAsk: quotes.no.ask, spread: quotes.no.spread,
       limitPrice, requestedNotionalUsd, requestedShares: shares,
@@ -1659,6 +1713,7 @@ export class ModelAgreementTraderWorker {
   }
 
   private async closeSignal(signal: ModelAgreementSignalRow, reason: string, status: 'armed' | 'invalidated' | 'expired') {
+    weatherEntryReviewRepository.revoke(signal.id, reason)
     if (signal.status === 'fak_submitted') {
       modelAgreementTraderRepository.updateSignal(signal.id, { status: 'failed', invalidReason: `${reason}: fak_confirmation_pending` })
       this.notify(signal, 'FAK 订单状态待确认', `${this.signalSummary(signal)}\n信号已停止，避免在原订单未确认前重复下单。`)

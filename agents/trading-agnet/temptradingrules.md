@@ -1,6 +1,8 @@
 我按“当前真实代码”梳理了一遍，而不是按 `agents/trading-agnet/tempDoc.md` 里的设想。现在这套“三源保守下限交易”本质上是：
 
-> 三个来源都完整 → 取三者最低预测温度 `T` → 买 `T-1` 温度档的 NO → 通过价格、盘口排名、天气熔断和重复成交限制 → 先被动挂单，连续未成交后才可能扫单。
+> 三个来源都完整 → 取三者最低预测温度 `T` → 买 `T-1` 温度档的 NO → 通过价格、盘口差值、天气熔断和重复成交限制 → 先被动挂单，连续三次零成交撤单且价差收窄后才可能扫单。
+
+策略版本：`WU_TAF_MODEL_FLOOR_T_MINUS_1_NO_V4`。
 
 ## 1. 三源数据从哪里来
 
@@ -19,7 +21,7 @@
 - 模型推理状态必须是 `succeeded`；
 - 必须能在 Polymarket 找到目标温度对应的市场档位。
 
-需要注意：TAF 有明确的当前有效期检查；WU 和模型只取当日最新记录，目前没有额外的“最多允许老多少分钟”限制。[三源读取代码](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:607>)
+需要注意：TAF 有明确的当前有效期检查；WU 和模型只取当日最新记录，目前没有额外的“最多允许老多少分钟”限制。[三源读取代码](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:731>)
 
 ## 2. 三源如何计算信号温度
 
@@ -35,7 +37,7 @@ T = min(WU取整, TAF TX, 模型取整)
 交易方向 = 买这个目标温度档的 NO
 ```
 
-对应代码在 [threeWayTemperatureFloor](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:165>)。
+对应代码在 [threeWayTemperatureFloor](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:179>)。
 
 例如：
 
@@ -49,34 +51,46 @@ T = min(32, 31, 32) = 31℃
 最终：BUY 30℃ 桶的 NO
 ```
 
-如果市场用华氏温度，目标温度会先转换为华氏，再四舍五入后匹配档位。例如 `32℃ → 89.6℉ → 90℉`。[档位匹配代码](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:641>)
+如果市场用华氏温度，目标温度会先转换为华氏，再四舍五入后匹配档位。例如 `32℃ → 89.6℉ → 90℉`。
 
 ### “要突破多少”的准确答案
 
-这里有三个容易混淆的“突破”：
-
 - 温度上：只要求目标比三源保守下限低 1℃，即 `目标 = T-1`。
 - 三源之间：没有“三源误差不得超过多少度”的限制，也不要求三源真正接近。
-- 市场上：目标档 YES 必须排名第三或更后，即至少存在两个温度档的 YES bid 严格高于它。
 
-所以它虽然叫“三源一致”，实际上并不要求三源数值一致。哪怕三源分别是 `25℃、30℃、24℃`，仍然会取 `T=24℃`，尝试交易 `23℃ NO`。测试也明确覆盖了这种情况。[现有测试](</D:/CODE/poly-lite/next/tests/model-agreement-trader.test.ts:74>)
+所以它虽然叫“三源一致”，实际上并不要求三源数值一致。哪怕三源分别是 `25℃、30℃、24℃`，仍然会取 `T=24℃`，尝试交易 `23℃ NO`。
 
 ## 3. 候选温度什么时候成为正式信号
 
-计算出 `T-1` 后，还要满足以下条件，数据库里才会创建 `armed` 信号：
+`ensureAndEvaluate` 里，计算出 `T-1` 后，还要满足以下条件才会创建 `armed` 信号：[候选创建和立即评估](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:800>)
 
-1. 找得到对应温度档和 YES/NO 资产。
-2. 行情连接正常，报价不超过 10 秒。
+1. 三源齐全、算得出 `T` 和 `T-1`，且找得到对应温度档和 YES/NO 资产。
+2. 目标 NO 资产不在人工管理名单里。
 3. 天气风险守门返回 `clear`。
-4. 目标档 YES bid 至少有两个档位的 YES bid 比它高。
-5. 可以生成合法的 NO 被动挂单价。
-6. NO 挂单价必须严格满足：
+4. NO 可挂限价严格位于 `(0, 0.95)`。
+5. 目标档 YES bid 比全市场最高 YES bid 至少低 10¢。
+
+### 市场条件：比最高 YES bid 至少低 10¢
+
+当前条件是**绝对差值**，不是“排名第三以后”：
 
 ```text
-0.50 < NO价格 < 0.95
+全市场最高 YES bid − 目标档 YES bid ≥ 0.10
 ```
 
-50¢ 和 95¢ 本身都不允许。
+即目标档 YES bid 必须比整个市场上所有 YES 档里最高的那个 bid 低至少 10¢（0.10，不是 10%）。[市场差值判断](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:297>)
+
+这一阈值是代码里写死的 `MIN_TARGET_YES_GAP_FROM_HIGHEST = 0.10`，没有读环境变量。
+
+### NO 被动价格：严格 `0 < 价格 < 0.95`
+
+现在的被动挂单价格只要求：
+
+```text
+0 < NO挂单价 < 0.95
+```
+
+已经没有旧的 `>0.50` 下限，95¢ 本身仍不允许。[NO 挂价上限判断](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:260>)
 
 被动挂单价的计算是：
 
@@ -86,59 +100,37 @@ T = min(32, 31, 32) = 31℃
 因此最终价格 = min(bid + 1¢, ask - 1¢)
 ```
 
-如果 spread 只有 1¢，系统会继续挂在原 bid，避免 post-only 订单立即吃单。[挂单价格计算](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:995>)
+如果 spread 只有 1¢，系统会继续挂在原 bid，避免 post-only 订单立即吃单。[挂单价格计算](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:1127>)
 
-### 30¢ 配置实际上没有生效
+### 下单份额不再“永远是 5”
 
-生产配置注释写着：
-
-> 目标 NO 档上方第 1、第 2 档的 YES bid 必须同时严格大于 30¢。
-
-也配置了：
-
-```text
-MODEL_AGREEMENT_TRADER_HIGHER_YES_MIN_BID=0.30
-```
-
-但当前代码没有读取这个变量。真实实现只是：
-
-```text
-至少两个 YES bid > 目标档 YES bid
-```
-
-并不要求那两个价格高于 30¢。[真实排名判断](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:657>)、[生产配置](</D:/CODE/poly-lite/next/.env.production:80>)
-
-这是一个明确的“配置描述与代码行为不一致”。
+基础份额是 5，最低名义金额 1 美元。因为 NO 价格现在可以低于 50¢，当 `5 × 价格 < $1` 时会按 `1 / 价格` 向上取整到 0.01 份额来补足 1 美元下限。所以份额不是固定的 5。[份额计算](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:221>)
 
 ## 4. 天气风险守门
 
 信号创建前和真正提交订单前，都会检查天气风险。真正下单前还会强制刷新一次。
 
-要返回 `clear`，大致需要：
+当前守门不是调用完整 Weather Agent 科学链，而是 Next.js 内部的确定性天气熔断模块，主要检查：
 
-- 最近 4 小时有属于当地今天的 METAR/SPECI；
-- 没有发现异常天气；
-- 没有 SPECI 冲击；
-- 当前有效 TAF 没有异常天气；
-- METAR 和 TAF 刷新成功。
+- 最近 4 小时内有属于当地今天的 METAR/SPECI；
+- 这些报文中是否出现异常天气；
+- 最近 30 小时内有已知 SPECI 冲击（即使实时 METAR 端点暂时不可用也会从已持久化报文里查）。
 
-如果数据拿不到，则返回 `unavailable`，暂停下单；发现异常天气则触发城市当日熔断。[天气风险守门](</D:/CODE/poly-lite/next/services/weather-position-fuse/weather-risk-guard.ts:35>)
-
-这不是调用 Weather Agent，而是当前 Next.js 内部的确定性天气熔断模块。
+要返回 `clear`，需要：最近 4 小时存在当日有效报文，且没有异常天气、没有 SPECI 冲击。数据拿不到则返回 `unavailable` 暂停下单；发现异常则触发城市当日熔断。[天气风险守门](</D:/CODE/poly-lite/next/services/weather-position-fuse/weather-risk-guard.ts:30>)
 
 ## 5. 信号成立后，实际下单前还有哪些约束
 
 信号状态成为 `armed` 后，会立即进入订单评估，但还必须满足：
 
-- 实盘开关开启；
-- 信号和市场没有过期；
-- 距离到期至少还有 190 秒；
+- 实盘开关开启（`MODEL_AGREEMENT_TRADER_REAL_ORDER_ENABLED`）；
+- 信号和市场没有过期，距离到期至少还有 190 秒；
 - 城市事件没有触发天气熔断；
 - 当前 NO 资产没有触发条件熔断；
-- 同一城市、同一天、同一个 NO 资产没有活动订单或已有成交；
+- 同一 NO 资产没有活动订单或已有成交；
 - 同一城市、同一天没有任何其他真实成交；
 - 最新 NO bid 仍有效；
-- 最新挂单价格仍严格位于 `(0.50, 0.95)`；
+- 最新挂单价格仍严格位于 `(0, 0.95)`；
+- 单资产 NO 仓位不超过 5 shares 上限；
 - 订单意图能够在数据库事务中成功占用信号。
 
 其中“同一城市当天只下一次”的真实含义是：
@@ -154,13 +146,11 @@ MODEL_AGREEMENT_TRADER_HIGHER_YES_MIN_BID=0.30
 ```text
 BUY NO
 post-only GTD
-默认 5 shares
+基础 5 shares（必要时按 1 美元下限补足）
 价格约为当前 NO bid + 1¢
 ```
 
-最低名义金额配置为 1 美元，但由于允许的 NO 价格严格大于 50¢，5 shares 至少需要 2.50 美元，因此在这套策略中实际基本永远是 5 shares。
-
-订单提交使用数据库事务先把信号从 `armed` 改为 `submitting`，再创建本地订单记录，以阻止同一个信号并发重复提交。[订单占用事务](</D:/CODE/poly-lite/next/database/repositories/model-agreement-trader-repository.ts:626>)
+订单提交使用数据库事务先把信号从 `armed` 改为 `submitting`，再创建本地订单记录，以阻止同一个信号并发重复提交。
 
 ## 7. 连续不成交时怎么处理
 
@@ -181,23 +171,25 @@ post-only GTD
 
 - 已完成三次零成交撤单；
 - 扣除自己挂单后的真实 NO spread ≤ 10¢；
-- 当前 NO ask 仍严格位于 `(0.50, 0.95)`；
+- 当前 NO ask 严格 `< 0.90`；
 - 天气守门、熔断、到期时间仍然全部通过。
 
-所以 94¢ 并不会无条件扫：
+注意扫单的价格上限是 **0.90**（不是被动挂单的 0.95）。[扫单条件](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:309>)
+
+所以并不会无条件扫：
 
 ```text
-ask = 0.94，spread ≤ 0.10，其他条件正常
-→ 可以扫 5 shares
+ask = 0.89，spread ≤ 0.10，其他条件正常
+→ 可以扫
 
-ask = 0.95
-→ 不允许扫
+ask = 0.90
+→ 不允许扫（必须严格 < 0.90）
 
-ask = 0.94，但 spread > 0.10
+ask = 0.89，但 spread > 0.10
 → 不扫，第三张 GTD 继续留着并不断复查
 ```
 
-当前主动路径是 `TAKER` 可成交限价单，不再是单纯“重试次数到了就无条件 FAK”。[三阶段管理](</D:/CODE/poly-lite/next/services/model-agreement-trader/model-agreement-trader-worker.ts:1044>)
+当前主动路径是 `TAKER` 可成交限价单，不再是单纯“重试次数到了就无条件 FAK”。
 
 ## 8. 到底什么时候算“最后成立”
 
@@ -208,7 +200,7 @@ ask = 0.94，但 spread > 0.10
 = 三个温度都存在，计算出 T 和 T-1
 
 正式信号成立
-= 盘口、价格、排名、天气守门全部通过，创建 armed 信号
+= 盘口、价格、差值、天气守门全部通过，创建 armed 信号
 
 订单成立
 = 交易所返回可确认的 order ID，订单进入 live 或 filled
@@ -219,8 +211,8 @@ ask = 0.94，但 spread > 0.10
 
 即使只成交了一部分，也会认定交易已经成立，并停止继续挂单或加仓，避免重复暴露。
 
-如果交易所订单状态无法确认、撤单无法确认、进程在提交期间崩溃，系统会 fail closed，停止自动重试并等待对账或人工确认。前面标注的边界正体现在这里：数据库幂等、订单恢复、成交和持仓真相由 Next.js、SQLite 和交易所对账承担，而不是由 Agent SDK 提供。:codex-annotation{index="1"}
+如果交易所订单状态无法确认、撤单无法确认、进程在提交期间崩溃，系统会 fail closed，停止自动重试并等待对账或人工确认。数据库幂等、订单恢复、成交和持仓真相由 Next.js、SQLite 和交易所对账承担，而不是由 Agent SDK 提供。
 
 一句话总结当前策略：
 
-> 三源并不需要彼此接近；它只取最低值 `T`，选择 `T-1` 桶买 NO。正式信号需要目标 YES 排名第三以后且 NO 可挂价在 50–95¢ 之间；真实下单还要通过天气、重复暴露和城市当日成交限制；之后按 60/120/360 秒机械改价，满足三次零成交和 spread≤10¢ 后才允许扫 ask。
+> 三源并不需要彼此接近；它只取最低值 `T`，选择 `T-1` 桶买 NO。正式信号需要目标档 YES bid 比全市场最高 YES bid 至少低 10¢、NO 可挂价在 0–95¢ 之间；真实下单还要通过天气、重复暴露、城市当日成交和 5 shares 仓位上限；之后按 60/120/360 秒机械改价，满足三次零成交、spread≤10¢ 且 ask<90¢ 后才允许扫 ask。

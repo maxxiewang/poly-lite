@@ -145,6 +145,10 @@ type RequestOptions = {
   timeoutMs?: number
 }
 
+export class WeatherAgentHttpError extends Error {
+  constructor(message: string, public readonly status: number) { super(message) }
+}
+
 function weatherAgentUrl() {
   return (process.env.WEATHER_AGENT_URL?.trim() || 'http://127.0.0.1:8088').replace(/\/+$/, '')
 }
@@ -181,7 +185,7 @@ async function requestWeatherAgent<T>(path: string, options: RequestOptions = {}
         : typeof detail === 'string'
           ? detail
           : `Weather Agent returned HTTP ${response.status}`
-      throw new Error(message)
+      throw new WeatherAgentHttpError(message, response.status)
     }
     return payload as T
   } finally {

@@ -61,6 +61,15 @@ test('反向 YES 独立表支持幂等信号、租约和双腿订单留痕', asy
     reason: '模型主路下移进入持仓档',
   } as const
 
+  // This isolated test owns an empty database. Supply the referenced parent
+  // records instead of relying on a production schema or disabling FK checks.
+  getDatabase().exec(`
+    CREATE TABLE weather_position_fuse_exits (id INTEGER PRIMARY KEY);
+    CREATE TABLE model_agreement_trade_signals (id INTEGER PRIMARY KEY);
+    INSERT INTO weather_position_fuse_exits(id) VALUES (536);
+    INSERT INTO model_agreement_trade_signals(id) VALUES (47849);
+  `)
+
   const first = repository.arm(input)
   const duplicate = repository.arm(input)
   assert.ok(first)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import { modelAgreementTraderRepository } from '@/database/repositories/model-agreement-trader-repository'
+import { weatherEntryReviewRepository } from '@/database/repositories/weather-entry-review-repository'
 import { weatherPositionFuseRepository } from '@/database/repositories/weather-position-fuse-repository'
 import { modelFuseReverseYesRepository } from '@/database/repositories/model-fuse-reverse-yes-repository'
 
@@ -46,6 +47,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
       signal: {
         ...signal,
         orders,
+        weather_reviews: weatherEntryReviewRepository.list(id),
         wu_blocks: wuBlocks,
         factor_snapshots: factorSnapshots,
         fuse_exits: fuseExits.map((exit) => ({
