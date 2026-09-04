@@ -14,6 +14,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     rkpk = repository.load("rkpk")
     uuww = repository.load("uuww")
     llbg = repository.load("llbg")
+    fact = repository.load("fact")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -154,6 +155,25 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert (
         "地中海海风到站、延迟及本站风温湿协同响应"
         in llbg.priority_mechanisms
+    )
+    assert fact.policy_version == "fact-v1"
+    assert fact.decision_architecture == "scientific_threshold_debate"
+    assert fact.polymarket_city_name == "Cape Town"
+    assert fact.timezone == "Africa/Johannesburg"
+    assert fact.elevation_m == 46
+    assert fact.expected_peak_local_hour_median == 13
+    assert fact.dry_heating_dewpoint_depression_c is None
+    assert fact.himawari_supported is False
+    assert fact.satellite_provider == "meteosat"
+    assert "forecast_context" in fact.minimum_evidence_groups
+    assert "satellite_scene" in fact.minimum_evidence_groups
+    assert "radiation_cloud" not in fact.minimum_evidence_groups
+    assert fact.minimum_semantic_success_groups == []
+    assert fact.conditional_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" not in fact.minimum_evidence_groups
+    assert (
+        "Cape Flats强南至东南风、海洋边界层与本站风温湿协同响应"
+        in fact.priority_mechanisms
     )
     assert lemd.policy_version == "lemd-v6"
     assert lemd.decision_architecture == "scientific_threshold_debate"

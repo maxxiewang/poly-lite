@@ -2,13 +2,13 @@
 
 契约版本：`weather-analysis-contract-v8`。初始代码基线：`e2936bc`；
 当前现状已包含SBGR v4、ZHHH v5、LEMD v6、KDAL v4迁入及ZUUU v4、ZUCK v4、
-ZSPD v2、ZSQD v2、RKSI v2、RKPK v1、UUWW v1、LLBG v1接入，见
+ZSPD v2、ZSQD v2、RKSI v2、RKPK v1、UUWW v1、LLBG v1、FACT v1接入，见
 [SBGR迁入记录](sbgr-migration.md)、[ZHHH迁入记录](zhhh-migration.md)与
 [LEMD迁入记录](lemd-migration.md)、[ZUUU接入记录](zuuu-onboarding.md)、
 [ZUCK接入记录](zuck-onboarding.md)、[ZSPD接入记录](zspd-onboarding.md)、
 [ZSQD接入记录](zsqd-onboarding.md)、[RKSI接入记录](rksi-onboarding.md)、
 [RKPK接入记录](rkpk-onboarding.md)、[UUWW接入记录](uuww-onboarding.md)、
-[LLBG接入记录](llbg-onboarding.md)、
+[LLBG接入记录](llbg-onboarding.md)、[FACT接入记录](fact-onboarding.md)、
 [KDAL迁入记录](kdal-migration.md)。
 
 本文规定新增机场和迁移既有机场时必须遵守的公共流程、扩展边界和验收方法。
@@ -204,10 +204,11 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 | RKPK | `scientific_threshold_debate`，rkpk-v1 | Himawari点位与区域卫星 | 是；`SHADOW_ONLY`，离线链及真实来源探测通过，付费模型与无前视效果待验收 |
 | UUWW | `scientific_threshold_debate`，uuww-v1 | Meteosat/MTG | 是；`SHADOW_ONLY`，离线链及真实来源探测通过，冬季关键证据、付费模型与无前视效果待验收 |
 | LLBG | `scientific_threshold_debate`，llbg-v1 | Meteosat/MTG | 是；`SHADOW_ONLY`，离线链及真实来源探测通过，付费模型与无前视效果待验收 |
+| FACT | `scientific_threshold_debate`，fact-v1 | Meteosat/MTG | 是；`SHADOW_ONLY`，离线链及真实航空、卫星与市场来源探测通过，付费模型与无前视效果待验收 |
 | SBGR | `scientific_threshold_debate`，sbgr-v4 | GOES-East；没有已配置雷达站 | 是，必须传 `--threshold-c`；离线验收通过 |
 | 未配置机场 | 不支持 | 不猜测来源 | 拒绝 `unsupported station` |
 
-成都、重庆、上海、青岛、首尔、釜山、莫斯科、特拉维夫、达拉斯接入序列已经完成；釜山、莫斯科与特拉维夫当前仅限影子运行。后续新增仍须逐站执行第6、7节，
+成都、重庆、上海、青岛、首尔、釜山、莫斯科、特拉维夫、开普敦、达拉斯接入序列已经完成；釜山、莫斯科、特拉维夫与开普敦当前仅限影子运行。后续新增仍须逐站执行第6、7节，
 不能因同属某种气候类型而复制现有策略。
 
 当前需明确保留的差异：
@@ -215,13 +216,13 @@ YES/NO方向。仍然非法的证据引用会有限重试并以`INVESTIGATION_OU
 1. CLI 接受 `--station` 等结构化参数，尚无通用自然语言城市任务解析器。
    `analyze` 使用实际调用时刻及机场当地今天；不能把本文中的日期契约理解为已支持
    任意历史/未来日期参数，也不能悄悄把用户指定的日期改成今天。
-2. ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG、LEMD、SBGR、KDAL已使用通用科学工作流。新接入及迁移站应显式使用
+2. ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG、FACT、LEMD、SBGR、KDAL已使用通用科学工作流。新接入及迁移站应显式使用
    `scientific_threshold_debate` 并完成下述验收；仅改一个配置字段不算完成。
 3. 路由仍有部分 Python 特例，例如 KDAL 的 NWS 雷达分支；这些是应逐步收敛的实现现状，
    不能据此声称所有来源选择已完全配置化。
 4. 旧 `investigate` 仍会写入信号和机场日状态，不是无副作用调试接口。
    自动`opportunity`入口已删除；市场、概率与执行资格仍是独立下游。
-5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG、LEMD、SBGR、KDAL正式科学链已为
+5. `WeatherState`主要记录可跨阈值复用的机场日冷暖路径。ZBAA、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG、FACT、LEMD、SBGR、KDAL正式科学链已为
    每轮建立`ThresholdTaskIdentity`，同一`as_of`的不同阈值分别保存任务、信号、调查
    和裁决轨迹；尚未完成的是跨轮阈值裁决状态机及命中、弃权、翻转专用评价。
 6. 本次迁入已共享修复剩余升温计算，以及空结果、仅错误记录、缺声明来源组被记为
@@ -329,5 +330,5 @@ Linux/macOS 对应解释器为 `.venv/bin/python`。上述命令运行现有离�
 同步更新本文及相关策略/决策/案卷版本，并提供跨机场回归和旧记录处理方式。
 不要把架构变化隐藏在某个城市的 Prompt 或 JSON 中。
 
-SBGR、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG和KDAL已提供从正式入口开始的跨来源离线验收实例；
+SBGR、ZHHH、ZUUU、ZUCK、ZSPD、ZSQD、RKSI、RKPK、UUWW、LLBG、FACT和KDAL已提供从正式入口开始的跨来源离线验收实例；
 北京提供公共角色与流程的实现参考，不提供所有城市通用的气象假设。

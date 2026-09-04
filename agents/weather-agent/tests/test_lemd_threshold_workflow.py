@@ -67,6 +67,10 @@ METEOSAT_STATION_PLANS = {
         "policy_version": "llbg-v1",
         "mechanism": "地中海海风到站、延迟及本站风温湿协同响应",
     },
+    "FACT": {
+        "policy_version": "fact-v1",
+        "mechanism": "Cape Flats强南至东南风、海洋边界层与本站风温湿协同响应",
+    },
 }
 
 

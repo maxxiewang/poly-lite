@@ -325,8 +325,8 @@ def test_regional_satellite_fetch_routes_lemd_to_meteosat(
     assert package.station == "LEMD"
 
 
-@pytest.mark.parametrize("station", ["UUWW", "LLBG"])
-def test_eastern_meteosat_dynamic_registry_uses_no_himawari(
+@pytest.mark.parametrize("station", ["UUWW", "LLBG", "FACT"])
+def test_meteosat_station_dynamic_registry_uses_no_himawari(
     tmp_path, station
 ) -> None:
     profile = StationProfileRepository().load(station)
@@ -350,8 +350,8 @@ def test_eastern_meteosat_dynamic_registry_uses_no_himawari(
     }
 
 
-@pytest.mark.parametrize("station", ["UUWW", "LLBG"])
-def test_regional_satellite_fetch_routes_eastern_meteosat_stations(
+@pytest.mark.parametrize("station", ["UUWW", "LLBG", "FACT"])
+def test_regional_satellite_fetch_routes_meteosat_stations(
     tmp_path, monkeypatch, station
 ) -> None:
     class FixedProvider:

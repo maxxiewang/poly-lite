@@ -542,10 +542,15 @@ def _optional_text(value: Any) -> str | None:
 def _resolution_station(source: str | None) -> str | None:
     if source is None:
         return None
-    values = parse_qs(urlparse(source).query).get("site") or []
-    if not values:
-        return None
-    station = values[0].strip().upper()
+    parsed = urlparse(source)
+    values = parse_qs(parsed.query).get("site") or []
+    station = values[0].strip().upper() if values else ""
+    host = (parsed.hostname or "").lower()
+    if not station and (
+        host == "wunderground.com" or host.endswith(".wunderground.com")
+    ):
+        segments = [segment for segment in parsed.path.split("/") if segment]
+        station = segments[-1].strip().upper() if segments else ""
     return station if len(station) == 4 and station.isalnum() else None
 
 

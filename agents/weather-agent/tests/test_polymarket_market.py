@@ -6,6 +6,7 @@ import httpx
 from weather_agent.polymarket_market import (
     PolymarketMarketStore,
     PolymarketWeatherMarketClient,
+    _resolution_station,
     build_weather_event_slug,
     parse_temperature_bucket,
 )
@@ -34,6 +35,12 @@ def test_temperature_bucket_parser_handles_ranges_and_open_ends() -> None:
     assert below.upper_inclusive == 91
     assert above.lower_inclusive == 110
     assert above.upper_inclusive is None
+
+
+def test_resolution_station_supports_weather_underground_airport_paths() -> None:
+    assert _resolution_station(
+        "https://www.wunderground.com/history/daily/za/matroosfontein/FACT"
+    ) == "FACT"
 
 
 def test_client_discovers_event_reads_books_and_archives_snapshot(tmp_path) -> None:
