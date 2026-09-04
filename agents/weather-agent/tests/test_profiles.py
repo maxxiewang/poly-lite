@@ -11,6 +11,7 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     zspd = repository.load("zspd")
     zsqd = repository.load("zsqd")
     rksi = repository.load("rksi")
+    rkpk = repository.load("rkpk")
     lemd = repository.load("lemd")
     kdal = repository.load("kdal")
     sbgr = repository.load("sbgr")
@@ -99,6 +100,22 @@ def test_profiles_capture_distinct_station_knowledge() -> None:
     assert rksi.minimum_semantic_success_groups == ["satellite_scene"]
     assert "upstream_surface_network" not in rksi.minimum_evidence_groups
     assert "黄海海洋边界层、海风环流与沿海雾" in rksi.priority_mechanisms
+    assert rkpk.policy_version == "rkpk-v1"
+    assert rkpk.decision_architecture == "scientific_threshold_debate"
+    assert rkpk.polymarket_city_name == "Busan"
+    assert rkpk.timezone == "Asia/Seoul"
+    assert rkpk.elevation_m == 4
+    assert rkpk.expected_peak_local_hour_median is None
+    assert rkpk.satellite_provider == "himawari"
+    assert rkpk.minimum_evidence_products["radiation_cloud"] == ["CLOT"]
+    assert rkpk.minimum_evidence_products["surface_radiation"] == ["SWR"]
+    assert rkpk.allow_clear_sky_clot_substitution
+    assert rkpk.minimum_semantic_success_groups == ["satellite_scene"]
+    assert "upstream_surface_network" not in rkpk.minimum_evidence_groups
+    assert (
+        "三面近山与南侧海洋开口下的地形风和海洋边界层"
+        in rkpk.priority_mechanisms
+    )
     assert lemd.policy_version == "lemd-v6"
     assert lemd.decision_architecture == "scientific_threshold_debate"
     assert lemd.polymarket_city_name == "Madrid"
