@@ -3,7 +3,8 @@ import getDatabase from '../db'
 import { modelAgreementTraderRepository, type ModelAgreementSignalRow } from './model-agreement-trader-repository'
 import {
   entryAssessmentKey,
-  REVIEW_MAX_AUTOMATIC_TASKS,
+  entryEvidenceKey,
+  REVIEW_MAX_EVIDENCE_VERSIONS,
   REVIEW_MAX_INFRASTRUCTURE_RECOVERIES,
 } from '@/services/model-agreement-trader/weather-entry-policy'
 
@@ -54,16 +55,35 @@ class WeatherEntryReviewRepository {
       .map(row => ({ ...row, events: getDatabase().prepare('SELECT * FROM weather_entry_review_events WHERE review_id=? ORDER BY id').all(row.id) }))
   }
 
+  private requestId(signal: ModelAgreementSignalRow, round: number) {
+    return `model-entry:v3:${entryAssessmentKey(signal).slice(0, 16)}:${entryEvidenceKey(signal).slice(0, 16)}:${round}:${randomUUID()}`
+  }
+
   private submissionBudget(signal: ModelAgreementSignalRow) {
     // Frozen inputs, not mutable signal rows or review keys: revocation,
     // strategy changes and signal recreation must not reset paid-task limits.
-    return getDatabase().prepare(`SELECT COUNT(*) AS used
-      FROM weather_entry_reviews WHERE submitted_at_ms IS NOT NULL
+    // Count distinct evidence identities separately from service recovery.
+    const rows = getDatabase().prepare(`SELECT input_json, reason FROM weather_entry_reviews
+      WHERE submitted_at_ms IS NOT NULL
       AND json_extract(input_json, '$.station_icao')=?
       AND json_extract(input_json, '$.local_date')=?
-      AND json_extract(input_json, '$.target_temperature_c')=?`).get(
+      AND json_extract(input_json, '$.target_temperature_c')=?`).all(
       signal.station_icao, signal.local_date, signal.target_temperature_c,
-    ) as { used: number }
+    ) as Array<{ input_json: string; reason: string | null }>
+    const evidenceKeys = new Set<string>()
+    let sameEvidenceAttempts = 0
+    const currentEvidenceKey = entryEvidenceKey(signal)
+    for (const row of rows) {
+      try {
+        const key = entryEvidenceKey(JSON.parse(row.input_json) as ModelAgreementSignalRow)
+        evidenceKeys.add(key)
+        if (key === currentEvidenceKey) sameEvidenceAttempts += 1
+      } catch {
+        // A malformed legacy row consumes one conservative evidence slot.
+        evidenceKeys.add(`legacy:${rows.indexOf(row)}`)
+      }
+    }
+    return { evidenceVersions: evidenceKeys.size, sameEvidenceAttempts }
   }
 
   create(signal: ModelAgreementSignalRow, key: string, attempt: number, now: number, unsupported: string | null) {
@@ -90,12 +110,18 @@ class WeatherEntryReviewRepository {
         return reused
       }
       const budget = this.submissionBudget(signal)
-      const blocked = unsupported ?? (budget.used >= REVIEW_MAX_AUTOMATIC_TASKS ? 'weather_entry_daily_threshold_budget_exhausted' : null)
+      const blocked = unsupported ?? (
+        budget.sameEvidenceAttempts > 0
+          ? 'weather_entry_evidence_already_assessed'
+          : budget.evidenceVersions >= REVIEW_MAX_EVIDENCE_VERSIONS
+            ? 'weather_entry_daily_evidence_budget_exhausted'
+            : null
+      )
       const round = (previous?.round ?? 0) + 1
       getDatabase().prepare(`INSERT INTO weather_entry_reviews
         (signal_id,review_key,round,attempt,request_id,status,reason,input_json,created_at_ms,next_poll_at_ms,updated_at_ms)
         VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(signal.id, key, round, attempt,
-        `model-entry:${signal.id}:${round}:${randomUUID()}`, unsupported ? 'UNSUPPORTED' : blocked ? 'FAILED' : 'QUEUED', blocked,
+        this.requestId(signal, round), unsupported ? 'UNSUPPORTED' : blocked ? 'FAILED' : 'QUEUED', blocked,
         JSON.stringify(signal), now, now, now)
       const row = this.latest(signal.id)!
       this.event(row.id, now, row.status, row.reason)
@@ -115,12 +141,13 @@ class WeatherEntryReviewRepository {
       const previous = this.latest(signal.id)
       if (!previous || previous.revoked_at_ms || previous.review_key !== key || !this.isInfrastructureFailure(previous)) return previous
       const budget = this.submissionBudget(signal)
-      if (budget.used >= REVIEW_MAX_AUTOMATIC_TASKS + REVIEW_MAX_INFRASTRUCTURE_RECOVERIES) return previous
+      if (budget.evidenceVersions > REVIEW_MAX_EVIDENCE_VERSIONS
+        || budget.sameEvidenceAttempts >= 1 + REVIEW_MAX_INFRASTRUCTURE_RECOVERIES) return previous
       const round = previous.round + 1
       getDatabase().prepare(`INSERT INTO weather_entry_reviews
         (signal_id,review_key,round,attempt,request_id,status,reason,input_json,created_at_ms,next_poll_at_ms,updated_at_ms)
         VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(
-        signal.id, key, round, 1, `model-entry:${signal.id}:${round}:${randomUUID()}`,
+        signal.id, key, round, 1, this.requestId(signal, round),
         'QUEUED', 'weather_infrastructure_recovery_pending', JSON.stringify(signal), now, now, now,
       )
       const recovery = this.latest(signal.id)!
@@ -130,15 +157,23 @@ class WeatherEntryReviewRepository {
   }
 
   private reusableCompletedAssessment(signal: ModelAgreementSignalRow, now: number) {
-    return getDatabase().prepare(`SELECT * FROM weather_entry_reviews
+    const candidates = getDatabase().prepare(`SELECT * FROM weather_entry_reviews
       WHERE status IN ('APPROVED','REJECTED','WAIT') AND revoked_at_ms IS NULL
       AND json_extract(input_json, '$.station_icao')=?
       AND json_extract(input_json, '$.local_date')=?
       AND json_extract(input_json, '$.target_temperature_c')=?
       AND (status <> 'APPROVED' OR expires_at_ms>?)
-      ORDER BY id DESC LIMIT 1`).get(
+      ORDER BY id DESC`).all(
       signal.station_icao, signal.local_date, signal.target_temperature_c, now,
-    ) as EntryReview | undefined
+    ) as EntryReview[]
+    const currentEvidenceKey = entryEvidenceKey(signal)
+    return candidates.find((row) => {
+      try {
+        return entryEvidenceKey(JSON.parse(row.input_json) as ModelAgreementSignalRow) === currentEvidenceKey
+      } catch {
+        return false
+      }
+    })
   }
 
   private isInfrastructureFailure(row: EntryReview) {
@@ -184,11 +219,15 @@ class WeatherEntryReviewRepository {
         const signal = JSON.parse(row.input_json) as ModelAgreementSignalRow
         const budget = this.submissionBudget(signal)
         const isInfrastructureRecovery = row.reason === 'weather_infrastructure_recovery_pending'
-        const maximumAttempts = REVIEW_MAX_AUTOMATIC_TASKS
-          + (isInfrastructureRecovery ? REVIEW_MAX_INFRASTRUCTURE_RECOVERIES : 0)
-        if (budget.used >= maximumAttempts) {
+        const allowedSameEvidenceAttempts = isInfrastructureRecovery
+          ? 1 + REVIEW_MAX_INFRASTRUCTURE_RECOVERIES
+          : 1
+        if (budget.evidenceVersions > REVIEW_MAX_EVIDENCE_VERSIONS
+          || budget.sameEvidenceAttempts >= allowedSameEvidenceAttempts) {
           row.status = 'FAILED'
-          row.reason = 'weather_entry_daily_threshold_budget_exhausted'
+          row.reason = isInfrastructureRecovery
+            ? 'weather_entry_infrastructure_recovery_budget_exhausted'
+            : 'weather_entry_evidence_already_assessed'
           row.next_poll_at_ms = Number.MAX_SAFE_INTEGER
           row.updated_at_ms = now
           this.save(row)
@@ -201,7 +240,7 @@ class WeatherEntryReviewRepository {
         const active = getDatabase().prepare("SELECT COUNT(*) AS n FROM weather_entry_reviews WHERE status IN ('SUBMITTING','RUNNING')").get() as {n: number}
         if (active.n >= 2) return undefined
         row.status = 'SUBMITTING'
-        row.attempt = budget.used + 1
+        row.attempt = budget.sameEvidenceAttempts + 1
         row.submitted_at_ms = now
         this.event(id, now, row.status, null)
       }

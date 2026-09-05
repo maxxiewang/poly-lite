@@ -15,7 +15,8 @@ import type { PolymarketCurrentPosition } from './polymarket-position-client'
 import { weatherPositionFuseExecutor } from './weather-position-fuse-executor'
 import { captureFuseMarketLadder } from './market-window'
 import { assessSpeciImpact, speciImpactConfigFromEnv } from './speci-impact'
-import { decideSpeciFuse } from './speci-fuse-decision'
+import { decidePositionRisk, decideSpeciFuse } from './speci-fuse-decision'
+import { decideCityRisk } from './city-fuse-decision'
 
 type FuseMarketSnapshot = {
   city: City
@@ -106,6 +107,152 @@ export class WeatherPositionFuseWorker {
     )
   }
 
+  /**
+   * Abnormal METAR is a deterministic risk trigger, not an automatic sell.
+   * The city decision controls new entries; every existing position gets its
+   * own required HOLD/EXIT decision so a city-level block cannot overwrite a
+   * position-level HOLD.
+   */
+  private async handleAbnormalRisk(input: {
+    snapshot: FuseMarketSnapshot
+    observation: ParsedMetarObservation
+    localDate: string
+    sourceType: 'METAR' | 'SPECI'
+    abnormal: ReturnType<typeof detectAbnormalWeather>
+    positions: ReadonlyArray<PolymarketCurrentPosition>
+  }) {
+    const { snapshot, observation, localDate, sourceType, abnormal, positions } = input
+    const stationIcao = observation.icao
+    const evidenceKey = `abnormal:${snapshot.eventId}:${localDate}:${observation.dedupeKey}`
+    const baseReason = `机场实况出现异常天气：${abnormal.map((item) => item.token).join(', ')}`
+    const cityExisting = weatherPositionFuseRepository.getCityFuseDecision(snapshot.eventSlug)
+    let cityAction: 'fuse' | 'pass'
+    let cityReason: string
+    if (cityExisting?.action === 'fuse') {
+      cityAction = 'fuse'
+      cityReason = cityExisting.reason ?? '城市当日已经进入天气熔断'
+    } else if (cityExisting?.evidence_key === evidenceKey
+      && (cityExisting.recheck_at == null || Date.parse(cityExisting.recheck_at) > Date.now())) {
+      cityAction = 'pass'
+      cityReason = cityExisting.reason ?? baseReason
+    } else {
+      const decision = await decideCityRisk({
+        stationIcao,
+        cityName: snapshot.city.nameEn,
+        localDate,
+        risk: {
+          type: 'abnormal_weather',
+          reason: baseReason,
+          latestReport: observation.raw,
+          triggerType: sourceType,
+          frozenFacts: { observation, abnormal },
+        },
+      }, `${snapshot.eventSlug}:${evidenceKey}`)
+      cityAction = decision.action
+      cityReason = decision.reason
+      const recheckAt = decision.recheck_in_minutes != null
+        ? new Date(Date.now() + decision.recheck_in_minutes * 60_000).toISOString()
+        : null
+      weatherPositionFuseRepository.recordCityFuseDecision({
+        eventSlug: snapshot.eventSlug,
+        action: decision.action,
+        reason: decision.reason,
+        recheckAt,
+        evidenceKey,
+      })
+    }
+
+    const trigger = {
+      cityName: snapshot.city.nameEn,
+      stationIcao,
+      eventId: snapshot.eventId,
+      eventSlug: snapshot.eventSlug,
+      localDate,
+      sourceType,
+      triggerType: 'abnormal_weather' as const,
+      reason: cityReason,
+      marketLadder: this.captureMarketLadder(snapshot),
+      evidence: {
+        dedupeKey: observation.dedupeKey,
+        observedAt: observation.observedAt,
+        raw: observation.raw,
+        abnormal,
+        details: { observation, cityAction, cityReason },
+      },
+    }
+    if (cityAction === 'fuse') weatherPositionFuseExecutor.blockEntry(trigger)
+
+    const lineByNoAsset = new Map(snapshot.lines.map((line) => [line.noAssetId, line]))
+    for (const position of positions) {
+      const line = lineByNoAsset.get(position.asset)
+      if (!line || (position.eventSlug && position.eventSlug !== snapshot.eventSlug)) continue
+      const existing = weatherPositionFuseRepository.getFuseDecision(snapshot.eventSlug, position.asset)
+      if (existing) {
+        if (existing.action === 'exit') continue
+        if (existing.evidence_key === evidenceKey
+          && (existing.recheck_at == null || Date.parse(existing.recheck_at) > Date.now())) continue
+      }
+      const quote = this.options.getMarketQuote?.(position.asset)
+      const decision = await decidePositionRisk({
+        stationIcao,
+        cityName: snapshot.city.nameEn,
+        localDate,
+        bucketLabel: line.label,
+        marketEndAt: line.marketEndAt ?? null,
+        bestBid: quote?.bestBid ?? null,
+        bestAsk: quote?.bestAsk ?? null,
+        fused: cityAction === 'fuse',
+        position,
+        risk: {
+          type: 'abnormal_weather',
+          reason: baseReason,
+          latestReport: observation.raw,
+          triggerType: sourceType,
+          frozenFacts: { observation, abnormal, cityAction, cityReason },
+        },
+      }, `${snapshot.eventSlug}:${position.asset}:${evidenceKey}`)
+      if (decision.action === 'hold') {
+        const recheckAt = decision.recheck_in_minutes != null
+          ? new Date(Date.now() + decision.recheck_in_minutes * 60_000).toISOString()
+          : null
+        weatherPositionFuseRepository.recordFuseDecision({
+          eventSlug: snapshot.eventSlug,
+          assetId: position.asset,
+          action: 'hold',
+          reason: decision.reason,
+          recheckAt,
+          evidenceKey,
+        })
+        continue
+      }
+      weatherPositionFuseRepository.recordFuseDecision({
+        eventSlug: snapshot.eventSlug,
+        assetId: position.asset,
+        action: 'exit',
+        reason: decision.reason,
+        recheckAt: null,
+        evidenceKey,
+      })
+      await weatherPositionFuseExecutor.executePositionRisk({
+        cityName: snapshot.city.nameEn,
+        stationIcao,
+        eventId: snapshot.eventId,
+        eventSlug: snapshot.eventSlug,
+        localDate,
+        bucketLabel: line.label,
+        position,
+        reason: decision.reason,
+        sourceKey: evidenceKey,
+        evaluatedAt: new Date().toISOString(),
+        snapshot: { observation, abnormal, cityAction, cityReason, agentDecision: decision },
+        evidenceCodes: abnormal.map((item) => item.token),
+        triggerType: 'abnormal_weather',
+        weatherSource: sourceType,
+        marketLadder: this.captureMarketLadder(snapshot),
+      })
+    }
+  }
+
   private async tick() {
     if (!this.running || this.tickInFlight) return
     this.tickInFlight = true
@@ -147,7 +294,6 @@ export class WeatherPositionFuseWorker {
         // contract and must never liquidate a position in today's event.
         const localDate = metarCityLocalDate(snapshot.city, now)
         if (metarCityLocalDate(snapshot.city, new Date(observedAtMs)) !== localDate) continue
-        if (weatherPositionFuseRepository.hasProcessedEvidence(observation.dedupeKey, localDate)) continue
         const sourceType = observation.metarType === 'SPECI' ? 'SPECI' : 'METAR'
         const abnormal = detectAbnormalWeather(observation.raw)
         if (!abnormal.length) {
@@ -162,38 +308,40 @@ export class WeatherPositionFuseWorker {
           })
           continue
         }
+        const abnormalEvidenceKey = `abnormal:${snapshot.eventId}:${localDate}:${observation.dedupeKey}`
+        const cityDecision = weatherPositionFuseRepository.getCityFuseDecision(snapshot.eventSlug)
+        const cityRecheckDue = cityDecision?.action === 'pass'
+          && cityDecision.evidence_key === abnormalEvidenceKey
+          && cityDecision.recheck_at != null
+          && Date.parse(cityDecision.recheck_at) <= Date.now()
+        const lineByNoAsset = new Set(snapshot.lines.map((line) => line.noAssetId))
+        const positionRecheckDue = portfolio.positions.some((position) => {
+          if (!lineByNoAsset.has(position.asset)) return false
+          if (position.eventSlug && position.eventSlug !== snapshot.eventSlug) return false
+          const decision = weatherPositionFuseRepository.getFuseDecision(snapshot.eventSlug, position.asset)
+          return decision?.action === 'hold'
+            && decision.evidence_key === abnormalEvidenceKey
+            && decision.recheck_at != null
+            && Date.parse(decision.recheck_at) <= Date.now()
+        })
+        if (weatherPositionFuseRepository.hasProcessedEvidence(observation.dedupeKey, localDate)
+          && !cityRecheckDue && !positionRecheckDue) continue
         abnormalStations.add(observation.icao)
-        if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) {
-          weatherPositionFuseRepository.recordProcessedEvidence({
-            sourceDedupeKey: observation.dedupeKey, stationIcao: observation.icao,
-            weatherSource: sourceType, localDate, observedAt: observation.observedAt,
-            rawReport: observation.raw, abnormalCodes: abnormal.map((item) => item.token),
-          })
-          continue
-        }
         try {
-          const result = await weatherPositionFuseExecutor.execute({
-            cityName: snapshot.city.nameEn,
-            stationIcao: observation.icao,
-            eventId: snapshot.eventId,
-            eventSlug: snapshot.eventSlug,
+          await this.handleAbnormalRisk({
+            snapshot,
+            observation,
             localDate,
             sourceType,
-            marketLadder: this.captureMarketLadder(snapshot),
-            evidence: {
-              dedupeKey: observation.dedupeKey,
-              observedAt: observation.observedAt,
-              raw: observation.raw,
-              abnormal,
-              details: { observation },
-            },
+            abnormal,
+            positions: portfolio.positions,
           })
           weatherPositionFuseRepository.recordProcessedEvidence({
             sourceDedupeKey: observation.dedupeKey, stationIcao: observation.icao,
             weatherSource: sourceType, localDate, observedAt: observation.observedAt,
             rawReport: observation.raw, abnormalCodes: abnormal.map((item) => item.token),
           })
-          if (result.positions > 0) this.status.lastTriggerAt = new Date().toISOString()
+          this.status.lastTriggerAt = new Date().toISOString()
         } catch (error) {
           this.options.onError?.(error instanceof Error ? error : new Error(String(error)))
         }
@@ -232,7 +380,6 @@ export class WeatherPositionFuseWorker {
     let triggered = 0
     const speciConfig = speciImpactConfigFromEnv()
     for (const snapshot of snapshots) {
-      if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) continue
       const stationIcao = snapshot.city.airportCode?.trim().toUpperCase()
       if (!stationIcao) continue
       const localDate = metarCityLocalDate(snapshot.city, now)
@@ -435,7 +582,6 @@ export class WeatherPositionFuseWorker {
       if (!market) continue
       const { snapshot, line } = market
       if (position.eventSlug && position.eventSlug !== snapshot.eventSlug) continue
-      if (weatherPositionFuseRepository.isEventFused(snapshot.eventSlug)) continue
       const localDate = metarCityLocalDate(snapshot.city, new Date())
       checked += 1
       try {
@@ -537,6 +683,52 @@ export class WeatherPositionFuseWorker {
             noQuote,
           },
         }
+        const existingDecision = weatherPositionFuseRepository.getFuseDecision(snapshot.eventSlug, position.asset)
+        if (existingDecision) {
+          if (existingDecision.action === 'exit') continue
+          if (existingDecision.evidence_key === sourceKey
+            && (existingDecision.recheck_at == null || Date.parse(existingDecision.recheck_at) > Date.now())) continue
+        }
+        const decision = await decidePositionRisk({
+          stationIcao,
+          cityName: snapshot.city.nameEn,
+          localDate,
+          bucketLabel: line.label,
+          marketEndAt: line.marketEndAt ?? null,
+          bestBid: noQuote?.bestBid ?? null,
+          bestAsk: noQuote?.bestAsk ?? null,
+          fused: weatherPositionFuseRepository.isEventFused(snapshot.eventSlug),
+          position,
+          risk: {
+            type: 'signal_condition_invalidated',
+            reason: condition.reason,
+            latestReport: JSON.stringify(triggerSnapshot),
+            triggerType: 'THREE_SOURCE_CONDITION_INVALIDATED',
+            frozenFacts: triggerSnapshot,
+          },
+        }, `${snapshot.eventSlug}:${position.asset}:${sourceKey}`)
+        if (decision.action === 'hold') {
+          const recheckAt = decision.recheck_in_minutes != null
+            ? new Date(Date.now() + decision.recheck_in_minutes * 60_000).toISOString()
+            : null
+          weatherPositionFuseRepository.recordFuseDecision({
+            eventSlug: snapshot.eventSlug,
+            assetId: position.asset,
+            action: 'hold',
+            reason: decision.reason,
+            recheckAt,
+            evidenceKey: sourceKey,
+          })
+          continue
+        }
+        weatherPositionFuseRepository.recordFuseDecision({
+          eventSlug: snapshot.eventSlug,
+          assetId: position.asset,
+          action: 'exit',
+          reason: decision.reason,
+          recheckAt: null,
+          evidenceKey: sourceKey,
+        })
         const result = await weatherPositionFuseExecutor.executeCondition({
           cityName: snapshot.city.nameEn,
           stationIcao,
@@ -548,8 +740,8 @@ export class WeatherPositionFuseWorker {
           position,
           sourceKey,
           evaluatedAt,
-          reason: condition.reason,
-          snapshot: triggerSnapshot,
+          reason: decision.reason,
+          snapshot: { triggerSnapshot, agentDecision: decision },
           marketLadder: this.captureMarketLadder(snapshot),
         })
         if (result.positions > 0) triggered += 1

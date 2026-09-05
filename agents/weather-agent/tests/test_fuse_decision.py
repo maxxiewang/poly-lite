@@ -69,6 +69,18 @@ def test_prompt_includes_speci_report_and_position() -> None:
     assert "30C" in prompt
 
 
+def test_fuse_context_preserves_generic_risk_identity() -> None:
+    request = _request()
+    request.speci.risk_type = "signal_condition_invalidated"
+    request.speci.trigger_reason = "three-source floor entered held bucket"
+    request.speci.frozen_facts = {"floor_temperature_c": 30, "bucket": "30C"}
+
+    prompt = build_fuse_decision_prompt(request)
+
+    assert "signal_condition_invalidated" in prompt
+    assert "three-source floor entered held bucket" in prompt
+
+
 def test_decide_returns_structured_output() -> None:
     async def fake_run(agent, *, input, max_turns):
         assert agent.tools == []

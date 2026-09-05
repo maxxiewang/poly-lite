@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   buildCityFuseDecisionRequest,
+  buildCityRiskDecisionRequest,
   decideCityFuse,
   type CityFuseDecisionInput,
 } from '@/services/weather-position-fuse/city-fuse-decision'
@@ -55,6 +56,25 @@ test('buildCityFuseDecisionRequest 组装城市与 SPECI 上下文', () => {
   assert.equal(request.speci.is_bucket_shift, true)
   assert.equal(request.speci.current_prediction_c, 30.8)
   assert.match(request.speci.latest_report, /SPECI ZBAA/)
+})
+
+test('通用城市风险裁决不把异常 METAR 伪装成 SPECI', () => {
+  const request = buildCityRiskDecisionRequest({
+    stationIcao: 'ZBAA',
+    cityName: 'Beijing',
+    localDate: '2026-09-04',
+    risk: {
+      type: 'abnormal_weather',
+      reason: '机场实况出现雷暴',
+      latestReport: 'ZBAA 040900Z 18006KT 9999 TSRA SCT030CB 31/24 Q1008',
+      triggerType: 'METAR',
+      frozenFacts: { tokens: ['TSRA'] },
+    },
+  }, 'abnormal-1')
+
+  assert.equal(request.speci.risk_type, 'abnormal_weather')
+  assert.equal(request.speci.trigger_type, 'METAR')
+  assert.deepEqual(request.speci.frozen_facts, { tokens: ['TSRA'] })
 })
 
 test('decideCityFuse 网络失败时兜底 fuse', async (context) => {

@@ -57,7 +57,13 @@ class FuseMarketState(BaseModel):
 
 
 class FuseSpeciContext(BaseModel):
-    """Deterministic SPECI facts already computed by Next.js."""
+    """Frozen deterministic facts for one position-risk question.
+
+    The name is retained for HTTP compatibility with the existing SPECI client.
+    ``risk_type`` makes the trigger explicit, allowing the same narrow contract
+    to assess an abnormal METAR or a three-source thesis invalidation. Python
+    does not discover the trigger or recompute its thresholds.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -68,6 +74,9 @@ class FuseSpeciContext(BaseModel):
     current_prediction_c: float | None = None
     trigger_type: str = Field(default="SPECI_NEW", min_length=1)
     latest_report: str = Field(min_length=1)
+    risk_type: str = Field(default="speci_impact", min_length=1)
+    trigger_reason: str | None = Field(default=None)
+    frozen_facts: dict[str, Any] = Field(default_factory=dict)
 
 
 class FuseDecisionRequest(BaseModel):
@@ -103,16 +112,18 @@ class FuseDecision(BaseModel):
 
 def build_fuse_decision_prompt(request: FuseDecisionRequest) -> str:
     return """You are a position risk assistant. Decide whether the current NO
-position should be sold because of a SPECI shock. You are given frozen facts;
-you have no tools and must not fetch data or guess airport facts.
+position should be sold because of the supplied frozen risk event. You are
+given deterministic facts; you have no tools and must not fetch data, guess
+airport facts, revise trigger thresholds, or create trading rules.
 
-Answer only the given structured decision. Decide EXIT when the latest SPECI
-report materially invalidates the current NO thesis (for example it makes the
-temperature clearly move into the held bucket, or is a persistent change rather
-than a transient blip). Decide HOLD when the report is transient, already priced
-in, or does not move the temperature into the held bucket. A HOLD may either
-wait a number of minutes before rechecking (recheck_in_minutes set) or hold
-indefinitely without a further recheck (recheck_in_minutes null).
+Answer only the given structured decision. Decide EXIT when the supplied event
+materially invalidates the current NO thesis (for example it makes the
+temperature clearly move into the held bucket, makes the three-source thesis
+invalid, or is a persistent change rather than a transient blip). Decide HOLD
+only when the supplied event does not materially invalidate the position. A
+HOLD may either wait a number of minutes before rechecking
+(recheck_in_minutes set) or hold indefinitely without a further recheck
+(recheck_in_minutes null).
 
 Facts:
 {payload}""".format(payload=json.dumps(request.model_dump(mode="json"), ensure_ascii=False))
@@ -160,17 +171,18 @@ class CityFuseDecision(BaseModel):
 
 
 def build_city_fuse_decision_prompt(request: CityFuseDecisionRequest) -> str:
-    return """You are a city-level weather risk gatekeeper. Decide whether a
-SPECI shock should stop today's buying for this city. You are given frozen
-facts; you have no tools and must not fetch data or guess airport facts.
+    return """You are a city-level weather risk gatekeeper. Decide whether the
+supplied frozen risk event should stop today's buying for this city. You are
+given deterministic facts; you have no tools and must not fetch data, guess
+airport facts, revise trigger thresholds, or create trading rules.
 
-Answer only the given structured decision. Decide FUSE when the latest SPECI
-report indicates a persistent or material change (for example the temperature
-clearly crosses a trading bucket, or repeated SPECI reports show the situation
-is unstable). Decide PASS when the report is transient, already priced in, or
-does not change the temperature materially. A PASS may either wait a number of
-minutes before rechecking (recheck_in_minutes set) or pass indefinitely without
-a further recheck (recheck_in_minutes null).
+Answer only the given structured decision. Decide FUSE when the supplied event
+indicates a persistent or material change (for example the temperature clearly
+crosses a trading bucket, the three-source thesis is invalid, or repeated
+reports show the situation is unstable). Decide PASS only when the supplied
+event does not materially change the city-level entry thesis. A PASS may either
+wait a number of minutes before rechecking (recheck_in_minutes set) or pass
+indefinitely without a further recheck (recheck_in_minutes null).
 
 Facts:
 {payload}""".format(payload=json.dumps(request.model_dump(mode="json"), ensure_ascii=False))

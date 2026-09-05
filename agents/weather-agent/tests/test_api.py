@@ -179,6 +179,30 @@ def test_market_guard_allows_one_service_shutdown_recovery(tmp_path):
         )
 
 
+def test_market_guard_allows_bounded_new_evidence_versions(tmp_path):
+    repository = WeatherApiTaskRepository(tmp_path / 'isolated.db')
+    base = WeatherTaskSubmission(
+        request_id='model-entry:v3:assessment:evidence-a:1:first', station='ZBAA', threshold_c=29,
+    )
+    first, created = repository.create_or_get(base)
+    assert created is True
+    assert repository.create_or_get(
+        base.model_copy(update={'request_id': 'model-entry:v3:assessment:evidence-b:2:second'})
+    )[1] is True
+    assert repository.create_or_get(
+        base.model_copy(update={'request_id': 'model-entry:v3:assessment:evidence-c:3:third'})
+    )[1] is True
+    with pytest.raises(AutomaticEntryTaskAlreadyExistsError):
+        repository.create_or_get(
+            base.model_copy(update={'request_id': 'model-entry:v3:assessment:evidence-d:4:blocked'})
+        )
+    with pytest.raises(AutomaticEntryTaskAlreadyExistsError):
+        repository.create_or_get(
+            base.model_copy(update={'request_id': 'model-entry:v3:assessment:evidence-a:5:duplicate'})
+        )
+    assert repository.get(first.task_id) is not None
+
+
 def _config(tmp_path, *, authenticated: bool = True) -> WeatherAgentConfig:
     return WeatherAgentConfig(
         llm=LLMConfig(

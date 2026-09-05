@@ -82,6 +82,10 @@ export type FuseSpeciContext = {
   current_prediction_c: number | null
   trigger_type: string
   latest_report: string
+  /** Deterministic trigger category; Agent must not infer or rewrite it. */
+  risk_type?: 'speci_impact' | 'abnormal_weather' | 'signal_condition_invalidated'
+  trigger_reason?: string | null
+  frozen_facts?: Record<string, unknown>
 }
 
 export type CityFuseDecisionRequest = {

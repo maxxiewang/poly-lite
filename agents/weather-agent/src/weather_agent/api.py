@@ -137,7 +137,7 @@ def create_app(
         "/v1/fuse/decisions",
         response_model=FuseDecision,
         dependencies=[Depends(require_auth)],
-        summary="Decide exit or hold for a held NO position under a SPECI shock",
+        summary="Decide exit or hold for a held NO position under a frozen weather-risk event",
     )
     async def submit_fuse_decision(request: FuseDecisionRequest) -> FuseDecision:
         return await app.state.fuse_decision_runner(request)
@@ -146,7 +146,7 @@ def create_app(
         "/v1/fuse/city-decisions",
         response_model=CityFuseDecision,
         dependencies=[Depends(require_auth)],
-        summary="Decide whether a SPECI shock should stop this city's buying",
+        summary="Decide whether a frozen weather-risk event should stop this city's buying",
     )
     async def submit_city_fuse_decision(request: CityFuseDecisionRequest) -> CityFuseDecision:
         return await app.state.city_fuse_decision_runner(request)

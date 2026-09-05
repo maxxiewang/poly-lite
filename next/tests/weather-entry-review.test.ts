@@ -59,9 +59,11 @@ test('task identity is stable across source refreshes; evidence identity is not'
   assert.equal(entryReviewKey(refreshed), key)
   assert.notEqual(entryEvidenceKey(refreshed), evidence)
   for (const change of [
-    { target_temperature_c: 29 }, { local_date: '2026-09-05' }, { execution_asset_id: 'other' },
-    { bucket_label: '29°C' }, { yes_asset_id: 'other-yes' },
+    { target_temperature_c: 29 }, { local_date: '2026-09-05' }, { station_icao: 'ZHHH' },
   ]) assert.notEqual(entryReviewKey({ ...signal, ...change }), key)
+  for (const change of [
+    { execution_asset_id: 'other' }, { bucket_label: '29°C' }, { yes_asset_id: 'other-yes' },
+  ]) assert.equal(entryReviewKey({ ...signal, ...change }), key)
 })
 
 test('persisted async review, retries, supersession and atomic order claims (offline SQLite)', async t => {
@@ -378,20 +380,21 @@ test('persisted async review, retries, supersession and atomic order claims (off
     assert.ok(service.approval(signal))
   })
 
-  await t.test('source refreshes reuse successful threshold judgment without rerunning it', async () => {
+  await t.test('only new frozen evidence creates a bounded reassessment', async () => {
     signal = signals.createSignal({ ...input(), expires_at: new Date(now + 86_400_000).toISOString() })!
     const count = submissions.length
     service.ensure(signal); await service.drain(); await finish()
-    const first = reviews.latest(signal.id)!
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 2; i++) {
       signal = signals.refreshSignalInput(signal.id, { ...signal, taf_snapshot_id: i + 10, model_rounded_temperature_c: 32 })!
       now += 20_000
-      service.ensure(signal); await service.drain()
-      assert.equal(service.approval(signal)?.id, first.id)
+      service.ensure(signal); await service.drain(); await finish()
+      assert.ok(service.approval(signal))
     }
-    now += REVIEW_TTL_MS
+    assert.equal(submissions.length - count, 3)
+    signal = signals.refreshSignalInput(signal.id, { ...signal, taf_snapshot_id: 99, model_rounded_temperature_c: 32 })!
     service.ensure(signal); await service.drain()
-    assert.equal(submissions.length - count, 1)
+    assert.equal(submissions.length - count, 3)
+    assert.equal(reviews.latest(signal.id)?.reason, 'weather_entry_daily_evidence_budget_exhausted')
     assert.equal(service.approval(signal), undefined)
   })
 
@@ -412,7 +415,7 @@ test('persisted async review, retries, supersession and atomic order claims (off
       now += 10 * 60_000
     }
     assert.equal(submissions.length - count, 1)
-    assert.equal(reviews.latest(candidates[3].id)?.reason, 'weather_entry_daily_threshold_budget_exhausted')
+    assert.equal(reviews.latest(candidates[3].id)?.reason, 'weather_entry_evidence_already_assessed')
   })
 
   await t.test('revoking a provider failure does not retry it when market recovers', async () => {

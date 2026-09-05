@@ -1,9 +1,21 @@
 import { modelAgreementTraderRepository, type ModelAgreementSignalRow } from '@/database/repositories/model-agreement-trader-repository'
 import { weatherEntryReviewRepository as reviews, type EntryReview } from '@/database/repositories/weather-entry-review-repository'
 import { getWeatherAgentAudit, getWeatherAgentFailureAudit, getWeatherAgentTask, submitWeatherAgentTask, WeatherAgentHttpError } from '@/services/weather-agent/weather-agent-client'
-import { entryAuditFailure, entryReviewKey, entryReviewUnsupportedReason, REVIEW_DEADLINE_MS, REVIEW_POLL_MS, REVIEW_TTL_MS, REVIEW_TRANSPORT_RECOVERY_MS, validateEntryTask } from './weather-entry-policy'
+import { entryAuditFailure, entryEvidenceKey, entryReviewKey, entryReviewUnsupportedReason, REVIEW_DEADLINE_MS, REVIEW_POLL_MS, REVIEW_TTL_MS, REVIEW_TRANSPORT_RECOVERY_MS, validateEntryTask } from './weather-entry-policy'
 
 const api = { submit: submitWeatherAgentTask, task: getWeatherAgentTask, audit: getWeatherAgentAudit, failureAudit: getWeatherAgentFailureAudit }
+
+function frozenEvidenceKey(row: EntryReview) {
+  try {
+    return entryEvidenceKey(JSON.parse(row.input_json) as ModelAgreementSignalRow)
+  } catch {
+    return null
+  }
+}
+
+function terminalReview(row: EntryReview) {
+  return ['APPROVED', 'REJECTED', 'WAIT', 'FAILED', 'UNSUPPORTED'].includes(row.status)
+}
 
 export class WeatherEntryReviewService {
   private inFlight = new Map<number, Promise<void>>()
@@ -16,6 +28,17 @@ export class WeatherEntryReviewService {
     // An order eligibility check may resume an existing investigation, never
     // request a fresh one because prices changed or an approval expired.
     if (row && row.review_key === key) {
+      const evidenceChanged = frozenEvidenceKey(row) !== entryEvidenceKey(signal)
+      // A new TAF/model/WU evidence identity starts a new bounded assessment
+      // only after the previous round has reached a terminal state. A running
+      // scientific case file stays frozen; it is never cancelled by a fast
+      // source refresh or a book move.
+      if (evidenceChanged && (row.revoked_at_ms || terminalReview(row))) {
+        if (!row.revoked_at_ms) reviews.revoke(signal.id, 'weather_evidence_changed', now)
+        row = reviews.create(signal, key, 1, now, entryReviewUnsupportedReason(signal))
+        this.dispatch(row)
+        return row
+      }
       const recovery = reviews.recoverInfrastructureFailure(signal, key, now)
       if (recovery && recovery.id !== row.id) {
         row = recovery

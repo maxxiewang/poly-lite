@@ -7,7 +7,7 @@ import { detectAbnormalWeather } from './abnormal-weather'
 import { weatherPositionFuseExecutor, type WeatherFuseTrigger } from './weather-position-fuse-executor'
 import type { FuseMarketLadderSnapshot } from './market-window'
 import { assessSpeciImpact, speciImpactConfigFromEnv } from './speci-impact'
-import { decideCityFuse, type CityFuseDecisionInput } from './city-fuse-decision'
+import { decideCityRisk, type CityRiskDecisionInput } from './city-fuse-decision'
 
 const LOOKBACK_MS = 4 * 60 * 60_000
 const CACHE_MS = 60_000
@@ -24,7 +24,7 @@ type ScanResult = {
   status: 'clear' | 'risk' | 'unavailable'
   reason: string | null
   evidence?: WeatherRiskEvidence
-  cityFuse?: CityFuseDecisionInput
+  cityFuse?: CityRiskDecisionInput
 }
 
 async function scanCity(city: City, localDate: string): Promise<ScanResult> {
@@ -61,6 +61,21 @@ async function scanCity(city: City, localDate: string): Promise<ScanResult> {
             raw: abnormalObservation.raw,
             abnormal: detectAbnormalWeather(abnormalObservation.raw),
             details: { observation: abnormalObservation },
+          },
+        },
+        cityFuse: {
+          stationIcao,
+          cityName: city.nameEn,
+          localDate,
+          risk: {
+            type: 'abnormal_weather',
+            reason: '机场实况出现异常天气',
+            latestReport: abnormalObservation.raw,
+            triggerType: abnormalObservation.metarType === 'SPECI' ? 'SPECI' : 'METAR',
+            frozenFacts: {
+              observation: abnormalObservation,
+              abnormal: detectAbnormalWeather(abnormalObservation.raw),
+            },
           },
         },
       }
@@ -116,9 +131,18 @@ async function scanCity(city: City, localDate: string): Promise<ScanResult> {
         stationIcao,
         cityName: city.nameEn,
         localDate,
-        countThreshold: speciConfig.countThreshold,
-        latestReport: raw,
-        assessment: speciImpact,
+        risk: {
+          type: 'speci_impact',
+          reason: speciImpact.reason,
+          latestReport: raw,
+          speciCount: speciImpact.speciCount,
+          countThreshold: speciConfig.countThreshold,
+          isBucketShift: speciImpact.cause === 'model_bucket_shift',
+          previousPredictionC: speciImpact.previousInference?.predicted_tmax_c ?? null,
+          currentPredictionC: speciImpact.currentInference?.predicted_tmax_c ?? null,
+          triggerType: speciImpact.currentInference?.trigger_type ?? 'SPECI_NEW',
+          frozenFacts: { assessment: speciImpact },
+        },
       },
     }
   }
@@ -167,9 +191,10 @@ class WeatherRiskGuard {
     if (result.status === 'clear' || !result.evidence) return { status: 'clear', reason: null, checkedAt }
 
     const stationIcao = input.city.airportCode!.trim().toUpperCase()
-    // A SPECI shock is a city-level gate: ask the agent whether to fuse the city
-    // before recording the latch that blocks further buying.
-    if (result.evidence.triggerType === 'speci_impact' && result.cityFuse) {
+    // Every deterministic weather-risk trigger needs a city-level Agent
+    // decision before it can block new buying. The Agent receives frozen facts
+    // only; it cannot alter the trigger definition.
+    if (result.cityFuse) {
       const evidenceKey = result.evidence.evidence.dedupeKey
       const existing = weatherPositionFuseRepository.getCityFuseDecision(input.eventSlug)
       if (existing) {
@@ -182,7 +207,7 @@ class WeatherRiskGuard {
           }
         }
       }
-      const decision = await decideCityFuse(result.cityFuse, `${input.eventSlug}:${evidenceKey}`)
+      const decision = await decideCityRisk(result.cityFuse, `${input.eventSlug}:${evidenceKey}`)
       if (decision.action === 'pass') {
         const recheckAt = decision.recheck_in_minutes != null
           ? new Date(Date.now() + decision.recheck_in_minutes * 60_000).toISOString()
@@ -203,21 +228,25 @@ class WeatherRiskGuard {
         recheckAt: null,
         evidenceKey,
       })
+      weatherPositionFuseExecutor.blockEntry({
+        cityName: input.city.nameEn,
+        stationIcao,
+        eventId: input.eventId,
+        eventSlug: input.eventSlug,
+        localDate: input.localDate,
+        sourceType: result.evidence.sourceType,
+        triggerType: result.evidence.triggerType,
+        reason: decision.reason,
+        marketLadder: input.getMarketLadder?.() ?? null,
+        evidence: result.evidence.evidence,
+      })
+      return { status: 'fused', reason: decision.reason, checkedAt }
     }
 
-    await weatherPositionFuseExecutor.execute({
-      cityName: input.city.nameEn,
-      stationIcao,
-      eventId: input.eventId,
-      eventSlug: input.eventSlug,
-      localDate: input.localDate,
-      sourceType: result.evidence.sourceType,
-      triggerType: result.evidence.triggerType,
-      reason: result.evidence.reason,
-      marketLadder: input.getMarketLadder?.() ?? null,
-      evidence: result.evidence.evidence,
-    })
-    return { status: 'fused', reason: result.reason, checkedAt }
+    // A recognized risk without a structured city decision is an integration
+    // fault. Required mode fails closed for new entries, without inventing a
+    // position EXIT decision outside the Agent contract.
+    return { status: 'fused', reason: '天气风险缺少城市 Agent 裁决，禁止继续买入', checkedAt }
   }
 }
 

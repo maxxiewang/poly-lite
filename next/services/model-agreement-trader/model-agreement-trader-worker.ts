@@ -872,7 +872,7 @@ export class ModelAgreementTraderWorker {
         this.captureFactorSnapshot(existing, 'no_execution_price_blocked', reason, {
           quote: this.quote(line.yesAssetId), noQuote: candidateNoQuote, limitPrice: candidateLimit,
         })
-        await this.closeSignal(existing, 'no_execution_price_outside_signal_range', 'invalidated')
+        await this.closeSignal(existing, 'no_execution_price_outside_signal_range', 'armed')
       }
       return
     }
@@ -880,7 +880,7 @@ export class ModelAgreementTraderWorker {
     if (!targetYesGap.passed) {
       if (existing && ['armed', 'submitting', 'fak_submitted', 'gtd_live'].includes(existing.status)) {
         this.captureFactorSnapshot(existing, 'target_yes_gap_blocked', targetYesGap.reason)
-        await this.closeSignal(existing, 'target_yes_bid_gap_below_10c', 'invalidated')
+        await this.closeSignal(existing, 'target_yes_bid_gap_below_10c', 'armed')
       }
       return
     }
@@ -1756,7 +1756,9 @@ export class ModelAgreementTraderWorker {
             monitorNotificationStatus: 'pending' as const,
             monitorNotificationReason: status === 'expired'
               ? '信号到期且没有发生真实成交'
-              : `信号失效且没有发生真实成交：${reason}`,
+              : status === 'armed'
+                ? `当前市场条件不可交易，保留天气审核并等待重评估：${reason}`
+                : `信号失效且没有发生真实成交：${reason}`,
           }),
     })
     this.captureFactorSnapshot(signal, `signal_${status}`, reason, {

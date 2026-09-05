@@ -22,6 +22,20 @@ from weather_agent.investigation import InvestigationTrace
 from weather_agent.profiles import StationProfileRepository
 
 
+# Entry orchestration owns the evidence fingerprint. The API uses it only to
+# enforce a bounded number of genuinely new, frozen investigations; it never
+# interprets market prices or decides whether evidence is material.
+MARKET_ENTRY_MAX_EVIDENCE_VERSIONS = 3
+
+
+def _market_entry_evidence_key(request_id: str) -> str | None:
+    """Return the caller's v3 evidence identity, or None for legacy callers."""
+    parts = request_id.split(":")
+    if len(parts) >= 6 and parts[:2] == ["model-entry", "v3"] and parts[3]:
+        return parts[3]
+    return None
+
+
 class ApiTaskStatus(str, Enum):
     QUEUED = "QUEUED"
     RUNNING = "RUNNING"
@@ -195,30 +209,45 @@ class WeatherApiTaskRepository:
                 return self._row_to_task(row), False
             if submission.request_id.startswith("model-entry:"):
                 # Defense against old/multiple market workers generating fresh
-                # UUIDs. Include all historical states; only a sole service
-                # shutdown/restart task receives the narrow recovery exception
-                # below.
+                # UUIDs. v3 requests may create a bounded new investigation
+                # only for a *new deterministic evidence identity*. Legacy
+                # callers retain the old one-question-per-day behavior.
                 zone = ZoneInfo(StationProfileRepository().load(submission.station).timezone)
                 day_start = now.astimezone(zone).replace(hour=0, minute=0, second=0, microsecond=0)
                 existing = connection.execute(
-                    """SELECT task_id, error_code FROM weather_api_tasks
+                    """SELECT task_id, request_id, error_code FROM weather_api_tasks
                     WHERE request_id LIKE 'model-entry:%' AND station=? AND threshold_c=?
                     AND julianday(created_at)>=julianday(?) AND julianday(created_at)<julianday(?)
                     ORDER BY created_at ASC""",
                     (submission.station, submission.threshold_c,
                      day_start.isoformat(), (day_start + timedelta(days=1)).isoformat()),
                 ).fetchall()
-                # A process stop is not a second weather opinion. Allow one
-                # replacement request only when the sole earlier automatic
-                # task was interrupted during shutdown/restart. All other
-                # failures, WAIT/NO/YES results and repeated retries remain
-                # blocked for this airport-local-day-threshold question.
-                if existing and not (
-                    len(existing) == 1
+                evidence_key = _market_entry_evidence_key(submission.request_id)
+                existing_keys = [_market_entry_evidence_key(row["request_id"]) for row in existing]
+                known_keys = {key for key in existing_keys if key is not None}
+                same_evidence = [
+                    row for row, key in zip(existing, existing_keys, strict=True)
+                    if key == evidence_key
+                ]
+                service_recovery = (
+                    evidence_key is not None
+                    and len(same_evidence) == 1
+                    and same_evidence[0]["error_code"] in {"SERVICE_SHUTDOWN", "SERVICE_RESTARTED"}
+                )
+                legacy_service_recovery = (
+                    evidence_key is None
+                    and len(existing) == 1
                     and existing[0]["error_code"] in {"SERVICE_SHUTDOWN", "SERVICE_RESTARTED"}
-                ):
+                )
+                new_evidence = (
+                    evidence_key is not None
+                    and evidence_key not in known_keys
+                    and len(known_keys) < MARKET_ENTRY_MAX_EVIDENCE_VERSIONS
+                    and all(key is not None for key in existing_keys)
+                )
+                if existing and not (service_recovery or legacy_service_recovery or new_evidence):
                     raise AutomaticEntryTaskAlreadyExistsError(
-                        f"Automatic entry investigation already exists for this airport/local date/threshold: {existing[0]['task_id']}; no automatic rerun."
+                        f"Automatic entry investigation already exists for this airport/local date/threshold: {existing[0]['task_id']}; no automatic rerun without new evidence."
                     )
             connection.execute(
                 """

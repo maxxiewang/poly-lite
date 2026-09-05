@@ -143,6 +143,26 @@ export type SpeciPositionFuseTrigger = {
   marketLadder?: FuseMarketLadderSnapshot | null
 }
 
+/** One required Agent risk decision for one existing position. */
+export type PositionRiskFuseTrigger = {
+  cityName: string
+  stationIcao: string
+  eventId: number
+  eventSlug: string
+  localDate: string
+  bucketLabel: string
+  position: PolymarketCurrentPosition
+  reason: string
+  sourceKey: string
+  evaluatedAt: string
+  snapshot: unknown
+  evidenceCodes: string[]
+  triggerType: 'abnormal_weather' | 'speci_impact' | 'signal_condition_invalidated'
+  weatherSource: 'METAR' | 'SPECI' | 'TAF' | null
+  signalId?: number | null
+  marketLadder?: FuseMarketLadderSnapshot | null
+}
+
 type PositionFuseContext = {
   triggerType: 'abnormal_weather' | 'speci_impact' | 'signal_condition_invalidated'
   cityName: string
@@ -183,6 +203,30 @@ class WeatherPositionFuseExecutor {
   private readonly verificationAttempts = Math.max(2, Math.min(5, numberEnv('WEATHER_POSITION_FUSE_VERIFY_ATTEMPTS', 5)))
   private readonly verificationDelayMs = Math.max(500, numberEnv('WEATHER_POSITION_FUSE_VERIFY_DELAY_MS', 2_000))
   private readonly wallet = (process.env.POLYMARKET_FUNDER_ADDRESS || process.env.POLYMARKET_WALLET_ADDRESS || '').trim()
+
+  /**
+   * A city-level FUSE blocks new BUYs but deliberately does not sell an
+   * existing position. Existing positions require their own Agent HOLD/EXIT
+   * decision, so entry risk and position risk cannot overwrite one another.
+   */
+  blockEntry(trigger: WeatherFuseTrigger) {
+    weatherPositionFuseRepository.recordEventFuse({
+      eventId: trigger.eventId,
+      eventSlug: trigger.eventSlug,
+      stationIcao: trigger.stationIcao,
+      cityName: trigger.cityName,
+      metarDedupeKey: trigger.evidence.dedupeKey,
+      metarObservedAt: trigger.evidence.observedAt,
+      metarRaw: trigger.evidence.raw,
+      abnormalCodes: trigger.evidence.abnormal.map((item) => item.token),
+      weatherSource: trigger.sourceType,
+      localDate: trigger.localDate,
+      triggerType: trigger.triggerType ?? 'abnormal_weather',
+      triggerReason: trigger.reason ?? null,
+      triggerSnapshot: trigger.evidence.details ?? null,
+      enforced: this.realOrderEnabled,
+    })
+  }
 
   private pauseSell(exitId: number, remainingSize: number) {
     this.persistProgress(exitId, {
@@ -336,99 +380,28 @@ class WeatherPositionFuseExecutor {
     }
   }
 
-  async execute(trigger: WeatherFuseTrigger) {
-    // Persist the event-level kill switch before any network or order work. The
-    // independent BUY worker reads this latch before it may submit another BUY.
-    weatherPositionFuseRepository.recordEventFuse({
-      eventId: trigger.eventId,
-      eventSlug: trigger.eventSlug,
-      stationIcao: trigger.stationIcao,
-      cityName: trigger.cityName,
-      metarDedupeKey: trigger.evidence.dedupeKey,
-      metarObservedAt: trigger.evidence.observedAt,
-      metarRaw: trigger.evidence.raw,
-      abnormalCodes: trigger.evidence.abnormal.map((item) => item.token),
-      weatherSource: trigger.sourceType,
-      localDate: trigger.localDate,
-      triggerType: trigger.triggerType ?? 'abnormal_weather',
-      triggerReason: trigger.reason ?? null,
-      triggerSnapshot: trigger.evidence.details ?? null,
-      enforced: this.realOrderEnabled,
-    })
-    const context: PositionFuseContext = {
-      triggerType: trigger.triggerType ?? 'abnormal_weather',
-      cityName: trigger.cityName,
-      stationIcao: trigger.stationIcao,
-      eventId: trigger.eventId,
-      eventSlug: trigger.eventSlug,
-      evidenceKey: trigger.evidence.dedupeKey,
-      evidenceAt: trigger.evidence.observedAt,
-      evidenceRaw: trigger.evidence.raw,
-      evidenceCodes: trigger.evidence.abnormal.map((item) => item.token),
-      signalId: null,
-      reason: trigger.reason
-        ?? `${trigger.sourceType === 'TAF' ? '机场 TAF 预报' : '机场实况'}出现异常天气：${trigger.evidence.abnormal.map((item) => item.token).join(', ')}`,
-      snapshot: {
-        triggerType: trigger.triggerType ?? 'abnormal_weather',
-        sourceType: trigger.sourceType,
-        evidence: trigger.evidence,
-      },
-      weatherSource: trigger.sourceType,
-      localDate: trigger.localDate,
-      bucketLabel: null,
-      marketLadder: trigger.marketLadder ?? null,
-    }
-    const positions = await fetchNoPositionsForEvent(this.wallet, trigger.eventId)
-    if (!positions.length) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
-    let completed = 0
-    let partial = 0
-    let shadow = 0
-    let handled = 0
-    for (const position of positions) {
-      const result = await this.exitPosition(context, position)
-      if (result === 'ignored') continue
-      handled += 1
-      if (result === 'completed') completed += 1
-      else if (result === 'shadow') shadow += 1
-      else if (result === 'partial') partial += 1
-    }
-    return { positions: handled, completed, partial, shadow }
-  }
-
   async executeCondition(trigger: ThreeSourceConditionFuseTrigger) {
-    const context: PositionFuseContext = {
-      triggerType: 'signal_condition_invalidated',
-      cityName: trigger.cityName,
-      stationIcao: trigger.stationIcao,
-      eventId: trigger.eventId,
-      eventSlug: trigger.eventSlug,
-      evidenceKey: trigger.sourceKey,
-      evidenceAt: trigger.evaluatedAt,
-      evidenceRaw: JSON.stringify(trigger.snapshot),
+    return this.executePositionRisk({
+      ...trigger,
       evidenceCodes: ['THREE_SOURCE_CONDITION_INVALIDATED'],
-      signalId: trigger.signalId,
-      reason: trigger.reason,
-      snapshot: trigger.snapshot,
+      triggerType: 'signal_condition_invalidated',
       weatherSource: null,
-      localDate: trigger.localDate,
-      bucketLabel: trigger.bucketLabel,
-      marketLadder: trigger.marketLadder ?? null,
-    }
-    const current = trigger.position
-    if (current.size <= EPSILON) return { positions: 0, completed: 0, partial: 0, shadow: 0 }
-    const result = await this.exitPosition(context, current)
-    if (result === 'ignored') return { positions: 0, completed: 0, partial: 0, shadow: 0 }
-    return {
-      positions: 1,
-      completed: result === 'completed' ? 1 : 0,
-      partial: result === 'partial' ? 1 : 0,
-      shadow: result === 'shadow' ? 1 : 0,
-    }
+    })
   }
 
   async executeSpeciPosition(trigger: SpeciPositionFuseTrigger) {
-    const context: PositionFuseContext = {
+    return this.executePositionRisk({
+      ...trigger,
+      evidenceCodes: trigger.abnormalCodes,
       triggerType: 'speci_impact',
+      weatherSource: 'SPECI',
+      signalId: null,
+    })
+  }
+
+  async executePositionRisk(trigger: PositionRiskFuseTrigger) {
+    const context: PositionFuseContext = {
+      triggerType: trigger.triggerType,
       cityName: trigger.cityName,
       stationIcao: trigger.stationIcao,
       eventId: trigger.eventId,
@@ -436,11 +409,11 @@ class WeatherPositionFuseExecutor {
       evidenceKey: trigger.sourceKey,
       evidenceAt: trigger.evaluatedAt,
       evidenceRaw: JSON.stringify(trigger.snapshot),
-      evidenceCodes: trigger.abnormalCodes,
-      signalId: null,
+      evidenceCodes: trigger.evidenceCodes,
+      signalId: trigger.signalId ?? null,
       reason: trigger.reason,
       snapshot: trigger.snapshot,
-      weatherSource: 'SPECI',
+      weatherSource: trigger.weatherSource,
       localDate: trigger.localDate,
       bucketLabel: trigger.bucketLabel,
       marketLadder: trigger.marketLadder ?? null,

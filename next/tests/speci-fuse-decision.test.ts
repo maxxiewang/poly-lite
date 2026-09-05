@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   buildFuseDecisionRequest,
+  buildPositionRiskDecisionRequest,
   decideSpeciFuse,
   type SpeciFuseDecisionInput,
 } from '@/services/weather-position-fuse/speci-fuse-decision'
@@ -82,6 +83,32 @@ test('buildFuseDecisionRequest 组装持仓、盘口与 SPECI 上下文', () => 
   assert.equal(request.speci.current_prediction_c, 30.8)
   assert.equal(request.speci.trigger_type, 'SPECI_NEW')
   assert.match(request.speci.latest_report, /SPECI ZBAA/)
+})
+
+test('通用风险裁决保留确定性触发类型和冻结事实', () => {
+  const request = buildPositionRiskDecisionRequest({
+    stationIcao: 'ZBAA',
+    cityName: 'Beijing',
+    localDate: '2026-09-04',
+    bucketLabel: '30C',
+    marketEndAt: null,
+    bestBid: 0.8,
+    bestAsk: 0.83,
+    fused: true,
+    position: position(),
+    risk: {
+      type: 'signal_condition_invalidated',
+      reason: '三源下限已进入持仓档',
+      latestReport: '{"condition":"invalid"}',
+      triggerType: 'THREE_SOURCE_CONDITION_INVALIDATED',
+      frozenFacts: { floorTemperatureC: 30, bucket: '30C' },
+    },
+  }, 'condition-1')
+
+  assert.equal(request.speci.risk_type, 'signal_condition_invalidated')
+  assert.equal(request.speci.trigger_reason, '三源下限已进入持仓档')
+  assert.deepEqual(request.speci.frozen_facts, { floorTemperatureC: 30, bucket: '30C' })
+  assert.equal(request.speci.count_threshold, 1)
 })
 
 test('decideSpeciFuse 网络失败时兜底 exit', async (context) => {
