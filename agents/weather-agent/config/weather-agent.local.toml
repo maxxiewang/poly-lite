@@ -2,7 +2,7 @@
 provider = "openai_compatible"
 api_mode = "responses"
 base_url = "https://api.deepseek.com"
-api_key = "sk-tp-WAvvOuNmUiQhrngCJyEb1Yu9a9BSyr6iN8rNfmbADxRArQQg"
+api_key = "sk-62256fb0b8df493ebdd589fdd61ac535"
 model = "deepseek-v4-flash"
 reasoning_effort = "low"
 max_output_tokens = 12000
@@ -45,3 +45,15 @@ artifact_directory = "weather-artifacts"
 host = "127.0.0.1"
 port = 8088
 max_concurrent_tasks = 2
+
+[tencent_pro]
+provider = "openai_compatible"
+api_mode = "chat_completions"
+base_url = "https://tokenhub.tencentmaas.com/plan/v3"
+api_key = "sk-tp-WAvvOuNmUiQhrngCJyEb1Yu9a9BSyr6iN8rNfmbADxRArQQg"
+model = "deepseek-v4-pro"
+max_output_tokens = 16000
+timeout_seconds = 180.0
+max_retries = 0
+stage_max_attempts = 2
+max_turns = 6

@@ -27,6 +27,78 @@ from weather_agent.investigation import InvestigationRunStatus, InvestigationTra
 from weather_agent.repository import SQLiteWeatherRepository
 
 
+def test_model_profile_is_validated_persisted_and_bound_to_request(tmp_path):
+    config = _config(tmp_path)
+    config.tencent_pro = LLMConfig(provider='openai_compatible', api_mode='chat_completions',
+        base_url='https://tokenhub.tencentmaas.com/plan/v3', api_key='offline', model='deepseek-v4-pro')
+    calls = []
+
+    async def runner(submission, task_id):
+        calls.append(submission.model_profile)
+        return _report(submission, task_id)
+
+    headers = {'Authorization': 'Bearer service-secret'}
+    body = {'request_id': 'manual-pro', 'station': 'ZBAA', 'threshold_c': 29, 'model_profile': 'tencent_pro'}
+    with TestClient(create_app(config, runner=runner)) as client:
+        response = client.post('/v1/weather/tasks', json=body, headers=headers)
+        assert response.status_code == 202
+        task_id = response.json()['task_id']
+        assert _wait_for_terminal(client, task_id)['model_profile'] == 'tencent_pro'
+        assert client.post('/v1/weather/tasks', json=body, headers=headers).status_code == 200
+        assert client.post('/v1/weather/tasks', json={**body, 'model_profile': 'flash'}, headers=headers).status_code == 409
+        assert client.post('/v1/weather/tasks', json={**body, 'model_profile': 'arbitrary'}, headers=headers).status_code == 422
+        assert calls == ['tencent_pro']
+    persisted = WeatherApiTaskRepository(config.weather.database).get(task_id)
+    assert persisted.model_profile == 'tencent_pro'
+
+
+def test_unconfigured_pro_fails_before_creating_paid_task(tmp_path):
+    config = _config(tmp_path)
+
+    async def runner(*args):
+        raise AssertionError('must not start a model')
+
+    with TestClient(create_app(config, runner=runner)) as client:
+        response = client.post('/v1/weather/tasks', headers={'Authorization': 'Bearer service-secret'},
+            json={'request_id': 'missing-pro', 'station': 'ZBAA', 'threshold_c': 29, 'model_profile': 'tencent_pro'})
+        assert response.status_code == 503
+    assert WeatherApiTaskRepository(config.weather.database).list_recent() == []
+
+
+def test_selected_model_reaches_workflow_without_changing_vision_or_global_config(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from weather_agent.api import _default_runner
+    import weather_agent.cli as cli
+
+    config = _config(tmp_path)
+    config.tencent_pro = LLMConfig(provider='openai_compatible', api_mode='chat_completions',
+        base_url='https://tokenhub.tencentmaas.com/plan/v3', api_key='pro-only', model='deepseek-v4-pro')
+    seen = []
+
+    async def analyze(*args, **kwargs):
+        llm, vision = args[4], args[6]
+        seen.append((llm.model, llm.require_api_key(), vision.resolve_llm(llm).require_api_key()))
+        return SimpleNamespace(task_report='offline-report')
+
+    monkeypatch.setattr(cli, '_analyze', analyze)
+    runner = _default_runner(config)
+    for profile in ('tencent_pro', 'flash'):
+        submission = WeatherTaskSubmission(request_id=profile, station='ZBAA', threshold_c=29, model_profile=profile)
+        assert asyncio.run(runner(submission, profile)) == 'offline-report'
+    assert seen == [('deepseek-v4-pro', 'pro-only', 'unused-test-key'), ('test-model', 'unused-test-key', 'unused-test-key')]
+    assert config.llm.model == 'test-model'
+
+
+def test_old_database_tasks_get_default_profile(tmp_path):
+    database = tmp_path / 'legacy.db'
+    repository = WeatherApiTaskRepository(database)
+    task, _ = repository.create_or_get(WeatherTaskSubmission(request_id='legacy', station='ZBAA', threshold_c=29))
+    with sqlite3.connect(database) as connection:
+        connection.execute('ALTER TABLE weather_api_tasks DROP COLUMN model_profile')
+    restored = WeatherApiTaskRepository(database).get(task.task_id)
+    assert restored.model_profile == 'flash'
+
+
 @pytest.mark.parametrize('station', ['ZUCK', 'ZHHH', 'KDAL'])
 def test_market_uuid_churn_does_not_schedule_after_success(tmp_path, station):
     calls = []

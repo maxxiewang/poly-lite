@@ -1,8 +1,10 @@
 export type WeatherAgentTaskStatus = 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED'
 export type WeatherAgentDecision = 'YES' | 'NO' | 'WAIT'
+export type WeatherAgentModelProfile = 'flash' | 'tencent_pro'
 export type WeatherAgentConfidence = 'LOW' | 'MEDIUM' | 'HIGH'
 
 export type WeatherAgentTask = {
+  model_profile?: WeatherAgentModelProfile
   task_id: string
   request_id: string
   station: string
@@ -194,7 +196,7 @@ async function requestWeatherAgent<T>(path: string, options: RequestOptions = {}
   }
 }
 
-export function submitWeatherAgentTask(input: { request_id: string; station: string; threshold_c: number }) {
+export function submitWeatherAgentTask(input: { request_id: string; station: string; threshold_c: number; model_profile?: WeatherAgentModelProfile }) {
   return requestWeatherAgent<WeatherAgentTask>('/v1/weather/tasks', { method: 'POST', body: input })
 }
 

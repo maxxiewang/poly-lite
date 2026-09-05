@@ -21,6 +21,8 @@
 
 ## 公共协议与接入规范
 
+`/weather-agent` 手动分析支持 Flash（原 `[llm]` 通道）与腾讯 Pro（独立 `[tencent_pro]` 配置）两个按钮。请求增加可选 `model_profile: flash | tencent_pro`，省略时沿用原通道；机场、日期、严格阈值、取证和发布协议不变。Pro 使用企业版 `https://tokenhub.tencentmaas.com/plan/v3` 与 `deepseek-v4-pro`；密钥只保存在服务端。模型选择传入整条文本分析链，视觉保持原配置。未配置 Pro 明确拒绝，不回退到其他模型。任务持久化所选通道，同一 request_id 不允许切换通道；旧记录兼容原通道。自动交易调用继续默认原通道，不能通过切换模型绕过自动调查限额。配置示例见 `config/weather-agent.example.toml`。本地仅离线验证，未调用真实付费模型。
+
 ### 失败诊断与重试预算
 
 规范要求：失败保留审计，不映射为 NO，不放宽证据或引用校验，不通过新建任务来自动恢复失败阶段。

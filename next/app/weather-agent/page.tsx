@@ -1,10 +1,10 @@
 'use client'
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { cities } from '@/app/weatherlist/cities'
 import { PCLayout } from '@/components/layout/PCLayout'
-import type { WeatherAgentAudit, WeatherAgentFailureAudit, WeatherAgentTask } from '@/services/weather-agent/weather-agent-client'
+import type { WeatherAgentAudit, WeatherAgentFailureAudit, WeatherAgentTask, WeatherAgentModelProfile } from '@/services/weather-agent/weather-agent-client'
 
 import { WEATHER_AGENT_STATIONS as STATIONS } from '@/services/weather-agent/stations'
 
@@ -56,7 +56,8 @@ export default function WeatherAgentPage() {
   const [audit, setAudit] = useState<WeatherAgentAudit | null>(null)
   const [failureAudit, setFailureAudit] = useState<WeatherAgentFailureAudit | null>(null)
   const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
+  const [submitting, setSubmitting] = useState<WeatherAgentModelProfile | null>(null)
+  const submissionLock = useRef(false)
   const [auditLoading, setAuditLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -142,21 +143,23 @@ export default function WeatherAgentPage() {
     }
   }, [tasks])
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent, profile: WeatherAgentModelProfile) => {
     event.preventDefault()
+    if (submissionLock.current) return
     const thresholdC = Number(threshold)
     if (!Number.isFinite(thresholdC)) {
       setError('请输入有效阈值')
       return
     }
-    setSubmitting(true)
+    submissionLock.current = true
+    setSubmitting(profile)
     setError(null)
     try {
       const requestId = `nextjs-${station.toLowerCase()}-${Date.now()}-gt${String(thresholdC).replace('.', '_')}-${crypto.randomUUID().slice(0, 8)}`
       const response = await fetch('/api/weather-agent/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request_id: requestId, station, threshold_c: thresholdC }),
+        body: JSON.stringify({ request_id: requestId, station, threshold_c: thresholdC, model_profile: profile }),
       })
       const payload = await response.json() as SubmitResponse
       if (!response.ok || !payload.success || !payload.task) throw new Error(payload.error || '提交失败')
@@ -166,7 +169,8 @@ export default function WeatherAgentPage() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '提交失败')
     } finally {
-      setSubmitting(false)
+      submissionLock.current = false
+      setSubmitting(null)
     }
   }
 
@@ -185,7 +189,7 @@ export default function WeatherAgentPage() {
           当前为 shadow 观察模式：真实取数、真实调用模型、保存完整审计，但不会触发下单。YES仅表示本站当日最高有效METAR严格超过阈值。
         </div>
 
-        <form onSubmit={submit} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <form onSubmit={(event) => void submit(event, 'flash')} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end">
           <label className="space-y-0.5 text-xs font-medium text-slate-600">
             机场
             <select value={station} onChange={(event) => setStation(event.target.value)} className="block w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-950">
@@ -196,9 +200,14 @@ export default function WeatherAgentPage() {
             严格大于阈值（℃）
             <input value={threshold} onChange={(event) => setThreshold(event.target.value)} inputMode="decimal" className="block w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-950" />
           </label>
-          <button disabled={submitting} className="rounded-lg bg-slate-950 px-5 py-1.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
-            {submitting ? '提交中…' : `分析 ${stationLabel(station)} > ${threshold}℃`}
-          </button>
+          <div className="flex gap-2">
+            <button type="submit" disabled={submitting !== null} title="DeepSeek V4 Flash · 官方直连" className="flex-1 whitespace-nowrap rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+              {submitting === 'flash' ? '提交中…' : 'Flash 分析'}
+            </button>
+            <button type="button" onClick={(event) => void submit(event, 'tencent_pro')} disabled={submitting !== null} title="DeepSeek V4 Pro · 腾讯 Token Plan 企业版" className="flex-1 whitespace-nowrap rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
+              {submitting === 'tencent_pro' ? '提交中…' : 'Pro 分析 · 腾讯'}
+            </button>
+          </div>
         </form>
 
         {error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</div>}
@@ -236,6 +245,7 @@ export default function WeatherAgentPage() {
                   <button key={task.task_id} type="button" onClick={() => setSelectedTaskId(task.task_id)} className={`block w-full px-5 py-4 text-left hover:bg-slate-50 ${selectedTaskId === task.task_id ? 'bg-sky-50' : ''}`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-slate-950">{stationLabel(task.station)} &gt; {task.threshold_c}℃</span>
+                      <span className="rounded-full bg-violet-50 px-2 py-0.5 text-xs text-violet-700">{task.model_profile === 'tencent_pro' ? 'Pro · 腾讯' : 'Flash'}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass(task.status)}`}>{task.status}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${decisionClass(task.decision)}`}>{task.decision ?? '—'}</span>
                       {task.confidence && <span className="text-xs text-slate-500">{task.confidence}</span>}
@@ -254,6 +264,7 @@ export default function WeatherAgentPage() {
               <div className="mt-4 space-y-5 text-sm">
                 <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3">
                   <div><div className="text-xs text-slate-500">任务</div><div className="font-medium">{stationLabel(selectedTask.station)} &gt; {selectedTask.threshold_c}℃</div></div>
+                  <div><div className="text-xs text-slate-500">分析通道</div><div>{selectedTask.model_profile === 'tencent_pro' ? 'DeepSeek V4 Pro · 腾讯' : 'Flash · 原直连通道'}</div></div>
                   <div><div className="text-xs text-slate-500">状态</div><div className="font-medium">{selectedTask.status}</div></div>
                   <div><div className="text-xs text-slate-500">开始</div><div>{formatTime(selectedTask.started_at)}</div></div>
                   <div><div className="text-xs text-slate-500">完成</div><div>{formatTime(selectedTask.completed_at)}</div></div>

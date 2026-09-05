@@ -21,6 +21,18 @@ user_agent = "weather-agent/0.1"
 # Responses reasoning_effort = "none" disables thinking and preserves the
 # max_output_tokens budget for long tool workflows; use "low" when needed.
 
+# Optional manual Pro button. This key remains on the Python server.
+# [tencent_pro]
+# provider = "openai_compatible"
+# api_mode = "chat_completions"
+# base_url = "https://tokenhub.tencentmaas.com/plan/v3"
+# api_key = "replace-with-token-plan-enterprise-key"
+# model = "deepseek-v4-pro"
+# max_output_tokens = 16000
+# timeout_seconds = 180.0
+# max_retries = 0
+# stage_max_attempts = 2
+
 [vision]
 # true时卫星公共分析器才会把标注图发送给视觉模型。
 enabled = false

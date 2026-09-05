@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
 from uuid import uuid4
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -44,6 +45,7 @@ class WeatherTaskSubmission(BaseModel):
     request_id: str = Field(min_length=1, max_length=200)
     station: str
     threshold_c: float
+    model_profile: Literal["flash", "tencent_pro"] = "flash"
 
     @model_validator(mode="after")
     def validate_station(self) -> "WeatherTaskSubmission":
@@ -68,6 +70,7 @@ class WeatherApiTask(BaseModel):
     request_id: str = Field(min_length=1)
     station: str
     threshold_c: float
+    model_profile: Literal["flash", "tencent_pro"] = "flash"
     status: ApiTaskStatus
     created_at: datetime
     started_at: datetime | None = None
@@ -160,6 +163,9 @@ class WeatherApiTaskRepository:
                 """
             )
             # This API contract was simplified before external production use.
+            columns = {row[1] for row in connection.execute("PRAGMA table_info(weather_api_tasks)")}
+            if "model_profile" not in columns:
+                connection.execute("ALTER TABLE weather_api_tasks ADD COLUMN model_profile TEXT NOT NULL DEFAULT 'flash'")
             # Preserve already persisted local tasks during the status rename.
             connection.execute(
                 "UPDATE weather_api_tasks SET status = ? WHERE status = ?",
@@ -181,6 +187,7 @@ class WeatherApiTaskRepository:
                 if (
                     row["station"] != submission.station
                     or float(row["threshold_c"]) != submission.threshold_c
+                    or row["model_profile"] != submission.model_profile
                 ):
                     raise IdempotencyConflictError(
                         "request_id already belongs to a different weather task"
@@ -206,8 +213,8 @@ class WeatherApiTaskRepository:
             connection.execute(
                 """
                 INSERT INTO weather_api_tasks (
-                    task_id, request_id, station, threshold_c, status, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    task_id, request_id, station, threshold_c, status, created_at, model_profile
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     task_id,
@@ -216,6 +223,7 @@ class WeatherApiTaskRepository:
                     submission.threshold_c,
                     ApiTaskStatus.QUEUED.value,
                     now.isoformat(),
+                    submission.model_profile,
                 ),
             )
         task = self.get(task_id)
@@ -393,6 +401,7 @@ class WeatherApiTaskRepository:
             request_id=row["request_id"],
             station=row["station"],
             threshold_c=float(row["threshold_c"]),
+            model_profile=row["model_profile"],
             status=ApiTaskStatus(row["status"]),
             created_at=datetime.fromisoformat(row["created_at"]),
             started_at=(

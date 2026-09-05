@@ -158,6 +158,8 @@ def create_app(
         summary="Submit one strict airport-temperature threshold task",
     )
     async def submit_task(submission: WeatherTaskSubmission):
+        if submission.model_profile == "tencent_pro" and config.tencent_pro is None:
+            raise HTTPException(status_code=503, detail="Tencent Pro is not configured; configure [tencent_pro] on the server")
         try:
             task, created = repository.create_or_get(submission)
         except AutomaticEntryTaskAlreadyExistsError as error:
@@ -303,14 +305,23 @@ def _default_runner(config: WeatherAgentConfig) -> WeatherTaskRunner:
         # Lazy import prevents the CLI's `serve` command from creating an import cycle.
         from weather_agent.cli import _analyze
 
+        llm = config.llm if submission.model_profile == "flash" else config.tencent_pro
+        if llm is None:
+            raise ValueError("Tencent Pro is not configured")
+        # Vision keeps its original connection even when text analysis selects Pro.
+        vision_llm = config.vision.resolve_llm(config.llm)
+        vision = config.vision.model_copy(update={
+            "inherit_llm_connection": False,
+            **{key: value for key, value in vision_llm.model_dump().items() if key in type(config.vision).model_fields},
+        })
         result = await _analyze(
             submission.station,
             config.weather.metar_hours,
             config.weather.database,
             config.weather.himawari,
-            config.llm,
+            llm,
             config.weather,
-            config.vision,
+            vision,
             config.vision.enabled,
             None,
             threshold_c=submission.threshold_c,

@@ -187,6 +187,7 @@ class WeatherAgentConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     llm: LLMConfig
+    tencent_pro: LLMConfig | None = None
     weather: WeatherRuntimeConfig = Field(default_factory=WeatherRuntimeConfig)
     vision: VisionConfig = Field(default_factory=VisionConfig)
     api: ApiConfig = Field(default_factory=ApiConfig)
