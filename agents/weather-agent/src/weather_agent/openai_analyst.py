@@ -147,7 +147,9 @@ class OpenAIWeatherAnalyst:
         client_options: dict[str, Any] = {
             "api_key": config.require_api_key(),
             "timeout": config.timeout_seconds,
-            "max_retries": config.max_retries,
+            # Stage retry owns paid-call recovery. SDK retries would multiply
+            # that budget invisibly (including on compatible gateways).
+            "max_retries": 0,
             "default_headers": {
                 "User-Agent": config.user_agent,
                 "Accept": "application/json",

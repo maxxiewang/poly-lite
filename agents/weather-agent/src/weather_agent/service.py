@@ -551,7 +551,5 @@ def _safe_failure_code(error: BaseException) -> str | None:
 
 
 def _safe_failure_details(error: BaseException) -> list[str]:
-    values = getattr(error, "failure_details", ())
-    if not isinstance(values, (list, tuple)):
-        return []
-    return [str(value)[:500] for value in values[:20] if str(value)]
+    from weather_agent.failure_diagnostics import failure_details
+    return failure_details(error)

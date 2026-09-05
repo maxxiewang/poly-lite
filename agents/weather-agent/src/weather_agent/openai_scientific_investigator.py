@@ -31,7 +31,7 @@ from weather_agent.openai_analyst import (
     inspect_prediction_inputs,
 )
 from weather_agent.profiles import StationProfile
-from weather_agent.llm_resilience import run_with_transient_model_retry
+from weather_agent.llm_resilience import ModelAttemptBudget, run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 from weather_agent.investigation import (
     HypothesisStatus,
@@ -297,6 +297,7 @@ class OpenAIScientificWeatherInvestigator:
             "do not issue the final threshold recommendation."
         )
         known_ids = {item.evidence_id for item in request.evidence.items}
+        budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
@@ -307,6 +308,7 @@ class OpenAIScientificWeatherInvestigator:
                     context=context,
                     max_turns=self.max_turns,
                 ),
+                budget=budget,
                 max_attempts=self.base_analyst.stage_max_attempts,
                 backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
@@ -329,8 +331,8 @@ class OpenAIScientificWeatherInvestigator:
                     findings=findings,
                 )
             payload["validation_feedback"] = "; ".join(problems)
-            if attempt == 1:
-                raise InvestigationOutputValidationError(problems)
+            if attempt == 1 or budget.remaining == 0:
+                raise budget.annotate(InvestigationOutputValidationError(problems))
         raise AssertionError("unreachable scientific-investigation retry state")
 
     async def investigate_session(
@@ -361,6 +363,7 @@ class OpenAIScientificWeatherInvestigator:
         # a no-tool agent extra turns cannot add evidence and previously allowed
         # compatible providers to loop until MaxTurnsExceeded.
         investigator_max_turns = 1
+        budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
@@ -371,6 +374,7 @@ class OpenAIScientificWeatherInvestigator:
                     context=context,
                     max_turns=investigator_max_turns,
                 ),
+                budget=budget,
                 max_attempts=self.base_analyst.stage_max_attempts,
                 backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
@@ -420,6 +424,6 @@ class OpenAIScientificWeatherInvestigator:
                 previous_state.model_dump(mode="json") if previous_state else None
             )
             payload["validation_feedback"] = "; ".join(problems)
-            if attempt == 1:
-                raise InvestigationOutputValidationError(problems)
+            if attempt == 1 or budget.remaining == 0:
+                raise budget.annotate(InvestigationOutputValidationError(problems))
         raise AssertionError("unreachable dynamic-investigation retry state")

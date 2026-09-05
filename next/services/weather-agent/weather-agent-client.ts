@@ -136,6 +136,7 @@ export type WeatherAgentFailureAudit = {
     arguments: Record<string, unknown>
     added_evidence_ids: string[]
     error_type: string | null
+    error_details?: string[]
   }>
 }
 

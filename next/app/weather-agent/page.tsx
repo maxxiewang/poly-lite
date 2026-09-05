@@ -284,6 +284,7 @@ function FailureAuditDetails({ audit }: { audit: WeatherAgentFailureAudit }) {
             {audit.failure_details.map((detail) => <li key={detail}>{detail}</li>)}
           </ul>
         )}
+        {audit.failure_details.length === 0 && <div className="mt-2 text-xs">此记录未保存详细错误，无法仅凭错误类型确定原因。历史记录不会自动补全。</div>}
         <div className="mt-1 text-xs">冻结时已保存 {audit.final_evidence_ids.length} 条证据，不会将失败映射为NO。</div>
       </div>
       <div>
@@ -294,6 +295,7 @@ function FailureAuditDetails({ audit }: { audit: WeatherAgentFailureAudit }) {
               <div key={call.call_id} className="rounded-lg border border-slate-200 p-3">
                 <div className="flex items-center justify-between gap-2"><span className="font-medium text-slate-800">{call.tool_name}</span><span className="text-xs text-slate-500">{call.status}</span></div>
                 <div className="mt-1 text-xs text-slate-500">新增证据 {call.added_evidence_ids.length} 条{call.error_type ? ` · ${call.error_type}` : ''}</div>
+                {call.error_details?.map((detail, index) => <div key={index} className="mt-1 break-words text-xs text-rose-700">{detail}</div>)}
               </div>
             ))}
           </div>

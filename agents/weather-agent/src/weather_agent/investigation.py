@@ -70,6 +70,7 @@ class ToolCallRecord(BaseModel):
     arguments: dict[str, Any] = Field(default_factory=dict)
     added_evidence_ids: list[str] = Field(default_factory=list)
     error_type: str | None = None
+    error_details: list[str] = Field(default_factory=list)
 
 
 class InvestigationTrace(BaseModel):
@@ -389,6 +390,7 @@ class InvestigationSession:
                 )
             raise
         except Exception as error:
+            from weather_agent.failure_diagnostics import failure_details
             async with self._budget_lock:
                 self._in_flight_tool_names.discard(tool_name)
                 self._record_call(
@@ -398,6 +400,7 @@ class InvestigationSession:
                     status=ToolCallStatus.FAILED,
                     consumes_budget=True,
                     error_type=type(error).__name__,
+                    error_details=failure_details(error),
                 )
             return {
                 "status": "FAILED",
@@ -416,6 +419,11 @@ class InvestigationSession:
                 consumes_budget=True,
                 added_evidence_ids=added_ids,
                 error_type=collection_error,
+                error_details=[
+                    detail for item in package.items
+                    for detail in item.values.get("error_details", [])
+                    if isinstance(detail, str)
+                ][:20] if collection_error else [],
             )
         snapshot = self.snapshot()
         return {
@@ -522,6 +530,7 @@ class InvestigationSession:
         arguments: dict[str, Any] | None = None,
         added_evidence_ids: list[str] | None = None,
         error_type: str | None = None,
+        error_details: list[str] | None = None,
     ) -> None:
         record = ToolCallRecord(
             call_id=call_id,
@@ -533,6 +542,7 @@ class InvestigationSession:
             arguments=arguments or {"station": self.trace.station},
             added_evidence_ids=added_evidence_ids or [],
             error_type=error_type,
+            error_details=error_details or [],
         )
         self.trace.tool_calls.append(record)
         if self.event_sink:

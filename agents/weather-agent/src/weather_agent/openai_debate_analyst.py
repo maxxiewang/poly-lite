@@ -27,7 +27,7 @@ from weather_agent.openai_scientific_investigator import (
     cited_evidence_ids,
 )
 from weather_agent.profiles import StationProfile
-from weather_agent.llm_resilience import run_with_transient_model_retry
+from weather_agent.llm_resilience import ModelAttemptBudget, run_with_transient_model_retry
 from weather_agent.structured_output import compatible_agent_output_type
 
 
@@ -337,6 +337,7 @@ class OpenAIThresholdDebateAnalyst:
     ) -> ThresholdScenarioCase:
         payload = json.loads(base_input)
         allowed_ids = citable_case_file_evidence_ids(case_file)
+        budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
@@ -346,6 +347,7 @@ class OpenAIThresholdDebateAnalyst:
                     ),
                     max_turns=self.max_turns,
                 ),
+                budget=budget,
                 max_attempts=self.base_analyst.stage_max_attempts,
                 backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
@@ -373,8 +375,8 @@ class OpenAIThresholdDebateAnalyst:
             if not problems:
                 return scenario
             payload["validation_feedback"] = "; ".join(problems)
-            if attempt == 1:
-                raise ValueError("invalid threshold scenario: " + "; ".join(problems))
+            if attempt == 1 or budget.remaining == 0:
+                raise budget.annotate(ValueError("invalid threshold scenario: " + "; ".join(problems)))
         raise AssertionError("unreachable scenario retry state")
 
     async def _run_manager(
@@ -387,6 +389,7 @@ class OpenAIThresholdDebateAnalyst:
         allowed_ids = citable_case_file_evidence_ids(case_file)
         question = request.threshold_question
         assert question is not None
+        budget = ModelAttemptBudget(self.base_analyst.stage_max_attempts, model_name=self.base_analyst.model_name)
         for attempt in range(2):
             result = await run_with_transient_model_retry(
                 lambda: self.run_agent(
@@ -396,6 +399,7 @@ class OpenAIThresholdDebateAnalyst:
                     ),
                     max_turns=self.max_turns,
                 ),
+                budget=budget,
                 max_attempts=self.base_analyst.stage_max_attempts,
                 backoff_seconds=self.base_analyst.stage_retry_backoff_seconds,
             )
@@ -438,6 +442,6 @@ class OpenAIThresholdDebateAnalyst:
                 "; ".join(problems)
                 + ". Respect strict operator > and copy evidence ids exactly."
             )
-            if attempt == 1:
-                raise ValueError("invalid manager output: " + "; ".join(problems))
+            if attempt == 1 or budget.remaining == 0:
+                raise budget.annotate(ValueError("invalid manager output: " + "; ".join(problems)))
         raise AssertionError("unreachable manager retry state")

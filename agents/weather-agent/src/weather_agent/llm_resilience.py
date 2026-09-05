@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import random
+from dataclasses import dataclass
 from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
@@ -19,6 +20,25 @@ from openai import (
 
 T = TypeVar("T")
 _TRANSIENT_STATUS_CODES = frozenset({408, 425, 429, 500, 502, 503, 504})
+
+
+@dataclass
+class ModelAttemptBudget:
+    """Shared by output correction and transport recovery for one stage."""
+
+    limit: int
+    used: int = 0
+    model_name: str | None = None
+
+    @property
+    def remaining(self) -> int:
+        return max(0, self.limit - self.used)
+
+    def annotate(self, error: Exception) -> Exception:
+        error.model_attempts = self.used
+        error.model_attempt_limit = self.limit
+        error.diagnostic_model_name = self.model_name
+        return error
 
 
 def is_transient_model_error(error: BaseException) -> bool:
@@ -56,17 +76,22 @@ async def run_with_transient_model_retry(
     backoff_seconds: float,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     random_source: Callable[[], float] = random.random,
+    budget: ModelAttemptBudget | None = None,
 ) -> T:
     """Retry one model operation without retrying auth/business validation."""
     if max_attempts < 1:
         raise ValueError("model stage max_attempts must be positive")
-    for attempt in range(1, max_attempts + 1):
+    budget = budget or ModelAttemptBudget(max_attempts)
+    allowed_attempts = min(max_attempts, budget.remaining)
+    for attempt in range(1, allowed_attempts + 1):
+        budget.used += 1
         try:
             return await operation()
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            if attempt >= max_attempts or not is_transient_model_error(error):
+            budget.annotate(error)
+            if attempt >= allowed_attempts or not is_transient_model_error(error):
                 raise
             ceiling = backoff_seconds * (2 ** (attempt - 1))
             await sleep(min(10.0, max(0.0, ceiling * random_source())))

@@ -3,6 +3,30 @@ import sqlite3
 from datetime import date, datetime, timezone
 
 import pytest
+from agents.exceptions import ModelBehaviorError
+
+
+def test_generic_model_failure_persists_diagnostic_and_attempt_count(tmp_path):
+    class BrokenInvestigator:
+        async def investigate_session(self, *args):
+            error = ModelBehaviorError('invalid JSON: PRIVATE_OUTPUT')
+            error.model_attempts = 2
+            error.model_attempt_limit = 2
+            raise error
+
+    repository = SQLiteWeatherRepository(tmp_path / 'diagnostics.sqlite3')
+    service = ScientificThresholdWorkflowService(
+        initial_provider=InitialProvider(), registry=InvestigationToolRegistry(), enrichers=[],
+        investigator=BrokenInvestigator(), analyst=ThresholdAnalyst(), repository=repository,
+        investigation_repository=repository,
+    )
+    with pytest.raises(ModelBehaviorError):
+        asyncio.run(service.run('ZBAA', AS_OF, threshold_c=29))
+    trace = repository.list_investigations('ZBAA')[0]
+    assert trace.failed_stage == 'scientific_investigation'
+    assert 'invalid_json' in '\n'.join(trace.failure_details)
+    assert 'model_operation_attempts=2; limit=2' in trace.failure_details
+    assert 'PRIVATE_OUTPUT' not in trace.model_dump_json()
 
 from weather_agent.investigation import (
     InvestigationRunStatus,

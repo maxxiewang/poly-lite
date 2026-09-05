@@ -1,7 +1,9 @@
 import asyncio
 import json
+import pytest
 from datetime import datetime, timezone
 from types import SimpleNamespace
+from agents.exceptions import ModelBehaviorError
 
 from weather_agent.investigation import (
     InvestigationSession,
@@ -30,6 +32,7 @@ from weather_agent.models import (
 )
 from weather_agent.openai_analyst import OpenAIWeatherAnalyst
 from weather_agent.openai_scientific_investigator import (
+    InvestigationOutputValidationError,
     OpenAIScientificWeatherInvestigator,
 )
 from weather_agent.profiles import StationProfileRepository
@@ -37,6 +40,33 @@ from weather_agent.profiles import StationProfileRepository
 
 UTC = timezone.utc
 AS_OF = datetime(2026, 8, 31, 2, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize('session_mode', [False, True])
+def test_transport_and_invalid_evidence_share_one_stage_budget(session_mode):
+    calls = []
+
+    async def fake_run(agent, *, input, context, max_turns):
+        calls.append(input)
+        if len(calls) == 1:
+            raise ModelBehaviorError('invalid JSON')
+        return SimpleNamespace(final_output=_findings('invented-evidence'))
+
+    base = OpenAIWeatherAnalyst(model='offline', stage_max_attempts=2, stage_retry_backoff_seconds=0)
+    investigator = OpenAIScientificWeatherInvestigator(base, run_agent=fake_run)
+    profile = StationProfileRepository().load('ZBAA')
+    request = _request()
+    if session_mode:
+        session = InvestigationSession(station='ZBAA', as_of=AS_OF, profile=profile,
+            initial_evidence=request.evidence, registry=InvestigationToolRegistry(), enrichers=[], max_tool_calls=0)
+        operation = investigator.investigate_session(session, request.threshold_question, None)
+    else:
+        operation = investigator.investigate(request, profile)
+    with pytest.raises(InvestigationOutputValidationError) as failure:
+        asyncio.run(operation)
+    assert len(calls) == 2
+    assert calls[0] == calls[1]
+    assert failure.value.model_attempts == 2
 
 
 def _findings(evidence_id: str) -> InvestigationFindings:

@@ -105,6 +105,7 @@ class OptionalEvidenceProvider:
         try:
             return await self.provider.collect(station, as_of, profile)
         except Exception as error:
+            from weather_agent.failure_diagnostics import failure_details
             item = EvidenceItem(
                 evidence_id=(
                     f"source-failure:{self.source_name}:{station}:"
@@ -115,6 +116,6 @@ class OptionalEvidenceProvider:
                 observed_at=as_of,
                 available_at=as_of,
                 summary=f"Optional source {self.source_name} failed: {type(error).__name__}",
-                values={"error_type": type(error).__name__},
+                values={"error_type": type(error).__name__, "error_details": failure_details(error)},
             )
             return EvidencePackage(station=station, as_of=as_of, items=[item])
